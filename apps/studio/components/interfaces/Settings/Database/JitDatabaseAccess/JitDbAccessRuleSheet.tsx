@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useParams } from 'common'
 import { parseAsBoolean, parseAsString, useQueryState } from 'nuqs'
-import { useEffect, useMemo } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
 import {
@@ -252,6 +252,7 @@ function JitDbAccessRuleFormSheet({
     defaultValues,
     resolver: zodResolver(FormSchema),
   })
+  const baselineRef = useRef(defaultValues)
   const grants = useWatch({ control: form.control, name: 'grants' })
   // An assigned role that has since lost login stays in the draft, so the note must not call it hidden
   const hiddenRoles = rolesWithoutLogin.filter(
@@ -309,7 +310,10 @@ function JitDbAccessRuleFormSheet({
   }, [isDataReady, ruleIdToEdit, setRuleIdToEdit, user])
 
   useEffect(() => {
-    if (open && isDataReady) form.reset(defaultValues)
+    if (open && isDataReady) {
+      baselineRef.current = defaultValues
+      form.reset(defaultValues)
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, isDataReady])
 
@@ -320,7 +324,14 @@ function JitDbAccessRuleFormSheet({
     const currentGrants = form.getValues('grants')
     const newRoleIds = roleIds.filter((id) => !currentGrants.some((grant) => grant.roleId === id))
     if (newRoleIds.length === 0) return
-    form.setValue('grants', [...currentGrants, ...newRoleIds.map(createEmptyGrant)])
+    const newGrants = newRoleIds.map(createEmptyGrant)
+    form.setValue('grants', [...currentGrants, ...newGrants])
+    // Move the baseline too, so reverting a later edit doesn't leave the form looking dirty
+    baselineRef.current = {
+      ...baselineRef.current,
+      grants: [...baselineRef.current.grants, ...newGrants],
+    }
+    form.reset(baselineRef.current, { keepValues: true, keepDirty: true })
   }, [open, isDataReady, roleIds, form])
 
   return (

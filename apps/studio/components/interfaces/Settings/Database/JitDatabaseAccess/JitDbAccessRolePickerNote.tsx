@@ -20,6 +20,7 @@ export function JitDbAccessRolePickerNote({
   const hiddenCount = rolesWithoutLogin.length - listedRoles.length
   const isSingle = rolesWithoutLogin.length === 1
 
+  // The roles link opens in a new tab so following it doesn't discard a rule that is being edited
   return (
     <Admonition
       type="note"
@@ -43,7 +44,13 @@ export function JitDbAccessRolePickerNote({
               : "are hidden because they can't log in."}
           </span>{' '}
           <span>Enable the "User can login" privilege in</span>{' '}
-          <InlineLink href={`/project/${projectRef}/database/roles`}>Database Roles</InlineLink>{' '}
+          <InlineLink
+            href={`/project/${projectRef}/database/roles`}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Database Roles
+          </InlineLink>{' '}
           <span>to use a role in an access rule.</span>
         </>
       }
