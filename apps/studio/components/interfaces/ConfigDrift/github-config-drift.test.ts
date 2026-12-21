@@ -34,6 +34,20 @@ describe('getConfigDriftSummary', () => {
     })
   })
 
+  it.each(['email', 'sms'])('counts auth.%s.enabled as a managed signup setting', (provider) => {
+    const summary = summaryOf(
+      getConfigDriftSummary({
+        dashboardConfig: { auth: { [provider]: { enable_signup: false } } },
+        githubConfig: { auth: { [provider]: { enabled: false } } },
+      })
+    )
+
+    expect(summary.matchedFields).toEqual([
+      { section: 'auth', configPath: `auth.${provider}.enable_signup`, value: false },
+    ])
+    expect(summary.unmanagedFields).toEqual([])
+  })
+
   it('reports a differing field as drifted, keeping raw (non-normalized) display values', () => {
     const summary = summaryOf(
       getConfigDriftSummary({

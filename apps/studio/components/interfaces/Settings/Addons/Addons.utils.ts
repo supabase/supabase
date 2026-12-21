@@ -174,9 +174,12 @@ export const formatMonthlyAddonPrice = (price: number | undefined, prefix = '') 
 
 /** Lowest paid variant price for an add-on type, ignoring free and excluded variants */
 export const getLowestPaidPrice = (
-  availableAddons: { type: string; variants: { identifier: string; price: number }[] }[],
+  availableAddons: ReadonlyArray<{
+    type: string
+    variants: ReadonlyArray<{ identifier: string; price: number }>
+  }>,
   type: string,
-  excludedIdentifiers: string[] = []
+  excludedIdentifiers: readonly string[] = []
 ) => {
   const prices = (availableAddons.find((addon) => addon.type === type)?.variants ?? [])
     .filter((variant) => !excludedIdentifiers.includes(variant.identifier) && variant.price > 0)
@@ -186,12 +189,14 @@ export const getLowestPaidPrice = (
 }
 
 /** The databases list includes the primary, which is not a read replica */
-export const countReadReplicas = (databases: { identifier: string }[], projectRef?: string) =>
-  databases.filter((database) => database.identifier !== projectRef).length
+export const countReadReplicas = (
+  databases: readonly { identifier: string }[],
+  projectRef?: string
+) => databases.filter((database) => database.identifier !== projectRef).length
 
 /** Databases that each get their own IPv4 address: the primary plus every healthy read replica */
 export const countActiveDatabases = (
-  databases: { identifier: string; status?: string }[],
+  databases: readonly { identifier: string; status?: string }[],
   projectRef?: string
 ) =>
   1 +

@@ -181,13 +181,10 @@ export const RestoreToNewProject = () => {
         type="default"
         title="Restore to new project is not available for this database version"
       >
-        <Markdown
-          className="max-w-full"
-          content={`Restore to new project is only available for Postgres 15 and above.
+        <Markdown className="max-w-full">{`Restore to new project is only available for Postgres 15 and above.
             Go to [Service versions](${getServiceVersionsPath(project?.ref)})
             to upgrade your database version.
-          `}
-        />
+          `}</Markdown>
       </Admonition>
     )
   }

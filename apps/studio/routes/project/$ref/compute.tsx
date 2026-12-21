@@ -6,15 +6,9 @@ export const Route = createFileRoute('/project/$ref/compute')({
   component: ComputeShell,
 })
 
-type ComputeStaticData = {
-  computeLayoutTitle?: string
-}
-
 function ComputeShell() {
   const title = useMatches({
-    select: (matches) =>
-      (matches[matches.length - 1]?.staticData as ComputeStaticData | undefined)
-        ?.computeLayoutTitle ?? '',
+    select: (matches) => matches[matches.length - 1]?.staticData.computeLayoutTitle ?? '',
   })
 
   return (

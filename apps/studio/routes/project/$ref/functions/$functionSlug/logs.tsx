@@ -1,5 +1,4 @@
 import { createFileRoute, useLocation, useNavigate } from '@tanstack/react-router'
-import { useParams } from 'common'
 import { useCallback, useMemo } from 'react'
 
 import { useUnifiedLogsPreview } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
@@ -22,7 +21,7 @@ export const Route = createFileRoute('/project/$ref/functions/$functionSlug/logs
 function LogPage() {
   const { href: asPath } = useLocation()
   const navigate = useNavigate()
-  const { ref, functionSlug } = useParams()
+  const { ref, functionSlug } = Route.useParams()
   const { isEnabled: isUnifiedLogsEnabled, isLoading: isLoadingPreview } = useUnifiedLogsPreview()
 
   const { data: selectedFunction, isPending: isLoading } = useEdgeFunctionQuery({
@@ -65,7 +64,7 @@ function LogPage() {
     <div className="flex-1">
       <LogsPreviewer
         condensedLayout
-        projectRef={ref as string}
+        projectRef={ref}
         queryType="functions"
         filterOverride={{ 'metadata.function_id': selectedFunction.id }}
       />

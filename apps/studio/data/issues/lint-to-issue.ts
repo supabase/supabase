@@ -74,7 +74,7 @@ function lintToAffected(lint: Lint): IssueAffectedResource {
 const highestSeverity = (affected: IssueAffectedResource[]) =>
   SEVERITY_ORDER.find((severity) => affected.some((item) => item.severity === severity)) ?? 'info'
 
-export function lintsToIssues(lints: Lint[]): Issue[] {
+export function lintsToIssues(lints: readonly Lint[]): Issue[] {
   const lintsByCheck = new Map<string, Lint[]>()
   for (const lint of lints) {
     const checkLints = lintsByCheck.get(lint.name)

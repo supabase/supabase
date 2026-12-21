@@ -1,0 +1,372 @@
+---
+title: 'Supabase Compute (Private Alpha) — Agent Guide'
+---
+
+This guide is for AI coding agents deploying and operating Supabase Compute, currently in private alpha. It is a single, self-contained reference: everything an agent needs to follow it is on this page.
+
+<Admonition type="caution">
+
+Supabase Compute is in private alpha. If the CLI answers `Compute is not available for project <ref>.`, the project is not enrolled — request enrollment before continuing.
+
+</Admonition>
+
+A compute instance is one named service, packaged from a directory and run as one or more instances on the Supabase platform.
+
+- Runtimes: `node` / `deno` (default-exported `fetch` handler; deploys are build-free and serve in ~15s) or `dockerfile` (any language; ~1–2 min build).
+- Spec: `size` `2gb`|`4gb`, `exposure` `public`|`private` (private = no URL, outbound-only), `instances` (copies kept running), `secrets_scope` (which project secrets the instance receives — see [Secrets](#secrets)).
+
+Exposure:
+
+- Public: the service listens on `$PORT` (default 8080) and is reachable at `https://<project-ref>.supabase.co/compute/v1/<name>`.
+- Private: not reachable over HTTP; the service starts from its `ENTRYPOINT` and runs its own loop — consuming a queue, or performing a single task.
+
+## Preconditions
+
+1. CLI: version 3.6.0 or later — `npm install -g supabase`, then check with `supabase --version`. Compute is part of the standard CLI, but it is experimental and opt-in — see [Core workflow (CLI)](#core-workflow-cli).
+2. Auth: `supabase login`, or `SUPABASE_ACCESS_TOKEN` set to an `sbp_...` personal access token (dashboard → Account → Access Tokens).
+3. Project: run `supabase link <20-char ref>` once in the repository. Compute commands then act on the linked project. To target a different project for one command, add `--remote=<ref>` (the `=` is required). `--project-ref` still works, but it is deprecated and CLI v4 removes it.
+4. Confirmation: commands that change the hosted project — `compute push`, `compute delete`, `secrets set`, `network-restrictions update` — ask for confirmation first. An agent or CI run cannot answer the prompt, so the command stops with `Confirmation required: ...` and changes nothing. Get the user's go-ahead, then re-run with `--yes` (or export `SUPABASE_YES=1` in the shell; a value in a `.env` file does not count).
+
+## Core workflow (CLI)
+
+Compute is experimental and opt-in: enable it in `supabase/config.toml` (or set `SUPABASE_EXPERIMENTAL_COMPUTE_ENABLED=1` for one shell).
+
+```toml
+[experimental.compute]
+enabled = true
+```
+
+The deprecated forms — `compute = true` directly under `[experimental]`, and `SUPABASE_EXPERIMENTAL_COMPUTE=1` — still work but print a warning. If the configuration file has `compute = true`, replace it with the `[experimental.compute]` table instead of keeping both.
+
+Then:
+
+```bash
+# 1. scaffold: creates supabase/compute/<name>/ + a [compute.<name>] entry in
+#    supabase/config.toml (names are DNS labels: a-z, 0-9, hyphen). Pass every
+#    flag: with no terminal to prompt on, omitted ones fall back to
+#    deno / 2gb / public / all.
+supabase compute new <name> \
+  --runtime node --size 2gb --exposure public --secrets-scope all
+
+# 2. deploy: packages the directory minus the entry's `exclude` patterns (see
+#    Dependency management), uploads, deploys, waits for the build, prints the URL
+supabase compute push <name> --yes
+
+# 3. invoke
+curl https://<ref>.supabase.co/compute/v1/<name>/
+
+# 4. observe (logs cover the last hour and all streams unless you narrow them)
+supabase compute list
+supabase compute status <name>
+supabase logs --remote --service compute --resource <name>
+supabase logs --remote --service compute --resource <name> --kind app
+
+# 5. delete (keeps local files and the config entry; push restores)
+supabase compute delete <name> --yes
+```
+
+Logs: `--kind` is `app` (the service's own output), `requests` (HTTP access), or `builds` (deploy lifecycle). `--since 30m` changes the time window and `--search <text>` filters by message. Without a terminal the command prints once and exits, so re-run it to see more recent lines. `supabase compute logs <name>` (with `--follow`, `--tail` and `--kind`) still works, but it is deprecated and CLI v4 removes it.
+
+Teardown is asynchronous: right after a delete, `list` may briefly show the compute instance as `deleting`, then — because the local files remain — as `not deployed`. Both are expected.
+
+Every change is another `push`: edit code and push. To scale, resize, change exposure, or change the secrets scope, edit `instances`, `size`, `exposure`, or `secrets_scope` under `[compute.<name>]` and push. Each push sends the full spec from the configuration file, so the `push` flags (`--instances 3`, `--exposure private`, `--secrets-scope none`) apply to that one deploy only — the next plain `push` goes back to what the configuration file records.
+
+`push` with no name deploys every compute in the project. `push --no-wait` returns as soon as the deploy is accepted; follow up with `compute status <name>` until the state leaves `building`.
+
+Machine-readable output: every compute command takes `-o json` (also `yaml` or `toml`). When the CLI detects that a coding agent is running it, output already defaults to JSON; pass `--output-format text` for the human-readable form.
+
+## Secrets
+
+A compute instance reads the project's secrets as environment variables. Set them with `supabase secrets set KEY=value --yes`; running instances pick changes up within about a minute.
+
+`secrets_scope` decides which secrets an instance receives:
+
+| `secrets_scope`                                | The instance receives                   |
+| ---------------------------------------------- | --------------------------------------- |
+| `"all"` (default)                              | Every secret in the project             |
+| `"supabase"`                                   | Only the default `SUPABASE_*` variables |
+| `"none"`                                       | No secrets                              |
+| A list, such as `["STRIPE_KEY", "LLM_APIKEY"]` | Only the secrets named in the list      |
+
+Choose it when scaffolding, with one of two flags (they cannot be combined):
+
+```bash
+# a named scope: all, supabase, or none
+supabase compute new <name> \
+  --runtime deno --size 2gb --exposure private --secrets-scope none
+
+# an explicit, comma-separated list of secret names
+supabase compute new <name> \
+  --runtime node --size 2gb --exposure public \
+  --secrets-scope:custom STRIPE_KEY,LLM_APIKEY
+```
+
+`compute new` records the choice in the configuration entry. To change it, edit the entry and push:
+
+```toml
+[compute.my-service]
+secrets_scope = ["STRIPE_KEY", "LLM_APIKEY"]
+```
+
+The same two flags on `compute push` override the recorded scope for one deploy.
+
+Pick the narrowest scope that works. The `SUPABASE_*` defaults include administrator credentials such as the service role key and the database URL, so use `none` or an explicit list for a service that runs code you do not fully trust — an agent sandbox, for example.
+
+## Dependency management
+
+`compute push` uploads the service's directory minus the paths matched by `exclude` in its configuration entry. `push` has no built-in exclusions: an entry without `exclude` uploads the whole directory.
+
+`compute new` writes a default `exclude` list for the chosen runtime. For `node`, that list contains `node_modules`, so Compute installs your dependencies before the first boot and you don't need to vendor `node_modules` with the service. This applies to the `node` runtime only.
+
+```toml
+[compute.my-service]
+runtime = "node"
+size = "2gb"
+exposure = "public"
+secrets_scope = "all"
+exclude = [".env", ".env.*", ".git", "node_modules", "*.log"]
+```
+
+Keep the generated list, and add to it rather than writing a second `exclude` key. If you write an entry by hand, add the list yourself — and keep the `.env` patterns in it, so local environment files never ship in the build context. Patterns follow `.gitignore` path rules; re-inclusion with `!` is not supported.
+
+## Network restrictions
+
+If the project has [Postgres network restrictions](/docs/guides/platform/network-restrictions) enabled, a compute instance's direct connections to Postgres (or its pooler) are blocked unless the Compute egress ranges are on the allowlist. Network restrictions apply only to direct database connections — access through the Data API (PostgREST, Storage, Auth, etc.) is unaffected, so a compute instance calling the Data API keeps working either way.
+
+Add these CIDRs — Compute's production egress ranges — to the project's allowlist:
+
+- `44.246.156.159/32`
+- `52.27.88.146/32`
+- `44.237.218.47/32`
+- `2600:1f14:777:fa00::/56`
+
+Use [`network-restrictions update`](/docs/reference/cli/supabase-network-restrictions-update) with `--append` so the existing allowlist is kept:
+
+```bash
+supabase network-restrictions update \
+  --db-allow-cidr 44.246.156.159/32 \
+  --db-allow-cidr 52.27.88.146/32 \
+  --db-allow-cidr 44.237.218.47/32 \
+  --db-allow-cidr 2600:1f14:777:fa00::/56 \
+  --append \
+  --experimental \
+  --yes
+```
+
+Confirm with [`network-restrictions get`](/docs/reference/cli/supabase-network-restrictions-get):
+
+```bash
+supabase network-restrictions get --experimental
+```
+
+Both commands act on the linked project; add `--remote=<ref>` to target another one.
+
+<Admonition type="caution">
+
+Omitting `--append` replaces the whole allowlist with only the CIDRs passed in that command. Always pass `--append`, or re-list any existing CIDRs alongside the Compute ranges above.
+
+</Admonition>
+
+## Rules
+
+- Treat instances as stateless: they can be replaced at any time. Durable state belongs in the user's database or storage.
+- A request during boot answers `compute instance <name> is starting` — retry within a few seconds. A 503 with `Retry-After` means the instances are saturated — scale up.
+- A public instance must accept connections on `$PORT` within 50 seconds of starting. One that misses that window is stopped and relaunched with a growing backoff, and never becomes ready. Bind the port first; load heavy libraries and models afterwards (a startup thread, or lazily on the first request) — importing `torch` or `opencv` at module scope takes over a minute on a fresh instance. Download models at build time (`RUN python -c ...` in the Dockerfile), never on boot. A private instance runs its own loop and need not listen at all.
+- Memory: `2gb` gives about 1.9 GiB to the app, `4gb` about 3.8 GiB. A process that grows past that is killed, and the instance replaced.
+- Python: set `ENV PYTHONUNBUFFERED=1` in the Dockerfile so `print` output reaches the logs even when the process is killed mid-way.
+- Never guess at failures: `compute status <name>` carries `state_reason` for a failed build, and `supabase logs --remote --service compute --resource <name> --kind builds` its history.
+- Read logs sparingly: the logs API allows 10 requests per minute per project, so don't poll it in a tight loop or run several readers at the same time.
+
+## Examples
+
+The workflow above used `--runtime node`. These two show what the other runtimes are for.
+
+### Deno: TypeScript, live streaming, no pre-bundling
+
+Deno resolves imports at startup from your `deno.json`, so — unlike `node` — there is nothing to vendor: ship two small files and dependencies come from the registry.
+
+```
+supabase/compute/ticker/
+├── main.ts
+└── deno.json
+```
+
+```json
+{ "imports": { "@std/ulid": "jsr:@std/ulid@1" } }
+```
+
+```ts
+// main.ts — JSON at /, a server-sent event stream at /stream
+import { ulid } from '@std/ulid'
+
+export default {
+  fetch(request: Request): Response {
+    const url = new URL(request.url)
+    if (url.pathname !== '/stream') {
+      return Response.json({ id: ulid(), at: new Date().toISOString() })
+    }
+    let timer: number
+    const body = new ReadableStream({
+      start(controller) {
+        const enc = new TextEncoder()
+        timer = setInterval(() => {
+          controller.enqueue(enc.encode(`data: ${JSON.stringify({ id: ulid() })}\n\n`))
+        }, 1000)
+      },
+      cancel() {
+        clearInterval(timer)
+      },
+    })
+    return new Response(body, { headers: { 'content-type': 'text/event-stream' } })
+  },
+}
+```
+
+```toml
+[experimental.compute]
+enabled = true
+
+[compute.ticker]
+runtime = "deno"
+size = "2gb"
+exposure = "public"
+secrets_scope = "none" # this service reads no secrets
+exclude = [".env", ".env.*", ".git", "*.log"]
+```
+
+```bash
+supabase compute push ticker --yes
+curl -N https://<ref>.supabase.co/compute/v1/ticker/stream   # events tick in live
+```
+
+### Dockerfile: Any language — Python
+
+A `dockerfile` compute instance runs whatever the image runs; the platform builds it for you (network is available at build time, so `pip install` works). The only contract: serve HTTP on `$PORT` (default 8080).
+
+```
+supabase/compute/pyapi/
+├── Dockerfile
+├── requirements.txt
+└── main.py
+```
+
+```dockerfile
+# Dockerfile
+FROM public.ecr.aws/docker/library/python:3.12-slim
+ENV PYTHONUNBUFFERED=1
+WORKDIR /app
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+COPY main.py .
+CMD ["sh", "-c", "uvicorn main:app --host 0.0.0.0 --port ${PORT:-8080}"]
+```
+
+```text
+# requirements.txt
+
+fastapi==0.117.1
+uvicorn==0.37.0
+```
+
+```python
+# main.py
+from fastapi import FastAPI
+
+app = FastAPI()
+
+@app.get("/")
+def home():
+    return {"language": "python", "framework": "fastapi"}
+
+@app.get("/items/{item_id}")
+def read_item(item_id: int):
+    return {"item_id": item_id}
+```
+
+```toml
+[experimental.compute]
+enabled = true
+
+[compute.pyapi]
+runtime = "dockerfile"
+size = "2gb"
+exposure = "public"
+secrets_scope = "none" # this service reads no secrets
+exclude = [".env", ".env.*", ".git"]
+```
+
+```bash
+supabase compute push pyapi --yes   # builds ~1–2 min
+curl https://<ref>.supabase.co/compute/v1/pyapi/items/7        # {"item_id":7}
+```
+
+## Troubleshooting
+
+The table lists the messages and symptoms you are most likely to see, and what to do about each one.
+
+| What you see                                                                                  | What to do                                                                                                                                           |
+| --------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `compute` is experimental and not enabled                                                     | Set `enabled = true` under `[experimental.compute]` in `supabase/config.toml`, or export `SUPABASE_EXPERIMENTAL_COMPUTE_ENABLED=1`.                  |
+| `Compute is not available for project <ref>.`                                                 | The project is not enrolled in the private alpha. Request enrollment, then retry.                                                                    |
+| `Confirmation required: ... Nothing was changed.`                                             | The command changes the hosted project and could not prompt. Get the user's go-ahead, then re-run with `--yes`.                                      |
+| `No exposure is configured for the unconfigured compute "<name>".`                            | The directory has no `[compute.<name>]` entry. Add one, or pass `--exposure public` or `--exposure private` to `push`.                               |
+| `"<name>" is already configured in ...`                                                       | `compute new` only creates. Edit the `[compute.<name>]` entry directly, or pick another name.                                                        |
+| `... links to ..., which is outside the compute source and cannot be packaged with it.`       | A symlink points outside the service's directory — often a hoisted `node_modules`. Add it to `exclude`.                                              |
+| `No runtime configured for <name>: guessed ...`                                               | `push` inferred the runtime from the files it found. Set `runtime` in the configuration entry so it is not a guess.                                  |
+| `--exposure ... applies to this deploy only` (also for `--secrets-scope`)                     | The flag overrode the configuration for one deploy. Record the value in the configuration entry to keep it.                                          |
+| `The build for "<name>" failed: ...`                                                          | Read `state_reason` in `compute status <name>` and the `builds` log stream, fix the cause, and push again.                                           |
+| `"<name>" was still building when this command stopped waiting.`                              | The build is still running on the platform. Check it with `compute status <name>`.                                                                   |
+| `Nothing is deployed for "<name>" in project <ref>.`                                          | Run `compute list` to see what is deployed, or deploy it with `compute push <name>`.                                                                 |
+| A request answers `compute instance <name> is starting`                                       | The instance is booting. Retry within a few seconds.                                                                                                 |
+| A request answers 503 with `Retry-After`                                                      | The instances are saturated. Raise `instances` in the configuration entry and push.                                                                  |
+| The instance never becomes ready, or keeps restarting                                         | It is not accepting connections on `$PORT` within 50 seconds, or it is being stopped for exceeding its memory. See [Rules](#rules).                  |
+| `Rate limited. Retrying in ...` or `The logs API rate limit was reached.`                     | Wait a minute before reading logs again, and don't run several log readers at the same time.                                                         |
+| A deprecation warning for `compute logs`, `SUPABASE_EXPERIMENTAL_COMPUTE`, or `--project-ref` | The command still ran. Switch to `supabase logs`, `SUPABASE_EXPERIMENTAL_COMPUTE_ENABLED`, or `--remote=<ref>`; CLI v4 removes the deprecated forms. |
+
+## Scripting without the CLI
+
+The CLI drives the [Management API](/docs/reference/api/introduction) at `https://api.supabase.com`, authenticated with an `Authorization: Bearer <access token>` header. The Compute endpoints are in alpha and might change.
+
+A deploy without the CLI is the first four requests in this table, in order:
+
+| Step                     | Request                                                                                                              |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------- |
+| Reserve an upload slot   | `POST /v2/projects/{ref}/compute/{name}/uploads` — returns an upload `id` and a presigned `url`                      |
+| Upload the build context | `PUT` a `.tar.gz` of the service's directory to that `url` before it expires                                         |
+| Deploy                   | `POST /v2/projects/{ref}/compute/{name}/deploy` — answers `202`; the build continues asynchronously                  |
+| Check                    | `GET /v2/projects/{ref}/compute/{name}` — poll until `build_state` is `active` or `failed` (`state_reason` says why) |
+| List                     | `GET /v2/projects/{ref}/compute`                                                                                     |
+| Delete                   | `DELETE /v2/projects/{ref}/compute/{name}` — teardown is asynchronous                                                |
+
+The deploy body carries the full spec and the upload ID:
+
+```json
+{
+  "data": {
+    "type": "project_compute_instance",
+    "attributes": {
+      "spec": {
+        "runtime": "node",
+        "size": "2gb-1vcpu",
+        "exposure": "public",
+        "instances": 1,
+        "secrets_scope": "all"
+      },
+      "context_upload_id": "<upload ID>"
+    }
+  }
+}
+```
+
+Leave `runtime` out for a Dockerfile build. Sizes are `2gb-1vcpu` and `4gb-2vcpu`. `secrets_scope` is `all`, `supabase`, `none`, or a list of `{ "secret_name": "<NAME>" }` objects.
+
+To query logs with SQL, pass a query to `supabase logs --remote --sql`. Compute rows carry the service name in `log_attributes['worker']` and the stream in `log_attributes['subservice']`: `worker_guest_logs` (app), `worker_ingress_logs` (requests), or `worker_api_logs` (builds).
+
+```sql
+select timestamp, log_attributes['subservice'] as stream, event_message
+from logs
+where log_attributes['worker'] = '<name>'
+  and log_attributes['subservice'] = 'worker_guest_logs'
+order by timestamp desc
+limit 100
+```

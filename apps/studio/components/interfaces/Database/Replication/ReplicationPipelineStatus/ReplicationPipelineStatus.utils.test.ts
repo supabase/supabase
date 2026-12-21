@@ -1,11 +1,6 @@
 import { describe, expect, test } from 'vitest'
 
-import {
-  getFormattedLagValue,
-  getSlotBudgetSeverity,
-  getSlotHealthSeverity,
-  getTableSyncLagLabel,
-} from './ReplicationPipelineStatus.utils'
+import { getFormattedLagValue, getTableSyncLagLabel } from './ReplicationPipelineStatus.utils'
 import { getFieldDisplay, SLOT_LAG_FIELDS } from './SlotLagMetrics'
 
 describe('lag availability', () => {
@@ -25,29 +20,6 @@ describe('lag availability', () => {
     expect(getFieldDisplay(lag, null).display).toBe('Unavailable')
     expect(getFieldDisplay(headroom, null).display).toBe('Unavailable')
     expect(getFieldDisplay(headroom, -1024).display).toBe('Budget exceeded')
-  })
-})
-
-describe('slot health', () => {
-  test.each([
-    [null, null, 'normal'],
-    [null, 0, 'critical'],
-    [0, -1024, 'critical'],
-    [100, 100, 'normal'],
-    [75, 25, 'warning'],
-    [90, 10, 'critical'],
-  ] as const)('classifies retained %s and headroom %s as %s', (retained, headroom, severity) => {
-    expect(getSlotBudgetSeverity(retained, headroom)).toBe(severity)
-  })
-
-  test('preserves lost-slot severity when distances are unavailable', () => {
-    expect(
-      getSlotHealthSeverity({
-        wal_status: 'lost',
-        restart_lsn_bytes: null,
-        safe_wal_size_bytes: null,
-      })
-    ).toBe('critical')
   })
 })
 

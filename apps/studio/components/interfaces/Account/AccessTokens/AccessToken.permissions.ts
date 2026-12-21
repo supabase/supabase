@@ -64,7 +64,7 @@ export const selectionToScopes = (
  * never understates the token's authority or risk. The endpoint and MCP-tool lists, computed
  * from the actual granted scopes, remain the precise view.
  */
-export const scopesToSelection = (grantedScopes: string[]): PermissionSelection => {
+export const scopesToSelection = (grantedScopes: readonly string[]): PermissionSelection => {
   const granted = new Set(grantedScopes)
   const selection: PermissionSelection = {}
   for (const entry of PERMISSION_CATALOG) {

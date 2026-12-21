@@ -33,6 +33,7 @@ import { useOrgProjectsInfiniteQuery } from '@/data/projects/org-projects-infini
 import { useOrgSubscriptionQuery } from '@/data/subscriptions/org-subscription-query'
 import { useOrgSubscriptionUpdateMutation } from '@/data/subscriptions/org-subscription-update-mutation'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
+import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { BASE_PATH, DOCS_URL, PRICING_TIER_PRODUCT_IDS } from '@/lib/constants'
 import { PROJECT_STATUS } from '@/lib/constants/infrastructure'
 
@@ -109,6 +110,9 @@ export const SpendCapSidePanel = () => {
   const isSpendCapOn = !subscription?.usage_billing_enabled
   const isTurningOnCap = !isSpendCapOn && selectedOption === 'on'
   const hasChanges = selectedOption !== (isSpendCapOn ? 'on' : 'off')
+
+  const { data: org } = useSelectedOrganizationQuery()
+  const losesGracePeriod = !isFreePlan && isSpendCapOn && !!org?.restriction_status
   const isBlockedByReplicas = isTurningOnCap && hasReplicas
 
   const disabled =
@@ -286,6 +290,14 @@ export const SpendCapSidePanel = () => {
                 })}
               </div>
             </div>
+
+            {losesGracePeriod && (
+              <Admonition
+                type="default"
+                title="Disabling spend cap lifts your restrictions"
+                description="Disabling the spend cap lifts your organization's grace period and any restrictions. If you re-enable it within 30 days, you won't get a new grace period so projects are restricted immediately if you exceed your quota."
+              />
+            )}
 
             {isBlockedByReplicas ? (
               <Admonition
