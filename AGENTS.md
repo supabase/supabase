@@ -13,6 +13,7 @@ pnpm 12 + Turborepo monorepo. Requires Node 26 (see `.nvmrc`).
 | `apps/ui-library`        | shadcn-style registry site for Supabase UI blocks (port 3004)                                                      |
 | `apps/kb`                | Knowledge base — Astro — has its own `apps/kb/AGENTS.md`                                                           |
 | `apps/learn`             | Courses site — Next.js + Velite (port 3007), early stage                                                           |
+| `apps/storybook`         | Storybook app to work on components in isolation                                                                   |
 | `packages/ui`            | Shared UI components (shadcn/ui based) — `import { Button } from 'ui'`                                             |
 | `packages/ui-patterns`   | Composite components — subpath imports, e.g. `ui-patterns/AssistantChat`                                           |
 | `packages/common`        | Shared utils, telemetry constants, feature flags                                                                   |
@@ -29,6 +30,7 @@ pnpm dev:studio              # run Studio dev server → http://localhost:8082
 pnpm dev:docs                # run docs dev server
 pnpm dev:www                 # run www dev server
 pnpm dev:kb                  # run knowledge base dev server
+pnpm dev:storybook           # run storybook dev server
 pnpm test:studio             # Studio unit tests (vitest)
 pnpm e2e                     # Studio E2E tests (playwright)
 pnpm build --filter=studio   # build Studio
@@ -65,6 +67,7 @@ Never hand-edit generated files: `packages/api-types/types/**`, `**/routeTree.ge
 - `api-types` — regenerating `packages/api-types` and verifying production OpenAPI drift
 - `dev-toolbar-review` — `packages/dev-tools`, `packages/common/posthog-client.ts`, `packages/common/feature-flags.tsx`
 - `turbo-scripts` — `package.json` scripts or `turbo.jsonc` tasks, `maybe-turbo`, caching, env
+- `ui-stories` — Storybook stories, story tests and `*.docs.mdx` pages in `packages/ui` and `packages/ui-patterns`
 - `pm-the-docs` / `write-the-docs` / `edit-the-docs` / `ask-the-docs` / `review-the-docs` / `test-the-docs` — anything under `apps/docs` (see `apps/docs/CONTRIBUTING.md`)
 
 ## Studio

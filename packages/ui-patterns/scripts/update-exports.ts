@@ -12,6 +12,10 @@ interface ExportMap {
   }
 }
 
+const SourceFileRegex = /\.(ts|tsx|css)$/
+const TestFileRegex = /\.test/
+const StorybookFileRegex = /\.stories/
+
 function getAllSourceFiles(dir: string): ExportMap {
   const entries = fs.readdirSync(dir, { withFileTypes: true })
   const exportsMap: ExportMap = {}
@@ -21,7 +25,12 @@ function getAllSourceFiles(dir: string): ExportMap {
 
     if (entry.isDirectory()) {
       Object.assign(exportsMap, getAllSourceFiles(fullPath))
-    } else if (entry.isFile() && /\.(ts|tsx|css)$/.test(entry.name) && !/\.test/.test(entry.name)) {
+    } else if (
+      entry.isFile() &&
+      SourceFileRegex.test(entry.name) &&
+      !TestFileRegex.test(entry.name) &&
+      !StorybookFileRegex.test(entry.name)
+    ) {
       const relativePath = path.relative(SRC_DIR, fullPath)
       const noExtension = relativePath.replace(/\.(ts|tsx)$/, '')
       const segments = noExtension.split(path.sep)

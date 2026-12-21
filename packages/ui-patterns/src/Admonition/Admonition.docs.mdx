@@ -1,0 +1,103 @@
+import { Canvas, Meta, Source } from '@storybook/addon-docs/blocks';
+import { Action } from './stories/action.stories';
+import { Buttons } from './stories/buttons.stories';
+import { SplitButtonWithDropdown } from './stories/split-button-with-dropdown.stories';
+import { Responsive } from './stories/responsive.stories';
+import { Warning } from './stories/warning.stories';
+import { Success } from './stories/success.stories';
+import { Destructive } from './stories/destructive.stories';
+import { DescriptionOnly } from './stories/description-only.stories';
+import { Sandwiched } from './stories/sandwiched.stories';
+ 
+<Meta title="UI Patterns/Admonition" />
+
+# Admonition
+
+Displays a callout for user attention.
+
+<Canvas of={Action} />
+
+Use Admonition instead of the low-level `Alert` primitive unless you specifically need custom composition. If in doubt, stick with Admonition.
+
+Use `Collapsible` for custom expandable content. Use `DialogDisclosure` for optional details in a dialog.
+
+Use `title` for the heading slot when the callout needs its own heading. `title` is optional: short callouts may use `description` without a title when nearby content already provides enough context.
+
+Avoid title-only Admonitions in new code. A callout with `title` should also include `description` or `children` so it does not read like an incomplete heading.
+
+## Usage
+
+```tsx
+import { Admonition } from 'ui-patterns/Admonition'
+```
+
+```tsx
+<Admonition
+  type="default"
+  title="Is it accessible?"
+  description="Yes. It adheres to the WAI-ARIA design pattern."
+/>
+```
+
+### Buttons
+
+Style the color of the button based upon the _context_ of the Admonition, not its inherited `type`. For example, the below `warning` Admonition has an encouraged action, so its button has `variant="default"`. The `destructive` Admonition has a button that is destructive, so the button has `variant="danger"`.
+
+<Canvas of={Buttons} excludeDecorators />
+
+Only ever use the `primary` (green) button `variant` on a `default` Admonition. Even then—given that Admonition is an isolated callout—the `primary` button `variant` should rarely be used.
+
+### Split button with dropdown
+
+When a callout offers variations of the same action, use a [split button](../components/button#split-with-dropdown). For distinct actions, keep the visible button separate from the [more actions menu](../components/button#button-with-more-actions).
+
+<Canvas of={SplitButtonWithDropdown} />
+
+In responsive Admonitions, add `w-full @lg:w-auto` to `SplitButtonGroup` and `flex-1 @lg:flex-none` to the primary action.
+
+## Examples
+
+<Canvas of={Action} />
+
+### Responsive
+
+Resize your browser to see the button(s) change `layout` based on the Admonition’s width.
+
+<Canvas of={Responsive} />
+
+When `layout="responsive"`, the Alert root gets `@container` so the Admonition is the container-query context. The Admonition stays `vertical` when it’s narrow and switches to `horizontal` when its own width reaches the `@md` container breakpoint, independent of page width.
+
+### Warning
+
+<Canvas of={Warning} />
+
+There are several components that wrap the `warning` Admonition type with reusable text or functionality. These include:
+
+- AlertError
+- NoPermission
+
+AlertError for example rolls up consistent error handling and support contact methods.
+
+### Description only
+
+Use description-only Admonitions for short callouts that sit near a heading or form label with enough context.
+
+<Canvas of={DescriptionOnly} />
+
+### Success
+
+Use `success` for positive, completed states where the user does not need to take corrective action.
+
+<Canvas of={Success} />
+
+### Destructive
+
+<Canvas of={Destructive} />
+
+### Sandwiched
+
+Some `Card` or `Dialog` instances may need to include callout information in-between core content. Admonition can be used ‘full-bleed’ in these cases by removing borders and radii.
+
+<Canvas of={Sandwiched} />
+
+Depending on the context, you may want to reset borders on the Admonition itself rather than the surrounding elements. The above Admonition is `type` `"warning"` with stark yellow borders which we want to emphasize.
