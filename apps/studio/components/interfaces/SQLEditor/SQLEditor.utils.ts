@@ -125,9 +125,53 @@ export const createSqlSnippetSkeletonV2 = ({
   }
 }
 
+// Match Postgres quoted spans and semicolons in one pass so embedded quotes or
+// semicolons cannot terminate another span or split a statement prematurely.
+// Dollar-quote tags cannot start with a digit so positional params like $1 do not pair.
+const QUOTED_OR_SEMICOLON_REGEX =
+  /(?<![A-Za-z0-9_$])[Ee]'(?:\\[\s\S]|''|[^'\\])*'|'(?:''|[^'])*'|"(?:""|[^"])*"|(\$(?:[A-Za-z_][A-Za-z0-9_]*)?\$)[\s\S]*?\1|;/g
+
+function splitAndStripSqlStatements(sql: string): string[] {
+  const statements: string[] = []
+  let current = ''
+  let lastIndex = 0
+
+  for (const match of sql.matchAll(QUOTED_OR_SEMICOLON_REGEX)) {
+    current += sql.slice(lastIndex, match.index)
+    lastIndex = match.index + match[0].length
+
+    const token = match[0]
+    if (token === ';') {
+      statements.push(current)
+      current = ''
+    } else if (token.startsWith('"')) {
+      current += '""'
+    } else {
+      current += "''"
+    }
+  }
+
+  current += sql.slice(lastIndex)
+  statements.push(current)
+
+  return statements
+}
+
+function hasDestructiveCteOrMerge(sql: string): boolean {
+  return splitAndStripSqlStatements(sql).some((statement) => {
+    const trimmed = statement.trim()
+    if (/^with\b/i.test(trimmed)) return /\b(delete|truncate)\b/i.test(trimmed)
+    if (/^merge\b/i.test(trimmed)) return /\bthen\s+delete\b/i.test(trimmed)
+    return false
+  })
+}
+
 export function checkDestructiveQuery(sql: string) {
   const cleanedSql = removeCommentsFromSql(sql)
-  return destructiveSqlRegex.some((regex) => regex.test(cleanedSql))
+  if (destructiveSqlRegex.some((regex) => regex.test(cleanedSql))) {
+    return true
+  }
+  return hasDestructiveCteOrMerge(cleanedSql)
 }
 
 // Replace the contents of single-quoted string literals and double-quoted

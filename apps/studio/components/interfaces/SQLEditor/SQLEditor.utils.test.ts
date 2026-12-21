@@ -420,6 +420,20 @@ describe('SQLEditor.utils.ts:checkDestructiveQuery', () => {
   })
 
   test.each([
+    'with stale as (select id from orders where created_at < now()) delete from orders where id in (select id from stale);',
+    'with d as (delete from t returning *) select count(*) from d;',
+    'with recursive r as (select 1 as id union all select id + 1 from r where id < 5) delete from t where id in (select id from r);',
+    'with x as (select 1) truncate table t;',
+    'merge into t using s on t.id = s.id when matched then delete;',
+    'select 1; with stale as (select id from orders) delete from orders where id in (select id from stale);',
+    "select 'a;b'; with d as (delete from t returning *) select * from d;",
+    "with x as (select 'a;b') delete from t;",
+    'with x as (select $tag$a; b$tag$) delete from t;',
+  ])('flags destructive CTE or MERGE statement: %s', (sql) => {
+    expect(checkDestructiveQuery(sql)).toBe(true)
+  })
+
+  test.each([
     stripIndent`
       create policy "Users can delete their own files"
       on storage.objects for delete to authenticated using (
@@ -434,6 +448,16 @@ describe('SQLEditor.utils.ts:checkDestructiveQuery', () => {
     `sql := 'SELECT * FROM users';`,
     `OPEN ref FOR EXECUTE 'SELECT * FROM users';`,
     `RETURN QUERY EXECUTE 'SELECT * FROM users';`,
+    `with x as (select 'delete') select * from x;`,
+    `with x as (select 1) select * from x;`,
+    `with x as (select $$delete from t$$) select * from x;`,
+    `with x as (select $tag$delete from t$tag$) select * from x;`,
+    `with x as (select E'it\\'s delete') select * from x;`,
+    `merge into t using s on t.id = s.id when matched then update set name = s.name;`,
+    `merge into t using s on t.id = s.id when matched then update set note = 'then delete';`,
+    `select * from t for update;`,
+    `with "delete" as (select 1) select * from "delete";`,
+    `select * from "delete";`,
   ])('does not flag: %s', (sql) => {
     expect(checkDestructiveQuery(sql)).toBe(false)
   })
