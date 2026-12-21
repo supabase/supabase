@@ -690,6 +690,8 @@ export const createTable = async ({
         projectRef,
         connectionString,
         id: table.id,
+      }).catch(() => {
+        // The table and its rows are already committed, so a failed prefetch must not hide the result
       })
     }
   )

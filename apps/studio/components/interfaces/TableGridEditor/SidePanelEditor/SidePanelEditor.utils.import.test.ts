@@ -63,3 +63,43 @@ test.each(['upload', 'paste'])(
   },
   15000
 )
+
+test('keeps the import result when prefetching the new table fails', async () => {
+  let hasFailedPrefetch = false
+  addAPIMock({
+    method: 'post',
+    path: '/platform/pg-meta/:ref/query',
+    response: async ({ request }) => {
+      const { query } = z.object({ query: z.string() }).parse(await request.json())
+      const key = new URL(request.url).searchParams.get('key') ?? ''
+      if (query.includes('jsonb_populate_recordset')) {
+        return HttpResponse.json([{ inserted_count: 1 }])
+      }
+      if (key.includes('projects-default-table-')) return HttpResponse.json([importTable])
+      if (key.includes('table-editor')) {
+        hasFailedPrefetch = true
+        return HttpResponse.json({ message: 'prefetch failed' }, { status: 400 })
+      }
+      return HttpResponse.json([])
+    },
+  })
+  const result = await createTable({
+    projectRef: 'default',
+    toastId: 'import-test',
+    payload: { name: 'imports', schema: 'public' },
+    columns: [],
+    foreignKeyRelations: [],
+    isRLSEnabled: false,
+    track: vi.fn(),
+    importContent: {
+      rows: [{ id: 1 }],
+      rowCount: 1,
+      headers: ['id'],
+      selectedHeaders: ['id'],
+      columnTypeMap: { id: 'int8' },
+    },
+  })
+  expect(hasFailedPrefetch).toBe(true)
+  expect(result.table).toEqual(importTable)
+  expect(result.importResult).toMatchObject({ status: 'success', insertedCount: 1 })
+})
