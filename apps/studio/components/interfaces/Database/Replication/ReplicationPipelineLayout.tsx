@@ -1,3 +1,4 @@
+import { useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useParams } from 'common'
 import {
@@ -43,11 +44,14 @@ import { DeleteDestination } from './DeleteDestination'
 import { DestinationLogo } from './DestinationLogo'
 import { DestinationPanel } from './DestinationPanel/DestinationPanel'
 import {
+  getPipelineDeleteErrorMessage,
   getPipelineDisplayState,
   getPipelineLegacyLogsUrl,
+  getPipelineLifecycleActions,
   getPipelineUnifiedLogsUrl,
   getRestartRequestStatus,
   getStatusName,
+  isPipelineGoneError,
 } from './Pipeline.utils'
 import { useUrlReplicationClusterId } from './PipelineClusterScope'
 import { PipelineStatePill } from './PipelineStatePill'
@@ -55,13 +59,17 @@ import { PipelineStatusName } from './Replication.constants'
 import { canModifyDestination, getReplicationDestinationType } from './Replication.utils'
 import { UnknownDestinationNotice } from './UnknownDestinationNotice'
 import { UpdateVersionModal } from './UpdateVersionModal'
+import { usePipelineLifecycleState } from './usePipelineLifecycleState'
 import { useReplicationClusters } from './useReplicationClusters'
 import { useUnifiedLogsPreview } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
 import { AlertError } from '@/components/ui/AlertError'
 import { DocsButton } from '@/components/ui/DocsButton'
 import { DynamicLink } from '@/components/ui/DynamicLink'
 import { RegionFlag } from '@/components/ui/RegionFlag'
-import { useDeleteDestinationPipelineMutation } from '@/data/replication/delete-destination-pipeline-mutation'
+import {
+  forgetDeletedPipeline,
+  useDeleteDestinationPipelineMutation,
+} from '@/data/replication/delete-destination-pipeline-mutation'
 import { useReplicationDestinationByIdQuery } from '@/data/replication/destination-by-id-query'
 import { useReplicationPipelineByIdQuery } from '@/data/replication/pipeline-by-id-query'
 import { useReplicationPipelineStatusQuery } from '@/data/replication/pipeline-status-query'
@@ -96,9 +104,9 @@ export const ReplicationPipelineLayout = ({ children }: PropsWithChildren) => {
   )
   const { isEnabled: isUnifiedLogsEnabled } = useUnifiedLogsPreview()
 
+  const queryClient = useQueryClient()
   const [showUpdateVersionModal, setShowUpdateVersionModal] = useState(false)
   const [showDeleteDestination, setShowDeleteDestination] = useState(false)
-  const [isDeleting, setIsDeleting] = useState(false)
 
   const [, setEdit] = useQueryState(
     'edit',
@@ -156,13 +164,16 @@ export const ReplicationPipelineLayout = ({ children }: PropsWithChildren) => {
   })
 
   const statusName = getStatusName(pipelineStatusData?.status)
-  const displayState = getPipelineDisplayState(requestStatus, statusName)
+  const lifecycleState = usePipelineLifecycleState(projectRef, pipeline, clusterId)
+  const displayState = getPipelineDisplayState(requestStatus, statusName, lifecycleState)
   const destinationType = getReplicationDestinationType(destination?.config)
   const isUnknownDestination = destinationType === 'Unknown'
   const canModify = canModifyDestination(destinationType)
+  const lifecycleActions = getPipelineLifecycleActions(lifecycleState)
+  const canChange = canModify && lifecycleActions.canChange
   const isPipelineIdentityLoading =
     isPipelineLoading || (pipeline !== undefined && isDestinationLoading)
-  const hasUpdate = canModify && Boolean(versionData?.new_version)
+  const hasUpdate = canChange && Boolean(versionData?.new_version)
   const isTransitioning = requestStatus !== PipelineStatusRequestStatus.None
   const isRunningOrFailed =
     statusName === PipelineStatusName.STARTED || statusName === PipelineStatusName.FAILED
@@ -176,7 +187,8 @@ export const ReplicationPipelineLayout = ({ children }: PropsWithChildren) => {
       : LIFECYCLE_BY_STATUS[statusName as PipelineStatusName]
   const isActionable = lifecycle !== undefined
   const primaryAction: LifecycleAction | undefined = lifecycle?.action
-  const canShowLifecycleAction = canModify || primaryAction === 'stop'
+  const canShowLifecycleAction =
+    lifecycleActions.canChange && (canModify || primaryAction === 'stop')
   const lifecycleLabel = isTransitioning
     ? displayState.label
     : (lifecycle?.label ?? displayState.label)
@@ -187,7 +199,11 @@ export const ReplicationPipelineLayout = ({ children }: PropsWithChildren) => {
   // The overflow menu carries the lifecycle actions the primary button isn't already offering,
   // so the detail page has the same reach as the row menu on the list without repeating itself.
   const canUseMenuActions =
-    isRunningOrFailed && !isTransitioning && !isPipelineStatusError && !!pipeline
+    lifecycleActions.canChange &&
+    isRunningOrFailed &&
+    !isTransitioning &&
+    !isPipelineStatusError &&
+    !!pipeline
   const canRestart =
     canModify && canUseMenuActions && !isPipelineRequestPending && primaryAction !== 'restart'
   const canStop = canUseMenuActions && !isPipelineRequestPending && primaryAction !== 'stop'
@@ -195,7 +211,7 @@ export const ReplicationPipelineLayout = ({ children }: PropsWithChildren) => {
   const onLifecycleAction = async (action?: LifecycleAction) => {
     const resolvedAction = action ?? primaryAction
     if (!projectRef || !pipeline || resolvedAction === undefined) return
-    if (!canModify && resolvedAction !== 'stop') return
+    if (!lifecycleActions.canChange || (!canModify && resolvedAction !== 'stop')) return
 
     try {
       if (resolvedAction === 'start') {
@@ -217,30 +233,33 @@ export const ReplicationPipelineLayout = ({ children }: PropsWithChildren) => {
   }
 
   const onDeleteDestination = async () => {
-    if (!projectRef || !pipeline) return
+    if (!projectRef || !pipeline || !lifecycleActions.canDelete) return
 
     const pipelineTarget = { projectRef, pipelineId: pipeline.id, clusterId }
 
+    // The header shows "Deleting" from here until the pipeline is gone.
+    setShowDeleteDestination(false)
     try {
-      setIsDeleting(true)
-      if (statusName !== PipelineStatusName.STOPPED) {
-        await stopPipeline({ ...pipelineTarget, waitUntilStopped: true })
-      }
-      await deleteDestinationPipeline({
-        ...pipelineTarget,
-        destinationId: pipeline.destination_id,
-      })
-      setShowDeleteDestination(false)
-      toast.success(`Deleted pipeline "${pipeline.destination_name}"`)
-      void navigate({
-        to: '/project/$ref/database/pipelines',
-        params: { ref: projectRef },
-      })
+      await runWithRequestStatus(
+        pipeline.id,
+        PipelineStatusRequestStatus.DeleteRequested,
+        async () => {
+          // The Pipelines API deletes only a stopped pipeline.
+          await stopPipeline({ ...pipelineTarget, waitUntilStopped: true })
+          await deleteDestinationPipeline({
+            ...pipelineTarget,
+            destinationId: pipeline.destination_id,
+          })
+        }
+      )
     } catch (error) {
-      toast.error(`Failed to delete pipeline: ${(error as StudioError).message}`)
-    } finally {
-      setIsDeleting(false)
+      if (!isPipelineGoneError(error)) {
+        return toast.error(getPipelineDeleteErrorMessage(error as StudioError))
+      }
+      await forgetDeletedPipeline(queryClient, projectRef, clusterId, pipeline.id)
     }
+    toast.success(`Deleted pipeline "${pipeline.destination_name}"`)
+    void navigate({ to: '/project/$ref/database/pipelines', params: { ref: projectRef } })
   }
 
   const logsUrl = isUnifiedLogsEnabled
@@ -315,6 +334,7 @@ export const ReplicationPipelineLayout = ({ children }: PropsWithChildren) => {
                   isError={isPipelineStatusError}
                   isSuccess={isPipelineStatusSuccess}
                   requestStatus={requestStatus}
+                  lifecycleState={lifecycleState}
                   projectRef={projectRef}
                   pipelineId={pipelineId}
                 />
@@ -394,6 +414,17 @@ export const ReplicationPipelineLayout = ({ children }: PropsWithChildren) => {
                     {lifecycleLabel}
                   </Button>
                 )}
+                {!lifecycleActions.canChange && lifecycleActions.canDelete && (
+                  <Button
+                    variant="default"
+                    icon={<TrashIcon />}
+                    onClick={() => setShowDeleteDestination(true)}
+                    loading={isTransitioning}
+                    disabled={!pipeline || isPipelineRequestPending}
+                  >
+                    {isTransitioning ? displayState.label : 'Delete pipeline'}
+                  </Button>
+                )}
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <Button
@@ -431,7 +462,7 @@ export const ReplicationPipelineLayout = ({ children }: PropsWithChildren) => {
                       </DropdownMenuItem>
                     )}
                     {(canRestart || canStop) && <DropdownMenuSeparator />}
-                    {canModify && (
+                    {canChange && (
                       <DropdownMenuItem
                         className="gap-x-2"
                         disabled={pipeline === undefined}
@@ -445,7 +476,7 @@ export const ReplicationPipelineLayout = ({ children }: PropsWithChildren) => {
                     )}
                     <DropdownMenuItem
                       className="gap-x-2"
-                      disabled={pipeline === undefined}
+                      disabled={pipeline === undefined || !lifecycleActions.canDelete}
                       onClick={() => setShowDeleteDestination(true)}
                     >
                       <TrashIcon size={14} />
@@ -489,12 +520,12 @@ export const ReplicationPipelineLayout = ({ children }: PropsWithChildren) => {
         visible={showDeleteDestination}
         setVisible={setShowDeleteDestination}
         onDelete={onDeleteDestination}
-        isLoading={isDeleting}
         name={pipeline?.destination_name ?? ''}
+        lifecycleState={lifecycleState}
       />
 
       <UpdateVersionModal
-        visible={canModify && showUpdateVersionModal}
+        visible={canChange && showUpdateVersionModal}
         clusterId={clusterId}
         pipeline={pipeline}
         onClose={() => setShowUpdateVersionModal(false)}

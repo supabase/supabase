@@ -29,7 +29,7 @@ const formatBackupDate = (backup: DatabaseBackup) =>
  * Recovering a failed restore only works from a completed physical backup,
  * so anything else is left out of the list. Newest first.
  */
-export const getRetryableBackups = (backups: DatabaseBackup[] = []) =>
+export const getRetryableBackups = (backups: readonly DatabaseBackup[] = []) =>
   backups
     .filter((backup) => backup.isPhysicalBackup && backup.status === 'COMPLETED')
     .sort((a, b) => new Date(b.inserted_at).valueOf() - new Date(a.inserted_at).valueOf())

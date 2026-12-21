@@ -52,7 +52,7 @@ export const BackupsList = () => {
     },
   })
 
-  const sortedBackups = (backups?.backups ?? []).sort(
+  const sortedBackups = [...(backups?.backups ?? [])].sort(
     (a, b) => new Date(b.inserted_at).valueOf() - new Date(a.inserted_at).valueOf()
   )
   const isPitrEnabled = backups?.pitr_enabled

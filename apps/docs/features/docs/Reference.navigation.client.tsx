@@ -5,7 +5,6 @@ import {
   NavSectionContent,
   NavSectionList,
 } from '~/components/Navigation/NavSection'
-import { useDocsLayoutV2 } from '~/features/DocsLayout/useDocsLayoutV2'
 import type { AbbrevApiReferenceSection } from '~/features/docs/Reference.utils'
 import { isElementInViewport } from '~/features/ui/helpers.dom'
 import { HeadingSlotCrumb, type CrumbHeading } from '~/layouts/HeadingSlot'
@@ -31,8 +30,6 @@ interface ReferenceActiveCrumbProps {
   basePath: string
   headings: CrumbHeading[]
 }
-
-const READER_MOVE_EVENTS = ['wheel', 'touchmove', 'keydown', 'pointerdown'] as const
 
 export const ReferenceContentInitiallyScrolledContext = createContext<boolean>(false)
 
@@ -104,9 +101,6 @@ export function ReferenceContentScrollHandler({
   isLatestVersion: boolean
 }>) {
   const [initiallyScrolled, setInitiallyScrolled] = useState(false)
-  const hasFocusedSection = useRef(false)
-  const hasReaderMoved = useRef(false)
-  const isLayoutV2 = useDocsLayoutV2()
 
   const pathname = usePathname()
   // the url follows the section on screen, so the deep link target comes from the first render
@@ -114,24 +108,14 @@ export function ReferenceContentScrollHandler({
     pathname.replace(`/reference/${libPath}/${isLatestVersion ? '' : `${version}/`}`, '')
   )
 
-  // exception: the layout flag can load after the first scroll, and the new columns reflow the page
   useEffect(() => {
     const section = initialSelectedSection ? document.getElementById(initialSelectedSection) : null
-    // a reader who moved since the first scroll keeps their place when the layout changes
-    if (section && !hasReaderMoved.current) {
+    if (section) {
       window.scrollTo(0, section.offsetTop - 60 /* space for header + padding */)
-      if (!hasFocusedSection.current) section.querySelector('h2')?.focus()
+      section.querySelector('h2')?.focus()
     }
-    hasFocusedSection.current = true
     setInitiallyScrolled(true)
-
-    const handleReaderMove = () => {
-      hasReaderMoved.current = true
-    }
-    READER_MOVE_EVENTS.forEach((type) => window.addEventListener(type, handleReaderMove))
-    return () =>
-      READER_MOVE_EVENTS.forEach((type) => window.removeEventListener(type, handleReaderMove))
-  }, [initialSelectedSection, isLayoutV2])
+  }, [initialSelectedSection])
 
   return (
     <ReferenceContentInitiallyScrolledContext.Provider value={initiallyScrolled}>
@@ -202,15 +186,8 @@ export function ReferenceActiveCrumb({ basePath, headings }: ReferenceActiveCrum
   return <HeadingSlotCrumb heading={headings[index]} index={index} />
 }
 
-function getLinkStyles(isActive: boolean, className?: string) {
-  return cn(
-    'text-sm text-foreground-lighter',
-    !isActive && 'hover:text-foreground',
-    isActive && 'text-primary',
-    'transition-colors',
-    'layout-v2:docs-rail-link',
-    className
-  )
+function getLinkStyles(className?: string) {
+  return cn('docs-rail-link transition-colors', className)
 }
 
 /**
@@ -282,7 +259,7 @@ export function RefLink({
   useEffect(() => {
     if (ref.current) {
       ref.current.ariaCurrent = isActive ? 'page' : null
-      ref.current.className = getLinkStyles(isActive, className)
+      ref.current.className = getLinkStyles(className)
     }
   }, [isActive, className])
 
@@ -310,7 +287,7 @@ export function RefLink({
           // pages omit the prop and keep Next.js's default prefetch behavior.
           {...(!realNavigation ? { prefetch: false } : {})}
           href={href}
-          className={getLinkStyles(isActive, className)}
+          className={getLinkStyles(className)}
           onClick={onClick}
         >
           {section.title}
@@ -371,7 +348,7 @@ function CompoundRefLink({
             'flex items-center justify-between gap-2'
           )}
         >
-          <span className={getLinkStyles(false)}>{section.title}</span>
+          <span className={getLinkStyles()}>{section.title}</span>
           <NavSectionCaret className="group-disabled:cursor-not-allowed group-disabled:opacity-10" />
         </button>
       </Collapsible.Trigger>
@@ -384,7 +361,7 @@ function CompoundRefLink({
                   <RefLink
                     basePath={basePath}
                     section={item}
-                    className="block py-1.25 layout-v2:docs-active-bar"
+                    className="docs-active-bar"
                     realNavigation={realNavigation}
                   />
                 </li>
