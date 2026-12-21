@@ -2,6 +2,11 @@
   "AWSTemplateFormatVersion": "2010-09-09",
   "Description": "Event-driven pipeline: Amazon GameLift -> EventBridge Rule -> SNS Topic -> SQS Queue (with a dead-letter queue)",
   "Parameters": {
+    "GameName": {
+      "Type": "String",
+      "Default": "fakegame",
+      "Description": "Must match GameName in gamelift-matchmaking.json. The rule only forwards events for the matchmaking configuration <GameName> and the game session queue <GameName>-queue, so other GameLift workloads in the account aren't collected."
+    },
     "MaxReceiveCount": {
       "Type": "Number",
       "Default": 3,
@@ -106,14 +111,18 @@
         "Name": {
           "Fn::Sub": "${AWS::StackName}-gamelift-filter-rule"
         },
-        "Description": "Sends GameLift matchmaking, fleet state and queue placement events to SNS",
+        "Description": "Sends this example's GameLift matchmaking and queue placement events to SNS",
         "State": "ENABLED",
         "EventPattern": {
           "source": ["aws.gamelift"],
-          "detail-type": [
-            "GameLift Matchmaking Event",
-            "GameLift Fleet State Change",
-            "GameLift Queue Placement Event"
+          "detail-type": ["GameLift Matchmaking Event", "GameLift Queue Placement Event"],
+          "resources": [
+            {
+              "Fn::Sub": "arn:${AWS::Partition}:gamelift:${AWS::Region}:${AWS::AccountId}:matchmakingconfiguration/${GameName}"
+            },
+            {
+              "Fn::Sub": "arn:${AWS::Partition}:gamelift:${AWS::Region}:${AWS::AccountId}:gamesessionqueue/${GameName}-queue"
+            }
           ]
         },
         "Targets": [

@@ -10,7 +10,7 @@ The following examples use the region **eu-west-1** and there exists a profile n
 
 | Step | Stack / resource         | Template                                     | Creates                                                                                                                                |
 | ---- | ------------------------ | -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| 1    | `eventbridge`            | `cloudformation/eventbridge.json`            | EventBridge rule → SNS topic → SQS queue `eventbridge-gamelift-events-queue`, plus dead-letter queue `eventbridge-gamelift-events-dlq` |
+| 1    | `eventbridge`            | `cloudformation/eventbridge.json`            | EventBridge rule for this game's matchmaking and queue placement events → SNS topic → SQS queue `eventbridge-gamelift-events-queue`, plus dead-letter queue `eventbridge-gamelift-events-dlq` |
 | 2    | `gamelift-iam`           | `cloudformation/gamelift-iam.json`           | Build bucket, Lambda code bucket, GameLift storage role, game server role, `gamelift-events-lambda-role`                               |
 | 3–4  | GameLift build           | — (`aws gamelift create-build`)              | The `fakegame` server build                                                                                                            |
 | 5    | `gamelift-matchmaking`   | `cloudformation/gamelift-matchmaking.json`   | Fleet, game session queue, matchmaking rule set and configuration                                                                      |
@@ -30,6 +30,8 @@ aws cloudformation deploy \
 ```
 
 A message that fails 3 times (`MaxReceiveCount`) moves to the dead-letter queue, which keeps it for 14 days.
+
+The rule forwards only events whose `resources` is this game's matchmaking configuration (`fakegame`) or game session queue (`fakegame-queue`), so events from other GameLift workloads in the account don't reach the queue. Fleet state events aren't forwarded: the fleet ID is generated in step 5, after this rule exists. `GameName` must be the same here and in step 5; if you rename the game, redeploy this stack with `--parameter-overrides GameName=<name>`.
 
 ## 2. IAM roles and buckets
 

@@ -119,7 +119,8 @@ const handlers: Record<string, Handler> = {
 }
 
 export async function handleSqs(ctx: Context & { operation: string }): Promise<Response> {
-  const handler = handlers[ctx.operation]
+  // Own properties only, so an operation such as "toString" isn't found on Object.prototype.
+  const handler = Object.hasOwn(handlers, ctx.operation) ? handlers[ctx.operation] : undefined
   if (!handler) {
     throw new AwsError('UnsupportedOperation', `AmazonSQS.${ctx.operation} isn't mocked`, 400, 'AWS.SimpleQueueService.UnsupportedOperation')
   }
@@ -177,7 +178,8 @@ function toApiMessage(message: StoredMessage, systemNames: string[], attributeNa
 export function parseMessageAttributes(value: unknown): Record<string, MessageAttributeValue> {
   if (value === undefined || value === null) return {}
   if (typeof value !== 'object' || Array.isArray(value)) throw invalidParameter('MessageAttributes must be a map')
-  const result: Record<string, MessageAttributeValue> = {}
+  // Null prototype, so an attribute named "__proto__" is kept as an own key.
+  const result: Record<string, MessageAttributeValue> = Object.create(null)
   for (const [name, raw] of Object.entries(value as Record<string, unknown>)) {
     const v = raw as Partial<MessageAttributeValue>
     if (typeof v?.DataType !== 'string') throw invalidParameter(`MessageAttributes.${name}.DataType is required`)

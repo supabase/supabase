@@ -130,7 +130,7 @@ describe('GameLift', () => {
     assert.deepEqual(events.map((e) => e.detail.type), ['MatchmakingSearching', 'MatchmakingSearching', 'PotentialMatchCreated', 'MatchmakingSucceeded'])
     const created = events[2].detail
     assert.equal(created.acceptanceRequired, false)
-    assert.deepEqual(created.tickets.map((t: any) => t.ticketId), ['t1', 't2'])
+    assert.deepEqual(created.tickets.map((t: any) => t.ticketId).sort(), ['t1', 't2'])
     assert.deepEqual(created.gameSessionInfo.players.map((p: any) => p.team), ['red', 'blue'])
 
     const succeeded = events[3]

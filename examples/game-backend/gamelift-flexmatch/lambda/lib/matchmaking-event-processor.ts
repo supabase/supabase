@@ -13,9 +13,10 @@ export const createMatchmakingEventProcessor = (
   const processMatchMakingEvent = async (
     matchmakingEvent: MatchmakingEvent
   ): Promise<match[] | undefined> => {
-    console.debug('MatchmakingEvent:', matchmakingEvent)
-
     const ticketIds = matchmakingEvent.detail.tickets.map((f) => f.ticketId)
+    // IDs only: the full event has player IDs, session IDs and IP addresses, and it's logged before
+    // the ticket is known to belong to this project.
+    console.debug('MatchmakingEvent:', matchmakingEvent.detail.type, matchmakingEvent.id, ticketIds)
 
     let matches = await dataService.lookupMatchInSupabase(ticketIds)
 

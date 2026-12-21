@@ -306,6 +306,14 @@ export const getLeaderboardConfig = async (ctx: SupabaseContext, configId: strin
 
 export type ScoreDetails = { score: number; leaderboard_config: LeaderboardConfig }
 
+/**
+ * True when submit_score may have committed although the call failed. postgrest-js reports a
+ * timeout or dropped connection with an empty code, and a gateway error page has none; a database
+ * rejection always has a SQLSTATE or PGRST code. Class 08 is a lost database connection, which can
+ * happen after the commit.
+ */
+const isOutcomeUnknown = (error: { code?: string }) => !error.code || error.code.startsWith('08')
+
 export const submitScore = async (ctx: SupabaseContext, body: unknown) => {
   console.debug('submit-score')
 
@@ -348,10 +356,12 @@ export const submitScore = async (ctx: SupabaseContext, body: unknown) => {
   }
 
   // Each key is its own submit_score transaction, so a batch can partly succeed. The response says
-  // which keys committed and which failed, so the client retries only the failed ones: retrying a
-  // committed Sum score would add it twice. Null prototypes keep a "__proto__" key as an own key.
+  // which keys committed, which the database rejected, and which have an unknown outcome, so the
+  // client retries only the rejected ones: retrying a committed Sum score would add it twice.
+  // Null prototypes keep a "__proto__" key as an own key.
   const submitted: Record<string, unknown> = Object.create(null)
   const failed: Record<string, { error: string; code?: string }> = Object.create(null)
+  const indeterminate: Record<string, { error: string; code?: string }> = Object.create(null)
   let firstFailureStatus: number | undefined
 
   for (const [key, scoreDetails] of submitScoreDetails) {
@@ -369,7 +379,8 @@ export const submitScore = async (ctx: SupabaseContext, body: unknown) => {
       .rpc('submit_score', submitScoreParams)
     if (submit_score_error) {
       const { status, body } = dbErrorBody(submit_score_error)
-      failed[key] = body
+      if (isOutcomeUnknown(submit_score_error)) indeterminate[key] = body
+      else failed[key] = body
       firstFailureStatus ??= status
       continue
     }
@@ -403,7 +414,7 @@ export const submitScore = async (ctx: SupabaseContext, body: unknown) => {
   if (firstFailureStatus === undefined) return Response.json(submitted)
 
   return json(
-    { error: 'Some scores were not submitted', submitted, failed },
+    { error: 'Some scores were not submitted', submitted, failed, indeterminate },
     Object.keys(submitted).length > 0 ? 207 : firstFailureStatus,
     ALLOWED_METHODS
   )

@@ -35,19 +35,24 @@ Each leaderboard key in a submit is recorded in its own transaction, so a submit
 | Status                | Meaning                                                                                                            |
 | --------------------- | ------------------------------------------------------------------------------------------------------------------ |
 | `200`                 | Every score was recorded. The body maps each key to the user's position on that leaderboard.                       |
-| `207`                 | Some scores were recorded. `submitted` lists the recorded keys with their positions; `failed` lists the others.    |
-| The failure's status  | No score was recorded, for example `500`. The body has the same `submitted` and `failed` fields.                   |
+| `207`                 | Some scores were recorded. `submitted` lists the recorded keys with their positions. The other keys are in `failed` or `indeterminate`. |
+| The failure's status  | No score is known to be recorded, for example `500`. The body has the same `submitted`, `failed` and `indeterminate` fields. |
 | `400`                 | The body is invalid or a key has no active leaderboard. Nothing was recorded.                                      |
 
 ```json
 {
   "error": "Some scores were not submitted",
   "submitted": { "global": [{ "position": 4, "score": 1200, "...": "..." }] },
-  "failed": { "global-sum": { "error": "Internal error", "code": "08006" } }
+  "failed": { "global-min": { "error": "Internal error", "code": "53300" } },
+  "indeterminate": { "global-sum": { "error": "Internal error", "code": "" } }
 }
 ```
 
-Retry only the keys in `failed`. Sending a recorded key again submits it again, which adds it twice to a Sum leaderboard. A key whose score was recorded but whose position couldn't be read is in `submitted` with the value `null`.
+- `failed`: the database rejected the score, so it wasn't recorded. These keys are safe to retry; a 4xx error fails again until the request changes.
+- `indeterminate`: the request to the database timed out or lost its connection, so the score may or may not have been recorded. Don't retry these keys automatically. On a Sum leaderboard a retry of a recorded score adds it twice; check the user's score with `GET /functions/v1/leaderboard/{id}` first. On Max and Min leaderboards a retry with the same score is safe, because it can't change the result.
+- Never resend a key from `submitted`. A key whose score was recorded but whose position couldn't be read is in `submitted` with the value `null`.
+
+If the whole response is lost, the client can't tell which keys were recorded. Submits have no idempotency key, so the same rules as `indeterminate` apply to every key in the request.
 
 > **Note:** this is an example. Any signed-in user can create and update configs. Restrict the `/config` write routes to an admin role before using this in production.
 

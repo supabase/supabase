@@ -7,7 +7,7 @@ import { submitScore } from '../../_shared/leaderboards/helper.ts'
 
 const USER_ID = 'user-1'
 
-type DbError = { message: string; code: string }
+type DbError = { message: string; code?: string }
 
 /**
  * Fake ctx whose leaderboard RPCs answer from `configs`; records each committed submit_score call.
@@ -82,7 +82,7 @@ describe('submitScore', () => {
         { id: 2, key: 'global-sum' },
         { id: 3, key: 'global-min' },
       ],
-      { failSubmit: { 2: { message: 'connection reset', code: '08006' } } }
+      { failSubmit: { 2: { message: 'too many connections', code: '53300' } } }
     )
 
     const res = await submitScore(ctx, { global: 120, 'global-sum': 10, 'global-min': 3 })
@@ -95,7 +95,8 @@ describe('submitScore', () => {
         global: [{ leaderboard_config_id: 1 }],
         'global-min': [{ leaderboard_config_id: 3 }],
       },
-      failed: { 'global-sum': { error: 'Internal error', code: '08006' } },
+      failed: { 'global-sum': { error: 'Internal error', code: '53300' } },
+      indeterminate: {},
     })
     // keys after the failed one are still submitted
     assertEquals(
@@ -116,6 +117,44 @@ describe('submitScore', () => {
       error: 'Some scores were not submitted',
       submitted: {},
       failed: { 'global-sum': { error: 'numeric field overflow', code: '22003' } },
+      indeterminate: {},
+    })
+  })
+
+  it('lists transport failures and lost connections as indeterminate, not failed', async () => {
+    const restore = silenceConsole()
+    const { ctx } = fakeCtx(
+      [
+        { id: 1, key: 'global' },
+        { id: 2, key: 'global-sum' },
+        { id: 3, key: 'global-min' },
+        { id: 4, key: 'weekly' },
+      ],
+      {
+        failSubmit: {
+          // postgrest-js: fetch timed out or the connection dropped
+          2: { message: 'TypeError: fetch failed', code: '' },
+          // a gateway error page with no JSON body
+          3: { message: '<html>504 Gateway Time-out</html>' },
+          // the database connection was lost, possibly after the commit
+          4: { message: 'connection reset', code: '08006' },
+        },
+      }
+    )
+
+    const res = await submitScore(ctx, { global: 120, 'global-sum': 10, 'global-min': 3, weekly: 7 })
+    restore()
+
+    assertEquals(res.status, 207)
+    assertEquals(await res.json(), {
+      error: 'Some scores were not submitted',
+      submitted: { global: [{ leaderboard_config_id: 1 }] },
+      failed: {},
+      indeterminate: {
+        'global-sum': { error: 'Internal error', code: '' },
+        'global-min': { error: 'Internal error' },
+        weekly: { error: 'Internal error', code: '08006' },
+      },
     })
   })
 

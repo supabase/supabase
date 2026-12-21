@@ -87,7 +87,8 @@ export class Queue {
       message.firstReceiveTimestamp ??= now
       message.visibleAt = now + visibilityTimeout * 1000
       message.receiptHandle = `${message.messageId}#${randomUUID()}`
-      received.push(message)
+      // A copy: a later receive replaces the stored receipt handle and count, and this response keeps its own.
+      received.push({ ...message })
     }
     return received
   }
@@ -103,7 +104,9 @@ export class Queue {
       if (signal?.aborted) return []
       const received = this.receive(max, visibilityTimeout)
       if (received.length > 0 || Date.now() >= deadline) return received
-      const nextVisible = Math.min(...this.messages.map((m) => m.visibleAt).filter((t) => t > Date.now()))
+      // Not filtered by the current time: a message whose visibility ended since receive() ran gives
+      // a wait <= 0, so the loop receives it at once instead of sleeping until the deadline.
+      const nextVisible = Math.min(...this.messages.map((m) => m.visibleAt))
       await this.waitForChange(Math.min(deadline, nextVisible) - Date.now(), signal)
     }
   }

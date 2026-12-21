@@ -42,7 +42,7 @@ This example is the simplest form of matchmaking: it matches 2 players, one per 
 | ------------------------------------------------ | --------------------------------------------------------------------- |
 | [deployment.md](deployment.md)                   | Deploying the AWS side, step by step                                  |
 | [supabase-deployment.md](supabase-deployment.md) | Deploying the Supabase side to a hosted project                       |
-| `cloudformation/eventbridge.json`                | EventBridge rule → SNS topic → SQS queue, with a dead-letter queue    |
+| `cloudformation/eventbridge.json`                | EventBridge rule (this game's matchmaking and queue placement events only) → SNS topic → SQS queue, with a dead-letter queue |
 | `cloudformation/gamelift-iam.json`               | Buckets and IAM roles for GameLift and the Lambda function            |
 | `cloudformation/gamelift-matchmaking.json`       | Fleet, game session queue, matchmaking rule set and configuration     |
 | `cloudformation/gamelift-events-lambda.json`     | The `gamelift-events` Lambda function, its SQS trigger and its secret |

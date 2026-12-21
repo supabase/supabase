@@ -186,10 +186,10 @@ begin
         raise exception 'cannot update the wallet or inventory of another user' using errcode = '42501';
     end if;
 
-    -- guarded here as well as in the edge function: authenticated users can call this function directly,
-    -- and a negative quantity would otherwise credit the wallet.
-    if p_quantity is null or p_quantity <= 0 then
-        raise exception 'quantity must be greater than 0, quantity: %', p_quantity using errcode = '22023';
+    -- guarded here as well as in the edge function: authenticated users can call this function directly.
+    -- A negative quantity would otherwise credit the wallet, and a fractional one would store part of an item.
+    if p_quantity is null or p_quantity <= 0 or p_quantity <> trunc(p_quantity) then
+        raise exception 'quantity must be a whole number greater than 0, quantity: %', p_quantity using errcode = '22023';
     end if;
 
     -- A retry can arrive while the original call is still running; both would miss the check below,

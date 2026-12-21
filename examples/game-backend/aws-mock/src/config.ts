@@ -92,15 +92,22 @@ export function validateConfig(config: MockConfig): void {
   validateScenario(config.scenario)
 }
 
+// The scenario can come from a PUT /_mock/scenario body, so check types as well as ranges:
+// `>=` alone would accept "5", true or Infinity.
+const isFiniteNumber = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value)
+
 export function validateScenario(scenario: Scenario): void {
-  const { outcomes, stepDelayMs, matchSize, relaxAfterMs } = scenario
+  const { autoProgress, publishEvents, outcomes, stepDelayMs, matchSize, relaxAfterMs } = scenario
+  if (typeof autoProgress !== 'boolean') throw new Error('scenario.autoProgress must be true or false')
+  if (typeof publishEvents !== 'boolean') throw new Error('scenario.publishEvents must be true or false')
   for (const outcome of OUTCOMES) {
-    if (!(outcomes[outcome] >= 0)) throw new Error(`scenario.outcomes.${outcome} must be a number >= 0`)
+    const weight = outcomes[outcome]
+    if (!(isFiniteNumber(weight) && weight >= 0)) throw new Error(`scenario.outcomes.${outcome} must be a number >= 0`)
   }
   if (OUTCOMES.every((o) => outcomes[o] === 0)) throw new Error('scenario.outcomes needs at least one weight above 0')
-  if (!(stepDelayMs.min >= 0 && stepDelayMs.max >= stepDelayMs.min)) {
-    throw new Error('scenario.stepDelayMs needs 0 <= min <= max')
+  if (!(isFiniteNumber(stepDelayMs.min) && isFiniteNumber(stepDelayMs.max) && stepDelayMs.min >= 0 && stepDelayMs.max >= stepDelayMs.min)) {
+    throw new Error('scenario.stepDelayMs needs numbers with 0 <= min <= max')
   }
   if (!(Number.isInteger(matchSize) && matchSize >= 1)) throw new Error('scenario.matchSize must be an integer >= 1')
-  if (!(relaxAfterMs >= 0)) throw new Error('scenario.relaxAfterMs must be >= 0')
+  if (!(isFiniteNumber(relaxAfterMs) && relaxAfterMs >= 0)) throw new Error('scenario.relaxAfterMs must be a number >= 0')
 }

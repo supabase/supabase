@@ -40,7 +40,8 @@ export function handleSts(state: MockState, action: string): Response {
 
 /** MessageAttributes.entry.N.Name / .Value.DataType / .Value.StringValue / .Value.BinaryValue */
 function parseSnsMessageAttributes(form: URLSearchParams): Record<string, MessageAttributeValue> {
-  const attributes: Record<string, MessageAttributeValue> = {}
+  // Null prototype, so an attribute named "__proto__" is kept as an own key.
+  const attributes: Record<string, MessageAttributeValue> = Object.create(null)
   for (let n = 1; form.has(`MessageAttributes.entry.${n}.Name`); n++) {
     const prefix = `MessageAttributes.entry.${n}`
     const name = form.get(`${prefix}.Name`)!

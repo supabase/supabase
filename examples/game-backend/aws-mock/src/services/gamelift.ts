@@ -67,7 +67,8 @@ const handlers: Record<string, Handler> = {
 }
 
 export function handleGameLift(state: MockState, operation: string, input: Record<string, unknown>): Response {
-  const handler = handlers[operation]
+  // Own properties only, so an operation such as "toString" isn't found on Object.prototype.
+  const handler = Object.hasOwn(handlers, operation) ? handlers[operation] : undefined
   if (!handler) throw new AwsError('UnknownOperationException', `GameLift.${operation} isn't mocked`)
   return handler(state, input)
 }
