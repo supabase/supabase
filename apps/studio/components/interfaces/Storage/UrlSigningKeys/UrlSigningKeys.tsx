@@ -11,7 +11,13 @@ import {
 } from 'lucide-react'
 import { useRef, useState, type Ref } from 'react'
 import { toast } from 'sonner'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from 'ui'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
 import { PageContainer } from 'ui-patterns/PageContainer'
 import {
@@ -377,6 +383,7 @@ const RevokedKeyActions = ({
           <CircleArrowUpIcon size={14} />
           Move to standby key
         </DropdownMenuItemTooltip>
+        <DropdownMenuSeparator />
         <DropdownMenuItem className="gap-x-2" onSelect={() => onDelete(moreOptionsRef.current)}>
           <Trash2Icon size={14} />
           Delete key
