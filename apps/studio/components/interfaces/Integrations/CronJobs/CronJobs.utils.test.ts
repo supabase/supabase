@@ -303,6 +303,23 @@ describe('schedule patterns', () => {
     '0 8,20 * * *',
     // pg_cron's last-day-of-month syntax
     '0 0 $ * *',
+    // steps on ranges
+    '0 9-17/2 * * *',
+    '0-30/10 * * * *',
+    '0 0 1 jan-mar/2 *',
+    // lists of ranges and steps
+    '0 8-10,14-16 * * *',
+    '*/15,3 * * * *',
+    '1-5/2,7 * * * *',
+    // month and day names, in any case
+    '0 0 1 JAN *',
+    '0 9 * * MON-FRI',
+    '0 9 * * mon,Wed',
+    '0 9 * * 1-FRI',
+    // limits of each field
+    '0 0 1 1 0',
+    '59 23 31 12 7',
+    '05 09 01 02 *',
   ])('cronPattern matches "%s"', (command) => {
     expect(command).toMatch(cronPattern)
   })
@@ -313,6 +330,41 @@ describe('schedule patterns', () => {
       expect(command).not.toMatch(cronPattern)
     }
   )
+
+  // Each of these fails in pg_cron with "invalid schedule"
+  it.each([
+    // values outside the field's range
+    '60 * * * *',
+    '0-60 * * * *',
+    '0 24 * * *',
+    '0 0 0 * *',
+    '0 0 32 * *',
+    '* * * 0 *',
+    '* * * 13 *',
+    '* * * * 8',
+    // names that are unknown, unabbreviated or in the wrong field
+    '* * * * FOO',
+    '* * * * MONDAY',
+    '* * * JANUARY *',
+    'MON * * * *',
+    '* * MON * *',
+    '* * * MON *',
+    '* * * * JAN',
+    // steps of zero, or on a single value
+    '*/0 * * * *',
+    '5/10 * * * *',
+    '0 0 * * MON/2',
+    // $ combined with other days
+    '0 0 1,$ * *',
+    '0 0 $/2 * *',
+    // incomplete lists
+    '1, * * * *',
+    '1,,2 * * * *',
+    // wrong number of fields
+    '* * * *',
+  ])('cronPattern rejects "%s"', (command) => {
+    expect(command).not.toMatch(cronPattern)
+  })
 })
 
 describe('formatCronJobColumns', () => {

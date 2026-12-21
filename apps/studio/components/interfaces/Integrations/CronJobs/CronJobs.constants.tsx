@@ -1,10 +1,26 @@
 import { EdgeFunctions, RESTApi, SqlEditor } from 'icons'
 import { ScrollTextIcon } from 'lucide-react'
 
-const cronField = /(\*|(\d+|\*\/\d+)|\d+\/\d+|\d+-\d+|\d+(,\d+)*)/
-const cronDayOfMonth = /(\*|\$|(\d+|\*\/\d+)|\d+\/\d+|\d+-\d+|\d+(,\d+)*)/
+/**
+ * One schedule field, following pg_cron's parser: a comma-separated list where each item is `*`, a
+ * value or a range. Only `*` and ranges can have a step, so pg_cron accepts `0-30/10` but not `5/10`.
+ */
+const cronField = (value: string) => {
+  const item = `(?:(?:\\*|${value}-${value})(?:/0*[1-9]\\d*)?|${value})`
+  return `${item}(?:,${item})*`
+}
+
+const minute = cronField('[0-5]?\\d')
+const hour = cronField('(?:[01]?\\d|2[0-3])')
+// `$` is pg_cron's last day of the month, and can't be combined with other days
+const dayOfMonth = `(?:\\$|${cronField('(?:0?[1-9]|[12]\\d|3[01])')})`
+const month = cronField('(?:0?[1-9]|1[0-2]|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)')
+// Both 0 and 7 are Sunday
+const dayOfWeek = cronField('(?:0?[0-7]|sun|mon|tue|wed|thu|fri|sat)')
+
 export const cronPattern = new RegExp(
-  `^${cronField.source}\\s+${cronField.source}\\s+${cronDayOfMonth.source}\\s+${cronField.source}\\s+${cronField.source}$`
+  `^${[minute, hour, dayOfMonth, month, dayOfWeek].join('\\s+')}$`,
+  'i'
 )
 
 // detect seconds like "10 seconds" or normal cron syntax like "*/5 * * * *"

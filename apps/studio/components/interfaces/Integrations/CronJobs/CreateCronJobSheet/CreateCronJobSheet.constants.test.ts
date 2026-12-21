@@ -55,4 +55,29 @@ describe('CreateCronJobSheet FormSchema', () => {
     expect(result.success).toBe(false)
     expect(result.error?.issues.map((issue) => issue.message)).toContain(message)
   })
+
+  const parseSchedule = (schedule: string) =>
+    FormSchema.safeParse({
+      name: 'Job',
+      supportsSeconds: false,
+      schedule,
+      values: { type: 'sql_snippet', snippet: 'select 1' },
+    })
+
+  it.each(['0 9-17/2 * * *', '0 8-10,14-16 * * *', '0 9 * * MON-FRI', '0 0 1 JAN *'])(
+    'accepts the schedule "%s" and keeps it as typed',
+    (schedule) => {
+      const result = parseSchedule(schedule)
+
+      expect(result.success).toBe(true)
+      expect(result.data?.schedule).toBe(schedule)
+    }
+  )
+
+  it.each(['0 24 * * *', '0 9 * * FOO'])('rejects the schedule "%s"', (schedule) => {
+    const result = parseSchedule(schedule)
+
+    expect(result.success).toBe(false)
+    expect(result.error?.issues.map((issue) => issue.message)).toContain('Invalid Cron format')
+  })
 })
