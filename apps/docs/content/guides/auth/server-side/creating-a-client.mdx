@@ -20,7 +20,7 @@ Refer to these reference sections to make better decisions about verifying users
 
 ## Install
 
-Install the `@supabase/supabase-js` and `@supabase/ssr` helper packages:
+Install the `@supabase/supabase-js` and `@supabase/ssr` packages:
 
 <Tabs size="small" type="underlined" queryGroup="package-manager" defaultActiveId="npm">
 
@@ -49,6 +49,19 @@ pnpm add @supabase/supabase-js @supabase/ssr
 </TabPanel>
 
 </Tabs>
+
+The examples on this page need `@supabase/ssr` v0.10.0 or later. `@supabase/ssr` v0.10.0 needs `@supabase/supabase-js` v2.100.1 or later.
+
+<details>
+<summary>Why is `createServerClient` marked as deprecated?</summary>
+
+`createServerClient` isn't deprecated. It has two signatures, and only the one whose `cookies` object uses the `get`, `set`, and `remove` methods is deprecated. The other signature's `cookies` object uses `getAll` and `setAll`.
+
+When the `getAll` or `setAll` method of your `cookies` object doesn't match its type, TypeScript can't match your call to the other signature. It reports a type error, such as `No overload matches this call`, and marks `createServerClient` as deprecated. With `@supabase/ssr` earlier than v0.10.0, the examples on this page don't match, because their `setAll` takes a second argument.
+
+To clear the warning, upgrade both packages, for example with `npm install @supabase/supabase-js@latest @supabase/ssr@latest`. If your `cookies` object uses `get`, `set`, and `remove`, replace them with `getAll` and `setAll`. If your editor still shows the warning after the upgrade, restart its TypeScript server.
+
+</details>
 
 ## Set environment variables
 
