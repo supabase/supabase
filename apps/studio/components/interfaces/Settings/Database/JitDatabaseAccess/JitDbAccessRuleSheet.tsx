@@ -55,7 +55,6 @@ import { useProjectMembersQuery } from '@/data/projects/project-members-query'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { useConfirmOnClose } from '@/hooks/ui/useConfirmOnClose'
-import { DOCS_URL } from '@/lib/constants'
 import { useProfile } from '@/lib/profile'
 
 const grantSchema = z.object({
