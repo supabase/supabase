@@ -5,7 +5,6 @@ import { GuideTocMenu, TocAnchorsProvider } from '~/features/docs/GuidesMdx.clie
 import { MDXRemoteBase } from '~/features/docs/MdxBase'
 import type { WithRequired } from '~/features/helpers.types'
 import { PageTitleObserver } from '~/layouts/MobileHeaderSlots'
-import { UpdatedAtSlotPortal } from '~/layouts/UpdatedAtSlot'
 import { resolveBreadcrumbs } from '~/lib/breadcrumbs'
 import { PROD_URL } from '~/lib/constants'
 import { type GuideFrontmatter } from '~/lib/docs'
@@ -119,7 +118,7 @@ const GuideTemplate = ({
 
   const pageInfo =
     timeEstimate || updatedAt ? (
-      <p className="flex items-center gap-x-3 text-sm text-foreground-lighter">
+      <p className="flex items-center gap-x-3 text-sm text-foreground-lighter layout-v2:lg:mb-8">
         {timeEstimate}
         {updatedAt}
       </p>
@@ -152,13 +151,13 @@ const GuideTemplate = ({
           <div
             className={cn(
               'mb-12 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-sm',
-              'layout-v2:lg:hidden'
+              // the top bar carries the breadcrumbs, so only the page info stays
+              'layout-v2:lg:mb-0 layout-v2:lg:justify-end'
             )}
           >
             <Breadcrumbs />
             {pageInfo}
           </div>
-          <UpdatedAtSlotPortal>{pageInfo}</UpdatedAtSlotPortal>
           <article
             // Used to get headings for the table of contents
             id="sb-docs-guide-main-article"

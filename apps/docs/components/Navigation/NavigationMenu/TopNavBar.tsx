@@ -22,7 +22,6 @@ import { SearchV2IconTrigger } from '@/features/SearchV2/SearchV2Trigger'
 
 interface DesktopTopNavBarProps {
   headingSlotRef: Ref<HTMLLIElement>
-  updatedAtSlotRef: Ref<HTMLDivElement>
 }
 
 interface MobileTopNavBarProps {
@@ -41,7 +40,7 @@ const TopNavDropdown = dynamic(() => import('./TopNavDropdown'))
 
 const largeLogo = isFeatureEnabled('branding:large_logo')
 
-export const DesktopTopNavBar = ({ headingSlotRef, updatedAtSlotRef }: DesktopTopNavBarProps) => {
+export const DesktopTopNavBar = ({ headingSlotRef }: DesktopTopNavBarProps) => {
   return (
     <nav
       aria-label="top bar"
@@ -61,7 +60,6 @@ export const DesktopTopNavBar = ({ headingSlotRef, updatedAtSlotRef }: DesktopTo
         <div className="flex min-w-0 flex-1 items-center gap-4 pl-6 pr-3">
           <HeaderBreadcrumbs headingSlotRef={headingSlotRef} />
           <div className="ml-auto flex shrink-0 items-center gap-3">
-            <div ref={updatedAtSlotRef} className="contents" />
             <PageActionButtons />
           </div>
         </div>

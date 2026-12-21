@@ -26,7 +26,6 @@ import { menuState, useMenuMobileOpen } from '~/hooks/useMenuState'
 import { HeadingSlotProvider } from '~/layouts/HeadingSlot'
 import { MobileHeaderSlotsContext } from '~/layouts/MobileHeaderSlots'
 import { RightRailProvider } from '~/layouts/RightRail'
-import { UpdatedAtSlotProvider } from '~/layouts/UpdatedAtSlot'
 // End of third-party imports
 
 import { isFeatureEnabled } from 'common'
@@ -275,31 +274,25 @@ function TopNavSkeleton({ children }: PropsWithChildren) {
   const isLayoutV2 = useDocsLayoutV2()
   const isNavReady = useIaNavReady()
   const [headingSlot, setHeadingSlot] = useState<HTMLElement | null>(null)
-  const [updatedAtSlot, setUpdatedAtSlot] = useState<HTMLElement | null>(null)
 
   return (
     <HeadingSlotProvider value={headingSlot}>
-      <UpdatedAtSlotProvider value={updatedAtSlot}>
-        <div className="group/docs flex flex-col h-full w-full">
-          <div className="hidden lg:sticky w-full lg:flex top-0 left-0 right-0 z-50">
-            {/* the variant lives in browser storage, so both bars render until hydration and the head script's mark shows one */}
-            {isNavReady && isLayoutV2 ? null : (
-              <div className={cn('contents', !isNavReady && 'layout-v2:hidden')}>
-                <LegacyTopNavBar />
-              </div>
-            )}
-            {isNavReady && !isLayoutV2 ? null : (
-              <div className={isNavReady ? 'contents' : 'hidden layout-v2:contents'}>
-                <DesktopTopNavBar
-                  headingSlotRef={setHeadingSlot}
-                  updatedAtSlotRef={setUpdatedAtSlot}
-                />
-              </div>
-            )}
-          </div>
-          {children}
+      <div className="group/docs flex flex-col h-full w-full">
+        <div className="hidden lg:sticky w-full lg:flex top-0 left-0 right-0 z-50">
+          {/* the variant lives in browser storage, so both bars render until hydration and the head script's mark shows one */}
+          {isNavReady && isLayoutV2 ? null : (
+            <div className={cn('contents', !isNavReady && 'layout-v2:hidden')}>
+              <LegacyTopNavBar />
+            </div>
+          )}
+          {isNavReady && !isLayoutV2 ? null : (
+            <div className={isNavReady ? 'contents' : 'hidden layout-v2:contents'}>
+              <DesktopTopNavBar headingSlotRef={setHeadingSlot} />
+            </div>
+          )}
         </div>
-      </UpdatedAtSlotProvider>
+        {children}
+      </div>
     </HeadingSlotProvider>
   )
 }
