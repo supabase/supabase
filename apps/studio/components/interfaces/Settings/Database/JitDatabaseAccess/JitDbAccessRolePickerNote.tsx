@@ -30,6 +30,8 @@ export function JitDbAccessRolePickerNote({
       type="note"
       layout="vertical"
       className="bg-background"
+      // Alert defaults to role="alert", which announces assertively. This note is informational.
+      role="status"
       title="Only roles that can log in appear here"
       description={
         <>
