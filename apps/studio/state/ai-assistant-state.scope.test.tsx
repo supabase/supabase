@@ -100,7 +100,35 @@ describe('AiAssistantStateContextProvider scope switching', () => {
     window.localStorage.clear()
   })
 
-  it('keeps pending composer input across a scope switch', async () => {
+  it('keeps pending composer input across a switch between projects', async () => {
+    let state: AiAssistantState | undefined
+    const Probe = () => {
+      state = useContext(AiAssistantStateContext)
+      return null
+    }
+    const tree = () => (
+      <AiAssistantStateContextProvider>
+        <Probe />
+      </AiAssistantStateContextProvider>
+    )
+
+    currentScope = { type: 'project', projectRef: 'abcdefghijklmnopqrst' }
+    const { rerender } = render(tree())
+    await waitFor(() => expect(state?.isInitialized).toBe(true))
+    state!.setInitialInput('Explain this function')
+
+    currentScope = { type: 'project', projectRef: 'tsrqponmlkjihgfedcba' }
+    rerender(tree())
+
+    await waitFor(() => expect(state?.isInitialized).toBe(true))
+    expect(state!.initialInput).toBe('Explain this function')
+  })
+
+  it('keeps the chat, composer input and SQL attachment started during load when the saved record is empty', async () => {
+    window.localStorage.setItem(
+      LOCAL_STORAGE_KEYS.AI_ASSISTANT_STATE('org:initech'),
+      JSON.stringify({ projectRef: 'org:initech', chats: {} })
+    )
     let state: AiAssistantState | undefined
     const Probe = () => {
       state = useContext(AiAssistantStateContext)
@@ -114,12 +142,71 @@ describe('AiAssistantStateContextProvider scope switching', () => {
 
     const { rerender } = render(tree())
     await waitFor(() => expect(state?.isInitialized).toBe(true))
-    state!.setInitialInput('Explain this function')
+
+    currentScope = { type: 'org', orgSlug: 'initech' }
+    rerender(tree())
+    const chatStartedDuringLoad = state!.newChat({
+      name: 'Started during load',
+      initialInput: 'Explain this query',
+      sqlSnippets: ['select 1'],
+    })
+
+    await waitFor(() => expect(state?.isInitialized).toBe(true))
+    expect(Object.keys(state!.chats)).toEqual([chatStartedDuringLoad])
+    expect(state!.activeChatId).toBe(chatStartedDuringLoad)
+    expect(state!.initialInput).toBe('Explain this query')
+    expect(state!.sqlSnippets).toEqual(['select 1'])
+    window.localStorage.clear()
+  })
+
+  it("does not carry a project's composer draft into an organization chat", async () => {
+    currentScope = { type: 'project', projectRef: 'abcdefghijklmnopqrst' }
+    let state: AiAssistantState | undefined
+    const Probe = () => {
+      state = useContext(AiAssistantStateContext)
+      return null
+    }
+    const tree = () => (
+      <AiAssistantStateContextProvider>
+        <Probe />
+      </AiAssistantStateContextProvider>
+    )
+
+    const { rerender } = render(tree())
+    await waitFor(() => expect(state?.isInitialized).toBe(true))
+    state!.setInitialInput('Explain this selection')
+    state!.setSqlSnippets(['select * from private_table'])
+
+    currentScope = { type: 'org', orgSlug: 'acme' }
+    rerender(tree())
+
+    await waitFor(() => expect(state?.isInitialized).toBe(true))
+    expect(state!.initialInput).toBe('')
+    expect(state!.sqlSnippets).toBeUndefined()
+  })
+
+  it("does not carry an organization's composer draft into another organization", async () => {
+    let state: AiAssistantState | undefined
+    const Probe = () => {
+      state = useContext(AiAssistantStateContext)
+      return null
+    }
+    const tree = () => (
+      <AiAssistantStateContextProvider>
+        <Probe />
+      </AiAssistantStateContextProvider>
+    )
+
+    const { rerender } = render(tree())
+    await waitFor(() => expect(state?.isInitialized).toBe(true))
+    state!.setInitialInput('Explain this attachment')
+    state!.setSqlSnippets(['select * from acme_private'])
 
     currentScope = { type: 'org', orgSlug: 'globex' }
     rerender(tree())
 
     await waitFor(() => expect(state?.isInitialized).toBe(true))
-    expect(state!.initialInput).toBe('Explain this function')
+    expect(state!.initialInput).toBe('')
+    expect(state!.sqlSnippets).toBeUndefined()
   })
 })
