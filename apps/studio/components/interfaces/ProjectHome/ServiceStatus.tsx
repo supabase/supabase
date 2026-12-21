@@ -91,7 +91,12 @@ const extractDbSchema = (response: ServiceHealthResponse | undefined) => {
 
 const getMigrationsStatus = (latestRun?: ActionsData[number]): ProjectServiceStatus => {
   if (!latestRun) return 'ACTIVE_HEALTHY'
-  const runStatus = getActionRunStatus(latestRun.run_steps)
+  const migrateStatus = getActionRunStatus(
+    latestRun.run_steps.filter((step) => step.name === 'migrate')
+  )
+  // The migrate step stays pending when an earlier step fails, so the run decides until it finishes
+  const runStatus =
+    migrateStatus === 'RUNNING' ? getActionRunStatus(latestRun.run_steps) : migrateStatus
   if (runStatus === 'FAILED') return 'UNHEALTHY'
   if (runStatus === 'RUNNING') return 'COMING_UP'
   return 'ACTIVE_HEALTHY'
