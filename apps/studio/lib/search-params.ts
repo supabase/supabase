@@ -127,7 +127,6 @@ function parseStringArrayInput(
   return [value]
 }
 
-/** @internal Temporarily test-only until #54861. */
 export function searchStringArray(
   defaultValue?: undefined,
   options?: { acceptLegacyCsv?: boolean; acceptLegacyJson?: boolean }

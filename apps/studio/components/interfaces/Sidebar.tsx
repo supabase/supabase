@@ -57,7 +57,10 @@ import { useTrack } from '@/lib/telemetry/track'
 
 export const ICON_SIZE = 32
 export const ICON_STROKE_WIDTH = 1.5
-export type SidebarBehaviourType = 'expandable' | 'open' | 'closed'
+const SIDEBAR_BEHAVIORS = ['expandable', 'open', 'closed'] as const
+export type SidebarBehaviourType = (typeof SIDEBAR_BEHAVIORS)[number]
+export const isSidebarBehavior = (value: string): value is SidebarBehaviourType =>
+  SIDEBAR_BEHAVIORS.some((behavior) => behavior === value)
 export const DEFAULT_SIDEBAR_BEHAVIOR = 'expandable'
 
 const SidebarMotion = motion.create(SidebarPrimitive) as FC<
@@ -71,6 +74,7 @@ export interface SidebarProps extends ComponentPropsWithoutRef<typeof SidebarPri
 export const Sidebar = ({ className, ...props }: SidebarProps) => {
   const { setOpen } = useSidebar()
   const hideSideBar = useHideSidebar()
+  const track = useTrack()
 
   // useLocalStorageQuery returns data after the first render, so seed it with the stored value
   const [storedBehavior] = useLocalStorage(
@@ -81,6 +85,12 @@ export const Sidebar = ({ className, ...props }: SidebarProps) => {
     LOCAL_STORAGE_KEYS.SIDEBAR_BEHAVIOR,
     storedBehavior
   )
+
+  const handleSidebarBehaviorChange = (value: string) => {
+    if (!isSidebarBehavior(value) || value === sidebarBehaviour) return
+    setSidebarBehaviour(value)
+    track('sidebar_behavior_updated', { behavior: value, source: 'sidebar' })
+  }
 
   // account pages keep the provider but not this component, so a hover-expand choice made there must close it here
   useMountEffect(() => {
@@ -124,7 +134,7 @@ export const Sidebar = ({ className, ...props }: SidebarProps) => {
                 <DropdownMenuContent side="top" align="start" className="w-40">
                   <DropdownMenuRadioGroup
                     value={sidebarBehaviour}
-                    onValueChange={(value) => setSidebarBehaviour(value as SidebarBehaviourType)}
+                    onValueChange={handleSidebarBehaviorChange}
                   >
                     <DropdownMenuLabel>Sidebar control</DropdownMenuLabel>
                     <DropdownMenuSeparator />
