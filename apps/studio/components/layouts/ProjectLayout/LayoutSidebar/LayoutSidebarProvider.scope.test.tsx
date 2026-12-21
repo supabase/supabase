@@ -70,7 +70,7 @@ describe('LayoutSidebarProvider Assistant registration by scope', () => {
     expect(sidebarManagerState.sidebars[SIDEBAR_KEYS.AI_ASSISTANT]).toBeUndefined()
   })
 
-  test('tracks opening the Assistant in org scope, without remembering it as the last sidebar', async () => {
+  test('tracks opening the Assistant in org scope with the org event, without remembering it as the last sidebar', async () => {
     state.scope = { type: 'org', orgSlug: 'acme' }
 
     customRender(<LayoutSidebarProvider>{null}</LayoutSidebarProvider>, { initialUrl: ORG_URL })
@@ -83,7 +83,7 @@ describe('LayoutSidebarProvider Assistant registration by scope', () => {
     })
 
     await waitFor(() => {
-      expect(state.track).toHaveBeenCalledWith('sidebar_opened', { sidebar: 'ai-assistant' })
+      expect(state.track).toHaveBeenCalledWith('organization_assistant_opened')
     })
     // The last-opened sidebar is stored per project, and an org page has none
     expect(localStorage.length).toBe(0)

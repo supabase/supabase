@@ -3295,6 +3295,18 @@ export interface OrganizationMfaEnforcementUpdatedEvent {
   groups: Omit<TelemetryGroups, 'project'>
 }
 
+/**
+ * User opened the Assistant on an organization page. Project pages send `sidebar_opened` instead.
+ *
+ * @group Events
+ * @source studio
+ * @page /dashboard/org/{slug}/usage, /dashboard/org/{slug}/billing
+ */
+export interface OrganizationAssistantOpenedEvent {
+  action: 'organization_assistant_opened'
+  groups: Omit<TelemetryGroups, 'project'>
+}
+
 type OrgProjectsViewMode = 'grid' | 'table'
 
 /**
@@ -4744,8 +4756,7 @@ export interface CommandMenuClosedEvent {
 }
 
 /**
- * User opened a sidebar panel. Fires on project pages, and for the Assistant on organization
- * pages that have it (usage and billing), where the event has an organization group and no project.
+ * User opened a sidebar panel.
  *
  * @group Events
  * @source studio
@@ -4759,8 +4770,7 @@ export interface SidebarOpenedEvent {
      */
     sidebar: 'ai-assistant' | 'editor-panel' | 'advisor-panel' | 'help-panel'
   }
-  // An org-scoped Assistant has an organization but no project
-  groups: Partial<TelemetryGroups>
+  groups: TelemetryGroups
 }
 
 /**
@@ -6597,6 +6607,7 @@ export type TelemetryEvent =
   | AiAssistantInSupportFormClickedEvent
   | SupportAssistantFollowUpCardClickedEvent
   | OrganizationMfaEnforcementUpdatedEvent
+  | OrganizationAssistantOpenedEvent
   | OrgProjectsFilterAppliedEvent
   | OrgProjectsViewModeUpdatedEvent
   | OrgProjectCardActionClickedEvent

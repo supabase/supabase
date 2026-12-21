@@ -124,6 +124,10 @@ export const LayoutSidebarProvider = ({ children }: PropsWithChildren) => {
     }
   )
 
+  const onOrgAssistantOpened = useEffectEvent(() => {
+    track('organization_assistant_opened')
+  })
+
   const previousSidebarIdRef = useRef<string | undefined>(undefined)
 
   useEffect(() => {
@@ -139,19 +143,22 @@ export const LayoutSidebarProvider = ({ children }: PropsWithChildren) => {
       void setSidebarParam(null)
     }
 
-    // Opens are tracked for a project and for an org-scoped Assistant. The last-opened sidebar is
-    // remembered per project, so an org page never writes it.
-    if (!project && assistantScope.type !== 'org') {
+    if (!project) {
+      // An org page has no project, so it sends its own event (`sidebar_opened` is project-scoped)
+      // and never writes the per-project last-opened sidebar.
+      if (assistantScope.type === 'org' && activeSidebar?.id === SIDEBAR_KEYS.AI_ASSISTANT) {
+        onOrgAssistantOpened()
+      }
       return
     }
 
     if (activeSidebar) {
       onSidebarChanged(activeSidebar.id as (typeof SIDEBAR_KEYS)[keyof typeof SIDEBAR_KEYS])
-      if (project) setSidebarLocalStorage(activeSidebar.id)
+      setSidebarLocalStorage(activeSidebar.id)
       return
     }
 
-    if (project) setSidebarLocalStorage('')
+    setSidebarLocalStorage('')
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeSidebar])
 
