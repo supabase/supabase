@@ -7,7 +7,7 @@ import { type MemberWithFreeProjectLimit } from '@/data/organizations/free-proje
 export const ExceedFreeProjectLimitMembers = ({
   membersExceededLimit,
 }: {
-  membersExceededLimit: MemberWithFreeProjectLimit[]
+  membersExceededLimit: readonly MemberWithFreeProjectLimit[]
 }) => {
   return (
     <>

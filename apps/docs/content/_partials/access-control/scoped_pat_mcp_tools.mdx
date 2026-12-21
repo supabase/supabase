@@ -2,6 +2,8 @@
 
 | MCP tool                      | Required permission                                                                                           |
 | ----------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `app_get_issue`               | **Advisors** (Read only)                                                                                      |
+| `app_paginate_issues`         | **Advisors** (Read only)                                                                                      |
 | `apply_migration`             | **Migrations** (Read and write)                                                                               |
 | `confirm_cost`                | None (always available)                                                                                       |
 | `create_branch`               | **Development branches** (Read and write), or **Production branches** (Read and write)                        |
@@ -17,6 +19,7 @@
 | `get_advisors`                | **Advisors** (Read only)                                                                                      |
 | `get_cost`                    | **Organization settings** (Read only) and **Projects (account-wide)** (Read only)                             |
 | `get_edge_function`           | **Edge Functions** (Read only)                                                                                |
+| `get_issues`                  | **Advisors** (Read only)                                                                                      |
 | `get_logs`                    | **Logs** (Read only)                                                                                          |
 | `get_notebook`                | **Notebooks** (Read only)                                                                                     |
 | `get_organization`            | **Organization settings** (Read only)                                                                         |
@@ -41,5 +44,6 @@
 | `restore_project`             | **Project settings** (Read and write)                                                                         |
 | `run_notebook`                | **Notebooks** (Read only) and **Database** (Read only), or **Notebooks** (Read only) and **Logs** (Read only) |
 | `search_docs`                 | None (always available)                                                                                       |
+| `show_issues`                 | **Advisors** (Read only)                                                                                      |
 | `submit_feedback`             | None (always available)                                                                                       |
 | `update_storage_config`       | **Storage config** (Read and write)                                                                           |

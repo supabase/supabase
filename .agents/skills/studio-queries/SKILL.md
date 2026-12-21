@@ -20,7 +20,7 @@ Follow the patterns in `apps/studio/data/`. Reference examples:
 - Keep `apps/studio/data/` strictly for React Query queries, mutations, and query keys — never put UI formatting or URL helpers in `data/` (colocate those with the feature under `components/interfaces/`).
 - Pass scoping identifiers (`projectRef`, `clusterId`, etc.) explicitly in `variables` — never read ambient React Context inside `data/**` hooks.
 - Keep `create-*-mutation.ts` and `update-*-mutation.ts` separated; put shared payload builders and types in sibling `types.ts` / `utils.ts` files inside the domain folder.
-- Derive response types from generated `packages/api-types` (see [api-types](../api-types/SKILL.md)) — fix contract drift at the source rather than hiding it with `as unknown as CustomType` or defensive `Array.isArray(data) ? data : []` shims.
+- Derive response types from generated `packages/api-types` (see [api-types](../api-types/SKILL.md)) — fix contract drift at the source rather than hiding it with `as unknown as CustomType` or defensive `Array.isArray(data) ? data : []` shims. When a runtime guard is needed for a nullable or optional API array, use `arrayOrEmpty` from `@/lib/void` — `Array.isArray` widens `ReadonlyArray<T>` to `any[]`.
 
 ## Query Keys
 
@@ -126,6 +126,7 @@ if (IS_PLATFORM && project?.ref) {
 
 - Use React Query v5 flags (`isPending` for initial load, `isFetching` for background refetches) and render states in order: pending → error → success.
 - Call query hooks directly in consuming child/modal components instead of fetching in a parent solely to prop-drill `data`/`isPending`/`isError`; use `select` for single-consumer derived values instead of one-off wrapper hooks.
+- Never mutate React Query or API data in place (`.sort()`, `.reverse()`, `.splice()`, `.push()`, property assignment). Copy first (`[...items].sort(...)`) and annotate params/props receiving query data as `readonly` (`readonly T[]`, `Readonly<...>`).
 - Gate infinite-scroll `fetchNextPage()` behind `!isFetching` (or `!isFetchingNextPage`) to prevent duplicate page requests.
 - Never `await mutate(...)` (`mutate` returns `void`). Prefer `mutate` + callbacks over `mutateAsync` unless a Promise is needed (e.g. an async dialog loading state or sequential flow), and always wrap `mutateAsync` in `try/catch` (never empty `catch { return }`).
 - Read mutation `error` directly from `useMutation()` instead of mirroring it in `useState`, and pass cross-callback mutation state via React Query `context` (`onMutate` → `onSuccess`/`onSettled`) instead of a `useRef`.
