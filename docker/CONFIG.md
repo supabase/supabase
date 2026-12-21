@@ -193,7 +193,7 @@ Self-hosted Studio reads `ENABLED_FEATURES_*` env vars at container start time t
 |---|---|---|---|---|
 | `DATABASE_URL` | string |  | Database connection string (bare alias). | Required. Alias of `GOTRUE_DB_DATABASE_URL` |
 | `GOTRUE_DB_CLEANUP_ENABLED` | boolean |  | Enables periodic cleanup of expired auth rows. | Default: `false` |
-| `GOTRUE_DB_CONN_MAX_IDLE_TIME` | string (duration) |  | Max time a DB connection may sit idle. |  |
+| `GOTRUE_DB_CONN_MAX_IDLE_TIME` | string (duration) | Self-hosted | Max time a DB connection may sit idle. | Default: `0` (idle connections are never closed); `docker-compose.yml` sets `1s` |
 | `GOTRUE_DB_CONN_MAX_LIFETIME` | string (duration) |  | Max lifetime of a DB connection. |  |
 | `GOTRUE_DB_CONN_PERCENTAGE` | integer (percent) |  | Percentage of available DB connections the Auth server may use (1-100). |  |
 | `GOTRUE_DB_DATABASE_URL` | string | Both | Database connection string. | Required. Alias of `DATABASE_URL` |
