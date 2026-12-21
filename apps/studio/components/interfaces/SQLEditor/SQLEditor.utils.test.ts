@@ -429,6 +429,15 @@ describe('SQLEditor.utils.ts:checkDestructiveQuery', () => {
     "select 'a;b'; with d as (delete from t returning *) select * from d;",
     "with x as (select 'a;b') delete from t;",
     'with x as (select $tag$a; b$tag$) delete from t;',
+    'WITH x AS (SELECT 1 AS a$tag$), d AS (DELETE FROM t RETURNING *) SELECT 1 AS b$tag$;',
+    'EXPLAIN ANALYZE WITH d AS (DELETE FROM t RETURNING *) SELECT 1;',
+    'EXPLAIN (ANALYZE) WITH d AS (DELETE FROM t RETURNING *) SELECT 1;',
+    'EXPLAIN (ANALYZE true, BUFFERS) WITH d AS (DELETE FROM t RETURNING *) SELECT 1;',
+    'EXPLAIN (ANALYZE on) WITH d AS (DELETE FROM t RETURNING *) SELECT 1;',
+    'EXPLAIN (ANALYZE 1) WITH d AS (DELETE FROM t RETURNING *) SELECT 1;',
+    'MERGE INTO t USING s ON t.id = s.id WHEN MATCHED THEN/*comment*/DELETE;',
+    "WITH x AS (SELECT '--') DELETE FROM t;",
+    '/* a /* b */ c */ WITH d AS (DELETE FROM t RETURNING *) SELECT 1;',
   ])('flags destructive CTE or MERGE statement: %s', (sql) => {
     expect(checkDestructiveQuery(sql)).toBe(true)
   })
@@ -458,6 +467,11 @@ describe('SQLEditor.utils.ts:checkDestructiveQuery', () => {
     `select * from t for update;`,
     `with "delete" as (select 1) select * from "delete";`,
     `select * from "delete";`,
+    'WITH delete$log AS (SELECT 1) SELECT * FROM delete$log;',
+    'EXPLAIN WITH d AS (DELETE FROM t RETURNING *) SELECT 1;',
+    'EXPLAIN (ANALYZE false) WITH d AS (DELETE FROM t RETURNING *) SELECT 1;',
+    'EXPLAIN (ANALYZE off) WITH d AS (DELETE FROM t RETURNING *) SELECT 1;',
+    'EXPLAIN (ANALYZE 0) WITH d AS (DELETE FROM t RETURNING *) SELECT 1;',
   ])('does not flag: %s', (sql) => {
     expect(checkDestructiveQuery(sql)).toBe(false)
   })

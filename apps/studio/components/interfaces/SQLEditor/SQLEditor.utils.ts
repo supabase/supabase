@@ -125,43 +125,190 @@ export const createSqlSnippetSkeletonV2 = ({
   }
 }
 
-// Match Postgres quoted spans and semicolons in one pass so embedded quotes or
-// semicolons cannot terminate another span or split a statement prematurely.
-// Dollar-quote tags cannot start with a digit so positional params like $1 do not pair.
-const QUOTED_OR_SEMICOLON_REGEX =
-  /(?<![A-Za-z0-9_$])[Ee]'(?:\\[\s\S]|''|[^'\\])*'|'(?:''|[^'])*'|"(?:""|[^"])*"|(\$(?:[A-Za-z_][A-Za-z0-9_]*)?\$)[\s\S]*?\1|;/g
+const DOLLAR_TAG_REGEX = /\$(?:[A-Za-z_][A-Za-z0-9_]*)?\$/y
+const IDENT_REGEX = /[A-Za-z_][A-Za-z0-9_$]*/y
+const NUMBER_REGEX = /[0-9]+/y
 
-function splitAndStripSqlStatements(sql: string): string[] {
-  const statements: string[] = []
-  let current = ''
-  let lastIndex = 0
-
-  for (const match of sql.matchAll(QUOTED_OR_SEMICOLON_REGEX)) {
-    current += sql.slice(lastIndex, match.index)
-    lastIndex = match.index + match[0].length
-
-    const token = match[0]
-    if (token === ';') {
-      statements.push(current)
-      current = ''
-    } else if (token.startsWith('"')) {
-      current += '""'
-    } else {
-      current += "''"
+function skipQuotedString(
+  sql: string,
+  start: number,
+  quote: string,
+  allowBackslash: boolean
+): number {
+  let i = start + 1
+  while (i < sql.length) {
+    const ch = sql[i]
+    if (allowBackslash && ch === '\\') {
+      i += 2
+      continue
     }
+    if (ch === quote) {
+      if (sql[i + 1] === quote) {
+        i += 2
+        continue
+      }
+      return i + 1
+    }
+    i += 1
+  }
+  return -1
+}
+
+// Lex the original SQL in one pass so comments inside string literals are not
+// stripped, nested /* /* */ */ block comments stay balanced, and `$` inside
+// unquoted identifiers never opens a dollar-quoted body.
+function tokenizeSqlStatements(sql: string): string[][] {
+  const statements: string[][] = []
+  let tokens: string[] = []
+  let i = 0
+
+  while (i < sql.length) {
+    const ch = sql[i]
+
+    if (/\s/.test(ch)) {
+      i += 1
+      continue
+    }
+
+    if (ch === '-' && sql[i + 1] === '-') {
+      const newline = sql.indexOf('\n', i + 2)
+      i = newline === -1 ? sql.length : newline + 1
+      continue
+    }
+
+    if (ch === '/' && sql[i + 1] === '*') {
+      let depth = 1
+      i += 2
+      while (i < sql.length && depth > 0) {
+        if (sql[i] === '/' && sql[i + 1] === '*') {
+          depth += 1
+          i += 2
+        } else if (sql[i] === '*' && sql[i + 1] === '/') {
+          depth -= 1
+          i += 2
+        } else {
+          i += 1
+        }
+      }
+      continue
+    }
+
+    if ((ch === 'E' || ch === 'e') && sql[i + 1] === "'") {
+      const end = skipQuotedString(sql, i + 1, "'", true)
+      if (end !== -1) {
+        tokens.push("''")
+        i = end
+        continue
+      }
+      i += 2
+      continue
+    }
+
+    if (ch === "'" || ch === '"') {
+      const end = skipQuotedString(sql, i, ch, false)
+      if (end !== -1) {
+        tokens.push(ch === '"' ? '""' : "''")
+        i = end
+        continue
+      }
+      i += 1
+      continue
+    }
+
+    if (ch === '$') {
+      DOLLAR_TAG_REGEX.lastIndex = i
+      const tagMatch = DOLLAR_TAG_REGEX.exec(sql)
+      if (tagMatch) {
+        const tag = tagMatch[0]
+        const close = sql.indexOf(tag, i + tag.length)
+        if (close !== -1) {
+          tokens.push("''")
+          i = close + tag.length
+          continue
+        }
+        i += tag.length
+        continue
+      }
+    }
+
+    if (/[A-Za-z_]/.test(ch)) {
+      IDENT_REGEX.lastIndex = i
+      const match = IDENT_REGEX.exec(sql)
+      if (match) {
+        tokens.push(match[0].toLowerCase())
+        i += match[0].length
+        continue
+      }
+    }
+
+    if (/[0-9]/.test(ch)) {
+      NUMBER_REGEX.lastIndex = i
+      const match = NUMBER_REGEX.exec(sql)
+      if (match) {
+        tokens.push(match[0])
+        i += match[0].length
+        continue
+      }
+    }
+
+    if (ch === ';') {
+      if (tokens.length > 0) statements.push(tokens)
+      tokens = []
+      i += 1
+      continue
+    }
+
+    tokens.push(ch)
+    i += 1
   }
 
-  current += sql.slice(lastIndex)
-  statements.push(current)
-
+  if (tokens.length > 0) statements.push(tokens)
   return statements
 }
 
+function stripLeadingExplain(tokens: string[]): string[] | null {
+  if (tokens[0] !== 'explain') return tokens
+
+  if (tokens[1] === 'analyze') {
+    return tokens.slice(tokens[2] === 'verbose' ? 3 : 2)
+  }
+
+  if (tokens[1] === '(') {
+    const closeIndex = tokens.indexOf(')', 2)
+    if (closeIndex === -1) return null
+
+    let isAnalyzing = false
+    for (let i = 2; i < closeIndex; i += 1) {
+      const isOptionStart = i === 2 || tokens[i - 1] === ','
+      if (isOptionStart && tokens[i] === 'analyze') {
+        const value = tokens[i + 1]
+        if (value === ')' || value === ',' || value === 'true' || value === 'on' || value === '1') {
+          isAnalyzing = true
+        } else if (value === 'false' || value === 'off' || value === '0') {
+          isAnalyzing = false
+        }
+      }
+    }
+
+    return isAnalyzing ? tokens.slice(closeIndex + 1) : null
+  }
+
+  return null
+}
+
 function hasDestructiveCteOrMerge(sql: string): boolean {
-  return splitAndStripSqlStatements(sql).some((statement) => {
-    const trimmed = statement.trim()
-    if (/^with\b/i.test(trimmed)) return /\b(delete|truncate)\b/i.test(trimmed)
-    if (/^merge\b/i.test(trimmed)) return /\bthen\s+delete\b/i.test(trimmed)
+  return tokenizeSqlStatements(sql).some((rawTokens) => {
+    const tokens = stripLeadingExplain(rawTokens)
+    if (!tokens || tokens.length === 0) return false
+
+    if (tokens[0] === 'with') {
+      return tokens.some((token) => token === 'delete' || token === 'truncate')
+    }
+
+    if (tokens[0] === 'merge') {
+      return tokens.some((token, index) => token === 'then' && tokens[index + 1] === 'delete')
+    }
+
     return false
   })
 }
@@ -171,7 +318,7 @@ export function checkDestructiveQuery(sql: string) {
   if (destructiveSqlRegex.some((regex) => regex.test(cleanedSql))) {
     return true
   }
-  return hasDestructiveCteOrMerge(cleanedSql)
+  return hasDestructiveCteOrMerge(sql)
 }
 
 // Replace the contents of single-quoted string literals and double-quoted
