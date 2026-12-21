@@ -129,7 +129,55 @@ export const createSqlSnippetSkeletonV2 = ({
 const IDENT_START_REGEX = /[A-Za-z_\u0080-\uFFFF]/
 const DOLLAR_TAG_REGEX = /\$(?:[A-Za-z_\u0080-\uFFFF][A-Za-z0-9_\u0080-\uFFFF]*)?\$/y
 const IDENT_REGEX = /[A-Za-z_\u0080-\uFFFF][A-Za-z0-9_$\u0080-\uFFFF]*/y
-const NUMBER_REGEX = /[0-9]+/y
+// Integers (decimal, 0x, 0o, 0b), decimals and exponents, with `_` separators.
+const NUMBER_REGEX =
+  /0[xX][0-9A-Fa-f_]+|0[oO][0-7_]+|0[bB][01_]+|(?:\d[\d_]*(?:\.[\d_]*)?|\.\d[\d_]*)(?:[eE][+-]?\d+)?/y
+const UESCAPE_REGEX = /\s*uescape\s*'([^'])'/iy
+
+// Code points past U+10FFFF are invalid in Postgres too; keep the raw text.
+const fromCodePoint = (hex: string, raw: string) => {
+  const codePoint = parseInt(hex, 16)
+  return codePoint <= 0x10ffff ? String.fromCodePoint(codePoint) : raw
+}
+
+// Decode the body of an E'...' string the way Postgres does.
+function decodeEscapeString(body: string): string {
+  return body.replace(
+    /''|\\(?:([0-7]{1,3})|x([0-9A-Fa-f]{1,2})|u([0-9A-Fa-f]{4})|U([0-9A-Fa-f]{8})|([\s\S]))/g,
+    (match, octal, hex, u4, u8, other) => {
+      if (match === "''") return "'"
+      if (octal) return String.fromCharCode(parseInt(octal, 8))
+      if (hex) return String.fromCharCode(parseInt(hex, 16))
+      if (u4 || u8) return fromCodePoint(u4 ?? u8, match)
+      const simple: Record<string, string> = { b: '\b', f: '\f', n: '\n', r: '\r', t: '\t' }
+      return simple[other] ?? other
+    }
+  )
+}
+
+// Decode the body of a U&'...' or U&"..." span with the given escape character.
+function decodeUnicodeString(body: string, quote: string, escape: string): string {
+  let out = ''
+  for (let i = 0; i < body.length; i += 1) {
+    const ch = body[i]
+    if (ch === quote && body[i + 1] === quote) {
+      out += quote
+      i += 1
+    } else if (ch === escape && body[i + 1] === escape) {
+      out += escape
+      i += 1
+    } else if (ch === escape && body[i + 1] === '+' && /^[0-9A-Fa-f]{6}/.test(body.slice(i + 2))) {
+      out += fromCodePoint(body.slice(i + 2, i + 8), body.slice(i, i + 8))
+      i += 7
+    } else if (ch === escape && /^[0-9A-Fa-f]{4}/.test(body.slice(i + 1))) {
+      out += fromCodePoint(body.slice(i + 1, i + 5), body.slice(i, i + 5))
+      i += 4
+    } else {
+      out += ch
+    }
+  }
+  return out
+}
 
 function skipQuotedString(
   sql: string,
@@ -197,9 +245,9 @@ function tokenizeSqlStatements(sql: string): string[][] {
       continue
     }
 
-    // Quoted spans become one token that keeps its quote character, so their
-    // contents never equal a bare keyword but EXPLAIN option values stay
-    // readable: E'...', U&'...', U&"...", '...' and "...".
+    // Quoted spans become one token: the decoded value wrapped in its quote
+    // character. Its contents never equal a bare keyword, but EXPLAIN option
+    // values stay readable: E'...', U&'...', U&"...", '...' and "...".
     const isEscapeString = (ch === 'E' || ch === 'e') && sql[i + 1] === "'"
     const isUnicodeQuote =
       (ch === 'U' || ch === 'u') && sql[i + 1] === '&' && (sql[i + 2] === "'" || sql[i + 2] === '"')
@@ -207,12 +255,24 @@ function tokenizeSqlStatements(sql: string): string[][] {
       const quoteIndex = isEscapeString ? i + 1 : isUnicodeQuote ? i + 2 : i
       const quote = sql[quoteIndex]
       const end = skipQuotedString(sql, quoteIndex, quote, isEscapeString)
-      if (end !== -1) {
-        tokens.push(quote + sql.slice(quoteIndex + 1, end - 1).toLowerCase() + quote)
-        i = end
+      if (end === -1) {
+        i = quoteIndex + 1
         continue
       }
-      i = quoteIndex + 1
+      const body = sql.slice(quoteIndex + 1, end - 1)
+      i = end
+      let value: string
+      if (isEscapeString) {
+        value = decodeEscapeString(body)
+      } else if (isUnicodeQuote) {
+        UESCAPE_REGEX.lastIndex = i
+        const uescape = UESCAPE_REGEX.exec(sql)
+        if (uescape) i = UESCAPE_REGEX.lastIndex
+        value = decodeUnicodeString(body, quote, uescape ? uescape[1] : '\\')
+      } else {
+        value = body.split(quote + quote).join(quote)
+      }
+      tokens.push(quote + value.toLowerCase() + quote)
       continue
     }
 
@@ -242,11 +302,11 @@ function tokenizeSqlStatements(sql: string): string[][] {
       }
     }
 
-    if (/[0-9]/.test(ch)) {
+    if (/[0-9]/.test(ch) || (ch === '.' && /[0-9]/.test(sql[i + 1] ?? ''))) {
       NUMBER_REGEX.lastIndex = i
       const match = NUMBER_REGEX.exec(sql)
       if (match) {
-        tokens.push(match[0])
+        tokens.push(match[0].toLowerCase())
         i += match[0].length
         continue
       }
@@ -278,8 +338,7 @@ function stripLeadingExplain(tokens: string[]): string[] | null {
     const closeIndex = tokens.indexOf(')', 2)
     if (closeIndex === -1) return null
 
-    // Option names and values may be quoted ("analyze", 'true', $$on$$),
-    // and a numeric value may carry a leading `+`.
+    // Option names and values may be quoted ("analyze", 'true', $$on$$).
     const unquote = (token: string | undefined) =>
       token && /^['"]/.test(token) ? token.slice(1, -1) : token
 
@@ -288,14 +347,18 @@ function stripLeadingExplain(tokens: string[]): string[] | null {
       const isOptionStart = i === 2 || tokens[i - 1] === ','
       if (!isOptionStart || unquote(tokens[i]) !== 'analyze') continue
 
-      const valueIndex = tokens[i + 1] === '+' ? i + 2 : i + 1
-      const raw = tokens[valueIndex]
-      const value = unquote(raw)
-      if (raw === ')' || raw === ',' || value === 'true' || value === 'on' || value === '1') {
+      const sign = tokens[i + 1] === '+' || tokens[i + 1] === '-' ? tokens[i + 1] : ''
+      const raw = tokens[i + 1 + (sign ? 1 : 0)]
+      if (raw === ')' || raw === ',') {
         isAnalyzing = true
-      } else if (value === 'false' || value === 'off' || value === '0') {
-        isAnalyzing = false
+        continue
       }
+      // Integer values (1, 0x1, 0b1, 1_0) count as booleans, like Postgres.
+      const isInteger =
+        raw !== undefined && /^(?:0x[0-9a-f_]+|0o[0-7_]+|0b[01_]+|\d[\d_]*)$/.test(raw)
+      const value = isInteger ? String(Number(sign + raw.replace(/_/g, ''))) : unquote(raw)
+      if (value === 'true' || value === 'on' || value === '1') isAnalyzing = true
+      else if (value === 'false' || value === 'off' || value === '0') isAnalyzing = false
     }
 
     return isAnalyzing ? tokens.slice(closeIndex + 1) : null
@@ -339,7 +402,6 @@ function isDestructiveWith(tokens: string[]): boolean {
   let i = tokens[1] === 'recursive' && tokens[2] !== 'as' && tokens[2] !== '(' ? 2 : 1
   while (i < tokens.length) {
     i += 1 // CTE name
-    if (tokens[i] === 'uescape') i += 2
     if (tokens[i] === '(') i = skipParens(tokens, i)
     if (i === -1 || tokens[i] !== 'as') return false
     i += 1
@@ -350,14 +412,21 @@ function isDestructiveWith(tokens: string[]): boolean {
     if (bodyEnd === -1) return false
     if (isDestructiveStatement(tokens.slice(i + 1, bodyEnd - 1))) return true
     i = bodyEnd
-    // Skip the clauses a recursive CTE may have:
-    // SEARCH {BREADTH | DEPTH} FIRST BY col [, ...] SET col
-    // CYCLE col [, ...] SET col [TO value DEFAULT value] [USING col]
+    // Skip the clauses a recursive CTE may have. Column names are single
+    // tokens, so a column named `set` doesn't end the list early:
+    //   SEARCH {BREADTH | DEPTH} FIRST BY col [, ...] SET col
+    //   CYCLE col [, ...] SET col [TO value DEFAULT value] USING col
     while (tokens[i] === 'search' || tokens[i] === 'cycle') {
-      while (i < tokens.length && tokens[i] !== 'set') i += 1
-      i += 2
-      if (tokens[i] === 'to') i += 2
-      if (tokens[i] === 'default') i += 2
+      i += tokens[i] === 'search' ? 4 : 1 // past `search ... first by` or `cycle`
+      i += 1 // first column
+      while (tokens[i] === ',') i += 2
+      i += 2 // `set` and its column
+      // DEFAULT and USING are reserved words, so the marker values can be
+      // skipped up to them whatever form the constants take.
+      if (tokens[i] === 'to') {
+        while (i < tokens.length && tokens[i] !== 'default') i += 1
+        while (i < tokens.length && tokens[i] !== 'using') i += 1
+      }
       if (tokens[i] === 'using') i += 2
     }
     if (tokens[i] !== ',') return isDestructiveStatement(tokens.slice(i))

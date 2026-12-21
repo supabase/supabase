@@ -471,6 +471,17 @@ describe('SQLEditor.utils.ts:checkDestructiveQuery', () => {
     'EXPLAIN ("analyze") WITH d AS (DELETE FROM t RETURNING *) SELECT 1;',
     'EXPLAIN (ANALYZE +1) WITH d AS (DELETE FROM t RETURNING *) SELECT 1;',
     'WITH recursive (id) AS (SELECT 1) DELETE FROM t;',
+    "EXPLAIN (ANALYZE E'tr\\x75e') WITH d AS (DELETE FROM t RETURNING *) SELECT 1;",
+    "EXPLAIN (ANALYZE E'\\u0074rue') WITH d AS (DELETE FROM t RETURNING *) SELECT 1;",
+    "EXPLAIN (ANALYZE U&'tr\\0075e') WITH d AS (DELETE FROM t RETURNING *) SELECT 1;",
+    "EXPLAIN (ANALYZE U&'tr!0075e' UESCAPE '!') WITH d AS (DELETE FROM t RETURNING *) SELECT 1;",
+    'EXPLAIN (U&"an\\0061lyze") WITH d AS (DELETE FROM t RETURNING *) SELECT 1;',
+    'EXPLAIN (ANALYZE 0x1) WITH d AS (DELETE FROM t RETURNING *) SELECT 1;',
+    'WITH RECURSIVE r(set) AS (SELECT 1 UNION ALL SELECT r.set + 1 FROM r WHERE r.set < 2) SEARCH DEPTH FIRST BY set SET ord DELETE FROM t;',
+    'WITH RECURSIVE r(set) AS (SELECT 1 UNION ALL SELECT r.set + 1 FROM r WHERE r.set < 2) CYCLE set SET mark USING path DELETE FROM t;',
+    'WITH RECURSIVE r(id) AS (SELECT 1 UNION ALL SELECT id + 1 FROM r WHERE id < 2) CYCLE id SET mark TO 1.0 DEFAULT 0.0 USING path DELETE FROM t;',
+    "WITH RECURSIVE r(id) AS (SELECT 1 UNION ALL SELECT id + 1 FROM r WHERE id < 2) CYCLE id SET mark TO text 'y' DEFAULT 'n'::text USING path DELETE FROM t;",
+    'WITH RECURSIVE r(id) AS (SELECT 1 UNION ALL SELECT id + 1 FROM r WHERE id < 2) CYCLE id SET mark TO 1e3 DEFAULT .5 USING path DELETE FROM t;',
   ])('flags destructive CTE or MERGE statement: %s', (sql) => {
     expect(checkDestructiveQuery(sql)).toBe(true)
   })
@@ -536,6 +547,13 @@ describe('SQLEditor.utils.ts:checkDestructiveQuery', () => {
     "with x as (select U&'delete from t') select * from x;",
     "EXPLAIN (ANALYZE ')') WITH d AS (DELETE FROM t RETURNING *) SELECT 1;",
     'EXPLAIN ("verbose") WITH d AS (DELETE FROM t RETURNING *) SELECT 1;',
+    "EXPLAIN (ANALYZE E'f\\x61lse') WITH d AS (DELETE FROM t RETURNING *) SELECT 1;",
+    "EXPLAIN (ANALYZE U&'of\\0066') WITH d AS (DELETE FROM t RETURNING *) SELECT 1;",
+    'EXPLAIN (ANALYZE 0x0) WITH d AS (DELETE FROM t RETURNING *) SELECT 1;',
+    'EXPLAIN (ANALYZE -0) WITH d AS (DELETE FROM t RETURNING *) SELECT 1;',
+    "with x as (select E'delete\\nfrom t') select * from x;",
+    "with x as (select E'\\UFFFFFFFF') select * from x;",
+    "with x as (select U&'\\+FFFFFF') select * from x;",
     'with x as (select 1 as U&"delete") select * from x;',
     'WITH RECURSIVE r(id, parent) AS (SELECT 1, 0 UNION ALL SELECT id + 1, id FROM r WHERE id < 2) SEARCH DEPTH FIRST BY id, parent SET ord SELECT * FROM r;',
   ])('does not flag: %s', (sql) => {
