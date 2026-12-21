@@ -55,13 +55,11 @@ export const SQLEditorMenu = () => {
 
   const debouncedSearch = useDebounce(search, 500)
 
-  const { can: canCreateSQLSnippet } = useAsyncCheckUserContentPermissions(
-    FGA_PERMISSIONS.PROJECT.SNIPPETS_WRITE,
-    {
+  const { can: canCreateSQLSnippet, isLoading: isLoadingPermissions } =
+    useAsyncCheckUserContentPermissions(FGA_PERMISSIONS.PROJECT.SNIPPETS_WRITE, {
       mode: 'create',
       type: 'sql',
-    }
-  )
+    })
 
   const createNewFolder = () => {
     if (!ref) return console.error('Project ref is required')
@@ -156,6 +154,7 @@ export const SQLEditorMenu = () => {
                     data-testid="sql-editor-new-query-button"
                     icon={<PlusIcon className="text-foreground" />}
                     className="w-[26px]"
+                    disabled={isLoadingPermissions}
                     aria-label="Create a new query"
                   />
                 </DropdownMenuTrigger>
