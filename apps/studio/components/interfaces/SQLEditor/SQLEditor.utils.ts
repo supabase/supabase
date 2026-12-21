@@ -125,8 +125,10 @@ export const createSqlSnippetSkeletonV2 = ({
   }
 }
 
-const DOLLAR_TAG_REGEX = /\$(?:[A-Za-z_][A-Za-z0-9_]*)?\$/y
-const IDENT_REGEX = /[A-Za-z_][A-Za-z0-9_$]*/y
+// Postgres allows non-ASCII letters in identifiers and dollar-quote tags.
+const IDENT_START_REGEX = /[A-Za-z_\u0080-\uFFFF]/
+const DOLLAR_TAG_REGEX = /\$(?:[A-Za-z_\u0080-\uFFFF][A-Za-z0-9_\u0080-\uFFFF]*)?\$/y
+const IDENT_REGEX = /[A-Za-z_\u0080-\uFFFF][A-Za-z0-9_$\u0080-\uFFFF]*/y
 const NUMBER_REGEX = /[0-9]+/y
 
 function skipQuotedString(
@@ -171,8 +173,10 @@ function tokenizeSqlStatements(sql: string): string[][] {
     }
 
     if (ch === '-' && sql[i + 1] === '-') {
-      const newline = sql.indexOf('\n', i + 2)
-      i = newline === -1 ? sql.length : newline + 1
+      // A line comment ends at either CR or LF.
+      let end = i + 2
+      while (end < sql.length && sql[end] !== '\n' && sql[end] !== '\r') end += 1
+      i = end
       continue
     }
 
@@ -207,7 +211,9 @@ function tokenizeSqlStatements(sql: string): string[][] {
     if (ch === "'" || ch === '"') {
       const end = skipQuotedString(sql, i, ch, false)
       if (end !== -1) {
-        tokens.push(ch === '"' ? '""' : "''")
+        // Keep plain string literals whole (e.g. `'true'` for EXPLAIN options).
+        // They never equal a bare keyword token, so their contents can't match.
+        tokens.push(ch === '"' ? '""' : sql.slice(i, end).toLowerCase())
         i = end
         continue
       }
@@ -231,7 +237,7 @@ function tokenizeSqlStatements(sql: string): string[][] {
       }
     }
 
-    if (/[A-Za-z_]/.test(ch)) {
+    if (IDENT_START_REGEX.test(ch)) {
       IDENT_REGEX.lastIndex = i
       const match = IDENT_REGEX.exec(sql)
       if (match) {
@@ -269,7 +275,7 @@ function tokenizeSqlStatements(sql: string): string[][] {
 function stripLeadingExplain(tokens: string[]): string[] | null {
   if (tokens[0] !== 'explain') return tokens
 
-  if (tokens[1] === 'analyze') {
+  if (tokens[1] === 'analyze' || tokens[1] === 'analyse') {
     return tokens.slice(tokens[2] === 'verbose' ? 3 : 2)
   }
 
@@ -281,7 +287,8 @@ function stripLeadingExplain(tokens: string[]): string[] | null {
     for (let i = 2; i < closeIndex; i += 1) {
       const isOptionStart = i === 2 || tokens[i - 1] === ','
       if (isOptionStart && tokens[i] === 'analyze') {
-        const value = tokens[i + 1]
+        const next = tokens[i + 1]
+        const value = next?.startsWith("'") ? next.slice(1, -1) : next
         if (value === ')' || value === ',' || value === 'true' || value === 'on' || value === '1') {
           isAnalyzing = true
         } else if (value === 'false' || value === 'off' || value === '0') {
@@ -302,7 +309,13 @@ function hasDestructiveCteOrMerge(sql: string): boolean {
     if (!tokens || tokens.length === 0) return false
 
     if (tokens[0] === 'with') {
-      return tokens.some((token) => token === 'delete' || token === 'truncate')
+      // `AS delete` and `t.delete` are column labels, not statements.
+      return tokens.some(
+        (token, index) =>
+          (token === 'delete' || token === 'truncate') &&
+          tokens[index - 1] !== 'as' &&
+          tokens[index - 1] !== '.'
+      )
     }
 
     if (tokens[0] === 'merge') {
