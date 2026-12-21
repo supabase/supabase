@@ -41,11 +41,15 @@ describe('AiAssistantStateContextProvider scope switching', () => {
 
     currentScope = { type: 'org', orgSlug: 'globex' }
     rerender(tree())
+    // The user acts in the new scope while its history is still loading
+    const chatStartedDuringLoad = state!.newChat({ name: 'Started during load' })
 
     await waitFor(() => expect(state?.isInitialized).toBe(true))
     expect(Object.values(state!.chats).map((chat) => chat.name)).not.toContain(
       'Billing question about acme'
     )
+    expect(state!.chats[chatStartedDuringLoad]?.name).toBe('Started during load')
+    expect(state!.activeChatId).toBe(chatStartedDuringLoad)
     // Request context is set by mounted components and must survive the switch
     expect(state!.context.orgSlug).toBe('acme')
   })
