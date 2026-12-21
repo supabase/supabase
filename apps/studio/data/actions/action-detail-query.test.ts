@@ -11,6 +11,8 @@ describe('getActionRunStatus', () => {
     { statuses: ['EXITED', 'PAUSED'], expected: 'SUCCESS' },
     { statuses: ['EXITED', 'DEAD', 'RUNNING'], expected: 'FAILED' },
     { statuses: ['EXITED', 'RUNNING'], expected: 'RUNNING' },
+    { statuses: ['DEAD'], expected: 'FAILED' },
+    { statuses: ['PAUSED', 'RESTARTING'], expected: 'RUNNING' },
   ] as const)('returns $expected for steps $statuses', ({ statuses, expected }) => {
     expect(getActionRunStatus(toSteps([...statuses]))).toBe(expected)
   })
