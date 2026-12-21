@@ -4493,6 +4493,44 @@ export interface TableEditorRowsExportClickedEvent {
 }
 
 /**
+ * User applied filters to the Table Editor grid from the filter bar. Fires only when the applied
+ * filters differ from the current ones, including when all filters are cleared. Filter columns,
+ * operators and values are not sent.
+ *
+ * @group Events
+ * @source Filter bar in the Table Editor grid header (FilterPopoverNew), when filters are applied
+ * @page /project/{ref}/editor/{id}
+ */
+export interface TableEditorFilterAppliedEvent {
+  action: 'table_editor_filter_applied'
+  properties: {
+    /** Number of filter conditions active after the change */
+    filterCount: number
+  }
+  groups: TelemetryGroups
+}
+
+/**
+ * User changed the sorting of the Table Editor grid, either with "Apply sorting" in the sort
+ * popover or with Sort Ascending/Descending in a column header menu. Choosing the active direction
+ * in the column menu removes that sort and also fires. Sort columns are not sent.
+ *
+ * @group Events
+ * @source "Apply sorting" in the Table Editor sort popover (SortPopover), or Sort Ascending/Descending in the grid column header menu (ColumnMenu)
+ * @page /project/{ref}/editor/{id}
+ */
+export interface TableEditorSortAppliedEvent {
+  action: 'table_editor_sort_applied'
+  properties: {
+    /** Number of sort rules active after the change */
+    sortCount: number
+    /** Where the user changed the sorting */
+    trigger: 'popover' | 'column_menu'
+  }
+  groups: TelemetryGroups
+}
+
+/**
  * User opened the expanded JSON or text editor for a cell, either from a grid cell's editor
  * popover or from a field in the row side panel.
  *
@@ -6638,6 +6676,8 @@ export type TelemetryEvent =
   | TableEditorRowUpdatedEvent
   | TableEditorRowsExportClickedEvent
   | TableEditorCellEditorOpenedEvent
+  | TableEditorFilterAppliedEvent
+  | TableEditorSortAppliedEvent
   | AuthUsersSearchSubmittedEvent
   | AuthUserCreatedEvent
   | CommandMenuOpenedEvent
