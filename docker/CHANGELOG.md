@@ -53,7 +53,7 @@ If you depend on any of these overrides, plan to migrate before they are removed
 ### Auth
 - Updated to `v2.200.0` - [Changelog](https://github.com/supabase/auth/blob/master/CHANGELOG.md) | [Release](https://github.com/supabase/auth/releases/tag/v2.200.0)
   - Fixed **security** issues in dependencies: Go 1.27.5, go-jose and the SAML XML libraries - [auth#3009](https://github.com/supabase/auth/pull/3009)
-  - Fixed a **security** issue in the OAuth 2.1 server; only affects setups that enabled it - [auth#3005](https://github.com/supabase/auth/pull/3005)
+  - Fixed a **security** issue in the OAuth 2.1 server; only affects setups that enabled it - [auth#3005](https://github.com/supabase/auth/pull/3005) | [GHSA-3vm6-7667-4q5h](https://github.com/supabase/auth/security/advisories/GHSA-3vm6-7667-4q5h)
 - Changed: phone sign-up and autoconfirm are off by default in `.env.example` (an existing `.env` keeps its values), and the commented-out nonce check example now uses `GOTRUE_EXTERNAL_GOOGLE_SKIP_NONCE_CHECK` (requires `docker-compose.yml` update) - PRs [#54612](https://github.com/supabase/supabase/pull/54612), [#54609](https://github.com/supabase/supabase/pull/54609) (via [@sudhi76](https://github.com/sudhi76))
 - Fixed Auth failing up to 10 requests after the database restarts or crashes (requires `docker-compose.yml` update) - PR [#55574](https://github.com/supabase/supabase/pull/55574) (via [@sudhi76](https://github.com/sudhi76))
 
