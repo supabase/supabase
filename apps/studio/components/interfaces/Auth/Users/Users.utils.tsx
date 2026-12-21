@@ -145,6 +145,11 @@ function toPrettyJsonString(value: unknown): string | undefined {
   return undefined
 }
 
+// Auth keeps banned_until after a ban ends, so only a future date means the user is banned
+export function isUserBanned(user: Pick<User, 'banned_until'>): boolean {
+  return !!user.banned_until && dayjs(user.banned_until).isAfter(dayjs())
+}
+
 export function getDisplayName(user: User, fallback = '-'): string {
   const {
     custom_claims,
