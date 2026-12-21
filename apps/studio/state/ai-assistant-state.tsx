@@ -25,6 +25,7 @@ import {
   applyNotebookCacheEffects,
   collectNotebookCacheEffects,
 } from '@/lib/ai/notebook-cache-invalidation'
+import type { OrgUsageContext } from '@/lib/ai/org-usage-context'
 import type { contract as renameChatContract } from '@/lib/ai/tools/rename-chat'
 import type { ToolContractInput } from '@/lib/ai/tools/types'
 import { BASE_PATH, IS_PLATFORM } from '@/lib/constants'
@@ -85,6 +86,8 @@ export type AiAssistantContext = {
   projectRef?: string
   orgSlug?: string
   connectionString?: string
+  /** What the organization Usage page is showing; set only while that page is mounted. */
+  orgUsage?: OrgUsageContext
 }
 
 type AiAssistantData = {
@@ -326,6 +329,7 @@ function createChatInstance(
             chatName: chat?.name,
             supportMode: chat?.supportMetadata?.isSupportChat ?? false,
             orgSlug: state.context.orgSlug,
+            orgUsage: state.context.orgUsage,
             context: state.context,
             ...opts.body,
           },

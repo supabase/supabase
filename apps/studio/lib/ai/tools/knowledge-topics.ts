@@ -6,6 +6,7 @@ export const KNOWLEDGE_TOPIC_LABELS = {
   edge_functions: 'Edge Functions',
   realtime: 'Realtime',
   logs: 'logs',
+  billing: 'billing and usage',
 } as const
 
 export type KnowledgeName = keyof typeof KNOWLEDGE_TOPIC_LABELS

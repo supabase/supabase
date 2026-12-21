@@ -28,6 +28,7 @@ import { TotalUsage } from './TotalUsage'
 import { getUsageBranchOptions, resolveUsageProjectRef, usageFilterParsers } from './Usage.utils'
 import { UsageBranchFilter } from './UsageBranchFilter'
 import { UsageFilterNotice } from './UsageFilterNotice'
+import { useShareUsageWithAssistant } from './useShareUsageWithAssistant'
 import { AlertError } from '@/components/ui/AlertError'
 import { DateRangePicker } from '@/components/ui/DateRangePicker'
 import { HighAvailabilityDisabledEmptyState } from '@/components/ui/HighAvailability/HighAvailabilityDisabledEmptyState'
@@ -185,6 +186,13 @@ export const Usage = () => {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dateRange, subscription])
+
+  useShareUsageWithAssistant({
+    startDate,
+    endDate,
+    currentBillingCycleSelected,
+    projectRef: usageProjectRef ?? undefined,
+  })
 
   const {
     data: orgDailyStats,

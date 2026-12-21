@@ -20,6 +20,7 @@ import {
   hideToolErrorsFromModel,
   prepareMessagesForModel,
 } from '@/lib/ai/generate-assistant-response.utils'
+import type { OrgUsageContext } from '@/lib/ai/org-usage-context'
 import type { contract as renameChatContract } from '@/lib/ai/tools/rename-chat'
 import type { ToolContractInput, ToolScope } from '@/lib/ai/tools/types'
 
@@ -32,6 +33,7 @@ export async function generateAssistantResponse({
   aiOptInLevel = 'schema',
   getSchemas,
   scope,
+  orgUsage,
   projectRef,
   projectRegion,
   chatId,
@@ -58,6 +60,8 @@ export async function generateAssistantResponse({
   getSchemas?: () => Promise<string>
   /** `org` for a chat on an organization page with no project. Defaults to `project`. */
   scope?: ToolScope
+  /** What the organization Usage page is showing; only meaningful in `org` scope. */
+  orgUsage?: OrgUsageContext
   projectRef?: string
   projectRegion?: string
   chatId?: string
@@ -109,6 +113,7 @@ export async function generateAssistantResponse({
       ...buildAssistantContextMessages({
         scope,
         orgSlug,
+        orgUsage,
         projectRef,
         chatName,
         schemasString,

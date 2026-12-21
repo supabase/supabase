@@ -3,6 +3,7 @@ import { contract } from './load-knowledge'
 import { toolFromContract } from './tool-from-contract'
 import type { ToolFactory } from './types'
 import {
+  BILLING_PROMPT,
   EDGE_FUNCTION_PROMPT,
   LOGS_PROMPT,
   PG_BEST_PRACTICES,
@@ -18,6 +19,7 @@ const KNOWLEDGE = {
   edge_functions: EDGE_FUNCTION_PROMPT,
   realtime: REALTIME_PROMPT,
   logs: LOGS_PROMPT,
+  billing: BILLING_PROMPT,
 } satisfies Record<KnowledgeName, string>
 
 export const createTool: ToolFactory<typeof contract> = (ctx) =>
