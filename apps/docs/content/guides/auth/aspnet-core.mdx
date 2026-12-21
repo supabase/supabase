@@ -167,7 +167,9 @@ builder.Services.AddSupabaseUserClient(configureOptions: options => options.Sche
 
 ## Use a scheme name other than Bearer
 
-If your API already uses the `Bearer` scheme for another issuer, name the Supabase scheme yourself. Pass the same name to `AddSupabaseUserClient()`, and select the scheme in the policies of its endpoints. `SupabasePolicies.NonAnonymousUser` and `SupabasePolicies.Mfa` select no scheme, so with two schemes, build the policy yourself with `RequireNonAnonymousUser()` or `RequireMfa()`. Replace `YOUR_ISSUER_URL` with the URL of the other issuer:
+If your API already uses the `Bearer` scheme for another issuer, name the Supabase scheme yourself.
+
+Pass the same name to `AddSupabaseUserClient()`, and select the scheme in the policies of its endpoints. `SupabasePolicies.NonAnonymousUser` and `SupabasePolicies.Mfa` select no scheme, so with two schemes, build the policy yourself with `RequireNonAnonymousUser()` or `RequireMfa()`. Replace `YOUR_ISSUER_URL` with the URL of the other issuer:
 
 ```csharp
 builder.Services.AddAuthentication()
