@@ -273,8 +273,14 @@ function ensureActiveChatOrInitialize(state: AiAssistantState) {
           (state.chats[b].updatedAt?.getTime() || 0) - (state.chats[a].updatedAt?.getTime() || 0)
       )[0]
     } else {
-      // If loaded/migrated state had no chats, create a new one
-      state.newChat()
+      // If loaded/migrated state had no chats, create a new one. newChat clears the composer, so
+      // hand back what an action may have queued before history finished loading.
+      state.newChat({
+        initialInput: state.initialInput,
+        sqlSnippets: state.sqlSnippets,
+        suggestions: state.suggestions,
+        tables: state.tables,
+      })
     }
   }
 }
@@ -748,13 +754,18 @@ export const AiAssistantStateContextProvider = ({ children }: PropsWithChildren)
     // load below: otherwise they'd be saved under the new scope's key, and a reset once the load
     // finishes would delete a chat the user started in the meantime. Skipped on first mount,
     // where components have already queued input for this scope. `context` belongs to mounted
-    // components rather than to stored history, so it survives.
+    // components rather than to stored history, and the composer's pending input (an "Explain
+    // with AI" prompt and its SQL attachment) is typically set by the action that caused the
+    // switch, so both survive.
     const previousStorageKey = previousStorageKeyRef.current
     previousStorageKeyRef.current = storageKey
     if (previousStorageKey && storageKey && previousStorageKey !== storageKey) {
-      const context = { ...state.context }
+      const { context, initialInput, sqlSnippets, suggestions } = state
       state.resetAiAssistantPanel()
-      state.context = context
+      state.context = { ...context }
+      state.initialInput = initialInput
+      state.sqlSnippets = sqlSnippets
+      state.suggestions = suggestions
     }
 
     async function loadAndInitializeState() {
@@ -779,7 +790,17 @@ export const AiAssistantStateContextProvider = ({ children }: PropsWithChildren)
 
       // 3. If state was loaded or migrated, update the valtio state
       if (loadedState) {
+        // Chats started while this scope's history was loading come first: loading replaces
+        // `chats`, which would otherwise drop them while leaving their composer input behind.
+        const chatsStartedDuringLoad = { ...state.chats }
+        const activeChatIdDuringLoad = state.activeChatId
         state.loadPersistedState(loadedState)
+        if (Object.keys(chatsStartedDuringLoad).length > 0) {
+          state.chats = { ...state.chats, ...chatsStartedDuringLoad }
+          if (activeChatIdDuringLoad && chatsStartedDuringLoad[activeChatIdDuringLoad]) {
+            state.activeChatId = activeChatIdDuringLoad
+          }
+        }
       }
 
       // 4. Ensure an active chat exists and handle URL overrides
