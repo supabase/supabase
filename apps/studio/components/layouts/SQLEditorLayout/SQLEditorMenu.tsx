@@ -55,11 +55,14 @@ export const SQLEditorMenu = () => {
 
   const debouncedSearch = useDebounce(search, 500)
 
-  const { can: canCreateSQLSnippet, isLoading: isLoadingPermissions } =
-    useAsyncCheckUserContentPermissions(FGA_PERMISSIONS.PROJECT.SNIPPETS_WRITE, {
-      mode: 'create',
-      type: 'sql',
-    })
+  const {
+    can: canCreateSQLSnippet,
+    isLoading: isLoadingPermissions,
+    isSuccess: isPermissionsSuccess,
+  } = useAsyncCheckUserContentPermissions(FGA_PERMISSIONS.PROJECT.SNIPPETS_WRITE, {
+    mode: 'create',
+    type: 'sql',
+  })
 
   const createNewFolder = () => {
     if (!ref) return console.error('Project ref is required')
@@ -71,6 +74,9 @@ export const SQLEditorMenu = () => {
   const handleNewQuery = async (source: SqlSnippetSource = 'database') => {
     if (!ref) return console.error('Project ref is required')
     if (!profile) return console.error('Profile is required')
+    // `can` is false when the check failed (e.g. project details didn't load), which isn't a denial
+    if (!isPermissionsSuccess)
+      return toast.error('Failed to check your permissions to create queries')
     if (!canCreateSQLSnippet) {
       return toast('Your queries will not be saved as you do not have sufficient permissions')
     }

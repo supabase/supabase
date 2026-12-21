@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react'
+import { act, screen, waitFor } from '@testing-library/react'
 import type { platformComponents as components } from 'api-types'
 import { HttpResponse } from 'msw'
 import { describe, expect, test } from 'vitest'
@@ -6,7 +6,7 @@ import { describe, expect, test } from 'vitest'
 import { SQLEditorMenu } from './SQLEditorMenu'
 import { createMockAuthContext } from '@/tests/lib/auth-helpers'
 import { customRender } from '@/tests/lib/custom-render'
-import { addAPIMock } from '@/tests/lib/msw'
+import { addAPIMock, mswServer } from '@/tests/lib/msw'
 import { createMockProfileContext } from '@/tests/lib/profile-helpers'
 import { mockProjectGrantContext } from '@/tests/lib/project-grant-mocks'
 
@@ -50,6 +50,22 @@ describe('SQLEditorMenu', () => {
       response: { private: 0, shared: 0, favorites: 0 },
     })
 
+    // The button must also wait for project details, not only the permissions and organizations
+    // requests, so hold project details back until those two have been answered.
+    const answered = new Set<string>()
+    const prerequisitesAnswered = new Promise<void>((resolve) => {
+      const handleResponse = ({ request }: { request: Request }) => {
+        const { pathname } = new URL(request.url)
+        if (pathname.endsWith('/platform/profile/permissions/v2')) answered.add('permissions')
+        if (pathname.endsWith('/platform/organizations')) answered.add('organizations')
+        if (answered.size === 2) {
+          mswServer.events.removeListener('response:mocked', handleResponse)
+          resolve()
+        }
+      }
+      mswServer.events.on('response:mocked', handleResponse)
+    })
+
     let releaseProject: () => void = () => {}
     const projectGate = new Promise<void>((resolve) => {
       releaseProject = resolve
@@ -69,6 +85,9 @@ describe('SQLEditorMenu', () => {
     })
 
     const newQueryButton = await screen.findByRole('button', { name: 'Create a new query' })
+    expect(newQueryButton).toBeDisabled()
+
+    await act(() => prerequisitesAnswered)
     expect(newQueryButton).toBeDisabled()
 
     releaseProject()
