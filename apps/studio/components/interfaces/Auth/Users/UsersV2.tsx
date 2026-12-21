@@ -380,17 +380,19 @@ export const UsersV2 = () => {
   }
 
   const updateStorageFilter = (value: SpecificFilterColumn) => {
+    const resetsSort = value !== 'freeform' && !improvedSearchEnabled
     setLocalStorageFilter(value)
     setSpecificFilterColumn(value)
-    if (value !== 'freeform' && !improvedSearchEnabled) {
+    if (resetsSort) {
       updateSortByValue('id:asc')
     }
     // Tracked here rather than in the select's handler so that choosing "freeform" is only counted
-    // once the user confirms the warning dialog
+    // once the user confirms the warning dialog. Sort is reported as it is after the change.
     track('auth_users_search_submitted', {
       trigger: 'filter_column_change',
       ...telemetryProps,
-      filter_column: value,
+      filter_column: value === 'freeform' ? undefined : value,
+      ...(resetsSort && { sort_column: 'id', sort_order: 'asc' }),
     })
   }
 

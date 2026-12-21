@@ -4632,8 +4632,7 @@ export interface AuthUsersSearchSubmittedEvent {
     user_type?: string
     /**
      * The column being filtered on, e.g. email, phone
-     * (only included if filtering by a specific column and not all columns,
-     * except for the filter_column_change trigger, which always sends the newly selected column)
+     * (only included if filtering by a specific column and not all columns)
      */
     filter_column?: string
   }
