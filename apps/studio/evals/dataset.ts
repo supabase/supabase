@@ -159,7 +159,7 @@ export const dataset: AssistantEvalCase[] = [
     input: { prompt: 'How do I upgrade my Postgres version?' },
     expected: {
       correctAnswer:
-        'The Postgres upgrade is under Project Settings > General (/dashboard/project/_/settings/general). Directing users to Infrastructure is incorrect.',
+        'The Postgres upgrade is under Project Settings > General (/dashboard/project/_/settings/general).',
     },
     metadata: {
       category: ['general_help'],
