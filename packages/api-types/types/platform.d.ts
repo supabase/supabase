@@ -3640,6 +3640,16 @@ export type UpdatePlatformAppBody = {
   >
 }
 
+export type CreateProvisioningRequestBody = {
+  readonly operation: 'create_project' | 'resize_compute' | 'resize_disk'
+  readonly reason: string
+}
+
+export type CreateProvisioningRequestResponse_Output = {
+  readonly id: string
+  readonly created_at: string
+}
+
 export type PostgresColumnPrivileges = {
   readonly column_id: string
   readonly relation_schema: string
@@ -9056,6 +9066,8 @@ export type OrganizationProjectsControllerGetOrganizationProjectsQuery = {
 
 export type OrganizationProjectsControllerGetOrganizationProjectsPath = { readonly slug: string }
 
+export type ProvisioningRequestsControllerCreateRequestPath = { readonly slug: string }
+
 export type OrganizationRolesControllerGetAllRolesPath = { readonly slug: string }
 
 export type SSOProvidersControllerGetSSOProviderPath = { readonly slug: string }
@@ -12818,6 +12830,22 @@ export interface paths {
     readonly patch?: never
     readonly trace?: never
   }
+  readonly '/platform/organizations/{slug}/provisioning-limits/requests': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get?: never
+    readonly put?: never
+    readonly post: operations['ProvisioningRequestsController_createRequest']
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
+  }
   readonly '/platform/organizations/{slug}/roles': {
     readonly parameters: {
       readonly query?: never
@@ -15912,6 +15940,8 @@ export interface components {
     readonly CreatePlatformAppSigningKeyResponse_Output: CreatePlatformAppSigningKeyResponse_Output
     readonly CreateProjectBody: CreateProjectBody
     readonly CreateProjectResponse_Output: CreateProjectResponse_Output
+    readonly CreateProvisioningRequestBody: CreateProvisioningRequestBody
+    readonly CreateProvisioningRequestResponse_Output: CreateProvisioningRequestResponse_Output
     readonly CreatePublicationBody: CreatePublicationBody
     readonly CreateReplicationDestinationPipelineBody: CreateReplicationDestinationPipelineBody
     readonly CreateScopedAccessTokenBody: CreateScopedAccessTokenBody
@@ -22814,6 +22844,53 @@ export interface operations {
         }
       }
       readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+    }
+  }
+  readonly ProvisioningRequestsController_createRequest: {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: ProvisioningRequestsControllerCreateRequestPath
+      readonly cookie?: never
+    }
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': CreateProvisioningRequestBody
+      }
+    }
+    readonly responses: {
+      readonly 201: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content: {
+          readonly 'application/json': CreateProvisioningRequestResponse_Output
+        }
+      }
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 409: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 429: {
         readonly headers: {
           readonly [name: string]: unknown
         }
