@@ -171,7 +171,7 @@ var found = await supabase.Postgrest
 
 A function that returns rows is called with `CallFunction()`, which takes filters and modifiers before `Get()`. Call a function that returns a value or a set of values with `CallFunctionAsync()`, and a function that returns `void` with `ExecuteFunctionAsync()`. For details, see [`Rpc()`](/docs/reference/csharp/rpc) in the C# reference.
 
-## Read the notes of supabase-typegen
+## Read the notes of `supabase-typegen`
 
 The tool writes a note when it leaves something out or finds a problem. For example, it notes a function it can't call, or a tool version that differs from the project's `Supabase.Postgrest` package. The CLI doesn't show the notes. To read them, pipe the JSON schema into the tool yourself. To choose the namespace, pass `--namespace`:
 
