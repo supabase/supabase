@@ -313,6 +313,8 @@ create table job_queue (
 
 Create the hook:
 
+If you created this function from an earlier version of this example, drop the old function first and then run this block again, so its grants and hook configuration are restored for the new return type: `drop function if exists public.send_sms(jsonb);`
+
 ```sql
 create or replace function send_sms(event jsonb) returns jsonb as $$
 declare
