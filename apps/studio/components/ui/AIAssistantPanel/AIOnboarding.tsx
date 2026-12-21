@@ -1,13 +1,14 @@
 import { MessageSquarePlusIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 
-import { CHAT_TEMPLATES, codeSnippetPrompts } from './AIAssistant.prompts'
+import { CHAT_TEMPLATES, codeSnippetPrompts, ORG_CHAT_TEMPLATES } from './AIAssistant.prompts'
 import { ActionCard } from '@/components/layouts/Tabs/ActionCard'
 import { useTrack } from '@/lib/telemetry/track'
 import type { SqlSnippet } from '@/state/ai-assistant-state'
 
 interface AIOnboardingProps {
   children: ReactNode
+  isOrgScope?: boolean
   sqlSnippets?: SqlSnippet[]
   suggestions?: {
     title?: string
@@ -19,6 +20,7 @@ interface AIOnboardingProps {
 
 export const AIOnboarding = ({
   children,
+  isOrgScope = false,
   sqlSnippets,
   suggestions,
   onValueChange,
@@ -27,7 +29,7 @@ export const AIOnboarding = ({
   const track = useTrack()
   const suggestionPrompts = suggestions?.prompts ?? []
   const hasSuggestions = suggestionPrompts.length > 0
-  let templates = CHAT_TEMPLATES
+  let templates = isOrgScope ? ORG_CHAT_TEMPLATES : CHAT_TEMPLATES
   let suggestionSource: 'default' | 'sql_snippet' | 'contextual' = 'default'
 
   if (hasSuggestions) {
@@ -50,7 +52,9 @@ export const AIOnboarding = ({
     <div className="@container flex min-h-0 flex-1 flex-col overflow-y-auto px-6 py-8">
       <div className="m-auto w-full max-w-2xl">
         <div className="mb-6 text-center">
-          <h2 className="heading-section">Chat with your project</h2>
+          <h2 className="heading-section">
+            {isOrgScope ? 'Chat about your organization' : 'Chat with your project'}
+          </h2>
         </div>
 
         {children}
