@@ -48,7 +48,7 @@ flowchart TB
 
   subgraph route ["Per-section route — app/guides/.../page.tsx"]
     MAP["pageMap<br/>(slug → remoteFile + meta)"]
-    GET["getContent()"]
+    GET["getGuidesMarkdown()"]
     MAP --> GET
   end
 
