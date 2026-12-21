@@ -15,6 +15,10 @@ import {
 import { MIRRORED_BREADCRUMBS } from '@/lib/breadcrumbs'
 import { applyStudioErrorPolicy } from '@/lib/errors/sentry-event-policy'
 import { sanitizeArrayOfObjects, sanitizeUrlHashParams } from '@/lib/sanitize'
+import { studioTracesSampler } from '@/lib/sentry-traces-sampler'
+
+// Matches the strict parser for `errorCode` in the support form URL.
+const ERROR_CODE_PATTERN = /^[a-z0-9_]{1,64}$/
 
 type Integration = Parameters<typeof Sentry.addIntegration>[0]
 
@@ -137,8 +141,9 @@ export function buildSentryClientOptions({
     // Setting this option to true will print useful information to the console while you're setting up Sentry.
     debug: false,
 
-    // Enable performance monitoring
-    tracesSampleRate: 0.02,
+    // Enable performance monitoring. Temporarily samples perf-relevant routes higher (FE-3828);
+    // see lib/sentry-traces-sampler.ts for the rates and how to revert to the flat 0.02.
+    tracesSampler: studioTracesSampler,
 
     // Leave the error `sampleRate` unset (1.0). Error sampling is per tag and fault in `ERROR_ROUTING` and
     // applied in `beforeSend`; a global rate would multiply with it and also drop `alwaysCapture`.
@@ -167,6 +172,26 @@ export function buildSentryClientOptions({
 
       MIRRORED_BREADCRUMBS.pushBack(cleanedBreadcrumb)
       return cleanedBreadcrumb
+    },
+    beforeSendMetric(metric) {
+      if (!IS_PLATFORM || !hasConsented()) return null
+
+      // Attributes can carry free text (e.g. a prefilled support subject), so scrub PII/secrets
+      // the same way as breadcrumbs.
+      if (metric.attributes) {
+        const { error_code: errorCode, ...rest } = metric.attributes
+        const [attributes] = sanitizeArrayOfObjects([rest])
+        return {
+          ...metric,
+          attributes: {
+            ...(attributes as typeof metric.attributes),
+            ...(typeof errorCode === 'string' && ERROR_CODE_PATTERN.test(errorCode)
+              ? { error_code: errorCode }
+              : {}),
+          },
+        }
+      }
+      return metric
     },
     beforeSend(rawEvent, hint) {
       const event = applyStudioErrorPolicy(rawEvent, hint.originalException)

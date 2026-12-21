@@ -5,6 +5,9 @@ export const hasDirectDatabaseAccess = (scopes: readonly string[]) =>
   scopes.includes(OAuthScope.DATABASE_TOKEN_ACCESS_READ) ||
   scopes.includes(OAuthScope.DATABASE_TOKEN_ACCESS_WRITE)
 
+export const isDatabaseManagementReadRequired = (scopes: readonly string[]) =>
+  hasDirectDatabaseAccess(scopes) && !scopes.includes(OAuthScope.DATABASE_READ)
+
 export function getDatabaseTokenAccess(scopes: readonly string[] | undefined) {
   if (scopes?.includes(OAuthScope.DATABASE_TOKEN_ACCESS_WRITE)) return 'write'
   if (scopes?.includes(OAuthScope.DATABASE_TOKEN_ACCESS_READ)) return 'read'
@@ -69,6 +72,22 @@ export function getRedirectHostname(redirectUri: string | null | undefined): str
   }
 }
 
+/**
+ * Origin of a redirect URI for display (scheme + host + port), dropping path, query and userinfo.
+ * Custom schemes have an opaque origin (`cursor://host/cb`), so we rebuild it from protocol + host.
+ * Falls back to the raw URI when there is no host to show (`myapp:/cb`).
+ */
+export function getRedirectDisplayOrigin(redirectUri: string | null | undefined): string | null {
+  if (!redirectUri) return null
+  try {
+    const url = new URL(redirectUri)
+    if (url.origin !== 'null') return url.origin
+    return url.host ? `${url.protocol}//${url.host}` : redirectUri
+  } catch {
+    return null
+  }
+}
+
 export function isLocalRedirectHost(hostname: string | null | undefined): boolean {
   if (!hostname) return false
   const host = hostname.toLowerCase()
@@ -128,7 +147,7 @@ export function getRequesterLogo({
   redirectUri,
   useDarkVariant,
 }: {
-  icon: string | null
+  icon?: string
   name?: string | null
   redirectUri: string | null | undefined
   useDarkVariant: boolean

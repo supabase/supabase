@@ -58,14 +58,9 @@
       "import": "./src/Banners/Countdown.tsx",
       "types": "./src/Banners/Countdown.tsx"
     },
-    "./Banners/LaunchWeek16DotField.module.css": {
-      "style": "./src/Banners/LaunchWeek16DotField.module.css",
-      "import": "./src/Banners/LaunchWeek16DotField.module.css",
-      "types": "./src/Banners/LaunchWeek16DotField.module.css"
-    },
-    "./Banners/LaunchWeek16DotField": {
-      "import": "./src/Banners/LaunchWeek16DotField.tsx",
-      "types": "./src/Banners/LaunchWeek16DotField.tsx"
+    "./Banners/LaunchWeek16Stickers": {
+      "import": "./src/Banners/LaunchWeek16Stickers.tsx",
+      "types": "./src/Banners/LaunchWeek16Stickers.tsx"
     },
     "./Chart/charts/chart-bar": {
       "import": "./src/Chart/charts/chart-bar.tsx",
@@ -641,6 +636,14 @@
       "import": "./src/PopupFrame/index.tsx",
       "types": "./src/PopupFrame/index.tsx"
     },
+    "./PredictionCone/PredictionCone": {
+      "import": "./src/PredictionCone/PredictionCone.tsx",
+      "types": "./src/PredictionCone/PredictionCone.tsx"
+    },
+    "./PrivacySettings/UsPrivacyChoices": {
+      "import": "./src/PrivacySettings/UsPrivacyChoices.tsx",
+      "types": "./src/PrivacySettings/UsPrivacyChoices.tsx"
+    },
     "./PrivacySettings": {
       "import": "./src/PrivacySettings/index.tsx",
       "types": "./src/PrivacySettings/index.tsx"
@@ -907,7 +910,7 @@
   "dependencies": {
     "@hookform/resolvers": "^3.1.1",
     "@monaco-editor/react": "catalog:",
-    "@supabase/sql-to-rest": "^0.1.6",
+    "@supabase/sql-to-rest": "^0.1.8",
     "@supabase/supabase-js": "catalog:",
     "@tanstack/react-table": "catalog:",
     "@tanstack/react-virtual": "^3.13.24",
@@ -916,7 +919,7 @@
     "common": "workspace:*",
     "common-tags": "^1.8.2",
     "dayjs": "^1.11.13",
-    "github-slugger": "^2.0.0",
+    "github-slugger": "catalog:",
     "highlightjs-curl": "^1.3.0",
     "icons": "workspace:*",
     "js-yaml": "^3.14.1",

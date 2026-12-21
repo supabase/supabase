@@ -421,6 +421,23 @@ services:
     # Limit inactivity between reads, leaving 10s for the runtime's 150s idle timeout.
     read_timeout: 160000
     routes:
+      - name: functions-v1-metrics-blocked
+        expression: 'http.path == "/functions/v1/_internal/metrics"'
+        priority: 100
+        plugins:
+          - name: post-function
+            config:
+              access:
+                - |
+                  return kong.response.exit(404, '{"code":"NOT_FOUND","message":"Requested function was not found"}', {
+                    ["Content-Type"] = "application/json",
+                    ["sb-error-code"] = "NOT_FOUND",
+                    ["Access-Control-Allow-Origin"] = "*",
+                    ["Access-Control-Allow-Headers"] = "authorization, x-client-info, apikey",
+                    ["Access-Control-Expose-Headers"] = "sb-error-code",
+                  })
+              header_filter:
+                - *sandbox_response
       - name: functions-v1-all
         strip_path: true
         paths:

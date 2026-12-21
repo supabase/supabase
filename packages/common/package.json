@@ -8,7 +8,7 @@
   "scripts": {
     "preinstall": "npx only-allow pnpm",
     "clean": "rimraf .turbo tsconfig.tsbuildinfo",
-    "gen:types": "supabase gen types typescript --local >| ./database-types.ts",
+    "gen:types": "supabase gen types typescript >| ./database-types.ts",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },
@@ -22,7 +22,7 @@
     "flags": "^4.0.0",
     "lodash": "catalog:",
     "next-themes": "catalog:",
-    "posthog-js": "^1.416.1",
+    "posthog-js": "^1.457.8",
     "react-use": "^17.4.0",
     "valtio": "catalog:"
   },

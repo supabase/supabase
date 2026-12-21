@@ -1,7 +1,7 @@
 import { createFileRoute, Outlet } from '@tanstack/react-router'
-import { useParams } from 'common'
 
-import { PipelineRequestStatusProvider } from '@/state/replication-pipeline-request-status'
+import { PipelineClusterScope } from '@/components/interfaces/Database/Replication/PipelineClusterScope'
+import { usePipelineMoveSync } from '@/components/interfaces/Database/Replication/usePipelineMoveSync'
 
 export const Route = createFileRoute('/project/$ref/database/pipelines')({
   component: PipelinesShell,
@@ -11,11 +11,11 @@ export const Route = createFileRoute('/project/$ref/database/pipelines')({
 })
 
 function PipelinesShell() {
-  const { ref: projectRef } = useParams()
+  usePipelineMoveSync()
 
   return (
-    <PipelineRequestStatusProvider key={projectRef}>
+    <PipelineClusterScope>
       <Outlet />
-    </PipelineRequestStatusProvider>
+    </PipelineClusterScope>
   )
 }

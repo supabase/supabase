@@ -4,11 +4,20 @@ import { platformComponents as components } from 'api-types'
 import { organizationKeys } from './keys'
 import { getManagedByFromOrganizationPartner } from './managed-by-utils'
 import { get, handleError } from '@/data/fetchers'
+import type { PlanId } from '@/data/subscriptions/types'
+import type { ManagedBy } from '@/lib/constants/infrastructure'
 import type { StudioError } from '@/lib/errors/studio-errors'
 import { useProfile } from '@/lib/profile'
-import type { Organization, UseCustomQueryOptions } from '@/types'
+import { arrayOrEmpty } from '@/lib/void'
+import type { UseCustomQueryOptions } from '@/types'
 
 export type OrganizationBase = components['schemas']['OrganizationResponse_Output']
+
+export interface Organization extends OrganizationBase {
+  managed_by: ManagedBy
+  partner_id?: string
+  plan: { id: PlanId; name: string }
+}
 
 export function castOrganizationResponseToOrganization(org: OrganizationBase): Organization {
   return {
@@ -29,9 +38,8 @@ export async function getOrganizations({
   const { data, error } = await get('/platform/organizations', { signal, headers })
 
   if (error) handleError(error)
-  if (!Array.isArray(data)) return []
 
-  return data
+  return arrayOrEmpty(data)
     .map(castOrganizationResponseToOrganization)
     .sort((a, b) => a.name.localeCompare(b.name))
 }

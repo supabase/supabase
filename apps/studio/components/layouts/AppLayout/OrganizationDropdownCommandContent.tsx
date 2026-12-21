@@ -14,7 +14,7 @@ import {
 
 import { OrgCommandItem } from './OrgCommandItem'
 import { CommandItemLink } from '@/components/ui/CommandItemLink'
-import type { Organization } from '@/types'
+import type { Organization } from '@/data/organizations/organizations-query'
 
 export interface OrganizationDropdownCommandContentProps {
   embedded: boolean

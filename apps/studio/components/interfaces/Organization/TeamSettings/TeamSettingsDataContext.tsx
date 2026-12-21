@@ -4,8 +4,8 @@ import { createContext, useContext, useMemo } from 'react'
 import type { OrganizationRolesResponse } from '@/data/organization-members/organization-roles-query'
 import type { OrganizationMember } from '@/data/organizations/organization-members-query'
 import type { OrganizationBase } from '@/data/organizations/organizations-query'
+import type { Permission } from '@/data/permissions/permissions-query'
 import { PermissionsV2Data } from '@/data/permissions/permissions-query-v2'
-import type { Permission } from '@/types'
 
 type TeamSettingsDataContextValue = {
   members: OrganizationMember[]

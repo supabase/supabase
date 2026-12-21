@@ -49,7 +49,7 @@ export const AdvisorButton = ({ projectRef }: { projectRef?: string }) => {
   const hasCriticalIssues =
     hasCriticalNotifications ||
     hasCriticalSignals ||
-    (Array.isArray(lints) && lints.some((lint) => lint.level === 'ERROR'))
+    (lints?.some((lint) => lint.level === 'ERROR') ?? false)
   const hasWarningIssues = hasSignals && !hasCriticalIssues
 
   const isOpen = activeSidebar?.id === SIDEBAR_KEYS.ADVISOR_PANEL

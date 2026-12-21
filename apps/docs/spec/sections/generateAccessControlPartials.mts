@@ -113,6 +113,7 @@ const OPERATIONS_OUTSIDE_SCOPED_PAT_TABLE = new Set([
   'v1-get-available-regions',
   'v1-get-profile',
   'v1-revoke-token',
+  'v2-get-usage-meter-catalog',
 ])
 
 function webhookPermissionGroups(

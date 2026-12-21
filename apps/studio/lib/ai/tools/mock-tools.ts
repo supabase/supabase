@@ -21,12 +21,14 @@ import {
   type OperationResultCell,
 } from '@/data/content/notebooks/notebook-operations'
 import type {
-  AgentNotebook,
+  agentNotebookSchema,
   CellWire,
   NotebookWire,
 } from '@/data/content/notebooks/notebook-schema'
 import type { AiOptInLevel } from '@/hooks/misc/useOrgOptedIntoAi'
 import { createSearchDocsTool } from '@/lib/ai/tools/search-docs-tool'
+
+type AgentNotebook = z.infer<typeof agentNotebookSchema>
 
 const listTablesInputSchema = z.object({
   schemas: z.array(z.string()).describe('The schema names to list.'),

@@ -120,7 +120,7 @@ describe('RowEditor', () => {
 
   describe('duplicating a row', () => {
     it('opens as a new record seeded from the row, with the identity primary key cleared', async () => {
-      renderRowEditor({ duplicateFrom: { id: 7, title: 'Hello world' } })
+      renderRowEditor({ duplicateFrom: { idx: 0, id: 7, title: 'Hello world' } })
 
       expect(await getInput('title')).toHaveValue('Hello world')
       expect(await getInput('id')).toHaveValue('')
@@ -129,7 +129,7 @@ describe('RowEditor', () => {
 
     it('inserts the copied values without the cleared primary key', async () => {
       const saveChanges = vi.fn()
-      renderRowEditor({ duplicateFrom: { id: 7, title: 'Hello world' }, saveChanges })
+      renderRowEditor({ duplicateFrom: { idx: 0, id: 7, title: 'Hello world' }, saveChanges })
 
       await getInput('title')
       fireEvent.click(screen.getByRole('button', { name: 'Save' }))
@@ -192,7 +192,7 @@ describe('RowEditor', () => {
   })
 
   describe('duplicating a row with truncated values', () => {
-    const source = { id: 7, title: 'Hello world', body: TRUNCATED_BODY }
+    const source = { idx: 0, id: 7, title: 'Hello world', body: TRUNCATED_BODY }
 
     it('fetches the full value and includes it in the insert', async () => {
       const saveChanges = vi.fn()
@@ -266,7 +266,7 @@ describe('RowEditor', () => {
     })
 
     it('does not fetch when nothing was truncated', async () => {
-      renderRowEditor({ duplicateFrom: { id: 7, title: 'Hello world', body: 'short' } })
+      renderRowEditor({ duplicateFrom: { idx: 0, id: 7, title: 'Hello world', body: 'short' } })
 
       expect(await getInput('body')).toHaveValue('short')
       expect(screen.queryByText('Loading full value...')).not.toBeInTheDocument()

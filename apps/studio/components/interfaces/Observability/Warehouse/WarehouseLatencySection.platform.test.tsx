@@ -93,11 +93,19 @@ test('offers recovery when latency fails', async () => {
 })
 test('aligns percentiles preserving gaps and zeroes, and converts seconds to milliseconds', () => {
   const average = metric('query_duration_mean')
-  const p95 = metric('query_duration_p95')
-  p95.series[0].points = [
-    { timestamp: 220, value: 0 },
-    { timestamp: 160, value: 0.5 },
-  ]
+  const base = metric('query_duration_p95')
+  const p95: WarehouseMetric = {
+    ...base,
+    series: [
+      {
+        ...base.series[0],
+        points: [
+          { timestamp: 220, value: 0 },
+          { timestamp: 160, value: 0.5 },
+        ],
+      },
+    ],
+  }
   expect(
     getWarehouseChartPoints(
       [
