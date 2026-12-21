@@ -785,7 +785,9 @@ export const AiAssistantStateContextProvider = ({ children }: PropsWithChildren)
       if (!isMounted) return // Component unmounted during async operations
 
       // 3. If state was loaded or migrated, update the valtio state
-      if (loadedState) {
+      // A record with no chats is the same as no record: loading it would only create an empty
+      // chat, which clears the composer before the merge below.
+      if (loadedState && Object.keys(loadedState.chats).length > 0) {
         // Chats started while this scope's history was loading come first: loading replaces
         // `chats`, which would otherwise drop them while leaving their composer input behind.
         const chatsStartedDuringLoad = { ...state.chats }
