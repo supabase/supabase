@@ -36,6 +36,7 @@ import { Markdown } from '@/components/interfaces/Markdown'
 import { useCheckOpenAIKeyQuery } from '@/data/ai/check-api-key-query'
 import { useRateMessageMutation } from '@/data/ai/rate-message-mutation'
 import { useTablesQuery } from '@/data/tables/tables-query'
+import { useAssistantScope } from '@/hooks/misc/useAssistantScope'
 import { useLatest } from '@/hooks/misc/useLatest'
 import { useLocalStorageQuery } from '@/hooks/misc/useLocalStorage'
 import { useOrgAiOptInLevel } from '@/hooks/misc/useOrgOptedIntoAi'
@@ -163,6 +164,7 @@ export const AssistantChat = ({
   }, [project?.ref, project?.connectionString, selectedOrganization?.slug, state])
 
   const track = useTrack()
+  const isOrgScope = useAssistantScope().type === 'org'
 
   useEffect(() => {
     state.ensureChatInstance(chatId)
@@ -519,6 +521,8 @@ export const AssistantChat = ({
     placeholder = 'Ask a question or make a change...'
   } else if (isSupportChat) {
     placeholder = 'Describe your support issue...'
+  } else if (isOrgScope) {
+    placeholder = 'Ask about usage, billing, or how pricing works...'
   } else {
     placeholder = 'Ask about your data, troubleshoot an issue, or explore your project...'
   }
@@ -745,6 +749,7 @@ export const AssistantChat = ({
         ) : (
           <AIOnboarding
             key={chatId}
+            isOrgScope={isOrgScope}
             sqlSnippets={composerContext?.sqlSnippets}
             suggestions={composerContext?.suggestions}
             onValueChange={(prompt) => {
