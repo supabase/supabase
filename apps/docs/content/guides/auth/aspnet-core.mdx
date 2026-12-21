@@ -1,7 +1,7 @@
 ---
 id: 'auth-aspnet-core'
 title: 'Secure an ASP.NET Core API'
-description: 'Validate Supabase Auth access tokens in an ASP.NET Core API, restrict endpoints to signed-in users, and call Supabase as each user so your RLS policies apply.'
+description: 'Secure an ASP.NET Core API with Supabase Auth: validate access tokens, restrict endpoints to signed-in users, and call Supabase on behalf of each user.'
 ---
 
 Validate the access tokens Supabase Auth issues in your ASP.NET Core API, so it knows which user sent each request. Then call Supabase as that user, so your [Row Level Security (RLS)](/docs/guides/database/postgres/row-level-security) policies apply to them.
@@ -196,7 +196,7 @@ builder.Services.AddAuthentication()
         jwtBearer => jwtBearer.TokenValidationParameters.ClockSkew = TimeSpan.FromSeconds(30));
 ```
 
-## Verify
+## Test the API with a signed-in user
 
 To check the API accepts a user's token, sign in as the user, then call the `/me` endpoint:
 
@@ -225,13 +225,11 @@ To check the API accepts a user's token, sign in as the user, then call the `/me
 
 ## Next steps
 
-
 - [Row Level Security](/docs/guides/database/postgres/row-level-security): write the policies that decide which rows each user can read and change.
 - [Multi-factor authentication](/docs/guides/auth/auth-mfa): let users reach `aal2`, so they pass the `SupabasePolicies.Mfa` policy.
 - [C# reference](/docs/reference/csharp): sign users in from a .NET app and send their access token to your API.
 
 ## Related resources
-
 
 - [JSON Web Tokens (JWT)](/docs/guides/auth/jwts): what an access token holds and how Supabase signs it.
 - [JWT claims reference](/docs/guides/auth/jwt-fields): every claim the access token carries.
