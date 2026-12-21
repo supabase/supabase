@@ -157,4 +157,30 @@ describe('AiAssistantStateContextProvider scope switching', () => {
     expect(state!.sqlSnippets).toEqual(['select 1'])
     window.localStorage.clear()
   })
+
+  it("does not carry a project's composer draft into an organization chat", async () => {
+    currentScope = { type: 'project', projectRef: 'abcdefghijklmnopqrst' }
+    let state: AiAssistantState | undefined
+    const Probe = () => {
+      state = useContext(AiAssistantStateContext)
+      return null
+    }
+    const tree = () => (
+      <AiAssistantStateContextProvider>
+        <Probe />
+      </AiAssistantStateContextProvider>
+    )
+
+    const { rerender } = render(tree())
+    await waitFor(() => expect(state?.isInitialized).toBe(true))
+    state!.setInitialInput('Explain this selection')
+    state!.setSqlSnippets(['select * from private_table'])
+
+    currentScope = { type: 'org', orgSlug: 'acme' }
+    rerender(tree())
+
+    await waitFor(() => expect(state?.isInitialized).toBe(true))
+    expect(state!.initialInput).toBe('')
+    expect(state!.sqlSnippets).toBeUndefined()
+  })
 })

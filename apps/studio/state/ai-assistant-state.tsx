@@ -20,6 +20,7 @@ import type { AiSupportStatus } from '@/data/feedback/ai-chat-front-sync'
 import { constructHeaders } from '@/data/fetchers'
 import { getQueryClient } from '@/data/query-client'
 import { useAssistantScope } from '@/hooks/misc/useAssistantScope'
+import { useLatest } from '@/hooks/misc/useLatest'
 import { getAssistantScopeStorageKey } from '@/lib/ai/assistant-scope'
 import { prepareMessagesForAPI } from '@/lib/ai/message-utils'
 import {
@@ -257,6 +258,9 @@ async function tryMigrateFromLocalStorage(
 
   return null
 }
+
+// Org chats are stored under `org:<slug>`; see `getAssistantScopeStorageKey`.
+const isOrgStorageKey = (key: string) => key.startsWith('org:')
 
 // Helper function to ensure an active chat exists or initialize a new one
 function ensureActiveChatOrInitialize(state: AiAssistantState) {
@@ -740,6 +744,7 @@ export const AiAssistantStateContextProvider = ({ children }: PropsWithChildren)
   // Initialize state. createAiAssistantState now just sets defaults.
   const [state] = useState(() => createAiAssistantState())
   const previousStorageKeyRef = useRef<string | undefined>(undefined)
+  const latestStorageKey = useLatest(storageKey)
 
   // Effect to load state from IndexedDB on mount or projectRef change
   useEffect(() => {
@@ -750,18 +755,22 @@ export const AiAssistantStateContextProvider = ({ children }: PropsWithChildren)
     // load below: otherwise they'd be saved under the new scope's key, and a reset once the load
     // finishes would delete a chat the user started in the meantime. Skipped on first mount,
     // where components have already queued input for this scope. `context` belongs to mounted
-    // components rather than to stored history, and the composer's pending input (an "Explain
-    // with AI" prompt and its SQL attachment) is typically set by the action that caused the
-    // switch, so both survive.
+    // components rather than to stored history. The composer's pending input (an "Explain with
+    // AI" prompt and its SQL attachment) is typically set by the action that caused the switch,
+    // so it survives a switch between projects. It doesn't cross between a project and an
+    // organization, where it would be an unrelated draft.
     const previousStorageKey = previousStorageKeyRef.current
     previousStorageKeyRef.current = storageKey
     if (previousStorageKey && storageKey && previousStorageKey !== storageKey) {
       const { context, initialInput, sqlSnippets, suggestions } = state
+      const keepsComposer = isOrgStorageKey(previousStorageKey) === isOrgStorageKey(storageKey)
       state.resetAiAssistantPanel()
       state.context = { ...context }
-      state.initialInput = initialInput
-      state.sqlSnippets = sqlSnippets
-      state.suggestions = suggestions
+      if (keepsComposer) {
+        state.initialInput = initialInput
+        state.sqlSnippets = sqlSnippets
+        state.suggestions = suggestions
+      }
     }
 
     async function loadAndInitializeState() {
@@ -843,14 +852,20 @@ export const AiAssistantStateContextProvider = ({ children }: PropsWithChildren)
         }
         debouncedSaveAiState(stateToSave)
       })
-      // Clean up subscription and cancel any pending saves on unmount or scope change
       return () => {
-        debouncedSaveAiState.cancel()
+        // Leaving for another scope writes the outgoing scope's last change under its own key,
+        // since the load effect drops those chats from memory. On unmount a pending write is
+        // cancelled instead, so it can't land after the storage is cleared on sign-out.
+        if (latestStorageKey.current !== storageKey) {
+          debouncedSaveAiState.flush()
+        } else {
+          debouncedSaveAiState.cancel()
+        }
         unsubscribe()
       }
     }
     return undefined
-  }, [state, storageKey])
+  }, [state, storageKey, latestStorageKey])
 
   return (
     <AiAssistantStateContext.Provider value={state}>{children}</AiAssistantStateContext.Provider>
