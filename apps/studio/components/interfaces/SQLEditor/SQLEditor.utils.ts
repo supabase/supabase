@@ -353,12 +353,13 @@ function stripLeadingExplain(tokens: string[]): string[] | null {
         isAnalyzing = true
         continue
       }
-      // Integer values (1, 0x1, 0b1, 1_0) count as booleans, like Postgres.
+      // Integer values (0, 0x0, 0b0, 1_0) count as booleans, like Postgres.
       const isInteger =
         raw !== undefined && /^(?:0x[0-9a-f_]+|0o[0-7_]+|0b[01_]+|\d[\d_]*)$/.test(raw)
-      const value = isInteger ? String(Number(sign + raw.replace(/_/g, ''))) : unquote(raw)
-      if (value === 'true' || value === 'on' || value === '1') isAnalyzing = true
-      else if (value === 'false' || value === 'off' || value === '0') isAnalyzing = false
+      const value = isInteger ? String(Math.abs(Number(raw.replace(/_/g, '')))) : unquote(raw)
+      // Only a value that clearly turns ANALYZE off skips the warning. Any other
+      // spelling (continued strings, odd escapes) errs on the side of warning.
+      isAnalyzing = !(value === 'false' || value === 'off' || value === '0')
     }
 
     return isAnalyzing ? tokens.slice(closeIndex + 1) : null
@@ -402,6 +403,8 @@ function isDestructiveWith(tokens: string[]): boolean {
   let i = tokens[1] === 'recursive' && tokens[2] !== 'as' && tokens[2] !== '(' ? 2 : 1
   while (i < tokens.length) {
     i += 1 // CTE name
+    // A U&"..." name can carry a UESCAPE clause in any string form.
+    if (tokens[i] === 'uescape') i += 2
     if (tokens[i] === '(') i = skipParens(tokens, i)
     if (i === -1 || tokens[i] !== 'as') return false
     i += 1

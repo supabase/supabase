@@ -482,6 +482,11 @@ describe('SQLEditor.utils.ts:checkDestructiveQuery', () => {
     'WITH RECURSIVE r(id) AS (SELECT 1 UNION ALL SELECT id + 1 FROM r WHERE id < 2) CYCLE id SET mark TO 1.0 DEFAULT 0.0 USING path DELETE FROM t;',
     "WITH RECURSIVE r(id) AS (SELECT 1 UNION ALL SELECT id + 1 FROM r WHERE id < 2) CYCLE id SET mark TO text 'y' DEFAULT 'n'::text USING path DELETE FROM t;",
     'WITH RECURSIVE r(id) AS (SELECT 1 UNION ALL SELECT id + 1 FROM r WHERE id < 2) CYCLE id SET mark TO 1e3 DEFAULT .5 USING path DELETE FROM t;',
+    'WITH U&"d!0061" UESCAPE E\'!\' AS (SELECT 1) DELETE FROM t;',
+    'WITH U&"d!0061" UESCAPE $$!$$ AS (SELECT 1) DELETE FROM t;',
+    "EXPLAIN (ANALYZE E'tr'\n'ue') WITH d AS (DELETE FROM t RETURNING *) SELECT 1;",
+    'EXPLAIN (ANALYZE +0x1) WITH d AS (DELETE FROM t RETURNING *) SELECT 1;',
+    'EXPLAIN (ANALYZE +0b1, BUFFERS) WITH d AS (DELETE FROM t RETURNING *) SELECT 1;',
   ])('flags destructive CTE or MERGE statement: %s', (sql) => {
     expect(checkDestructiveQuery(sql)).toBe(true)
   })
@@ -545,12 +550,13 @@ describe('SQLEditor.utils.ts:checkDestructiveQuery', () => {
     'EXPLAIN (ANALYZE $$off$$) WITH d AS (DELETE FROM t RETURNING *) SELECT 1;',
     'EXPLAIN (ANALYZE "false") WITH d AS (DELETE FROM t RETURNING *) SELECT 1;',
     "with x as (select U&'delete from t') select * from x;",
-    "EXPLAIN (ANALYZE ')') WITH d AS (DELETE FROM t RETURNING *) SELECT 1;",
     'EXPLAIN ("verbose") WITH d AS (DELETE FROM t RETURNING *) SELECT 1;',
     "EXPLAIN (ANALYZE E'f\\x61lse') WITH d AS (DELETE FROM t RETURNING *) SELECT 1;",
     "EXPLAIN (ANALYZE U&'of\\0066') WITH d AS (DELETE FROM t RETURNING *) SELECT 1;",
     'EXPLAIN (ANALYZE 0x0) WITH d AS (DELETE FROM t RETURNING *) SELECT 1;',
     'EXPLAIN (ANALYZE -0) WITH d AS (DELETE FROM t RETURNING *) SELECT 1;',
+    'EXPLAIN (ANALYZE -0x0) WITH d AS (DELETE FROM t RETURNING *) SELECT 1;',
+    'EXPLAIN (ANALYZE +0b0) WITH d AS (DELETE FROM t RETURNING *) SELECT 1;',
     "with x as (select E'delete\\nfrom t') select * from x;",
     "with x as (select E'\\UFFFFFFFF') select * from x;",
     "with x as (select U&'\\+FFFFFF') select * from x;",
