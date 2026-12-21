@@ -22,8 +22,6 @@
 @source './../../../packages/ui-patterns/src/**/*.{tsx,ts,js}';
 @source './../../../packages/docs-search/src/**/*.{tsx,ts}';
 
-@custom-variant layout-v2 (&:is([data-ia-nav='option-1'] *));
-
 @theme inline {
   --font-sans:
     var(--font-inter), Inter, Helvetica Neue, Helvetica, ui-sans-serif, system-ui, sans-serif;
@@ -140,8 +138,8 @@ html {
 }
 
 @media (min-width: 1024px) {
-  html[data-ia-nav='option-1'],
-  html[data-ia-nav='option-1'] body {
+  html,
+  body {
     overscroll-behavior-y: none;
   }
 }

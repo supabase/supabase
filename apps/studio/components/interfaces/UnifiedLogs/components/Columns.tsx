@@ -39,6 +39,7 @@ export function generateDynamicColumns({
   data: ColumnSchema[]
   selectable?: boolean
 }): {
+  onlyPipelinesLogs: boolean
   columns: ColumnDef<ColumnSchema>[]
   columnVisibility: Record<string, boolean>
 } {
@@ -312,7 +313,7 @@ export function generateDynamicColumns({
     ...(onlyPipelinesLogs ? { status: false } : {}),
   }
 
-  return { columns, columnVisibility }
+  return { columns, columnVisibility, onlyPipelinesLogs }
 }
 
 // Static fallback columns

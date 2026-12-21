@@ -43,6 +43,17 @@ export function statusOnSaveSuccess(): SnippetStatus {
   return 'saved'
 }
 
+/**
+ * Transition when a save that no longer owns the status succeeds: the snippet is now persisted, so
+ * a never-persisted status moves to its persisted counterpart and progress is left alone.
+ */
+export function statusOnPersisted(status: SnippetStatus): SnippetStatus {
+  if (status === 'new_saving') return 'saving'
+  if (status === 'new_save_failed') return 'save_failed'
+  if (status === 'new') return 'saved'
+  return status
+}
+
 /** Transition when a save fails, preserving the never-persisted axis. */
 export function statusOnSaveError(status: SnippetStatus | undefined): SnippetStatus {
   return wasNeverPersisted(status) ? 'new_save_failed' : 'save_failed'

@@ -56,7 +56,7 @@ function getFieldOptionsFromSource({
 }: {
   source: string
   state: ConnectState
-  databases: Database[]
+  databases: readonly Database[]
   deploymentMode: DeploymentMode
   isHighAvailability: boolean
   projectRef?: string
@@ -203,7 +203,7 @@ function resolveFieldOptionsWithSource({
 }: {
   field: ResolvedField
   state: ConnectState
-  databases: Database[]
+  databases: readonly Database[]
   deploymentMode: DeploymentMode
   isHighAvailability: boolean
   projectRef?: string

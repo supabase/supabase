@@ -28,8 +28,7 @@ export function ReferenceBetaPageTemplate({
             'relative',
             'transition-all ease-out',
             'duration-100',
-            'col-span-12 md:col-span-8',
-            'layout-v2:md:col-span-12 layout-v2:w-full layout-v2:max-w-docs-content layout-v2:mx-auto'
+            'col-span-12 w-full max-w-docs-content mx-auto'
           )}
         >
           <article
@@ -43,16 +42,7 @@ export function ReferenceBetaPageTemplate({
             {children}
           </article>
         </div>
-        <GuidesSidebar
-          className={cn(
-            'hidden md:flex',
-            'md:col-span-3 md:col-start-10',
-            'self-start',
-            'sticky',
-            'top-[calc(var(--header-height)+3rem)]',
-            'max-h-[calc(100vh-var(--header-height)-4rem)]'
-          )}
-        />
+        <GuidesSidebar />
       </div>
     </TocAnchorsProvider>
   )

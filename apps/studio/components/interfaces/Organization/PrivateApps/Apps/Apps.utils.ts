@@ -14,7 +14,7 @@ export function handleSortChange(
   }
 }
 
-export function sortApps(apps: PrivateApp[], sort: AppsSort): PrivateApp[] {
+export function sortApps(apps: readonly PrivateApp[], sort: AppsSort): PrivateApp[] {
   const [, order] = sort.split(':')
   return [...apps].sort((a, b) => {
     const diff = new Date(a.created_at).getTime() - new Date(b.created_at).getTime()

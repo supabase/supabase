@@ -70,9 +70,13 @@ export const DatabaseSelector = ({
 
   const { data, isPending: isLoading, isSuccess } = useReadReplicasQuery({ projectRef })
   const databases = data ?? []
-  const sortedDatabases = databases
-    .sort((a, b) => (a.inserted_at > b.inserted_at ? 1 : 0))
-    .sort((database) => (database.identifier === projectRef ? -1 : 0))
+  const sortedDatabases = [...databases].sort((a, b) => {
+    if (a.identifier !== b.identifier) {
+      if (a.identifier === projectRef) return -1
+      if (b.identifier === projectRef) return 1
+    }
+    return a.inserted_at.localeCompare(b.inserted_at)
+  })
 
   const selectedDatabase = databases.find((db) => db.identifier === selectedDatabaseId)
   const selectedDatabaseRegion = formatDatabaseRegion(selectedDatabase?.region ?? '')

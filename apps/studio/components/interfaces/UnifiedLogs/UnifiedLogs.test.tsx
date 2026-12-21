@@ -30,6 +30,19 @@ type SourcesResponse = components['schemas']['SourcesResponse_Output']
 const FUNCTION_SCOPE = getEdgeFunctionLogsScope('fn-123')
 const PIPELINES_ENABLED_FLAGS = { etlEnableBigQueryPrivateAlpha: 'all' }
 
+const functionLog = (index: number, timestamp: number, event_message: string, level: string) => ({
+  id: `log-${index}`,
+  timestamp,
+  event_message,
+  level,
+  log_type: 'edge function runtime',
+  status: null,
+  pathname: null,
+  method: null,
+  logs: null,
+  log_count: null,
+})
+
 const mockReplicationSources = (sources: SourcesResponse['sources']) =>
   addAPIMock({
     method: 'get',
@@ -41,6 +54,7 @@ mockAnimationsApi()
 
 describe('UnifiedLogs', () => {
   afterEach(() => {
+    vi.restoreAllMocks()
     vi.useRealTimers()
     localStorage.removeItem(LOCAL_STORAGE_KEYS.UNIFIED_LOGS_DOCK)
     localStorage.removeItem(`${LOCAL_STORAGE_KEYS.UNIFIED_LOGS_DOCK}-edge-function`)
@@ -893,7 +907,7 @@ describe('UnifiedLogs', () => {
     })
     try {
       expect(await screen.findByText('No results found')).toBeInTheDocument()
-      const status = screen.getByRole('status')
+      const status = screen.getByRole('status', { name: 'Log attribute discovery' })
       expect(status).toBeEmptyDOMElement()
       expect(status).toHaveAttribute('aria-live', 'polite')
       expect(status).toHaveAttribute('aria-atomic', 'true')
@@ -904,7 +918,7 @@ describe('UnifiedLogs', () => {
       expect(status).toHaveTextContent('Loading log attributes.')
       edgeResponse.resolve()
       await waitFor(() => expect(status).toHaveTextContent(completion))
-      expect(screen.getByRole('status')).toBe(status)
+      expect(screen.getByRole('status', { name: 'Log attribute discovery' })).toBe(status)
     } finally {
       postgresResponse.resolve()
       edgeResponse.resolve()
@@ -1123,7 +1137,112 @@ describe('UnifiedLogs', () => {
     ).toBe(true)
   })
 
-  it('identifies a failed older page and keeps the loaded logs visible', async () => {
+  it.each([
+    { sorted: false, withLive: false },
+    { sorted: true, withLive: false },
+    { sorted: false, withLive: true },
+  ])(
+    'marks older pages while preserving sorting and refresh boundaries (sorted=$sorted, live=$withLive)',
+    async ({ sorted, withLive }) => {
+      let start = 0
+      let live = false
+      const now = Date.now()
+      const clock = vi.spyOn(Date, 'now').mockReturnValue(now)
+      addAPIMock({
+        method: 'post',
+        path: '/platform/projects/:ref/analytics/endpoints/logs.all.otel',
+        response: async ({ request }) => {
+          const { sql } = z.object({ sql: z.string() }).parse(await request.json())
+          if (!sql.includes('row list')) return HttpResponse.json<AnalyticsResponse>({ result: [] })
+          const offset = live ? -1 : start
+          const pageSize = withLive && start >= 50 ? 1 : 50
+          const page = Array.from({ length: live ? 1 : pageSize }, (_, index) =>
+            functionLog(
+              offset + index,
+              (now - offset - index) * 1000,
+              `Invocation ${offset + index}`,
+              'success'
+            )
+          )
+          start += page.length
+          return HttpResponse.json<AnalyticsResponse>({ result: page })
+        },
+      })
+      const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+      customRender(
+        <UnifiedLogs
+          scope={FUNCTION_SCOPE}
+          hasFilterSideBar={false}
+          {...EDGE_FUNCTION_LOGS_VIEW}
+        />,
+        { queryClient, nuqs: { hasMemory: true, searchParams: sorted ? '?sort=date.asc' : '' } }
+      )
+      await screen.findByText('Invocation 49')
+      const table = screen.getByRole('table')
+      const loadMoreButton = screen.getByRole('button', { name: 'Load more' })
+      const liveButton = screen.getByRole('button', { name: 'Live' })
+      const scrollContainer = table.parentElement!
+      Object.defineProperties(scrollContainer, {
+        clientHeight: { value: 400 },
+        scrollHeight: { value: 2000 },
+      })
+      const sequence = () =>
+        within(table)
+          .getAllByRole('row', { hidden: true })
+          .flatMap((row) => {
+            const content = within(row)
+            const label = content.queryByText(/^(Invocation -?\d+|Load more|Refresh)$/)
+            return label ? [label.textContent] : []
+          })
+      const olderStatus = screen.getByRole('status', { name: 'Older log updates' })
+      expect(olderStatus).toBeEmptyDOMElement()
+      let firstAnnouncement = ''
+      for (const index of sorted || withLive ? [50] : [50, 100]) {
+        if (index === 50) {
+          fireEvent.scroll(scrollContainer, { target: { scrollTop: 1350 } })
+        } else {
+          fireEvent.click(loadMoreButton)
+        }
+        expect(await screen.findByText(`Invocation ${index}`)).toBeVisible()
+        if (sorted) {
+          const labels = within(table).queryAllByText('Load more')
+          expect(labels.filter((label) => !label.closest('button'))).toEqual([])
+          continue
+        }
+        for (const label of within(table).getAllByText('Load more', { exact: true })) {
+          expect(label).toBeVisible()
+        }
+        expect(olderStatus).toHaveTextContent(
+          `Loaded ${withLive ? '1 older log' : '50 older logs'} (batch ${index / 50})`
+        )
+        if (index === 50) firstAnnouncement = olderStatus.textContent ?? ''
+        else expect(olderStatus.textContent).not.toBe(firstAnnouncement)
+        const rows = sequence()
+        const position = rows.indexOf(`Invocation ${index}`)
+        expect(rows.slice(position - 2, position + 1)).toEqual([
+          `Invocation ${index - 1}`,
+          'Load more',
+          `Invocation ${index}`,
+        ])
+      }
+      clock.mockRestore()
+      if (!withLive) return
+      live = true
+      fireEvent.click(liveButton)
+      await screen.findByText('Invocation -1')
+      expect(sequence().slice(0, 3)).toEqual(['Invocation -1', 'Refresh', 'Invocation 0'])
+      await waitFor(() => expect(queryClient.isFetching()).toBe(0))
+      fireEvent.click(liveButton)
+      const rows = sequence()
+      const olderPosition = rows.indexOf('Invocation 50')
+      expect(rows.slice(olderPosition - 2, olderPosition + 1)).toEqual([
+        'Invocation 49',
+        'Load more',
+        'Invocation 50',
+      ])
+    }
+  )
+  it('retains older rows on failure and announces one batch after retry while ignoring duplicate and empty pages', async () => {
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
     const timestamp = Date.now() * 1000
     let pageRequests = 0
@@ -1133,21 +1252,26 @@ describe('UnifiedLogs', () => {
       response: async ({ request }) => {
         const { sql } = z.object({ sql: z.string() }).parse(await request.json())
         if (!sql.includes('row list')) return HttpResponse.json<AnalyticsResponse>({ result: [] })
-        if (++pageRequests > 1)
+        pageRequests += 1
+        if (pageRequests === 2)
           return HttpResponse.json<AnalyticsResponse>({ error: 'Page unavailable' })
+        const offset = pageRequests > 2 ? 50 : 0
         return HttpResponse.json<AnalyticsResponse>({
-          result: Array.from({ length: 50 }, (_, index) => ({
-            id: `log-${index}`,
-            log_type: 'edge function runtime',
-            timestamp: timestamp - index,
-            event_message: `Loaded log ${index}`,
-            level: 'error',
-            method: null,
-            pathname: null,
-            status: null,
-            log_count: null,
-            logs: null,
-          })),
+          result: Array.from({ length: pageRequests >= 5 ? 0 : 50 }, (_, pageIndex) => {
+            const index = offset + pageIndex
+            return {
+              id: `log-${index}`,
+              log_type: 'edge function runtime',
+              timestamp: timestamp - index,
+              event_message: `Loaded log ${index}`,
+              level: 'error',
+              method: null,
+              pathname: null,
+              status: null,
+              log_count: null,
+              logs: null,
+            }
+          }),
         })
       },
     })
@@ -1156,11 +1280,28 @@ describe('UnifiedLogs', () => {
       { queryClient }
     )
 
-    const loadMore = await screen.findByText('Load more')
-    await waitFor(() => expect(loadMore.closest('button')).toBeEnabled())
+    const loadMore = await screen.findByRole('button', { name: 'Load more' })
+    const table = screen.getByRole('table')
+    await waitFor(() => expect(loadMore).toBeEnabled())
     fireEvent.click(loadMore)
     expect(await screen.findByText('Failed to load older logs')).toBeInTheDocument()
     expect(screen.getByText('Loaded log 0')).toBeInTheDocument()
+    const status = screen.getByRole('status', { name: 'Older log updates' })
+    expect(status).toBeEmptyDOMElement()
+    await waitFor(() => expect(loadMore).toBeEnabled())
+    fireEvent.click(loadMore)
+    expect(await screen.findByText('Loaded log 50')).toBeVisible()
+    await waitFor(() => expect(status).toHaveTextContent('Loaded 50 older logs (batch 1)'))
+    expect(screen.getByText('Loaded log 0')).toBeVisible()
+    expect(within(table).getAllByText('Load more', { exact: true })).toHaveLength(2)
+    const announcement = status.textContent
+    for (const requestCount of [4, 5]) {
+      await waitFor(() => expect(loadMore).toBeEnabled())
+      fireEvent.click(loadMore)
+      await waitFor(() => expect(pageRequests).toBe(requestCount))
+      await waitFor(() => expect(queryClient.isFetching()).toBe(0))
+      expect(status.textContent).toBe(announcement)
+    }
   })
 
   it('keeps loaded logs readable without claiming zero matches when counts fail', async () => {
@@ -1180,18 +1321,9 @@ describe('UnifiedLogs', () => {
         }
         return HttpResponse.json<AnalyticsResponse>({
           result: sql.includes('row list')
-            ? [0, 1].map((index) => ({
-                id: `log-${index}`,
-                log_type: 'edge function runtime',
-                timestamp: Date.now() * 1000,
-                event_message: `Runtime error ${index}`,
-                level: 'error',
-                method: null,
-                pathname: null,
-                status: null,
-                log_count: null,
-                logs: null,
-              }))
+            ? [0, 1].map((index) =>
+                functionLog(index, Date.now() * 1000, `Runtime error ${index}`, 'error')
+              )
             : [],
         })
       },

@@ -8,7 +8,7 @@ import { get, handleError } from '@/data/fetchers'
 import { useLocalStorageQuery } from '@/hooks/misc/useLocalStorage'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import type { StudioError } from '@/lib/errors/studio-errors'
-import { EMPTY_ARR } from '@/lib/void'
+import { arrayOrEmpty } from '@/lib/void'
 import type { UseCustomQueryOptions } from '@/types'
 
 /**
@@ -49,7 +49,7 @@ export async function getReadReplicas(
   })
 
   if (error) handleError(error)
-  return Array.isArray(data) ? data : EMPTY_ARR
+  return arrayOrEmpty(data)
 }
 
 export type ReadReplicasData = Awaited<ReturnType<typeof getReadReplicas>>

@@ -118,7 +118,7 @@ interface VectorBucketIndexExamplesProps {
   bucketName: string
   indexName: string
   dimension: number
-  metadataKeys: string[]
+  metadataKeys: readonly string[]
   language: 'javascript' | 'sql'
   showLanguage: boolean
   onLanguageChange: (value: 'javascript' | 'sql') => void

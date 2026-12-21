@@ -1,10 +1,7 @@
 'use client'
 
 import { Feedback } from '~/components/Feedback'
-import { LegacyGuidesSidebar } from '~/components/GuidesSidebar.legacy'
 import { VideoPreview } from '~/components/VideoPreview'
-import { LayoutSwitchButton } from '~/features/DocsLayout/LayoutSwitchButton'
-import { useDocsLayoutV2 } from '~/features/DocsLayout/useDocsLayoutV2'
 import { HeadingSlotCrumb } from '~/layouts/HeadingSlot'
 import { RightRailPortal } from '~/layouts/RightRail'
 import { useSendTelemetryEvent } from '~/lib/telemetry'
@@ -27,15 +24,11 @@ interface TOCHeader {
   level: number
 }
 
-interface GuidesRightRailProps {
+interface GuidesSidebarProps {
   video?: string
   videoTitle?: string
   hideToc?: boolean
   editHref?: string
-}
-
-interface GuidesSidebarProps extends GuidesRightRailProps {
-  className?: string
 }
 
 interface GuidePageLinksProps {
@@ -55,14 +48,7 @@ interface GuideTocLinkProps {
   className?: string
 }
 
-const GuidesSidebar = ({ className, ...props }: GuidesSidebarProps) =>
-  useDocsLayoutV2() ? (
-    <GuidesRightRail {...props} />
-  ) : (
-    <LegacyGuidesSidebar className={className} {...props} />
-  )
-
-const GuidesRightRail = ({ video, videoTitle, hideToc, editHref }: GuidesRightRailProps) => {
+const GuidesSidebar = ({ video, videoTitle, hideToc, editHref }: GuidesSidebarProps) => {
   const pathname = usePathname()
   const { toc } = useTocAnchors()
   const activeIndex = Math.max(TocPrimitive.useTopActiveIndex(toc), 0)
@@ -84,7 +70,6 @@ const GuidesRightRail = ({ video, videoTitle, hideToc, editHref }: GuidesRightRa
           <GuideToc toc={toc} activeUrl={toc[activeIndex]?.url} />
         )}
       </div>
-      <LayoutSwitchButton className="mx-3 mb-3 shrink-0 pl-2.5" />
       <footer className="shrink-0 border-t py-2 pl-6 pr-4">
         <GuidePageLinks editHref={editHref} />
       </footer>

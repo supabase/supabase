@@ -7,6 +7,7 @@ import {
   DocsSidebarNavTop,
   DocsSidebarResources,
 } from '~/components/Navigation/NavigationMenu/DocsSidebarNav'
+import * as NavItems from '~/components/Navigation/NavigationMenu/NavigationMenu.constants'
 import DefaultNavigationMenu, {
   type MenuId,
 } from '~/components/Navigation/NavigationMenu/NavigationMenu'
@@ -18,9 +19,6 @@ import {
   useCloseMenuOnRouteChange,
 } from '~/components/Navigation/NavigationMenu/NavigationMenu.utils'
 import { DesktopTopNavBar, MobileTopNavBar } from '~/components/Navigation/NavigationMenu/TopNavBar'
-import { LegacyTopNavBar } from '~/components/Navigation/NavigationMenu/TopNavBar.legacy'
-import { useDocsLayoutV2 } from '~/features/DocsLayout/useDocsLayoutV2'
-import { useDocsPathname, useIaNavReady, useNavItems } from '~/features/IaNav'
 import { DOCS_CONTENT_CONTAINER_ID } from '~/features/ui/helpers.constants'
 import { menuState, useMenuMobileOpen } from '~/hooks/useMenuState'
 import { HeadingSlotProvider } from '~/layouts/HeadingSlot'
@@ -31,6 +29,7 @@ import { UpdatedAtSlotProvider } from '~/layouts/UpdatedAtSlot'
 
 import { isFeatureEnabled } from 'common'
 import dynamic from 'next/dynamic'
+import { usePathname } from 'next/navigation'
 import {
   memo,
   useRef,
@@ -48,9 +47,6 @@ interface NavContainerProps extends PropsWithChildren {
 }
 
 const Footer = dynamic(() => import('~/components/Navigation/Footer').then((mod) => mod.Footer))
-const LegacyFooter = dynamic(() =>
-  import('~/components/Navigation/Footer.legacy').then((mod) => mod.LegacyFooter)
-)
 const GlobalMenuDrawerSection = dynamic(() =>
   import('~/components/Navigation/NavigationMenu/GlobalMenuDrawer').then(
     (mod) => mod.GlobalMenuDrawerSection
@@ -74,7 +70,7 @@ const Container = memo(function Container({
       id={DOCS_CONTENT_CONTAINER_ID}
       tabIndex={-1}
       className={cn(
-        'w-full layout-v2:min-w-0 transition-all ease-out relative scroll-mt-(--header-height) outline-hidden',
+        'w-full min-w-0 transition-all ease-out relative scroll-mt-(--header-height) outline-hidden',
         // desktop override any margin styles
         'lg:ml-0',
         className
@@ -83,7 +79,7 @@ const Container = memo(function Container({
       <div
         className={cn(
           'flex flex-col sticky top-0',
-          'layout-v2:min-h-dvh layout-v2:lg:min-h-[calc(100dvh-var(--header-height))]'
+          'min-h-dvh lg:min-h-[calc(100dvh-var(--header-height))]'
         )}
       >
         {children}
@@ -156,67 +152,6 @@ const NavContainer = memo(function NavContainer({
   )
 })
 
-// legacy sidebar for the docs-ia-mvp-v1 control variant. delete it when option-1 ships
-const LegacyNavContainer = memo(function LegacyNavContainer({
-  children,
-  toggleRef,
-  className,
-}: NavContainerProps) {
-  const mobileMenuOpen = useMenuMobileOpen()
-
-  return (
-    <nav
-      aria-labelledby="main-nav-title"
-      data-docs-nav="sidebar"
-      className={cn(
-        'fixed lg:relative z-40 lg:z-auto',
-        'inset-x-0 top-(--header-height) overflow-hidden',
-        'h-[calc(100dvh-var(--header-height))]',
-        !mobileMenuOpen && 'max-lg:hidden',
-        'lg:w-[420px] layout-v2:lg:w-(--docs-side-column-width) layout-v2:lg:shrink-0 lg:left-0',
-        'lg:top-(--header-height) lg:sticky',
-        'lg:h-[calc(100vh-var(--header-height))]',
-        'flex flex-col ml-0',
-        'lg:border-r',
-        'lg:overflow-y-auto',
-        className
-      )}
-    >
-      {mobileMenuOpen ? <MobileNavLock toggleRef={toggleRef} /> : null}
-      <ScrollRoot className="flex min-h-0 flex-1 flex-col">
-        <ScrollViewport
-          className={cn(
-            'relative',
-            'overscroll-contain',
-            'lg:backdrop-blur-sm lg:backdrop-filter bg-background'
-          )}
-        >
-          <span id="main-nav-title" className="sr-only">
-            Main menu
-          </span>
-          <div className="top-0 sticky h-0 z-10">
-            <div className="bg-linear-to-b from-background to-transparent h-4 w-full"></div>
-          </div>
-          <div
-            className={cn(
-              'transition-all ease-out duration-200',
-              'px-6 pt-6 pb-16 lg:pb-32',
-              'bg-background',
-              // desktop styles
-              'lg:pb-10 lg:px-10 lg:flex',
-              'lg:opacity-100 lg:visible'
-            )}
-          >
-            {children}
-          </div>
-        </ScrollViewport>
-        <ScrollBar />
-      </ScrollRoot>
-      <GlobalMenuDrawerFooter className="shrink-0 border-t bg-background px-6 py-4 lg:hidden" />
-    </nav>
-  )
-})
-
 interface SkeletonSideNavProps extends PropsWithChildren {
   toggleRef: RefObject<HTMLElement | null>
   menuId?: MenuId
@@ -245,33 +180,24 @@ const SkeletonSideNav = ({
   additionalNavItems,
   className,
   children,
-}: SkeletonSideNavProps) =>
-  useDocsLayoutV2() ? (
-    <DocsSidebarNavProvider menuId={menuId} additionalNavItems={additionalNavItems}>
-      <NavContainer toggleRef={toggleRef} className={className}>
-        {children}
-      </NavContainer>
-    </DocsSidebarNavProvider>
-  ) : (
-    <LegacyNavContainer toggleRef={toggleRef} className={className}>
+}: SkeletonSideNavProps) => (
+  <DocsSidebarNavProvider menuId={menuId} additionalNavItems={additionalNavItems}>
+    <NavContainer toggleRef={toggleRef} className={className}>
       {children}
-    </LegacyNavContainer>
-  )
+    </NavContainer>
+  </DocsSidebarNavProvider>
+)
 
-const SkeletonFooter = () => (useDocsLayoutV2() ? <Footer className="mt-16" /> : <LegacyFooter />)
-
-// the server renders the legacy layout, so css shows the rail from the pre-paint layout attribute
 const SkeletonRightRail = ({ hasRightRail, onTargetChange }: SkeletonRightRailProps) => {
-  const isLayoutV2 = useDocsLayoutV2()
   if (!hasRightRail) return null
 
   return (
     <aside
       data-docs-right-rail
-      className="hidden layout-v2:lg:block w-(--docs-side-column-width) shrink-0 border-l"
+      className="hidden lg:block w-(--docs-side-column-width) shrink-0 border-l"
     >
       <div
-        ref={isLayoutV2 ? onTargetChange : undefined}
+        ref={onTargetChange}
         className="sticky top-(--header-height) flex h-[calc(100vh-var(--header-height))] flex-col"
       />
     </aside>
@@ -279,8 +205,6 @@ const SkeletonRightRail = ({ hasRightRail, onTargetChange }: SkeletonRightRailPr
 }
 
 function TopNavSkeleton({ children }: PropsWithChildren) {
-  const isLayoutV2 = useDocsLayoutV2()
-  const isNavReady = useIaNavReady()
   const [headingSlot, setHeadingSlot] = useState<HTMLElement | null>(null)
   const [updatedAtSlot, setUpdatedAtSlot] = useState<HTMLElement | null>(null)
 
@@ -289,20 +213,7 @@ function TopNavSkeleton({ children }: PropsWithChildren) {
       <UpdatedAtSlotProvider value={updatedAtSlot}>
         <div className="group/docs flex flex-col h-full w-full">
           <div className="hidden lg:sticky w-full lg:flex top-0 left-0 right-0 z-50">
-            {/* the variant lives in browser storage, so both bars render until hydration and the head script's mark shows one */}
-            {isNavReady && isLayoutV2 ? null : (
-              <div className={cn('contents', !isNavReady && 'layout-v2:hidden')}>
-                <LegacyTopNavBar />
-              </div>
-            )}
-            {isNavReady && !isLayoutV2 ? null : (
-              <div className={isNavReady ? 'contents' : 'hidden layout-v2:contents'}>
-                <DesktopTopNavBar
-                  headingSlotRef={setHeadingSlot}
-                  updatedAtSlotRef={setUpdatedAtSlot}
-                />
-              </div>
-            )}
+            <DesktopTopNavBar headingSlotRef={setHeadingSlot} updatedAtSlotRef={setUpdatedAtSlot} />
           </div>
           {children}
         </div>
@@ -321,19 +232,15 @@ function SidebarSkeleton({
   hasRightRail = false,
   additionalNavItems,
 }: SkeletonProps) {
-  const isLayoutV2 = useDocsLayoutV2()
-  const pathname = useDocsPathname()
-  const navItems = useNavItems()
-  const menuId = _menuId ?? getListedMenuId({ pathname, navItems })
-  // the v2 docs home keeps the sidebar, so only the legacy layout hides it
-  const isSideNavHidden = hideSideNav && !isLayoutV2
+  const pathname = usePathname()
+  const menuId = _menuId ?? getListedMenuId({ pathname, navItems: NavItems })
 
   const mobileMenuOpen = useMenuMobileOpen()
   const [tocSlot, setTocSlot] = useState<HTMLDivElement | null>(null)
   const [scrolledTitle, setScrolledTitle] = useState<string | null>(null)
   const [pickedGroupLabel, setPickedGroupLabel] = useState<string>()
   const [rightRailTarget, setRightRailTarget] = useState<HTMLElement | null>(null)
-  const { GLOBAL_MENU_ITEMS } = navItems
+  const { GLOBAL_MENU_ITEMS } = NavItems
   // getMenuId falls back to the getting started group, but a page without a sidebar is in no group
   const treeGroupLabel = hideSideNav ? undefined : getMenuGroupLabel(menuId, GLOBAL_MENU_ITEMS)
   // the reference index has no menu id, so its group comes from its path and not from the fallback tree
@@ -358,7 +265,6 @@ function SidebarSkeleton({
   }
 
   const menuButtonRef = useRef<HTMLButtonElement>(null)
-  const MobileBar = isLayoutV2 ? MobileTopNavBar : LegacyTopNavBar
 
   useCloseMenuOnRouteChange()
 
@@ -369,15 +275,13 @@ function SidebarSkeleton({
         currentLabel={currentGroupLabel}
         currentLevel={menuId}
         onGroupPick={setPickedGroupLabel}
-        className={cn('lg:hidden', !isSideNavHidden && isSideNavShown && 'mb-6 border-b pb-6')}
+        className={cn('lg:hidden', isSideNavShown && 'mb-6 border-b pb-6')}
       />
-      {isSideNavHidden ? null : (
-        <div className={cn('lg:contents', !isSideNavShown && 'max-lg:hidden')}>
-          {NavigationMenu ?? (
-            <DefaultNavigationMenu menuId={menuId} additionalNavItems={additionalNavItems} />
-          )}
-        </div>
-      )}
+      <div className={cn('lg:contents', !isSideNavShown && 'max-lg:hidden')}>
+        {NavigationMenu ?? (
+          <DefaultNavigationMenu menuId={menuId} additionalNavItems={additionalNavItems} />
+        )}
+      </div>
     </>
   )
 
@@ -388,25 +292,24 @@ function SidebarSkeleton({
           toggleRef={menuButtonRef}
           menuId={hideSideNav ? undefined : menuId}
           additionalNavItems={additionalNavItems}
-          className={cn(hideSideNav && 'lg:hidden layout-v2:lg:flex')}
         >
           {navigationMenu}
         </SkeletonSideNav>
         <Container>
           <div className="sticky top-0 z-20 lg:hidden">
-            <MobileBar
+            <MobileTopNavBar
               isMenuOpen={mobileMenuOpen}
               onMenuToggle={handleMenuToggle}
               scrolledTitle={mobileMenuOpen ? null : scrolledTitle}
               menuButtonRef={menuButtonRef}
             />
-            <div ref={setTocSlot} className={isLayoutV2 ? undefined : 'md:hidden'} />
+            <div ref={setTocSlot} />
           </div>
-          <div className="grow layout-v2:flex layout-v2:flex-col">
+          <div className="grow flex flex-col">
             <MobileHeaderSlotsContext value={{ tocSlot, onTitleScroll: setScrolledTitle }}>
-              <div className="layout-v2:grow">{children}</div>
+              <div className="grow">{children}</div>
             </MobileHeaderSlotsContext>
-            {hideFooter ? null : <SkeletonFooter />}
+            {hideFooter ? null : <Footer className="mt-16" />}
           </div>
         </Container>
         <SkeletonRightRail hasRightRail={hasRightRail} onTargetChange={setRightRailTarget} />

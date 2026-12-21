@@ -19,6 +19,7 @@ import { HeaderBreadcrumbs } from './HeaderBreadcrumbs'
 import { PageActionButtons } from './PageActionButtons'
 import { AskAiTrigger } from '@/features/SearchV2'
 import { SearchV2IconTrigger } from '@/features/SearchV2/SearchV2Trigger'
+import { useSendTelemetryEvent } from '@/lib/telemetry'
 
 interface DesktopTopNavBarProps {
   headingSlotRef: Ref<HTMLLIElement>
@@ -42,6 +43,15 @@ const TopNavDropdown = dynamic(() => import('./TopNavDropdown'))
 const largeLogo = isFeatureEnabled('branding:large_logo')
 
 export const DesktopTopNavBar = ({ headingSlotRef, updatedAtSlotRef }: DesktopTopNavBarProps) => {
+  const sendTelemetryEvent = useSendTelemetryEvent()
+
+  function handleSignUpClick() {
+    sendTelemetryEvent({
+      action: 'start_project_button_clicked',
+      properties: { buttonLocation: 'Docs Header Nav' },
+    })
+  }
+
   return (
     <nav
       aria-label="top bar"
@@ -73,7 +83,13 @@ export const DesktopTopNavBar = ({ headingSlotRef, updatedAtSlotRef }: DesktopTo
             signedIn={null}
             signedOut={
               <Button variant="primary" asChild>
-                <a href="/dashboard" className="h-[30px]" target="_blank" rel="noreferrer noopener">
+                <a
+                  href="/dashboard"
+                  className="h-[30px]"
+                  target="_blank"
+                  rel="noreferrer noopener"
+                  onClick={handleSignUpClick}
+                >
                   Sign up
                 </a>
               </Button>

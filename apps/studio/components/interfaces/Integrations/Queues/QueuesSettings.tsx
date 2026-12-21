@@ -3,7 +3,17 @@ import { QUEUES_SCHEMA } from '@supabase/pg-meta'
 import { useEffect, useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
-import { Button, Form, FormControl, FormField, FormItem, Switch } from 'ui'
+import {
+  Button,
+  Card,
+  CardContent,
+  CardFooter,
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  Switch,
+} from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
 import ConfirmationModal from 'ui-patterns/Dialogs/ConfirmationModal'
 import { FormItemLayout } from 'ui-patterns/form/FormItemLayout/FormItemLayout'
@@ -14,11 +24,6 @@ import { useIntegrationDetail } from '../Landing/useIntegrationDetail'
 import { ConstrainedIntegrationTabScaffold } from '@/components/interfaces/Integrations/ConstrainedIntegrationTabScaffold'
 import { DocsButton } from '@/components/ui/DocsButton'
 import { FormHeader } from '@/components/ui/Forms/FormHeader'
-import {
-  FormPanelContainer,
-  FormPanelContent,
-  FormPanelFooter,
-} from '@/components/ui/Forms/FormPanel'
 import { InlineLink } from '@/components/ui/InlineLink'
 import { useProjectPostgrestConfigQuery } from '@/data/config/project-postgrest-config-query'
 import { useProjectPostgrestConfigUpdateMutation } from '@/data/config/project-postgrest-config-update-mutation'
@@ -233,13 +238,13 @@ export const QueuesSettings = () => {
         />
         <Form {...form}>
           <form id="pgmq-postgrest" onSubmit={form.handleSubmit(onSubmit)}>
-            <FormPanelContainer>
-              <FormPanelContent className="px-8 py-8">
+            <Card>
+              <CardContent>
                 <FormField
                   control={form.control}
                   name="enable"
                   render={({ field }) => (
-                    <FormItem className="w-full">
+                    <FormItem className="w-full flex flex-col gap-y-4">
                       <FormItemLayout
                         className="w-full"
                         layout="flex"
@@ -283,11 +288,11 @@ export const QueuesSettings = () => {
                           />
                         </FormControl>
                       </FormItemLayout>
+
                       {tablesWithoutRLS.length > 0 && (
                         <Admonition
                           type="default"
                           title="Existing Queues must have RLS enabled first before exposing via PostgREST"
-                          className="mt-2"
                         >
                           <p className="m-0!">
                             Please ensure that the following {tablesWithoutRLS.length} queue
@@ -314,8 +319,9 @@ export const QueuesSettings = () => {
                           </Button>
                         </Admonition>
                       )}
+
                       {formState.dirtyFields.enable && field.value === true && (
-                        <Admonition type="warning" className="mt-2">
+                        <Admonition type="warning">
                           <p>
                             Queues will be exposed and managed through the{' '}
                             <code>{QUEUES_SCHEMA}</code> schema
@@ -329,8 +335,9 @@ export const QueuesSettings = () => {
                           </p>
                         </Admonition>
                       )}
+
                       {formState.dirtyFields.enable && field.value === false && (
-                        <Admonition type="warning" className="mt-2">
+                        <Admonition type="warning">
                           <p>
                             The <code>{QUEUES_SCHEMA}</code> schema will be removed once disabled
                           </p>
@@ -343,9 +350,9 @@ export const QueuesSettings = () => {
                     </FormItem>
                   )}
                 />
-              </FormPanelContent>
+              </CardContent>
 
-              <FormPanelFooter className="flex px-8 py-4 flex items-center justify-between">
+              <CardFooter className="justify-between">
                 <DocsButton
                   href={`${DOCS_URL}/guides/queues/quickstart#expose-queues-to-client-side-consumers`}
                 />
@@ -365,8 +372,8 @@ export const QueuesSettings = () => {
                     Save changes
                   </Button>
                 </div>
-              </FormPanelFooter>
-            </FormPanelContainer>
+              </CardFooter>
+            </Card>
           </form>
         </Form>
       </ConstrainedIntegrationTabScaffold>

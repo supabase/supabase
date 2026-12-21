@@ -3,17 +3,15 @@ import {
   NavSectionContent,
   NavSectionList,
 } from '~/components/Navigation/NavSection'
-import { useDocsPathname } from '~/features/IaNav'
-import { OVERVIEW_SECTION_GAP_CLASS } from '@/features/IaNav/constants'
-import { listsPage } from '~/features/IaNav/navTree'
+import { listsPage } from '~/components/Navigation/NavigationMenu/navTree'
 import { useTheme } from 'next-themes'
 import Image from 'next/legacy/image'
 import Link from 'next/link'
+import { usePathname } from 'next/navigation'
 import { Accordion } from 'radix-ui'
 import React, { useState, type PropsWithChildren } from 'react'
 import { cn } from 'ui'
 
-import MenuIconPicker from './MenuIconPicker'
 import { SidebarGroupLabel } from './SidebarGroupLabel'
 
 type NavAccordionItem = {
@@ -49,26 +47,6 @@ const scrollIntoViewRef = (node: HTMLElement | null) => {
   node?.scrollIntoView({ block: 'nearest', behavior: 'instant' })
 }
 
-const HeaderLink = React.memo(function HeaderLink(props: {
-  title: string
-  id: string
-  url: string
-}) {
-  const pathname = useDocsPathname()
-
-  return (
-    <span
-      className={[
-        ' ',
-        !props.title && 'capitalize',
-        props.url === pathname ? 'text-primary' : 'hover:text-primary text-foreground',
-      ].join(' ')}
-    >
-      {props.title ?? props.id}
-    </span>
-  )
-})
-
 const LinkContainer = ({ url, isCurrent, className, children }: LinkContainerProps) => {
   const isExternal = url.startsWith('https://')
 
@@ -87,7 +65,7 @@ const LinkContainer = ({ url, isCurrent, className, children }: LinkContainerPro
 }
 
 const ContentAccordionLink = React.memo(function ContentAccordionLink(props: any) {
-  const pathname = useDocsPathname()
+  const pathname = usePathname()
   const { resolvedTheme } = useTheme()
   const childItems = props.subItem.items ?? []
   const activeItem =
@@ -128,12 +106,10 @@ const ContentAccordionLink = React.memo(function ContentAccordionLink(props: any
               ref={activeItem ? scrollIntoViewRef : undefined}
               aria-current={activeItem ? 'page' : undefined}
               className={[
-                'flex items-center gap-2 w-full layout-v2:min-h-8 layout-v2:py-1.5',
-                'cursor-pointer transition layout-v2:transition-none text-sm text-left',
+                'flex items-center gap-2 w-full min-h-8 py-1.5',
+                'cursor-pointer text-sm text-left',
                 'focus-inset rounded-md',
-                activeItem
-                  ? 'text-primary font-medium layout-v2:text-foreground layout-v2:[font-weight:inherit]'
-                  : 'hover:text-foreground text-foreground-lighter layout-v2:text-foreground-light layout-v2:hover:text-foreground',
+                activeItem ? 'text-foreground' : 'text-foreground-light hover:text-foreground',
               ].join(' ')}
             >
               <span className="flex items-center justify-between w-full">
@@ -148,7 +124,7 @@ const ContentAccordionLink = React.memo(function ContentAccordionLink(props: any
                   )}
                   {props.subItem.name}
                 </div>
-                <NavSectionCaret className="layout-v2:h-lh layout-v2:self-start" />
+                <NavSectionCaret className="h-lh self-start" />
               </span>
             </Accordion.Trigger>
             <Accordion.Content asChild>
@@ -166,18 +142,17 @@ const ContentAccordionLink = React.memo(function ContentAccordionLink(props: any
                           href={child.url}
                           aria-current={child.url === pathname ? 'page' : undefined}
                           className={[
-                            'relative block py-1.25 pl-1 -ml-1 cursor-pointer transition layout-v2:transition-none text-sm',
-                            'layout-v2:py-1.5 layout-v2:pl-3 layout-v2:-ml-3 layout-v2:-mr-0.5 layout-v2:pr-2.5',
-                            'focus-inset rounded-md layout-v2:rounded-l-none',
+                            'relative block py-1.5 pl-3 -ml-3 -mr-0.5 pr-2.5 cursor-pointer text-sm',
+                            'focus-inset rounded-r-md',
                             child.url === pathname
-                              ? 'text-primary layout-v2:text-foreground'
-                              : 'hover:text-primary text-foreground-lighter layout-v2:text-foreground-light layout-v2:hover:text-foreground',
+                              ? 'text-foreground'
+                              : 'text-foreground-light hover:text-foreground',
                           ].join(' ')}
                         >
                           {child.url === pathname && (
                             <span
                               aria-hidden
-                              className="absolute left-[-13px] top-1/2 h-[1em] w-px -translate-y-1/2 bg-current layout-v2:-left-px layout-v2:h-4 layout-v2:bg-brand"
+                              className="absolute -left-px top-1/2 h-4 w-px -translate-y-1/2 bg-brand"
                             />
                           )}
                           {child.name}
@@ -203,12 +178,12 @@ const ContentAccordionLink = React.memo(function ContentAccordionLink(props: any
           isCurrent={activeItem}
           className={[
             'flex items-center gap-2',
-            'layout-v2:min-h-8 layout-v2:-ml-2.5 layout-v2:-mr-0.5 layout-v2:px-2.5 layout-v2:py-1.5',
-            'cursor-pointer transition layout-v2:transition-none text-sm',
+            'min-h-8 -ml-2.5 -mr-0.5 px-2.5 py-1.5',
+            'cursor-pointer text-sm',
             'focus-inset rounded-md',
             activeItem
-              ? 'text-primary font-medium layout-v2:bg-selection layout-v2:text-foreground'
-              : 'hover:text-foreground text-foreground-lighter layout-v2:text-foreground-light layout-v2:hover:text-foreground',
+              ? 'bg-selection font-medium text-foreground'
+              : 'text-foreground-light hover:text-foreground',
           ].join(' ')}
         >
           <div className="flex items-center gap-2">
@@ -229,22 +204,22 @@ const ContentAccordionLink = React.memo(function ContentAccordionLink(props: any
 })
 
 const ContentLink = React.memo(function ContentLink(props: any) {
-  const pathname = useDocsPathname()
+  const pathname = usePathname()
 
   return (
-    <li className="mb-1.5 layout-v2:mb-0">
+    <li>
       <Link
         ref={props.url === pathname ? scrollIntoViewRef : undefined}
         href={props.url}
         aria-current={props.url === pathname ? 'page' : undefined}
         className={[
-          'layout-v2:flex layout-v2:min-h-8 layout-v2:items-center layout-v2:gap-2',
-          'layout-v2:-ml-2.5 layout-v2:-mr-0.5 layout-v2:px-2.5 layout-v2:py-1.5',
-          'cursor-pointer transition layout-v2:transition-none text-sm',
+          'flex min-h-8 items-center gap-2',
+          '-ml-2.5 -mr-0.5 px-2.5 py-1.5',
+          'cursor-pointer text-sm',
           'focus-inset rounded-md',
           props.url === pathname
-            ? 'text-primary layout-v2:bg-selection layout-v2:font-medium layout-v2:text-foreground'
-            : 'hover:text-foreground text-foreground-lighter layout-v2:text-foreground-light layout-v2:hover:text-foreground',
+            ? 'bg-selection font-medium text-foreground'
+            : 'text-foreground-light hover:text-foreground',
         ].join(' ')}
       >
         {props.icon && (
@@ -257,7 +232,7 @@ const ContentLink = React.memo(function ContentLink(props: any) {
 })
 
 const Content = (props) => {
-  const { menu, id } = props
+  const { menu } = props
 
   if (menu.enabled === false) {
     return null
@@ -265,13 +240,6 @@ const Content = (props) => {
 
   return (
     <div className="relative w-full flex flex-col gap-0 pb-5">
-      <Link href={menu.url ?? ''} className="max-lg:hidden layout-v2:hidden">
-        <div className="flex items-center gap-3 my-3 text-primary">
-          <MenuIconPicker icon={menu.icon} />
-          <HeaderLink title={menu.title} url={menu.url} id={id} />
-        </div>
-      </Link>
-
       <ul data-testid="docs-guide-navigation-list" className="flex flex-col gap-0">
         {menu.items.map((entry) => {
           if (entry.enabled === false) return null
@@ -282,20 +250,17 @@ const Content = (props) => {
 
             return (
               <li key={entry.name} className="group/entry">
-                <div className="flex flex-col gap-2.5 layout-v2:gap-1">
-                  <div className="h-px w-full bg-border my-3 layout-v2:hidden"></div>
-                  <span className="font-mono text-xs uppercase text-foreground font-medium tracking-wider layout-v2:hidden">
-                    {entry.name}
-                  </span>
+                <div className="flex flex-col gap-1">
                   <SidebarGroupLabel
                     className={cn(
-                      'hidden layout-v2:flex pt-6 pb-1.5 group-first/entry:pt-2',
-                      OVERVIEW_SECTION_GAP_CLASS
+                      'flex pt-6 pb-1.5 group-first/entry:pt-2',
+                      // the docs sidebar nav sets data-has-overview when the getting started row is above the first section label
+                      'lg:in-data-has-overview:group-first/entry:pt-6'
                     )}
                   >
                     {entry.shortName ?? entry.name}
                   </SidebarGroupLabel>
-                  <ul className="flex flex-col gap-2.5 layout-v2:gap-0">
+                  <ul className="flex flex-col">
                     {enabledItems.map((subItem) => (
                       <ContentAccordionLink key={subItem.name} subItem={subItem} />
                     ))}

@@ -1,7 +1,7 @@
 import dayjs from 'dayjs'
 import { HelpCircleIcon } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { Calendar, cn } from 'ui'
+import { Calendar, Card, CardContent, CardFooter, cn } from 'ui'
 
 import {
   constrainDateToRange,
@@ -14,7 +14,6 @@ import {
 import TimeInput from './TimeInput'
 import { TimezoneSelection } from './TimezoneSelection'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
-import { FormPanel } from '@/components/ui/Forms/FormPanel'
 import InformationBox from '@/components/ui/InformationBox'
 import type { Timezone } from '@/lib/constants/timezones'
 
@@ -127,29 +126,8 @@ export function PITRForm({
 
   return (
     <div>
-      <FormPanel
-        disabled={true}
-        footer={
-          <div className="flex items-center justify-end gap-3 p-6">
-            <ButtonTooltip
-              disabled={disabled || !selectedDate || !isWithinRange}
-              onClick={handleSubmit}
-              tooltip={{
-                content: {
-                  hidden: !isWithinRange,
-                  side: 'bottom',
-                  text: !isWithinRange
-                    ? 'Selected date is out of range where backups are available'
-                    : undefined,
-                },
-              }}
-            >
-              Continue
-            </ButtonTooltip>
-          </div>
-        }
-      >
-        <div className="flex flex-col gap-y-6 lg:flex-row lg:gap-y-0 justify-between px-4 md:px-10 py-6 lg:space-x-10">
+      <Card>
+        <CardContent className="flex flex-col gap-y-6 lg:flex-row lg:gap-y-0 lg:gap-x-10 justify-between">
           <div className="w-full lg:w-1/3 space-y-2 py-2">
             <p className="text-sm text-foreground">Select a date to restore to</p>
             <Calendar
@@ -264,8 +242,25 @@ export function PITRForm({
               </div>
             )}
           </div>
-        </div>
-      </FormPanel>
+        </CardContent>
+        <CardFooter className="justify-end gap-3">
+          <ButtonTooltip
+            disabled={disabled || !selectedDate || !isWithinRange}
+            onClick={handleSubmit}
+            tooltip={{
+              content: {
+                hidden: !isWithinRange,
+                side: 'bottom',
+                text: !isWithinRange
+                  ? 'Selected date is out of range where backups are available'
+                  : undefined,
+              },
+            }}
+          >
+            Continue
+          </ButtonTooltip>
+        </CardFooter>
+      </Card>
     </div>
   )
 }

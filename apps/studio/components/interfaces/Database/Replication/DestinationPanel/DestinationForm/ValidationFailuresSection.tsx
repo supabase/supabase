@@ -7,8 +7,8 @@ import { InlineLink } from '@/components/ui/InlineLink'
 import type { ValidationFailure } from '@/data/replication/validate-destination-mutation'
 
 interface ValidationFailuresSectionProps {
-  destinationFailures: ValidationFailure[]
-  pipelineFailures: ValidationFailure[]
+  destinationFailures: readonly ValidationFailure[]
+  pipelineFailures: readonly ValidationFailure[]
 }
 
 export const ValidationFailuresSection = ({

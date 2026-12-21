@@ -391,7 +391,7 @@ export function ReferenceBetaDefinitionLayout({ definition }: { definition: Defi
               { name: meta.title, url: referenceBetaHref(library.slug, meta.id) },
             ]}
           />
-          <div className="not-prose mb-8 layout-v2:lg:hidden">
+          <div className="not-prose mb-8 lg:hidden">
             <Breadcrumb>
               <BreadcrumbList className="text-foreground-lighter p-0">
                 <BreadcrumbItem>

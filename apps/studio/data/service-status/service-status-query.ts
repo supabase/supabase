@@ -37,7 +37,7 @@ export async function getProjectServiceStatus(
 
   if (error) handleError(error)
 
-  return data as ServiceHealthResponse[]
+  return data as readonly ServiceHealthResponse[]
 }
 
 export type ProjectServiceStatusData = Awaited<ReturnType<typeof getProjectServiceStatus>>

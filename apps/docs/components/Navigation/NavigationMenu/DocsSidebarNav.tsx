@@ -1,5 +1,6 @@
 'use client'
 
+import { usePathname } from 'next/navigation'
 import {
   ChevronLeft,
   ChevronRight,
@@ -30,14 +31,11 @@ import {
 import { isActiveHref, isReferencePath } from './DocsSidebarNav.utils'
 import { MenuItem, MenuItemLabel } from './GlobalNavigationMenu'
 import MenuIconPicker from './MenuIconPicker'
+import * as NavItems from './NavigationMenu.constants'
 import { isMenuLevel } from './NavigationMenu.utils'
 import NavigationMenuGuideList from './NavigationMenuGuideList'
 import { SidebarGroupLabel } from './SidebarGroupLabel'
-import { IA_NAV_PENDING_CLASS } from '~/features/IaNav/constants'
-import { useDocsPathname } from '~/features/IaNav/IaNavRouteProvider'
-import { isEnabled, isMenu, menuListsPage } from '~/features/IaNav/navTree'
-import { useIaNavReady } from '~/features/IaNav/useIaNavReady'
-import { useNavItems } from '~/features/IaNav/useNavItems'
+import { isEnabled, isMenu, menuListsPage } from './navTree'
 import {
   PredictionCone,
   PredictionConeArea,
@@ -132,7 +130,7 @@ const getLevelLabel = (level: SidebarLevel) => {
   return level.item.label
 }
 
-// most option-1 trees leave out their home page, so the first link the tree lacks is the overview
+// most trees leave out their home page, so the first link the tree lacks is the overview
 const getOverviewHref = (
   navItems: Record<string, unknown>,
   item: DropdownMenuItem
@@ -184,8 +182,7 @@ const getPageStack = ({
 }
 
 const useSidebarSections = () => {
-  const { GLOBAL_MENU_ITEMS } = useNavItems()
-  const sections = GLOBAL_MENU_ITEMS.map(([section]) => section).filter(isEnabled)
+  const sections = NavItems.GLOBAL_MENU_ITEMS.map(([section]) => section).filter(isEnabled)
   // resources sit in a block pinned under the list, so the list and the page levels leave them out
   const listSections = sections.filter((section) => section.label !== RESOURCES_LABEL)
   const resources = (
@@ -215,9 +212,9 @@ const useDocsSidebarNavState = (
   menuId: MenuId | undefined,
   additionalNavItems: DocsSidebarNavState['additionalNavItems']
 ): DocsSidebarNavState => {
-  const pathname = useDocsPathname()
+  const pathname = usePathname()
   const { sectionItems, listSections } = useSidebarSections()
-  const navItems: Record<string, unknown> = useNavItems()
+  const navItems: Record<string, unknown> = NavItems
   // null follows the current page. browsing to other levels keeps a stack of its own
   const [browseStack, setBrowseStack] = useState<SidebarLevel[] | null>(null)
   const [prevPathname, setPrevPathname] = useState(pathname)
@@ -233,7 +230,7 @@ const useDocsSidebarNavState = (
     setLevelChangeId(null)
   }
 
-  // option-1 menu ids can share a tree, like api and graphql, so products match on the tree
+  // menu ids can share a tree, like api and graphql, so products match on the tree
   const pageTree = menuId ? navItems[menuId] : undefined
   const treeItems = pageTree
     ? sectionItems.filter((item) => item.level && navItems[item.level] === pageTree)
@@ -332,12 +329,7 @@ export const DocsSidebarNavProvider = ({
 
 export const DocsSidebarNavTop = ({ className }: DocsSidebarNavTopProps) => {
   const { stack, level, isRootLevel, onLevelJump } = useDocsSidebarNav()
-  const isNavReady = useIaNavReady()
-  const navClassName = cn(
-    'min-w-0 items-center pl-1',
-    !isNavReady && IA_NAV_PENDING_CLASS,
-    className
-  )
+  const navClassName = cn('min-w-0 items-center pl-1', className)
   // the section list is the root, and the logo already links the docs home
   if (isRootLevel) return null
 
@@ -368,10 +360,8 @@ export const DocsSidebarNavTop = ({ className }: DocsSidebarNavTopProps) => {
 
 export const DocsSidebarNav = ({ children }: PropsWithChildren) => {
   const { pathname, level, isRootLevel, activeItem, levelChangeRef } = useDocsSidebarNav()
-  const navItems = useNavItems()
-  const isNavReady = useIaNavReady()
   const isPageTree = level.kind === 'product' && level.item === activeItem
-  const overviewHref = level.kind === 'product' ? getOverviewHref(navItems, level.item) : undefined
+  const overviewHref = level.kind === 'product' ? getOverviewHref(NavItems, level.item) : undefined
   // only the start tree links a getting started guide. the other trees link the home page of a product
   const isStartTree = level.kind === 'product' && level.item.level === MenuId.GettingStarted
   const overviewLink = overviewHref ? (
@@ -393,11 +383,7 @@ export const DocsSidebarNav = ({ children }: PropsWithChildren) => {
         <div
           ref={levelChangeRef}
           data-has-overview={overviewLink ? '' : undefined}
-          className={cn(
-            'docs-sidebar-level hidden lg:flex lg:flex-col',
-            isRootLevel && 'lg:pt-2',
-            !isNavReady && IA_NAV_PENDING_CLASS
-          )}
+          className={cn('docs-sidebar-level hidden lg:flex lg:flex-col', isRootLevel && 'lg:pt-2')}
         >
           {overviewLink}
           <LevelView level={level} />
@@ -406,12 +392,7 @@ export const DocsSidebarNav = ({ children }: PropsWithChildren) => {
       <div
         ref={isPageTree ? levelChangeRef : undefined}
         data-has-overview={isPageTree && overviewLink ? '' : undefined}
-        className={cn(
-          'docs-sidebar-level',
-          isRootLevel && 'lg:pt-2',
-          !isPageTree && 'lg:hidden',
-          !isNavReady && IA_NAV_PENDING_CLASS
-        )}
+        className={cn('docs-sidebar-level', isRootLevel && 'lg:pt-2', !isPageTree && 'lg:hidden')}
       >
         {isPageTree ? overviewLink : null}
         {children}
@@ -421,15 +402,11 @@ export const DocsSidebarNav = ({ children }: PropsWithChildren) => {
 }
 
 export const DocsSidebarResources = ({ className }: DocsSidebarResourcesProps) => {
-  const pathname = useDocsPathname()
+  const pathname = usePathname()
   const { resourceItems } = useSidebarSections()
-  const isNavReady = useIaNavReady()
 
   return (
-    <nav
-      aria-label="Resources"
-      className={cn('flex-col', !isNavReady && IA_NAV_PENDING_CLASS, className)}
-    >
+    <nav aria-label="Resources" className={cn('flex-col', className)}>
       <ul className="flex flex-col">
         {resourceItems.map((item) => {
           // footer links have no child pages, so only the exact page is current
@@ -623,7 +600,6 @@ const ProductLink = ({
 
 const GroupView = ({ group }: GroupViewProps) => {
   const { activeItem, onLevelOpen, onSectionSelect } = useDocsSidebarNav()
-  const navItems = useNavItems()
 
   return (
     <nav aria-label={group.label}>
@@ -641,7 +617,9 @@ const GroupView = ({ group }: GroupViewProps) => {
           // products can share a path prefix, so only the product of this page is current
           const isActive = item === activeItem
           // reference libraries share the level names but have no guide tree to open
-          const hasGuideTree = isMenu(item.level ? navItems[item.level] : undefined)
+          const hasGuideTree = isMenu(
+            item.level ? (NavItems as Record<string, unknown>)[item.level] : undefined
+          )
           return (
             <li key={`${group.label}-${item.label}`} className="flex flex-col">
               {hasGuideTree || item.hasPageNav ? (
