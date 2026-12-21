@@ -23,9 +23,9 @@ export const HOSTED_SUPPORTED_API_URLS = [
   '/scoped-access-token-permissions',
 ]
 
-// `pathname` must be basePath-relative — Next's `nextUrl.pathname` already is,
-// and the TanStack guard strips BASE_PATH before calling. Entries are path
-// suffixes, so `endsWith` stays correct regardless.
+// `pathname` must be basePath-relative (the request middleware in start.ts
+// strips BASE_PATH before calling). Entries are path suffixes, so `endsWith`
+// stays correct regardless.
 export function isHostedSupportedApiPath(pathname: string): boolean {
   return HOSTED_SUPPORTED_API_URLS.some((url) => pathname.endsWith(url))
 }

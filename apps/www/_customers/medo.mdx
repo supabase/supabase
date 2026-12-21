@@ -1,0 +1,96 @@
+---
+name: MeDo
+title: How MeDo gives every app its own backend with Supabase
+description: MeDo is an AI app builder that turns plain-language descriptions into working web and mobile apps. Its agent creates a bespoke Supabase backend for each app on request, so every builder's app gets a backend database of its own.
+author: wendie_cheung
+author_title: Product Marketing
+logo: /images/customers/logos/on-light/medo.png
+logo_inverse: /images/customers/logos/on-dark/medo.png
+tags:
+  - supabase
+date: '2026-12-11'
+company_url: https://medo.dev
+stats: []
+misc:
+  [
+    {
+      label: 'Use case',
+      text: "A backend that MeDo's AI agent creates on demand for apps built by non-technical users",
+    },
+    { label: 'Solutions', text: 'Supabase for Platforms: Database, Auth, Edge Functions' },
+  ]
+about: MeDo is a no-code platform where people who have never written code can build web and mobile apps, with an agent that creates a Supabase backend for each app on request.
+# "healthcare" | "fintech" | "ecommerce" | "education" | "gaming" | "media" | "real-estate" | "saas" | "social" | "analytics" | "ai" | "developer-tools"
+industry: ['ai']
+# "startup" | "enterprise" | "indie_dev"
+company_size: 'enterprise'
+# "Asia" | "Europe" | "North America" | "South America" | "Africa" | "Oceania"
+region: 'Asia'
+# "database" | "auth" | "storage" | "realtime" | "functions" | "vector"
+supabase_products: ['database', 'auth', 'functions']
+---
+
+MeDo is a no-code platform where people who have never written code can build web and mobile apps. A business owner who wants to get online, for example, describes the idea in natural language, and MeDo's agent builds the full app, including the backend. Builders can write prompts in multiple languages, including English, Arabic, Spanish, and Chinese.
+
+## Hundreds of thousands of isolated backends
+
+Most MeDo apps start without a backend. If a builder is creating an online site for a local clothing shop, for example, MeDo's agent builds the pages first. The need for a backend only shows up when the builder asks MeDo to store data about the shop's customers, add checkout, create accounts, or add single sign-on.
+
+Every one of those apps needs a backend of its own, kept separate from every other app on the platform. The clothing shop's customer records and order data, for example, must never mix with another shop's. Across hundreds of thousands of apps, that meant an equivalent number of isolated backends for a small team to build, manage and run.
+
+<Quote>
+
+When you are building a very big product with a very limited team, making your own backend as a service for thousands of apps, where everyone should have an isolated backend, would take a lot of money and time.
+
+<div className="mt-4">Rayane Sbaa, AI Product Engineer, MeDo</div>
+
+</Quote>
+
+## Why MeDo chose Supabase
+
+With resourcing and time the main constraints, the team needed a reliable backend it could deploy to users without building or maintaining one. MeDo's engineers had looked at Neon, a Postgres provider, but Supabase became the preferred choice because the team had previous experience with it and it offered a complete backend solution. That experience helped the team get builders' apps to production faster.
+
+The team also cites stability and the chance to work closely with Supabase as reasons to keep building on it. Rayane calls the choice of third-party tools, the backend included, the most important engineering decision for a platform with a large user base like MeDo.
+
+<Quote>
+
+If you make wrong choices, maybe in future it could be detrimental and shut down your business.
+
+<div className="mt-4">Rayane Sbaa, AI Product Engineer, MeDo</div>
+
+</Quote>
+
+## How a prompt becomes a backend
+
+MeDo's agent builds the first version of an app without a backend. When the builder asks for data storage, payments, accounts, or a sign-in flow, the agent creates the backend using Supabase's APIs, Postgres, and Edge Functions without the builder ever needing to touch the Supabase setup.
+
+Technical builders can get more insight and look under the hood through a backend tab in MeDo that shows the tables the agent created. Alternatively, builders who do not want to check the database directly can keep working through their agent.
+
+Some builders only want to experiment with AI app building on MeDo, so the agent also checks how much a free-plan app consumes. If it looks like a small prototype, the agent gives it fewer Supabase resources, whereas larger apps on MeDo's paid plans get more. The MeDo team can also allocate resources and support for an app that shows potential.
+
+<Quote>
+
+One of our goals is to be cost-efficient, but also be supportive and available to our users.
+
+<div className="mt-4">Rayane Sbaa, AI Product Engineer, MeDo</div>
+
+</Quote>
+
+## Global growth as MeDo continues to scale
+
+MeDo's more than 450,000 builders have created over 720,000 apps, and the base is still growing. With their platform stable, the focus for the MeDo team now pivots to scaling across new markets around the world.
+
+<Quote>
+
+Supabase has been a reliable part of our stack as MeDo has scaled to support more builders and apps.
+
+<div className="mt-4">Rayane Sbaa, AI Product Engineer, MeDo</div>
+
+</Quote>
+
+## Key results
+
+- 720,000+ apps created from 450,000+ builders
+- Every app built on MeDo that needs a backend runs on its own Supabase
+- Every app's data isolated and secure
+- Accounts, payments, sign-in and data storage added by prompt from builders who have never written code

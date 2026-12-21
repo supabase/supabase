@@ -21,7 +21,6 @@ export async function getIntegrations({ orgSlug }: IntegrationsVariables) {
 }
 
 export type IntegrationsData = Awaited<ReturnType<typeof getIntegrations>>
-export type ProjectIntegrationConnectionsData = Awaited<ReturnType<typeof getIntegrations>>
 export type IntegrationsError = StudioError
 
 export const useOrgIntegrationsQuery = <TData = IntegrationsData>(

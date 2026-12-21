@@ -1,5 +1,3 @@
-'use client'
-
 import { useNavigate } from '@tanstack/react-router'
 import { toast } from 'sonner'
 import { ConfirmationModal } from 'ui-patterns/Dialogs/ConfirmationModal'

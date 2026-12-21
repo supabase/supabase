@@ -181,10 +181,6 @@ export const parseSpreadsheet = (
   })
 }
 
-export const revertSpreadsheet = (headers: string[], rows: any[]) => {
-  return Papa.unparse(rows, { columns: headers })
-}
-
 export type InferredColumnType = 'int8' | 'float8' | 'bool' | 'jsonb' | 'timestamptz' | 'text'
 
 export const inferColumnType = (column: string, rows: unknown[]): InferredColumnType => {

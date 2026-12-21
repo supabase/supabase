@@ -6,7 +6,7 @@
 
 import dayjs from 'dayjs'
 
-import { DEFAULT_LOG_TYPES } from './UnifiedLogs.constants'
+import { BIGQUERY_LOG_TYPES, DEFAULT_LOG_TYPES } from './UnifiedLogs.constants'
 import {
   getLogAttributeKey,
   groupLogsFiltersByColumn,
@@ -30,16 +30,6 @@ const NOT_IN_OP = safeSql`NOT IN`
 const LIKE_OP = safeSql`LIKE`
 const NOT_LIKE_OP = safeSql`NOT LIKE`
 
-const ALL_LOG_TYPES = [
-  'edge',
-  'postgrest',
-  'storage',
-  'postgres',
-  'edge function',
-  'auth',
-  'pipelines',
-]
-
 /**
  * Computes the log_type set that the CTE should union. With no filter, defaults
  * to the cheap two-source set. With `=` filters, narrows to those values. With
@@ -56,7 +46,7 @@ export const getEffectiveLogTypes = (search: QuerySearchParamsType): string[] =>
   }
   const included = filters.filter((f) => f.operator === '=').map((f) => f.value)
   const excluded = new Set(filters.filter((f) => f.operator === '<>').map((f) => f.value))
-  const base = included.length > 0 ? included : ALL_LOG_TYPES
+  const base = included.length > 0 ? included : BIGQUERY_LOG_TYPES
   return base.filter((t) => !excluded.has(t))
 }
 

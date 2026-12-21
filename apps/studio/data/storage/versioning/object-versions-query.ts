@@ -4,7 +4,6 @@ import { components } from 'api-types'
 import { storageKeys } from '../keys'
 import { handleError, post } from '@/data/fetchers'
 import { IS_PLATFORM } from '@/lib/constants'
-import type { StudioError } from '@/lib/errors/studio-errors'
 
 type StorageObject = components['schemas']['StorageObject_Output']
 
@@ -40,13 +39,11 @@ export type ObjectVersionsVariables = {
   lifecyclePolicy?: LifecyclePolicy
 }
 
-export type ObjectVersionsError = StudioError
-
 // The ceiling the list endpoint accepts.
 const MAX_VERSIONS = 1000
 
 /** Current first, then newest archived version. The oldest upload has no explicit flag. */
-export const toObjectVersions = (objects: StorageObject[]): ObjectVersion[] => {
+export const toObjectVersions = (objects: readonly StorageObject[]): ObjectVersion[] => {
   const versions = objects
     .filter((object) => !!object.version)
     .map((object) => ({
@@ -113,8 +110,6 @@ async function getObjectVersions(
   if (error) handleError(error)
   return toObjectVersions(data ?? [])
 }
-
-export type ObjectVersionsData = Awaited<ReturnType<typeof getObjectVersions>>
 
 export const objectVersionsQueryOptions = ({
   projectRef,

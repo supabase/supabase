@@ -4,12 +4,18 @@ import { Dialog, DialogContent, DialogTitle } from 'ui'
 export const RecoveryTakeover = ({
   children,
   restoreFocusTo,
-}: PropsWithChildren<{ restoreFocusTo: HTMLElement | null }>) => {
+  title = 'Secure your account',
+  onDismiss,
+}: PropsWithChildren<{
+  restoreFocusTo: HTMLElement | null
+  title?: string
+  onDismiss?: () => void
+}>) => {
   return (
     <Dialog open>
       <DialogContent
         hideClose
-        aria-label="Secure your account"
+        aria-label={title}
         aria-describedby={undefined}
         className="w-full max-w-none sm:max-w-none md:max-w-none border-0 rounded-none sm:rounded-none shadow-none outline-none data-[state=open]:animate-none data-[state=closed]:animate-none"
         dialogOverlayProps={{
@@ -18,7 +24,10 @@ export const RecoveryTakeover = ({
         }}
         onKeyDown={(event) => event.stopPropagation()}
         onKeyUp={(event) => event.stopPropagation()}
-        onEscapeKeyDown={(event) => event.preventDefault()}
+        onEscapeKeyDown={(event) => {
+          event.preventDefault()
+          onDismiss?.()
+        }}
         onInteractOutside={(event) => event.preventDefault()}
         onOpenAutoFocus={(event) => {
           event.preventDefault()
@@ -29,7 +38,7 @@ export const RecoveryTakeover = ({
           if (restoreFocusTo?.isConnected) restoreFocusTo.focus()
         }}
       >
-        <DialogTitle className="sr-only">Secure your account</DialogTitle>
+        <DialogTitle className="sr-only">{title}</DialogTitle>
         <div className="motion-safe:animate-in fade-in-0 duration-250 delay-100 fill-mode-both ease-enter motion-reduce:animate-none">
           {children}
         </div>

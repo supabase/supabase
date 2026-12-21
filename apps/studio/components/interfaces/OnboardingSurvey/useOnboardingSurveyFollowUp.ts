@@ -8,11 +8,11 @@ import {
   type OnboardingSurveyFollowUpStatus,
 } from './OnboardingSurveyFollowUp.utils'
 import { useOrganizationQuery } from '@/data/organizations/organization-query'
+import type { Organization } from '@/data/organizations/organizations-query'
 import { useLocalStorageQuery } from '@/hooks/misc/useLocalStorage'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { MANAGED_BY } from '@/lib/constants/infrastructure'
 import { useProfile } from '@/lib/profile'
-import type { Organization } from '@/types'
 
 const UNKNOWN_STORAGE_KEY = 'supabase-onboarding-survey-follow-up-unknown'
 

@@ -13,19 +13,7 @@ export const usageFilterParsers = {
   branchRef: parseAsString,
 }
 
-// [Joshen] This is just for development to generate some test data for chart rendering
-export const generateUsageData = (attribute: string, days: number): DataPoint[] => {
-  const tempArray = new Array(days).fill(0)
-  return tempArray.map((_x, idx) => {
-    return {
-      loopId: (idx + 1).toString(),
-      period_start: `${idx + 1}`,
-      [attribute]: Math.floor(Math.random() * 100).toString(),
-    }
-  })
-}
-
-export function getUsageBranchOptions(branches: Branch[] | undefined) {
+export function getUsageBranchOptions(branches: readonly Branch[] | undefined) {
   const previewBranches = (branches ?? [])
     .filter((branch) => !branch.is_default)
     .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
@@ -39,7 +27,7 @@ export function getUsageBranchOptions(branches: Branch[] | undefined) {
 
 export function resolveUsageProjectRef(
   selectedProjectRef: string | null,
-  branchOptions: Branch[],
+  branchOptions: readonly Branch[],
   selectedBranchRef: string | null
 ) {
   if (!selectedProjectRef) return null

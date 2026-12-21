@@ -1,4 +1,4 @@
-Last updated: 2026-11-26
+Last updated: 2026-12-21
 
 # Self-hosted Supabase configuration reference
 
@@ -77,7 +77,7 @@ The image tags below are pinned in `docker-compose.yml` at the time of this docu
 
 ## Studio (Dashboard)
 
-> Studio is a Next.js (Pages Router) app. `NEXT_PUBLIC_*` variables are inlined into the client bundle at build time and are visible in the browser - never store secrets in them.
+> Studio is a TanStack Start app. `NEXT_PUBLIC_*` variables are inlined into the client bundle at build time and are visible in the browser - never store secrets in them.
 
 ### Core (database, API gateway, public URL)
 
@@ -85,7 +85,7 @@ The image tags below are pinned in `docker-compose.yml` at the time of this docu
 |---|---|---|---|---|
 | `DEFAULT_ORGANIZATION_NAME` | string | Self-hosted | Name shown for the single default organization on the dashboard. | Mapped from `STUDIO_DEFAULT_ORGANIZATION` in `.env.example`. Default: `Default Organization`. |
 | `DEFAULT_PROJECT_NAME` | string | Self-hosted | Name shown for the single default project on the dashboard. | Mapped from `STUDIO_DEFAULT_PROJECT` in `.env.example`. Default: `Default Project`. |
-| `HOSTNAME` | string | Both | Network interface Next.js binds to inside the container. | Set to `0.0.0.0` so the container is reachable from outside. |
+| `HOSTNAME` | string | Both | Container hostname / legacy bind-address variable. | Set to `0.0.0.0` in compose; Nitro reads `NITRO_HOST` / `HOST` and listens on all interfaces by default when unset. |
 | `POSTGRES_DB` | string | Self-hosted | Postgres database name used for Studio's internal connections. | Default: `postgres`. |
 | `POSTGRES_HOST` | string | Self-hosted | Postgres host (service name in compose network). | Default: `db`. |
 | `POSTGRES_PASSWORD` | string | Both | Postgres password for the `POSTGRES_USER_READ_WRITE` role. | Supports `_FILE` suffix for Docker secrets. |
@@ -160,10 +160,10 @@ Self-hosted Studio reads `ENABLED_FEATURES_*` env vars at container start time t
 
 | Variable | Type | Set by | Description | Notes |
 |---|---|---|---|---|
-| `CURRENT_CLI_VERSION` | string | CLI | Version string set when Studio is started by the Supabase CLI. | Renames the default project to "Supabase Studio (CLI)" when set. Exposed to client via Next.js passthrough. |
+| `CURRENT_CLI_VERSION` | string | CLI | Version string set when Studio is started by the Supabase CLI. | Renames the default project to "Supabase Studio (CLI)" when set. Read server-side only; clients detect CLI mode via `/api/platform/deployment-mode`. |
 | `NEXT_PUBLIC_IS_PLATFORM` | boolean | | Master switch: `"true"` runs Studio in hosted (multi-project) mode, anything else runs in self-hosted single-project mode. | Self-hosted images are **built** with this unset/`false`. Exposed to client. Setting this to `true` in a self-hosted deployment will break the dashboard. |
 | `NEXT_PUBLIC_NODE_ENV` | string | | Marks the build as a test build (used by E2E setup). | Set to `test` only by `generateLocalEnv.js`. Exposed to client. |
-| `NODE_ENV` | enum | | Standard Node.js environment (`development` / `production` / `test`). | Set automatically by Next.js. |
+| `NODE_ENV` | enum | | Standard Node.js environment (`development` / `production` / `test`). | Set automatically by Vite / runtime scripts. |
 
 ---
 
@@ -193,7 +193,7 @@ Self-hosted Studio reads `ENABLED_FEATURES_*` env vars at container start time t
 |---|---|---|---|---|
 | `DATABASE_URL` | string |  | Database connection string (bare alias). | Required. Alias of `GOTRUE_DB_DATABASE_URL` |
 | `GOTRUE_DB_CLEANUP_ENABLED` | boolean |  | Enables periodic cleanup of expired auth rows. | Default: `false` |
-| `GOTRUE_DB_CONN_MAX_IDLE_TIME` | string (duration) |  | Max time a DB connection may sit idle. |  |
+| `GOTRUE_DB_CONN_MAX_IDLE_TIME` | string (duration) | Self-hosted | Max time a DB connection may sit idle. | Default: `0` (idle connections are never closed); `docker-compose.yml` sets `1s` |
 | `GOTRUE_DB_CONN_MAX_LIFETIME` | string (duration) |  | Max lifetime of a DB connection. |  |
 | `GOTRUE_DB_CONN_PERCENTAGE` | integer (percent) |  | Percentage of available DB connections the Auth server may use (1-100). |  |
 | `GOTRUE_DB_DATABASE_URL` | string | Both | Database connection string. | Required. Alias of `DATABASE_URL` |
@@ -367,7 +367,7 @@ The fields below are repeated for each provider. Substitute `<PROVIDER>` with on
 | `GOTRUE_EXTERNAL_FIGMA_SECRET` | string |  | Figma OAuth client secret. |  |
 | `GOTRUE_EXTERNAL_FIGMA_SKIP_NONCE_CHECK` | boolean |  | Skip OIDC nonce check for Figma. |  |
 | `GOTRUE_EXTERNAL_FIGMA_URL` | URL |  | Override Figma OAuth base URL. |  |
-| `GOTRUE_EXTERNAL_FLOW_STATE_EXPIRY_DURATION` | string (duration) |  | Lifetime of the PKCE flow state. | Default: `5m` (minimum enforced) |
+| `GOTRUE_EXTERNAL_FLOW_STATE_EXPIRY_DURATION` | string (duration) |  | Lifetime of the PKCE flow state, and of the OAuth client state for providers that require PKCE (X/Twitter OAuth 2, custom OAuth/OIDC providers with PKCE). | Default: `5m` (minimum enforced) |
 | `GOTRUE_EXTERNAL_FLY_API_URL` | URL |  | Override Fly.io API endpoint. |  |
 | `GOTRUE_EXTERNAL_FLY_CLIENT_ID` | string |  | Fly.io OAuth client ID. |  |
 | `GOTRUE_EXTERNAL_FLY_EMAIL_OPTIONAL` | boolean |  | Allow accounts without an email from Fly.io. |  |
@@ -398,7 +398,7 @@ The fields below are repeated for each provider. Substitute `<PROVIDER>` with on
 | `GOTRUE_EXTERNAL_GOOGLE_ENABLED` | boolean | Self-hosted | Enable the Google provider. | Commented out in compose |
 | `GOTRUE_EXTERNAL_GOOGLE_REDIRECT_URI` | URL | Self-hosted | Override redirect URI for Google. | Commented out in compose |
 | `GOTRUE_EXTERNAL_GOOGLE_SECRET` | string | Self-hosted | Google OAuth client secret. | Commented out in compose |
-| `GOTRUE_EXTERNAL_GOOGLE_SKIP_NONCE_CHECK` | boolean |  | Skip OIDC nonce check for Google. |  |
+| `GOTRUE_EXTERNAL_GOOGLE_SKIP_NONCE_CHECK` | boolean | Self-hosted | Skip OIDC nonce check for Google. | Commented out in compose |
 | `GOTRUE_EXTERNAL_GOOGLE_URL` | URL |  | Override Google OAuth base URL. |  |
 | `GOTRUE_EXTERNAL_IOS_BUNDLE_ID` | string |  | Apple iOS bundle ID for the Apple provider. |  |
 | `GOTRUE_EXTERNAL_KAKAO_API_URL` | URL |  | Override Kakao API endpoint. |  |
@@ -443,7 +443,6 @@ The fields below are repeated for each provider. Substitute `<PROVIDER>` with on
 | `GOTRUE_EXTERNAL_NOTION_URL` | URL |  | Override Notion OAuth base URL. |  |
 | `GOTRUE_EXTERNAL_OIDC_PROVIDER_CACHE_TTL` | string (duration) |  | Cache lifetime for OIDC discovery documents. | Default: `1h` |
 | `GOTRUE_EXTERNAL_REDIRECTURL` | URL |  | Where users are sent after an OAuth sign-in completes or fails. When set, it's used instead of the request's `redirect_to` and `SITE_URL`. | No underscore between `REDIRECT` and `URL` (the field isn't split into words) |
-| `GOTRUE_EXTERNAL_SKIP_NONCE_CHECK` | string | Self-hosted | Listed (commented) in compose but does not map to a configuration field. | Commented out in compose; no effect - use per-provider `*_SKIP_NONCE_CHECK` |
 | `GOTRUE_EXTERNAL_SLACK_API_URL` | URL |  | Override Slack API endpoint. |  |
 | `GOTRUE_EXTERNAL_SLACK_CLIENT_ID` | string |  | Legacy Slack OAuth client ID. |  |
 | `GOTRUE_EXTERNAL_SLACK_EMAIL_OPTIONAL` | boolean |  | Allow accounts without an email from Slack. |  |
@@ -585,7 +584,7 @@ The fields below are repeated for each provider. Substitute `<PROVIDER>` with on
 | `GOTRUE_MFA_PHONE_OTP_LENGTH` | integer (count) | CLI | Phone MFA OTP code length. | Default: `6` |
 | `GOTRUE_MFA_PHONE_TEMPLATE` | string | CLI | Template string for MFA phone OTP messages. |  |
 | `GOTRUE_MFA_PHONE_VERIFY_ENABLED` | boolean | Both | Allow verifying a phone MFA factor. | Default: `false`, commented out in compose |
-| `GOTRUE_MFA_RATE_LIMIT_CHALLENGE_AND_VERIFY` | number |  | Rate limit for MFA challenge + verify. | Default: `15` |
+| `GOTRUE_MFA_RATE_LIMIT_CHALLENGE_AND_VERIFY` | number |  | Rate limit for MFA challenge + verify. | Default: `15` per minute, per client, counted separately for challenge and verify (see [Rate limits](#rate-limits)) |
 | `GOTRUE_MFA_RECOVERY_CODES_CODE_LENGTH` | integer |  | Length of each MFA recovery code (characters). | Default: `16`. Range 13-32, checked when recovery codes are enabled |
 | `GOTRUE_MFA_RECOVERY_CODES_COUNT` | integer (count) |  | Number of recovery codes generated per set. | Default: `10`. Range 4-16, checked when recovery codes are enabled |
 | `GOTRUE_MFA_RECOVERY_CODES_ENROLL_ENABLED` | boolean |  | Allow generating MFA recovery codes. | Default: `false` |
@@ -618,7 +617,7 @@ The fields below are repeated for each provider. Substitute `<PROVIDER>` with on
 | `GOTRUE_SAML_EXTERNAL_URL` | URL | Self-hosted | External URL used in SAML metadata (defaults to `API_EXTERNAL_URL`). | Commented out in compose |
 | `GOTRUE_SAML_PRIVATE_KEY` | string | Self-hosted | Base64-encoded PKCS#1 RSA private key (>= 2048 bits). | Commented out in compose |
 | `GOTRUE_SAML_PRIVATE_KEY_NEXT` | string |  | Next SAML key for key rotation, in the same format as `GOTRUE_SAML_PRIVATE_KEY`. Its certificate is published in the SAML metadata next to the current one, and it's tried when decrypting encrypted assertions. | While set, the metadata cache lifetime drops to 60 seconds |
-| `GOTRUE_SAML_RATE_LIMIT_ASSERTION` | number | Self-hosted | Rate limit for SAML assertion submissions. | Default: `15`, commented out in compose |
+| `GOTRUE_SAML_RATE_LIMIT_ASSERTION` | number | Self-hosted | Rate limit for SAML assertion submissions. | Default: `15` per 5 minutes, per client (see [Rate limits](#rate-limits)), commented out in compose |
 | `GOTRUE_SAML_RELAY_STATE_VALIDITY_PERIOD` | string (duration) | Self-hosted | Lifetime of SAML RelayState. | Default: `2m`, commented out in compose |
 
 ### Hooks
@@ -649,19 +648,21 @@ The fields below are repeated for each provider. Substitute `<PROVIDER>` with on
 
 ### Rate limits
 
+Limits marked *per client* are counted separately for each client, after a burst of 30 requests (for anonymous sign-ins, a burst equal to the limit). Auth applies them only when it can identify the client: from the header named in `GOTRUE_RATE_LIMIT_HEADER`, or from `Sb-Forwarded-For` when `GOTRUE_SECURITY_SB_FORWARDED_FOR_ENABLED=true`, which takes precedence. Whichever header you use, your proxy must set and overwrite it. `docker-compose.yml` sets neither, so by default only the email and SMS limits apply.
+
 | Variable | Type | Set by | Description | Notes |
 |---|---|---|---|---|
-| `GOTRUE_RATE_LIMIT_ANONYMOUS_USERS` | number | CLI | Rate limit for anonymous user creation. | Default: `30` per hour |
+| `GOTRUE_RATE_LIMIT_ANONYMOUS_USERS` | number | CLI | Rate limit for anonymous user creation. | Default: `30` per hour, per client |
 | `GOTRUE_RATE_LIMIT_EMAIL_SENT` | number | CLI | Rate limit for outgoing emails on `/signup`, `/invite`, `/magiclink`, `/recover`, `/otp`, `/user`. Accepts `n` or `n/duration` (burst). | Default: `30` per hour |
-| `GOTRUE_RATE_LIMIT_HEADER` | string |  | HTTP header used to rate-limit the `/token` endpoint (e.g. `X-Forwarded-For`). |  |
-| `GOTRUE_RATE_LIMIT_O_AUTH_DYNAMIC_CLIENT_REGISTER` | number |  | Rate limit for OAuth dynamic client registration. | Default: `10` per hour |
-| `GOTRUE_RATE_LIMIT_OTP` | number | CLI | Rate limit for OTP endpoints. | Default: `30` per hour |
-| `GOTRUE_RATE_LIMIT_PASSKEY` | number |  | Rate limit for passkey endpoints. | Default: `30` per hour |
+| `GOTRUE_RATE_LIMIT_HEADER` | string |  | HTTP header whose first value identifies the client for the per-client Auth rate limits, including the MFA and SAML limits. Use a header that your proxy sets and overwrites. | Not set in compose. When it's unset or a request doesn't have the header, per-client limits are skipped unless `Sb-Forwarded-For` identifies the client |
+| `GOTRUE_RATE_LIMIT_O_AUTH_DYNAMIC_CLIENT_REGISTER` | number |  | Rate limit for OAuth dynamic client registration. | Default: `10` per 5 minutes, per client |
+| `GOTRUE_RATE_LIMIT_OTP` | number | CLI | Rate limit for `/signup`, `/recover`, `/resend`, `/magiclink`, `/otp`, and `PUT /user`. | Default: `30` per 5 minutes, per client |
+| `GOTRUE_RATE_LIMIT_PASSKEY` | number |  | Rate limit for passkey endpoints. | Default: `30` per 5 minutes, per client |
 | `GOTRUE_RATE_LIMIT_SMS_SENT` | number | CLI | Rate limit for outgoing SMS messages. | Default: `30` per hour |
-| `GOTRUE_RATE_LIMIT_SSO` | number |  | Rate limit for SSO endpoints. | Default: `30` per hour |
-| `GOTRUE_RATE_LIMIT_TOKEN_REFRESH` | number | CLI | Rate limit for token refresh. | Default: `150` per hour |
-| `GOTRUE_RATE_LIMIT_VERIFY` | number | CLI | Rate limit for the verify endpoint. | Default: `30` per hour |
-| `GOTRUE_RATE_LIMIT_WEB3` | number | CLI | Rate limit for Web3 sign-in. | Default: `30` per hour |
+| `GOTRUE_RATE_LIMIT_SSO` | number |  | Rate limit for SSO endpoints. | Default: `30` per 5 minutes, per client |
+| `GOTRUE_RATE_LIMIT_TOKEN_REFRESH` | number | CLI | Rate limit for `/token`: password, refresh token, ID token, and PKCE grants. | Default: `150` per 5 minutes, per client |
+| `GOTRUE_RATE_LIMIT_VERIFY` | number | CLI | Rate limit for the verify endpoint. | Default: `30` per 5 minutes, per client |
+| `GOTRUE_RATE_LIMIT_WEB3` | number | CLI | Rate limit for Web3 sign-in (`/token` with `grant_type=web3`). | Default: `30` per 5 minutes, per client |
 
 ### Sessions
 
@@ -854,16 +855,18 @@ The fields below are repeated for each provider. Substitute `<PROVIDER>` with on
 | `API_JWT_SECRET_NEXT` | string | | Second HS256 secret accepted by the tenant management API. A token signed with either `API_JWT_SECRET` or this secret is accepted. | No default. Not used by the self-host seed: the seeded tenant's JWT secret is `API_JWT_SECRET`. |
 | `API_TOKEN_BLOCKLIST` | string (CSV) | | Comma-separated list of tokens blocked from tenant management API access. | Default: empty list. |
 | `APP_NAME` | string | Both | Application/node name. Used to build the Phoenix endpoint URL host, libcluster DNS basename, and Erlang `RELEASE_NODE`. | Required - raises `APP_NAME not available` if empty. Default: empty (build) / `realtime` (Erlang release script). |
-| `BROADCAST_POOL_SIZE` | integer (count) | | Number of processes used to relay Phoenix.PubSub messages across the cluster. | Default: `10`. |
-| `BROADCAST_REPLAY_MAX_MESSAGES` | integer (count) | | Maximum number of stored broadcast messages replayed to a client that joins a private channel with replay; the `limit` the client asks for is capped to this. | Default: `200`. Values below `1` stop Realtime at startup. |
+| `BROADCAST_POOL_SIZE` | integer (count) | | Number of processes used to relay Phoenix.PubSub messages across the cluster, and of per-node routers for persisted broadcasts that arrive from other nodes. | Default: `10`. Use the same value on every node. |
+| `BROADCAST_REPLAY_MAX_MESSAGES` | integer (count) | | Maximum number of stored broadcast messages replayed to a client that joins a private channel with replay; the `limit` the client asks for is capped to this. | Default: `100`. Values below `1` stop Realtime at startup. |
 | `CHANNEL_ERROR_BACKOFF_MS` | integer (ms) | | Delay (ms) before returning a channel join error to the client. Slows down reconnect storms. | Default: `5000` (5 seconds). |
+| `CLIENT_PERSISTED_BROADCASTS_BURST` | integer (count) | | Burst size of the per-client (per WebSocket) limit on persisted broadcasts. | Default: half of `CLIENT_BROADCASTS_BURST` (`500`). Values below `1` stop Realtime at startup. |
+| `CLIENT_PERSISTED_BROADCASTS_PER_SECOND` | integer (count) | | Rate, per second, at which one client's allowance for broadcasts stored for replay refills (per WebSocket, across its channels). A client can store up to `CLIENT_PERSISTED_BROADCASTS_BURST` broadcasts at once, then this many per second. Over the limit, a broadcast is still delivered but not stored, and an acknowledged broadcast gets the error `persistence_rate_limit`. | Default: half of `CLIENT_BROADCASTS_PER_SECOND` (`50`). Values below `1` stop Realtime at startup. |
 | `CLIENT_PRESENCE_MAX_CALLS` | integer (count) | | Maximum presence calls allowed per client (per WebSocket) within the time window. | Default: `5`. |
 | `CLIENT_PRESENCE_WINDOW_MS` | integer (ms) | | Time window (ms) for per-client presence rate limiting. | Default: `30000`. |
 | `CLUSTER` | string | | Cluster name added to log metadata. | No default. Read by `Realtime.Application.start/2`. |
 | `CLUSTER_STRATEGIES` | string (CSV) | Self-hosted | Comma-separated list of libcluster backends to enable. Supported: `EPMD`, `DNS`, `POSTGRES`. An empty value disables cluster discovery. | Default: `POSTGRES`. The self-hosted compose sets it empty, since a single node has no peers to discover. |
 | `CONNECT_ERROR_BACKOFF_MS` | integer (ms) | | Delay (ms) before returning a WebSocket connection error to the client. Slows down reconnect storms. | Default: `2000` (2 seconds). |
 | `CONNECT_PARTITION_SLOTS` | integer (count) | | Number of dynamic supervisor partitions for the `Connect` / `ReplicationConnect` processes. | Default: `System.schedulers_online() * 2`. |
-| `DASHBOARD_AUTH` | enum | | Authentication method for the admin dashboard (`/admin`). Accepted: `basic_auth` (requires `DASHBOARD_USER` and `DASHBOARD_PASSWORD`) or `zta` (requires `CF_TEAM_DOMAIN`). | Default: `basic_auth`. |
+| `DASHBOARD_AUTH` | enum | | Authentication method for the admin dashboard (`/admin`). Accepted: `basic_auth` (requires `DASHBOARD_USER` and `DASHBOARD_PASSWORD`) or `zta` (requires `CF_TEAM_DOMAIN` and `CF_ACCESS_AUD`; Realtime does not start without them). | Default: `basic_auth`. |
 | `DASHBOARD_PASSWORD` | string | | Password for admin dashboard basic auth. | Default: random hex string generated at boot. |
 | `DASHBOARD_USER` | string | | Username for admin dashboard basic auth. | Default: random hex string generated at boot. |
 | `DB_AFTER_CONNECT_QUERY` | string | Both | SQL query executed after every Postgres connection is established. | No default. Self-host sets `SET search_path TO _realtime`. |
@@ -899,6 +902,11 @@ The fields below are repeated for each provider. Substitute `<PROVIDER>` with on
 | `JANITOR_SCHEDULE_RANDOMIZE` | boolean | | Add a random offset to the janitor schedule. | Default: `true`. |
 | `JANITOR_SCHEDULE_TIMER_IN_MS` | integer (ms) | | Interval (ms) between janitor runs. | Default: 4 hours. |
 | `JWT_CLAIM_VALIDATORS` | JSON | | JSON object of claim validators applied to incoming JWTs (e.g. `{"iss":"Issuer"}`). | Default: `{}`. Must be valid JSON object or boot fails. |
+| `JWT_DENIED_ALGORITHMS` | string (CSV) | | JWT signature algorithms to reject even when a matching key is configured. | Default: empty. Names: `HS256`, `HS384`, `HS512`, `RS256`, `RS384`, `RS512`, `ES256`, `ES384`, `ES512`, `Ed25519`, `Ed448`, `EdDSA`. An unknown name stops Realtime at startup. Denying `HS256` rejects the legacy keys derived from `JWT_SECRET`. |
+| `LOG_BURST_LIMIT_ENABLE` | boolean | | Drop log events above `LOG_BURST_LIMIT_MAX_COUNT` per `LOG_BURST_LIMIT_WINDOW_TIME`. | Default: `false`. |
+| `LOG_BURST_LIMIT_MAX_COUNT` | integer (count) | | Log events allowed per window when `LOG_BURST_LIMIT_ENABLE=true`. | Default: `500`. |
+| `LOG_BURST_LIMIT_WINDOW_TIME` | integer (ms) | | Window for the log burst limit. | Default: `1000`. |
+| `LOG_FORMAT` | enum | | Set to `json` to write one JSON object per log event to stdout instead of plain text. | Default: unset (plain text). |
 | `LOG_LEVEL` | enum | | Logger level. One of `info`, `emergency`, `alert`, `critical`, `error`, `warning`, `notice`, `debug`. | Default: `info`. |
 | `LOG_THROTTLE_JANITOR_INTERVAL_IN_MS` | integer (ms) | | Cachex expiration interval (ms) for the log-throttle cache. | Default: 10 minutes. |
 | `LOGFLARE_API_KEY` | string | | Logflare API key. | Required when `LOGS_ENGINE=logflare`. |
@@ -923,6 +931,7 @@ The fields below are repeated for each provider. Substitute `<PROVIDER>` with on
 | `NODE_NAME` | string | | Name part of the Erlang node name (`RELEASE_NODE=<NODE_NAME>@<ip>`), set by the release script `rel/env.sh.eex`. | Default: `APP_NAME`, then `realtime`. |
 | `POD_IP` | string | | IP address used as the host part of the Erlang node name (`RELEASE_NODE=<name>@<POD_IP>`), set by the release script `rel/env.sh.eex`. Other cluster nodes reach this node at that address. | Default: `127.0.0.1`. Ignored when `AWS_EXECUTION_ENV=AWS_ECS_FARGATE`. |
 | `PORT` | integer | Both | HTTP listener port. | Default: `4000`. |
+| `PRESENCE_KEY_MAX_BYTES` | integer (bytes) | | Maximum size of the presence key a client sends when joining a channel. A longer key is refused with `PresenceKeyTooLarge`. | Default: `1024`. |
 | `PROM_POLL_RATE` | integer (ms) | | Poll interval (ms) for PromEx metrics collection. | Default: `5000`. |
 | `REALTIME_IP_VERSION` | enum | | Forces the HTTP listener IP version. Accepted: `ipv4`, `ipv6`. | When unset, IPv6 is preferred when available. |
 | `REBALANCE_CHECK_INTERVAL_IN_MS` | integer (ms) | | Interval (ms) used to check whether a process is in the right region. | Default: 10 minutes. |
@@ -943,7 +952,7 @@ The fields below are repeated for each provider. Substitute `<PROVIDER>` with on
 | `TENANT_MAX_BYTES_PER_SECOND` | integer (count) | | Default per-tenant maximum bytes per second (used when a tenant is first created). | Default: `100000`. |
 | `TENANT_MAX_CHANNELS_PER_CLIENT` | integer (count) | | Default per-tenant maximum channels per client (used when a tenant is first created). | Default: `100`. |
 | `TENANT_MAX_CONCURRENT_USERS` | integer (count) | | Default per-tenant maximum concurrent users per channel (used when a tenant is first created). | Default: `200`. |
-| `TENANT_MAX_EVENTS_PER_SECOND` | integer (count) | | Default per-tenant maximum events per second (used when a tenant is first created). | Default: `100`. |
+| `TENANT_MAX_EVENTS_PER_SECOND` | integer (count) | | Default per-tenant maximum events per second (used when a tenant is first created). | Default: `100`. Enforced only on the HTTP broadcast API: WebSocket broadcasts, Postgres Changes and Broadcast from Database are not limited by it. |
 | `USERS_SCOPE_SHARDS` | integer (count) | | Number of partitions used by the `Forum.Census` `users` scope. | Default: `5`. |
 | `WEBSOCKET_MAX_HEAP_SIZE` | integer (bytes) | | Maximum heap (bytes) for each WebSocket transport process; the process is killed if exceeded. | Default: `50000000` (50 MB). |
 
@@ -1072,8 +1081,9 @@ The fields below are repeated for each provider. Substitute `<PROVIDER>` with on
 |---|---|---|---|---|
 | `ENABLE_IMAGE_TRANSFORMATION` | boolean | Both | Legacy alias for `IMAGE_TRANSFORMATION_ENABLED`. | Default: `false` |
 | `IMAGE_TRANSFORMATION_ENABLED` | boolean | CLI | Enable image rendering via imgproxy. | Default: `false` |
-| `IMAGE_TRANSFORMATION_LIMIT_MAX_SIZE` | integer |  | Max requested dimension (px) for transformations. | Default: `2000` |
-| `IMAGE_TRANSFORMATION_LIMIT_MIN_SIZE` | integer |  | Min requested dimension (px) for transformations. | Default: `1` |
+| `IMAGE_TRANSFORMATION_LIMIT_MAX_SIZE` | integer |  | Max requested dimension (px) for transformations. | Default: `2000`. Must be `1` or more; an invalid value falls back to the default |
+| `IMAGE_TRANSFORMATION_LIMIT_MIN_SIZE` | integer |  | Min requested dimension (px) for transformations. | Default: `1`. An invalid value falls back to the default; a minimum above the maximum stops Storage at startup |
+| `IMGPROXY_ETAG_BUSTER` | string |  | Value mixed into the ETag of transformed images. Change it to make clients and caches refetch every transformed image. | Default: empty |
 | `IMGPROXY_HTTP_KEEP_ALIVE_TIMEOUT` | integer (seconds) |  | Keep-alive timeout (seconds) for the imgproxy HTTP agent. | Default: `61` |
 | `IMGPROXY_HTTP_MAX_SOCKETS` | integer |  | Max concurrent sockets for the imgproxy HTTP agent. | Default: `5000` |
 | `IMGPROXY_REQUEST_TIMEOUT` | integer (seconds) |  | Request timeout (seconds) for imgproxy calls. | Default: `15` |
@@ -1126,6 +1136,7 @@ The fields below are repeated for each provider. Substitute `<PROVIDER>` with on
 
 | Variable | Type | Set by | Description | Notes |
 |---|---|---|---|---|
+| `WEBHOOKS_ENABLED` | boolean |  | Send object events to `WEBHOOK_URL`. | Default: `true`; only the literal `false` disables it. Alias: `ENABLE_WEBHOOKS` |
 | `WEBHOOK_API_KEY` | string |  | Bearer key sent with outbound webhooks. | Optional |
 | `WEBHOOK_QUEUE_PULL_INTERVAL` | integer (ms) |  | Polling interval (ms) for the webhook queue. | Default: `700`; only used when `PG_QUEUE_ENABLE=true` |
 | `WEBHOOK_URL` | URL |  | Endpoint that receives object events. | Optional |
@@ -1138,6 +1149,7 @@ The fields below are repeated for each provider. Substitute `<PROVIDER>` with on
 | `LOGFLARE_API_KEY` | string |  | Logflare ingest API key. | Required when `LOGFLARE_ENABLED=true` |
 | `LOGFLARE_BATCH_SIZE` | integer |  | Max records per Logflare batch. | Default: `200` |
 | `LOGFLARE_ENABLED` | boolean |  | Forward logs to Logflare. | Default: `false` |
+| `LOGFLARE_LOG_LEVEL` | enum |  | Log level for the Logflare destination only. | Default: follows `LOG_LEVEL`. One of `trace`, `debug`, `info`, `warn`, `error`, `fatal`, `silent`; another value stops Storage at startup |
 | `LOGFLARE_SOURCE_TOKEN` | string |  | Logflare source identifier. | Required when `LOGFLARE_ENABLED=true` |
 | `LOG_LEVEL` | enum |  | pino log level. | Default: `info` |
 | `METRICS_DISABLED` | string (CSV) |  | Comma-separated list of metric names (or `all`) to drop. | Optional |
@@ -1152,6 +1164,7 @@ The fields below are repeated for each provider. Substitute `<PROVIDER>` with on
 | `OTEL_METRICS_TEMPORALITY` | enum |  | OTLP metrics temporality: `DELTA` or `CUMULATIVE`. | Default: `CUMULATIVE` |
 | `PROMETHEUS_METRICS_ENABLED` | boolean |  | Expose Prometheus metrics at `/metrics` on the main port (on the admin port in multi-tenant mode). Requires `OTEL_METRICS_ENABLED=true`. | Default: `false` |
 | `SERVICE_NAME` | string |  | OpenTelemetry `service.name` for metrics and traces, and the Prometheus metric name prefix. | Default: `storage_api` |
+| `STDOUT_LOG_LEVEL` | enum |  | Log level for stdout only. | Default: follows `LOG_LEVEL`. One of `trace`, `debug`, `info`, `warn`, `error`, `fatal`, `silent`; another value stops Storage at startup |
 | `TRACING_ENABLED` | boolean |  | Enable OpenTelemetry tracing. | Default: `false` |
 | `TRACING_FEATURE_UPLOAD` | boolean |  | Emit detailed spans for the upload pipeline. | Default: `false` |
 | `TRACING_MODE` | enum |  | Tracing verbosity, e.g. `basic`, `debug`. | Default: `basic` |
@@ -1468,4 +1481,5 @@ The fields below are repeated for each provider. Substitute `<PROVIDER>` with on
 | `SUPAVISOR_LOG_FILE_PATH` | path | | If set, the default logger writes logs to this file (rotated, 8 MiB each, 5 files). | Optional |
 | `SUPAVISOR_LOG_FORMAT` | enum | | Set to `json` to emit logs in Logflare JSON format. | Optional |
 | `TRANSACTION_PROXY_PORTS` | string (CSV) | | Comma-separated list of additional internal transaction-mode proxy listener ports. | Default: `12104,12105,12106,12107` |
+| `UPSTREAM_TLS_HOSTNAME_CHECK` | enum | | What to do when the database certificate does not match the host, for tenants that connect with TLS and verify the peer: `off`, `warn` (log and keep the connection) or `enforce` (reject it). | Default: `warn`. Another value, including an empty one, stops Supavisor at startup. |
 | `VAULT_ENC_KEY` | string | Both | AES.GCM encryption key for the Cloak vault used to encrypt tenant credentials at rest. | Required |

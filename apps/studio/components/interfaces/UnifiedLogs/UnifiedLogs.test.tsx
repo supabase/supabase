@@ -18,6 +18,8 @@ import {
 import { retrieveUnifiedLogs } from '@/data/logs/get-unified-logs'
 import { getUnifiedLogs } from '@/data/logs/unified-logs-infinite-query'
 import type { UnifiedLogsQueryRow } from '@/data/logs/unified-logs.utils'
+import * as openLogsHooks from '@/hooks/analytics/useOpenLogsQuery'
+import { SqlEditorSaveCoordinatorProvider } from '@/state/sql-editor/sql-editor-save-coordinator'
 import { customRender, CustomWrapper } from '@/tests/lib/custom-render'
 import { addAPIMock, mswServer, type APIErrorBody } from '@/tests/lib/msw'
 
@@ -27,6 +29,19 @@ type SourcesResponse = components['schemas']['SourcesResponse_Output']
 
 const FUNCTION_SCOPE = getEdgeFunctionLogsScope('fn-123')
 const PIPELINES_ENABLED_FLAGS = { etlEnableBigQueryPrivateAlpha: 'all' }
+
+const functionLog = (index: number, timestamp: number, event_message: string, level: string) => ({
+  id: `log-${index}`,
+  timestamp,
+  event_message,
+  level,
+  log_type: 'edge function runtime',
+  status: null,
+  pathname: null,
+  method: null,
+  logs: null,
+  log_count: null,
+})
 
 const mockReplicationSources = (sources: SourcesResponse['sources']) =>
   addAPIMock({
@@ -39,6 +54,7 @@ mockAnimationsApi()
 
 describe('UnifiedLogs', () => {
   afterEach(() => {
+    vi.restoreAllMocks()
     vi.useRealTimers()
     localStorage.removeItem(LOCAL_STORAGE_KEYS.UNIFIED_LOGS_DOCK)
     localStorage.removeItem(`${LOCAL_STORAGE_KEYS.UNIFIED_LOGS_DOCK}-edge-function`)
@@ -70,6 +86,45 @@ describe('UnifiedLogs', () => {
         }),
     })
   })
+
+  it.each([
+    { scoped: true, sourceEnabled: true, otelEnabled: true, visible: true },
+    { scoped: false, sourceEnabled: true, otelEnabled: true, visible: false },
+    { scoped: true, sourceEnabled: false, otelEnabled: true, visible: false },
+    { scoped: true, sourceEnabled: true, otelEnabled: false, visible: false },
+  ])(
+    'gates the editor for scoped=$scoped and source=$sourceEnabled/$otelEnabled',
+    async ({ scoped, sourceEnabled, otelEnabled, visible }) => {
+      addAPIMock({
+        method: 'post',
+        path: scoped
+          ? '/platform/projects/:ref/analytics/endpoints/logs.all.otel'
+          : '/platform/projects/:ref/analytics/endpoints/logs.all',
+        response: () => HttpResponse.json<AnalyticsResponse>({ result: [] }),
+      })
+      customRender(
+        <FeatureFlagContext.Provider
+          value={{
+            configcat: {
+              otelUnifiedLogs: false,
+              sqlEditorLogsSource: sourceEnabled,
+              otelLegacyLogs: otelEnabled,
+            },
+            posthog: {},
+            hasLoaded: true,
+          }}
+        >
+          <SqlEditorSaveCoordinatorProvider>
+            <UnifiedLogs scope={scoped ? FUNCTION_SCOPE : undefined} hasFilterSideBar={false} />
+          </SqlEditorSaveCoordinatorProvider>
+        </FeatureFlagContext.Provider>
+      )
+      await screen.findByRole('button', { name: /Download logs/i })
+      const action = screen.queryByRole('button', { name: /Open in (SQL editor|Explorer)/ })
+      if (visible) expect(action).toBeInTheDocument()
+      else expect(action).not.toBeInTheDocument()
+    }
+  )
 
   it.each([
     { hasLoaded: true, isConfigCatStale: false, isCreating: true },
@@ -147,6 +202,161 @@ describe('UnifiedLogs', () => {
       })
     }
   )
+
+  it.each([true, false])(
+    'shows only eligible sources for an exclusion (OTEL=%s)',
+    async (useOtel) => {
+      let rowSql = ''
+      addAPIMock({
+        method: 'post',
+        path: useOtel
+          ? '/platform/projects/:ref/analytics/endpoints/logs.all.otel'
+          : '/platform/projects/:ref/analytics/endpoints/logs.all',
+        response: async ({ request }) => {
+          const { sql } = z.object({ sql: z.string() }).parse(await request.json())
+          const isList = sql.includes(useOtel ? 'row list' : 'ORDER BY timestamp DESC')
+          if (isList) rowSql = sql
+          return HttpResponse.json<AnalyticsResponse>({
+            result: isList
+              ? [
+                  {
+                    id: 'auth-row',
+                    log_type: 'auth',
+                    event_message: 'Auth event',
+                    level: 'success',
+                    timestamp: Date.now() * 1000,
+                    pathname: null,
+                    status: null,
+                    method: null,
+                    logs: null,
+                    log_count: null,
+                  },
+                ]
+              : [],
+          })
+        },
+      })
+      customRender(
+        <FeatureFlagContext.Provider
+          value={{ configcat: { otelUnifiedLogs: useOtel }, posthog: {}, hasLoaded: true }}
+        >
+          <UnifiedLogs />
+        </FeatureFlagContext.Provider>,
+        {
+          nuqs: {
+            hasMemory: true,
+            searchParams: useOtel
+              ? '?user=test-user&filter=log_type:neq:edge'
+              : '?filter=log_type:neq:postgres',
+          },
+        }
+      )
+      await screen.findByText('Auth event')
+      const checkbox = (name: RegExp) => screen.getByRole('checkbox', { name })
+      expect(checkbox(/^Auth/)).toBeChecked()
+      expect(rowSql).toContain('auth_logs')
+      const unavailable = useOtel ? 'Postgres' : 'Realtime'
+      expect(checkbox(new RegExp('^' + unavailable + '\\b'))).toBeDisabled()
+      const label = screen.getByText(unavailable, { selector: 'label span' }).closest('label')
+      if (!label) throw new Error('Missing source label')
+      expect(within(label).getByText('Only').closest('button')).toBeDisabled()
+      if (useOtel) {
+        fireEvent.click(within(label).getByRole('button', { name: 'Expand' }))
+        expect(checkbox(/^Connection logs/)).toBeDisabled()
+        expect(checkbox(/^Auth/)).toBeDisabled()
+        for (const name of [/^API Gateway/, /^Postgres\b/, /^Storage/])
+          expect(checkbox(name)).not.toBeChecked()
+        expect(rowSql).toContain('test-user')
+        expect(rowSql).toContain("NOT (source = 'edge_logs')")
+      } else {
+        expect(checkbox(/^API Gateway/)).toBeChecked()
+        for (const name of [/^Postgres\b/, /^Realtime/, /^Supavisor/, /^PgBouncer/])
+          expect(checkbox(name)).not.toBeChecked()
+        for (const source of ['postgres_logs', 'realtime_logs', 'supavisor_logs', 'pgbouncer_logs'])
+          expect(rowSql).not.toContain(source)
+        const postgres = checkbox(/^Postgres\b/)
+        const label = screen.getByText('Postgres', { selector: 'label span' }).closest('label')
+        if (!label) throw new Error('Missing Postgres label')
+        fireEvent.click(within(label).getByRole('button', { name: 'Expand' }))
+        const connections = checkbox(/^Connection logs/)
+        expect(connections).not.toBeChecked()
+        fireEvent.click(connections)
+        await waitFor(() => expect(postgres).toBeChecked())
+        expect(connections).toBeChecked()
+        await waitFor(() => expect(rowSql).toContain('postgres_logs'))
+        fireEvent.click(postgres)
+        await waitFor(() => expect(connections).not.toBeChecked())
+      }
+    }
+  )
+
+  it('repairs an incompatible explicit user log type through an eligible sidebar choice', async () => {
+    const onUrlUpdate = vi.fn()
+    addAPIMock({
+      method: 'post',
+      path: '/platform/projects/:ref/analytics/endpoints/logs.all.otel',
+      response: () => HttpResponse.json<AnalyticsResponse>({ result: [] }),
+    })
+    customRender(<UnifiedLogs />, {
+      nuqs: {
+        hasMemory: true,
+        onUrlUpdate,
+        searchParams: '?user=test-user&filter=log_type:eq:postgres',
+      },
+    })
+    const postgres = await screen.findByRole('checkbox', { name: /^Postgres\b/ })
+    expect(postgres).toBeDisabled()
+    expect(postgres).not.toBeChecked()
+    const auth = screen.getByRole('checkbox', { name: /^Auth/ })
+    fireEvent.click(auth)
+    await waitFor(() => {
+      const params = onUrlUpdate.mock.lastCall?.[0].searchParams
+      expect(params?.get('filter')).toBe('log_type:eq:auth')
+      expect(params?.get('user')).toBe('test-user')
+    })
+    expect(auth).toBeChecked()
+  })
+
+  it('opens the current sidebar filters before the URL debounce completes', async () => {
+    const openLogsQuery = vi.fn()
+    const hook = vi
+      .spyOn(openLogsHooks, 'useOpenLogsQuery')
+      .mockReturnValue({ openLogsQuery, destination: 'SQL editor', disabledReason: undefined })
+    const onUrlUpdate = vi.fn()
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    addAPIMock({
+      method: 'post',
+      path: '/platform/projects/:ref/analytics/endpoints/logs.all.otel',
+      response: () => HttpResponse.json<AnalyticsResponse>({ result: [] }),
+    })
+    try {
+      customRender(
+        <FeatureFlagContext.Provider
+          value={{
+            configcat: { otelUnifiedLogs: true, sqlEditorLogsSource: true, otelLegacyLogs: true },
+            posthog: {},
+            hasLoaded: true,
+          }}
+        >
+          <UnifiedLogs />
+        </FeatureFlagContext.Provider>,
+        { nuqs: { hasMemory: true, onUrlUpdate }, queryClient }
+      )
+      await screen.findByText('No results found')
+      await waitFor(() => expect(queryClient.isFetching()).toBe(0))
+      fireEvent.click(screen.getByRole('button', { name: 'Method' }))
+      onUrlUpdate.mockClear()
+      fireEvent.click(screen.getByRole('checkbox', { name: /POST/ }))
+      fireEvent.click(screen.getByRole('button', { name: 'Open in SQL editor' }))
+      expect(onUrlUpdate).not.toHaveBeenCalled()
+      expect(openLogsQuery).toHaveBeenCalledWith(
+        expect.objectContaining({ sql: expect.stringContaining("IN ('POST')") })
+      )
+      await waitFor(() => expect(onUrlUpdate).toHaveBeenCalled())
+    } finally {
+      hook.mockRestore()
+    }
+  })
 
   it('refreshes pathname options for a sidebar filter change before the URL updates', async () => {
     let pathnameOption: string | null = null
@@ -697,7 +907,7 @@ describe('UnifiedLogs', () => {
     })
     try {
       expect(await screen.findByText('No results found')).toBeInTheDocument()
-      const status = screen.getByRole('status')
+      const status = screen.getByRole('status', { name: 'Log attribute discovery' })
       expect(status).toBeEmptyDOMElement()
       expect(status).toHaveAttribute('aria-live', 'polite')
       expect(status).toHaveAttribute('aria-atomic', 'true')
@@ -708,7 +918,7 @@ describe('UnifiedLogs', () => {
       expect(status).toHaveTextContent('Loading log attributes.')
       edgeResponse.resolve()
       await waitFor(() => expect(status).toHaveTextContent(completion))
-      expect(screen.getByRole('status')).toBe(status)
+      expect(screen.getByRole('status', { name: 'Log attribute discovery' })).toBe(status)
     } finally {
       postgresResponse.resolve()
       edgeResponse.resolve()
@@ -927,6 +1137,173 @@ describe('UnifiedLogs', () => {
     ).toBe(true)
   })
 
+  it.each([
+    { sorted: false, withLive: false },
+    { sorted: true, withLive: false },
+    { sorted: false, withLive: true },
+  ])(
+    'marks older pages while preserving sorting and refresh boundaries (sorted=$sorted, live=$withLive)',
+    async ({ sorted, withLive }) => {
+      let start = 0
+      let live = false
+      const now = Date.now()
+      const clock = vi.spyOn(Date, 'now').mockReturnValue(now)
+      addAPIMock({
+        method: 'post',
+        path: '/platform/projects/:ref/analytics/endpoints/logs.all.otel',
+        response: async ({ request }) => {
+          const { sql } = z.object({ sql: z.string() }).parse(await request.json())
+          if (!sql.includes('row list')) return HttpResponse.json<AnalyticsResponse>({ result: [] })
+          const offset = live ? -1 : start
+          const pageSize = withLive && start >= 50 ? 1 : 50
+          const page = Array.from({ length: live ? 1 : pageSize }, (_, index) =>
+            functionLog(
+              offset + index,
+              (now - offset - index) * 1000,
+              `Invocation ${offset + index}`,
+              'success'
+            )
+          )
+          start += page.length
+          return HttpResponse.json<AnalyticsResponse>({ result: page })
+        },
+      })
+      const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+      customRender(
+        <UnifiedLogs
+          scope={FUNCTION_SCOPE}
+          hasFilterSideBar={false}
+          {...EDGE_FUNCTION_LOGS_VIEW}
+        />,
+        { queryClient, nuqs: { hasMemory: true, searchParams: sorted ? '?sort=date.asc' : '' } }
+      )
+      await screen.findByText('Invocation 49')
+      const table = screen.getByRole('table')
+      const loadMoreButton = screen.getByRole('button', { name: 'Load more' })
+      const liveButton = screen.getByRole('button', { name: 'Live' })
+      const scrollContainer = table.parentElement!
+      Object.defineProperties(scrollContainer, {
+        clientHeight: { value: 400 },
+        scrollHeight: { value: 2000 },
+      })
+      const sequence = () =>
+        within(table)
+          .getAllByRole('row', { hidden: true })
+          .flatMap((row) => {
+            const content = within(row)
+            const label = content.queryByText(/^(Invocation -?\d+|Load more|Refresh)$/)
+            return label ? [label.textContent] : []
+          })
+      const olderStatus = screen.getByRole('status', { name: 'Older log updates' })
+      expect(olderStatus).toBeEmptyDOMElement()
+      let firstAnnouncement = ''
+      for (const index of sorted || withLive ? [50] : [50, 100]) {
+        if (index === 50) {
+          fireEvent.scroll(scrollContainer, { target: { scrollTop: 1350 } })
+        } else {
+          fireEvent.click(loadMoreButton)
+        }
+        expect(await screen.findByText(`Invocation ${index}`)).toBeVisible()
+        if (sorted) {
+          const labels = within(table).queryAllByText('Load more')
+          expect(labels.filter((label) => !label.closest('button'))).toEqual([])
+          continue
+        }
+        for (const label of within(table).getAllByText('Load more', { exact: true })) {
+          expect(label).toBeVisible()
+        }
+        expect(olderStatus).toHaveTextContent(
+          `Loaded ${withLive ? '1 older log' : '50 older logs'} (batch ${index / 50})`
+        )
+        if (index === 50) firstAnnouncement = olderStatus.textContent ?? ''
+        else expect(olderStatus.textContent).not.toBe(firstAnnouncement)
+        const rows = sequence()
+        const position = rows.indexOf(`Invocation ${index}`)
+        expect(rows.slice(position - 2, position + 1)).toEqual([
+          `Invocation ${index - 1}`,
+          'Load more',
+          `Invocation ${index}`,
+        ])
+      }
+      clock.mockRestore()
+      if (!withLive) return
+      live = true
+      fireEvent.click(liveButton)
+      await screen.findByText('Invocation -1')
+      expect(sequence().slice(0, 3)).toEqual(['Invocation -1', 'Refresh', 'Invocation 0'])
+      await waitFor(() => expect(queryClient.isFetching()).toBe(0))
+      fireEvent.click(liveButton)
+      const rows = sequence()
+      const olderPosition = rows.indexOf('Invocation 50')
+      expect(rows.slice(olderPosition - 2, olderPosition + 1)).toEqual([
+        'Invocation 49',
+        'Load more',
+        'Invocation 50',
+      ])
+    }
+  )
+  it('retains older rows on failure and announces one batch after retry while ignoring duplicate and empty pages', async () => {
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    const timestamp = Date.now() * 1000
+    let pageRequests = 0
+    addAPIMock({
+      method: 'post',
+      path: '/platform/projects/:ref/analytics/endpoints/logs.all.otel',
+      response: async ({ request }) => {
+        const { sql } = z.object({ sql: z.string() }).parse(await request.json())
+        if (!sql.includes('row list')) return HttpResponse.json<AnalyticsResponse>({ result: [] })
+        pageRequests += 1
+        if (pageRequests === 2)
+          return HttpResponse.json<AnalyticsResponse>({ error: 'Page unavailable' })
+        const offset = pageRequests > 2 ? 50 : 0
+        return HttpResponse.json<AnalyticsResponse>({
+          result: Array.from({ length: pageRequests >= 5 ? 0 : 50 }, (_, pageIndex) => {
+            const index = offset + pageIndex
+            return {
+              id: `log-${index}`,
+              log_type: 'edge function runtime',
+              timestamp: timestamp - index,
+              event_message: `Loaded log ${index}`,
+              level: 'error',
+              method: null,
+              pathname: null,
+              status: null,
+              log_count: null,
+              logs: null,
+            }
+          }),
+        })
+      },
+    })
+    customRender(
+      <UnifiedLogs scope={FUNCTION_SCOPE} hasFilterSideBar={false} {...EDGE_FUNCTION_LOGS_VIEW} />,
+      { queryClient }
+    )
+
+    const loadMore = await screen.findByRole('button', { name: 'Load more' })
+    const table = screen.getByRole('table')
+    await waitFor(() => expect(loadMore).toBeEnabled())
+    fireEvent.click(loadMore)
+    expect(await screen.findByText('Failed to load older logs')).toBeInTheDocument()
+    expect(screen.getByText('Loaded log 0')).toBeInTheDocument()
+    const status = screen.getByRole('status', { name: 'Older log updates' })
+    expect(status).toBeEmptyDOMElement()
+    await waitFor(() => expect(loadMore).toBeEnabled())
+    fireEvent.click(loadMore)
+    expect(await screen.findByText('Loaded log 50')).toBeVisible()
+    await waitFor(() => expect(status).toHaveTextContent('Loaded 50 older logs (batch 1)'))
+    expect(screen.getByText('Loaded log 0')).toBeVisible()
+    expect(within(table).getAllByText('Load more', { exact: true })).toHaveLength(2)
+    const announcement = status.textContent
+    for (const requestCount of [4, 5]) {
+      await waitFor(() => expect(loadMore).toBeEnabled())
+      fireEvent.click(loadMore)
+      await waitFor(() => expect(pageRequests).toBe(requestCount))
+      await waitFor(() => expect(queryClient.isFetching()).toBe(0))
+      expect(status.textContent).toBe(announcement)
+    }
+  })
+
   it('keeps loaded logs readable without claiming zero matches when counts fail', async () => {
     let releaseCount: () => void = () => {}
     const pendingCount = new Promise<void>((resolve) => {
@@ -944,18 +1321,9 @@ describe('UnifiedLogs', () => {
         }
         return HttpResponse.json<AnalyticsResponse>({
           result: sql.includes('row list')
-            ? [0, 1].map((index) => ({
-                id: `log-${index}`,
-                log_type: 'edge function runtime',
-                timestamp: Date.now() * 1000,
-                event_message: `Runtime error ${index}`,
-                level: 'error',
-                method: null,
-                pathname: null,
-                status: null,
-                log_count: null,
-                logs: null,
-              }))
+            ? [0, 1].map((index) =>
+                functionLog(index, Date.now() * 1000, `Runtime error ${index}`, 'error')
+              )
             : [],
         })
       },

@@ -4,9 +4,7 @@ import userEvent from '@testing-library/user-event'
 import type { platformComponents } from 'api-types'
 import { FeatureFlagContext } from 'common'
 import { HttpResponse } from 'msw'
-import routerMock from 'next-router-mock'
-import { createDynamicRouteParser } from 'next-router-mock/dynamic-routes'
-import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { z } from 'zod'
 
 import { UserRecentLogs } from './UserRecentLogs'
@@ -18,9 +16,6 @@ import { addAPIMock } from '@/tests/lib/msw'
 
 type LogsResponse = platformComponents['schemas']['AnalyticsResponse_Output']
 
-vi.unmock('common')
-const removeRouteParser = routerMock.useParser(createDynamicRouteParser(['/project/[ref]/logs']))
-afterAll(removeRouteParser)
 const requestSchema = z.object({ sql: z.string() })
 
 const USER_ID = '6f1c1a8e-4a0b-4c1e-9b1e-2f3a4b5c6d7e'
@@ -80,7 +75,6 @@ function renderRecentLogs(
 }
 
 describe('UserRecentLogs', () => {
-  beforeEach(() => routerMock.setCurrentUrl('/project/default/logs'))
   it("lists the user's recent logs and opens one on the logs page", async () => {
     const { queries, router } = renderRecentLogs([
       listRow('log-2', '2026-01-02T09:30:00.000000', '/rest/v1/todos'),

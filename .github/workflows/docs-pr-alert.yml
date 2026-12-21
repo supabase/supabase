@@ -1,22 +1,20 @@
-name: Post docs PRs to Slack
+name: Alert on critical docs PRs
 
-# Posts a docs PR to #team-docs-alerts whenever it's ready for review: when
-# it's opened as ready, and every time a draft is marked ready. Reuses the
-# webhook from docs-master-alert.yml.
-# pull_request_target is used so fork PRs can read the webhook secret. This
-# workflow only reads the event payload. It never checks out or runs PR code.
 on:
-  pull_request_target:
-    types: [opened, ready_for_review]
+  pull_request:
+    types: [opened, ready_for_review, edited]
     paths:
       - 'apps/docs/**'
+      - 'packages/shared-data/scoped-access-token-permissions.ts'
 
 permissions: {}
 
 jobs:
   post-to-slack:
     runs-on: ubuntu-latest
-    if: github.event.pull_request.draft == false
+    if: >-
+      github.event.pull_request.draft == false &&
+      github.event.pull_request.head.repo.full_name == github.repository
     steps:
       - name: Post to Slack
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
@@ -24,19 +22,16 @@ jobs:
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_DOCS_WEBHOOK_URL }}
         with:
           script: |
-            const webhookUrl = process.env.SLACK_WEBHOOK_URL
-            if (!webhookUrl) {
-              core.notice('SLACK_DOCS_WEBHOOK_URL is not set, skipping.')
-              return
-            }
-
+            const isCritical = (body) => /^\s*[-*]\s*\[[xX]\]\s*Critical\b/m.test(body ?? '')
             const pr = context.payload.pull_request
-            const isExternal = !pr.head.repo || pr.head.repo.full_name !== pr.base.repo.full_name
+            if (!isCritical(pr.body)) return
+            if (context.payload.action === 'edited' && isCritical(context.payload.changes?.body?.from ?? pr.body)) return
+
             const escape = (text) =>
               text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-            const text = `<${pr.html_url}|#${pr.number} ${escape(pr.title)}> · ${isExternal ? 'External' : 'Internal'}`
+            const text = `:rotating_light: Critical docs PR needs a review now: <${pr.html_url}|#${pr.number} ${escape(pr.title)}> by ${pr.user.login}`
 
-            const response = await fetch(webhookUrl, {
+            const response = await fetch(process.env.SLACK_WEBHOOK_URL, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({ text, unfurl_links: false }),

@@ -38,9 +38,10 @@ const MAX_VISIBLE_TABLES = 10
 
 interface PipelineCostDialogProps {
   open: boolean
+  clusterId?: string
   isConfirming: boolean
   publicationName?: string
-  publicationTables: ReplicationTableIdentity[]
+  publicationTables: readonly ReplicationTableIdentity[]
   tableSyncCopy?: TableSyncCopyConfig
   onOpenChange: (open: boolean) => void
   onConfirm: () => void
@@ -55,6 +56,7 @@ interface PipelineCostDialogProps {
  */
 export const PipelineCostDialog = ({
   open,
+  clusterId,
   isConfirming,
   publicationName,
   publicationTables,
@@ -63,7 +65,7 @@ export const PipelineCostDialog = ({
   onConfirm,
 }: PipelineCostDialogProps) => {
   const { ref: projectRef } = useParams()
-  const sourceId = useReplicationSourceId({ projectRef })
+  const sourceId = useReplicationSourceId({ projectRef, clusterId })
 
   const onConfirmRef = useLatest(onConfirm)
 

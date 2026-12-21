@@ -1,6 +1,10 @@
 import dayjs from 'dayjs'
 
-import { DEFAULT_LOG_TYPES, LOG_TYPE_TO_SOURCE } from './UnifiedLogs.constants'
+import {
+  DEFAULT_LOG_TYPES,
+  LOG_TYPE_TO_SOURCE,
+  USER_ATTRIBUTABLE_LOG_TYPES,
+} from './UnifiedLogs.constants'
 import {
   getLogAttributeKey,
   groupLogsFiltersByColumn,
@@ -476,7 +480,9 @@ const userAttributionCondition = (search: QuerySearchParamsType): SafeLogSqlFrag
   )`
 }
 
-const USER_ATTRIBUTABLE_SOURCES = new Set([LOG_TYPE_TO_SOURCE.auth, LOG_TYPE_TO_SOURCE.edge])
+const USER_ATTRIBUTABLE_SOURCES = new Set(
+  USER_ATTRIBUTABLE_LOG_TYPES.map((type) => LOG_TYPE_TO_SOURCE[type])
+)
 
 /**
  * True when the user filter is active but an explicit log_type filter restricts the

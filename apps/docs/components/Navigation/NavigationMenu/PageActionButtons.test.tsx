@@ -54,15 +54,16 @@ describe('PageActionButtons', () => {
 
     renderActions()
 
-    expect(screen.getByRole('button', { name: 'Copy page' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Copy Markdown' })).toBeTruthy()
   })
 
   it('hides the markdown actions on a guide without a markdown version', () => {
-    navigation.pathname = '/guides/local-development/cli/config'
+    // a made-up slug: real pages gain a markdown version when a generator covers them
+    navigation.pathname = '/guides/not-in-the-markdown-manifest'
 
     renderActions()
 
-    expect(screen.queryByRole('button', { name: 'Copy page' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Copy Markdown' })).toBeNull()
   })
 
   it('copies the markdown of the page and counts the copy', async () => {
@@ -70,7 +71,7 @@ describe('PageActionButtons', () => {
     stubMarkdownFetch(true)
 
     renderActions()
-    fireEvent.click(screen.getByRole('button', { name: 'Copy page' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Copy Markdown' }))
 
     await waitFor(() =>
       expect(navigator.clipboard.writeText).toHaveBeenCalledWith('# Getting started')
@@ -86,7 +87,7 @@ describe('PageActionButtons', () => {
     stubMarkdownFetch(true)
 
     renderActions()
-    const copyButton = screen.getByRole('button', { name: 'Copy page' })
+    const copyButton = screen.getByRole('button', { name: 'Copy Markdown' })
     fireEvent.pointerEnter(copyButton)
     fireEvent.click(copyButton)
 
@@ -101,7 +102,7 @@ describe('PageActionButtons', () => {
     stubMarkdownFetch(false)
 
     renderActions()
-    fireEvent.click(screen.getByRole('button', { name: 'Copy page' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Copy Markdown' }))
 
     await waitFor(() => expect(fetch).toHaveBeenCalled())
     expect(sendTelemetryEvent).not.toHaveBeenCalled()
@@ -117,7 +118,7 @@ describe('PageActionButtons', () => {
     await waitFor(() => expect(navigator.clipboard.writeText).toHaveBeenCalled())
 
     expect(screen.getByRole('status').textContent).toBe('Copied to clipboard')
-    expect(screen.getByRole('button', { name: 'Copy page' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Copy Markdown' })).toBeTruthy()
     act(() => vi.advanceTimersByTime(2000))
     expect(screen.getByRole('button', { name: 'Copy Markdown URL' })).toBeTruthy()
     vi.useRealTimers()

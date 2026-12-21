@@ -69,6 +69,14 @@ describe('buildTelemetryEventRequest', () => {
     expect(both?.body).not.toHaveProperty('groups')
   })
 
+  it('removes an Unknown project without adding an absent organization', () => {
+    const request = buildTelemetryEventRequest(API_URL, {
+      action: 'send_feedback_button_clicked',
+      groups: { project: 'Unknown' },
+    })
+    expect(request?.body.groups).toStrictEqual({})
+  })
+
   it('targets the platform endpoint and sets keepalive by action', () => {
     const click = buildTelemetryEventRequest(API_URL, {
       action: 'kb_search_result_clicked',
@@ -123,6 +131,31 @@ describe('buildTelemetryEventRequest', () => {
     expect(overridden?.body.custom_properties).toMatchObject({
       '$feature/flagA': 'control',
       '$feature/flagB': false,
+    })
+  })
+
+  it('attaches shared properties alongside event-specific properties without colliding on source', () => {
+    const request = buildTelemetryEventRequest(
+      API_URL,
+      {
+        action: 'api_key_created',
+        properties: { keyType: 'publishable', source: 'create_dialog' },
+        groups: { project: 'p', organization: 'o' },
+      },
+      '/project/[ref]/settings/api-keys',
+      {
+        feature_area: 'Settings',
+        resource_type: 'key',
+        entry_source: 'other',
+      }
+    )
+
+    expect(request?.body.custom_properties).toStrictEqual({
+      feature_area: 'Settings',
+      resource_type: 'key',
+      entry_source: 'other',
+      keyType: 'publishable',
+      source: 'create_dialog',
     })
   })
 

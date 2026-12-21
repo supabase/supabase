@@ -4,9 +4,7 @@ import userEvent from '@testing-library/user-event'
 import type { platformComponents } from 'api-types'
 import { FeatureFlagContext } from 'common'
 import { HttpResponse } from 'msw'
-import routerMock from 'next-router-mock'
-import { createDynamicRouteParser } from 'next-router-mock/dynamic-routes'
-import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 
 import { ColumnSchema } from '../UnifiedLogs.schema'
@@ -30,9 +28,6 @@ vi.mock('@/lib/constants', async (importOriginal) => ({
   },
 }))
 
-vi.unmock('common')
-const removeRouteParser = routerMock.useParser(createDynamicRouteParser(['/project/[ref]/logs']))
-afterAll(removeRouteParser)
 const requestSchema = z.object({ sql: z.string() })
 
 const USER_ID = '6f1c1a8e-4a0b-4c1e-9b1e-2f3a4b5c6d7e'
@@ -155,6 +150,7 @@ function renderUser(
     </FeatureFlagContext.Provider>,
     {
       queryClient,
+      initialUrl: '/project/default/logs',
       nuqs: { onUrlUpdate: ({ queryString }) => urlUpdates.push(queryString) },
     }
   )
@@ -171,7 +167,6 @@ const user: User = {
 describe('LogUser', () => {
   beforeEach(() => {
     deployment.basePath = ''
-    routerMock.setCurrentUrl('/project/default/logs')
   })
   it("shows the log's own user without looking up the rest of the request", async () => {
     const { logQueries } = renderUser({ ...baseLog, auth_user: USER_ID }, { users: [user] })
