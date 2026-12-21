@@ -1,0 +1,232 @@
+---
+id: 'auth-aspnet-core'
+title: 'Secure an ASP.NET Core API'
+description: 'Validate Supabase Auth access tokens in an ASP.NET Core API, restrict endpoints to signed-in users, and call Supabase as each user so your RLS policies apply.'
+---
+
+Validate the access tokens Supabase Auth issues in your ASP.NET Core API, so it knows which user sent each request. Then call Supabase as that user, so your [Row Level Security (RLS)](/docs/guides/database/postgres/row-level-security) policies apply to them.
+
+## Overview
+
+Your apps sign users in with a Supabase client library, such as the [C# client library](/docs/reference/csharp/introduction). They send the user's access token in the `Authorization: Bearer` header of each request to your API. The [`Supabase.AspNetCore.Authentication`](https://www.nuget.org/packages/Supabase.AspNetCore.Authentication) package validates that token. It can also give each request a client that calls Supabase with the token, so Postgres runs your queries as that user.
+
+```mermaid
+sequenceDiagram
+  accTitle: Request flow through an ASP.NET Core API secured with Supabase Auth
+  accDescr: The app signs in with Supabase Auth and sends the access token to the API. The API validates the token, then calls the Supabase Data API with the same token, so RLS applies to the user.
+  participant App
+  participant API as ASP.NET Core API
+  participant Supabase
+  App->>Supabase: Sign in
+  Supabase-->>App: Access token
+  App->>API: Request with Authorization: Bearer
+  API->>API: Validate the token
+  API->>Supabase: Query with the same token
+  Supabase-->>API: Rows that RLS allows for the user
+  API-->>App: Response
+```
+
+## Prerequisites
+
+To follow this guide, you need the following:
+
+- An ASP.NET Core app on .NET 8 or later. To create one, see [Use Supabase with ASP.NET Core](/docs/guides/getting-started/quickstarts/aspnet-core).
+- A Supabase project, and its URL and publishable key from the project [**Connect** panel](/dashboard/project/_?showConnect=true&connectTab=frameworks&framework=dotnet&using=aspnetcore).
+- A user that can sign in to the project, to check the result. To create one, see [Password-based Auth](/docs/guides/auth/passwords).
+
+## Validate access tokens
+
+Add the authentication scheme that validates Supabase Auth access tokens, then require a signed-in user on an endpoint:
+
+1. Install the package. It also installs the `Supabase` and `Supabase.Extensions.DependencyInjection` packages.
+
+   ```bash
+   dotnet add package Supabase.AspNetCore.Authentication
+   ```
+
+2. Store your project URL and publishable key with the Secret Manager tool. For more information, see [Safe storage of app secrets](https://learn.microsoft.com/aspnet/core/security/app-secrets) in the Microsoft documentation. Replace `YOUR_PROJECT_URL` and `YOUR_PUBLISHABLE_KEY` with the values from the **Connect** panel. If you followed the ASP.NET Core quickstart, `Supabase:Url` is already set.
+
+   ```bash
+   dotnet user-secrets init
+   dotnet user-secrets set "Supabase:Url" "YOUR_PROJECT_URL"
+   dotnet user-secrets set "Supabase:PublishableKey" "YOUR_PUBLISHABLE_KEY"
+   ```
+
+   ASP.NET Core loads user secrets only in the `Development` environment. In other environments, set the `Supabase__Url` and `Supabase__PublishableKey` environment variables.
+
+3. In `Program.cs`, register the scheme with `AddSupabaseJwtBearer()`, and add authorization. Then add a `/me` endpoint that requires a signed-in user and returns their ID.
+
+   ```csharp name=Program.cs
+   using System.Security.Claims;
+   using Supabase.AspNetCore.Authentication;
+
+   var builder = WebApplication.CreateBuilder(args);
+
+   builder.Services.AddAuthentication()
+       .AddSupabaseJwtBearer(builder.Configuration.GetSection("Supabase"));
+   builder.Services.AddAuthorization();
+
+   var app = builder.Build();
+
+   app.MapGet("/me", (ClaimsPrincipal user) => user.GetSupabaseUserId())
+       .RequireAuthorization();
+
+   app.Run();
+   ```
+
+The scheme is named `Bearer`. It accepts a token when all of the following are true:
+
+- The token is signed with one of the project's signing keys. The API reads the keys from the project's Auth server and fetches them again when they rotate. A token signed with the legacy JSON Web Token (JWT) secret, or with a key the API hasn't fetched yet, is sent to the Auth server to verify.
+- The token was issued by the project's Auth server, custom domains included.
+- The token's audience is `authenticated`, the audience Supabase Auth gives signed-in users. To accept others, list them in `Supabase:Audiences`. The list replaces the default.
+- The token hasn't expired.
+
+A request with a missing or invalid token gets a `401` response from an endpoint that requires authorization. The app checks the settings at startup. It fails to start when `Url` isn't an absolute HTTP or HTTPS URL, or `PublishableKey` is empty.
+
+To develop against the local Supabase stack, set `Url` to `http://127.0.0.1:54321` and `PublishableKey` to the key that `supabase status` prints. HTTP works only for loopback addresses.
+
+## Read the user and restrict endpoints
+
+The claims keep the names Supabase Auth gives them, such as `sub`, `role`, `aal`, and `is_anonymous`. Read them with the following extension methods on `ClaimsPrincipal`:
+
+| Method                      | Returns                                                                                                                                               |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GetSupabaseUserId()`       | The user's ID as a `Guid`, the same ID as in `auth.users` and `auth.uid()`. Throws an `InvalidOperationException` on a request with no signed-in user |
+| `IsAnonymousSupabaseUser()` | Whether the user signed in with [anonymous sign-in](/docs/guides/auth/auth-anonymous). Returns `false` on a request with no signed-in user            |
+| `GetAppMetadata<T>()`       | The user's `app_metadata`, which only the server can change                                                                                           |
+| `GetUserMetadata<T>()`      | The user's `user_metadata`, which the user can change. **Never** use it for authorization                                                             |
+
+`GetAppMetadata<T>()` and `GetUserMetadata<T>()` match property names to keys in snake case, so `FullName` reads `full_name`. Without a type argument, they return a `JsonElement`.
+
+`RequireAuthorization()` lets through any signed-in user, anonymous users included. To restrict an endpoint further, pass one of the following policies:
+
+| Policy                              | Lets through                                                                                           |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `SupabasePolicies.NonAnonymousUser` | Signed-in users who didn't sign in anonymously                                                         |
+| `SupabasePolicies.Mfa`              | Users who completed [multi-factor authentication (MFA)](/docs/guides/auth/auth-mfa) in this session (`aal2` or higher) |
+
+For example, the following endpoints require a permanent user and a user who completed MFA:
+
+```csharp
+app.MapPost("/checkout", () => Results.Ok())
+    .RequireAuthorization(SupabasePolicies.NonAnonymousUser);
+app.MapDelete("/account", () => Results.NoContent())
+    .RequireAuthorization(SupabasePolicies.Mfa);
+```
+
+To build your own policies, add the same requirements with `RequireNonAnonymousUser()` and `RequireMfa()`. The following policy requires MFA and an `admin` flag in `app_metadata`:
+
+```csharp
+builder.Services.AddAuthorization(options => options.AddPolicy("Admin", policy => policy
+    .RequireMfa()
+    .RequireAssertion(context => context.User.GetAppMetadata<AppMetadata>()?.Admin == true)));
+```
+
+Declare the type that `app_metadata` is read into at the end of `Program.cs`, or in a file of its own:
+
+```csharp
+record AppMetadata(bool Admin);
+```
+
+## Call Supabase as the user
+
+Register `IUserSupabaseClient` with `AddSupabaseUserClient()`. Each request gets its own client, which calls the project's Database, Storage, and Edge Functions with the request's access token. Postgres runs the queries as that user, so `auth.uid()` in your RLS policies returns their ID.
+
+1. In `Program.cs`, register the client. It needs the scheme that `AddSupabaseJwtBearer()` adds.
+
+   ```csharp
+   builder.Services.AddAuthentication()
+       .AddSupabaseJwtBearer(builder.Configuration.GetSection("Supabase"));
+   builder.Services.AddAuthorization();
+   builder.Services.AddSupabaseUserClient();
+   ```
+
+2. Inject `IUserSupabaseClient` in an endpoint, and query a table. Replace `YOUR_MODEL` with one of your models.
+
+   ```csharp
+   app.MapGet("/rows", async (IUserSupabaseClient supabase) =>
+   {
+       var response = await supabase.From<YOUR_MODEL>().Get();
+       return response.Models;
+   })
+       .RequireAuthorization();
+   ```
+
+The client uses the `Url` and `PublishableKey` of the scheme. On a request with no valid token, it calls Supabase with the publishable key only, as the `anon` role. It covers `From()`, `Rpc()`, `Postgrest`, `Storage`, and `Functions`. It has no Auth or Realtime client. Resolving it outside an HTTP request throws an `InvalidOperationException`.
+
+To set `SupabaseOptions` for the client, such as the database schema, pass `configureOptions`:
+
+```csharp
+builder.Services.AddSupabaseUserClient(configureOptions: options => options.Schema = "api");
+```
+
+`IUserSupabaseClient` is a separate registration from `Supabase.Client`. An app can register both, and use the `Supabase.Client` that `AddSupabase()` registers for calls that don't act as a user. For more on `AddSupabase()`, see [Use dependency injection](/docs/reference/csharp/initializing-dependency-injection).
+
+## Use a scheme name other than Bearer
+
+If your API already uses the `Bearer` scheme for another issuer, name the Supabase scheme yourself. Pass the same name to `AddSupabaseUserClient()`, and select the scheme in the policies of its endpoints. `SupabasePolicies.NonAnonymousUser` and `SupabasePolicies.Mfa` select no scheme, so with two schemes, build the policy yourself with `RequireNonAnonymousUser()` or `RequireMfa()`. Replace `YOUR_ISSUER_URL` with the URL of the other issuer:
+
+```csharp
+builder.Services.AddAuthentication()
+    .AddJwtBearer(options => options.Authority = "YOUR_ISSUER_URL")
+    .AddSupabaseJwtBearer("Supabase", builder.Configuration.GetSection("Supabase"));
+builder.Services.AddAuthorization();
+builder.Services.AddSupabaseUserClient(authenticationScheme: "Supabase");
+
+var app = builder.Build();
+
+app.MapGet("/me", (ClaimsPrincipal user) => user.GetSupabaseUserId())
+    .RequireAuthorization(policy => policy.AddAuthenticationSchemes("Supabase").RequireAuthenticatedUser());
+app.MapGet("/account", (ClaimsPrincipal user) => user.GetSupabaseUserId())
+    .RequireAuthorization(policy => policy.AddAuthenticationSchemes("Supabase").RequireNonAnonymousUser());
+```
+
+## Customize the JWT bearer options
+
+To change the underlying `JwtBearerOptions`, events included, pass a second delegate to `AddSupabaseJwtBearer()`. It runs after the Supabase defaults, so what it sets wins:
+
+```csharp
+builder.Services.AddAuthentication()
+    .AddSupabaseJwtBearer(builder.Configuration.GetSection("Supabase"),
+        jwtBearer => jwtBearer.TokenValidationParameters.ClockSkew = TimeSpan.FromSeconds(30));
+```
+
+## Verify
+
+To check that the API accepts a user's token, sign in as the user, then call the `/me` endpoint:
+
+1. Run the app with `dotnet run`, and note the URL after `Now listening on`.
+2. Sign in with the user's email and password to get an access token. Replace `YOUR_PROJECT_URL` and `YOUR_PUBLISHABLE_KEY` with your project URL and publishable key, and `YOUR_EMAIL` and `YOUR_PASSWORD` with the user's credentials:
+
+   ```bash
+   curl -X POST "YOUR_PROJECT_URL/auth/v1/token?grant_type=password" \
+     -H "apikey: YOUR_PUBLISHABLE_KEY" \
+     -H "Content-Type: application/json" \
+     -d '{"email": "YOUR_EMAIL", "password": "YOUR_PASSWORD"}'
+   ```
+
+   Copy the `access_token` value from the response.
+
+3. Call the endpoint with the token. Replace `YOUR_APP_URL` with the app's URL, and `YOUR_ACCESS_TOKEN` with the token:
+
+   ```bash
+   curl "YOUR_APP_URL/me" -H "Authorization: Bearer YOUR_ACCESS_TOKEN"
+   ```
+
+   The response is the user's ID. The same request without the `Authorization` header gets a `401` response.
+
+## Next steps
+
+To keep going, use these pages:
+
+- [Row Level Security](/docs/guides/database/postgres/row-level-security): write the policies that decide which rows each user can read and change.
+- [Multi-factor authentication](/docs/guides/auth/auth-mfa): let users reach `aal2`, so they pass the `SupabasePolicies.Mfa` policy.
+- [C# reference](/docs/reference/csharp/introduction): sign users in from a .NET app and send their access token to your API.
+
+## Related resources
+
+To read more about the ideas behind this guide, see these pages:
+
+- [JSON Web Tokens (JWT)](/docs/guides/auth/jwts): what an access token holds and how Supabase signs it.
+- [JWT claims reference](/docs/guides/auth/jwt-fields): every claim the access token carries.
+- [JWT signing keys](/docs/guides/auth/signing-keys): how signing keys rotate, and why the API fetches them again.
