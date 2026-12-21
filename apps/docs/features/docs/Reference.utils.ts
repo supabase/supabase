@@ -8,7 +8,6 @@ import { mdxFromMarkdown, mdxToMarkdown } from 'mdast-util-mdx'
 import { toMarkdown } from 'mdast-util-to-markdown'
 import { mdxjs } from 'micromark-extension-mdxjs'
 import type { Metadata, ResolvingMetadata } from 'next'
-import { notFound } from 'next/navigation'
 import { visit } from 'unist-util-visit'
 
 const { metadataTitle } = getCustomContent(['metadata:title'])
@@ -211,31 +210,6 @@ export async function generateReferenceMetadata(
     }
   } else {
     return {}
-  }
-}
-
-export async function notFoundForNonexistentReferenceSection(
-  sdkId: string,
-  version: string,
-  path: Array<string>
-) {
-  const initialSelectedSection = path[0]
-
-  const reference = REFERENCES[sdkId as keyof typeof REFERENCES]
-  if (
-    reference?.type === 'sdk' &&
-    !reference.versions.some((supportedVersion) => supportedVersion === version)
-  ) {
-    notFound()
-  }
-
-  const validSlugs = await getFlattenedSections(sdkId, version)
-
-  if (
-    initialSelectedSection &&
-    !validSlugs?.some((section) => section.slug === initialSelectedSection)
-  ) {
-    notFound()
   }
 }
 

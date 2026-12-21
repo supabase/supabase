@@ -1,4 +1,5 @@
 import { clientSdkIds, REFERENCES } from '~/content/navigation.references'
+import { legacyReferenceSlug } from '~/features/docs/Reference.legacySlug'
 import { BASE_PATH, PROD_URL } from '~/lib/constants'
 import { MARKDOWN_CONTENT_TYPE } from '~/lib/md-alternates'
 import MARKDOWN_SLUGS from '~/public/markdown/manifest.json'
@@ -21,6 +22,11 @@ function isValidReferenceSection(key: string, section: string | undefined) {
   const slugs = REFERENCE_SECTIONS_BY_KEY.get(key)
   if (!slugs) return false
   return !section || slugs.has(section)
+}
+
+function normalizeReferenceSection(lib: string, version: string, section: string | undefined) {
+  if (!section) return undefined
+  return legacyReferenceSlug(lib, version, section) ?? section
 }
 
 function markdownUrl(section: string, lib: string | undefined) {
@@ -110,7 +116,8 @@ export function proxy(request: NextRequest) {
   if (lib === 'cli') {
     // Unknown sections fall through to the catch-all route, which 404s because
     // `dynamicParams = false` only pre-renders known reference roots.
-    if (!isValidReferenceSection('cli', maybeVersion)) {
+    const section = normalizeReferenceSection('cli', 'latest', maybeVersion)
+    if (!isValidReferenceSection('cli', section)) {
       return NextResponse.next()
     }
     const rewritePath = [REFERENCE_PATH, 'cli'].join('/')
@@ -126,7 +133,8 @@ export function proxy(request: NextRequest) {
   }
 
   if (lib?.startsWith('self-hosting-')) {
-    if (!isValidReferenceSection(lib, maybeVersion)) {
+    const section = normalizeReferenceSection(lib, 'latest', maybeVersion)
+    if (!isValidReferenceSection(lib, section)) {
       return NextResponse.next()
     }
     const rewritePath = [REFERENCE_PATH, lib].join('/')
@@ -144,7 +152,8 @@ export function proxy(request: NextRequest) {
         ? slug[0]
         : maybeVersion
 
-    if (!isValidReferenceSection(`${lib}-${version}`, section)) {
+    const normalizedSection = normalizeReferenceSection(lib, version, section)
+    if (!isValidReferenceSection(`${lib}-${version}`, normalizedSection)) {
       return NextResponse.next()
     }
 

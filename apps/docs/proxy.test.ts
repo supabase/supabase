@@ -11,9 +11,16 @@ vi.mock('~/public/markdown/manifest.json', () => ({
 
 vi.mock('~/public/reference-sections.json', () => ({
   default: {
-    'javascript-v2': ['introduction', 'select', 'file-buckets-listv2'],
+    'javascript-v2': [
+      'introduction',
+      'select',
+      'auth-getuser',
+      'file-buckets-list',
+      'file-buckets-listv2',
+    ],
     'javascript-v1': ['introduction', 'select'],
-    cli: ['supabase-init'],
+    'swift-v2': ['introduction', 'auth-getuser'],
+    cli: ['introduction', 'supabase-init'],
     'self-hosting-auth': ['introduction'],
   },
 }))
@@ -273,6 +280,35 @@ describe('docs proxy — reference paths', () => {
         REWRITE_HEADER
       )
     ).toBeNull()
+  })
+
+  it('normalizes legacy section aliases before checking the allowlist', () => {
+    for (const [path, expected] of [
+      ['/docs/reference/cli/start', 'https://supabase.com/docs/reference/cli'],
+      [
+        '/docs/reference/self-hosting-auth/start',
+        'https://supabase.com/docs/reference/self-hosting-auth',
+      ],
+      ['/docs/reference/javascript/start', 'https://supabase.com/docs/reference/javascript'],
+      ['/docs/reference/javascript/get-user', 'https://supabase.com/docs/reference/javascript'],
+      [
+        '/docs/reference/javascript/storage-from-list',
+        'https://supabase.com/docs/reference/javascript',
+      ],
+      ['/docs/reference/swift/get-user', 'https://supabase.com/docs/reference/swift'],
+    ] as const) {
+      expect(proxy(makeRequest(path)).headers.get(REWRITE_HEADER)).toBe(expected)
+    }
+  })
+
+  it('still falls through for unmatched or version-gated aliases', () => {
+    for (const path of [
+      '/docs/reference/cli/start-unknown',
+      '/docs/reference/javascript/v1/get-user',
+      '/docs/reference/javascript/storage-from-unknown',
+    ]) {
+      expect(proxy(makeRequest(path)).headers.get(REWRITE_HEADER)).toBeNull()
+    }
   })
 
   it('keeps rewriting reference roots', () => {

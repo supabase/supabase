@@ -9,7 +9,6 @@ import {
   generateReferenceMetadata,
   generateReferenceStaticParams,
   parseReferencePath,
-  notFoundForNonexistentReferenceSection,
 } from '~/features/docs/Reference.utils'
 
 export const dynamicParams = false
@@ -28,7 +27,7 @@ export default async function ReferencePage(props: { params: Promise<{ slug: Arr
   const isSelfHostingReference = parsedPath.__type === 'self-hosting'
 
   if (isClientSdkReference) {
-    const { sdkId, maybeVersion, path } = parsedPath
+    const { sdkId, maybeVersion } = parsedPath
 
     const sdkData = REFERENCES[sdkId]
     if (sdkData.enabled === false) {
@@ -38,23 +37,12 @@ export default async function ReferencePage(props: { params: Promise<{ slug: Arr
     const latestVersion = sdkData.versions[0]
     const version = maybeVersion ?? latestVersion
 
-    await notFoundForNonexistentReferenceSection(sdkId, version, path)
-
     return <ClientSdkReferencePage sdkId={sdkId} libVersion={version} />
   } else if (isCliReference) {
-    if (parsedPath.path[0]) {
-      const sections = await import('~/features/docs/Reference.generated.singleton').then(
-        ({ getFlattenedSections }) => getFlattenedSections('cli', 'latest')
-      )
-      if (!sections?.some((section) => section.slug === parsedPath.path[0])) notFound()
-    }
     return <CliReferencePage />
   } else if (isApiReference) {
     return <ApiReferencePage path={parsedPath.path} />
   } else if (isSelfHostingReference) {
-    const reference = REFERENCES[parsedPath.servicePath.replaceAll('-', '_')]
-    if (!reference || reference.type !== 'self-hosting') notFound()
-    await notFoundForNonexistentReferenceSection(parsedPath.servicePath, 'latest', parsedPath.path)
     return (
       <SelfHostingReferencePage service={parsedPath.service} servicePath={parsedPath.servicePath} />
     )

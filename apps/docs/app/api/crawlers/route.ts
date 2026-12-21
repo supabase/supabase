@@ -6,6 +6,7 @@ import {
 } from '~/features/docs/Reference.generated.singleton'
 import { getRefMarkdown } from '~/features/docs/Reference.mdx'
 import type { MethodTypes, VariableTypes } from '~/features/docs/Reference.typeSpec'
+import { legacyReferenceSlug } from '~/features/docs/Reference.legacySlug'
 import type { AbbrevApiReferenceSection } from '~/features/docs/Reference.utils'
 import { PROD_URL } from '~/lib/constants'
 import { LLMS_TXT_DIRECTIVE_HTML } from 'common/markdown-affordance'
@@ -79,17 +80,6 @@ export async function GET(request: Request) {
   response.headers.set('Content-Type', 'text/html; charset=utf-8')
 
   return response
-}
-
-function legacyReferenceSlug(lib: string, version: string, slug?: string) {
-  if (!slug || slug === 'start') return 'introduction'
-  if (lib === 'swift' && version === 'v2' && slug === 'get-user') return 'auth-getuser'
-  if (version !== 'v2' || (lib !== 'javascript' && lib !== 'dart')) return undefined
-  if (slug === 'admin-api') return 'auth-admin'
-  if (slug === 'get-user') return lib === 'dart' ? 'auth-currentuser' : 'auth-getuser'
-  if (slug.startsWith('storage-from-')) return `file-buckets-${slug.slice('storage-from-'.length)}`
-  if (slug.startsWith('storage-')) return `file-buckets-${slug.slice('storage-'.length)}`
-  return undefined
 }
 
 function htmlShell(
