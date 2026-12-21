@@ -77,6 +77,7 @@ interface DestinationFormProps {
   onCancel?: () => void
   databaseRegion?: string
   isPreparingRegion?: boolean
+  isLifecycleBlocked?: boolean
   isDatabaseRegionBlocked?: boolean
   regionPreparationFailure?: { error: StudioError; onRetry: () => void }
   onStartCreationValidation?: (clusterId: string | undefined) => boolean
@@ -93,6 +94,7 @@ export const DestinationForm = ({
   onCancel = onClose,
   databaseRegion,
   isPreparingRegion = false,
+  isLifecycleBlocked = false,
   isDatabaseRegionBlocked = false,
   regionPreparationFailure,
   onStartCreationValidation,
@@ -259,11 +261,12 @@ export const DestinationForm = ({
       ? selectedPublication.tables
       : []
 
-  const isDatabaseRegionBlockedRef = useLatest(isDatabaseRegionBlocked)
+  const isSubmissionBlockedRef = useLatest(isDatabaseRegionBlocked || isLifecycleBlocked)
   const isSubmitDisabled =
     isSaving ||
     (isManagedDuckLake && isDuckLakeProjectBlocked) ||
     isPreparingRegion ||
+    isLifecycleBlocked ||
     isDatabaseRegionBlocked ||
     !!regionPreparationFailure ||
     !isExistingConfigReady ||
@@ -298,7 +301,13 @@ export const DestinationForm = ({
   }
 
   const onSubmit = async (rawData: z.infer<typeof FormSchema>) => {
-    if (isPreparingRegion || isDatabaseRegionBlocked || regionPreparationFailure) return
+    if (
+      isLifecycleBlocked ||
+      isPreparingRegion ||
+      isDatabaseRegionBlocked ||
+      regionPreparationFailure
+    )
+      return
     if (rawData.ducklakeMode === DUCKLAKE_MODE_SUPABASE && isDuckLakeProjectBlocked) return
 
     if (!isSuccessPublication || !selectedPublication) {
@@ -382,7 +391,7 @@ export const DestinationForm = ({
         }, 100)
       },
     })
-    if (isDatabaseRegionBlockedRef.current) return
+    if (isSubmissionBlockedRef.current) return
     if (!validationResult.canContinue) {
       // Critical failures shown inline — stop so user can fix them
       return
@@ -409,13 +418,13 @@ export const DestinationForm = ({
 
   // Confirming create warnings advances to the cost dialog.
   const handleValidationWarningsConfirm = () => {
-    if (isDatabaseRegionBlocked || !pendingFormValues) return
+    if (isLifecycleBlocked || isDatabaseRegionBlocked || !pendingFormValues) return
     setShowValidationWarningsDialog(false)
     openCostDialog(pendingFormValues)
   }
 
   const handleCostConfirm = async () => {
-    if (isDatabaseRegionBlocked || !pendingFormValues) return
+    if (isLifecycleBlocked || isDatabaseRegionBlocked || !pendingFormValues) return
 
     const values = pendingFormValues
     setShowCostDialog(false)
@@ -514,7 +523,12 @@ export const DestinationForm = ({
         <Form {...form}>
           <form id={formId} onSubmit={form.handleSubmit(onSubmit)}>
             <fieldset
-              disabled={!isExistingConfigReady || isPreparingRegion || isDatabaseRegionBlocked}
+              disabled={
+                isLifecycleBlocked ||
+                !isExistingConfigReady ||
+                isPreparingRegion ||
+                isDatabaseRegionBlocked
+              }
               className="contents"
             >
               {shouldShowConnectionSection && (
@@ -629,7 +643,7 @@ export const DestinationForm = ({
       </SheetFooter>
 
       <NewPublicationPanel
-        visible={publicationPanelVisible && !isDatabaseRegionBlocked}
+        visible={publicationPanelVisible && !isDatabaseRegionBlocked && !isLifecycleBlocked}
         clusterId={clusterId}
         onClose={(newPublication?: string) => {
           if (newPublication) {
@@ -655,7 +669,7 @@ export const DestinationForm = ({
       />
 
       <ValidationWarningsDialog
-        open={showValidationWarningsDialog && !isDatabaseRegionBlocked}
+        open={showValidationWarningsDialog && !isDatabaseRegionBlocked && !isLifecycleBlocked}
         onOpenChange={setShowValidationWarningsDialog}
         isLoading={isSaving}
         warningCount={validationWarnings.length}
@@ -663,7 +677,7 @@ export const DestinationForm = ({
       />
 
       <PipelineCostDialog
-        open={showCostDialog && !isDatabaseRegionBlocked}
+        open={showCostDialog && !isDatabaseRegionBlocked && !isLifecycleBlocked}
         clusterId={clusterId}
         isConfirming={isSaving}
         publicationName={pendingFormValues?.publicationName}
