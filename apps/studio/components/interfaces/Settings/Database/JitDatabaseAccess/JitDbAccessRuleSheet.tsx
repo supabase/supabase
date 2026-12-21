@@ -23,6 +23,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from 'ui'
+import { Admonition } from 'ui-patterns/Admonition'
 import { FormItemLayout } from 'ui-patterns/form/FormItemLayout/FormItemLayout'
 import { z } from 'zod'
 
@@ -34,6 +35,7 @@ import type {
 } from './JitDbAccess.types'
 import {
   createDraft,
+  createEmptyGrant,
   draftFromRule,
   getAssignableJitRoleOptions,
   getInvalidIpRangeRows,
@@ -251,6 +253,10 @@ function JitDbAccessRuleFormSheet({
     resolver: zodResolver(FormSchema),
   })
   const grants = useWatch({ control: form.control, name: 'grants' })
+  // An assigned role that has since lost login stays in the draft, so the note must not call it hidden
+  const hiddenRoles = rolesWithoutLogin.filter(
+    (name) => !grants.some((grant) => grant.roleId === name)
+  )
 
   const onCloseSheet = () => {
     setIsNewRule(false)
@@ -306,6 +312,16 @@ function JitDbAccessRuleFormSheet({
     if (open && isDataReady) form.reset(defaultValues)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, isDataReady])
+
+  // A role can become eligible while the sheet is open, for example after enabling login in another
+  // tab. Add it to the draft without resetting the edits that are already there.
+  useEffect(() => {
+    if (!open || !isDataReady) return
+    const currentGrants = form.getValues('grants')
+    const newRoleIds = roleIds.filter((id) => !currentGrants.some((grant) => grant.roleId === id))
+    if (newRoleIds.length === 0) return
+    form.setValue('grants', [...currentGrants, ...newRoleIds.map(createEmptyGrant)])
+  }, [open, isDataReady, roleIds, form])
 
   return (
     <>
@@ -387,7 +403,12 @@ function JitDbAccessRuleFormSheet({
                       description={
                         <>
                           Use{' '}
-                          <InlineLink href={`/project/${projectRef}/database/roles`}>
+                          {/* New tab so following the link doesn't discard a rule that is being edited */}
+                          <InlineLink
+                            href={`/project/${projectRef}/database/roles`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                          >
                             custom Postgres roles
                           </InlineLink>{' '}
                           with narrow permissions to limit what each member can do in the database.
@@ -410,9 +431,16 @@ function JitDbAccessRuleFormSheet({
                             ))}
                           </div>
                         )}
+                        {grants.length === 0 && hiddenRoles.length === 0 && (
+                          <Admonition
+                            type="note"
+                            description="No assignable roles found."
+                            className="bg-background"
+                          />
+                        )}
                         <JitDbAccessRolePickerNote
                           projectRef={projectRef}
-                          rolesWithoutLogin={rolesWithoutLogin}
+                          rolesWithoutLogin={hiddenRoles}
                         />
                       </div>
                     </FormItemLayout>
