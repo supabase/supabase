@@ -526,7 +526,7 @@ functions:
       Signs out the current user, if there is a signed-in user.
     notes: |
       - Without a signed-in user, `SignOut()` sends no request.
-      - With the `Global` scope, the default, the session is cleared once the server ends the user's sessions, or answers that the user no longer exists. If the server refuses or can't be reached, the session is kept and `SignOut()` throws a `GotrueException`. Retry, or call `SignOut(SignOutScope.Local)` to sign this device out regardless.
+      - With the `Global` scope, the default, the session is cleared once the server ends the user's sessions, or answers that the user no longer exists. If the server refuses the request or the network fails, the session is kept and `SignOut()` throws a `GotrueException`. If the request times out, the session is kept and `SignOut()` throws a `TaskCanceledException` instead. Retry, or call `SignOut(SignOutScope.Local)` to sign this device out regardless.
       - With the `Local` scope, the session is always cleared. A server failure still throws, unless the server answers that the session or the user no longer exists.
       - With the `Others` scope, the current session is kept.
     examples:
