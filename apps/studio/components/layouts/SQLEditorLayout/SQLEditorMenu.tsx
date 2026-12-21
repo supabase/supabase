@@ -29,7 +29,6 @@ import {
   useAsyncCheckUserContentPermissions,
 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useLocalStorage } from '@/hooks/misc/useLocalStorage'
-import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { getErrorMessage } from '@/lib/get-error-message'
 import { navigateToUrl } from '@/lib/navigation'
 import { useProfile } from '@/lib/profile'
@@ -40,7 +39,6 @@ export const SQLEditorMenu = () => {
   const navigate = useNavigate()
   const { ref } = useParams()
   const { profile } = useProfile()
-  const { data: project } = useSelectedProjectQuery()
   const snapV2 = useSqlEditorV2StateSnapshot()
   const track = useTrack()
 
@@ -74,7 +72,6 @@ export const SQLEditorMenu = () => {
 
   const handleNewQuery = async (source: SqlSnippetSource = 'database') => {
     if (!ref) return console.error('Project ref is required')
-    if (!project) return console.error('Project is required')
     if (!profile) return console.error('Profile is required')
     if (!canCreateSQLSnippet) {
       return toast('Your queries will not be saved as you do not have sufficient permissions')
