@@ -52,6 +52,7 @@ export const createTableEditorTableState = ({
 
   // userToggledColumns: columns user has explicitly toggled OFF (persisted)
   const userToggledColumns = new Set<string>((savedState as any)?.sensitiveDataColumns ?? [])
+  const tempRevealTimeouts = new Map<string, ReturnType<typeof setTimeout>>()
 
   const state = proxy({
     /* Table */
@@ -86,6 +87,11 @@ export const createTableEditorTableState = ({
       )
       state.userToggledSensitiveColumns = proxySet(preservedToggles)
 
+      for (const columnKey of tempRevealTimeouts.keys()) {
+        const column = supaTable.columns.find((column) => column.name === columnKey)
+        if (!isSensitiveComment(column?.comment)) state.clearTemporaryReveal(columnKey)
+      }
+
       state.table = supaTable
       state.gridColumns = gridColumns
       // ref() must run before the assignment below — otherwise valtio's proxy() would wrap
@@ -110,6 +116,27 @@ export const createTableEditorTableState = ({
     gridColumns,
     userToggledSensitiveColumns: proxySet<string>(userToggledColumns),
     temporarilyRevealedColumns: proxySet<string>(),
+    revealColumnTemporarily: (columnKey: string, durationMs = 5000): void => {
+      clearTimeout(tempRevealTimeouts.get(columnKey))
+      state.temporarilyRevealedColumns.add(columnKey)
+      tempRevealTimeouts.set(
+        columnKey,
+        setTimeout(() => {
+          tempRevealTimeouts.delete(columnKey)
+          state.temporarilyRevealedColumns.delete(columnKey)
+        }, durationMs)
+      )
+    },
+    clearTemporaryReveal: (columnKey: string): void => {
+      clearTimeout(tempRevealTimeouts.get(columnKey))
+      tempRevealTimeouts.delete(columnKey)
+      state.temporarilyRevealedColumns.delete(columnKey)
+    },
+    clearAllTemporaryReveals: (): void => {
+      for (const timer of tempRevealTimeouts.values()) clearTimeout(timer)
+      tempRevealTimeouts.clear()
+      state.temporarilyRevealedColumns.clear()
+    },
     toggleSensitiveDataColumn: (columnKey: string) => {
       // Track which columns user has toggled OFF from their default masked state
       if (state.userToggledSensitiveColumns.has(columnKey)) {
@@ -118,7 +145,7 @@ export const createTableEditorTableState = ({
         state.userToggledSensitiveColumns.add(columnKey)
       }
     },
-    get sensitiveDataColumns() {
+    get sensitiveDataColumns(): Set<string> {
       // Single source of truth: columns marked sensitive = defaults minus user toggles (persistent only)
       const defaultSensitiveColumns = new Set(
         state.table.columns.filter((col) => isSensitiveComment(col.comment)).map((col) => col.name)
@@ -305,6 +332,8 @@ export const TableEditorTableStateContextProvider = ({
       state.setEditable(props.editable ?? true)
     }
   }, [props.editable, state])
+
+  useEffect(() => state.clearAllTemporaryReveals, [state])
 
   return (
     <TableEditorTableStateContext.Provider value={state}>

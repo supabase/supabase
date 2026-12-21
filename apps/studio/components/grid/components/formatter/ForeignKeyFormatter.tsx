@@ -20,21 +20,25 @@ import { useTableEditorQuery } from '@/data/table-editor/table-editor-query'
 import { isTableLike } from '@/data/table-editor/table-editor-types'
 import { useTableQuery } from '@/data/tables/table-retrieve-query'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
-import { useTableEditorTableStateSnapshot } from '@/state/table-editor-table'
+import { isSensitiveComment } from '@/lib/sensitive-column-comment'
 
 interface Props extends PropsWithChildren<RenderCellProps<SupaRow, unknown>> {
   tableId?: number
+  isMasked: boolean
+  sourceSensitiveColumns?: ReadonlySet<string>
+  sourceTemporarilyRevealedColumns?: ReadonlySet<string>
 }
 
 export const ForeignKeyFormatter = (props: Props) => {
-  const { tableId, row, column } = props
-  const snap = useTableEditorTableStateSnapshot()
+  const {
+    tableId,
+    row,
+    column,
+    isMasked,
+    sourceSensitiveColumns,
+    sourceTemporarilyRevealedColumns,
+  } = props
   const { data: project } = useSelectedProjectQuery()
-  const isMasked = isColumnMasked(
-    column.key as string,
-    snap.sensitiveDataColumns,
-    snap.temporarilyRevealedColumns
-  )
 
   const { data, isPending: isLoading } = useTableEditorQuery({
     projectRef: project?.ref,
@@ -81,6 +85,17 @@ export const ForeignKeyFormatter = (props: Props) => {
       : []
   const hasReferencingRecord = filters.length > 0
   const isLoadingMetadata = isLoading || (selectedTable !== undefined && isLoadingForeignKeys)
+  const hasMaskedFkSource =
+    isMasked ||
+    (sourceSensitiveColumns !== undefined &&
+      foreignKey?.source_columns.some((name) =>
+        isColumnMasked(name, sourceSensitiveColumns, sourceTemporarilyRevealedColumns)
+      ))
+  const hasSensitiveSourceColumn = foreignKey?.source_columns.some(
+    (name) =>
+      sourceSensitiveColumns?.has(name) ||
+      isSensitiveComment(data?.columns.find((column) => column.name === name)?.comment)
+  )
 
   return (
     <div className="flex w-full items-center justify-between flex justify-between">
@@ -99,7 +114,22 @@ export const ForeignKeyFormatter = (props: Props) => {
               <ShimmeringLoader className="w-4 h-4" />
             </div>
           )}
-          {!isLoadingTargetTable && targetTable !== undefined && (
+          {!isLoadingTargetTable && targetTable !== undefined && hasMaskedFkSource && (
+            <ButtonTooltip
+              disabled
+              className="w-6 h-6"
+              aria-label="View referencing record"
+              icon={<ArrowRightIcon />}
+              onClick={(e) => e.stopPropagation()}
+              tooltip={{
+                content: {
+                  side: 'bottom',
+                  text: 'Reveal all foreign key columns to view referencing record',
+                },
+              }}
+            />
+          )}
+          {!isLoadingTargetTable && targetTable !== undefined && !hasMaskedFkSource && (
             <Popover>
               <PopoverTrigger asChild>
                 <ButtonTooltip
@@ -122,7 +152,11 @@ export const ForeignKeyFormatter = (props: Props) => {
                   e.stopPropagation()
                 }}
               >
-                <ReferenceRecordPeek table={targetTable} filters={filters} />
+                <ReferenceRecordPeek
+                  table={targetTable}
+                  filters={filters}
+                  hasSensitiveSourceColumn={hasSensitiveSourceColumn}
+                />
               </PopoverContent>
             </Popover>
           )}

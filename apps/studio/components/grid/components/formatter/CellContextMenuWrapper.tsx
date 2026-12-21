@@ -17,12 +17,21 @@ import { formatClipboardValue } from '../../utils/common'
  */
 export const CellContextMenuWrapper = ({
   value,
+  isSensitive,
   children,
-}: PropsWithChildren<{ value: string | number | boolean | object | null }>) => {
+}: PropsWithChildren<{
+  value: string | number | boolean | object | null
+  isSensitive: boolean
+}>) => {
   const onCopyCellContent = () => {
     const text = formatClipboardValue(value)
-    copyToClipboard(text)
-    toast.success('Copied cell value to clipboard')
+    copyToClipboard(text, () => {
+      if (isSensitive) {
+        toast.warning('Copied sensitive data to clipboard')
+      } else {
+        toast.success('Copied cell value to clipboard')
+      }
+    })
   }
 
   return (

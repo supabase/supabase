@@ -9,7 +9,7 @@ import {
   TrashIcon,
   UnlockIcon,
 } from 'lucide-react'
-import { useContext, useEffect, useState } from 'react'
+import { useContext } from 'react'
 import type { CalculatedColumn } from 'react-data-grid'
 import { toast } from 'sonner'
 import {
@@ -44,9 +44,6 @@ export const ColumnMenu = ({ column, isEncrypted }: ColumnMenuProps) => {
   const snap = useTableEditorTableStateSnapshot()
   const state = useContext(TableEditorTableStateContext)
   const { sorts, addOrUpdateSort, removeSort } = useTableSort()
-  const [tempRevealTimeouts, setTempRevealTimeouts] = useState<Map<string, NodeJS.Timeout>>(
-    new Map()
-  )
 
   const columnKey = column.key
   const columnName = column.name as string
@@ -73,47 +70,16 @@ export const ColumnMenu = ({ column, isEncrypted }: ColumnMenuProps) => {
     }
   }
 
-  useEffect(() => {
-    return () => {
-      tempRevealTimeouts.forEach((timeout) => clearTimeout(timeout))
-    }
-  }, [tempRevealTimeouts])
-
   function onToggleSensitiveData() {
     const isMasked = snap.sensitiveDataColumns.has(columnKey)
     const isTemporarilyRevealed = snap.temporarilyRevealedColumns.has(columnKey)
 
     if (isMasked && !isTemporarilyRevealed) {
-      // Temporarily reveal for 5 seconds (don't persist)
-      const existingTimeout = tempRevealTimeouts.get(columnKey)
-      if (existingTimeout) clearTimeout(existingTimeout)
-
-      state.temporarilyRevealedColumns.add(columnKey)
-
-      const timeout = setTimeout(() => {
-        state.temporarilyRevealedColumns.delete(columnKey)
-        setTempRevealTimeouts((prev) => {
-          const next = new Map(prev)
-          next.delete(columnKey)
-          return next
-        })
-      }, 5000)
-
-      setTempRevealTimeouts((prev) => new Map(prev).set(columnKey, timeout))
+      state.revealColumnTemporarily(columnKey)
       toast.info('Data will be hidden again in 5 seconds')
     } else {
-      // Column is being revealed (either temp or persistent), toggle persistent mask
-      const existingTimeout = tempRevealTimeouts.get(columnKey)
-      if (existingTimeout) clearTimeout(existingTimeout)
-
+      state.clearTemporaryReveal(columnKey)
       state.toggleSensitiveDataColumn(columnKey)
-
-      state.temporarilyRevealedColumns.delete(columnKey)
-      setTempRevealTimeouts((prev) => {
-        const next = new Map(prev)
-        next.delete(columnKey)
-        return next
-      })
     }
   }
 
