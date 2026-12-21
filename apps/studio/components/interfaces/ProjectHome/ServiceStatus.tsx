@@ -14,7 +14,8 @@ import type { ProjectServiceStatus } from './ServiceStatus.utils'
 import { DynamicLink } from '@/components/ui/DynamicLink'
 import { InlineLink } from '@/components/ui/InlineLink'
 import { SingleStat } from '@/components/ui/SingleStat'
-import type { Project } from '@/data/projects/project-detail-query'
+import { getActionRunStatus } from '@/data/actions/action-detail-query'
+import { useActionsQuery, type ActionsData } from '@/data/actions/action-runs-query'
 import { useEdgeFunctionServiceStatusQuery } from '@/data/service-status/edge-functions-status-query'
 import {
   useProjectServiceStatusQuery,
@@ -88,18 +89,12 @@ const extractDbSchema = (response: ServiceHealthResponse | undefined) => {
   return undefined
 }
 
-const UNHEALTHY_PROJECT_STATUSES: Project['status'][] = [
-  'ACTIVE_UNHEALTHY',
-  'INIT_FAILED',
-  'UNKNOWN',
-  'RESTORE_FAILED',
-  'PAUSE_FAILED',
-]
-
-const getMigrationsStatus = (projectStatus?: Project['status']): ProjectServiceStatus => {
-  if (projectStatus === 'ACTIVE_HEALTHY') return 'ACTIVE_HEALTHY'
-  if (projectStatus && UNHEALTHY_PROJECT_STATUSES.includes(projectStatus)) return 'UNHEALTHY'
-  return 'COMING_UP'
+const getMigrationsStatus = (latestRun?: ActionsData[number]): ProjectServiceStatus => {
+  if (!latestRun) return 'ACTIVE_HEALTHY'
+  const runStatus = getActionRunStatus(latestRun.run_steps)
+  if (runStatus === 'FAILED') return 'UNHEALTHY'
+  if (runStatus === 'RUNNING') return 'COMING_UP'
+  return 'ACTIVE_HEALTHY'
 }
 
 /**
@@ -163,6 +158,14 @@ export const ServiceStatus = () => {
   const { data: edgeFunctionsStatus } = useEdgeFunctionServiceStatusQuery(
     { projectRef: ref },
     { refetchInterval: (query) => (!query.state.data?.healthy ? 5000 : false) }
+  )
+  const { data: workflowRuns, isPending: isLoadingWorkflowRuns } = useActionsQuery(
+    { ref: ref ?? '' },
+    {
+      enabled: isBranch,
+      refetchInterval: (query) =>
+        getMigrationsStatus(query.state.data?.[0]) === 'COMING_UP' ? 5000 : false,
+    }
   )
 
   const authStatus = status?.find((service) => service.name === 'auth')
@@ -261,8 +264,8 @@ export const ServiceStatus = () => {
             name: 'Migrations',
             error: undefined,
             docsUrl: undefined,
-            isLoading: false,
-            status: getMigrationsStatus(project?.status),
+            isLoading: isLoadingWorkflowRuns,
+            status: isLoadingWorkflowRuns ? 'COMING_UP' : getMigrationsStatus(workflowRuns?.[0]),
             logsUrl: isBranch ? '/branches' : '/logs/database-logs',
           },
         ]
