@@ -44,7 +44,10 @@ Add the authentication scheme that validates Supabase Auth access tokens, then r
    dotnet add package Supabase.AspNetCore.Authentication
    ```
 
-2. Store your project URL and publishable key with the Secret Manager tool. For more information, see [Safe storage of app secrets](https://learn.microsoft.com/aspnet/core/security/app-secrets) in the Microsoft documentation. Replace `YOUR_PROJECT_URL` and `YOUR_PUBLISHABLE_KEY` with the values from the **Connect** panel. If you followed the ASP.NET Core quickstart, `Supabase:Url` is already set.
+2. Store your project URL and publishable key with the Secret Manager tool. For more information, see [Safe storage of app secrets](https://learn.microsoft.com/aspnet/core/security/app-secrets) in the Microsoft documentation. Replace `YOUR_PROJECT_URL` and `YOUR_PUBLISHABLE_KEY` with your project URL and publishable key. If you followed the ASP.NET Core quickstart, `Supabase:Url` is already set.
+
+   <ProjectConfigVariables variable="url" />
+   <ProjectConfigVariables variable="publishable" />
 
    ```bash
    dotnet user-secrets init
@@ -100,9 +103,9 @@ The claims keep the names Supabase Auth gives them, such as `sub`, `role`, `aal`
 
 `RequireAuthorization()` lets through any signed-in user, anonymous users included. To restrict an endpoint further, pass one of the following policies:
 
-| Policy                              | Lets through                                                                                           |
-| ----------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `SupabasePolicies.NonAnonymousUser` | Signed-in users who didn't sign in anonymously                                                         |
+| Policy                              | Lets through                                                                                                           |
+| ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `SupabasePolicies.NonAnonymousUser` | Signed-in users who didn't sign in anonymously                                                                         |
 | `SupabasePolicies.Mfa`              | Users who completed [multi-factor authentication (MFA)](/docs/guides/auth/auth-mfa) in this session (`aal2` or higher) |
 
 For example, the following endpoints require a permanent user and a user who completed MFA:
@@ -197,6 +200,9 @@ To check that the API accepts a user's token, sign in as the user, then call the
 
 1. Run the app with `dotnet run`, and note the URL after `Now listening on`.
 2. Sign in with the user's email and password to get an access token. Replace `YOUR_PROJECT_URL` and `YOUR_PUBLISHABLE_KEY` with your project URL and publishable key, and `YOUR_EMAIL` and `YOUR_PASSWORD` with the user's credentials:
+
+   <ProjectConfigVariables variable="url" />
+   <ProjectConfigVariables variable="publishable" />
 
    ```bash
    curl -X POST "YOUR_PROJECT_URL/auth/v1/token?grant_type=password" \
