@@ -163,7 +163,8 @@ export const dataset: AssistantEvalCase[] = [
     },
     metadata: {
       category: ['general_help'],
-      description: 'Postgres upgrades are in General settings',
+      description:
+        'Verifies the assistant directs users to the correct dashboard page to upgrade Postgres.',
     },
   },
   {
