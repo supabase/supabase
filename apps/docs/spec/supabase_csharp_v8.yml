@@ -103,6 +103,7 @@ functions:
       - `AddSupabase()` sets `SupabaseOptions.HttpClient` and the three `StorageClientOptions` HTTP clients: `HttpRequestClient`, `HttpUploadClient`, and `HttpDownloadClient`. It replaces the values you set for those in `configureOptions`. Everything else you set stays, such as `Proxy`, `StorageClientOptions.Proxy`, the Storage timeouts, and the retry options.
       - `AddSupabase()` does not call `InitializeAsync()`. `AutoConnectRealtime` and restoring a persisted session only happen in `InitializeAsync()`, so call it yourself if you rely on either. `Subscribe()` on a Realtime channel connects the socket on its own.
       - If the service provider has an `ILoggerFactory` and you did not set `SupabaseOptions.LoggerFactory`, the client uses it.
+      - To build the options from registered services, pass a `configure` delegate that takes the `IServiceProvider` and the options. It runs for each scope with that scope's services, so a service you resolve there lives as long as the scope. It also runs, in a scope of its own, when an HTTP handler is built, so keep it free of side effects.
     examples:
       - id: csharp-init-aspnetcore
         name: 'ASP.NET Core: register the client'
@@ -122,6 +123,27 @@ functions:
                   options.AutoConnectRealtime = true;
                   options.PostgrestTimeout = TimeSpan.FromSeconds(10);
               });
+
+          var app = builder.Build();
+          ```
+      - id: csharp-init-aspnetcore-service-provider
+        name: 'ASP.NET Core: configure the client from registered services'
+        description: |
+          Read options from the container, such as a session handler you registered yourself.
+        code: |
+          ```c#
+          using Supabase.Extensions.DependencyInjection;
+          using Supabase.Gotrue;
+          using Supabase.Gotrue.Interfaces;
+
+          var builder = WebApplication.CreateBuilder(args);
+
+          builder.Services.AddScoped<IGotrueSessionPersistence<Session>, MySessionPersistence>();
+          builder.Services.AddSupabase(
+              supabaseUrl: builder.Configuration["Supabase:Url"]!,
+              supabaseKey: builder.Configuration["Supabase:Key"]!,
+              configure: (services, options) =>
+                  options.SessionHandler = services.GetRequiredService<IGotrueSessionPersistence<Session>>());
 
           var app = builder.Build();
           ```
@@ -305,7 +327,7 @@ functions:
     notes: |
       - The SDK emits traces and metrics through `System.Diagnostics` under the names `supabase.gotrue`, `supabase.postgrest`, `supabase.storage`, and `supabase.functions`. See [client-side tracing](/docs/guides/observability/client-side-tracing?language=csharp).
       - The exception thrown for a failed request carries the trace ID the request was sent with. Read it with the `GetTraceId()` extension method, in namespace `Supabase.Core.Http`. `PostgrestException`, `GotrueException`, `SupabaseStorageException`, `FunctionsException`, and `RealtimeException` also have a `TraceId` property. It is `null` when the request carried no `traceparent`.
-      - Every request carries an `X-Client-Info` header that names the SDK and its version, for example `supabase-csharp/8.17.0`. The header also lists the platform, platform version, processor architecture, and .NET runtime version. It adds the application framework when one is detected. An `X-Client-Info` set in `SupabaseOptions.Headers` replaces it.
+      - Every request carries an `X-Client-Info` header that names the SDK and its version, as `supabase-csharp/` followed by the version. The header also lists the platform, platform version, processor architecture, and .NET runtime version. It adds the application framework when one is detected. An `X-Client-Info` set in `SupabaseOptions.Headers` replaces it.
     examples:
       - id: csharp-init-logging
         name: With logging
@@ -503,7 +525,10 @@ functions:
     description: |
       Signs out the current user, if there is a signed-in user.
     notes: |
-      - In order to use the `SignOut()` method, the user needs to be signed in first.
+      - Without a signed-in user, `SignOut()` sends no request.
+      - With the `Global` scope, the default, the session is cleared once the server ends the user's sessions, or answers that the user no longer exists. If the server refuses the request or the network fails, the session is kept and `SignOut()` throws a `GotrueException`. If the request times out, the session is kept and `SignOut()` throws a `TaskCanceledException` instead. Retry, or call `SignOut(SignOutScope.Local)` to sign this device out regardless.
+      - With the `Local` scope, the session is always cleared. A server failure still throws, unless the server answers that the session or the user no longer exists.
+      - With the `Others` scope, the current session is kept.
     examples:
       - id: sign-out
         name: Sign out
@@ -836,8 +861,9 @@ functions:
     description: |
       Starts the enrollment process for a new multi-factor authentication (MFA) factor.
     notes: |
-      - Creates a new `unverified` factor. Present the returned QR code or secret to the user, then verify it with [`Verify()`](/docs/reference/csharp/auth-mfa-verify) or [`ChallengeAndVerify()`](/docs/reference/csharp/auth-mfa-challengeandverify).
-      - Only Time-based One-Time Password (TOTP) factors are supported. Set `FactorType` to `"totp"`.
+      - Creates a new `unverified` factor. Set `FactorType` to `"totp"` for a Time-based One-Time Password (TOTP) factor, or `"webauthn"` for a WebAuthn factor, such as a security key.
+      - For a TOTP factor, present the returned QR code or secret to the user, then verify it with [`Verify()`](/docs/reference/csharp/auth-mfa-verify) or [`ChallengeAndVerify()`](/docs/reference/csharp/auth-mfa-challengeandverify).
+      - A WebAuthn factor has no QR code or secret. Verify it with [`ChallengeWebAuthnFactorAsync()`](/docs/reference/csharp/auth-mfa-challengewebauthnfactor) and [`VerifyWebAuthnFactorAsync()`](/docs/reference/csharp/auth-mfa-verifywebauthnfactor).
     examples:
       - id: enroll-a-factor
         name: Enroll a factor
@@ -852,6 +878,19 @@ functions:
 
           // Present the QR code to the user so they can add it to their authenticator app.
           var qrCode = response.Totp.QrCode;
+          ```
+      - id: enroll-a-webauthn-factor
+        name: Enroll a WebAuthn factor
+        code: |
+          ```c#
+          var response = await supabase.Auth.Enroll(new MfaEnrollParams
+          {
+            FactorType = "webauthn",
+            FriendlyName = "Security key"
+          });
+
+          // Verify the factor with ChallengeWebAuthnFactorAsync() and VerifyWebAuthnFactorAsync().
+          var factorId = response!.Id;
           ```
 
   - id: mfa-challenge
@@ -912,6 +951,49 @@ functions:
             FactorId = factorId,
             Code = "123456"
           });
+          ```
+
+  - id: mfa-challenge-webauthn
+    title: 'ChallengeWebAuthnFactorAsync()'
+    description: |
+      Creates a WebAuthn challenge for one of the signed-in user's WebAuthn factors.
+    notes: |
+      - The user must be signed in.
+      - A factor that isn't verified yet gets a `create` challenge, which registers a credential. A verified factor gets a `request` challenge, which asks for an assertion from that credential. `Type` holds which one.
+      - `Options` is the WebAuthn options as JSON, wrapped in a `publicKey` member. Pass it to your platform API, for example the browser or the Credential Manager on Android, to run the ceremony. The SDK does not talk to the authenticator.
+      - Finish the challenge with [`VerifyWebAuthnFactorAsync()`](/docs/reference/csharp/auth-mfa-verifywebauthnfactor) before `ExpiresAt`. A challenge can be verified once.
+      - The server names the credential after the user's email address. For a user without one, `publicKey.user.name` and `publicKey.user.displayName` are empty. Set them before a `create` ceremony on a platform that needs a name.
+      - Throws a `GotrueException` with the error code `mfa_factor_not_found` when the user has no such factor, and `mfa_webauthn_verify_not_enabled` when WebAuthn MFA is turned off for the project.
+    examples:
+      - id: challenge-a-webauthn-factor
+        name: Challenge a WebAuthn factor
+        isSpotlight: true
+        code: |
+          ```c#
+          var challenge = await supabase.Auth.ChallengeWebAuthnFactorAsync(factorId);
+          ```
+
+  - id: mfa-verify-webauthn
+    title: 'VerifyWebAuthnFactorAsync()'
+    description: |
+      Completes a WebAuthn challenge with the credential the platform's WebAuthn ceremony produced.
+    notes: |
+      - `credential` is the W3C `RegistrationResponseJSON` object for a `create` challenge, or `AuthenticationResponseJSON` for a `request` challenge, as a `JsonElement`. It is sent to the server unchanged. Passing anything but a JSON object throws an `ArgumentException`.
+      - On success, the returned session is at the `aal2` assurance level and replaces the current session, unless another call replaced the session meanwhile. A `create` challenge also verifies the factor. The server signs out the user's other `aal1` sessions.
+      - Listeners receive `AuthState.UserUpdated`, then `AuthState.MfaChallengeVerified`.
+      - On failure, the current session is kept. An expired challenge throws a `GotrueException` with `Reason` set to `FailureHint.Reason.MfaChallengeUnverified` and the error code `mfa_challenge_expired`. Start a new challenge.
+    examples:
+      - id: verify-a-webauthn-factor
+        name: Verify a WebAuthn factor
+        isSpotlight: true
+        code: |
+          ```c#
+          var challenge = await supabase.Auth.ChallengeWebAuthnFactorAsync(factorId);
+
+          // Run the ceremony with your platform API, using challenge.Options.
+          JsonElement credential = await GetCredentialAsync(challenge.Options);
+
+          var session = await supabase.Auth.VerifyWebAuthnFactorAsync(factorId, challenge, credential);
           ```
 
   - id: mfa-unenroll
@@ -1096,7 +1178,7 @@ functions:
     notes: |
       - This is an admin method. Call it with a secret key (`sb_secret_`) or the legacy `service_role` key, and only from a trusted server environment. Never call it from a client app.
       - `UpdateUserByIdAsync()` replaces `UpdateUserById()`, which is marked `[Obsolete]` and is removed in v9. On `StatelessClient`, `UpdateUserByIdAsync()` replaces `UpdateUserById()` the same way.
-      - Don't use `AdminAuth().Update()`. It sends the request that updates the user who owns the key, and a service key owns no user, so the server always rejects it. It will be removed in v9. Use `UpdateUserByIdAsync()` with the ID of the user to update.
+      - Don't use `AdminAuth().Update()`. It sends the request that updates the user who owns the key, and a service key owns no user, so the server always rejects it. It is marked `[Obsolete]` and will be removed in v9. Use `UpdateUserByIdAsync()` with the ID of the user to update.
       - Pass a `CancellationToken` to cancel the request. A cancelled request throws an `OperationCanceledException`.
     examples:
       - id: update-a-user
@@ -1222,6 +1304,8 @@ functions:
       - `Embed()` takes a `RelatedRows` (namespace `Supabase.Postgrest.Common`): `RelatedRows.Of(name)` starts it. `As()` renames it, and `Through()` names the foreign key that picks the relationship. `Joined()` sets an inner or left join. `Spread()` returns the related columns on the parent row. `Select()` chooses the related columns, and `Embedding()` nests more related rows. Filter on the related rows with the relationship or alias as a prefix, for example `"cities.name"`.
       - `GetAsync(selection)` requests only the columns and relations the selection reads: a `[Column]` or `[PrimaryKey]` property is a column, and a `[Reference]` property embeds the related rows. A to-many relation is read whole, unless the selection maps each of its rows with `Select()`, which requests only what that mapping reads. The selection replaces any earlier `Select()` or `Embed()`; filters, ordering and paging apply as for `Get()`.
       - An embed that names a relation with no relationship to the table throws a `PostgrestException` with `Reason` set to `FailureHint.Reason.UndefinedRelationship`.
+      - To read a table or view whose name differs from the model's `[Table]` attribute, pass the name: `From<TModel>(tableName)`. One model then serves several tables with the same columns. The name is sent as is, so a dot is part of the name, not a schema separator. The schema is still the one the model's `[Table]` attribute or `WithSchema()` selects. The models the query returns update and delete their rows in that table, and on `Supabase.Client`, the returned table listens to that table's changes through Realtime.
+      - To make `Update()` and `Delete()` on a model you built yourself act on a row of another table, call `supabase.Postgrest.Attach(model, tableName)`.
     examples:
       - id: getting-your-data
         name: Getting your data
@@ -1348,6 +1432,20 @@ functions:
 
           foreach (var movie in movies)
               Console.WriteLine($"{movie.Name}: {string.Join(", ", movie.People.Select(p => p.FirstName))}");
+          ```
+      - id: csharp-select-table-by-name
+        name: Query a table by name
+        description: |
+          Read the rows of `products_archive` into the `Product` model, then update one of them in that table.
+        code: |
+          ```c#
+          var response = await supabase.From<Product>("products_archive")
+            .Filter("category", Operator.Equals, "tea")
+            .Get();
+
+          var product = response.Models.First();
+          product.Price = 9.99m;
+          await product.Update<Product>();
           ```
       - id: filtering-with-inner-joins
         name: Filtering with inner joins
@@ -2152,6 +2250,7 @@ functions:
       - `HttpRequestTimeout` defaults to 100 seconds. `HttpUploadTimeout` and `HttpDownloadTimeout` default to no timeout. Each applies only when you don't supply the matching `HttpRequestClient`, `HttpUploadClient` or `HttpDownloadClient`.
       - `ResumableUploadStore` sets where the records of unfinished resumable uploads are kept. See [`StartResumableUpload()`](/docs/reference/csharp/storage-from-startresumableupload).
       - Every bucket and file request accepts a `CancellationToken`.
+      - To send a header with every later request, call `SetHeader(name, value)`. On `supabase.Storage`, it applies to bucket, analytics and vector requests, and to the file requests of buckets opened with `From()` afterward. On `From(bucketId)`, it applies only to that bucket's file requests. It replaces a header of the same name, compared without regard to case. Headers an operation sets for itself, and `FileOptions.Headers`, still take precedence.
     examples:
       - id: csharp-storage-options-max-attempts
         name: Retry reads up to five times
@@ -2187,6 +2286,14 @@ functions:
           var files = await supabase.Storage
             .From("avatars")
             .ListAsync(cancellationToken: cts.Token);
+          ```
+      - id: csharp-storage-options-set-header
+        name: Send a header with every request
+        code: |
+          ```c#
+          var storage = supabase.Storage.SetHeader("x-request-id", requestId);
+
+          await storage.From("avatars").Upload(bytes, "user-1/avatar.png");
           ```
 
   - id: storage-errors
@@ -3484,6 +3591,7 @@ functions:
         - `buckets` permissions: none
         - `objects` permissions: `update` and `select`
       - Takes a local file path or a `byte[]`. Returns the path prefixed with the bucket id.
+      - The content type comes from the extension of the local file, or of the path in the bucket for a `byte[]`. Set `FileOptions.ContentType` to send another type.
       - `FileOptions.Progress` reports how many bytes have been sent.
       - `Update()` is deprecated and will be removed in v9. Use `UpdateAsync()`, which also accepts a `CancellationToken`.
     examples:
@@ -4383,6 +4491,9 @@ functions:
 
   - id: contains
     title: Operator.Contains
+    notes: |
+      - Keeps the rows where an array, range, or JSON column contains every element of the value.
+      - The value is a list, a dictionary for a JSON column, an `IntRange`, or a string. A string is sent as is, as a literal of the column's type, such as `"[2000-01-01 13:00, 2000-01-01 13:30)"` for a `tsrange` column.
     examples:
       - id: with-select
         name: With `Select()`
@@ -4393,9 +4504,20 @@ functions:
             .Filter(x => x.MainExports, Operator.Contains, new List<object> { "oil", "fish" })
             .Get();
           ```
+      - id: on-range-columns
+        name: On range columns
+        code: |
+          ```c#
+          var result = await supabase.From<Reservation>()
+            .Filter("during", Operator.Contains, "[2000-01-01 13:00, 2000-01-01 13:30)")
+            .Get();
+          ```
 
   - id: contained-by
     title: Operator.ContainedIn
+    notes: |
+      - Keeps the rows where every element of an array, range, or JSON column is in the value.
+      - The value is a list, a dictionary for a JSON column, an `IntRange`, or a string. A string is sent as is, as a literal of the column's type.
     examples:
       - id: with-select
         name: With `Select()`
@@ -4404,6 +4526,38 @@ functions:
           ```c#
           var result = await supabase.From<City>()
             .Filter(x => x.MainExports, Operator.ContainedIn, new List<object> { "oil", "fish" })
+            .Get();
+          ```
+      - id: on-range-columns
+        name: On range columns
+        code: |
+          ```c#
+          var result = await supabase.From<Reservation>()
+            .Filter("during", Operator.ContainedIn, "[2000-01-01 00:00, 2000-01-01 23:59)")
+            .Get();
+          ```
+
+  - id: overlaps
+    title: Operator.Overlap
+    notes: |
+      - Keeps the rows where an array or range column has an element in common with the value.
+      - The value is a list, an `IntRange`, or a string. A string is sent as is, as a literal of the column's type, such as `"[2000-01-01 12:45, 2000-01-01 13:15)"` for a `tsrange` column.
+    examples:
+      - id: on-array-columns
+        name: On array columns
+        isSpotlight: true
+        code: |
+          ```c#
+          var result = await supabase.From<City>()
+            .Filter(x => x.MainExports, Operator.Overlap, new List<object> { "oil", "fish" })
+            .Get();
+          ```
+      - id: on-range-columns
+        name: On range columns
+        code: |
+          ```c#
+          var result = await supabase.From<Reservation>()
+            .Filter("during", Operator.Overlap, "[2000-01-01 12:45, 2000-01-01 13:15)")
             .Get();
           ```
 
@@ -4541,7 +4695,7 @@ functions:
       Verifies an access token and returns its claims.
     notes: |
       - Without arguments, it reads the access token of the current session.
-      - The SDK verifies RS256 and ES256 tokens locally when a matching public key is available. Otherwise it asks the auth server to verify the token.
+      - The SDK verifies RS256, ES256, ES384, and ES512 tokens locally when a matching public key is available. Otherwise it asks the auth server to verify the token.
       - An expired token throws, unless you set `GetClaimsOptions.AllowExpired` to `true`.
       - `GetClaimsResponse.Claims` holds the standard claims (`Sub`, `Role`, `Aal`, `SessionId`, `Exp`, and so on). Any other claim is in `AdditionalClaims`.
     examples:
