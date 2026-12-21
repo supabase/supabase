@@ -84,4 +84,57 @@ describe('AiAssistantStateContextProvider persistence', () => {
 
     expect(mockPut).not.toHaveBeenCalled()
   })
+
+  it('does not flush a snapshot of the outgoing scope while its history is still loading', async () => {
+    let state: AiAssistantState | undefined
+    const Probe = () => {
+      state = useContext(AiAssistantStateContext)
+      return null
+    }
+    const tree = () => (
+      <AiAssistantStateContextProvider>
+        <Probe />
+      </AiAssistantStateContextProvider>
+    )
+
+    const { rerender } = render(tree())
+    await waitFor(() => expect(state?.isInitialized).toBe(true))
+    currentScope = { type: 'org', orgSlug: 'globex' }
+    rerender(tree())
+    // globex is still loading: a chat started now would overwrite its saved history if flushed
+    state!.newChat({ name: 'Started during load' })
+    await Promise.resolve()
+    mockPut.mockClear()
+
+    currentScope = { type: 'org', orgSlug: 'initech' }
+    rerender(tree())
+    await new Promise((resolve) => setTimeout(resolve, 600))
+
+    expect(mockPut.mock.calls.some(([, record]) => record.projectRef === 'org:globex')).toBe(false)
+  })
+
+  it('does not flush when the scope goes away, as on sign-out', async () => {
+    let state: AiAssistantState | undefined
+    const Probe = () => {
+      state = useContext(AiAssistantStateContext)
+      return null
+    }
+    const tree = () => (
+      <AiAssistantStateContextProvider>
+        <Probe />
+      </AiAssistantStateContextProvider>
+    )
+
+    const { rerender } = render(tree())
+    await waitFor(() => expect(state?.isInitialized).toBe(true))
+    mockPut.mockClear()
+    state!.renameChat(state!.activeChatId!, 'Change right before sign-out')
+    await Promise.resolve()
+
+    currentScope = { type: 'none' }
+    rerender(tree())
+    await new Promise((resolve) => setTimeout(resolve, 600))
+
+    expect(mockPut).not.toHaveBeenCalled()
+  })
 })

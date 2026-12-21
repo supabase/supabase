@@ -319,25 +319,27 @@ function createChatInstance(
       },
       async prepareSendMessagesRequest({ messages, ...opts }) {
         const cleanedMessages = prepareMessagesForAPI(messages)
+
+        // Read the scope and chat before awaiting the session headers. The user can switch
+        // scope while those load, and the request must stay with the conversation it started in.
+        const context = { ...state.context }
+        const chat = state.chats[options.id]
+        requestProjectRef = context.projectRef
+
         const headerData = await constructHeaders()
         const authorizationHeader = headerData.get('Authorization')
-
-        // Get the chat specific to this request to ensure we have the correct name
-        const chat = state.chats[options.id]
-
-        requestProjectRef = state.context.projectRef
 
         return {
           ...opts,
           body: {
             messages: cleanedMessages,
-            projectRef: state.context.projectRef,
-            connectionString: state.context.connectionString,
+            projectRef: context.projectRef,
+            connectionString: context.connectionString,
             chatId: options.id,
             chatName: chat?.name,
             supportMode: chat?.supportMetadata?.isSupportChat ?? false,
-            orgSlug: state.context.orgSlug,
-            context: state.context,
+            orgSlug: context.orgSlug,
+            context,
             ...opts.body,
           },
           ...(IS_PLATFORM ? { headers: { Authorization: authorizationHeader ?? '' } } : {}),
@@ -757,13 +759,13 @@ export const AiAssistantStateContextProvider = ({ children }: PropsWithChildren)
     // where components have already queued input for this scope. `context` belongs to mounted
     // components rather than to stored history. The composer's pending input (an "Explain with
     // AI" prompt and its SQL attachment) is typically set by the action that caused the switch,
-    // so it survives a switch between projects. It doesn't cross between a project and an
-    // organization, where it would be an unrelated draft.
+    // so it survives a switch between projects. Organization chats take no SQL attachments, so
+    // nothing crosses into, out of or between them.
     const previousStorageKey = previousStorageKeyRef.current
     previousStorageKeyRef.current = storageKey
     if (previousStorageKey && storageKey && previousStorageKey !== storageKey) {
       const { context, initialInput, sqlSnippets, suggestions } = state
-      const keepsComposer = isOrgStorageKey(previousStorageKey) === isOrgStorageKey(storageKey)
+      const keepsComposer = !isOrgStorageKey(previousStorageKey) && !isOrgStorageKey(storageKey)
       state.resetAiAssistantPanel()
       state.context = { ...context }
       if (keepsComposer) {
@@ -854,9 +856,14 @@ export const AiAssistantStateContextProvider = ({ children }: PropsWithChildren)
       })
       return () => {
         // Leaving for another scope writes the outgoing scope's last change under its own key,
-        // since the load effect drops those chats from memory. On unmount a pending write is
-        // cancelled instead, so it can't land after the storage is cleared on sign-out.
-        if (latestStorageKey.current !== storageKey) {
+        // since the load effect drops those chats from memory. Not while its history is still
+        // loading, when the snapshot holds only chats started since and would replace the saved
+        // ones. Leaving for no scope, or unmounting, cancels instead, so a write can't land after
+        // sign-out clears storage. `isInitialized` still describes the outgoing scope here: the
+        // next load effect hasn't run yet.
+        const isSwitchingScope =
+          !!latestStorageKey.current && latestStorageKey.current !== storageKey
+        if (isSwitchingScope && state.isInitialized) {
           debouncedSaveAiState.flush()
         } else {
           debouncedSaveAiState.cancel()

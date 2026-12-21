@@ -100,7 +100,7 @@ describe('AiAssistantStateContextProvider scope switching', () => {
     window.localStorage.clear()
   })
 
-  it('keeps pending composer input across a scope switch', async () => {
+  it('keeps pending composer input across a switch between projects', async () => {
     let state: AiAssistantState | undefined
     const Probe = () => {
       state = useContext(AiAssistantStateContext)
@@ -112,11 +112,12 @@ describe('AiAssistantStateContextProvider scope switching', () => {
       </AiAssistantStateContextProvider>
     )
 
+    currentScope = { type: 'project', projectRef: 'abcdefghijklmnopqrst' }
     const { rerender } = render(tree())
     await waitFor(() => expect(state?.isInitialized).toBe(true))
     state!.setInitialInput('Explain this function')
 
-    currentScope = { type: 'org', orgSlug: 'globex' }
+    currentScope = { type: 'project', projectRef: 'tsrqponmlkjihgfedcba' }
     rerender(tree())
 
     await waitFor(() => expect(state?.isInitialized).toBe(true))
@@ -177,6 +178,31 @@ describe('AiAssistantStateContextProvider scope switching', () => {
     state!.setSqlSnippets(['select * from private_table'])
 
     currentScope = { type: 'org', orgSlug: 'acme' }
+    rerender(tree())
+
+    await waitFor(() => expect(state?.isInitialized).toBe(true))
+    expect(state!.initialInput).toBe('')
+    expect(state!.sqlSnippets).toBeUndefined()
+  })
+
+  it("does not carry an organization's composer draft into another organization", async () => {
+    let state: AiAssistantState | undefined
+    const Probe = () => {
+      state = useContext(AiAssistantStateContext)
+      return null
+    }
+    const tree = () => (
+      <AiAssistantStateContextProvider>
+        <Probe />
+      </AiAssistantStateContextProvider>
+    )
+
+    const { rerender } = render(tree())
+    await waitFor(() => expect(state?.isInitialized).toBe(true))
+    state!.setInitialInput('Explain this attachment')
+    state!.setSqlSnippets(['select * from acme_private'])
+
+    currentScope = { type: 'org', orgSlug: 'globex' }
     rerender(tree())
 
     await waitFor(() => expect(state?.isInitialized).toBe(true))
