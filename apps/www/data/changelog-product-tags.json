@@ -17,6 +17,7 @@
   { "slug": "storage", "label": "Storage" },
   { "slug": "studio", "label": "Studio" },
   { "slug": "vector", "label": "Vector" },
+  { "slug": "supabase-dotnet", "label": "supabase-dotnet" },
   { "slug": "supabase-flutter", "label": "supabase-flutter" },
   { "slug": "supabase-js", "label": "supabase-js" },
   { "slug": "supabase-py", "label": "supabase-py" },

@@ -8,10 +8,9 @@ import {
 } from '@dnd-kit/core'
 import { horizontalListSortingStrategy, SortableContext } from '@dnd-kit/sortable'
 import { useLocation } from '@tanstack/react-router'
-import { useParams } from 'common'
 import { PlusIcon, XIcon } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
-import { ReactNode, useState } from 'react'
+import { ReactNode, useMemo, useState } from 'react'
 import {
   Checkbox,
   cn,
@@ -25,13 +24,14 @@ import {
 } from 'ui'
 import { FormItemLayout } from 'ui-patterns/form/FormItemLayout/FormItemLayout'
 
-import { useEditorType } from '../editors/EditorsLayout.hooks'
+import { useEditorType, type EditorType } from '../editors/EditorsLayout.hooks'
 import { CollapseButton } from './CollapseButton'
 import { SortableTab } from './SortableTab'
 import { TabPreview } from './TabPreview'
 import { useTabsScroll } from './Tabs.utils'
 import { DiscardChangesConfirmationDialog } from '@/components/ui-patterns/Dialogs/DiscardChangesConfirmationDialog'
 import { useDashboardHistory } from '@/hooks/misc/useDashboardHistory'
+import { useQuerySchemaState } from '@/hooks/misc/useSchemaQueryState'
 import { useTrack } from '@/lib/telemetry/track'
 import {
   editorEntityTypes,
@@ -50,19 +50,41 @@ interface EditorTabsProps {
 
 // [Joshen] Will be adjusting this component to support Explorer
 // Will require quite a bit of cleaning up once Explorer supersedes SQL Editor
-export const EditorTabs = ({
+export const EditorTabs = (props: EditorTabsProps) => {
+  const editor = useEditorType()
+  if (editor === 'table') {
+    return <TableEditorTabs {...props} />
+  }
+  return <EditorTabsContent {...props} editor={editor} />
+}
+
+// Only mount `useQuerySchemaState` on Table Editor routes so its localStorage sync
+// effect never overwrites `LAST_SELECTED_SCHEMA` from SQL Editor or Explorer routes.
+const TableEditorTabs = (props: EditorTabsProps) => {
+  const { selectedSchema } = useQuerySchemaState()
+  return <EditorTabsContent {...props} editor="table" selectedSchema={selectedSchema} />
+}
+
+const EditorTabsContent = ({
   customTabs,
   newTabButton,
   isCollapseButtonHidden,
   onTabChange,
-}: EditorTabsProps) => {
-  const { ref } = useParams()
+  editor,
+  selectedSchema,
+}: EditorTabsProps & { editor: EditorType; selectedSchema?: string }) => {
   const router = useTabRouter()
+  const closeRouter = useMemo(
+    () =>
+      editor === 'table' && selectedSchema
+        ? { ...router, query: { ...router.query, schema: selectedSchema } }
+        : router,
+    [editor, router, selectedSchema]
+  )
   const hasNewTab = useLocation({ select: (location) => location.href.includes('/new') })
   const { setLastVisitedSnippet, setLastVisitedTable, setLastVisitedExplorerTab } =
     useDashboardHistory()
 
-  const editor = useEditorType()
   const track = useTrack()
   const tabs = useTabsStateSnapshot()
   const [pendingClose, setPendingClose] = useState<(() => void) | null>(null)
@@ -137,7 +159,7 @@ export const EditorTabs = ({
   const handleClose = (tabId: string) => {
     closeWithConfirmation([tabId], () => {
       trackTabClosed('single')
-      tabs.handleTabClose({ id: tabId, router, editor, onClearDashboardHistory })
+      tabs.handleTabClose({ id: tabId, router: closeRouter, editor, onClearDashboardHistory })
     })
   }
 
@@ -147,10 +169,12 @@ export const EditorTabs = ({
 
       closeWithConfirmation(tabsToClose, () => {
         trackTabClosed('all')
-        tabs.closeTabs(tabsToClose)
-        onClearDashboardHistory()
-        const editorPath = editor === 'table' ? 'editor' : editor
-        router.push(`/project/${ref}/${editorPath}`)
+        tabs.handleTabCloseAll({
+          editor,
+          router: closeRouter,
+          onClearDashboardHistory,
+          tabIds: tabsToClose,
+        })
       })
     }
   }
@@ -230,6 +254,7 @@ export const EditorTabs = ({
                         tab={tab}
                         index={index}
                         openTabs={openTabs}
+                        currentSchema={selectedSchema}
                         onClose={() => handleClose(tab.id)}
                       />
                     </ContextMenuTrigger>
@@ -307,10 +332,14 @@ export const EditorTabs = ({
                 {!hasNewTab &&
                   (newTabButton ?? (
                     <motion.button
+                      type="button"
+                      aria-label="New tab"
                       className="flex items-center justify-center w-10 min-h-(--header-height) hover:bg-surface-100 shrink-0 border-b"
                       onClick={() =>
                         router.push(
-                          `/project/${router.query.ref}/${editor === 'table' ? 'editor' : 'sql'}/new?skip=true`
+                          editor === 'table'
+                            ? `/project/${router.query.ref}/editor/new?skip=true${selectedSchema ? `&schema=${encodeURIComponent(selectedSchema)}` : ''}`
+                            : `/project/${router.query.ref}/sql/new?skip=true`
                         )
                       }
                       initial={{ opacity: 0, scale: 0.8, x: -10 }}
