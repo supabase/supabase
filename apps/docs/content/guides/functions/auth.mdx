@@ -32,6 +32,14 @@ Each of the following sections covers one mode, then how to combine modes and sh
 
 When a signed-in user calls a function, the request carries the user's session JWT on the `Authorization` header. Your app usually makes that call through `supabase.functions.invoke`. Use `auth: 'user'` to get a `ctx.supabase` scoped to the caller's [Row Level Security](/docs/guides/database/postgres/row-level-security) (RLS) policies.
 
+<Admonition type="caution">
+
+On the Supabase Platform, `auth: 'user'` rejects every user JWT signed with the legacy JWT secret. It returns a 401 with the code `INVALID_JWT`. The wrapper verifies JWTs against your project's JSON Web Key Set, which holds only asymmetric signing keys, such as ES256 or RS256. To see which key signs your users' JWTs, open the [JWT signing keys](/dashboard/project/_/settings/jwt) page in the Supabase Dashboard.
+
+To use `auth: 'user'`, [rotate to an asymmetric JWT signing key](/docs/guides/auth/signing-keys#getting-started). Switch your function to `auth: 'user'` after the access tokens signed with the legacy JWT secret expire, so that signed-in users don't get a 401. Until then, follow [Legacy JWT secret](/docs/guides/functions/auth-legacy-jwt).
+
+</Admonition>
+
 The default is `verify_jwt = true`, so the platform validates the JWT before your handler runs. Leave it on for user-facing functions. Turning it off to clear a 401 during development removes the platform's check, leaving `withSupabase` as the only thing that verifies the caller.
 
 ```ts
