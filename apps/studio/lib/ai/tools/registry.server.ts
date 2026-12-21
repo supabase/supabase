@@ -7,6 +7,8 @@ import { createTool as createEscalateToHuman } from './escalate-to-human.server'
 import { createTool as createExecuteSql } from './execute-sql.server'
 import { createTool as createGetActiveIncidents } from './get-active-incidents.server'
 import { createTool as createGetNotebook } from './get-notebook.server'
+import { createTool as createGetOrgSubscription } from './get-org-subscription.server'
+import { createTool as createGetOrgUsage } from './get-org-usage.server'
 import { createTool as createGetReport } from './get-report.server'
 import { createTool as createListDatabases } from './list-databases.server'
 import { createTool as createListFunctions } from './list-functions.server'
@@ -40,6 +42,8 @@ export const TOOL_FACTORIES = {
   execute_sql: createExecuteSql,
   get_active_incidents: createGetActiveIncidents,
   get_notebook: createGetNotebook,
+  get_org_subscription: createGetOrgSubscription,
+  get_org_usage: createGetOrgUsage,
   get_report: createGetReport,
   list_databases: createListDatabases,
   list_functions: createListFunctions,

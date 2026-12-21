@@ -8,6 +8,8 @@ import { contract as executeSql } from './execute-sql'
 import { contract as getActiveIncidents } from './get-active-incidents'
 import { contract as getAdvisors } from './get-advisors'
 import { contract as getNotebook } from './get-notebook'
+import { contract as getOrgSubscription } from './get-org-subscription'
+import { contract as getOrgUsage } from './get-org-usage'
 import { contract as getReport } from './get-report'
 import { getLegacyToolContract } from './legacy-tools'
 import { contract as listBranches } from './list-branches'
@@ -49,6 +51,8 @@ export const TOOL_CONTRACTS = {
   escalate_to_human: escalateToHuman,
   execute_sql: executeSql,
   get_active_incidents: getActiveIncidents,
+  get_org_subscription: getOrgSubscription,
+  get_org_usage: getOrgUsage,
   get_notebook: getNotebook,
   get_report: getReport,
   list_databases: listDatabases,

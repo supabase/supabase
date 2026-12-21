@@ -19,7 +19,8 @@ export type OrgMetricsUsage = components['schemas']['OrgUsageResponse_Output']['
 
 export async function getOrgUsage(
   { orgSlug, projectRef, start, end }: OrgUsageVariables,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  headers?: Record<string, string>
 ): Promise<OrgUsageResponse> {
   if (!orgSlug) throw new Error('orgSlug is required')
   const { data, error } = await get(`/platform/organizations/{slug}/usage`, {
@@ -32,6 +33,7 @@ export async function getOrgUsage(
       },
     },
     signal,
+    headers,
   })
   if (error) handleError(error)
   return data

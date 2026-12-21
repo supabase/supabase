@@ -339,6 +339,23 @@ describe('ai/tools org scope', () => {
       }
     )
 
-    expect(Object.keys(tools)).toEqual(['load_knowledge'])
+    expect(Object.keys(tools).sort()).toEqual([
+      'get_org_subscription',
+      'get_org_usage',
+      'load_knowledge',
+    ])
+  })
+
+  it.each([
+    { environment: 'platform', scope: 'project' },
+    { environment: 'self-hosted', scope: 'org' },
+  ] as const)('does not offer the usage tools in $environment $scope', ({ environment, scope }) => {
+    const tools = buildLocalTools(
+      { aiOptInLevel: 'disabled' },
+      { environment, scope, satisfied: new Set(['explorer', 'supportMode', 'baseUrl']) }
+    )
+
+    expect(Object.keys(tools)).not.toContain('get_org_usage')
+    expect(Object.keys(tools)).not.toContain('get_org_subscription')
   })
 })

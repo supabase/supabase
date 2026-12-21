@@ -176,6 +176,7 @@ async function handlePost({ request, claims }: ApiHandlerContext) {
 
   try {
     const tools = await getTools({
+      orgSlug,
       projectRef,
       connectionString,
       authorization,
