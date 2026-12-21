@@ -224,9 +224,6 @@ function JitDbAccessRuleFormSheet({
   const roleOptions = useMemo(() => getAssignableJitRoleOptions(databaseRoles), [databaseRoles])
   const roleIds = useMemo(() => roleOptions.map((role) => role.id), [roleOptions])
   const rolesWithoutLogin = useMemo(() => getJitRolesWithoutLogin(databaseRoles), [databaseRoles])
-  const hasCustomRoles = roleOptions.some(
-    (role) => role.id !== 'postgres' && role.id !== 'supabase_read_only_user'
-  )
 
   const { data: jitMembers, isSuccess: isSuccessJitMembers } = useJitDbAccessMembersQuery(
     { projectRef },
@@ -420,7 +417,6 @@ function JitDbAccessRuleFormSheet({
                         <JitDbAccessRolePickerNote
                           projectRef={projectRef}
                           rolesWithoutLogin={rolesWithoutLogin}
-                          hasCustomRoles={hasCustomRoles}
                         />
                       </div>
                     </FormItemLayout>
