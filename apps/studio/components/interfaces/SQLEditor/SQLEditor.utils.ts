@@ -197,27 +197,22 @@ function tokenizeSqlStatements(sql: string): string[][] {
       continue
     }
 
-    if ((ch === 'E' || ch === 'e') && sql[i + 1] === "'") {
-      const end = skipQuotedString(sql, i + 1, "'", true)
+    // Quoted spans become one token that keeps its quote character, so their
+    // contents never equal a bare keyword but EXPLAIN option values stay
+    // readable: E'...', U&'...', U&"...", '...' and "...".
+    const isEscapeString = (ch === 'E' || ch === 'e') && sql[i + 1] === "'"
+    const isUnicodeQuote =
+      (ch === 'U' || ch === 'u') && sql[i + 1] === '&' && (sql[i + 2] === "'" || sql[i + 2] === '"')
+    if (isEscapeString || isUnicodeQuote || ch === "'" || ch === '"') {
+      const quoteIndex = isEscapeString ? i + 1 : isUnicodeQuote ? i + 2 : i
+      const quote = sql[quoteIndex]
+      const end = skipQuotedString(sql, quoteIndex, quote, isEscapeString)
       if (end !== -1) {
-        tokens.push("''")
+        tokens.push(quote + sql.slice(quoteIndex + 1, end - 1).toLowerCase() + quote)
         i = end
         continue
       }
-      i += 2
-      continue
-    }
-
-    if (ch === "'" || ch === '"') {
-      const end = skipQuotedString(sql, i, ch, false)
-      if (end !== -1) {
-        // Keep plain string literals whole (e.g. `'true'` for EXPLAIN options).
-        // They never equal a bare keyword token, so their contents can't match.
-        tokens.push(ch === '"' ? '""' : sql.slice(i, end).toLowerCase())
-        i = end
-        continue
-      }
-      i += 1
+      i = quoteIndex + 1
       continue
     }
 
@@ -228,7 +223,7 @@ function tokenizeSqlStatements(sql: string): string[][] {
         const tag = tagMatch[0]
         const close = sql.indexOf(tag, i + tag.length)
         if (close !== -1) {
-          tokens.push("''")
+          tokens.push(`'${sql.slice(i + tag.length, close).toLowerCase()}'`)
           i = close + tag.length
           continue
         }
@@ -283,17 +278,23 @@ function stripLeadingExplain(tokens: string[]): string[] | null {
     const closeIndex = tokens.indexOf(')', 2)
     if (closeIndex === -1) return null
 
+    // Option names and values may be quoted ("analyze", 'true', $$on$$),
+    // and a numeric value may carry a leading `+`.
+    const unquote = (token: string | undefined) =>
+      token && /^['"]/.test(token) ? token.slice(1, -1) : token
+
     let isAnalyzing = false
     for (let i = 2; i < closeIndex; i += 1) {
       const isOptionStart = i === 2 || tokens[i - 1] === ','
-      if (isOptionStart && tokens[i] === 'analyze') {
-        const next = tokens[i + 1]
-        const value = next?.startsWith("'") ? next.slice(1, -1) : next
-        if (value === ')' || value === ',' || value === 'true' || value === 'on' || value === '1') {
-          isAnalyzing = true
-        } else if (value === 'false' || value === 'off' || value === '0') {
-          isAnalyzing = false
-        }
+      if (!isOptionStart || unquote(tokens[i]) !== 'analyze') continue
+
+      const valueIndex = tokens[i + 1] === '+' ? i + 2 : i + 1
+      const raw = tokens[valueIndex]
+      const value = unquote(raw)
+      if (raw === ')' || raw === ',' || value === 'true' || value === 'on' || value === '1') {
+        isAnalyzing = true
+      } else if (value === 'false' || value === 'off' || value === '0') {
+        isAnalyzing = false
       }
     }
 
@@ -330,23 +331,15 @@ function isMergeWithDelete(tokens: string[]): boolean {
   return false
 }
 
-const STATEMENT_KEYWORDS = new Set([
-  'select',
-  'insert',
-  'update',
-  'delete',
-  'merge',
-  'values',
-  'table',
-])
-
 // Walk `WITH [RECURSIVE] name [(cols)] AS [[NOT] MATERIALIZED] (body), ...`
 // and check each CTE body and the main statement as statements of their own,
 // so `delete` only counts where a statement can start.
 function isDestructiveWith(tokens: string[]): boolean {
-  let i = tokens[1] === 'recursive' ? 2 : 1
+  // `recursive` is the keyword unless it is itself the CTE name.
+  let i = tokens[1] === 'recursive' && tokens[2] !== 'as' && tokens[2] !== '(' ? 2 : 1
   while (i < tokens.length) {
     i += 1 // CTE name
+    if (tokens[i] === 'uescape') i += 2
     if (tokens[i] === '(') i = skipParens(tokens, i)
     if (i === -1 || tokens[i] !== 'as') return false
     i += 1
@@ -357,18 +350,15 @@ function isDestructiveWith(tokens: string[]): boolean {
     if (bodyEnd === -1) return false
     if (isDestructiveStatement(tokens.slice(i + 1, bodyEnd - 1))) return true
     i = bodyEnd
-    // Skip the SEARCH and CYCLE clauses a recursive CTE may have.
+    // Skip the clauses a recursive CTE may have:
+    // SEARCH {BREADTH | DEPTH} FIRST BY col [, ...] SET col
+    // CYCLE col [, ...] SET col [TO value DEFAULT value] [USING col]
     while (tokens[i] === 'search' || tokens[i] === 'cycle') {
-      i += 1
-      while (
-        i < tokens.length &&
-        tokens[i] !== ',' &&
-        tokens[i] !== 'search' &&
-        tokens[i] !== 'cycle' &&
-        !STATEMENT_KEYWORDS.has(tokens[i])
-      ) {
-        i += 1
-      }
+      while (i < tokens.length && tokens[i] !== 'set') i += 1
+      i += 2
+      if (tokens[i] === 'to') i += 2
+      if (tokens[i] === 'default') i += 2
+      if (tokens[i] === 'using') i += 2
     }
     if (tokens[i] !== ',') return isDestructiveStatement(tokens.slice(i))
     i += 1
