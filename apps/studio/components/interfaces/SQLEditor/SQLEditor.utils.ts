@@ -303,26 +303,98 @@ function stripLeadingExplain(tokens: string[]): string[] | null {
   return null
 }
 
+// Index just past the `)` that closes the `(` at `openIndex`, or -1.
+function skipParens(tokens: string[], openIndex: number): number {
+  let depth = 0
+  for (let i = openIndex; i < tokens.length; i += 1) {
+    if (tokens[i] === '(') depth += 1
+    else if (tokens[i] === ')') {
+      depth -= 1
+      if (depth === 0) return i + 1
+    }
+  }
+  return -1
+}
+
+// MERGE deletes only through `WHEN [NOT] MATCHED ... THEN DELETE`. Track
+// parentheses and CASE ... END so `then delete` inside an expression (a column
+// named delete) doesn't count.
+function isMergeWithDelete(tokens: string[]): boolean {
+  let depth = 0
+  for (let i = 0; i < tokens.length; i += 1) {
+    const token = tokens[i]
+    if (token === '(' || token === 'case') depth += 1
+    else if (token === ')' || token === 'end') depth -= 1
+    else if (depth === 0 && token === 'then' && tokens[i + 1] === 'delete') return true
+  }
+  return false
+}
+
+const STATEMENT_KEYWORDS = new Set([
+  'select',
+  'insert',
+  'update',
+  'delete',
+  'merge',
+  'values',
+  'table',
+])
+
+// Walk `WITH [RECURSIVE] name [(cols)] AS [[NOT] MATERIALIZED] (body), ...`
+// and check each CTE body and the main statement as statements of their own,
+// so `delete` only counts where a statement can start.
+function isDestructiveWith(tokens: string[]): boolean {
+  let i = tokens[1] === 'recursive' ? 2 : 1
+  while (i < tokens.length) {
+    i += 1 // CTE name
+    if (tokens[i] === '(') i = skipParens(tokens, i)
+    if (i === -1 || tokens[i] !== 'as') return false
+    i += 1
+    if (tokens[i] === 'not') i += 1
+    if (tokens[i] === 'materialized') i += 1
+    if (tokens[i] !== '(') return false
+    const bodyEnd = skipParens(tokens, i)
+    if (bodyEnd === -1) return false
+    if (isDestructiveStatement(tokens.slice(i + 1, bodyEnd - 1))) return true
+    i = bodyEnd
+    // Skip the SEARCH and CYCLE clauses a recursive CTE may have.
+    while (tokens[i] === 'search' || tokens[i] === 'cycle') {
+      i += 1
+      while (
+        i < tokens.length &&
+        tokens[i] !== ',' &&
+        tokens[i] !== 'search' &&
+        tokens[i] !== 'cycle' &&
+        !STATEMENT_KEYWORDS.has(tokens[i])
+      ) {
+        i += 1
+      }
+    }
+    if (tokens[i] !== ',') return isDestructiveStatement(tokens.slice(i))
+    i += 1
+  }
+  return false
+}
+
+function isDestructiveStatement(tokens: string[]): boolean {
+  switch (tokens[0]) {
+    case 'delete':
+      return tokens[1] === 'from'
+    case 'truncate':
+      return true
+    case 'with':
+      return isDestructiveWith(tokens)
+    case 'merge':
+      return isMergeWithDelete(tokens)
+    default:
+      return false
+  }
+}
+
 function hasDestructiveCteOrMerge(sql: string): boolean {
   return tokenizeSqlStatements(sql).some((rawTokens) => {
     const tokens = stripLeadingExplain(rawTokens)
-    if (!tokens || tokens.length === 0) return false
-
-    if (tokens[0] === 'with') {
-      // `AS delete` and `t.delete` are column labels, not statements.
-      return tokens.some(
-        (token, index) =>
-          (token === 'delete' || token === 'truncate') &&
-          tokens[index - 1] !== 'as' &&
-          tokens[index - 1] !== '.'
-      )
-    }
-
-    if (tokens[0] === 'merge') {
-      return tokens.some((token, index) => token === 'then' && tokens[index + 1] === 'delete')
-    }
-
-    return false
+    return tokens !== null && isDestructiveStatement(tokens)
   })
 }
 
