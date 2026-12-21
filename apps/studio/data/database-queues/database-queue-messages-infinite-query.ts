@@ -1,6 +1,5 @@
 import { ident, literal, safeSql, type SafeSqlFragment } from '@supabase/pg-meta/src/pg-format'
 import { InfiniteData, useInfiniteQuery } from '@tanstack/react-query'
-import dayjs from 'dayjs'
 import { last } from 'lodash'
 
 import { databaseQueuesKeys } from './keys'
@@ -12,7 +11,6 @@ import {
 import { QUEUE_MESSAGE_TYPE } from '@/components/interfaces/Integrations/Queues/SingleQueue/Queue.utils'
 import { unguarded } from '@/data/fetchers'
 import { executeSql } from '@/data/sql/execute-sql-mutation'
-import { DATE_FORMAT } from '@/lib/constants'
 import type { StudioError } from '@/lib/errors/studio-errors'
 import type { UseCustomInfiniteQueryOptions } from '@/types'
 
@@ -29,6 +27,7 @@ export type PostgresQueueMessage = {
   enqueued_at: string
   archived_at: string
   vt: Date
+  is_available: boolean
   message: Record<string, never>
 }
 
@@ -57,15 +56,16 @@ export async function getDatabaseQueue({
   // handles when scheduled and available are deselected
   const queueTable = safeSql`${ident('pgmq')}.${ident(pgmqQueueTable(queueName))}`
   const archivedTable = safeSql`${ident('pgmq')}.${ident(pgmqArchiveTable(queueName))}`
-  const nowLiteral = literal(dayjs(new Date()).format(DATE_FORMAT))
 
+  // Use one database timestamp for both the filters and the grid badge. A
+  // message is readable as soon as its visibility timestamp is reached.
   let queueQuery: SafeSqlFragment | null = null
   if (status.includes('available') && status.includes('scheduled')) {
     queueQuery = safeSql`SELECT msg_id, enqueued_at, read_ct, vt, message, NULL as archived_at FROM ${queueTable}`
   } else if (status.includes('available') && !status.includes('scheduled')) {
-    queueQuery = safeSql`SELECT msg_id, enqueued_at, read_ct, vt, message, NULL as archived_at FROM ${queueTable} WHERE vt < ${nowLiteral}`
+    queueQuery = safeSql`SELECT msg_id, enqueued_at, read_ct, vt, message, NULL as archived_at FROM ${queueTable} WHERE vt <= now()`
   } else if (!status.includes('available') && status.includes('scheduled')) {
-    queueQuery = safeSql`SELECT msg_id, enqueued_at, read_ct, vt, message, NULL as archived_at FROM ${queueTable} WHERE vt > ${nowLiteral}`
+    queueQuery = safeSql`SELECT msg_id, enqueued_at, read_ct, vt, message, NULL as archived_at FROM ${queueTable} WHERE vt > now()`
   }
 
   const archivedQuery = status.includes('archived')
@@ -90,7 +90,7 @@ export async function getDatabaseQueue({
     : safeSql``
 
   const sql = safeSql`SELECT
-      *
+      *, archived_at IS NULL AND vt <= now() AS is_available
     FROM
       (
         ${unionFragment}
