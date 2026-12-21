@@ -3,6 +3,7 @@ import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { platformComponents } from 'api-types'
 import { FeatureFlagContext, LOCAL_STORAGE_KEYS } from 'common'
+import dayjs from 'dayjs'
 import { HttpResponse } from 'msw'
 import { ResizablePanelGroup } from 'ui'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -175,22 +176,34 @@ describe('UserPanel', () => {
     expect(screen.queryByPlaceholderText('Filter...')).not.toBeInTheDocument()
     await waitFor(() => expect(queryClient.isFetching()).toBe(0))
   })
+
   it('shows an active ban with the Unban action', async () => {
+    const bannedUntil = '2999-01-01 00:00:00.123456+00'
+    const formattedBannedUntil = dayjs(bannedUntil).format('DD MMM, YYYY HH:mm')
     const { queryClient } = renderPanel([], {
-      user: { ...mockUser, banned_until: '2999-01-01T00:00:00Z' },
+      user: { ...mockUser, banned_until: bannedUntil },
     })
     expect(await screen.findByRole('button', { name: 'Unban user' })).toBeVisible()
-    expect(screen.getByText(/^User banned until/)).toBeVisible()
+    expect(screen.getByText(`User banned until ${formattedBannedUntil}`)).toBeVisible()
+    expect(screen.getByText(`User is banned until ${formattedBannedUntil}`)).toBeVisible()
+    expect(
+      screen.getByRole('button', { name: `Banned until ${formattedBannedUntil}` })
+    ).toBeVisible()
     await waitFor(() => expect(queryClient.isFetching()).toBe(0))
   })
 
   it('treats an expired ban as not banned', async () => {
+    const bannedUntil = '2000-01-01T00:00:00Z'
+    const formattedBannedUntil = dayjs(bannedUntil).format('DD MMM, YYYY HH:mm')
     const { queryClient } = renderPanel([], {
-      user: { ...mockUser, banned_until: '2000-01-01T00:00:00Z' },
+      user: { ...mockUser, banned_until: bannedUntil },
     })
     expect(await screen.findByRole('button', { name: 'Ban user' })).toBeVisible()
-    expect(screen.queryByText(/^User banned until/)).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Unban user' })).not.toBeInTheDocument()
+    expect(screen.queryByText(/^User banned until/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/^User is banned until/)).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Banned until —' })).toBeVisible()
+    expect(screen.queryByText(formattedBannedUntil)).not.toBeInTheDocument()
     await waitFor(() => expect(queryClient.isFetching()).toBe(0))
   })
 
