@@ -4,7 +4,6 @@ import {
   NavSectionList,
 } from '~/components/Navigation/NavSection'
 import { listsPage } from '~/components/Navigation/NavigationMenu/navTree'
-import { useTheme } from 'next-themes'
 import Image from 'next/legacy/image'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
@@ -64,9 +63,23 @@ const LinkContainer = ({ url, isCurrent, className, children }: LinkContainerPro
   )
 }
 
+// both variants are in the markup and css shows one, so the server render matches the theme.
+// the legacy image wraps the img in a sized span, so the classes go on a wrapper
+const MenuItemIcon = ({ icon, hasLightIcon }: { icon: string; hasLightIcon?: boolean }) => (
+  <>
+    {hasLightIcon ? (
+      <span className="flex dark:hidden">
+        <Image alt="" src={`${icon}-light.svg`} width={15} height={15} />
+      </span>
+    ) : null}
+    <span className={hasLightIcon ? 'hidden dark:flex' : 'flex'}>
+      <Image alt="" src={`${icon}.svg`} width={15} height={15} />
+    </span>
+  </>
+)
+
 const ContentAccordionLink = React.memo(function ContentAccordionLink(props: any) {
   const pathname = usePathname()
-  const { resolvedTheme } = useTheme()
   const childItems = props.subItem.items ?? []
   const activeItem =
     props.subItem.url === pathname &&
@@ -115,11 +128,9 @@ const ContentAccordionLink = React.memo(function ContentAccordionLink(props: any
               <span className="flex items-center justify-between w-full">
                 <div className="flex items-center gap-2">
                   {props.subItem.icon && (
-                    <Image
-                      alt=""
-                      src={`${props.subItem.icon}${props.subItem.hasLightIcon && !resolvedTheme?.includes('dark') ? '-light' : ''}.svg`}
-                      width={15}
-                      height={15}
+                    <MenuItemIcon
+                      icon={props.subItem.icon}
+                      hasLightIcon={props.subItem.hasLightIcon}
                     />
                   )}
                   {props.subItem.name}
@@ -188,12 +199,7 @@ const ContentAccordionLink = React.memo(function ContentAccordionLink(props: any
         >
           <div className="flex items-center gap-2">
             {props.subItem.icon && (
-              <Image
-                alt=""
-                src={`${props.subItem.icon}${props.subItem.hasLightIcon && !resolvedTheme?.includes('dark') ? '-light' : ''}.svg`}
-                width={15}
-                height={15}
-              />
+              <MenuItemIcon icon={props.subItem.icon} hasLightIcon={props.subItem.hasLightIcon} />
             )}
             {props.subItem.name}
           </div>

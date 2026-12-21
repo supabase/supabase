@@ -24,7 +24,6 @@ import { menuState, useMenuMobileOpen } from '~/hooks/useMenuState'
 import { HeadingSlotProvider } from '~/layouts/HeadingSlot'
 import { MobileHeaderSlotsContext } from '~/layouts/MobileHeaderSlots'
 import { RightRailProvider } from '~/layouts/RightRail'
-import { UpdatedAtSlotProvider } from '~/layouts/UpdatedAtSlot'
 // End of third-party imports
 
 import { isFeatureEnabled } from 'common'
@@ -206,18 +205,15 @@ const SkeletonRightRail = ({ hasRightRail, onTargetChange }: SkeletonRightRailPr
 
 function TopNavSkeleton({ children }: PropsWithChildren) {
   const [headingSlot, setHeadingSlot] = useState<HTMLElement | null>(null)
-  const [updatedAtSlot, setUpdatedAtSlot] = useState<HTMLElement | null>(null)
 
   return (
     <HeadingSlotProvider value={headingSlot}>
-      <UpdatedAtSlotProvider value={updatedAtSlot}>
-        <div className="group/docs flex flex-col h-full w-full">
-          <div className="hidden lg:sticky w-full lg:flex top-0 left-0 right-0 z-50">
-            <DesktopTopNavBar headingSlotRef={setHeadingSlot} updatedAtSlotRef={setUpdatedAtSlot} />
-          </div>
-          {children}
+      <div className="group/docs flex flex-col h-full w-full">
+        <div className="hidden lg:sticky w-full lg:flex top-0 left-0 right-0 z-50">
+          <DesktopTopNavBar headingSlotRef={setHeadingSlot} />
         </div>
-      </UpdatedAtSlotProvider>
+        {children}
+      </div>
     </HeadingSlotProvider>
   )
 }

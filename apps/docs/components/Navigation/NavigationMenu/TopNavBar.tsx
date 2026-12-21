@@ -23,7 +23,6 @@ import { useSendTelemetryEvent } from '@/lib/telemetry'
 
 interface DesktopTopNavBarProps {
   headingSlotRef: Ref<HTMLLIElement>
-  updatedAtSlotRef: Ref<HTMLDivElement>
 }
 
 interface MobileTopNavBarProps {
@@ -42,7 +41,7 @@ const TopNavDropdown = dynamic(() => import('./TopNavDropdown'))
 
 const largeLogo = isFeatureEnabled('branding:large_logo')
 
-export const DesktopTopNavBar = ({ headingSlotRef, updatedAtSlotRef }: DesktopTopNavBarProps) => {
+export const DesktopTopNavBar = ({ headingSlotRef }: DesktopTopNavBarProps) => {
   const sendTelemetryEvent = useSendTelemetryEvent()
 
   function handleSignUpClick() {
@@ -71,7 +70,6 @@ export const DesktopTopNavBar = ({ headingSlotRef, updatedAtSlotRef }: DesktopTo
         <div className="flex min-w-0 flex-1 items-center gap-4 pl-6 pr-3">
           <HeaderBreadcrumbs headingSlotRef={headingSlotRef} />
           <div className="ml-auto flex shrink-0 items-center gap-3">
-            <div ref={updatedAtSlotRef} className="contents" />
             <PageActionButtons />
           </div>
         </div>

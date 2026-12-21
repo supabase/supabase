@@ -1,7 +1,6 @@
 'use client'
 
 import { FrameworkImage } from 'common'
-import { useTheme } from 'next-themes'
 import * as React from 'react'
 import { cn } from 'ui'
 
@@ -77,7 +76,6 @@ export const GlassPanel = ({
   badge,
   className,
 }: Props) => {
-  const { resolvedTheme } = useTheme()
   const logoAlt = name ?? ''
 
   return (
@@ -130,12 +128,12 @@ export const GlassPanel = ({
         <div className="flex items-center gap-3">
           {icon && typeof icon === 'string' ? (
             <IconBackground showIconBg={showIconBg}>
+              {/* the theme is only known in the browser, so css picks the variant to match the server render */}
+              {hasLightIcon && <img className="w-5 dark:hidden" alt="" src={`${icon}-light.svg`} />}
               <img
-                className="w-5"
+                className={cn('w-5', hasLightIcon && 'hidden dark:block')}
                 alt=""
-                src={`${icon}${
-                  hasLightIcon && !resolvedTheme?.includes('dark') ? '-light' : ''
-                }.svg`}
+                src={`${icon}.svg`}
               />
             </IconBackground>
           ) : (
