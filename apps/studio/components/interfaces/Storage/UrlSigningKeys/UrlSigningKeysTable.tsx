@@ -28,13 +28,15 @@ export const UrlSigningKeysTable = ({
 
   return (
     <Card>
-      <Table>
+      <Table className="table-fixed w-full">
         <TableHeader>
           <TableRow>
             <TableHead className={cn('w-[315px]', isEmpty && 'text-foreground-muted')}>
               Key
             </TableHead>
-            <TableHead className={cn(isEmpty && 'text-foreground-muted')}>Algorithm</TableHead>
+            <TableHead className={cn('w-[220px]', isEmpty && 'text-foreground-muted')}>
+              Algorithm
+            </TableHead>
             <TableHead className={cn(isEmpty && 'text-foreground-muted')}>Created</TableHead>
             <TableHead />
           </TableRow>
