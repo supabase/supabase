@@ -400,7 +400,7 @@ Each client adds its own tags and spans:
   - `supabase.postgrest.table` holds the table name, on table calls.
   - `supabase.postgrest.function` holds the function name, on RPC calls.
 
-  The `url.full` tag includes the query string with its values redacted. Keys are kept and every value becomes `REDACTED`, except the values of `select`, `order`, `limit`, and `offset`. For example, `?select=id,email&email=eq.john@doe.com&order=created_at.desc&limit=10` is recorded as `?select=id,email&email=REDACTED&order=created_at.desc&limit=10`. The client percent-encodes the query it sends, so a comma appears as `%2c`. For Auth, Storage, and Functions, the query string is not yet recorded.
+  The `url.full` tag includes the query string with its values redacted. Keys are kept and every value becomes `REDACTED`, except the values of `select`, `order`, `limit`, and `offset`. For example, `?select=id,email&email=eq.john@doe.com&order=created_at.desc&limit=10` is recorded as `?select=id,email&email=REDACTED&order=created_at.desc&limit=10`. On a database function call, the query can carry the function's arguments under any name, so every value is redacted. The client percent-encodes the query it sends, so a comma appears as `%2c`. For Auth, Storage, and Functions, the query string is not yet recorded.
 
 - **Storage:** upload and download spans carry `storage.transfer.direction` (`upload` or `download`). A resumable (TUS) upload is one span for the whole transfer, not one per chunk.
 - **Functions:** the `faas.invoked_name` tag holds the name of the invoked function. A relay error is a failed span even when the HTTP status is a success.
@@ -467,7 +467,7 @@ meterListener.Start();
 
 ### Privacy
 
-- URLs are recorded as `scheme://host[:port]/path`. The fragment and user info are never recorded. For Database, the query string is redacted: keys are kept and values are replaced with `REDACTED`, except for `select`, `order`, `limit`, and `offset`. For Auth, Storage, and Functions, the query string is never recorded, because query strings can hold grant types, API keys, and signed URL tokens.
+- URLs are recorded as `scheme://host[:port]/path`. The fragment and user info are never recorded. For Database, the query string is redacted: keys are kept and values are replaced with `REDACTED`, except for `select`, `order`, `limit`, and `offset` on a table call. On a database function call, every value is redacted. For Auth, Storage, and Functions, the query string is never recorded, because query strings can hold grant types, API keys, and signed URL tokens.
 - No tag ever holds an access token, refresh token, API key, request body, response body, row data, or file contents.
 - Function names and Storage object paths are recorded because they are part of the URL path. Payloads and file contents are not.
 - The SDK doesn't send telemetry anywhere. It goes only to the listeners and exporters that you register.

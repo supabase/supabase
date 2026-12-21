@@ -4493,6 +4493,44 @@ export interface TableEditorRowsExportClickedEvent {
 }
 
 /**
+ * User applied filters to the Table Editor grid from the filter bar. Fires only when the applied
+ * filters differ from the current ones, including when all filters are cleared. Filter columns,
+ * operators and values are not sent.
+ *
+ * @group Events
+ * @source Filter bar in the Table Editor grid header (FilterPopoverNew), when filters are applied
+ * @page /project/{ref}/editor/{id}
+ */
+export interface TableEditorFilterAppliedEvent {
+  action: 'table_editor_filter_applied'
+  properties: {
+    /** Number of filter conditions active after the change */
+    filterCount: number
+  }
+  groups: TelemetryGroups
+}
+
+/**
+ * User changed the sorting of the Table Editor grid, either with "Apply sorting" in the sort
+ * popover or with Sort Ascending/Descending in a column header menu. Choosing the active direction
+ * in the column menu removes that sort and also fires. Sort columns are not sent.
+ *
+ * @group Events
+ * @source "Apply sorting" in the Table Editor sort popover (SortPopover), or Sort Ascending/Descending in the grid column header menu (ColumnMenu)
+ * @page /project/{ref}/editor/{id}
+ */
+export interface TableEditorSortAppliedEvent {
+  action: 'table_editor_sort_applied'
+  properties: {
+    /** Number of sort rules active after the change */
+    sortCount: number
+    /** Where the user changed the sorting */
+    trigger: 'popover' | 'column_menu'
+  }
+  groups: TelemetryGroups
+}
+
+/**
  * User opened the expanded JSON or text editor for a cell, either from a grid cell's editor
  * popover or from a field in the row side panel.
  *
@@ -4591,6 +4629,7 @@ export interface AuthUsersSearchSubmittedEvent {
       | 'sort_change'
       | 'provider_filter'
       | 'user_type_filter'
+      | 'filter_column_change'
     /**
      * The column being sorted on, e.g. email, phone, created_at, last_sign_in_at
      */
@@ -4612,6 +4651,29 @@ export interface AuthUsersSearchSubmittedEvent {
      * (only included if filtering by a specific column and not all columns)
      */
     filter_column?: string
+  }
+  groups: TelemetryGroups
+}
+
+/**
+ * User changed which columns are visible in the Auth Users table, or reset them to show all columns.
+ *
+ * @group Events
+ * @source studio
+ * @page /dashboard/project/{ref}/auth/users
+ */
+export interface AuthUsersColumnsUpdatedEvent {
+  action: 'auth_users_columns_updated'
+  properties: {
+    /**
+     * The number of columns visible after the update. When reset, this is the total number of
+     * columns that can be shown
+     */
+    visibleColumnCount: number
+    /**
+     * Whether the columns were reset to show all columns (and the original order)
+     */
+    isReset: boolean
   }
   groups: TelemetryGroups
 }
@@ -4737,6 +4799,25 @@ export interface SidebarOpenedEvent {
     sidebar: 'ai-assistant' | 'editor-panel' | 'advisor-panel' | 'help-panel'
   }
   groups: TelemetryGroups
+}
+
+/**
+ * User changed the sidebar behavior (expanded, collapsed, or expand on hover). Fires only when the
+ * chosen behavior differs from the current one.
+ *
+ * @group Events
+ * @source studio
+ * @page Any page with the sidebar (sidebar control menu) and /account/me (Appearance preferences)
+ */
+export interface SidebarBehaviorUpdatedEvent {
+  action: 'sidebar_behavior_updated'
+  properties: {
+    /** The behavior the user switched to: expanded, collapsed, or expand on hover */
+    behavior: 'open' | 'closed' | 'expandable'
+    /** Where the user changed it: the sidebar's control menu or the account preferences page */
+    source: 'sidebar' | 'account_preferences'
+  }
+  groups: Partial<TelemetryGroups>
 }
 
 /**
@@ -6638,7 +6719,10 @@ export type TelemetryEvent =
   | TableEditorRowUpdatedEvent
   | TableEditorRowsExportClickedEvent
   | TableEditorCellEditorOpenedEvent
+  | TableEditorFilterAppliedEvent
+  | TableEditorSortAppliedEvent
   | AuthUsersSearchSubmittedEvent
+  | AuthUsersColumnsUpdatedEvent
   | AuthUserCreatedEvent
   | CommandMenuOpenedEvent
   | CommandMenuClosedEvent
@@ -6647,6 +6731,7 @@ export type TelemetryEvent =
   | InlineEditorSettingClickedEvent
   | QueueOperationsSettingClickedEvent
   | SidebarOpenedEvent
+  | SidebarBehaviorUpdatedEvent
   | LogDrainSaveButtonClickedEvent
   | LogDrainRemovedEvent
   | AuditLogDrainSaveButtonClickedEvent
