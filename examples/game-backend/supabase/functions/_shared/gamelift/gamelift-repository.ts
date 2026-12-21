@@ -1,8 +1,7 @@
-import type { GameSessionConnectionInfo } from 'npm:@aws-sdk/client-gamelift'
 import type { SupabaseContext } from 'npm:@supabase/server@^1'
 
 import { RepositoryError } from '../db-error.ts'
-import { GameLiftRepository, type Match } from './models.ts'
+import { GameLiftRepository, type Match, type MatchConnectionInfo } from './models.ts'
 
 // @supabase/server doesn't re-export SupabaseClient; take the type from the context instead.
 type SupabaseClient = SupabaseContext['supabaseAdmin']
@@ -11,6 +10,21 @@ export const createSupabaseGameLiftRepository = (
   supabaseAdmin: SupabaseClient
 ): GameLiftRepository => {
   const db = () => supabaseAdmin.schema('gamelift')
+
+  // Updates filter on completed_date is null: the gamelift-events Lambda can record the final
+  // status between our read and our write. When it has, nothing is updated and the stored row wins.
+  const getMatchById = async (matchId: number): Promise<Match> => {
+    const { data, error } = await db()
+      .from('match')
+      .select('*')
+      .eq('id', matchId)
+      .single()
+      .returns<Match>()
+
+    if (error) throw new RepositoryError(error.message, error.code)
+
+    return data as Match
+  }
 
   return {
     async getCreateMatch(userId: string): Promise<Match> {
@@ -66,15 +80,16 @@ export const createSupabaseGameLiftRepository = (
           status_reason: status_reason,
         })
         .eq('id', matchId)
+        .filter('completed_date', 'is', 'null')
         .select('*')
-        .single()
+        .maybeSingle()
         .returns<Match>()
 
       console.log('updateMatchStatusById', data, error)
 
       if (error) throw new RepositoryError(error.message, error.code)
 
-      return data as Match
+      return (data as Match | null) ?? (await getMatchById(matchId))
     },
 
     async updateMatchFailureById(
@@ -94,21 +109,22 @@ export const createSupabaseGameLiftRepository = (
           completed_date: new Date(),
         })
         .eq('id', matchId)
+        .filter('completed_date', 'is', 'null')
         .select('*')
-        .single()
+        .maybeSingle()
         .returns<Match>()
 
       console.debug('updateMatchFailureById', data, error)
 
       if (error) throw new RepositoryError(error.message, error.code)
 
-      return data as Match
+      return (data as Match | null) ?? (await getMatchById(matchId))
     },
 
     async updateMatchCompletedById(
       matchId: number,
       status: string,
-      game_session_connection_info: GameSessionConnectionInfo | undefined
+      game_session_connection_info: MatchConnectionInfo | undefined
     ): Promise<Match> {
       console.log('updateMatchCompletedById', matchId, status, game_session_connection_info)
 
@@ -120,15 +136,16 @@ export const createSupabaseGameLiftRepository = (
           completed_date: new Date(),
         })
         .eq('id', matchId)
+        .filter('completed_date', 'is', 'null')
         .select('*')
-        .single()
+        .maybeSingle()
         .returns<Match>()
 
       console.debug('updateMatchCompletedById', data, error)
 
       if (error) throw new RepositoryError(error.message, error.code)
 
-      return data as Match
+      return (data as Match | null) ?? (await getMatchById(matchId))
     },
   }
 }

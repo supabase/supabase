@@ -13,7 +13,7 @@
     "poll": "npx tsx --env-file=.env poll-queue.ts",
     "typecheck": "tsc --noEmit",
     "build": "node build.mjs",
-    "package": "npm run build && %SystemRoot%\\System32\\tar.exe -a -cf dist/function.zip -C dist index.mjs"
+    "package": "npm run build && node zip.mjs"
   },
   "keywords": [],
   "author": "",

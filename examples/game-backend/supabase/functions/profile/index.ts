@@ -1,7 +1,7 @@
 import { withSupabase, type SupabaseContext } from 'npm:@supabase/server@^1'
 
 import { readJson } from '../_shared/helper.ts'
-import { createBaseApp, installGlobalErrorHandlers, safeFetch } from '../_shared/http.ts'
+import { createBaseApp, installGlobalErrorHandlers, safeFetch, supabaseCors } from '../_shared/http.ts'
 import { deleteProfile, getListProfile, getProfile, setProfile } from '../_shared/profile/helper.ts'
 
 installGlobalErrorHandlers('profile')
@@ -32,7 +32,7 @@ app.delete('/:profileId', (c) => {
 export default {
   fetch: safeFetch(
     'profile',
-    withSupabase({ auth: 'user' }, async (req: Request, ctx: SupabaseContext) => {
+    withSupabase({ auth: 'user', cors: supabaseCors }, async (req: Request, ctx: SupabaseContext) => {
       if (!ctx.userClaims) {
         return Response.json({ error: 'Unauthorized' }, { status: 401 })
       }

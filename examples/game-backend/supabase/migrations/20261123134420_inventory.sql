@@ -79,7 +79,10 @@ create table if not exists inventory.wallet
     quantity    decimal(18, 4) null,
     constraint pk_wallet_id primary key (user_id, currency_id),
     constraint fk_wallet_currency_id foreign key (currency_id) references inventory.currency (id),
-    constraint fk_inventory_user_id foreign key (user_id) references auth.users (id)
+    constraint fk_inventory_user_id foreign key (user_id) references auth.users (id),
+    -- purchase_catalogue_item checks the balance first for a readable error; this rejects a negative
+    -- balance from any other write as well.
+    constraint ck_wallet_quantity_not_negative check (quantity >= 0)
 );
 
 /*
@@ -189,6 +192,11 @@ begin
         raise exception 'quantity must be greater than 0, quantity: %', p_quantity using errcode = '22023';
     end if;
 
+    -- A retry can arrive while the original call is still running; both would miss the check below,
+    -- and the retry would fail on uq_transaction_idempotency_key. The lock makes the retry wait until
+    -- the original commits or rolls back; the check then runs with a new snapshot and replays it.
+    perform pg_advisory_xact_lock(hashtextextended(p_user_id::text || ':' || p_idempotency_key::text, 0));
+
     if exists(select id
               from inventory.transaction
               where idempotency_key = p_idempotency_key and user_id = p_user_id) then
@@ -265,10 +273,13 @@ begin
       and coalesce(cap.finish, v_now) >= v_now;
 
     /* check funds in wallet */
+    -- for update: a concurrent purchase in the same currency waits here until this one commits,
+    -- then reads the debited balance. Without the lock both could pass the check and overdraw.
     select w.quantity
     into v_balance
     from inventory.wallet as w
-    where user_id = p_user_id and currency_id = p_currency_id;
+    where w.user_id = p_user_id and w.currency_id = p_currency_id
+    for update;
 
     if (coalesce(v_balance, 0) < (p_quantity * v_price_per_item)) then
         raise exception 'balance of currency too low, balance: %, currency_id: %, user_id: %', v_balance, p_currency_id, p_user_id using errcode = '90105';
@@ -419,6 +430,11 @@ begin
         raise exception 'quantity must be greater than 0 and at most 1000000, quantity: %', p_quantity using errcode = '22023';
     end if;
 
+    -- A retry can arrive while the original call is still running; both would miss the check below,
+    -- and the retry would fail on uq_transaction_idempotency_key. The lock makes the retry wait until
+    -- the original commits or rolls back; the check then runs with a new snapshot and replays it.
+    perform pg_advisory_xact_lock(hashtextextended(p_user_id::text || ':' || p_idempotency_key::text, 0));
+
     if exists(select id
               from inventory.transaction
               where idempotency_key = p_idempotency_key and user_id = p_user_id) then
@@ -513,10 +529,24 @@ begin
         raise exception 'only service_role can assign catalogue items' using errcode = '42501';
     end if;
 
+    -- A retry can arrive while the original call is still running; both would miss the check below,
+    -- and the retry would fail on uq_transaction_idempotency_key. The lock makes the retry wait until
+    -- the original commits or rolls back; the check then runs with a new snapshot and replays it.
+    perform pg_advisory_xact_lock(hashtextextended(p_user_id::text || ':' || p_idempotency_key::text, 0));
+
     if exists(select id
               from inventory.transaction
               where idempotency_key = p_idempotency_key and user_id = p_user_id) then
-        raise exception 'idempotency_key already exists %, user_id: %', p_idempotency_key, p_user_id using errcode = '23505';
+        raise notice 'idempotency_key already exists %, user_id: %', p_idempotency_key, p_user_id;
+
+        -- return query only queues the rows; return ends the function so the item isn't assigned again.
+        return query
+            select l.* from inventory.ledger l
+            inner join inventory.transaction t on l.transaction_id = t.id
+            where t.idempotency_key = p_idempotency_key
+              and t.user_id = p_user_id
+            order by l.id;
+        return;
     end if;
 
     /* check that item available in catalogue */

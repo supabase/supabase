@@ -2,6 +2,7 @@ import { type SupabaseContext } from 'npm:@supabase/server@^1'
 
 import { dbErrorResponse } from '../db-error.ts'
 import { json } from '../helper.ts'
+import { codePointLength } from '../validation-helper.ts'
 import { validateUpdateProfileRequest } from './validation.ts'
 
 const ALLOWED_METHODS = 'GET, POST, OPTIONS'
@@ -50,7 +51,7 @@ export const setProfile = async (
     return json({ error: 'Unauthorized' }, 401, ALLOWED_METHODS)
   }
 
-  if (key.length > MAX_KEY_LENGTH) {
+  if (codePointLength(key) > MAX_KEY_LENGTH) {
     return json({ error: 'Invalid request', props: { key: 'length' } }, 400)
   }
 

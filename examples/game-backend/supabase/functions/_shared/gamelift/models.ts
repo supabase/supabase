@@ -1,8 +1,22 @@
-import {
-  type GameSessionConnectionInfo,
-  type MatchmakingTicket,
-} from 'npm:@aws-sdk/client-gamelift'
+import { type MatchmakingTicket } from 'npm:@aws-sdk/client-gamelift'
 import { type UserClaims } from 'npm:@supabase/server@^1'
+
+export interface MatchConnectionPlayer {
+  playerId: string
+  team?: string
+  /** Only for the ticket's own players: a game server that validates player sessions admits whoever presents it. */
+  playerSessionId?: string
+  accepted?: boolean
+}
+
+/** gamelift.match.game_session_connection_info. The gamelift-events Lambda writes the same shape. */
+export interface MatchConnectionInfo {
+  gameSessionArn?: string
+  ipAddress?: string
+  dnsName?: string
+  port?: number
+  players: MatchConnectionPlayer[]
+}
 
 export type Match = {
   id: number
@@ -10,7 +24,7 @@ export type Match = {
   status: string
   status_message?: string
   status_reason?: string
-  game_session_connection_info?: Record<string, unknown>
+  game_session_connection_info?: MatchConnectionInfo
   created_date: string
   /** false when the user's existing open match was returned instead of a new one. */
   is_new: boolean
@@ -34,7 +48,7 @@ export interface GameLiftRepository {
   updateMatchCompletedById(
     matchId: number,
     status: string,
-    game_session_connection_info: GameSessionConnectionInfo | undefined
+    game_session_connection_info: MatchConnectionInfo | undefined
   ): Promise<Match>
 }
 

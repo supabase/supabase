@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, it } from 'jsr:@std/testing/bdd'
 
 import { RepositoryError } from '../../_shared/db-error.ts'
 import { createSupabaseGameLiftRepository } from '../../_shared/gamelift/gamelift-repository.ts'
+import type { GameLiftRepository } from '../../_shared/gamelift/models.ts'
 import {
   fakeSupabase,
   makeMatch,
@@ -14,7 +15,7 @@ import {
 
 const MATCH = makeMatch()
 const DB_ERROR = { message: 'permission denied for table match', code: '42501' }
-const CONNECTION_INFO = { IpAddress: '10.0.0.1', Port: 37016 }
+const CONNECTION_INFO = { ipAddress: '10.0.0.1', port: 37016, players: [] }
 
 /** The `update(...)` payload from the recorded calls. */
 const updatePayload = (calls: QueryCall[]) =>
@@ -127,8 +128,9 @@ describe('updateMatchStatusById', () => {
         args: [{ status: 'SEARCHING', status_message: 'msg', status_reason: 'reason' }],
       },
       { method: 'eq', args: ['id', 7] },
+      { method: 'filter', args: ['completed_date', 'is', 'null'] },
       { method: 'select', args: ['*'] },
-      { method: 'single', args: [] },
+      { method: 'maybeSingle', args: [] },
       { method: 'returns', args: [] },
     ])
   })
@@ -211,4 +213,43 @@ describe('updateMatchCompletedById', () => {
       RepositoryError
     )
   })
+})
+
+describe('updates on a match the Lambda already completed', () => {
+  const COMPLETED = makeMatch({ status: 'COMPLETED' })
+  const updates = {
+    updateMatchStatusById: (repo: GameLiftRepository) => repo.updateMatchStatusById(7, 'SEARCHING'),
+    updateMatchFailureById: (repo: GameLiftRepository) => repo.updateMatchFailureById(7, 'FAILED'),
+    updateMatchCompletedById: (repo: GameLiftRepository) =>
+      repo.updateMatchCompletedById(7, 'COMPLETED', CONNECTION_INFO),
+  }
+
+  for (const [name, update] of Object.entries(updates)) {
+    it(`${name} only updates an open match`, async () => {
+      const { client, calls } = fakeSupabase({ data: MATCH, error: null })
+
+      await update(createSupabaseGameLiftRepository(client))
+
+      assertEquals(calls.find((c) => c.method === 'filter')!.args, ['completed_date', 'is', 'null'])
+    })
+
+    it(`${name} returns the stored row when nothing was updated`, async () => {
+      const { client, calls } = fakeSupabase([
+        { data: null, error: null },
+        { data: COMPLETED, error: null },
+      ])
+
+      const match = await update(createSupabaseGameLiftRepository(client))
+
+      assertEquals(match, COMPLETED)
+      assertEquals(calls.slice(-6), [
+        { method: 'schema', args: ['gamelift'] },
+        { method: 'from', args: ['match'] },
+        { method: 'select', args: ['*'] },
+        { method: 'eq', args: ['id', 7] },
+        { method: 'single', args: [] },
+        { method: 'returns', args: [] },
+      ])
+    })
+  }
 })

@@ -36,8 +36,9 @@ export const validateGameLiftMatchRequest = (
     return { valid: false, props: { body: `must contain at most ${MAX_REGIONS} AWS regions` } }
   }
 
-  // One message per bad region, so the client can see every problem at once.
-  const errors: ValidationErrors = {}
+  // One message per bad region, so the client can see every problem at once. No prototype, so a
+  // "__proto__" key is recorded like any other instead of hitting the prototype setter.
+  const errors: ValidationErrors = Object.create(null)
   for (const [region, latency] of entries) {
     if (region.trim() === '' || region.length > MAX_KEY_LENGTH) {
       errors[region] = `region must be 1 to ${MAX_KEY_LENGTH} characters`

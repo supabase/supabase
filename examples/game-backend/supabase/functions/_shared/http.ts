@@ -4,6 +4,7 @@ import { HTTPException } from '@hono/hono/http-exception'
 import { requestId } from '@hono/hono/request-id'
 import type { ContentfulStatusCode } from '@hono/hono/utils/http-status'
 import type { SupabaseContext } from 'npm:@supabase/server@^1'
+import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors'
 
 import { dbErrorStatus, RepositoryError } from './db-error.ts'
 
@@ -91,12 +92,20 @@ export function classifyError(err: unknown): Classified {
 
 // Supabase Cloud leaves CORS to the function. Locally, the self-hosted gateway (Envoy) applies its own
 // CORS policy to /functions/v1 and replaces these headers, so changes here only show up in the cloud.
-const corsMiddleware = cors({
-  origin: '*',
-  allowHeaders: ['authorization', 'x-client-info', 'apikey', 'content-type', 'x-request-id'],
-  allowMethods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-  exposeHeaders: ['x-request-id'],
-})
+
+/**
+ * The `cors` option for withSupabase, which answers every preflight itself before the Hono app
+ * runs: the headers the Supabase SDK sends, plus x-request-id.
+ */
+export const supabaseCors = {
+  headers: {
+    ...corsHeaders,
+    'Access-Control-Allow-Headers': `${corsHeaders['Access-Control-Allow-Headers']}, x-request-id`,
+  },
+}
+
+// Preflight never reaches Hono (see supabaseCors), so only the response headers here apply.
+const corsMiddleware = cors({ origin: '*', exposeHeaders: ['x-request-id'] })
 
 /** Logs one line per request: status, duration and caller. */
 const accessLog =

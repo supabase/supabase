@@ -1,5 +1,5 @@
 import { spy, stub, type Stub } from 'jsr:@std/testing/mock'
-import type { GameSessionConnectionInfo, MatchmakingTicket } from 'npm:@aws-sdk/client-gamelift'
+import type { MatchmakingTicket } from 'npm:@aws-sdk/client-gamelift'
 import type { SupabaseContext, UserClaims } from 'npm:@supabase/server@^1'
 
 import type {
@@ -8,6 +8,7 @@ import type {
   LatencyMap,
   LocationResponseModel,
   Match,
+  MatchConnectionInfo,
 } from '../../_shared/gamelift/models.ts'
 
 export const USER_ID = 'user-1'
@@ -71,12 +72,12 @@ export function fakeRepository(match: Match = makeMatch()) {
       async (
         id: number,
         status: string,
-        info: GameSessionConnectionInfo | undefined
+        info: MatchConnectionInfo | undefined
       ): Promise<Match> => ({
         ...match,
         id,
         status,
-        game_session_connection_info: info as Record<string, unknown> | undefined,
+        game_session_connection_info: info,
       })
     ),
   } satisfies GameLiftRepository
@@ -107,23 +108,25 @@ export function fakeHelper(
 
 export type QueryCall = { method: string; args: unknown[] }
 
+export type FakeResult = { data: unknown; error: { message: string; code?: string } | null }
+
 /**
  * Fake supabase-js client for repository tests. Every builder method (schema, from, rpc, select,
  * eq, update, single, returns, ...) is recorded in `calls` and returns the same builder; awaiting
- * the builder resolves to `result`, like a real PostgREST query.
+ * the builder resolves to `result`, like a real PostgREST query. Pass a list for queries that need
+ * different results: each await takes the next one, and the last one repeats.
  */
-export function fakeSupabase(result: {
-  data: unknown
-  error: { message: string; code?: string } | null
-}) {
+export function fakeSupabase(result: FakeResult | FakeResult[]) {
+  const results = Array.isArray(result) ? [...result] : [result]
   const calls: QueryCall[] = []
   const builder: object = new Proxy(
     {},
     {
       get(_target, prop) {
         if (prop === 'then') {
+          const next = results.length > 1 ? results.shift()! : results[0]
           return (resolve: (v: unknown) => unknown, reject: (e: unknown) => unknown) =>
-            Promise.resolve(result).then(resolve, reject)
+            Promise.resolve(next).then(resolve, reject)
         }
         return (...args: unknown[]) => {
           calls.push({ method: String(prop), args })

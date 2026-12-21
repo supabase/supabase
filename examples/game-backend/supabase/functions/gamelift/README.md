@@ -26,6 +26,28 @@ Invalid requests return `400` with `{ "error": "Invalid request", "props": { ...
 
 > **Note:** this is an example. The matchmaking configuration name (`fakegame`) and the player attributes are hard-coded in `../_shared/gamelift/gamelift-helper.ts`. A ticket that expires in GameLift leaves its match open.
 
+## Connection info
+
+`game_session_connection_info` on a match has the same shape whether this function or the `gamelift-events` Lambda function wrote it:
+
+```json
+{
+  "gameSessionArn": "arn:aws:gamelift:eu-west-1::gamesession/fleet-.../...",
+  "ipAddress": "203.0.113.10",
+  "dnsName": "ec2-203-0-113-10.eu-west-1.compute.amazonaws.com",
+  "port": 37016,
+  "players": [
+    { "playerId": "<user id>", "team": "red", "playerSessionId": "psess-..." },
+    { "playerId": "<other user id>", "team": "blue" }
+  ]
+}
+```
+
+- Connect to the game server with `ipAddress` (or `dnsName`) and `port`. They are set once the status is `COMPLETED`.
+- `players` lists every player in the match with their team. `playerId` is the player's Supabase user ID.
+- `playerSessionId` is set only for the match owner's own players. A game server that validates player sessions admits whoever presents a session ID, so other players' IDs are never stored.
+- If this function records `COMPLETED` before the Lambda function does, `players` contains only the owner's own players, because `DescribeMatchmaking` returns only the ticket's players.
+
 ## Files
 
 - `index.ts`: auth, and builds the dependencies for each request
@@ -56,12 +78,14 @@ The function also needs a FlexMatch matchmaking configuration named `fakegame`, 
 From `examples/game-backend`:
 
 ```bash
-cp supabase/.env.local.example supabase/.env.local   # then fill in the gamelift section
+cp supabase/.env.local.example supabase/.env.local   # set for aws-mock; for real AWS, remove AWS_ENDPOINT_URL and set your keys
 supabase start                                        # applies the migrations in supabase/migrations
 supabase functions serve gamelift --env-file supabase/.env.local
 ```
 
 `config.toml` adds `gamelift` to the Data API's exposed schemas, which the function needs to query the `gamelift` schema.
+
+To run without an AWS account, start the local mock in [`aws-mock`](../../../aws-mock/README.md). `supabase/.env.local.example` is already set up for it. The full flow, with the Lambda poller, is in [Matchmaking against a local AWS mock](../../../README.md#matchmaking-against-a-local-aws-mock).
 
 Sign in a test user to get an access token, then:
 
@@ -91,8 +115,10 @@ deno task test
 
 ## Deploy
 
+Link the hosted project first (`supabase link --project-ref <project-ref>`). `supabase db push` targets the local database unless you pass `--remote`; `supabase functions deploy` always targets the linked project.
+
 ```bash
-supabase db push
+supabase db push --remote
 supabase secrets set AWS_ACCESS_KEY_ID=... AWS_SECRET_ACCESS_KEY=... AWS_REGION=eu-west-1
 supabase functions deploy gamelift
 ```

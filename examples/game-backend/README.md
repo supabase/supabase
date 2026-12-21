@@ -11,6 +11,8 @@ Edge functions and database schemas for common game backend features, plus GameL
 
 `gamelift-flexmatch/` holds the AWS side of matchmaking: CloudFormation templates, the Lambda function that writes matchmaking events to `gamelift.match`, and the game server setup.
 
+`aws-mock/` is a local mock of GameLift matchmaking and SQS, for running matchmaking without an AWS account.
+
 ## Layout
 
 ```
@@ -20,17 +22,18 @@ examples/game-backend/
 │   ├── functions/            # one folder per function, shared code in _shared/
 │   ├── migrations/           # one migration per feature
 │   └── seeds/                # example leaderboards and catalogue
-└── gamelift-flexmatch/
-    ├── cloudformation/
-    ├── game-server/
-    └── lambda/               # matchmaking events -> gamelift.match
+├── gamelift-flexmatch/
+│   ├── cloudformation/
+│   ├── game-server/
+│   └── lambda/               # matchmaking events -> gamelift.match
+└── aws-mock/                 # local GameLift and SQS mock
 ```
 
 ## Prerequisites
 
 - [Supabase CLI](https://supabase.com/docs/guides/cli) and Docker
 - Node.js 26 or later, for the Lambda function
-- For matchmaking without AWS: a local mock of the GameLift and SQS APIs on port `4566` (see [Matchmaking against a local AWS mock](#matchmaking-against-a-local-aws-mock))
+- For matchmaking without AWS: the mock in [`aws-mock/`](aws-mock/README.md), which serves the GameLift and SQS APIs on port `4566` (see [Matchmaking against a local AWS mock](#matchmaking-against-a-local-aws-mock))
 
 Run all commands in Bash (Git Bash on Windows).
 
@@ -88,14 +91,16 @@ This runs the whole matchmaking flow on your machine:
 client -> gamelift function -> mock GameLift -> mock SQS queue -> Lambda poller -> gamelift.match -> Realtime broadcast
 ```
 
-The mock serves GameLift (`StartMatchmaking`, `DescribeMatchmaking`, `ListLocations`) and SQS on port `4566`. It needs a matchmaking configuration named `fakegame` and the queue `eventbridge-gamelift-events-queue`, and it publishes an event to that queue on each ticket status change, the way EventBridge does in AWS.
+The mock serves GameLift (`StartMatchmaking`, `DescribeMatchmaking`, `ListLocations`) and SQS on port `4566`. `aws-mock/resources.json` defines the matchmaking configuration `fakegame` and the queue `eventbridge-gamelift-events-queue`, and the mock publishes an event to that queue on each ticket status change, the way EventBridge does in AWS.
 
 ### 1. Start the AWS mock
 
-Start Supabase first (step 1 above). Then, from the `aws-mock` folder of the load-testing repository:
+From `examples/game-backend`:
 
 ```bash
+cd aws-mock
 docker compose up -d --build
+cd ..
 ```
 
 Check it's answering:
@@ -104,7 +109,7 @@ Check it's answering:
 curl http://127.0.0.1:4566/_mock/state
 ```
 
-The mock keeps everything in memory. `docker compose restart` (or `curl -X POST http://127.0.0.1:4566/_mock/reset`) clears tickets and queues.
+The mock keeps everything in memory. `docker compose restart` in `aws-mock` (or `curl -X POST http://127.0.0.1:4566/_mock/reset`) clears tickets and queues.
 
 ### 2. Point the gamelift function at the mock
 

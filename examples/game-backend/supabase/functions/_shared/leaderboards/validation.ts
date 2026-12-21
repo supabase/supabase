@@ -1,7 +1,8 @@
 import {
+  codePointLength,
   isNumber,
   isObject,
-  NUMBER,
+  integerBetween,
   validate,
   type Rules,
   type ValidationErrors,
@@ -9,9 +10,14 @@ import {
 } from '../validation-helper.ts'
 import type { GetLeaderboardRequest, SubmitScoreRequest } from './model.ts'
 
+/** Largest value of the SQL int type, which get_leaderboard's p_limit and p_offset use. */
+const MAX_SQL_INT = 2147483647
+
+// Checked before the RPC: a negative, fractional or out-of-range value would otherwise fail in
+// Postgres and come back as a 500.
 const GetLeaderboardRequest_RULES: Rules = {
-  limit: NUMBER,
-  offset: NUMBER,
+  limit: integerBetween(0, MAX_SQL_INT),
+  offset: integerBetween(0, MAX_SQL_INT),
 }
 
 export function validateGetLeaderboardRequest(
@@ -52,10 +58,11 @@ export function validateSubmitScoreRequest(body: unknown): ValidationResult<Subm
     }
   }
 
-  // One message per bad key, so the client can see every problem at once.
-  const errors: ValidationErrors = {}
+  // One message per bad key, so the client can see every problem at once. No prototype, so a
+  // "__proto__" key is recorded like any other instead of hitting the prototype setter.
+  const errors: ValidationErrors = Object.create(null)
   for (const [key, score] of entries) {
-    if (key.trim() === '' || key.length > MAX_KEY_LENGTH) {
+    if (key.trim() === '' || codePointLength(key) > MAX_KEY_LENGTH) {
       errors[key] = `key must be 1 to ${MAX_KEY_LENGTH} characters`
     } else if (!isNumber(score)) {
       errors[key] = 'score must be a number'

@@ -24,7 +24,8 @@ const STATUS_BY_CODE: Record<string, number> = {
   '22023': 400, // invalid_parameter_value, e.g. quantity <= 0
   '22P02': 400, // invalid_text_representation, e.g. a malformed uuid
   '42501': 403, // insufficient_privilege, e.g. acting on another user's wallet
-  '23505': 409, // unique_violation, e.g. idempotency_key already used
+  '23505': 409, // unique_violation, e.g. a leaderboard config key already in use
+  '23514': 409, // check_violation, e.g. a write that would make a wallet balance negative
 
   // purchase_catalogue_item
   '90101': 404, // catalogue item not available
@@ -48,13 +49,15 @@ export function dbErrorStatus(error: DbError): number {
 }
 
 /**
- * Builds the JSON error response for a failed RPC call. The body keeps the
- * Postgres `code` so clients can tell apart errors that share a status
- * (e.g. 90103 vs 90105, both 422).
+ * The status and JSON body for a database error. The body keeps the Postgres `code` so clients can
+ * tell apart errors that share a status (e.g. 90103 vs 90105, both 422).
  * Server errors (5xx) are logged and the client gets a generic message, so
  * Postgres internals (table names, constraint text) never leak.
  */
-export function dbErrorResponse(error: DbError, allow: string): Response {
+export function dbErrorBody(error: DbError): {
+  status: number
+  body: { error: string; code?: string }
+} {
   const status = dbErrorStatus(error)
   if (status >= 500) {
     console.error(
@@ -65,7 +68,13 @@ export function dbErrorResponse(error: DbError, allow: string): Response {
         error: { message: error.message, code: error.code },
       })
     )
-    return json({ error: 'Internal error', code: error.code }, status, allow)
+    return { status, body: { error: 'Internal error', code: error.code } }
   }
-  return json({ error: error.message, code: error.code }, status, allow)
+  return { status, body: { error: error.message, code: error.code } }
+}
+
+/** Builds the JSON error response for a failed RPC call; see {@link dbErrorBody}. */
+export function dbErrorResponse(error: DbError, allow: string): Response {
+  const { status, body } = dbErrorBody(error)
+  return json(body, status, allow)
 }

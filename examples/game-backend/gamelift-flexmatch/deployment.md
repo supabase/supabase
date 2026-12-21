@@ -233,5 +233,5 @@ Some things are kept on purpose and must be deleted by hand:
 - **`PlayerIpRange=0.0.0.0/32` blocks every player**; use `0.0.0.0/0`.
 - **`AdditionalPlayerCount` must be 0** for this 2-player rule set, or every ticket times out. The template sets it.
 - **Don't set `--notification-target`** on the matchmaking configuration or queue. The SNS topic only accepts EventBridge, and EventBridge already delivers the events.
-- **The Lambda zip must be a real zip.** `npm run package` uses Windows' `tar.exe` because Git's `tar` writes a plain tar. A valid zip starts with `PK`.
+- **The Lambda zip must have `index.mjs` at its root.** `npm run package` writes `dist/function.zip` with `zip.mjs`, which uses only Node, so it works the same on Windows, Linux and macOS. Don't zip the `dist` folder itself, or Lambda can't find the handler.
 - **SSO tokens expire.** If a command fails with `Token has expired`, run `aws sso login --profile supabase_admin` again.

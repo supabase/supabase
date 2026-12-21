@@ -82,24 +82,36 @@ as
 $$
 #variable_conflict use_column
 begin
-    return query
-        insert into gamelift.match as m (user_id, ticket_id)
-            values (p_user_id, gen_random_uuid()::text)
-            on conflict (user_id) where completed_date is null do nothing
-            returning m.id, m.ticket_id, m.status, m.status_message, m.status_reason,
-                m.game_session_connection_info, m.created_date, true;
+    for attempt in 1..3 loop
+        return query
+            insert into gamelift.match as m (user_id, ticket_id)
+                values (p_user_id, gen_random_uuid()::text)
+                on conflict (user_id) where completed_date is null do nothing
+                returning m.id, m.ticket_id, m.status, m.status_message, m.status_reason,
+                    m.game_session_connection_info, m.created_date, true;
 
-    if found then
-        return;
-    end if;
+        if found then
+            return;
+        end if;
 
-    -- A concurrent insert that won the race has committed by now, so this sees it.
-    return query
-        select m.id, m.ticket_id, m.status, m.status_message, m.status_reason,
-               m.game_session_connection_info, m.created_date, false
-        from gamelift.match m
-        where m.user_id = p_user_id
-          and m.completed_date is null;
+        -- The insert waits for a concurrent insert that conflicts, so one that won the race has
+        -- committed by now and this sees it.
+        return query
+            select m.id, m.ticket_id, m.status, m.status_message, m.status_reason,
+                   m.game_session_connection_info, m.created_date, false
+            from gamelift.match m
+            where m.user_id = p_user_id
+              and m.completed_date is null;
+
+        if found then
+            return;
+        end if;
+
+        -- The open match that blocked the insert was completed before the select ran (each
+        -- statement has its own snapshot). It no longer conflicts, so the next insert succeeds.
+    end loop;
+
+    raise exception 'could not create or find an open match for user %', p_user_id;
 end;
 $$;
 

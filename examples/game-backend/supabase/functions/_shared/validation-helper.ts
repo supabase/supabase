@@ -11,6 +11,16 @@ export const isStringMap = (v: unknown): v is Record<string, string> =>
 export const isNumberMap = (v: unknown): v is Record<string, number> =>
   isObject(v) && Object.values(v).every(isNumber)
 
+/**
+ * Length in Unicode code points, which is how Postgres measures varchar(n) in a UTF-8 database.
+ * `.length` counts UTF-16 code units, so a character such as an emoji counts twice.
+ */
+export const codePointLength = (s: string): number => {
+  let n = 0
+  for (const _ of s) n++
+  return n
+}
+
 export type ValidationErrors = Record<string, string>
 export type ValidationResult<T> = { valid: boolean; value?: T; props: ValidationErrors }
 

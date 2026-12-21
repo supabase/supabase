@@ -1,7 +1,8 @@
 import { type SupabaseContext } from 'npm:@supabase/server@^1'
 
-import { dbErrorResponse } from '../db-error.ts'
+import { dbErrorBody, dbErrorResponse } from '../db-error.ts'
 import { json } from '../helper.ts'
+import { codePointLength } from '../validation-helper.ts'
 import type { LeaderboardConfig } from './model.ts'
 import { validateGetLeaderboardRequest, validateSubmitScoreRequest } from './validation.ts'
 
@@ -99,7 +100,7 @@ function parseText(value: unknown, field: string, errors: Errors, required: bool
   }
   const text = value.trim()
   if (required && text === '') errors[field] = 'must not be empty'
-  else if (text.length > MAX_TEXT) errors[field] = `must be at most ${MAX_TEXT} characters`
+  else if (codePointLength(text) > MAX_TEXT) errors[field] = `must be at most ${MAX_TEXT} characters`
   return text
 }
 
@@ -244,6 +245,9 @@ export async function updateLeaderboardConfig(
     .eq('id', id!)
     .select(CONFIG_COLUMNS)
     .single()
+  // check_violation from ck_leaderboard_config_finish_after_start: a concurrent update moved the
+  // date this request didn't change, so the check above passed against an old value.
+  if (error?.code === '23514') return invalid({ finish_date: 'must be after start_date' })
   if (error) return dbError(error)
 
   const row = data as unknown as ConfigRow
@@ -326,13 +330,14 @@ export const submitScore = async (ctx: SupabaseContext, body: unknown) => {
   }
   const leaderboard_configs = (leaderboard_configs_data ?? []) as LeaderboardConfig[]
 
-  //match the key with leaderboard_config_id
-  const submitScoreDetails: Record<string, ScoreDetails> = {}
+  //match the key with leaderboard_config_id. A Map, so a key such as "__proto__" is stored like any
+  //other instead of replacing an object's prototype.
+  const submitScoreDetails = new Map<string, ScoreDetails>()
   const missingKeys: string[] = []
   for (const [key, score] of Object.entries(submitScoreRequest)) {
     const leaderboard_config = leaderboard_configs.find((lc: LeaderboardConfig) => lc.key == key)
     if (leaderboard_config) {
-      submitScoreDetails[key] = { score, leaderboard_config }
+      submitScoreDetails.set(key, { score, leaderboard_config })
     } else {
       missingKeys.push(key)
     }
@@ -342,9 +347,14 @@ export const submitScore = async (ctx: SupabaseContext, body: unknown) => {
     return json({ error: 'Unable to match leaderboard config', keys: missingKeys }, 400)
   }
 
-  let response = {}
+  // Each key is its own submit_score transaction, so a batch can partly succeed. The response says
+  // which keys committed and which failed, so the client retries only the failed ones: retrying a
+  // committed Sum score would add it twice. Null prototypes keep a "__proto__" key as an own key.
+  const submitted: Record<string, unknown> = Object.create(null)
+  const failed: Record<string, { error: string; code?: string }> = Object.create(null)
+  let firstFailureStatus: number | undefined
 
-  for (const [key, scoreDetails] of Object.entries(submitScoreDetails)) {
+  for (const [key, scoreDetails] of submitScoreDetails) {
     const submitScoreParams = {
       p_user_id: userClaims.id,
       p_leaderboard_config_id: scoreDetails.leaderboard_config.id,
@@ -354,11 +364,14 @@ export const submitScore = async (ctx: SupabaseContext, body: unknown) => {
     console.debug(`submitting score with params:}`, submitScoreParams)
 
     //call as admin user, rpc is restricted so that users cannot submit their own scores directly.
-    const { data: submit_score_data, error: submit_score_error } = await supabaseAdmin
+    const { error: submit_score_error } = await supabaseAdmin
       .schema('leaderboard')
       .rpc('submit_score', submitScoreParams)
     if (submit_score_error) {
-      return dbErrorResponse(submit_score_error, ALLOWED_METHODS)
+      const { status, body } = dbErrorBody(submit_score_error)
+      failed[key] = body
+      firstFailureStatus ??= status
+      continue
     }
 
     //get the leaderboards for the submitted data
@@ -374,13 +387,26 @@ export const submitScore = async (ctx: SupabaseContext, body: unknown) => {
     const { data: leaderboardData, error: leaderboardError } = get_leaderboard_user_response
 
     if (leaderboardError) {
-      return dbErrorResponse(leaderboardError, ALLOWED_METHODS)
+      // The score is recorded; only the position couldn't be read, so the key must not be retried.
+      console.error('leaderboard position lookup failed after submit', {
+        key,
+        code: leaderboardError.code,
+        message: leaderboardError.message,
+      })
+      submitted[key] = null
+      continue
     }
 
-    response = { ...response, [key]: leaderboardData }
+    submitted[key] = leaderboardData
   }
 
-  return Response.json(response)
+  if (firstFailureStatus === undefined) return Response.json(submitted)
+
+  return json(
+    { error: 'Some scores were not submitted', submitted, failed },
+    Object.keys(submitted).length > 0 ? 207 : firstFailureStatus,
+    ALLOWED_METHODS
+  )
 }
 
 export const getUserLeaderboard = async (ctx: SupabaseContext, leaderboardId: string) => {
@@ -415,6 +441,10 @@ export const getUserLeaderboard = async (ctx: SupabaseContext, leaderboardId: st
   return Response.json(data)
 }
 
+/** Page size and start when the request leaves them out; the same defaults as leaderboard.get_leaderboard. */
+export const DEFAULT_PAGE_LIMIT = 10
+export const DEFAULT_PAGE_OFFSET = 0
+
 export const getLeaderboardPage = async (
   ctx: SupabaseContext,
   leaderboardId: string,
@@ -444,10 +474,12 @@ export const getLeaderboardPage = async (
 
   const getLeaderboardRequest = validationResponse.value
 
+  // Always send both: PostgREST matches the function by the arguments it gets, and a value left
+  // out of the JSON is dropped.
   const params = {
     p_leaderboard_config_id: leaderboardConfigId,
-    p_limit: getLeaderboardRequest.limit,
-    p_offset: getLeaderboardRequest.offset,
+    p_limit: getLeaderboardRequest.limit ?? DEFAULT_PAGE_LIMIT,
+    p_offset: getLeaderboardRequest.offset ?? DEFAULT_PAGE_OFFSET,
   }
 
   const { data, error } = await db.rpc('get_leaderboard', params)

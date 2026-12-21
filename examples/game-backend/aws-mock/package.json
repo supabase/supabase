@@ -1,0 +1,28 @@
+{
+  "name": "aws-mock",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Local mock of the AWS APIs the gamelift feature uses: GameLift matchmaking and SNS -> SQS, plus an STS stub",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node src/server.ts",
+    "dev": "node --watch src/server.ts",
+    "test": "node --test test/*.test.ts",
+    "typecheck": "tsc"
+  },
+  "dependencies": {
+    "@hono/node-server": "1.19.6",
+    "hono": "4.10.4"
+  },
+  "devDependencies": {
+    "@aws-sdk/client-gamelift": "3.1190.0",
+    "@aws-sdk/client-sns": "3.1190.0",
+    "@aws-sdk/client-sqs": "3.1190.0",
+    "@aws-sdk/client-sts": "3.1190.0",
+    "@types/node": "24.10.1",
+    "typescript": "5.9.3"
+  }
+}

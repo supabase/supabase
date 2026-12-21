@@ -64,7 +64,7 @@ npm run debug          # runs local-test.ts with a sample SQS event
 
 It uses the queue the AWS SDK finds by default:
 
-- **A local mock:** set `AWS_ENDPOINT_URL` and dummy keys in `.env` (see `.env.example`).
+- **A local mock:** start [`aws-mock`](../aws-mock/README.md), then set `AWS_ENDPOINT_URL` and dummy keys in `.env` (see `.env.example`).
 - **The real queue:** your AWS profile and region. Disable the Lambda's trigger first, or the Lambda and the script share the messages between them:
 
   ```bash

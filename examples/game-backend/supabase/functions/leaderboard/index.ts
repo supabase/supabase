@@ -1,7 +1,7 @@
 import { withSupabase, type SupabaseContext } from 'npm:@supabase/server@^1'
 
 import { fetchWithTimeout, readJson } from '../_shared/helper.ts'
-import { createBaseApp, installGlobalErrorHandlers, safeFetch } from '../_shared/http.ts'
+import { createBaseApp, installGlobalErrorHandlers, safeFetch, supabaseCors } from '../_shared/http.ts'
 import {
   createLeaderboardConfig,
   getLeaderboardConfig,
@@ -69,6 +69,7 @@ export default {
     withSupabase(
       {
         auth: 'user',
+        cors: supabaseCors,
         supabaseOptions: { global: { fetch: fetchWithTimeout(DB_TIMEOUT_MS) } },
       },
       async (req: Request, ctx: SupabaseContext) => {

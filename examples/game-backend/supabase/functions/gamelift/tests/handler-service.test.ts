@@ -17,7 +17,20 @@ import {
 
 const IN_PROGRESS = ['QUEUED', 'SEARCHING', 'REQUIRES_ACCEPTANCE', 'PLACING'] as const
 const FAILED = ['FAILED', 'TIMED_OUT', 'CANCELLED'] as const
-const CONNECTION_INFO = { IpAddress: '10.0.0.1', Port: 37016, GameSessionArn: 'arn:gs' }
+const AWS_CONNECTION_INFO = {
+  GameSessionArn: 'arn:gs',
+  IpAddress: '10.0.0.1',
+  DnsName: 'gs.example',
+  Port: 37016,
+  MatchedPlayerSessions: [{ PlayerId: USER_ID, PlayerSessionId: 'psess-1' }],
+}
+const CONNECTION_INFO = {
+  gameSessionArn: 'arn:gs',
+  ipAddress: '10.0.0.1',
+  dnsName: 'gs.example',
+  port: 37016,
+  players: [{ playerId: USER_ID, team: 'red', playerSessionId: 'psess-1' }],
+}
 
 const setup = (match = makeMatch(), canned: Parameters<typeof fakeHelper>[0] = {}) => {
   const gameLiftRepository = fakeRepository(match)
@@ -155,9 +168,15 @@ describe('getUserMatchByTicketHandler', () => {
     })
   }
 
-  it('records COMPLETED with the game session connection info', async () => {
+  it('records COMPLETED with the connection info in the stored shape', async () => {
     const { service, gameLiftRepository } = setup(makeMatch({ status: 'PLACING' }), {
-      described: [makeTicket({ Status: 'COMPLETED', GameSessionConnectionInfo: CONNECTION_INFO })],
+      described: [
+        makeTicket({
+          Status: 'COMPLETED',
+          Players: [{ PlayerId: USER_ID, Team: 'red' }],
+          GameSessionConnectionInfo: AWS_CONNECTION_INFO,
+        }),
+      ],
     })
 
     const res = await service.getUserMatchByTicketHandler(TICKET_ID)

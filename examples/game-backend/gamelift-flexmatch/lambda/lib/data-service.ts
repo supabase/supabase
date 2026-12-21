@@ -1,6 +1,6 @@
 import type { PostgrestError, SupabaseClient } from '@supabase/supabase-js'
 
-import type { match } from './db-models.js'
+import type { match, MatchConnectionInfo } from './db-models.js'
 import type {
   AcceptMatchCompletedDetail,
   AcceptMatchDetail,
@@ -8,12 +8,37 @@ import type {
   MatchmakingCancelledDetail,
   MatchmakingDetail,
   MatchmakingFailedDetail,
+  MatchmakingGameSessionInfo,
   MatchmakingSearchingDetail,
   MatchmakingSucceededDetail,
+  MatchmakingTicket,
   MatchmakingTimedOutDetail,
   PotentialMatchCreatedDetail,
   TicketStatus,
 } from './models.js'
+
+/*
+the event lists every player in the match. keep their ids and teams, but only this ticket's own
+player session ids: a game server that validates player sessions admits whoever presents one.
+*/
+const toMatchConnectionInfo = (
+  info: MatchmakingGameSessionInfo,
+  ticket: MatchmakingTicket
+): MatchConnectionInfo => {
+  const ownPlayerIds = new Set(ticket.players.map((p) => p.playerId))
+  return {
+    gameSessionArn: info.gameSessionArn,
+    ipAddress: info.ipAddress,
+    dnsName: info.dnsName,
+    port: info.port,
+    players: info.players.map(({ playerId, team, playerSessionId, accepted }) => ({
+      playerId,
+      team,
+      playerSessionId: ownPlayerIds.has(playerId) ? playerSessionId : undefined,
+      accepted,
+    })),
+  }
+}
 
 export const createGameLiftDataService = (supabaseAdmin: SupabaseClient): GameLiftDataService => {
   const db = () => supabaseAdmin.schema('gamelift')
@@ -73,29 +98,15 @@ export const createGameLiftDataService = (supabaseAdmin: SupabaseClient): GameLi
       | AcceptMatchDetail
       | AcceptMatchCompletedDetail
   ): Promise<match[]> => {
-    const ticketIds = matchmakingEvent.tickets.map((f) => f.ticketId)
-
     const status = mapMatchmakingEventToStatus(matchmakingEvent)
     if (!status) {
       return []
     }
 
-    const { data: updateTicketsStatusData, error: updateTicketsStatusError } = await db()
-      .from('match')
-      .update({
-        status,
-        game_session_connection_info: matchmakingEvent.gameSessionInfo,
-      })
-      .in('ticket_id', ticketIds)
-      .notIn('status', ['COMPLETED', 'TIMED_OUT', 'CANCELLED', 'FAILED'])
-      .filter('completed_date', 'is', 'null')
-      .select('*')
-
-    if (updateTicketsStatusError) {
-      throw dbError('updating matches status', ticketIds, updateTicketsStatusError)
-    }
-
-    return updateTicketsStatusData as unknown as match[]
+    return updateOpenMatches(matchmakingEvent.tickets, (ticket) => ({
+      status,
+      game_session_connection_info: toMatchConnectionInfo(matchmakingEvent.gameSessionInfo, ticket),
+    }))
   }
 
   /*
@@ -104,24 +115,39 @@ export const createGameLiftDataService = (supabaseAdmin: SupabaseClient): GameLi
   const updateMatchSucceeded = async (
     matchmakingEvent: MatchmakingSucceededDetail
   ): Promise<match[]> => {
-    const ticketIds = matchmakingEvent.tickets.map((f) => f.ticketId)
+    const completedDate = new Date()
 
-    const { data: updateTicketsStatusData, error: updateTicketsStatusError } = await db()
-      .from('match')
-      .update({
-        status: mapMatchmakingEventToStatus(matchmakingEvent),
-        game_session_connection_info: matchmakingEvent.gameSessionInfo,
-        completed_date: new Date(),
+    return updateOpenMatches(matchmakingEvent.tickets, (ticket) => ({
+      status: 'COMPLETED',
+      game_session_connection_info: toMatchConnectionInfo(matchmakingEvent.gameSessionInfo, ticket),
+      completed_date: completedDate,
+    }))
+  }
+
+  // one update per ticket, because each row holds only its own ticket's player sessions
+  const updateOpenMatches = async (
+    tickets: MatchmakingTicket[],
+    valuesFor: (ticket: MatchmakingTicket) => Partial<match>
+  ): Promise<match[]> => {
+    const updated = await Promise.all(
+      tickets.map(async (ticket) => {
+        const { data, error } = await db()
+          .from('match')
+          .update(valuesFor(ticket))
+          .eq('ticket_id', ticket.ticketId)
+          .notIn('status', ['COMPLETED', 'TIMED_OUT', 'CANCELLED', 'FAILED'])
+          .filter('completed_date', 'is', 'null')
+          .select('*')
+
+        if (error) {
+          throw dbError('updating match status', [ticket.ticketId], error)
+        }
+
+        return data as unknown as match[]
       })
-      .in('ticket_id', ticketIds)
-      .filter('completed_date', 'is', 'null')
-      .select('*')
+    )
 
-    if (updateTicketsStatusError) {
-      throw dbError('updating matches status', ticketIds, updateTicketsStatusError)
-    }
-
-    return updateTicketsStatusData as unknown as match[]
+    return updated.flat()
   }
 
   //update the failure status, reason and message

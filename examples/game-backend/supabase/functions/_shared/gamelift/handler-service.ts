@@ -1,8 +1,29 @@
 import { type MatchmakingTicket } from 'npm:@aws-sdk/client-gamelift'
 
 import { json } from '../helper.ts'
-import { GameLiftDeps, Match } from './models.ts'
+import { GameLiftDeps, Match, type MatchConnectionInfo } from './models.ts'
 import { validateGameLiftMatchRequest } from './validation.ts'
+
+// DescribeMatchmaking returns only this ticket's players and player sessions.
+const toMatchConnectionInfo = (
+  ticket: MatchmakingTicket
+): MatchConnectionInfo | undefined => {
+  const info = ticket.GameSessionConnectionInfo
+  if (!info) return undefined
+
+  const teams = new Map((ticket.Players ?? []).map((p) => [p.PlayerId, p.Team]))
+  return {
+    gameSessionArn: info.GameSessionArn,
+    ipAddress: info.IpAddress,
+    dnsName: info.DnsName,
+    port: info.Port,
+    players: (info.MatchedPlayerSessions ?? []).flatMap((s) =>
+      s.PlayerId
+        ? [{ playerId: s.PlayerId, team: teams.get(s.PlayerId), playerSessionId: s.PlayerSessionId }]
+        : []
+    ),
+  }
+}
 
 export const createHandlerService = ({
   gameLiftRepository,
@@ -81,7 +102,7 @@ export const createHandlerService = ({
         match = await gameLiftRepository.updateMatchCompletedById(
           match.id,
           matchMakingTicket.Status,
-          matchMakingTicket.GameSessionConnectionInfo
+          toMatchConnectionInfo(matchMakingTicket)
         )
         break
       default:

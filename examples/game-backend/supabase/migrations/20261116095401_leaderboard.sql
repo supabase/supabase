@@ -29,7 +29,11 @@ create table if not exists leaderboard.leaderboard_config
     row_count                      bigint       not null default 0,
     Constraint fk_leaderboard_config_leaderboard_processing_type_id foreign key (leaderboard_processing_type_id) references leaderboard.leaderboard_processing_type (id),
     CONSTRAINT pk_leaderboard_config_id PRIMARY KEY (id),
-    CONSTRAINT uq_leaderboard_config_key UNIQUE (key)
+    CONSTRAINT uq_leaderboard_config_key UNIQUE (key),
+    -- The edge function checks this first for a readable error, but against a row it read earlier:
+    -- two concurrent PATCHes (one moving start_date, one finish_date) could each pass it. The
+    -- constraint is checked on the final row of every write, so the second of those fails.
+    CONSTRAINT ck_leaderboard_config_finish_after_start CHECK (finish_date is null or finish_date > start_date)
 );
 
 -- for databases created before row_count existed; it's backfilled once leaderboard.leaderboard exists
@@ -72,10 +76,12 @@ where c.row_count is distinct from (select count(*) from leaderboard.leaderboard
 GET Leaderboard page
 */
 
+-- The defaults match DEFAULT_PAGE_LIMIT and DEFAULT_PAGE_OFFSET in the edge function
+-- (_shared/leaderboards/helper.ts), which always sends both.
 create or replace function leaderboard.get_leaderboard(
     p_leaderboard_config_id int,
-    p_limit int,
-    p_offset int
+    p_limit int default 10,
+    p_offset int default 0
 )
     returns table
             (
@@ -88,6 +94,9 @@ create or replace function leaderboard.get_leaderboard(
                 metadata              jsonb
             )
     LANGUAGE plpgsql
+    -- stable: every statement reads the caller's snapshot, so total_rows and the ranks agree
+    -- when a score is submitted during the read.
+    STABLE
     -- security definer: reads auth.users on behalf of the caller, so callers need no access to the auth schema.
     SECURITY DEFINER
     SET search_path = ''
@@ -170,6 +179,9 @@ create or replace function leaderboard.get_leaderboard_user(
                 metadata              jsonb
             )
     LANGUAGE plpgsql
+    -- stable: every statement reads the caller's snapshot, so row_count and the ranks agree
+    -- when a score is submitted during the read.
+    STABLE
     -- security definer: reads auth.users on behalf of the caller, so callers need no access to the auth schema.
     SECURITY DEFINER
     SET search_path = ''

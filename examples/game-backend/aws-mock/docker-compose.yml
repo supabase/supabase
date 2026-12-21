@@ -1,0 +1,22 @@
+# aws-mock for the local game-backend stack.
+#
+#   docker compose up -d --build     # start (rebuild after changing src/)
+#   docker compose restart           # back to a clean state (everything is in memory)
+#   docker compose down
+#
+# Edge functions run in Docker and reach it as http://host.docker.internal:4566 (AWS_ENDPOINT_URL in
+# supabase/.env.local); the AWS CLI, the Lambda poller and tests on the host use http://127.0.0.1:4566.
+
+name: aws-mock
+
+services:
+  aws-mock:
+    build: .
+    image: aws-mock
+    container_name: aws-mock
+    ports:
+      - '127.0.0.1:4566:4566'
+    volumes:
+      # Edit resources.json and `docker compose restart` without rebuilding.
+      - ./resources.json:/app/resources.json:ro
+    restart: unless-stopped

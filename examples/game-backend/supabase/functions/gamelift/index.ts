@@ -3,7 +3,7 @@ import { withSupabase, type SupabaseContext } from 'npm:@supabase/server@^1'
 import { createGameliftHelper } from '../_shared/gamelift/gamelift-helper.ts'
 import { createSupabaseGameLiftRepository } from '../_shared/gamelift/gamelift-repository.ts'
 import { GameLiftDeps } from '../_shared/gamelift/models.ts'
-import { installGlobalErrorHandlers, safeFetch } from '../_shared/http.ts'
+import { installGlobalErrorHandlers, safeFetch, supabaseCors } from '../_shared/http.ts'
 import { createApp } from './app.ts'
 
 installGlobalErrorHandlers('gamelift')
@@ -27,7 +27,7 @@ const app = createApp(async (ctx: SupabaseContext): Promise<GameLiftDeps> => {
 export default {
   fetch: safeFetch(
     'gamelift',
-    withSupabase({ auth: 'user' }, async (req: Request, ctx: SupabaseContext) => {
+    withSupabase({ auth: 'user', cors: supabaseCors }, async (req: Request, ctx: SupabaseContext) => {
       if (!ctx.userClaims) {
         return Response.json({ error: 'Unauthorized' }, { status: 401 })
       }

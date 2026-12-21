@@ -36,8 +36,10 @@ If you copy the function into your own project, add this to that project's `supa
 
 ## Database
 
+`supabase db push` targets the local database unless you pass `--remote`, which applies the migrations to the project linked above:
+
 ```bash
-supabase db push
+supabase db push --remote
 ```
 
 Then add `gamelift` to **Project Settings → Data API → Exposed schemas**. The edge function and the Lambda both query it with `.schema('gamelift')`, and without this PostgREST rejects every request with `Invalid schema: gamelift`. The migration's grants and RLS still keep `anon` and `authenticated` out; only `service_role` can read or write matches.

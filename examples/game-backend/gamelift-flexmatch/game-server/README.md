@@ -30,7 +30,9 @@ game-server/
     └── fakegame.exe      Windows game server                             not included
 ```
 
-The binaries aren't in this repo. Build the wrapper from source (see [Updating the wrapper](#updating-the-wrapper)) and copy it in as `wrapper` / `wrapper.exe`, then put your own game server in `gameserver/`. Any server that listens on the port passed as `-port` works; rename `fakegame` in the configs and `install.sh` if yours has another name.
+The binaries aren't in this repo. 
+Build the wrapper from the AWS source repository, [amazon-gamelift/amazon-gamelift-servers-game-server-wrapper](https://github.com/amazon-gamelift/amazon-gamelift-servers-game-server-wrapper) (build steps in [Updating the wrapper](#updating-the-wrapper)), and copy it in as `wrapper` / `wrapper.exe`, then put your own game server in `gameserver/`. Any server that listens on the port passed as `-port` works; rename `fakegame` in the configs and `install.sh` if yours has another name.
+The fakegame is a simple console application, which simulates a game-server. Either create a console application or use a sample unreal or unity game server.
 
 The wrapper's upstream name is `amazon-gamelift-servers-game-server-wrapper`; here it's renamed to `wrapper`. The name only matters in the fleet's `LaunchPath`.
 
@@ -60,7 +62,7 @@ game-server-details:
 | `game-server-details.executable-file-path` | The game server to start.                                                                                                                                        |
 | `game-server-details.game-server-args`     | Arguments passed to the game server, in `pos` order. Each one is `arg` followed by `val`, so the example starts `fakegame -port 37016`.                          |
 
-**Relative paths are safe.** The wrapper changes its working directory to its own folder at startup, so `./gameserver/fakegame` and `./game-server-logs` resolve against the build folder wherever GameLift starts it from. (The `--config` path is the exception: it's resolved before that, so use an absolute path for it on a fleet.)
+**Relative paths resolve against the wrapper's working directory, not its folder.** The wrapper doesn't change directory at startup, so `executable-file-path` and `game-server-logs-dir` resolve against the directory it was started from. When you run the wrapper by hand, `cd` to the build folder first. On a fleet, use absolute paths if you can't confirm the working directory: `/local/game/gameserver/fakegame` on Linux, `C:/game/gameserver/fakegame.exe` on Windows. The default `config.yaml` is the exception: the wrapper looks for it next to its own executable. A path passed with `--config` resolves against the working directory.
 
 **Values you can use in `val`** (Go template syntax): `{{.GamePort}}`, `{{.IpAddress}}`, `{{.DNSName}}`, `{{.FleetId}}`, `{{.GameSessionId}}`, `{{.GameSessionName}}`, `{{.GameSessionData}}`, `{{.GameProperties}}` (JSON string), `{{.MatchmakerData}}`, `{{.MaximumPlayerSessionCount}}` and `{{.LogDirectory}}`. For example, to also pass the matchmaker's team assignments:
 
@@ -201,8 +203,8 @@ Build it from source and replace `wrapper` / `wrapper.exe`. Building needs Go 1.
 git clone https://github.com/amazon-gamelift/amazon-gamelift-servers-game-server-wrapper.git
 cd amazon-gamelift-servers-game-server-wrapper
 GOOS=linux GOARCH=amd64 make build          # Linux/macOS → out/linux/amd64/gamelift-servers-managed-ec2/
-powershell -file .\build.ps1 -GoOS linux -GoArch amd64   # Windows equivalents
-powershell -file .\build.ps1                              # windows/amd64
+powershell -file ./build.ps1 -GoOS linux -GoArch amd64   # Windows equivalents
+powershell -file ./build.ps1                              # windows/amd64
 ```
 
 Copy `amazon-gamelift-servers-game-server-wrapper` (or `.exe`) from `out/<os>/<arch>/gamelift-servers-managed-ec2/` into `game-server/` as `wrapper` (or `wrapper.exe`). Then check `./wrapper version` and update `--server-sdk-version` to match the server SDK it was built with. Match the architecture to the instance type: `amd64` for `c6a.large`, `arm64` for Graviton types like `c6g.large`.

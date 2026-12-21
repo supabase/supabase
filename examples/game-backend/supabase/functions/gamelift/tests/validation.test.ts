@@ -56,6 +56,17 @@ describe('validateGameLiftMatchRequest', () => {
     })
   })
 
+  it('rejects a __proto__ key and reports it', () => {
+    const result = validateGameLiftMatchRequest(JSON.parse('{ "__proto__": 10 }'))
+
+    assertEquals(result.valid, false)
+    assertEquals(Object.keys(result.props), ['__proto__'])
+    assertEquals(
+      JSON.stringify(result.props),
+      '{"__proto__":"region must be an AWS region name, e.g. us-east-1"}'
+    )
+  })
+
   it('accepts the boundary latencies 1 and 1,000,000', () => {
     assertEquals(validateGameLiftMatchRequest({ 'eu-west-1': 1, 'eu-west-2': 1000000 }).valid, true)
   })
