@@ -1274,6 +1274,11 @@ export const examples: Registry = [
   // },
   // fragments
   {
+    name: 'banner-demo',
+    type: 'components:example',
+    files: ['example/banner-demo.tsx'],
+  },
+  {
     name: 'text-confirm-dialog-demo',
     type: 'components:example',
     files: ['example/text-confirm-dialog-demo.tsx'],
