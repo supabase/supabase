@@ -25,7 +25,7 @@ import { appHotkeys } from '@/state/shortcuts/appHotkeys'
 
 export function DataTableFilterControlsDrawer() {
   const triggerButtonRef = useRef<HTMLButtonElement>(null)
-  const isMobile = useMediaQuery('(max-width: 640px)')
+  const isMobile = useMediaQuery('(max-width: 639px)')
 
   // The trigger button only holds the ref on mobile. On desktop, UnifiedLogs
   // registers this hotkey to toggle the filter sidebar instead.

@@ -789,8 +789,9 @@ export const UnifiedLogs = ({
     hasUrlSelectionChanged,
   ])
 
+  // Below `sm`, DataTableFilterControlsDrawer registers this hotkey instead.
   useHotkey(appHotkeys['data-table.toggle-filters'], () => setIsFilterBarOpen((prev) => !prev), {
-    enabled: hasFilterSideBar,
+    enabled: hasFilterSideBar && !belowSm,
   })
   useHotkey(appHotkeys['unified-logs.clear-filters'], () => table.resetColumnFilters(), {
     enabled: columnFilters.length > 0,
