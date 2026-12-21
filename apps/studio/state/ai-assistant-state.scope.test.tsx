@@ -1,4 +1,5 @@
 import { render, waitFor } from '@testing-library/react'
+import { LOCAL_STORAGE_KEYS } from 'common'
 import { useContext } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -52,5 +53,73 @@ describe('AiAssistantStateContextProvider scope switching', () => {
     expect(state!.activeChatId).toBe(chatStartedDuringLoad)
     // Request context is set by mounted components and must survive the switch
     expect(state!.context.orgSlug).toBe('acme')
+  })
+  it('keeps the chat started during load, with its composer input, when the destination has saved history', async () => {
+    window.localStorage.setItem(
+      LOCAL_STORAGE_KEYS.AI_ASSISTANT_STATE('org:globex'),
+      JSON.stringify({
+        projectRef: 'org:globex',
+        activeChatId: 'saved-chat',
+        chats: {
+          'saved-chat': {
+            id: 'saved-chat',
+            name: 'Saved globex chat',
+            messages: [],
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString(),
+          },
+        },
+      })
+    )
+    let state: AiAssistantState | undefined
+    const Probe = () => {
+      state = useContext(AiAssistantStateContext)
+      return null
+    }
+    const tree = () => (
+      <AiAssistantStateContextProvider>
+        <Probe />
+      </AiAssistantStateContextProvider>
+    )
+
+    const { rerender } = render(tree())
+    await waitFor(() => expect(state?.isInitialized).toBe(true))
+    currentScope = { type: 'org', orgSlug: 'globex' }
+    rerender(tree())
+    const chatStartedDuringLoad = state!.newChat({
+      name: 'Started during load',
+      initialInput: 'Explain this query',
+    })
+
+    await waitFor(() => expect(state?.isInitialized).toBe(true))
+    expect(Object.values(state!.chats).map((chat) => chat.name)).toEqual(
+      expect.arrayContaining(['Saved globex chat', 'Started during load'])
+    )
+    expect(state!.activeChatId).toBe(chatStartedDuringLoad)
+    expect(state!.initialInput).toBe('Explain this query')
+    window.localStorage.clear()
+  })
+
+  it('keeps pending composer input across a scope switch', async () => {
+    let state: AiAssistantState | undefined
+    const Probe = () => {
+      state = useContext(AiAssistantStateContext)
+      return null
+    }
+    const tree = () => (
+      <AiAssistantStateContextProvider>
+        <Probe />
+      </AiAssistantStateContextProvider>
+    )
+
+    const { rerender } = render(tree())
+    await waitFor(() => expect(state?.isInitialized).toBe(true))
+    state!.setInitialInput('Explain this function')
+
+    currentScope = { type: 'org', orgSlug: 'globex' }
+    rerender(tree())
+
+    await waitFor(() => expect(state?.isInitialized).toBe(true))
+    expect(state!.initialInput).toBe('Explain this function')
   })
 })
