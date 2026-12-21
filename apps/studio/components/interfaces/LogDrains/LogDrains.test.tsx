@@ -32,16 +32,17 @@ vi.mock('@/hooks/misc/useCheckEntitlements', () => ({
   useCheckEntitlements: () => ({ hasAccess: true, isLoading: false }),
 }))
 
-const DRAINS = [
+const DRAINS: LogDrainsData = [
   {
     id: 1,
     token: 'tok-1',
+    metadata: { project_ref: 'my-project', type: 'log-drain' },
     name: 'My drain',
     description: '',
     type: 'webhook',
     config: { url: 'https://example.com' },
   },
-] as LogDrainsData
+]
 
 const testDrain = async (result: BackendConnectionTest) => {
   addAPIMock({
