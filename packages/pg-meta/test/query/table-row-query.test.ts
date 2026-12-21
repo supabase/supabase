@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 
-import pgMeta from '../../src/index'
+import pgMeta, { type PGTable } from '../../src/index'
 import { Filter, Sort } from '../../src/query'
 import {
   getDefaultOrderByColumns,
@@ -65,6 +65,57 @@ describe('Table Row Query', () => {
   })
 
   describe('getTableRowsSql', () => {
+    const films = {
+      name: 'films',
+      schema: 'public',
+      primary_keys: [{ name: 'tenant_id' }, { name: 'id' }],
+      columns: [
+        { name: 'tenant_id', data_type: 'integer', format: 'int4', ordinal_position: 1 },
+        { name: 'id', data_type: 'integer', format: 'int4', ordinal_position: 2 },
+        { name: 'tier', data_type: 'text', format: 'text', ordinal_position: 3 },
+      ],
+    } as PGTable
+
+    test('appends a composite primary key after the explicit sorts', () => {
+      const sql = getTableRowsSql({
+        table: films,
+        sorts: [{ table: 'films', column: 'tier', ascending: false }],
+        page: 2,
+        limit: 10,
+      })
+
+      expect(sql).toContain(
+        'order by films.tier desc nulls last, films.tenant_id asc nulls last, films.id asc nulls last limit 10 offset 10'
+      )
+    })
+
+    test('keeps the explicit direction of an already sorted key column', () => {
+      const sql = getTableRowsSql({
+        table: films,
+        sorts: [{ table: 'films', column: 'id', ascending: false, nullsFirst: true }],
+      })
+      expect(sql).toContain(
+        'order by films.id desc nulls first, films.tenant_id asc nulls last limit'
+      )
+    })
+
+    test('omits excluded key columns from tie-breakers', () => {
+      const sql = getTableRowsSql({
+        table: films,
+        sorts: [{ table: 'films', column: 'tier' }],
+        sortExcludedColumns: ['tenant_id'],
+      })
+      expect(sql).toContain('order by films.tier asc nulls last, films.id asc nulls last limit')
+    })
+
+    test('keeps the requested order when there is no primary key', () => {
+      const sql = getTableRowsSql({
+        table: { ...films, primary_keys: [] },
+        sorts: [{ table: 'films', column: 'tier' }],
+      })
+      expect(sql).toContain('order by films.tier asc nulls last limit')
+    })
+
     withTestDatabase('should handle array of enums correctly', async (db) => {
       // Create an enum type and a table with an array of that enum
       await db.executeQuery(`
@@ -1321,7 +1372,7 @@ describe('Table Row Query', () => {
       // Verify SQL generation with snapshot
       expect(sql).toMatchInlineSnapshot(
         `
-        "with _base_query as (select * from public.test_sql_sort order by test_sql_sort.name asc nulls last, test_sql_sort.value desc nulls first limit 10 offset 0)
+        "with _base_query as (select * from public.test_sql_sort order by test_sql_sort.name asc nulls last, test_sql_sort.value desc nulls first, test_sql_sort.id asc nulls last limit 10 offset 0)
           select id,case
                 when octet_length(name::text) > 10240 
                 then left(name::text, 10240) || '...'
@@ -1969,7 +2020,7 @@ describe('Table Row Query', () => {
 
     // Verify the ORDER BY clause properly quotes the collation column
     expect(sqlWithOrder).toMatchInlineSnapshot(`
-      "with _base_query as (select * from public.test order by test."collation" asc nulls last limit 100 offset 0)
+      "with _base_query as (select * from public.test order by test."collation" asc nulls last, test.id asc nulls last limit 100 offset 0)
         select id,case
               when octet_length("collation"::text) > 10240 
               then left("collation"::text, 10240) || '...'

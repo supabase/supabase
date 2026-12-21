@@ -187,10 +187,20 @@ export const getTableRowsSql = ({
         queryChains = queryChains.order(table.name, col)
       })
     }
-  } else {
-    sorts.forEach((x) => {
-      queryChains = queryChains.order(x.table, x.column, x.ascending, x.nullsFirst)
-    })
+  } else if (sorts.length > 0) {
+    const sortedColumns = new Set<string>()
+    for (const sort of sorts) {
+      queryChains = queryChains.order(sort.table, sort.column, sort.ascending, sort.nullsFirst)
+      if (sort.table === table.name) sortedColumns.add(sort.column)
+    }
+
+    if ('primary_keys' in table) {
+      for (const { name } of table.primary_keys ?? []) {
+        if (!sortedColumns.has(name) && !sortExcludedColumns.includes(name)) {
+          queryChains = queryChains.order(table.name, name)
+        }
+      }
+    }
   }
 
   // getPagination is expecting to start from 0
