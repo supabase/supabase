@@ -10,7 +10,8 @@ import { prefixToUUID, stringRange } from './get-users-common'
 import { OptimizedSearchColumns } from './get-users-types'
 
 export interface UsersCursor {
-  sort: string
+  /** Value of the sort column in the last row of the previous page, null if the row has none */
+  sort: string | null
   id: string
 }
 
@@ -276,9 +277,22 @@ export const getImprovedPaginatedUsersSQL = ({
     if (sortOn === 'id') {
       conditions.push(safeSql`id ${operator} ${literal(cursor.id)}::uuid`)
     } else {
-      conditions.push(
-        safeSql`(${ident(sortOn)}, id) ${operator} (${literal(cursor.sort)}, ${literal(cursor.id)}::uuid)`
-      )
+      // A row comparison against NULL matches nothing, so users without a sort value need their own
+      // conditions. Postgres orders NULLs last when ascending and first when descending.
+      const sortColumn = ident(sortOn)
+      const nullsLast = sortOrder !== 'desc'
+
+      if (cursor.sort === null) {
+        const remainingNulls = safeSql`${sortColumn} IS NULL AND id ${operator} ${literal(cursor.id)}::uuid`
+        conditions.push(
+          nullsLast ? remainingNulls : safeSql`(${remainingNulls}) OR ${sortColumn} IS NOT NULL`
+        )
+      } else {
+        const remainingValues = safeSql`(${sortColumn}, id) ${operator} (${literal(cursor.sort)}, ${literal(cursor.id)}::uuid)`
+        conditions.push(
+          nullsLast ? safeSql`${remainingValues} OR ${sortColumn} IS NULL` : remainingValues
+        )
+      }
     }
   }
 
