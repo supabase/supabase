@@ -219,7 +219,7 @@ To check the API accepts a user's token, sign in as the user, then call the `/me
    curl "YOUR_APP_URL/me" -H "Authorization: Bearer YOUR_ACCESS_TOKEN"
    ```
 
-   The response is the user's ID. The same request without the `Authorization` header gets a `401` response.
+   The response is the user's ID. Requests without the `Authorization` header return a `401` response.
 
 ## Next steps
 
