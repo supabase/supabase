@@ -2,6 +2,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import { PageContainer } from 'ui-patterns/PageContainer'
 import {
   PageHeader,
+  PageHeaderAside,
   PageHeaderDescription,
   PageHeaderMeta,
   PageHeaderSummary,
@@ -10,6 +11,8 @@ import {
 import { PageSection, PageSectionContent } from 'ui-patterns/PageSection'
 
 import { EnumeratedTypes } from '@/components/interfaces/Database/EnumeratedTypes/EnumeratedTypes'
+import { DocsButton } from '@/components/ui/DocsButton'
+import { DOCS_URL } from '@/lib/constants'
 
 export const Route = createFileRoute('/project/$ref/database/types')({
   component: DatabaseEnumeratedTypes,
@@ -29,6 +32,9 @@ function DatabaseEnumeratedTypes() {
               Custom data types that you can use in your database tables or functions
             </PageHeaderDescription>
           </PageHeaderSummary>
+          <PageHeaderAside>
+            <DocsButton href={`${DOCS_URL}/guides/database/postgres/enums`} />
+          </PageHeaderAside>
         </PageHeaderMeta>
       </PageHeader>
       <PageContainer size="default">

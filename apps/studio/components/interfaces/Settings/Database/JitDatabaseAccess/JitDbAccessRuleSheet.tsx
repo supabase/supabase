@@ -388,10 +388,7 @@ function JitDbAccessRuleFormSheet({
                       description={
                         <>
                           Use{' '}
-                          <InlineLink
-                            href={`${DOCS_URL}/guides/database/postgres/roles`}
-                            className="decoration-foreground-muted"
-                          >
+                          <InlineLink href={`/project/${projectRef}/database/roles`}>
                             custom Postgres roles
                           </InlineLink>{' '}
                           with narrow permissions to limit what each member can do in the database.
