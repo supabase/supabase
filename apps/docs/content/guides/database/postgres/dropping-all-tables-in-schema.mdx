@@ -9,7 +9,7 @@ Replace `my-schema-name` with the name of your schema. In Supabase, the default 
 
 <Admonition type="caution">
 
-This deletes all tables and their associated data. Because the query uses `cascade`, it also drops objects that depend on those tables, such as views, inherited child tables, and partitions, even if they're in another schema. Ensure you have a recent [backup](/docs/guides/platform/backups) before proceeding.
+This deletes all tables and their associated data. Because the query uses `cascade`, it also drops views and inherited child tables that depend on those tables, even in other schemas. It also removes foreign keys in other tables that reference them. Partitions are always dropped with their parent table. Ensure you have a recent [backup](/docs/guides/platform/backups) before proceeding.
 
 </Admonition>
 
