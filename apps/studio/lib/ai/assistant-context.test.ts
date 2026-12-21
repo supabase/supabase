@@ -90,4 +90,43 @@ describe('buildAssistantContextMessages', () => {
     expect(messages).toHaveLength(1)
     expect(messages[0].content).not.toContain('ClickHouse')
   })
+
+  describe('org scope', () => {
+    it('says the chat belongs to the org and that no project data is available', () => {
+      const messages = buildAssistantContextMessages({
+        scope: 'org',
+        orgSlug: 'acme',
+        schemasString: NO_SCHEMA_ACCESS_MESSAGE,
+      })
+
+      expect(messages).toHaveLength(1)
+      expect(messages[0].content).toContain('organization acme')
+      expect(messages[0].content).toContain('No project is selected')
+    })
+
+    it('never describes a project, even when a chat name is set', () => {
+      const messages = buildAssistantContextMessages({
+        scope: 'org',
+        orgSlug: 'acme',
+        chatName: 'Usage questions',
+        schemasString: NO_SCHEMA_ACCESS_MESSAGE,
+      })
+
+      expect(messages.map((message) => message.content).join('\n')).not.toContain(
+        'current project is'
+      )
+    })
+
+    it('still tells the model the opt-in level', () => {
+      const messages = buildAssistantContextMessages({
+        scope: 'org',
+        orgSlug: 'acme',
+        schemasString: NO_SCHEMA_ACCESS_MESSAGE,
+        aiOptInLevel: 'disabled',
+      })
+
+      expect(messages).toHaveLength(2)
+      expect(messages[1].content).toContain('disabled')
+    })
+  })
 })

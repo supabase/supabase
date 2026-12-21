@@ -38,6 +38,7 @@ describe('ai/tools getTools', () => {
     expect(getMcpTools).toHaveBeenCalledWith({
       accessToken: BASE_PARAMS.accessToken,
       projectRef: BASE_PARAMS.projectRef,
+      scope: 'project',
       aiOptInLevel: BASE_PARAMS.aiOptInLevel,
       signal: BASE_PARAMS.signal,
     })
@@ -60,6 +61,7 @@ describe('ai/tools getTools', () => {
       },
       {
         environment: 'platform',
+        scope: 'project',
         satisfied: new Set(['explorer', 'supportMode', 'baseUrl']),
       }
     )
@@ -111,5 +113,34 @@ describe('ai/tools getTools', () => {
     const tools = await getTools(BASE_PARAMS)
 
     expect(tools.list_tables).toBe(localTool)
+  })
+
+  describe('without a project ref (org-scoped chat)', () => {
+    const ORG_PARAMS = { ...BASE_PARAMS, projectRef: undefined, connectionString: undefined }
+
+    it('builds local tools and connects to MCP in org scope', async () => {
+      const { buildLocalTools } = await import('./registry.server')
+
+      await getTools(ORG_PARAMS)
+
+      expect(buildLocalTools).toHaveBeenLastCalledWith(
+        expect.objectContaining({ projectRef: undefined }),
+        expect.objectContaining({ scope: 'org' })
+      )
+      expect(getMcpTools).toHaveBeenCalledWith(
+        expect.objectContaining({ projectRef: undefined, scope: 'org' })
+      )
+    })
+
+    it('treats an empty project ref as org scope, never project scope', async () => {
+      const { buildLocalTools } = await import('./registry.server')
+
+      await getTools({ ...ORG_PARAMS, projectRef: '' })
+
+      expect(buildLocalTools).toHaveBeenLastCalledWith(
+        expect.anything(),
+        expect.objectContaining({ scope: 'org' })
+      )
+    })
   })
 })

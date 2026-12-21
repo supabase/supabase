@@ -27,9 +27,23 @@ export type ToolEnvironment = 'platform' | 'self-hosted'
  */
 export type ToolRequirement = 'explorer' | 'supportMode' | 'baseUrl'
 
-/** Where a tool is offered. A request gets the tool only in a listed environment, with every requirement met. */
+/**
+ * What the chat is scoped to:
+ * - `project`: a selected project, so tools may read its database, logs and settings.
+ * - `org`: an organization page with no project, so only tools that need no project exist.
+ */
+export type ToolScope = 'project' | 'org'
+
+/**
+ * Where a tool is offered. A request gets the tool only in a listed environment and scope, with
+ * every requirement met.
+ *
+ * `scopes` defaults to project only, so a tool can't reach an org-scoped chat (which has no
+ * project to authorize against) unless its contract opts in.
+ */
 export type ToolAvailability = {
   environments: ReadonlySet<ToolEnvironment>
+  scopes?: ReadonlySet<ToolScope>
   requires?: ReadonlySet<ToolRequirement>
 }
 

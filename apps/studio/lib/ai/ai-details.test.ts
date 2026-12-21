@@ -217,4 +217,41 @@ describe('getAIDetails', () => {
     expect(result.aiOptInLevel).toBe('disabled')
     expect(result.orgId).toBeUndefined()
   })
+
+  describe('without a project (org-scoped chat)', () => {
+    it('resolves the posture for an org the user belongs to, without reading a project', async () => {
+      const result = await getAIDetails({ orgSlug: ORG_SLUG, authorization: AUTH })
+
+      expect(result).toEqual({
+        aiOptInLevel: 'schema',
+        orgId: 1,
+        orgSlug: ORG_SLUG,
+        planId: 'pro',
+        projectRegion: undefined,
+        isHighComplianceProject: undefined,
+      })
+      expect(mockGetProjectDetail).not.toHaveBeenCalled()
+      expect(mockGetProjectSettings).not.toHaveBeenCalled()
+    })
+
+    it('falls back to the most restrictive posture when the user is not in the org', async () => {
+      mockGetOrganizations.mockResolvedValue([
+        { id: 2, slug: 'someone-elses-org', plan: { id: 'pro' }, opt_in_tags: [] },
+      ])
+
+      const result = await getAIDetails({ orgSlug: ORG_SLUG, authorization: AUTH })
+
+      expect(result.aiOptInLevel).toBe('disabled')
+      expect(result.orgId).toBeUndefined()
+      expect(result.orgSlug).toBeUndefined()
+      expect(result.planId).toBeUndefined()
+    })
+
+    it('does not treat an empty project ref as an org-scoped request', async () => {
+      const result = await getAIDetails({ orgSlug: ORG_SLUG, projectRef: '', authorization: AUTH })
+
+      expect(result.aiOptInLevel).toBe('disabled')
+      expect(result.orgId).toBeUndefined()
+    })
+  })
 })

@@ -75,6 +75,7 @@ describe('isToolAvailable', () => {
     expect(
       isToolAvailable(availability, {
         environment: 'self-hosted',
+        scope: 'project',
         satisfied: new Set(['explorer', 'baseUrl']),
       })
     ).toBe(false)
@@ -82,11 +83,16 @@ describe('isToolAvailable', () => {
 
   it('requires every requirement to be satisfied', () => {
     expect(
-      isToolAvailable(availability, { environment: 'platform', satisfied: new Set(['explorer']) })
+      isToolAvailable(availability, {
+        environment: 'platform',
+        scope: 'project',
+        satisfied: new Set(['explorer']),
+      })
     ).toBe(false)
     expect(
       isToolAvailable(availability, {
         environment: 'platform',
+        scope: 'project',
         satisfied: new Set(['explorer', 'baseUrl']),
       })
     ).toBe(true)
@@ -96,9 +102,49 @@ describe('isToolAvailable', () => {
     expect(
       isToolAvailable(
         { environments: new Set(['platform']) },
-        { environment: 'platform', satisfied: new Set() }
+        { environment: 'platform', scope: 'project', satisfied: new Set() }
       )
     ).toBe(true)
+  })
+
+  it('is project-only unless the contract lists scopes', () => {
+    const availability: ToolAvailability = { environments: new Set(['platform']) }
+
+    expect(
+      isToolAvailable(availability, { environment: 'platform', scope: 'org', satisfied: new Set() })
+    ).toBe(false)
+  })
+
+  it('offers a tool in every scope it lists', () => {
+    const availability: ToolAvailability = {
+      environments: new Set(['platform']),
+      scopes: new Set(['project', 'org']),
+    }
+
+    for (const scope of ['project', 'org'] as const) {
+      expect(
+        isToolAvailable(availability, { environment: 'platform', scope, satisfied: new Set() })
+      ).toBe(true)
+    }
+  })
+
+  it('still requires the environment and requirements in org scope', () => {
+    const availability: ToolAvailability = {
+      environments: new Set(['platform']),
+      scopes: new Set(['org']),
+      requires: new Set(['baseUrl']),
+    }
+
+    expect(
+      isToolAvailable(availability, { environment: 'platform', scope: 'org', satisfied: new Set() })
+    ).toBe(false)
+    expect(
+      isToolAvailable(availability, {
+        environment: 'self-hosted',
+        scope: 'org',
+        satisfied: new Set(['baseUrl']),
+      })
+    ).toBe(false)
   })
 })
 

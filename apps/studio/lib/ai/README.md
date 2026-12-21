@@ -80,7 +80,7 @@ For a new or changed tool:
 
 ### Tool contracts
 
-A contract declares a tool once: name, description, input and output schemas, `availability`, `minOptInLevel`, `needsApproval`, optional `promptGuidance`, and `toModelOutput`, which decides what the model may see of the output. `availability` says which environments (`platform`, `self-hosted`) the tool exists in and which request conditions it also needs (`requires`, such as the Explorer flag or support mode). [registry.server.ts](./tools/registry.server.ts) builds only the available tools for a request, so `getTools` has no per-tool branches.
+A contract declares a tool once: name, description, input and output schemas, `availability`, `minOptInLevel`, `needsApproval`, optional `promptGuidance`, and `toModelOutput`, which decides what the model may see of the output. `availability` says which environments (`platform`, `self-hosted`) the tool exists in, which scopes it serves (`scopes`, see [Scopes](#scopes)), and which request conditions it also needs (`requires`, such as the Explorer flag or support mode). [registry.server.ts](./tools/registry.server.ts) builds only the available tools for a request, so `getTools` has no per-tool branches.
 
 A tool factory that queries the project's database runs the pg-meta query through `runPgMetaQuery` in [tool-sql.server.ts](./tools/tool-sql.server.ts), not `executeSql` directly. Off platform, `executeSql` without a fetcher posts to `API_URL`, which is the relative `/api` unless `NEXT_PUBLIC_SITE_URL` is set and so can't resolve on the server; the helper passes `executeQuery` from `lib/api/self-hosted/query.ts` as the fetcher there. It accepts only the `{ sql, zod }` a pg-meta builder returns, so the SQL is a `SafeSqlFragment` and the rows are validated.
 
@@ -105,6 +105,17 @@ A tool that no longer exists can still have outputs in saved chats, such as the 
 #### Legacy contracts
 
 A tool that no longer exists can still have outputs in saved chats, such as the self-hosted fallback tools that contracts replace. A `LegacyToolContract` keeps those outputs safe: only `name`, `outputSchema`, `toModelOutput`, and `outputOnInvalid`, so replayed output is validated and gated by opt-in level like any contract tool's. [legacy-tools.ts](./tools/legacy-tools.ts) lists them in `LEGACY_TOOL_CONTRACTS`. Only history replay reads them, through `sanitizeContractPart`, and nothing registers them as tools. When you remove or rename a tool whose outputs exist in saved chats, add a legacy contract for the old name.
+
+## Scopes
+
+A chat is scoped to a project or, on some organization pages, to an organization. [assistant-scope.ts](./assistant-scope.ts) resolves the client side: a selected project always wins, and the org scope applies only on the hosted platform, with the `orgScopedAssistant` flag on, on the org routes listed there (usage and billing). [useAssistantScope](../../hooks/misc/useAssistantScope.ts) wraps it for the layout, the chat state (chats are stored per scope, with org chats under `org:<slug>`), and the request.
+
+An org-scoped request sends `orgSlug` with no `projectRef` or `connectionString`. [generate-v4](../../routes/api/ai/sql/generate-v4.ts) refuses it off platform or without an org, and with a 403 if the user isn't a member: [getAIDetails](./ai-details.ts) checks membership through the user's own organization list, and without a project there is no project to read. `getTools` derives the scope from the missing project ref, so a request that lost its project can't get project tools.
+
+- **Tools are project-only by default.** A contract's `availability.scopes` defaults to `project`; list `org` to offer a tool in an org chat. Only `search_docs` and `load_knowledge` do. Local tools are filtered by [registry.server.ts](./tools/registry.server.ts), remote ones by [mcp-tools.ts](./tools/mcp-tools.ts), and both use `isToolInScope`.
+- **The remote MCP connection never goes unscoped.** Without a `project_ref` the remote server covers every project in the user's account, so [supabase-mcp.ts](./supabase-mcp.ts) limits a project-less connection to the `docs` feature group. A project chat without a project ref fails instead of falling through to it.
+- **Org chats get their own context message** in [assistant-context.ts](./assistant-context.ts): no project, no database, logs or settings.
+- **No feedback yet.** Message ratings are filed against a project, so org chats don't show them.
 
 ## Access and data sharing
 

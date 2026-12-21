@@ -13,16 +13,18 @@ export type AIDetails = {
   isHighComplianceProject: boolean | undefined
 }
 
-// Resolves the AI opt-in level and tracing inputs for one org/project pair.
-// Both identifiers come from the request body, so an unconfirmed pairing resolves to the
-// most restrictive posture rather than the requested one.
+// Resolves the AI opt-in level and tracing inputs for one org, or one org/project
+// pair when `projectRef` is given. The identifiers come from the request body, so an
+// unconfirmed org, or a project that isn't in the org, resolves to the most restrictive posture
+// rather than the requested one. Without a project (an org-scoped chat), the check is that the
+// user belongs to the org.
 export const getAIDetails = async ({
   orgSlug,
   projectRef,
   authorization,
 }: {
   orgSlug: string
-  projectRef: string
+  projectRef?: string
   authorization: string
 }): Promise<AIDetails> => {
   const headers = {
@@ -33,16 +35,22 @@ export const getAIDetails = async ({
   const [organizations, project, projectSettings] = await Promise.all([
     getOrganizations({ headers }),
     // Organization membership can be checked without waking the project.
-    getProjectDetail({ ref: projectRef, skipWake: true }, undefined, headers),
-    getProjectSettings({ projectRef }, undefined, headers),
+    projectRef
+      ? getProjectDetail({ ref: projectRef, skipWake: true }, undefined, headers)
+      : undefined,
+    projectRef ? getProjectSettings({ projectRef }, undefined, headers) : undefined,
   ])
 
   const selectedOrg = organizations.find((org) => org.slug === orgSlug)
   const isHighComplianceProject = projectSettings?.is_sensitive ?? undefined
 
-  const isProjectInOrg = selectedOrg !== undefined && project?.organization_id === selectedOrg.id
+  // `organizations` is the user's own list, so finding the org in it confirms membership. A
+  // project must also belong to that org.
+  const isInOrg =
+    selectedOrg !== undefined &&
+    (projectRef === undefined || project?.organization_id === selectedOrg.id)
 
-  if (!isProjectInOrg) {
+  if (!isInOrg) {
     return {
       aiOptInLevel: 'disabled',
       orgId: undefined,

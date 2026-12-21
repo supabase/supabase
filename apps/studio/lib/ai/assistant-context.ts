@@ -1,3 +1,4 @@
+import type { ToolScope } from './tools/types'
 import type { AiOptInLevel } from '@/hooks/misc/useOrgOptedIntoAi'
 import {
   buildClickhouseLogsSchemaSection,
@@ -41,6 +42,8 @@ function buildLogsSnippetContext(): string {
  * why none of this belongs in the system prompt.
  */
 export function buildAssistantContextMessages({
+  scope = 'project',
+  orgSlug,
   projectRef,
   chatName,
   schemasString,
@@ -49,6 +52,9 @@ export function buildAssistantContextMessages({
   aiOptInLevel,
   now = new Date(),
 }: {
+  /** `org` for a chat on an organization page, where no project is selected. */
+  scope?: ToolScope
+  orgSlug?: string
   projectRef?: string
   chatName?: string
   schemasString: string
@@ -62,7 +68,16 @@ export function buildAssistantContextMessages({
 }): AssistantContextMessage[] {
   const messages: AssistantContextMessage[] = []
 
-  const hasProjectContext = !!projectRef || !!chatName || schemasString !== NO_SCHEMA_ACCESS_MESSAGE
+  if (scope === 'org') {
+    messages.push({
+      role: 'assistant',
+      content: `This chat is scoped to the organization ${orgSlug || 'unknown'}, not to a project. The user is on an organization page, such as usage or billing. No project is selected, so you have no access to any database, logs, schemas or project settings, and you must not offer to query them. Help with questions about the organization, its plan, billing and usage, based on documentation. If the user needs something that belongs to a specific project, tell them to open that project and ask the Assistant there.`,
+    })
+  }
+
+  const hasProjectContext =
+    scope === 'project' &&
+    (!!projectRef || !!chatName || schemasString !== NO_SCHEMA_ACCESS_MESSAGE)
   if (hasProjectContext) {
     messages.push({
       role: 'assistant',

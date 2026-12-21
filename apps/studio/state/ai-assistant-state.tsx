@@ -18,7 +18,8 @@ import type { SqlSnippetSource } from '@/components/interfaces/SQLEditor/querySo
 import type { AiSupportStatus } from '@/data/feedback/ai-chat-front-sync'
 import { constructHeaders } from '@/data/fetchers'
 import { getQueryClient } from '@/data/query-client'
-import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
+import { useAssistantScope } from '@/hooks/misc/useAssistantScope'
+import { getAssistantScopeStorageKey } from '@/lib/ai/assistant-scope'
 import { prepareMessagesForAPI } from '@/lib/ai/message-utils'
 import {
   applyNotebookCacheEffects,
@@ -102,6 +103,8 @@ type NewChatOptions = CreateChatOptions &
 
 // Data structure stored in IndexedDB
 type StoredAiAssistantState = {
+  // The store's key. A project ref for a project's chats, `org:<slug>` for an org's (see
+  // `getAssistantScopeStorageKey`). Named for what it first held, to avoid a DB migration.
   projectRef: string
   activeChatId?: string
   chats: Record<string, ChatSession>
@@ -725,7 +728,8 @@ export type AiAssistantState = AiAssistantData & {
 export const AiAssistantStateContext = createContext<AiAssistantState>(createAiAssistantState())
 
 export const AiAssistantStateContextProvider = ({ children }: PropsWithChildren) => {
-  const { data: project } = useSelectedProjectQuery()
+  // Chats are stored per scope: a project's chats under its ref, an org's under `org:<slug>`
+  const storageKey = getAssistantScopeStorageKey(useAssistantScope())
   // Initialize state. createAiAssistantState now just sets defaults.
   const [state] = useState(() => createAiAssistantState())
 
@@ -735,21 +739,21 @@ export const AiAssistantStateContextProvider = ({ children }: PropsWithChildren)
     state.isInitialized = false
 
     async function loadAndInitializeState() {
-      if (!project?.ref || typeof window === 'undefined') {
-        if (project?.ref === undefined) {
+      if (!storageKey || typeof window === 'undefined') {
+        if (storageKey === undefined) {
           state.resetAiAssistantPanel()
         }
-        return // Don't load if no projectRef or not in browser
+        return // Don't load if there's no scope or not in browser
       }
 
       let loadedState: StoredAiAssistantState | null = null
 
       // 1. Try loading from IndexedDB
-      loadedState = await loadFromIndexedDB(project?.ref)
+      loadedState = await loadFromIndexedDB(storageKey)
 
       // 2. If not in IndexedDB, try migrating from localStorage
       if (!loadedState) {
-        loadedState = await tryMigrateFromLocalStorage(project?.ref)
+        loadedState = await tryMigrateFromLocalStorage(storageKey)
       }
 
       if (!isMounted) return // Component unmounted during async operations
@@ -769,11 +773,11 @@ export const AiAssistantStateContextProvider = ({ children }: PropsWithChildren)
     return () => {
       isMounted = false
     }
-  }, [project?.ref, state])
+  }, [storageKey, state])
 
   // Effect to save state to IndexedDB on changes
   useEffect(() => {
-    if (typeof window !== 'undefined' && project?.ref) {
+    if (typeof window !== 'undefined' && storageKey) {
       // Create a debounced version of saveAiState
       const debouncedSaveAiState = debounce(saveAiState, 500)
 
@@ -782,7 +786,7 @@ export const AiAssistantStateContextProvider = ({ children }: PropsWithChildren)
 
         // Prepare state for IndexedDB
         const stateToSave: StoredAiAssistantState = {
-          projectRef: project?.ref,
+          projectRef: storageKey,
           activeChatId: snap.activeChatId,
           chats: snap.chats
             ? (Object.entries(snap.chats) as Array<[string, ChatSession]>).reduce(
@@ -801,14 +805,14 @@ export const AiAssistantStateContextProvider = ({ children }: PropsWithChildren)
         }
         debouncedSaveAiState(stateToSave)
       })
-      // Clean up subscription and cancel any pending saves on unmount or projectRef change
+      // Clean up subscription and cancel any pending saves on unmount or scope change
       return () => {
         debouncedSaveAiState.cancel()
         unsubscribe()
       }
     }
     return undefined
-  }, [state, project?.ref])
+  }, [state, storageKey])
 
   return (
     <AiAssistantStateContext.Provider value={state}>{children}</AiAssistantStateContext.Provider>

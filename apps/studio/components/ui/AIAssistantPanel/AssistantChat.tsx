@@ -157,7 +157,8 @@ export const AssistantChat = ({
     state.setContext({
       projectRef: project?.ref,
       orgSlug: selectedOrganization?.slug,
-      connectionString: project?.connectionString ?? '',
+      // An org-scoped chat has no project, and so no connection string
+      connectionString: project?.connectionString ?? (project?.ref ? '' : undefined),
     })
   }, [project?.ref, project?.connectionString, selectedOrganization?.slug, state])
 
@@ -294,6 +295,9 @@ export const AssistantChat = ({
     setValue('')
   }, [setValue])
 
+  // Feedback is filed against a project, so an org-scoped chat has no rating buttons yet
+  const canRateMessages = !!project?.ref
+
   const handleRateMessage = useCallback(
     async (messageId: string, rating: 'positive' | 'negative', reason?: string) => {
       if (!project?.ref || !selectedOrganization?.slug) return
@@ -372,7 +376,7 @@ export const AssistantChat = ({
               isBeingEdited={isBeingEdited}
               onCancelEdit={cancelEdit}
               isLastMessage={isLastMessage}
-              onRate={handleRateMessage}
+              onRate={canRateMessages ? handleRateMessage : undefined}
               rating={messageRatings[message.id] ?? null}
               onBranch={handleBranchMessage}
               onCopy={handleCopyMessage}
@@ -406,6 +410,7 @@ export const AssistantChat = ({
       chatStatus,
       handleToolApprovalResponse,
       handleRateMessage,
+      canRateMessages,
       messageRatings,
       branchedConversation,
       branchedFrom,

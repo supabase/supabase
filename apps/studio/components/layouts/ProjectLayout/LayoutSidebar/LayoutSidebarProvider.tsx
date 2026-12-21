@@ -4,6 +4,7 @@ import { lazy, Suspense, useEffect, useEffectEvent, useRef, type PropsWithChildr
 import { getSupportLinkQueryParams } from '@/components/ui/HelpPanel/HelpPanel.utils'
 import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
 import { useOptionalProjectRef } from '@/hooks/misc/routeParams'
+import { useAssistantScope } from '@/hooks/misc/useAssistantScope'
 import { useLatest } from '@/hooks/misc/useLatest'
 import { useLocalStorageQuery } from '@/hooks/misc/useLocalStorage'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
@@ -52,6 +53,7 @@ export const LayoutSidebarProvider = ({ children }: PropsWithChildren) => {
   const ref = useOptionalProjectRef()
   const { data: project } = useSelectedProjectQuery()
   const { data: org } = useSelectedOrganizationQuery()
+  const assistantScope = useAssistantScope()
   const track = useTrack()
   const { openSidebar, closeSidebar, activeSidebar } = useSidebarManagerSnapshot()
 
@@ -72,7 +74,7 @@ export const LayoutSidebarProvider = ({ children }: PropsWithChildren) => {
       </Suspense>
     ),
     {},
-    !!project
+    assistantScope.type !== 'none'
   )
   useRegisterSidebar(
     SIDEBAR_KEYS.EDITOR_PANEL,
@@ -137,17 +139,19 @@ export const LayoutSidebarProvider = ({ children }: PropsWithChildren) => {
       void setSidebarParam(null)
     }
 
-    if (!project) {
+    // Opens are tracked for a project and for an org-scoped Assistant. The last-opened sidebar is
+    // remembered per project, so an org page never writes it.
+    if (!project && assistantScope.type !== 'org') {
       return
     }
 
     if (activeSidebar) {
       onSidebarChanged(activeSidebar.id as (typeof SIDEBAR_KEYS)[keyof typeof SIDEBAR_KEYS])
-      setSidebarLocalStorage(activeSidebar.id)
+      if (project) setSidebarLocalStorage(activeSidebar.id)
       return
     }
 
-    setSidebarLocalStorage('')
+    if (project) setSidebarLocalStorage('')
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeSidebar])
 

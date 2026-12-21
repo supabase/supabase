@@ -4744,7 +4744,8 @@ export interface CommandMenuClosedEvent {
 }
 
 /**
- * User opened a sidebar panel.
+ * User opened a sidebar panel. Fires on project pages, and for the Assistant on organization
+ * pages that have it (usage and billing), where the event has an organization group and no project.
  *
  * @group Events
  * @source studio
@@ -4758,7 +4759,8 @@ export interface SidebarOpenedEvent {
      */
     sidebar: 'ai-assistant' | 'editor-panel' | 'advisor-panel' | 'help-panel'
   }
-  groups: TelemetryGroups
+  // An org-scoped Assistant has an organization but no project
+  groups: Partial<TelemetryGroups>
 }
 
 /**

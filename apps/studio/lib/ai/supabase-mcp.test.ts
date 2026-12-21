@@ -135,4 +135,36 @@ describe('createSupabaseMCPClient', () => {
 
     expect(client).toBe(fakeClient)
   })
+
+  it('limits a connection without a project ref to the docs feature group', async () => {
+    process.env.NEXT_PUBLIC_MCP_URL = 'https://mcp.supabase.com/mcp'
+
+    await createSupabaseMCPClient({ accessToken: ACCESS_TOKEN, projectRef: undefined })
+
+    const url = new URL(getTransportConfig().transport.url)
+    expect(url.searchParams.get('features')).toBe('docs')
+    expect(url.searchParams.has('project_ref')).toBe(false)
+    expect(url.searchParams.get('read_only')).toBe('true')
+  })
+
+  it.each([undefined, ''])(
+    'never produces an unscoped URL for project ref %j',
+    async (projectRef) => {
+      process.env.NEXT_PUBLIC_MCP_URL = 'https://mcp.supabase.com/mcp'
+
+      await createSupabaseMCPClient({ accessToken: ACCESS_TOKEN, projectRef })
+
+      // With neither parameter the remote server scopes to every project in the account
+      const url = new URL(getTransportConfig().transport.url)
+      expect(url.searchParams.has('project_ref') || url.searchParams.has('features')).toBe(true)
+    }
+  )
+
+  it('does not restrict features for a project-scoped connection', async () => {
+    process.env.NEXT_PUBLIC_MCP_URL = 'https://mcp.supabase.com/mcp'
+
+    await createSupabaseMCPClient({ accessToken: ACCESS_TOKEN, projectRef: PROJECT_REF })
+
+    expect(new URL(getTransportConfig().transport.url).searchParams.has('features')).toBe(false)
+  })
 })

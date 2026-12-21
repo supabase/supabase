@@ -18,6 +18,7 @@ export const contract = {
   minOptInLevel: null,
   availability: {
     environments: new Set(['platform', 'self-hosted']),
+    scopes: new Set(['project', 'org']),
   },
   needsApproval: false,
   promptGuidance: `Before writing SQL or answering questions about the following topics, call \`load_knowledge\` to load detailed knowledge:
