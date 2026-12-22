@@ -131,7 +131,8 @@ function buildSteps({
     ].join('\n'),
     `Install the agent skills with ${code(AGENT_SETUP_COMMANDS.installSkills)}. If you need a restart to load them, tell me what to do and what to say afterward.`,
     hasMcpServer
-      ? "If the MCP server above accepts connections, add it to your MCP settings. If it doesn't, carry on without it and remind me that I can enable it."
+      ? // the documented way to enable it is an SSH tunnel, which puts it at another local address
+        "If the MCP server above accepts connections, add it to your MCP settings. If it doesn't, ask me whether I reach it at another address, such as through an SSH tunnel, and use that one. If I haven't enabled it, carry on without it and remind me that I can."
       : null,
     `Connect my app${hasDetails ? ', using the project details above' : ''}. Follow the quickstart for its framework from ${guideUrl('/guides/getting-started')}. Add the values to my env file, such as .env.local, with the names my framework expects, and make sure git ignores it. Don't read the file, since it may hold secrets, and leave secret values empty for me to fill in.`,
     `Ask me which features I need, then follow the matching guides: ${features.map((feature) => `${feature.name} (${guideUrl(feature.path)})`).join(', ')}. These guides are written for the hosted platform. Where one changes a setting in the hosted dashboard, find the self-hosted way in the how-tos above and tell me what to set in my self-hosted configuration.`,
@@ -177,6 +178,6 @@ export function buildSelfHostedAgentSetupPrompt({
     'As we build, keep every change in my codebase:',
     `- Database: if my codebase already has a migration tool, such as the Supabase CLI (a supabase/migrations folder), Prisma or Drizzle, write and apply every schema change with it, so its migration history stays complete. Otherwise write each change as a SQL migration file. Grant the ${code('anon')}, ${code('authenticated')} and ${code('service_role')} roles only the privileges each table needs, since a new table may not be reachable through the Data API without them (${guideUrl('/guides/api/securing-your-api')}).`,
     '- Settings such as auth providers and redirect URLs, and the Edge Functions my project serves, are part of my self-hosted configuration. Keep function code in my codebase and tell me what to set or deploy. I apply it there myself.',
-    `- Before anything reaches my self-hosted project, tell me in plain terms what will change and wait for my OK. Then apply database changes with that migration tool if there is one. With the Supabase CLI, that is ${code(AGENT_SETUP_COMMANDS.pushToUrl)} with the session pooler string, and I run it myself because the URL holds the password. Otherwise use the MCP server or a connection string, or give me the SQL to run in the SQL Editor.`,
+    `- Before anything reaches my self-hosted project, tell me in plain terms what will change and wait for my OK. Then apply database changes with that migration tool if there is one. With the Supabase CLI, that is ${code(AGENT_SETUP_COMMANDS.pushToUrl)} (${code('--db-url <postgres-url>')} on CLI v2) with the session pooler string, or the direct one if I've confirmed that Postgres is exposed. I run it myself because the URL holds the password. Otherwise use the MCP server or a connection string, or give me the SQL to run in the SQL Editor.`,
   ].join('\n')
 }

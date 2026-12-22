@@ -76,8 +76,11 @@ describe('buildSelfHostedAgentSetupPrompt', () => {
     )
     // the CLI pushes by connection string, which carries the password, so the person runs it
     expect(prompt).toContain(
-      'that is `npx supabase db push --remote=<postgres-url>` with the session pooler string, and I run it myself'
+      'that is `npx supabase db push --remote=<postgres-url>` (`--db-url <postgres-url>` on CLI v2) with the session pooler string'
     )
+    // without the pooler there is no session string, so an exposed Postgres has to be allowed
+    expect(prompt).toContain("or the direct one if I've confirmed that Postgres is exposed")
+    expect(prompt).toContain('I run it myself because the URL holds the password')
     expect(prompt).toContain('Otherwise use the MCP server or a connection string')
   })
 
@@ -131,7 +134,9 @@ describe('buildSelfHostedAgentSetupPrompt', () => {
       "MCP server: `http://localhost:8000/mcp`. It's blocked until I enable it"
     )
     expect(prompt).toContain('https://supabase.com/docs/guides/self-hosting/enable-mcp.md')
-    expect(prompt).toContain("If it doesn't, carry on without it")
+    // enabling it through an SSH tunnel puts it at another address than the one Studio knows
+    expect(prompt).toContain("If it doesn't, ask me whether I reach it at another address")
+    expect(prompt).toContain("If I haven't enabled it, carry on without it")
   })
 
   test('leaves settings and functions to the self-hosted configuration, which the person applies', () => {
