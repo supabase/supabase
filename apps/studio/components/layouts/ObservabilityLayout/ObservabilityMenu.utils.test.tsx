@@ -5,11 +5,11 @@ import {
   useGenerateCustomReportsMenu,
   useGenerateObservabilityMenu,
 } from './ObservabilityMenu.utils'
-import { useSupamonitorStatus } from '@/components/interfaces/QueryPerformance/hooks/useSupamonitorStatus'
 import { useContentQuery } from '@/data/content/content-query'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
+import { useIsWarehouseEnabled } from '@/hooks/misc/useIsWarehouseEnabled'
+import { reportDateRangeSearchSchema } from '@/hooks/misc/useReportDateRange'
 import { customRenderHook as renderHook } from '@/tests/lib/custom-render'
-import { routerMock } from '@/tests/lib/route-mock'
 
 const { REF, mockIsPlatform } = vi.hoisted(() => ({
   REF: 'project-ref',
@@ -35,10 +35,6 @@ vi.mock('common', async (importOriginal) => {
   }
 })
 
-vi.mock('@/components/interfaces/QueryPerformance/hooks/useSupamonitorStatus', () => ({
-  useSupamonitorStatus: vi.fn(),
-}))
-
 vi.mock('@/hooks/misc/useIsFeatureEnabled', () => ({
   useIsFeatureEnabled: vi.fn(),
 }))
@@ -47,70 +43,48 @@ vi.mock('@/data/content/content-query', () => ({
   useContentQuery: vi.fn(),
 }))
 
+vi.mock('@/hooks/misc/useIsWarehouseEnabled', () => ({
+  useIsWarehouseEnabled: vi.fn().mockReturnValue(false),
+}))
+
 describe('useGenerateObservabilityMenu', () => {
+  it.each([true, false])('shows Warehouse only with access: %s', (enabled) => {
+    vi.mocked(useIsWarehouseEnabled).mockReturnValue(enabled)
+    const { result } = renderHook(() => useGenerateObservabilityMenu())
+    expect(
+      result.current.flatMap((section) => section.items).some((item) => item.key === 'warehouse')
+    ).toBe(enabled)
+  })
+
   beforeEach(() => {
+    vi.mocked(useIsWarehouseEnabled).mockReturnValue(false)
     mockIsPlatform.value = true
-    routerMock.setCurrentUrl(`/project/${REF}/observability`)
     vi.mocked(useFlag).mockReturnValue(false)
     vi.mocked(useParams).mockReturnValue({ ref: REF })
-    vi.mocked(useSupamonitorStatus).mockReturnValue({
-      isSupamonitorEnabled: false,
-      isLoading: false,
-    })
     vi.mocked(useIsFeatureEnabled).mockReturnValue(true)
   })
 
-  it('always includes the GENERAL section', () => {
+  const getGeneralKeys = () => {
     const { result } = renderHook(() => useGenerateObservabilityMenu())
+    return result.current
+      .find((section) => section.title === 'GENERAL')
+      ?.items.map((item) => item.key)
+  }
 
-    expect(result.current.some((section) => section.title === 'GENERAL')).toBe(true)
-  })
-
-  it('includes Overview when the observabilityOverview flag is enabled', () => {
-    vi.mocked(useFlag).mockReturnValue(true)
-
-    const { result } = renderHook(() => useGenerateObservabilityMenu())
-    const general = result.current.find((section) => section.title === 'GENERAL')
-
-    expect(general?.items.some((item) => item.key === 'observability')).toBe(true)
-  })
-
-  it('excludes Overview when the observabilityOverview flag is disabled', () => {
+  it('includes Overview only when the observabilityOverview flag is enabled', () => {
     vi.mocked(useFlag).mockReturnValue(false)
+    expect(getGeneralKeys()).not.toContain('observability')
 
-    const { result } = renderHook(() => useGenerateObservabilityMenu())
-    const general = result.current.find((section) => section.title === 'GENERAL')
-
-    expect(general?.items.some((item) => item.key === 'observability')).toBe(false)
+    vi.mocked(useFlag).mockReturnValue(true)
+    expect(getGeneralKeys()).toContain('observability')
   })
 
-  it('shows Query Performance when supamonitor is disabled', () => {
-    vi.mocked(useSupamonitorStatus).mockReturnValue({
-      isSupamonitorEnabled: false,
-      isLoading: false,
-    })
-
-    const { result } = renderHook(() => useGenerateObservabilityMenu())
-    const general = result.current.find((section) => section.title === 'GENERAL')
-
-    expect(general?.items.some((item) => item.key === 'query-performance')).toBe(true)
-    expect(general?.items.some((item) => item.key === 'query-insights')).toBe(false)
-  })
-
-  it('shows Query Insights when supamonitor is enabled', () => {
-    vi.mocked(useSupamonitorStatus).mockReturnValue({
-      isSupamonitorEnabled: true,
-      isLoading: false,
-    })
-
-    const { result } = renderHook(() => useGenerateObservabilityMenu())
-    const general = result.current.find((section) => section.title === 'GENERAL')
-
-    expect(general?.items.some((item) => item.key === 'query-insights')).toBe(true)
-    expect(general?.items.some((item) => item.key === 'query-performance')).toBe(false)
+  it('shows Query Performance', () => {
+    expect(getGeneralKeys()).toContain('query-performance')
   })
 
   it('includes API Gateway and the PRODUCT section on platform', () => {
+    vi.mocked(useIsWarehouseEnabled).mockReturnValue(false)
     mockIsPlatform.value = true
 
     const { result } = renderHook(() => useGenerateObservabilityMenu())
@@ -131,23 +105,20 @@ describe('useGenerateObservabilityMenu', () => {
     expect(result.current.length).toBe(1)
   })
 
-  it('includes Storage in the PRODUCT section when project_storage:all is enabled', () => {
+  it('includes Storage in the PRODUCT section only when project_storage:all is enabled', () => {
+    const getProductKeys = () => {
+      const { result } = renderHook(() => useGenerateObservabilityMenu())
+      return result.current
+        .find((section) => section.title === 'PRODUCT')
+        ?.items.map((item) => item.key)
+    }
+
     vi.mocked(useIsFeatureEnabled).mockReturnValue(true)
-
-    const { result } = renderHook(() => useGenerateObservabilityMenu())
-    const product = result.current.find((section) => section.title === 'PRODUCT')
-
-    expect(product?.items.some((item) => item.key === 'storage')).toBe(true)
+    expect(getProductKeys()).toContain('storage')
     expect(useIsFeatureEnabled).toHaveBeenCalledWith('project_storage:all')
-  })
 
-  it('excludes Storage from the PRODUCT section when project_storage:all is disabled', () => {
     vi.mocked(useIsFeatureEnabled).mockReturnValue(false)
-
-    const { result } = renderHook(() => useGenerateObservabilityMenu())
-    const product = result.current.find((section) => section.title === 'PRODUCT')
-
-    expect(product?.items.some((item) => item.key === 'storage')).toBe(false)
+    expect(getProductKeys()).not.toContain('storage')
   })
 
   it('always includes Database, Data API, Auth, Edge Functions, and Realtime in the PRODUCT section', () => {
@@ -167,22 +138,10 @@ describe('useGenerateObservabilityMenu', () => {
     expect(database?.url).toBe(`/project/${REF}/observability/database`)
   })
 
-  it('handles an undefined project ref', () => {
-    vi.mocked(useParams).mockReturnValue({ ref: undefined })
-
-    const { result } = renderHook(() => useGenerateObservabilityMenu())
-    const product = result.current.find((section) => section.title === 'PRODUCT')
-    const database = product?.items.find((item) => item.key === 'database')
-
-    expect(database?.url).toBe('/project/undefined/observability/database')
-  })
-
   it('preserves date range and helper query params across menu item URLs', () => {
-    routerMock.setCurrentUrl(
-      `/project/${REF}/observability?its=2024-01-01&ite=2024-01-31&isHelper=true&helperText=hello`
-    )
-
-    const { result } = renderHook(() => useGenerateObservabilityMenu())
+    const { result } = renderHook(() => useGenerateObservabilityMenu(), {
+      initialUrl: `/project/${REF}/observability?its=2024-01-01&ite=2024-01-31&isHelper=true&helperText=hello`,
+    })
     const product = result.current.find((section) => section.title === 'PRODUCT')
     const database = product?.items.find((item) => item.key === 'database')
 
@@ -191,10 +150,33 @@ describe('useGenerateObservabilityMenu', () => {
     )
   })
 
-  it('ignores query param values that are not plain strings (e.g. duplicated keys)', () => {
-    routerMock.setCurrentUrl(`/project/${REF}/observability?its=2024-01-01&its=2024-02-01`)
+  it('preserves boolean isHelper after route search validation or navigation', async () => {
+    const { result, router } = renderHook(() => useGenerateObservabilityMenu(), {
+      initialUrl: `/project/${REF}/observability`,
+      searchValidator: reportDateRangeSearchSchema,
+    })
 
-    const { result } = renderHook(() => useGenerateObservabilityMenu())
+    await router.navigate({
+      search: {
+        its: '2024-01-01',
+        ite: '2024-01-31',
+        isHelper: true,
+        helperText: 'Last 24 hours',
+      } as never,
+    })
+
+    const product = result.current.find((section) => section.title === 'PRODUCT')
+    const database = product?.items.find((item) => item.key === 'database')
+
+    expect(database?.url).toBe(
+      `/project/${REF}/observability/database?its=2024-01-01&ite=2024-01-31&isHelper=true&helperText=Last+24+hours`
+    )
+  })
+
+  it('ignores query param values that are not plain strings (e.g. duplicated keys)', () => {
+    const { result } = renderHook(() => useGenerateObservabilityMenu(), {
+      initialUrl: `/project/${REF}/observability?its=2024-01-01&its=2024-02-01`,
+    })
     const product = result.current.find((section) => section.title === 'PRODUCT')
     const database = product?.items.find((item) => item.key === 'database')
 
@@ -210,10 +192,6 @@ describe('useGenerateCustomReportsMenu', () => {
     type: 'report',
     content: {},
     ...overrides,
-  })
-
-  beforeEach(() => {
-    routerMock.setCurrentUrl(`/project/${REF}/observability`)
   })
 
   it('returns an empty array and reports loading while content is pending', () => {
@@ -270,7 +248,6 @@ describe('useGenerateCustomReportsMenu', () => {
   })
 
   it('builds report URLs preserving query params and defaults a missing description to an empty string', () => {
-    routerMock.setCurrentUrl(`/project/${REF}/observability?its=2024-01-01`)
     vi.mocked(useContentQuery).mockReturnValue({
       data: {
         cursor: null,
@@ -279,7 +256,9 @@ describe('useGenerateCustomReportsMenu', () => {
       isPending: false,
     } as any)
 
-    const { result } = renderHook(() => useGenerateCustomReportsMenu())
+    const { result } = renderHook(() => useGenerateCustomReportsMenu(), {
+      initialUrl: `/project/${REF}/observability?its=2024-01-01`,
+    })
 
     expect(result.current.data[0].url).toBe(`/project/${REF}/observability/r1?its=2024-01-01`)
     expect(result.current.data[0].description).toBe('')

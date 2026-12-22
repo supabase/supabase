@@ -1,6 +1,7 @@
+import { useQueryClient } from '@tanstack/react-query'
+import { useNavigate } from '@tanstack/react-router'
 import { useParams } from 'common'
-import { ChevronRight, Minus } from 'lucide-react'
-import { useRouter } from 'next/router'
+import { ChevronRightIcon } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { cn, TableCell, TableRow } from 'ui'
@@ -9,8 +10,15 @@ import { ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
 import { DeleteDestination } from './DeleteDestination'
 import { DestinationLogo } from './DestinationLogo'
 import { DetailSubtext } from './DetailSubtext'
+import {
+  getPipelineDeleteErrorMessage,
+  getPipelineLifecycleActions,
+  isPipelineGoneError,
+  type PipelineLifecycleState,
+} from './Pipeline.utils'
 import { PipelineStatePill } from './PipelineStatePill'
 import { PipelineStatusName } from './Replication.constants'
+import { canModifyDestination } from './Replication.utils'
 import {
   getFormattedLagValue,
   getInitialSyncProgress,
@@ -19,32 +27,48 @@ import { RowMenu } from './RowMenu'
 import { UpdateVersionModal } from './UpdateVersionModal'
 import { useDestinationInformation } from './useDestinationInformation'
 import { AlertError } from '@/components/ui/AlertError'
-import { useDeleteDestinationPipelineMutation } from '@/data/replication/delete-destination-pipeline-mutation'
+import { RegionFlag } from '@/components/ui/RegionFlag'
+import {
+  forgetDeletedPipeline,
+  useDeleteDestinationPipelineMutation,
+} from '@/data/replication/delete-destination-pipeline-mutation'
 import { useReplicationPipelineReplicationStatusQuery } from '@/data/replication/pipeline-replication-status-query'
 import { useReplicationPipelineStatusQuery } from '@/data/replication/pipeline-status-query'
 import { useReplicationPipelineVersionQuery } from '@/data/replication/pipeline-version-query'
 import { useStopPipelineMutation } from '@/data/replication/stop-pipeline-mutation'
+import type { StudioError } from '@/lib/errors/studio-errors'
 import { createNavigationHandler } from '@/lib/navigation'
 import {
   PipelineStatusRequestStatus,
   usePipelineRequestStatus,
 } from '@/state/replication-pipeline-request-status'
-import { type ResponseError } from '@/types'
 
 interface DestinationRowProps {
   destinationId: number
+  /** The cluster this destination belongs to. `undefined` means the default cluster. */
+  clusterId: string | undefined
+  pipelineRegion?: string
+  pipelineRegionCode?: string | null
+  /** The lifecycle state across clusters, when it differs from this cluster's own copy. */
+  lifecycleState?: PipelineLifecycleState
 }
 
-export const DestinationRow = ({ destinationId }: DestinationRowProps) => {
-  const router = useRouter()
+export const DestinationRow = ({
+  destinationId,
+  clusterId,
+  pipelineRegion,
+  pipelineRegionCode,
+  lifecycleState: lifecycleStateAcrossClusters,
+}: DestinationRowProps) => {
+  const navigate = useNavigate()
   const { ref: projectRef } = useParams()
   const [showDeleteDestinationForm, setShowDeleteDestinationForm] = useState(false)
-  const [isDeleting, setIsDeleting] = useState(false)
   const [showUpdateVersionModal, setShowUpdateVersionModal] = useState(false)
 
   const { type, statusName, destination, pipeline, pipelineStatus, pipelineFetcher } =
     useDestinationInformation({
       id: destinationId,
+      clusterId,
     })
   const {
     error: pipelineError,
@@ -52,6 +76,7 @@ export const DestinationRow = ({ destinationId }: DestinationRowProps) => {
     isError: isPipelineError,
   } = pipelineFetcher
   const destinationName = destination?.name ?? pipeline?.destination_name ?? ''
+  const lifecycleState = lifecycleStateAcrossClusters ?? pipeline?.lifecycle_state
 
   const {
     error: pipelineStatusError,
@@ -60,9 +85,11 @@ export const DestinationRow = ({ destinationId }: DestinationRowProps) => {
     isSuccess: isPipelineStatusSuccess,
   } = useReplicationPipelineStatusQuery({
     projectRef,
+    clusterId,
     pipelineId: pipeline?.id,
   })
-  const { getRequestStatus } = usePipelineRequestStatus()
+  const queryClient = useQueryClient()
+  const { getRequestStatus, runWithRequestStatus } = usePipelineRequestStatus({ clusterId })
   const requestStatus = pipeline?.id
     ? getRequestStatus(pipeline.id)
     : PipelineStatusRequestStatus.None
@@ -77,34 +104,47 @@ export const DestinationRow = ({ destinationId }: DestinationRowProps) => {
     data: replicationStatusData,
     isPending: isReplicationStatusLoading,
     isError: isReplicationStatusError,
-  } = useReplicationPipelineReplicationStatusQuery({ projectRef, pipelineId: pipeline?.id }, {})
+  } = useReplicationPipelineReplicationStatusQuery(
+    { projectRef, clusterId, pipelineId: pipeline?.id },
+    {}
+  )
   const tableStatuses = replicationStatusData?.table_statuses ?? []
   const errorCount = tableStatuses.filter((t) => t.state?.name === 'error').length
   const applyLag = replicationStatusData?.apply_lag
-  // Show the byte-based slot lag (WAL the destination hasn't confirmed flushing yet). The
-  // time-based flush_lag from pg_stat_replication is routinely NULL for logical slots that are
-  // idle or don't report timed feedback, whereas confirmed_flush_lsn_bytes is always populated.
+  // Slot acknowledgment can trail local worker progress; missing lag is not a caught-up signal.
   const lagBytes = applyLag?.confirmed_flush_lsn_bytes
   const lag = getFormattedLagValue('bytes', lagBytes)
   // The lag figure only covers ongoing changes, so it reads as "Caught up" while an initial copy
   // is still running. Say what's actually happening instead.
   const { syncingCount } = getInitialSyncProgress(tableStatuses)
   const isInitialSyncRunning = syncingCount > 0
-  const isCaughtUp = lagBytes === 0
   // Hide old table errors while an optimistic lifecycle action is displayed.
   const isPipelineStopped = statusName === PipelineStatusName.STOPPED
   const isTransitioning = requestStatus !== PipelineStatusRequestStatus.None
   const hasTableErrors = errorCount > 0 && !isPipelineStopped && !isTransitioning
+  const isLagLive =
+    (lifecycleState === undefined || lifecycleState === 'ready') &&
+    statusName === PipelineStatusName.STARTED &&
+    isPipelineStatusSuccess &&
+    !isTransitioning &&
+    !isReplicationStatusError
+  const isLagLoading =
+    (lifecycleState !== 'moving' && isPipelineStatusLoading && !isReplicationStatusError) ||
+    (isLagLive && isReplicationStatusLoading)
 
   // Check if a newer pipeline version is available (one-time check cached for session)
   const { data: versionData } = useReplicationPipelineVersionQuery({
     projectRef,
+    clusterId,
     pipelineId: pipeline?.id,
   })
   const hasUpdate = Boolean(versionData?.new_version)
 
   const handleNavigation = pipeline
-    ? createNavigationHandler(`/project/${projectRef}/database/pipelines/${pipeline.id}`, router)
+    ? createNavigationHandler(
+        `/project/${projectRef}/database/pipelines/${pipeline.id}${clusterId ? `?cluster_id=${encodeURIComponent(clusterId)}` : ''}`,
+        navigate
+      )
     : undefined
 
   const onDeleteClick = async () => {
@@ -112,42 +152,58 @@ export const DestinationRow = ({ destinationId }: DestinationRowProps) => {
       return console.error('Project ref is required')
     }
     if (!pipeline) {
-      return toast.error('No pipeline found')
+      // The list no longer has it, for example because the platform finished deleting it while the
+      // dialog was open.
+      setShowDeleteDestinationForm(false)
+      return toast.success(`Pipeline "${destinationName}" is already deleted`)
     }
 
+    if (!getPipelineLifecycleActions(lifecycleState).canDelete) return
+    const pipelineTarget = { projectRef, pipelineId: pipeline.id, clusterId }
+
+    // The row shows "Deleting" from here until the pipeline leaves the list.
+    setShowDeleteDestinationForm(false)
     try {
-      setIsDeleting(true)
-      await stopPipeline({ projectRef, pipelineId: pipeline.id, waitUntilStopped: true })
-      await deleteDestinationPipeline({
-        projectRef,
-        destinationId: destinationId,
-        pipelineId: pipeline.id,
-      })
-      // Close dialog after successful deletion
-      setShowDeleteDestinationForm(false)
+      await runWithRequestStatus(
+        pipeline.id,
+        PipelineStatusRequestStatus.DeleteRequested,
+        async () => {
+          // The Pipelines API deletes only a stopped pipeline.
+          await stopPipeline({ ...pipelineTarget, waitUntilStopped: true })
+          await deleteDestinationPipeline({ ...pipelineTarget, destinationId })
+        }
+      )
       toast.success(`Deleted pipeline "${destinationName}"`)
     } catch (error) {
-      toast.error(`Failed to delete pipeline: ${(error as ResponseError).message}`)
-    } finally {
-      setIsDeleting(false)
+      if (!isPipelineGoneError(error)) {
+        return toast.error(getPipelineDeleteErrorMessage(error as StudioError))
+      }
+      await forgetDeletedPipeline(queryClient, projectRef, clusterId, pipeline.id)
+      toast.success(`Deleted pipeline "${destinationName}"`)
     }
   }
 
-  // Five distinct states, so early returns rather than a ternary chain.
   const renderLag = () => {
-    if (isReplicationStatusLoading) return <ShimmeringLoader />
-    if (isInitialSyncRunning)
+    if (isLagLoading) return <ShimmeringLoader className="h-5 w-20 py-0" />
+
+    if (isLagLive && isInitialSyncRunning)
       return <span className="text-foreground-light whitespace-nowrap">Initial sync</span>
-    if (isReplicationStatusError || !applyLag)
+
+    if (!isLagLive || typeof lagBytes !== 'number' || !Number.isFinite(lagBytes))
       return (
         <>
-          <Minus size={18} className="text-foreground-lighter" aria-hidden />
+          <span className="text-foreground-muted/50" aria-hidden>
+            &mdash;
+          </span>
           <span className="sr-only">Lag unavailable</span>
         </>
       )
-    if (isCaughtUp)
-      return <span className="text-foreground-light whitespace-nowrap">Caught up</span>
-    return <span className="text-foreground-light whitespace-nowrap">{lag.display}</span>
+
+    return (
+      <span className="text-foreground-light whitespace-nowrap">
+        {lagBytes === 0 ? 'Caught up' : lag.display}
+      </span>
+    )
   }
 
   return (
@@ -172,35 +228,35 @@ export const DestinationRow = ({ destinationId }: DestinationRowProps) => {
           </TableCell>
 
           <TableCell className="max-w-[180px]">
-            {isPipelineLoading && !destinationName ? (
-              <ShimmeringLoader />
-            ) : (
-              <div className="flex flex-col gap-y-0.5">
-                <p className="text-sm font-medium text-foreground truncate">
-                  {destinationName || type}
-                </p>
-                {pipeline && (
-                  <DetailSubtext className="flex items-center gap-x-1.5">
-                    <span>#{pipeline.id}</span>
-                    <span aria-hidden>&middot;</span>
-                    <span>{type}</span>
-                    {hasTableErrors && (
-                      <>
-                        <span aria-hidden>&middot;</span>
-                        <span className="text-destructive">
-                          {errorCount} table error{errorCount === 1 ? '' : 's'}
-                        </span>
-                      </>
-                    )}
-                  </DetailSubtext>
-                )}
-              </div>
-            )}
+            <div className="flex min-h-[37px] flex-col justify-center gap-y-0.5">
+              {isPipelineLoading && !destinationName ? (
+                <ShimmeringLoader className="h-5 py-0" />
+              ) : (
+                <>
+                  <p className="text-sm font-medium text-foreground truncate">
+                    {destinationName || type}
+                  </p>
+                  {pipeline && (
+                    <DetailSubtext className="flex items-center gap-x-1.5">
+                      <span>{type}</span>
+                      {hasTableErrors && (
+                        <>
+                          <span aria-hidden>&middot;</span>
+                          <span className="text-destructive">
+                            {errorCount} table error{errorCount === 1 ? '' : <span>s</span>}
+                          </span>
+                        </>
+                      )}
+                    </DetailSubtext>
+                  )}
+                </>
+              )}
+            </div>
           </TableCell>
 
           <TableCell>
             {isPipelineLoading || !pipeline ? (
-              <ShimmeringLoader />
+              <ShimmeringLoader className="h-5 w-20 py-0" />
             ) : (
               <PipelineStatePill
                 pipelineStatus={pipelineStatus?.status}
@@ -209,25 +265,27 @@ export const DestinationRow = ({ destinationId }: DestinationRowProps) => {
                 isError={isPipelineStatusError}
                 isSuccess={isPipelineStatusSuccess}
                 requestStatus={requestStatus}
+                lifecycleState={lifecycleState}
                 projectRef={projectRef}
                 pipelineId={pipeline?.id}
               />
             )}
           </TableCell>
 
-          <TableCell>
-            <div aria-live="polite" aria-atomic="true">
-              {isReplicationStatusLoading && <span className="sr-only">Loading lag</span>}
-              {renderLag()}
-            </div>
+          <TableCell className="text-foreground-light whitespace-nowrap">
+            <span className="inline-flex items-center gap-2">
+              {pipelineRegion && pipelineRegionCode && (
+                <RegionFlag className="w-4 shrink-0" region={pipelineRegionCode} />
+              )}
+              <span>{pipelineRegion ?? 'Unavailable'}</span>
+            </span>
           </TableCell>
 
           <TableCell>
-            {isPipelineLoading || !pipeline ? (
-              <ShimmeringLoader />
-            ) : (
-              pipeline.config.publication_name
-            )}
+            <div aria-live="polite" aria-atomic="true">
+              {isLagLoading && <span className="sr-only">Loading lag</span>}
+              {renderLag()}
+            </div>
           </TableCell>
 
           <TableCell>
@@ -241,7 +299,10 @@ export const DestinationRow = ({ destinationId }: DestinationRowProps) => {
                   >
                     <RowMenu
                       destinationId={destinationId}
+                      clusterId={clusterId}
+                      destinationType={type}
                       pipeline={pipeline}
+                      lifecycleState={lifecycleState}
                       pipelineStatus={pipelineStatus?.status}
                       error={pipelineStatusError}
                       isLoading={isPipelineStatusLoading}
@@ -251,7 +312,7 @@ export const DestinationRow = ({ destinationId }: DestinationRowProps) => {
                       onUpdateClick={() => setShowUpdateVersionModal(true)}
                     />
                   </div>
-                  <ChevronRight
+                  <ChevronRightIcon
                     size={16}
                     strokeWidth={1.5}
                     className="text-foreground-lighter"
@@ -273,12 +334,17 @@ export const DestinationRow = ({ destinationId }: DestinationRowProps) => {
         visible={showDeleteDestinationForm}
         setVisible={setShowDeleteDestinationForm}
         onDelete={onDeleteClick}
-        isLoading={isDeleting}
         name={destinationName}
+        lifecycleState={lifecycleState}
       />
 
       <UpdateVersionModal
-        visible={showUpdateVersionModal}
+        clusterId={clusterId}
+        visible={
+          canModifyDestination(type) &&
+          getPipelineLifecycleActions(lifecycleState).canChange &&
+          showUpdateVersionModal
+        }
         pipeline={pipeline}
         onClose={() => setShowUpdateVersionModal(false)}
       />

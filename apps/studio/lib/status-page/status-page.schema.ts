@@ -6,7 +6,7 @@ const ComponentStatus = z.enum([
   'partial_outage',
   'full_outage',
 ])
-const WorstImpact = z.enum(['degraded_performance', 'partial_outage', 'full_outage'])
+export const WorstImpactSchema = z.enum(['degraded_performance', 'partial_outage', 'full_outage'])
 
 export const AffectedComponentSchema = z.object({
   id: z.string(),
@@ -27,7 +27,7 @@ const Base = {
 export const WidgetIncidentSchema = z.object({
   ...Base,
   status: z.enum(['investigating', 'identified', 'monitoring']).catch('investigating'),
-  current_worst_impact: WorstImpact.catch('full_outage'),
+  current_worst_impact: WorstImpactSchema.catch('full_outage'),
 })
 
 export const WidgetInProgressMaintenanceSchema = z.object({
@@ -48,22 +48,21 @@ function tolerantArray<T extends z.ZodTypeAny>(itemSchema: T, arrayName: string)
   return z
     .array(z.unknown())
     .default([])
-    .transform(
-      (items): Array<z.output<T>> =>
-        items.flatMap((item) => {
-          const result = itemSchema.safeParse(item)
-          if (result.success) return [result.data]
+    .transform((items): Array<z.output<T>> =>
+      items.flatMap((item) => {
+        const result = itemSchema.safeParse(item)
+        if (result.success) return [result.data]
 
-          const rawId =
-            typeof item === 'object' && item !== null && 'id' in item
-              ? (item as { id?: unknown }).id
-              : undefined
-          console.warn(`incident.io Widget API: dropping malformed item in ${arrayName}`, {
-            id: rawId,
-            issues: result.error.issues,
-          })
-          return []
+        const rawId =
+          typeof item === 'object' && item !== null && 'id' in item
+            ? (item as { id?: unknown }).id
+            : undefined
+        console.warn(`incident.io Widget API: dropping malformed item in ${arrayName}`, {
+          id: rawId,
+          issues: result.error.issues,
         })
+        return []
+      })
     )
 }
 
@@ -94,3 +93,4 @@ export const StatusPageResponseSchema = WidgetResponseSchema.extend({
 export type WidgetResponse = z.infer<typeof WidgetResponseSchema>
 export type StatusPageResponse = z.infer<typeof StatusPageResponseSchema>
 export type AffectedComponent = z.infer<typeof AffectedComponentSchema>
+export type WorstImpact = z.infer<typeof WorstImpactSchema>

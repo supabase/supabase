@@ -1,7 +1,12 @@
-import { useParams } from 'common'
-import { ArrowDown, ArrowRight, ArrowUp, ChevronDown, TextSearch } from 'lucide-react'
-import { parseAsArrayOf, parseAsJson, parseAsString, useQueryStates } from 'nuqs'
-import { UIEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { getRouteApi } from '@tanstack/react-router'
+import {
+  ArrowDownIcon,
+  ArrowRightIcon,
+  ArrowUpIcon,
+  ChevronDownIcon,
+  TextSearchIcon,
+} from 'lucide-react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import DataGrid, { Column, DataGridHandle, Row } from 'react-data-grid'
 import {
   Button,
@@ -38,8 +43,10 @@ import {
 } from './QueryPerformance.constants'
 import { QueryPerformanceRow } from './QueryPerformance.types'
 import { formatDuration } from './QueryPerformance.utils'
-import { NumericFilter } from '@/components/interfaces/Reports/v2/ReportsNumericFilter'
+import { useIndexAdvisorStatus } from '@/components/interfaces/QueryPerformance/hooks/useIsIndexAdvisorStatus'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
+import { useInfiniteScroll } from '@/hooks/misc/useInfiniteScroll'
+import { useTrack } from '@/lib/telemetry/track'
 
 interface QueryPerformanceGridProps {
   aggregatedData: QueryPerformanceRow[]
@@ -48,7 +55,10 @@ interface QueryPerformanceGridProps {
   currentSelectedQuery?: string | null
   onCurrentSelectQuery?: (query: string) => void
   onRetry?: () => void
-  onScroll?: (event: UIEvent<HTMLDivElement>) => void
+  hasNextPage: boolean
+  isFetchingNextPage: boolean
+  isRefetching: boolean
+  fetchNextPage: (options?: { cancelRefetch?: boolean }) => void
 }
 
 const calculateTimeConsumedWidth = (data: QueryPerformanceRow[]) => {
@@ -73,6 +83,8 @@ const calculateTimeConsumedWidth = (data: QueryPerformanceRow[]) => {
   return Math.min(maxWidth, 300)
 }
 
+const queryPerformanceRouteApi = getRouteApi('/project/$ref/observability/query-performance')
+
 export const QueryPerformanceGrid = ({
   aggregatedData,
   isLoading,
@@ -80,22 +92,30 @@ export const QueryPerformanceGrid = ({
   currentSelectedQuery,
   onCurrentSelectQuery,
   onRetry,
-  onScroll,
+  hasNextPage,
+  isFetchingNextPage,
+  isRefetching,
+  fetchNextPage,
 }: QueryPerformanceGridProps) => {
   const { sort, setSortConfig } = useQueryPerformanceSort()
   const gridRef = useRef<DataGridHandle>(null)
-  const { sort: urlSort, order } = useParams()
-  const [{ search, roles, callsFilter }] = useQueryStates({
-    search: parseAsString.withDefault(''),
-    roles: parseAsArrayOf(parseAsString).withDefault([]),
-    callsFilter: parseAsJson<NumericFilter | null>(
-      (value) => value as NumericFilter | null
-    ).withDefault({
-      operator: '>=',
-      value: 0,
-    } as NumericFilter),
+  // Filtering happens in SQL. This serialized key resets the selected row when any filter or sort changes.
+  const filterResetKey = queryPerformanceRouteApi.useSearch({
+    select: (search) =>
+      JSON.stringify([
+        search.search,
+        search.roles,
+        search.sources,
+        search.sort ?? null,
+        search.order ?? null,
+        search.callsFilter ?? null,
+        search.totalTimeFilter ?? null,
+      ]),
   })
   const dataGridContainerRef = useRef<HTMLDivElement>(null)
+
+  const track = useTrack()
+  const { isIndexAdvisorEnabled } = useIndexAdvisorStatus()
 
   const [view, setView] = useState<'details' | 'suggestion'>('details')
   const [selectedRow, setSelectedRow] = useState<number>()
@@ -133,7 +153,7 @@ export const QueryPerformanceGrid = ({
                     variant="text"
                     size="tiny"
                     className="p-1 h-5 w-5 shrink-0"
-                    icon={<ChevronDown size={14} className="text-foreground-muted" />}
+                    icon={<ChevronDownIcon size={14} className="text-foreground-muted" />}
                     onClick={(e) => e.stopPropagation()}
                   />
                 </DropdownMenuTrigger>
@@ -147,7 +167,7 @@ export const QueryPerformanceGrid = ({
                       sort?.column === col.id && sort?.order === 'asc' && 'text-foreground'
                     )}
                   >
-                    <ArrowUp size={14} />
+                    <ArrowUpIcon size={14} />
                     Sort Ascending
                   </DropdownMenuItem>
                   <DropdownMenuItem
@@ -159,7 +179,7 @@ export const QueryPerformanceGrid = ({
                       sort?.column === col.id && sort?.order === 'desc' && 'text-foreground'
                     )}
                   >
-                    <ArrowDown size={14} />
+                    <ArrowDownIcon size={14} />
                     Sort Descending
                   </DropdownMenuItem>
                 </DropdownMenuContent>
@@ -197,7 +217,7 @@ export const QueryPerformanceGrid = ({
               {onCurrentSelectQuery && (
                 <ButtonTooltip
                   tooltip={{ content: { text: 'Query details' } }}
-                  icon={<ArrowRight size={14} />}
+                  icon={<ArrowRightIcon size={14} />}
                   size="tiny"
                   onClick={(e) => {
                     e.stopPropagation()
@@ -365,37 +385,6 @@ export const QueryPerformanceGrid = ({
   const reportData = useMemo(() => {
     let data = [...aggregatedData]
 
-    if (search && typeof search === 'string' && search.length > 0) {
-      data = data.filter((row) => row.query.toLowerCase().includes(search.toLowerCase()))
-    }
-
-    if (roles && Array.isArray(roles) && roles.length > 0) {
-      data = data.filter((row) => row.rolname && roles.includes(row.rolname))
-    }
-
-    if (callsFilter) {
-      const { operator, value } = callsFilter
-      data = data.filter((row) => {
-        const calls = row.calls || 0
-        switch (operator) {
-          case '=':
-            return calls === value
-          case '>=':
-            return calls >= value
-          case '<=':
-            return calls <= value
-          case '>':
-            return calls > value
-          case '<':
-            return calls < value
-          case '!=':
-            return calls !== value
-          default:
-            return true
-        }
-      })
-    }
-
     if (sort?.column === 'prop_total_time') {
       data.sort((a, b) => {
         const aValue = a.prop_total_time || 0
@@ -415,11 +404,22 @@ export const QueryPerformanceGrid = ({
     }
 
     return data
-  }, [aggregatedData, sort, search, roles, callsFilter])
+  }, [aggregatedData, sort])
+
+  const handleScroll = useInfiniteScroll({
+    isLoading,
+    isFetchingNextPage,
+    isRefetching,
+    isError: !!error,
+    hasNextPage,
+    fetchNextPage,
+    containerRef: gridRef,
+    rowCount: reportData.length,
+  })
 
   useEffect(() => {
     setSelectedRow(undefined)
-  }, [search, roles, urlSort, order, callsFilter])
+  }, [filterResetKey])
 
   const handleKeyDown = useCallback(
     (event: KeyboardEvent) => {
@@ -496,6 +496,19 @@ export const QueryPerformanceGrid = ({
     )
   }
 
+  const onChangeView = (value: 'details' | 'suggestion') => {
+    if (value === 'suggestion' && selectedRow !== undefined) {
+      track('index_advisor_tab_clicked', {
+        hasRecommendations: hasIndexRecommendations(
+          reportData[selectedRow]?.index_advisor_result,
+          true
+        ),
+        isIndexAdvisorEnabled,
+      })
+    }
+    setView(value)
+  }
+
   const selectedQuery = selectedRow !== undefined ? reportData[selectedRow]?.query : undefined
   const isProtectedSchemaQuery = queryInvolvesProtectedSchemas(selectedQuery)
   const canShowIndexesTab = isSelectQuery(selectedQuery) && !isProtectedSchemaQuery
@@ -511,7 +524,7 @@ export const QueryPerformanceGrid = ({
           headerRowHeight={36}
           columns={columns}
           rows={reportData}
-          onScroll={onScroll}
+          onScroll={handleScroll}
           rowClass={(_, idx) => {
             const isSelected = idx === selectedRow
             const query = reportData[idx]?.query
@@ -565,7 +578,7 @@ export const QueryPerformanceGrid = ({
               </div>
             ) : (
               <div className="absolute top-20 px-6 flex flex-col items-center justify-center w-full gap-y-2">
-                <TextSearch className="text-foreground-muted" strokeWidth={1} />
+                <TextSearchIcon className="text-foreground-muted" strokeWidth={1} />
                 <div className="text-center">
                   <p className="text-foreground">No queries detected</p>
                   <p className="text-foreground-light">
@@ -604,7 +617,7 @@ export const QueryPerformanceGrid = ({
           <Tabs
             value={view}
             className="flex flex-col h-full"
-            onValueChange={(value: any) => setView(value)}
+            onValueChange={(value) => onChangeView(value as 'details' | 'suggestion')}
           >
             <div className="px-5 border-b">
               <TabsList className="px-0 flex gap-x-4 min-h-[46px] border-b-0 [&>button]:h-[47px]">

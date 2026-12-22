@@ -11,7 +11,11 @@ import {
   AlertDialogTitle,
 } from 'ui'
 
-import { getRestartRequestStatus } from './Pipeline.utils'
+import {
+  getPipelineLifecycleActions,
+  getRestartRequestStatus,
+  type PipelineLifecycleState,
+} from './Pipeline.utils'
 import type { PipelineStatusName } from './Replication.constants'
 import { RestartCostEstimate } from './RestartCostEstimate'
 import { shouldCopyTable, type ReplicationTableIdentity } from './TableSyncCopy.utils'
@@ -24,6 +28,9 @@ import {
 
 interface RestartTableDialogProps {
   pipelineStatusName?: PipelineStatusName
+  lifecycleState?: PipelineLifecycleState
+  /** The cluster this pipeline belongs to. `undefined` means the default cluster. */
+  clusterId: string | undefined
   open: boolean
   onOpenChange: (open: boolean) => void
   table: ReplicationTableIdentity
@@ -35,6 +42,7 @@ interface RestartTableDialogProps {
 }
 
 export const RestartTableDialog = ({
+  clusterId,
   open,
   onOpenChange,
   table,
@@ -42,18 +50,18 @@ export const RestartTableDialog = ({
   sourceId,
   publicationName,
   pipelineStatusName,
+  lifecycleState,
   onResetStart,
   onResetComplete,
 }: RestartTableDialogProps) => {
-  const { ref: projectRef, pipelineId: _pipelineId } = useParams()
-  const pipelineId = Number(_pipelineId)
-  const { runWithRequestStatus } = usePipelineRequestStatus()
+  const { ref: projectRef, pipelineId } = useParams()
+  const { runWithRequestStatus } = usePipelineRequestStatus({ clusterId })
   const restartRequestStatus = getRestartRequestStatus(pipelineStatusName)
   const tableName = `${table.schema}.${table.name}`
   const willCopyTable = shouldCopyTable(tableSyncCopy, table.id)
   const { mutateAsync: rollbackTables, isPending: isResetting } = useRollbackTablesMutation({
     onSuccess: () => {
-      toast.success(`Resetting "${tableName}"`)
+      toast.success(`Replication progress reset for "${tableName}"`)
       onOpenChange(false)
     },
     onError: (error) => {
@@ -61,7 +69,9 @@ export const RestartTableDialog = ({
     },
   })
 
+  const canReset = getPipelineLifecycleActions(lifecycleState).canChange
   const handleReset = async () => {
+    if (!canReset) return
     if (!projectRef) return toast.error('Project ref is required')
     if (!pipelineId) return toast.error('Pipeline ID is required')
     onResetStart?.(table.id)
@@ -70,6 +80,7 @@ export const RestartTableDialog = ({
       await runWithRequestStatus(pipelineId, restartRequestStatus, () =>
         rollbackTables({
           projectRef,
+          clusterId,
           pipelineId,
           target: { type: 'single_table', table_id: table.id },
         })
@@ -80,12 +91,12 @@ export const RestartTableDialog = ({
   }
 
   const resetDescription = willCopyTable
-    ? 'This resets the table, deletes its destination data, and syncs existing rows again.'
-    : 'This resets the table and deletes its destination data. Initial sync is skipped, so replication resumes with new changes only.'
+    ? "This clears the table's saved replication progress. When replication resumes, its destination data is deleted and existing source rows are copied again."
+    : "This clears the table's saved replication progress. When replication resumes, its destination data is deleted. Initial sync is skipped, so only new changes are replicated."
   const shouldRestartPipeline = restartRequestStatus !== PipelineStatusRequestStatus.None
   const consequence = shouldRestartPipeline
-    ? `${resetDescription} The pipeline restarts automatically to apply the reset.`
-    : resetDescription
+    ? `${resetDescription} The pipeline restarts automatically. Other tables' unfinished initial syncs also start over.`
+    : `${resetDescription} A stopped pipeline stays stopped until you start it.`
 
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
@@ -103,7 +114,11 @@ export const RestartTableDialog = ({
         />
         <AlertDialogFooter>
           <AlertDialogCancel disabled={isResetting}>Cancel</AlertDialogCancel>
-          <AlertDialogAction disabled={isResetting} onClick={handleReset} variant="warning">
+          <AlertDialogAction
+            disabled={isResetting || !canReset}
+            onClick={handleReset}
+            variant="warning"
+          >
             {isResetting ? 'Resetting…' : 'Reset table'}
           </AlertDialogAction>
         </AlertDialogFooter>

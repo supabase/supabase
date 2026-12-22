@@ -1,21 +1,21 @@
 import type { Monaco } from '@monaco-editor/react'
 import { acceptUntrustedSql, safeSql, untrustedSql } from '@supabase/pg-meta'
 import { useQueryClient } from '@tanstack/react-query'
+import { useNavigate } from '@tanstack/react-router'
 import { useDebounce } from '@uidotdev/usehooks'
 import { useParams } from 'common'
 import {
-  AlertCircle,
-  Book,
-  CheckCircle2,
-  FolderOpen,
-  Loader2,
-  Maximize,
+  AlertCircleIcon,
+  BookIcon,
+  CheckCircle2Icon,
+  FolderOpenIcon,
+  Loader2Icon,
+  MaximizeIcon,
   PlusIcon,
-  X,
+  XIcon,
 } from 'lucide-react'
 import type { editor as MonacoEditor } from 'monaco-editor'
-import { useRouter } from 'next/router'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import {
   Button,
   cn,
@@ -58,6 +58,7 @@ import { useContentQuery, type Content } from '@/data/content/content-query'
 import { useContentUpsertMutation } from '@/data/content/content-upsert-mutation'
 import { contentKeys } from '@/data/content/keys'
 import type { Snippet } from '@/data/content/sql-folders-query'
+import { unguarded } from '@/data/fetchers'
 import { useExecuteSqlMutation } from '@/data/sql/execute-sql-mutation'
 import { applyAutoLimit } from '@/data/sql/utils'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
@@ -69,9 +70,12 @@ import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 import { useIsShortcutEnabled } from '@/state/shortcuts/useIsShortcutEnabled'
 import { useSidebarManagerSnapshot } from '@/state/sidebar-manager-state'
 import { useSqlEditorSaveCoordinator } from '@/state/sql-editor/sql-editor-save-coordinator'
+import { sqlEditorSessionState } from '@/state/sql-editor/sql-editor-session-state'
 import { useSqlEditorV2StateSnapshot } from '@/state/sql-editor/sql-editor-state'
 
 export const EditorPanel = () => {
+  const snippetsListboxId = useId()
+  const templatesListboxId = useId()
   const {
     value,
     templates,
@@ -121,7 +125,7 @@ export const EditorPanel = () => {
   const currentValue = value || safeSql``
 
   const { ref } = useParams()
-  const router = useRouter()
+  const navigate = useNavigate()
   const { data: project } = useSelectedProjectQuery()
   const { data: org } = useSelectedOrganizationQuery()
 
@@ -246,6 +250,7 @@ export const EditorPanel = () => {
 
     executeSql({
       sql: applyAutoLimit(acceptUntrustedSql(currentValue), 100).sql,
+      sqlOrigin: 'user',
       projectRef: project?.ref,
       connectionString: project?.connectionString,
       isStatementTimeoutDisabled: true,
@@ -253,6 +258,7 @@ export const EditorPanel = () => {
         throw executeError
       },
       contextualInvalidation: true,
+      grant: unguarded.migrating,
     })
   }
 
@@ -313,9 +319,13 @@ export const EditorPanel = () => {
     })
 
     sqlEditorSnap.addSnippet({ projectRef: ref, snippet })
+    if (results !== undefined && !error) {
+      const { appendAutoLimit } = applyAutoLimit(acceptUntrustedSql(currentValue), 100)
+      sqlEditorSessionState.addResult(snippet.id, [...results], appendAutoLimit ? 100 : undefined)
+    }
     requestSave(snippet.id)
 
-    router.push(`/project/${ref}/sql/${snippet.id}`)
+    void navigate({ to: '/project/$ref/sql/$id', params: { ref, id: snippet.id } })
     handleClosePanel()
   }
 
@@ -366,8 +376,9 @@ export const EditorPanel = () => {
                 variant="text"
                 role="combobox"
                 aria-expanded={isSnippetsOpen}
+                aria-controls={snippetsListboxId}
                 className="w-7 h-7 p-0"
-                icon={<FolderOpen size={14} />}
+                icon={<FolderOpenIcon size={14} />}
                 tooltip={{
                   content: {
                     side: 'bottom',
@@ -376,7 +387,7 @@ export const EditorPanel = () => {
                 }}
               />
             </PopoverTrigger>
-            <PopoverContent align="end" className="w-[300px] p-0">
+            <PopoverContent id={snippetsListboxId} align="end" className="w-[300px] p-0">
               <Command shouldFilter={false}>
                 <CommandInput
                   placeholder="Search snippets..."
@@ -419,12 +430,13 @@ export const EditorPanel = () => {
                   role="combobox"
                   className="mr-2"
                   aria-expanded={isTemplatesOpen}
-                  icon={<Book size={14} />}
+                  aria-controls={templatesListboxId}
+                  icon={<BookIcon size={14} />}
                 >
                   Templates
                 </Button>
               </PopoverTrigger>
-              <PopoverContent align="end" className="w-[300px] p-0">
+              <PopoverContent id={templatesListboxId} align="end" className="w-[300px] p-0">
                 <Command>
                   <CommandInput placeholder="Search templates..." />
                   <CommandList>
@@ -473,7 +485,7 @@ export const EditorPanel = () => {
           <ButtonTooltip
             variant="text"
             className="w-7 h-7 p-0"
-            icon={<Maximize strokeWidth={1.5} />}
+            icon={<MaximizeIcon strokeWidth={1.5} />}
             aria-label={isExplorerEnabled ? 'Open in Explorer' : 'Open in SQL editor'}
             tooltip={{
               content: {
@@ -488,7 +500,7 @@ export const EditorPanel = () => {
             variant="text"
             className="w-7 h-7 p-0"
             onClick={handleClosePanel}
-            icon={<X strokeWidth={1.5} />}
+            icon={<XIcon strokeWidth={1.5} />}
             tooltip={{
               content: {
                 side: 'bottom',
@@ -593,7 +605,8 @@ export const EditorPanel = () => {
             )}
             <div className="text-xs text-foreground-light border-t py-2 px-5 flex items-center justify-between">
               <span className="font-mono">
-                {results.length} rows{results.length >= 100 && ` (Limited to only 100 rows)`}
+                {results.length} rows
+                {results.length >= 100 && <span>{` (Limited to only 100 rows)`}</span>}
               </span>
               <Button size="tiny" className="ml-2" onClick={() => setShowResults((prev) => !prev)}>
                 {showResults ? 'Hide Results' : 'Show Results'}
@@ -618,9 +631,9 @@ export const EditorPanel = () => {
                 saveStatus === 'idle' && 'text-foreground-light'
               )}
             >
-              {isUpserting && <Loader2 size={13} className="animate-spin" />}
-              {saveStatus === 'success' && <CheckCircle2 size={13} />}
-              {saveStatus === 'error' && <AlertCircle size={13} />}
+              {isUpserting && <Loader2Icon size={13} className="animate-spin" />}
+              {saveStatus === 'success' && <CheckCircle2Icon size={13} />}
+              {saveStatus === 'error' && <AlertCircleIcon size={13} />}
               <span>
                 {isUpserting
                   ? 'Saving...'

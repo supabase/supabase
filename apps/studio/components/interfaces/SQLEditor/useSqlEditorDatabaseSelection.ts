@@ -14,7 +14,7 @@ export function getDefaultDatabaseId({
   ref,
   lastSelectedDatabase,
 }: {
-  databases: Pick<Database, 'identifier'>[]
+  databases: readonly Pick<Database, 'identifier'>[]
   ref: string | undefined
   lastSelectedDatabase: string
 }): string | undefined {

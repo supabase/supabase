@@ -1,26 +1,33 @@
 ---
 id: 'resumable-uploads'
-title: 'Resumable Uploads'
+title: 'Resumable uploads'
 description: 'Learn how to upload files to Supabase Storage.'
 subtitle: 'Learn how to upload files to Supabase Storage.'
 sidebar_label: 'Uploads'
 ---
 
-The resumable upload method is recommended when:
+Upload files to Supabase Storage in chunks, so an interrupted upload continues where it stopped instead of starting over. Use a resumable upload when:
 
-- Uploading large files that may exceed 6MB in size
-- Network stability is a concern
-- You want to have progress events for your uploads
+- Your files can be larger than 6 MB
+- Your users' network connection might drop during an upload
+- You want progress events for your uploads
 
-Supabase Storage implements the [TUS protocol](https://tus.io/) to enable resumable uploads. TUS stands for The Upload Server and is an open protocol for supporting resumable uploads. The protocol allows the upload process to be resumed from where it left off in case of interruptions. This method can be implemented using the [`tus-js-client`](https://github.com/tus/tus-js-client) library, or other client-side libraries like [Uppy](https://uppy.io/docs/tus/) that support the TUS protocol.
+Supabase Storage implements the [TUS protocol](https://tus.io/) to enable resumable uploads. TUS stands for The Upload Server and is an open protocol for supporting resumable uploads. This method can be implemented using the [`tus-js-client`](https://github.com/tus/tus-js-client) library, or other client-side libraries like [Uppy](https://uppy.io/docs/tus/) that support the TUS protocol.
 
-<Admonition type="note">
+## Upload a file
 
-For optimal performance when uploading large files you should always use the direct storage hostname. This provides several performance enhancements that will greatly improve performance when uploading large files.
+Upload a file with a TUS client, such as `tus-js-client`, Uppy, or `tus-py-client`, or with a Supabase client library that supports resumable uploads. Either way, Storage creates an [upload URL](#upload-url) for the upload, and the client sends the file to it in chunks.
 
-Instead of `https://project-id.supabase.co` use `https://project-id.storage.supabase.co`
+### Set the endpoint for a TUS client
 
-</Admonition>
+If you're using a TUS client, you need your project's resumable upload endpoint. If you're using a Supabase client library, it builds the endpoint from your Supabase client so you don't need to set it.
+
+The endpoint depends on where your project runs:
+
+- For a hosted project, use the direct storage hostname, where `YOUR_PROJECT_REF` is your project reference: `https://YOUR_PROJECT_REF.storage.supabase.co/storage/v1/upload/resumable`. It uploads large files faster than `https://YOUR_PROJECT_REF.supabase.co`.
+- When you run Supabase locally with the CLI, add `/storage/v1/upload/resumable` to the **Project URL** that `supabase start` and `supabase status` print. With the default configuration, the local stack serves plain `http`, so the endpoint is `http://127.0.0.1:54321/storage/v1/upload/resumable`. For the full CLI output, see [Access your project's services](/docs/guides/local-development/cli/getting-started#access-your-projects-services).
+
+### Start the upload
 
 <Tabs
   scrollable
@@ -31,18 +38,18 @@ Instead of `https://project-id.supabase.co` use `https://project-id.storage.supa
 >
   <TabPanel id="js" label="JavaScript">
 
-    Here's an example of how to upload a file using `tus-js-client`:
+    The following example uploads a file using `tus-js-client`. Replace `YOUR_PROJECT_REF` with your project reference, which you can find in the project's [general settings](/dashboard/project/_/settings/general).
 
     <Admonition type="note">
 
-    Typically we advise against using `getSession`, because the session is read from local storage and you can't trust its claims for auth decisions. In this case however, the code only needs the raw access token string to forward as a credential to Supabase storage, which validates the token server-side. Since no client-side auth decision is made based on the session data, `getSession` is appropriate here.
+    This example calls `getSession()` only to forward the access token to Storage, which validates the token server-side. Don't use `getSession()` for authorization decisions, because it reads the session from local storage and you can't trust its claims.
 
     </Admonition>
 
     ```javascript
     const tus = require('tus-js-client')
 
-    const projectId = ''
+    const projectId = 'YOUR_PROJECT_REF'
 
     async function uploadFile(bucketName, fileName, file) {
         const { data: { session } } = await supabase.auth.getSession()
@@ -67,7 +74,7 @@ Instead of `https://project-id.supabase.co` use `https://project-id.storage.supa
                        yourCustomMetadata: true,
                     }),
                 },
-                chunkSize: 6 * 1024 * 1024, // NOTE: it must be set to 6MB (for now) do not change it
+                chunkSize: 6 * 1024 * 1024, // Must be 6 MB. Don't change it.
                 onError: function (error) {
                     console.log('Failed because: ' + error)
                     reject(error)
@@ -100,9 +107,9 @@ Instead of `https://project-id.supabase.co` use `https://project-id.storage.supa
   </TabPanel>
   <TabPanel id="react" label="React">
 
-    Here's an example of how to upload a file using `@uppy/tus` with react:
+    The following example uploads a file using `@uppy/tus` with React. Replace `YOUR_PROJECT_REF` with your project reference, which you can find in the project's [general settings](/dashboard/project/_/settings/general). Replace `YOUR_PUBLISHABLE_KEY` with your publishable key, which you can find in the project's [API keys](/dashboard/project/_/settings/api-keys) settings.
 
-    ```javascript
+    ```tsx
     import { useEffect, useState } from "react";
     import { createClient } from "@supabase/supabase-js";
     import Uppy from "@uppy/core";
@@ -110,6 +117,9 @@ Instead of `https://project-id.supabase.co` use `https://project-id.storage.supa
     import Dashboard from "@uppy/dashboard";
     import "@uppy/core/dist/style.min.css";
     import "@uppy/dashboard/dist/style.min.css";
+
+    const projectId = 'YOUR_PROJECT_REF'
+    const publishableKey = 'YOUR_PUBLISHABLE_KEY'
 
     function App() {
         // Initialize Uppy instance with the 'sample' bucket specified for uploads
@@ -126,8 +136,8 @@ Instead of `https://project-id.supabase.co` use `https://project-id.storage.supa
 
         return (
             <div id="drag-drop-area">
+                {/* Target element for the Uppy Dashboard */}
             </div>
-            {/* Target element for the Uppy Dashboard */}
         );
     }
 
@@ -158,7 +168,7 @@ Instead of `https://project-id.supabase.co` use `https://project-id.storage.supa
                     retryDelays: [0, 3000, 5000, 10000, 20000], // Retry delays for resumable uploads
                     headers: {
                         authorization: `Bearer ${session?.access_token}`, // User session access token
-                        apikey: anonKey, // API key for Supabase
+                        apikey: publishableKey, // API key for Supabase
                     },
                     uploadDataDuringCreation: true, // Send metadata with file chunks
                     removeFingerprintOnSuccess: true, // Remove fingerprint after successful upload
@@ -236,19 +246,23 @@ Instead of `https://project-id.supabase.co` use `https://project-id.storage.supa
 
   <TabPanel id="py" label="Python">
 
-    Here's an example of how to upload a file using [`tus-py-client`](https://github.com/tus/tus-py-client):
+    The following example uploads a file using [`tus-py-client`](https://github.com/tus/tus-py-client). Replace `YOUR_PROJECT_REF` with your project reference, which you can find in the project's [general settings](/dashboard/project/_/settings/general). Replace `YOUR_PUBLISHABLE_KEY` with your publishable key, which you can find in the project's [API keys](/dashboard/project/_/settings/api-keys) settings. Replace `YOUR_EMAIL` and `YOUR_PASSWORD` with the credentials of the user who uploads the file.
 
     ```python
     from io import BufferedReader
     from tusclient import client
     from supabase import create_client
 
+    project_ref = "YOUR_PROJECT_REF"
+    supabase_url = f"https://{project_ref}.supabase.co"
+    supabase_key = "YOUR_PUBLISHABLE_KEY"
+
     def upload_file(
         bucket_name: str, file_name: str, file: BufferedReader, access_token: str
     ):
-        # create Tus client
+        # create TUS client (with direct storage hostname)
         my_client = client.TusClient(
-            f"{supabase_url}/storage/v1/upload/resumable",
+            f"https://{project_ref}.storage.supabase.co/storage/v1/upload/resumable",
             headers={"Authorization": f"Bearer {access_token}", "x-upsert": "true"},
         )
         uploader = my_client.uploader(
@@ -265,6 +279,9 @@ Instead of `https://project-id.supabase.co` use `https://project-id.storage.supa
 
     # create client and sign in
     supabase = create_client(supabase_url, supabase_key)
+    supabase.auth.sign_in_with_password(
+        {"email": "YOUR_EMAIL", "password": "YOUR_PASSWORD"}
+    )
 
     # retrieve the current user's session for authentication
     session = supabase.auth.get_session()
@@ -297,21 +314,15 @@ Instead of `https://project-id.supabase.co` use `https://project-id.storage.supa
   </$Show>
 </Tabs>
 
-## Upload URL
+### Upload URL
 
-When uploading using the resumable upload endpoint, the storage server creates a unique URL for each upload, even for multiple uploads to the same path. All chunks will be uploaded to this URL using the `PATCH` method.
+The upload URL is where the client sends the file. To start an upload, the client sends a `POST` request to the endpoint. Storage creates the upload and returns its upload URL in the `Location` header of the response. The upload URL is the endpoint followed by an ID for that upload.
 
-This unique upload URL will be valid for **up to 24 hours**. If the upload is not completed within 24 hours, the URL will expire and you'll need to start the upload again. TUS client libraries typically create a new URL if the previous one expires.
+The client then sends the file to the upload URL in chunks, with `PATCH` requests. Your client does this for you, so you don't set the upload URL yourself. In `tus-js-client`, you can read it from `upload.url`.
 
-## Concurrency
+Storage creates a new upload URL for each upload, even for uploads to the same path. Each upload URL is valid for **up to 24 hours**. If the upload doesn't finish within 24 hours, the URL expires and you need to start the upload again. TUS client libraries typically create a new URL if the previous one expires.
 
-When two or more clients upload to the same upload URL only one of them will succeed. The other clients will receive a `409 Conflict` error. Only 1 client can upload to the same upload URL at a time which prevents data corruption.
-
-When two or more clients upload a file to the same path using different upload URLs, the first client to complete the upload will succeed and the other clients will receive a `409 Conflict` error.
-
-If you provide the `x-upsert` header the last client to complete the upload will succeed instead.
-
-## Uppy example
+### Uppy example
 
 You can check a [full example using Uppy](https://github.com/supabase/supabase/tree/master/examples/storage/resumable-upload-uppy).
 
@@ -321,6 +332,14 @@ Uppy has integrations with different frameworks:
 - [Svelte](https://uppy.io/docs/svelte/)
 - [Vue](https://uppy.io/docs/vue/)
 - [Angular](https://uppy.io/docs/angular/)
+
+## Concurrency
+
+When two or more clients upload to the same upload URL, only one of them succeeds. The other clients receive a `409 Conflict` error. Only one client can upload to the same upload URL at a time, which prevents data corruption.
+
+When two or more clients upload a file to the same path using different upload URLs, the first client to complete the upload succeeds. The other clients receive a `409 Conflict` error.
+
+If you provide the `x-upsert` header, the last client to complete the upload succeeds instead.
 
 ## Presigned uploads
 
@@ -379,12 +398,16 @@ var signedUrl = await supabase.Storage.From("bucket_name").CreateUploadSignedUrl
 
 See this [full example using Uppy with signed URLs](https://github.com/supabase/supabase/tree/master/examples/storage/resumable-upload-signed-uppy) for more context.
 
+### Revoke signed URLs
+
+You can't revoke individual signed URLs. To revoke all signed URLs, rotate your project's URL signing key, and then revoke the previous key. For more information, see [URL Signing Keys](/docs/guides/storage/security/signing-keys).
+
 ## Overwriting files
 
 When uploading a file to a path that already exists, the default behavior is to return a `400 Asset Already Exists` error.
 If you want to overwrite a file on a specific path you can set the `x-upsert` header to `true`.
 
-We do advise against overwriting files when possible, as the CDN will take some time to propagate the changes to all the edge nodes leading to stale content.
-Uploading a file to a new path is the recommended way to avoid propagation delays and stale content.
+Avoid overwriting files when you can. The CDN takes time to propagate a change to all its edge nodes, so users can get stale content in the meantime.
+To avoid propagation delays and stale content, upload the new version to a new path.
 
 To learn more, see the [CDN](/docs/guides/storage/cdn/fundamentals) guide.

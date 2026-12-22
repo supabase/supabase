@@ -56,9 +56,9 @@ const LWXStickyNav: FC = () => {
         <SectionContainer className="max-w-none! py-0! lg:container! flex items-center justify-between font-mono gap-4 md:gap-8 text-sm">
           <div className="flex items-center gap-4 md:gap-8">
             <div className="flex items-center gap-3 leading-none uppercase">
-              <Link href="/launch-week" className="text-foreground tracking-[1px]">
+              <a href="/launch-week" className="text-foreground tracking-[1px]">
                 Launch Week
-              </Link>{' '}
+              </a>{' '}
               <Link href="/launch-week/x">
                 <Image
                   src="/images/launchweek/lwx/logos/lwx_logo.svg"

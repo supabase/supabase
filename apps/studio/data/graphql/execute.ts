@@ -1,16 +1,17 @@
 import type { TypedDocumentString } from './graphql'
-import { handleError } from '@/data/fetchers'
+import { constructHeaders, handleError } from '@/data/fetchers'
 
 export async function executeGraphQL<TResult, TVariables>(
   query: TypedDocumentString<TResult, TVariables>,
   { variables, signal }: { variables?: TVariables; signal?: AbortSignal }
 ) {
   try {
+    const headers = await constructHeaders({
+      'Content-Type': 'application/json',
+    })
     const response = await fetch('/api/content/graphql', {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
+      headers,
       body: JSON.stringify({
         query,
         variables,

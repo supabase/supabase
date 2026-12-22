@@ -5,25 +5,16 @@ import type { JitUserRuleDraft } from './JitDbAccess.types'
 import {
   computeStatusFromGrants,
   createEmptyGrant,
+  getAssignableJitRoleOptions,
+  getJitRolesWithoutLogin,
   getInvalidIpRangeRows,
   getJitMemberOptions,
-  getRelativeDatetimeByMode,
   serializeDraftRolesForGrantMutation,
 } from './JitDbAccess.utils'
+import type { PgRole } from '@/data/database-roles/database-roles-query'
 import type { OrganizationMembersData } from '@/data/organizations/organization-members-query'
 
 describe('jitDbAccess.utils', () => {
-  it('returns empty expiry string for never/custom-only fallback modes', () => {
-    expect(getRelativeDatetimeByMode('never')).toBe('')
-    expect(getRelativeDatetimeByMode('custom')).toBe('')
-  })
-
-  it('creates future datetimes for preset expiry modes', () => {
-    const inOneHour = dayjs(getRelativeDatetimeByMode('1h'))
-    expect(inOneHour.isValid()).toBe(true)
-    expect(inOneHour.isAfter(dayjs())).toBe(true)
-  })
-
   it('computes active and expired status counts including IP counts', () => {
     const activeGrant = {
       ...createEmptyGrant('role_active'),
@@ -150,5 +141,75 @@ describe('getJitMemberOptions', () => {
         name: 'Active User',
       },
     ])
+  })
+})
+
+describe('getAssignableJitRoleOptions', () => {
+  const role = (name: string, overrides: Partial<PgRole> = {}): PgRole => ({
+    id: 1,
+    name,
+    isSuperuser: false,
+    canCreateDb: false,
+    canCreateRole: false,
+    inheritRole: true,
+    canLogin: true,
+    isReplicationRole: false,
+    canBypassRls: false,
+    activeConnections: 0,
+    connectionLimit: 100,
+    validUntil: null,
+    config: {},
+    comment: null,
+    ...overrides,
+  })
+
+  it('leaves out Supabase support and Trusted Partner roles', () => {
+    const options = getAssignableJitRoleOptions([
+      role('postgres'),
+      role('supabase_read_only_user'),
+      role('support_ro_1a2b3c'),
+      role('acme_user', { comment: '{"_supabase":{"oauth_app_id":"app"}}' }),
+      role('reporting', { comment: 'Role for reporting' }),
+    ])
+
+    expect(options.map((option) => option.id)).toEqual([
+      'postgres',
+      'reporting',
+      'supabase_read_only_user',
+    ])
+  })
+
+  it('leaves out Supabase system roles, superusers, pg_ roles and roles that cannot log in', () => {
+    const options = getAssignableJitRoleOptions([
+      role('supabase_auth_admin'),
+      role('supabase_admin'),
+      role('pgbouncer'),
+      role('authenticator'),
+      role('anon'),
+      role('pg_monitor'),
+      role('root', { isSuperuser: true }),
+      role('no_login', { canLogin: false }),
+      role('reporting'),
+    ])
+
+    expect(options.map((option) => option.id)).toEqual(['reporting'])
+  })
+
+  it('lists the custom roles that are only missing because they cannot log in', () => {
+    const roleNames = getJitRolesWithoutLogin([
+      role('reporting'),
+      role('no_login_b', { canLogin: false }),
+      role('no_login_a', { canLogin: false }),
+      role('anon', { canLogin: false }),
+      role('supabase_auth_admin', { canLogin: false }),
+      role('pg_monitor', { canLogin: false }),
+      role('root', { canLogin: false, isSuperuser: true }),
+      role('acme_user', {
+        canLogin: false,
+        comment: '{"_supabase":{"oauth_app_id":"app"}}',
+      }),
+    ])
+
+    expect(roleNames).toEqual(['no_login_a', 'no_login_b'])
   })
 })

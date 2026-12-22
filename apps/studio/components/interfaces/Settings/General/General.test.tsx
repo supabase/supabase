@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react'
+import { fireEvent, screen, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { General } from './General'
@@ -10,12 +10,25 @@ const {
   mockUseDeploymentMode,
   mockUseProjectUpdateMutation,
   mockUseSelectedProjectQuery,
+  mockTrack,
+  mockCopyToClipboard,
 } = vi.hoisted(() => ({
   mockIsPlatform: { value: true },
   mockUseAsyncCheckPermissions: vi.fn(),
   mockUseDeploymentMode: vi.fn(),
   mockUseProjectUpdateMutation: vi.fn(),
   mockUseSelectedProjectQuery: vi.fn(),
+  mockTrack: vi.fn(),
+  mockCopyToClipboard: vi.fn(),
+}))
+
+vi.mock('ui', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('ui')>()),
+  copyToClipboard: mockCopyToClipboard,
+}))
+
+vi.mock('@/lib/telemetry/track', () => ({
+  useTrack: () => mockTrack,
 }))
 
 vi.mock('common', async () => {
@@ -28,8 +41,9 @@ vi.mock('common', async () => {
   }
 })
 
-vi.mock('@/hooks/misc/useCheckPermissions', () => ({
-  useAsyncCheckPermissions: mockUseAsyncCheckPermissions,
+vi.mock('@/hooks/misc/useCheckPermissionsV2', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/hooks/misc/useCheckPermissionsV2')>()),
+  useAsyncCheckPermissionsV2: mockUseAsyncCheckPermissions,
 }))
 
 vi.mock('@/hooks/misc/useSelectedProject', () => ({
@@ -58,6 +72,9 @@ describe('General', () => {
       isSelfHosted: false,
     })
     mockUseProjectUpdateMutation.mockReturnValue({ mutate: vi.fn(), isPending: false })
+    mockTrack.mockReset()
+    mockCopyToClipboard.mockReset()
+    mockCopyToClipboard.mockImplementation((_text: string, onSuccess?: () => void) => onSuccess?.())
     mockUseSelectedProjectQuery.mockReturnValue({
       data: {
         id: 1,
@@ -92,6 +109,21 @@ describe('General', () => {
       // No deployment-mode admonitions
       expect(screen.queryByText(/Local development with the Supabase CLI/i)).not.toBeInTheDocument()
       expect(screen.queryByText(/Self-hosted Supabase/i)).not.toBeInTheDocument()
+    })
+
+    it.each([
+      { field: 'projectRef', value: 'project-ref' },
+      { field: 'region', value: 'us-east-1' },
+    ])('tracks a $field copy from the Copy button only', ({ field, value }) => {
+      render(<General />)
+      const input = screen.getByDisplayValue(value)
+
+      fireEvent.copy(input)
+      expect(mockTrack).not.toHaveBeenCalled()
+
+      fireEvent.click(within(input.parentElement!).getByRole('button', { name: /Copy/ }))
+      expect(mockTrack).toHaveBeenCalledTimes(1)
+      expect(mockTrack).toHaveBeenCalledWith('project_settings_value_copied', { field })
     })
   })
 

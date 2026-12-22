@@ -113,6 +113,7 @@ const OPERATIONS_OUTSIDE_SCOPED_PAT_TABLE = new Set([
   'v1-get-available-regions',
   'v1-get-profile',
   'v1-revoke-token',
+  'v2-get-usage-meter-catalog',
 ])
 
 function webhookPermissionGroups(
@@ -302,7 +303,7 @@ function generateMcpToolsPartial(tools: McpMap, outputPath: string) {
       const requirement = publishable.some((group) => group.length === 0)
         ? 'None (always available)'
         : publishable.length === 0
-          ? 'Not available to scoped personal access tokens'
+          ? 'Not available to personal access tokens with a scope'
           : formatRequirement(publishable)
       return `| \`${tool}\` | ${requirement} |`
     })

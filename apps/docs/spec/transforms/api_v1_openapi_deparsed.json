@@ -138,7 +138,7 @@
             "position": "after"
           }
         ],
-        "x-endpoint-owners": ["dev-workflows"],
+        "x-endpoint-owners": ["platform-compute"],
         "x-fga-permissions": [["branching_development_read"], ["branching_production_read"]],
         "x-oauth-scope": "environment:read"
       },
@@ -196,6 +196,16 @@
           "401": {
             "description": "Unauthorized"
           },
+          "402": {
+            "description": "Persistent branches are not available on the organization plan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanGateErrorBody"
+                }
+              }
+            }
+          },
           "403": {
             "description": "Forbidden action"
           },
@@ -219,7 +229,7 @@
             "position": "after"
           }
         ],
-        "x-endpoint-owners": ["dev-workflows"],
+        "x-endpoint-owners": ["platform-compute"],
         "x-fga-permissions": [["branching_development_write"], ["branching_production_write"]],
         "x-oauth-scope": "environment:write"
       },
@@ -300,7 +310,7 @@
             "position": "after"
           }
         ],
-        "x-endpoint-owners": ["dev-workflows"],
+        "x-endpoint-owners": ["platform-compute"],
         "x-fga-permissions": [["branching_development_delete"], ["branching_production_delete"]],
         "x-oauth-scope": "environment:write"
       }
@@ -383,7 +393,7 @@
             "position": "after"
           }
         ],
-        "x-endpoint-owners": ["dev-workflows"],
+        "x-endpoint-owners": ["platform-compute"],
         "x-fga-permissions": [["branching_development_write"], ["branching_production_write"]],
         "x-oauth-scope": "environment:write"
       }
@@ -466,8 +476,8 @@
             "position": "after"
           }
         ],
-        "x-endpoint-owners": ["dev-workflows"],
-        "x-fga-permissions": [["branching_development_write"], ["branching_production_write"]],
+        "x-endpoint-owners": ["platform-compute"],
+        "x-fga-permissions": [["branching_production_write"]],
         "x-oauth-scope": "environment:write"
       }
     },
@@ -549,7 +559,7 @@
             "position": "after"
           }
         ],
-        "x-endpoint-owners": ["dev-workflows"],
+        "x-endpoint-owners": ["platform-compute"],
         "x-fga-permissions": [["branching_development_write"], ["branching_production_write"]],
         "x-oauth-scope": "environment:write"
       }
@@ -622,14 +632,14 @@
             "position": "after"
           }
         ],
-        "x-endpoint-owners": ["dev-workflows"],
+        "x-endpoint-owners": ["platform-compute"],
         "x-fga-permissions": [["branching_development_write"], ["branching_production_write"]],
         "x-oauth-scope": "environment:write"
       }
     },
     "/v1/branches/{branch_id_or_ref}/diff": {
       "get": {
-        "description": "Diffs the specified database branch",
+        "description": "Diffs the specified database branch\n\nThis endpoint is currently in its **Beta** stage.",
         "operationId": "v1-diff-a-branch",
         "parameters": [
           {
@@ -706,17 +716,22 @@
             "bearer": []
           }
         ],
-        "summary": "[Beta] Diffs a database branch",
+        "summary": "Diffs a database branch",
         "tags": ["Environments"],
         "x-badges": [
           {
             "name": "OAuth scope: environment:write",
             "position": "after"
+          },
+          {
+            "name": "Beta",
+            "position": "before"
           }
         ],
-        "x-endpoint-owners": ["dev-workflows"],
+        "x-endpoint-owners": ["platform-compute"],
         "x-fga-permissions": [["branching_development_write"], ["branching_production_write"]],
-        "x-oauth-scope": "environment:write"
+        "x-oauth-scope": "environment:write",
+        "x-scalar-stability": "experimental"
       }
     },
     "/v1/projects": {
@@ -792,6 +807,16 @@
           "401": {
             "description": "Unauthorized"
           },
+          "402": {
+            "description": "The instance size is not available on the organization plan, or the organization has overdue invoices",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanGateErrorBody"
+                }
+              }
+            }
+          },
           "403": {
             "description": "Forbidden action"
           },
@@ -812,13 +837,14 @@
             "position": "after"
           }
         ],
-        "x-endpoint-owners": ["control-plane", "infra"],
+        "x-endpoint-owners": ["control-plane", "platform-compute"],
         "x-fga-permissions": [["organization_projects_create"]],
         "x-oauth-scope": "projects:write"
       }
     },
     "/v1/projects/available-regions": {
       "get": {
+        "description": "This is an **experimental** endpoint. It is subject to change or removal in future versions. Use it with caution, as it may not remain supported or stable.\n\nThis endpoint is currently in its **Beta** stage.",
         "operationId": "v1-get-available-regions",
         "parameters": [
           {
@@ -879,7 +905,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/RegionsInfo_Output"
+                  "$ref": "#/components/schemas/RegionsInfoV1_Output"
                 }
               }
             }
@@ -890,16 +916,21 @@
             "bearer": []
           }
         ],
-        "summary": "[Beta] Gets the list of available regions that can be used for a new project",
+        "summary": "Gets the list of available regions that can be used for a new project",
         "tags": ["Projects"],
         "x-badges": [
           {
             "name": "OAuth scope: organizations:read",
             "position": "after"
+          },
+          {
+            "name": "Beta",
+            "position": "before"
           }
         ],
-        "x-endpoint-owners": ["infra"],
-        "x-oauth-scope": "organizations:read"
+        "x-endpoint-owners": ["platform-compute"],
+        "x-oauth-scope": "organizations:read",
+        "x-scalar-stability": "experimental"
       }
     },
     "/v1/organizations": {
@@ -981,6 +1012,9 @@
           "403": {
             "description": "Forbidden action"
           },
+          "404": {
+            "description": "User not found"
+          },
           "429": {
             "description": "Rate limit exceeded"
           },
@@ -1001,6 +1035,7 @@
     },
     "/v1/oauth/authorize": {
       "get": {
+        "description": "This is an **experimental** endpoint. It is subject to change or removal in future versions. Use it with caution, as it may not remain supported or stable.\n\nThis endpoint is currently in its **Beta** stage.",
         "operationId": "v1-authorize-user",
         "parameters": [
           {
@@ -1091,7 +1126,28 @@
             }
           },
           {
+            "name": "project_ref",
+            "required": false,
+            "in": "query",
+            "description": "Project ref",
+            "schema": {
+              "minLength": 20,
+              "maxLength": 20,
+              "pattern": "^[a-z]+$",
+              "example": "abcdefghijklmnopqrst",
+              "type": "string"
+            }
+          },
+          {
             "name": "target_flow",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "idp_hint",
             "required": false,
             "in": "query",
             "schema": {
@@ -1124,14 +1180,21 @@
             "description": "Rate limit exceeded"
           }
         },
-        "summary": "[Beta] Authorize user through oauth",
+        "summary": "Authorize user through oauth",
         "tags": ["OAuth"],
-        "x-endpoint-owners": ["auth", "control-plane"]
+        "x-badges": [
+          {
+            "name": "Beta",
+            "position": "before"
+          }
+        ],
+        "x-endpoint-owners": ["auth", "control-plane"],
+        "x-scalar-stability": "experimental"
       }
     },
     "/v1/oauth/token": {
       "post": {
-        "description": "Supports `authorization_code`, `refresh_token`, and `urn:ietf:params:oauth:grant-type:jwt-bearer` grant types. The `jwt-bearer` grant type (IDJAG — identity-directed JWT assertion) is in beta and available on Team and Enterprise plans only.",
+        "description": "Supports `authorization_code`, `refresh_token`, and `urn:ietf:params:oauth:grant-type:jwt-bearer` grant types. The `jwt-bearer` grant type (IDJAG — identity-directed JWT assertion) is in beta and available on Team and Enterprise plans only.\n\nThis endpoint is currently in its **Beta** stage.",
         "operationId": "v1-exchange-oauth-token",
         "parameters": [],
         "requestBody": {
@@ -1165,13 +1228,21 @@
             "description": "Rate limit exceeded"
           }
         },
-        "summary": "[Beta] Exchange auth code for user's access and refresh token",
+        "summary": "Exchange auth code for user's access and refresh token",
         "tags": ["OAuth"],
-        "x-endpoint-owners": ["auth", "control-plane"]
+        "x-badges": [
+          {
+            "name": "Beta",
+            "position": "before"
+          }
+        ],
+        "x-endpoint-owners": ["auth", "control-plane"],
+        "x-scalar-stability": "experimental"
       }
     },
     "/v1/oauth/revoke": {
       "post": {
+        "description": "This is an **experimental** endpoint. It is subject to change or removal in future versions. Use it with caution, as it may not remain supported or stable.\n\nThis endpoint is currently in its **Beta** stage.",
         "operationId": "v1-revoke-token",
         "parameters": [],
         "requestBody": {
@@ -1198,9 +1269,16 @@
             "description": "Rate limit exceeded"
           }
         },
-        "summary": "[Beta] Revoke oauth app authorization and it's corresponding tokens",
+        "summary": "Revoke oauth app authorization and it's corresponding tokens",
         "tags": ["OAuth"],
-        "x-endpoint-owners": ["auth", "control-plane"]
+        "x-badges": [
+          {
+            "name": "Beta",
+            "position": "before"
+          }
+        ],
+        "x-endpoint-owners": ["auth", "control-plane"],
+        "x-scalar-stability": "experimental"
       }
     },
     "/v1/oauth/authorize/project-claim": {
@@ -1631,7 +1709,7 @@
             "position": "after"
           }
         ],
-        "x-endpoint-owners": ["dev-workflows"],
+        "x-endpoint-owners": ["platform-compute"],
         "x-fga-permissions": [["action_runs_read"]],
         "x-oauth-scope": "environment:read"
       }
@@ -1702,7 +1780,7 @@
             "position": "after"
           }
         ],
-        "x-endpoint-owners": ["dev-workflows"],
+        "x-endpoint-owners": ["platform-compute"],
         "x-fga-permissions": [["action_runs_read"]],
         "x-oauth-scope": "environment:read"
       }
@@ -1783,7 +1861,7 @@
             "position": "after"
           }
         ],
-        "x-endpoint-owners": ["dev-workflows"],
+        "x-endpoint-owners": ["platform-compute"],
         "x-fga-permissions": [["action_runs_write"]],
         "x-oauth-scope": "environment:write"
       }
@@ -1854,7 +1932,7 @@
             "position": "after"
           }
         ],
-        "x-endpoint-owners": ["dev-workflows"],
+        "x-endpoint-owners": ["platform-compute"],
         "x-fga-permissions": [["action_runs_read"]],
         "x-oauth-scope": "environment:read"
       }
@@ -1981,6 +2059,16 @@
           },
           "401": {
             "description": "Unauthorized"
+          },
+          "402": {
+            "description": "Custom JWT templates for secret API keys are not available on the organization plan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanGateErrorBody"
+                }
+              }
+            }
           },
           "403": {
             "description": "Forbidden action"
@@ -2192,8 +2280,21 @@
           "401": {
             "description": "Unauthorized"
           },
+          "402": {
+            "description": "Custom JWT templates for secret API keys are not available on the organization plan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanGateErrorBody"
+                }
+              }
+            }
+          },
           "403": {
             "description": "Forbidden action"
+          },
+          "404": {
+            "description": "API key not found for project"
           },
           "429": {
             "description": "Rate limit exceeded"
@@ -2270,6 +2371,9 @@
           },
           "403": {
             "description": "Forbidden action"
+          },
+          "404": {
+            "description": "API key not found for project"
           },
           "429": {
             "description": "Rate limit exceeded"
@@ -2369,6 +2473,9 @@
           "403": {
             "description": "Forbidden action"
           },
+          "404": {
+            "description": "API key not found for project"
+          },
           "429": {
             "description": "Rate limit exceeded"
           }
@@ -2450,7 +2557,7 @@
             "position": "after"
           }
         ],
-        "x-endpoint-owners": ["dev-workflows"],
+        "x-endpoint-owners": ["platform-compute"],
         "x-fga-permissions": [["branching_development_read"], ["branching_production_read"]],
         "x-oauth-scope": "environment:read"
       },
@@ -2496,6 +2603,16 @@
           "401": {
             "description": "Unauthorized"
           },
+          "402": {
+            "description": "Branching or persistent branches are not available on the organization plan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanGateErrorBody"
+                }
+              }
+            }
+          },
           "403": {
             "description": "Forbidden action"
           },
@@ -2519,7 +2636,7 @@
             "position": "after"
           }
         ],
-        "x-endpoint-owners": ["dev-workflows"],
+        "x-endpoint-owners": ["platform-compute"],
         "x-fga-permissions": [["branching_development_create"], ["branching_production_create"]],
         "x-oauth-scope": "environment:write"
       },
@@ -2571,7 +2688,7 @@
             "position": "after"
           }
         ],
-        "x-endpoint-owners": ["dev-workflows"],
+        "x-endpoint-owners": ["platform-compute"],
         "x-fga-permissions": [["branching_production_delete"]],
         "x-oauth-scope": "environment:write"
       }
@@ -2641,13 +2758,14 @@
             "position": "after"
           }
         ],
-        "x-endpoint-owners": ["dev-workflows"],
+        "x-endpoint-owners": ["platform-compute"],
         "x-fga-permissions": [["branching_development_read"], ["branching_production_read"]],
         "x-oauth-scope": "environment:read"
       }
     },
     "/v1/projects/{ref}/custom-hostname": {
       "get": {
+        "description": "This is an **experimental** endpoint. It is subject to change or removal in future versions. Use it with caution, as it may not remain supported or stable.\n\nThis endpoint is currently in its **Beta** stage.",
         "operationId": "v1-get-hostname-config",
         "parameters": [
           {
@@ -2693,19 +2811,25 @@
             "bearer": []
           }
         ],
-        "summary": "[Beta] Gets project's custom hostname config",
+        "summary": "Gets project's custom hostname config",
         "tags": ["Domains"],
         "x-badges": [
           {
             "name": "OAuth scope: domains:read",
             "position": "after"
+          },
+          {
+            "name": "Beta",
+            "position": "before"
           }
         ],
-        "x-endpoint-owners": ["infra", "control-plane"],
+        "x-endpoint-owners": ["platform-networking", "control-plane"],
         "x-fga-permissions": [["custom_domain_read"]],
-        "x-oauth-scope": "domains:read"
+        "x-oauth-scope": "domains:read",
+        "x-scalar-stability": "experimental"
       },
       "delete": {
+        "description": "This is an **experimental** endpoint. It is subject to change or removal in future versions. Use it with caution, as it may not remain supported or stable.\n\nThis endpoint is currently in its **Beta** stage.",
         "operationId": "v1-Delete hostname config",
         "parameters": [
           {
@@ -2753,21 +2877,27 @@
             "bearer": []
           }
         ],
-        "summary": "[Beta] Deletes a project's custom hostname configuration",
+        "summary": "Deletes a project's custom hostname configuration",
         "tags": ["Domains"],
         "x-badges": [
           {
             "name": "OAuth scope: domains:write",
             "position": "after"
+          },
+          {
+            "name": "Beta",
+            "position": "before"
           }
         ],
-        "x-endpoint-owners": ["infra", "control-plane"],
+        "x-endpoint-owners": ["platform-networking", "control-plane"],
         "x-fga-permissions": [["custom_domain_write"]],
-        "x-oauth-scope": "domains:write"
+        "x-oauth-scope": "domains:write",
+        "x-scalar-stability": "experimental"
       }
     },
     "/v1/projects/{ref}/custom-hostname/initialize": {
       "post": {
+        "description": "This is an **experimental** endpoint. It is subject to change or removal in future versions. Use it with caution, as it may not remain supported or stable.\n\nThis endpoint is currently in its **Beta** stage.",
         "operationId": "v1-update-hostname-config",
         "parameters": [
           {
@@ -2823,21 +2953,27 @@
             "bearer": []
           }
         ],
-        "summary": "[Beta] Updates project's custom hostname configuration",
+        "summary": "Updates project's custom hostname configuration",
         "tags": ["Domains"],
         "x-badges": [
           {
             "name": "OAuth scope: domains:write",
             "position": "after"
+          },
+          {
+            "name": "Beta",
+            "position": "before"
           }
         ],
-        "x-endpoint-owners": ["infra", "control-plane"],
+        "x-endpoint-owners": ["platform-networking", "control-plane"],
         "x-fga-permissions": [["custom_domain_write"]],
-        "x-oauth-scope": "domains:write"
+        "x-oauth-scope": "domains:write",
+        "x-scalar-stability": "experimental"
       }
     },
     "/v1/projects/{ref}/custom-hostname/reverify": {
       "post": {
+        "description": "This is an **experimental** endpoint. It is subject to change or removal in future versions. Use it with caution, as it may not remain supported or stable.\n\nThis endpoint is currently in its **Beta** stage.",
         "operationId": "v1-verify-dns-config",
         "parameters": [
           {
@@ -2883,21 +3019,27 @@
             "bearer": []
           }
         ],
-        "summary": "[Beta] Attempts to verify the DNS configuration for project's custom hostname configuration",
+        "summary": "Attempts to verify the DNS configuration for project's custom hostname configuration",
         "tags": ["Domains"],
         "x-badges": [
           {
             "name": "OAuth scope: domains:write",
             "position": "after"
+          },
+          {
+            "name": "Beta",
+            "position": "before"
           }
         ],
-        "x-endpoint-owners": ["infra", "control-plane"],
+        "x-endpoint-owners": ["platform-networking", "control-plane"],
         "x-fga-permissions": [["custom_domain_write"]],
-        "x-oauth-scope": "domains:write"
+        "x-oauth-scope": "domains:write",
+        "x-scalar-stability": "experimental"
       }
     },
     "/v1/projects/{ref}/custom-hostname/activate": {
       "post": {
+        "description": "This is an **experimental** endpoint. It is subject to change or removal in future versions. Use it with caution, as it may not remain supported or stable.\n\nThis endpoint is currently in its **Beta** stage.",
         "operationId": "v1-activate-custom-hostname",
         "parameters": [
           {
@@ -2943,17 +3085,22 @@
             "bearer": []
           }
         ],
-        "summary": "[Beta] Activates a custom hostname for a project.",
+        "summary": "Activates a custom hostname for a project.",
         "tags": ["Domains"],
         "x-badges": [
           {
             "name": "OAuth scope: domains:write",
             "position": "after"
+          },
+          {
+            "name": "Beta",
+            "position": "before"
           }
         ],
-        "x-endpoint-owners": ["infra", "control-plane"],
+        "x-endpoint-owners": ["platform-networking", "control-plane"],
         "x-fga-permissions": [["custom_domain_write"]],
-        "x-oauth-scope": "domains:write"
+        "x-oauth-scope": "domains:write",
+        "x-scalar-stability": "experimental"
       }
     },
     "/v1/projects/{ref}/jit-access": {
@@ -3037,7 +3184,7 @@
             "bearer": []
           }
         ],
-        "summary": "[Beta] Get project's temporary access configuration.",
+        "summary": "Get project's temporary access configuration.",
         "tags": ["Database"],
         "x-badges": [
           {
@@ -3139,7 +3286,7 @@
             "bearer": []
           }
         ],
-        "summary": "[Beta] Update project's temporary access configuration.",
+        "summary": "Update project's temporary access configuration.",
         "tags": ["Database"],
         "x-badges": [
           {
@@ -3154,6 +3301,7 @@
     },
     "/v1/projects/{ref}/network-bans/retrieve": {
       "post": {
+        "description": "This is an **experimental** endpoint. It is subject to change or removal in future versions. Use it with caution, as it may not remain supported or stable.\n\nThis endpoint is currently in its **Beta** stage.",
         "operationId": "v1-list-all-network-bans",
         "parameters": [
           {
@@ -3199,21 +3347,27 @@
             "bearer": []
           }
         ],
-        "summary": "[Beta] Gets project's network bans",
+        "summary": "Gets project's network bans",
         "tags": ["Projects"],
         "x-badges": [
           {
             "name": "OAuth scope: projects:read",
             "position": "after"
+          },
+          {
+            "name": "Beta",
+            "position": "before"
           }
         ],
-        "x-endpoint-owners": ["control-plane", "infra"],
+        "x-endpoint-owners": ["control-plane", "platform-networking"],
         "x-fga-permissions": [["database_network_bans_read"]],
-        "x-oauth-scope": "projects:read"
+        "x-oauth-scope": "projects:read",
+        "x-scalar-stability": "experimental"
       }
     },
     "/v1/projects/{ref}/network-bans/retrieve/enriched": {
       "post": {
+        "description": "This is an **experimental** endpoint. It is subject to change or removal in future versions. Use it with caution, as it may not remain supported or stable.\n\nThis endpoint is currently in its **Beta** stage.",
         "operationId": "v1-list-all-network-bans-enriched",
         "parameters": [
           {
@@ -3259,21 +3413,27 @@
             "bearer": []
           }
         ],
-        "summary": "[Beta] Gets project's network bans with additional information about which databases they affect",
+        "summary": "Gets project's network bans with additional information about which databases they affect",
         "tags": ["Projects"],
         "x-badges": [
           {
             "name": "OAuth scope: projects:read",
             "position": "after"
+          },
+          {
+            "name": "Beta",
+            "position": "before"
           }
         ],
-        "x-endpoint-owners": ["control-plane", "infra"],
+        "x-endpoint-owners": ["control-plane", "platform-networking"],
         "x-fga-permissions": [["database_network_bans_read"]],
-        "x-oauth-scope": "projects:read"
+        "x-oauth-scope": "projects:read",
+        "x-scalar-stability": "experimental"
       }
     },
     "/v1/projects/{ref}/network-bans": {
       "delete": {
+        "description": "This is an **experimental** endpoint. It is subject to change or removal in future versions. Use it with caution, as it may not remain supported or stable.\n\nThis endpoint is currently in its **Beta** stage.",
         "operationId": "v1-delete-network-bans",
         "parameters": [
           {
@@ -3322,21 +3482,27 @@
             "bearer": []
           }
         ],
-        "summary": "[Beta] Remove network bans.",
+        "summary": "Remove network bans.",
         "tags": ["Projects"],
         "x-badges": [
           {
             "name": "OAuth scope: projects:write",
             "position": "after"
+          },
+          {
+            "name": "Beta",
+            "position": "before"
           }
         ],
-        "x-endpoint-owners": ["control-plane", "infra"],
+        "x-endpoint-owners": ["control-plane", "platform-networking"],
         "x-fga-permissions": [["database_network_bans_write"]],
-        "x-oauth-scope": "projects:write"
+        "x-oauth-scope": "projects:write",
+        "x-scalar-stability": "experimental"
       }
     },
     "/v1/projects/{ref}/network-restrictions": {
       "get": {
+        "description": "This is an **experimental** endpoint. It is subject to change or removal in future versions. Use it with caution, as it may not remain supported or stable.\n\nThis endpoint is currently in its **Beta** stage.",
         "operationId": "v1-get-network-restrictions",
         "parameters": [
           {
@@ -3382,19 +3548,25 @@
             "bearer": []
           }
         ],
-        "summary": "[Beta] Gets project's network restrictions",
+        "summary": "Gets project's network restrictions",
         "tags": ["Projects"],
         "x-badges": [
           {
             "name": "OAuth scope: projects:read",
             "position": "after"
+          },
+          {
+            "name": "Beta",
+            "position": "before"
           }
         ],
-        "x-endpoint-owners": ["infra", "control-plane"],
+        "x-endpoint-owners": ["platform-networking", "control-plane"],
         "x-fga-permissions": [["database_network_restrictions_read"]],
-        "x-oauth-scope": "projects:read"
+        "x-oauth-scope": "projects:read",
+        "x-scalar-stability": "experimental"
       },
       "patch": {
+        "description": "This is an **experimental** endpoint. It is subject to change or removal in future versions. Use it with caution, as it may not remain supported or stable.\n\nThis endpoint is currently in its **Alpha** stage.",
         "operationId": "v1-patch-network-restrictions",
         "parameters": [
           {
@@ -3450,21 +3622,27 @@
             "bearer": []
           }
         ],
-        "summary": "[Alpha] Updates project's network restrictions by adding or removing CIDRs",
+        "summary": "Updates project's network restrictions by adding or removing CIDRs",
         "tags": ["Projects"],
         "x-badges": [
           {
             "name": "OAuth scope: projects:write",
             "position": "after"
+          },
+          {
+            "name": "Alpha",
+            "position": "before"
           }
         ],
-        "x-endpoint-owners": ["infra", "control-plane"],
+        "x-endpoint-owners": ["platform-networking", "control-plane"],
         "x-fga-permissions": [["database_network_restrictions_write"]],
-        "x-oauth-scope": "projects:write"
+        "x-oauth-scope": "projects:write",
+        "x-scalar-stability": "experimental"
       }
     },
     "/v1/projects/{ref}/network-restrictions/apply": {
       "post": {
+        "description": "This is an **experimental** endpoint. It is subject to change or removal in future versions. Use it with caution, as it may not remain supported or stable.\n\nThis endpoint is currently in its **Beta** stage.",
         "operationId": "v1-update-network-restrictions",
         "parameters": [
           {
@@ -3520,21 +3698,103 @@
             "bearer": []
           }
         ],
-        "summary": "[Beta] Updates project's network restrictions",
+        "summary": "Updates project's network restrictions",
         "tags": ["Projects"],
         "x-badges": [
           {
             "name": "OAuth scope: projects:write",
             "position": "after"
+          },
+          {
+            "name": "Beta",
+            "position": "before"
           }
         ],
-        "x-endpoint-owners": ["infra", "control-plane"],
+        "x-endpoint-owners": ["platform-networking", "control-plane"],
         "x-fga-permissions": [["database_network_restrictions_write"]],
-        "x-oauth-scope": "projects:write"
+        "x-oauth-scope": "projects:write",
+        "x-scalar-stability": "experimental"
+      }
+    },
+    "/v1/projects/{ref}/network-restrictions/review": {
+      "post": {
+        "description": "This is an **experimental** endpoint. It is subject to change or removal in future versions. Use it with caution, as it may not remain supported or stable.\n\nThis endpoint is currently in its **Alpha** stage.",
+        "operationId": "v1-review-network-restrictions",
+        "parameters": [
+          {
+            "name": "ref",
+            "required": true,
+            "in": "path",
+            "description": "Project ref",
+            "schema": {
+              "minLength": 20,
+              "maxLength": 20,
+              "pattern": "^[a-z]+$",
+              "example": "abcdefghijklmnopqrst",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NetworkRestrictionsReviewRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NetworkRestrictionsResponse_Output"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden action"
+          },
+          "429": {
+            "description": "Rate limit exceeded"
+          },
+          "500": {
+            "description": "Failed to resolve the network restrictions review"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Applies or rejects the change in review in a project's network restrictions",
+        "tags": ["Projects"],
+        "x-badges": [
+          {
+            "name": "OAuth scope: projects:write",
+            "position": "after"
+          },
+          {
+            "name": "Alpha",
+            "position": "before"
+          }
+        ],
+        "x-endpoint-owners": ["control-plane"],
+        "x-fga-permissions": [["database_network_restrictions_write"]],
+        "x-oauth-scope": "projects:write",
+        "x-scalar-stability": "experimental"
       }
     },
     "/v1/projects/{ref}/pgsodium": {
       "get": {
+        "description": "This is an **experimental** endpoint. It is subject to change or removal in future versions. Use it with caution, as it may not remain supported or stable.\n\nThis endpoint is currently in its **Beta** stage.",
         "operationId": "v1-get-pgsodium-config",
         "parameters": [
           {
@@ -3580,19 +3840,25 @@
             "bearer": []
           }
         ],
-        "summary": "[Beta] Gets project's pgsodium config",
+        "summary": "Gets project's pgsodium config",
         "tags": ["Secrets"],
         "x-badges": [
           {
             "name": "OAuth scope: secrets:read",
             "position": "after"
+          },
+          {
+            "name": "Beta",
+            "position": "before"
           }
         ],
-        "x-endpoint-owners": ["infra"],
+        "x-endpoint-owners": ["managed-postgres"],
         "x-fga-permissions": [["project_admin_write"]],
-        "x-oauth-scope": "secrets:read"
+        "x-oauth-scope": "secrets:read",
+        "x-scalar-stability": "experimental"
       },
       "put": {
+        "description": "This is an **experimental** endpoint. It is subject to change or removal in future versions. Use it with caution, as it may not remain supported or stable.\n\nThis endpoint is currently in its **Beta** stage.",
         "operationId": "v1-update-pgsodium-config",
         "parameters": [
           {
@@ -3648,17 +3914,22 @@
             "bearer": []
           }
         ],
-        "summary": "[Beta] Updates project's pgsodium config. Updating the root_key can cause all data encrypted with the older key to become inaccessible.",
+        "summary": "Updates project's pgsodium config. Updating the root_key can cause all data encrypted with the older key to become inaccessible.",
         "tags": ["Secrets"],
         "x-badges": [
           {
             "name": "OAuth scope: secrets:write",
             "position": "after"
+          },
+          {
+            "name": "Beta",
+            "position": "before"
           }
         ],
-        "x-endpoint-owners": ["infra"],
+        "x-endpoint-owners": ["managed-postgres"],
         "x-fga-permissions": [["project_admin_write"]],
-        "x-oauth-scope": "secrets:write"
+        "x-oauth-scope": "secrets:write",
+        "x-scalar-stability": "experimental"
       }
     },
     "/v1/projects/{ref}/postgrest": {
@@ -3716,7 +3987,7 @@
             "position": "after"
           }
         ],
-        "x-endpoint-owners": ["control-plane", "infra"],
+        "x-endpoint-owners": ["control-plane", "data-api"],
         "x-fga-permissions": [
           ["data_api_config_read"],
           ["data_api_config_read", "data_api_config_secret_read"]
@@ -3787,7 +4058,7 @@
             "position": "after"
           }
         ],
-        "x-endpoint-owners": ["control-plane", "infra"],
+        "x-endpoint-owners": ["control-plane", "data-api"],
         "x-fga-permissions": [["data_api_config_write"]],
         "x-oauth-scope": "rest:write"
       }
@@ -3902,7 +4173,7 @@
             "position": "after"
           }
         ],
-        "x-endpoint-owners": ["control-plane", "infra", "dev-workflows"],
+        "x-endpoint-owners": ["control-plane", "platform-compute"],
         "x-fga-permissions": [["project_admin_write"]],
         "x-oauth-scope": "projects:write"
       },
@@ -4165,6 +4436,7 @@
     },
     "/v1/projects/{ref}/ssl-enforcement": {
       "get": {
+        "description": "This is an **experimental** endpoint. It is subject to change or removal in future versions. Use it with caution, as it may not remain supported or stable.\n\nThis endpoint is currently in its **Beta** stage.",
         "operationId": "v1-get-ssl-enforcement-config",
         "parameters": [
           {
@@ -4210,19 +4482,25 @@
             "bearer": []
           }
         ],
-        "summary": "[Beta] Get project's SSL enforcement configuration.",
+        "summary": "Get project's SSL enforcement configuration.",
         "tags": ["Database"],
         "x-badges": [
           {
             "name": "OAuth scope: database:read",
             "position": "after"
+          },
+          {
+            "name": "Beta",
+            "position": "before"
           }
         ],
-        "x-endpoint-owners": ["infra", "control-plane"],
+        "x-endpoint-owners": ["platform-networking", "control-plane"],
         "x-fga-permissions": [["database_ssl_config_read"]],
-        "x-oauth-scope": "database:read"
+        "x-oauth-scope": "database:read",
+        "x-scalar-stability": "experimental"
       },
       "put": {
+        "description": "This is an **experimental** endpoint. It is subject to change or removal in future versions. Use it with caution, as it may not remain supported or stable.\n\nThis endpoint is currently in its **Beta** stage.",
         "operationId": "v1-update-ssl-enforcement-config",
         "parameters": [
           {
@@ -4278,17 +4556,22 @@
             "bearer": []
           }
         ],
-        "summary": "[Beta] Update project's SSL enforcement configuration.",
+        "summary": "Update project's SSL enforcement configuration.",
         "tags": ["Database"],
         "x-badges": [
           {
             "name": "OAuth scope: database:write",
             "position": "after"
+          },
+          {
+            "name": "Beta",
+            "position": "before"
           }
         ],
-        "x-endpoint-owners": ["infra", "control-plane"],
+        "x-endpoint-owners": ["platform-networking", "control-plane"],
         "x-fga-permissions": [["database_ssl_config_write"]],
-        "x-oauth-scope": "database:write"
+        "x-oauth-scope": "database:write",
+        "x-scalar-stability": "experimental"
       }
     },
     "/v1/projects/{ref}/types/typescript": {
@@ -4357,13 +4640,14 @@
             "position": "after"
           }
         ],
-        "x-endpoint-owners": ["dev-workflows"],
+        "x-endpoint-owners": ["control-plane", "cli"],
         "x-fga-permissions": [["database_read"]],
         "x-oauth-scope": "database:read"
       }
     },
     "/v1/projects/{ref}/vanity-subdomain": {
       "get": {
+        "description": "This is an **experimental** endpoint. It is subject to change or removal in future versions. Use it with caution, as it may not remain supported or stable.\n\nThis endpoint is currently in its **Beta** stage.",
         "operationId": "v1-get-vanity-subdomain-config",
         "parameters": [
           {
@@ -4419,7 +4703,7 @@
             "bearer": []
           }
         ],
-        "summary": "[Beta] Gets current vanity subdomain config",
+        "summary": "Gets current vanity subdomain config",
         "tags": ["Domains"],
         "x-allowed-plans": ["Pro", "Team", "Enterprise"],
         "x-badges": [
@@ -4428,15 +4712,21 @@
             "position": "after"
           },
           {
+            "name": "Beta",
+            "position": "before"
+          },
+          {
             "name": "Only available on Pro, Team, Enterprise",
             "position": "before"
           }
         ],
-        "x-endpoint-owners": ["infra", "control-plane"],
+        "x-endpoint-owners": ["platform-networking", "control-plane"],
         "x-fga-permissions": [["vanity_subdomain_read"]],
-        "x-oauth-scope": "domains:read"
+        "x-oauth-scope": "domains:read",
+        "x-scalar-stability": "experimental"
       },
       "delete": {
+        "description": "This is an **experimental** endpoint. It is subject to change or removal in future versions. Use it with caution, as it may not remain supported or stable.\n\nThis endpoint is currently in its **Beta** stage.",
         "operationId": "v1-deactivate-vanity-subdomain-config",
         "parameters": [
           {
@@ -4475,21 +4765,27 @@
             "bearer": []
           }
         ],
-        "summary": "[Beta] Deletes a project's vanity subdomain configuration",
+        "summary": "Deletes a project's vanity subdomain configuration",
         "tags": ["Domains"],
         "x-badges": [
           {
             "name": "OAuth scope: domains:write",
             "position": "after"
+          },
+          {
+            "name": "Beta",
+            "position": "before"
           }
         ],
-        "x-endpoint-owners": ["infra", "control-plane"],
+        "x-endpoint-owners": ["platform-networking", "control-plane"],
         "x-fga-permissions": [["vanity_subdomain_write"]],
-        "x-oauth-scope": "domains:write"
+        "x-oauth-scope": "domains:write",
+        "x-scalar-stability": "experimental"
       }
     },
     "/v1/projects/{ref}/vanity-subdomain/check-availability": {
       "post": {
+        "description": "This is an **experimental** endpoint. It is subject to change or removal in future versions. Use it with caution, as it may not remain supported or stable.\n\nThis endpoint is currently in its **Beta** stage.",
         "operationId": "v1-check-vanity-subdomain-availability",
         "parameters": [
           {
@@ -4555,7 +4851,7 @@
             "bearer": []
           }
         ],
-        "summary": "[Beta] Checks vanity subdomain availability",
+        "summary": "Checks vanity subdomain availability",
         "tags": ["Domains"],
         "x-allowed-plans": ["Pro", "Team", "Enterprise"],
         "x-badges": [
@@ -4564,17 +4860,23 @@
             "position": "after"
           },
           {
+            "name": "Beta",
+            "position": "before"
+          },
+          {
             "name": "Only available on Pro, Team, Enterprise",
             "position": "before"
           }
         ],
-        "x-endpoint-owners": ["infra", "control-plane"],
+        "x-endpoint-owners": ["platform-networking", "control-plane"],
         "x-fga-permissions": [["vanity_subdomain_write"]],
-        "x-oauth-scope": "domains:write"
+        "x-oauth-scope": "domains:write",
+        "x-scalar-stability": "experimental"
       }
     },
     "/v1/projects/{ref}/vanity-subdomain/activate": {
       "post": {
+        "description": "This is an **experimental** endpoint. It is subject to change or removal in future versions. Use it with caution, as it may not remain supported or stable.\n\nThis endpoint is currently in its **Beta** stage.",
         "operationId": "v1-activate-vanity-subdomain-config",
         "parameters": [
           {
@@ -4640,7 +4942,7 @@
             "bearer": []
           }
         ],
-        "summary": "[Beta] Activates a vanity subdomain for a project.",
+        "summary": "Activates a vanity subdomain for a project.",
         "tags": ["Domains"],
         "x-allowed-plans": ["Pro", "Team", "Enterprise"],
         "x-badges": [
@@ -4649,17 +4951,23 @@
             "position": "after"
           },
           {
+            "name": "Beta",
+            "position": "before"
+          },
+          {
             "name": "Only available on Pro, Team, Enterprise",
             "position": "before"
           }
         ],
-        "x-endpoint-owners": ["infra", "control-plane"],
+        "x-endpoint-owners": ["platform-networking", "control-plane"],
         "x-fga-permissions": [["vanity_subdomain_write"]],
-        "x-oauth-scope": "domains:write"
+        "x-oauth-scope": "domains:write",
+        "x-scalar-stability": "experimental"
       }
     },
     "/v1/projects/{ref}/upgrade": {
       "post": {
+        "description": "This is an **experimental** endpoint. It is subject to change or removal in future versions. Use it with caution, as it may not remain supported or stable.\n\nThis endpoint is currently in its **Beta** stage.",
         "operationId": "v1-upgrade-postgres-version",
         "parameters": [
           {
@@ -4715,21 +5023,27 @@
             "bearer": []
           }
         ],
-        "summary": "[Beta] Upgrades the project's Postgres version",
+        "summary": "Upgrades the project's Postgres version",
         "tags": ["Projects"],
         "x-badges": [
           {
             "name": "OAuth scope: projects:write",
             "position": "after"
+          },
+          {
+            "name": "Beta",
+            "position": "before"
           }
         ],
-        "x-endpoint-owners": ["control-plane", "infra"],
+        "x-endpoint-owners": ["control-plane", "managed-postgres"],
         "x-fga-permissions": [["project_admin_write", "database_write"]],
-        "x-oauth-scope": "projects:write"
+        "x-oauth-scope": "projects:write",
+        "x-scalar-stability": "experimental"
       }
     },
     "/v1/projects/{ref}/upgrade/eligibility": {
       "get": {
+        "description": "This is an **experimental** endpoint. It is subject to change or removal in future versions. Use it with caution, as it may not remain supported or stable.\n\nThis endpoint is currently in its **Beta** stage.",
         "operationId": "v1-get-postgres-upgrade-eligibility",
         "parameters": [
           {
@@ -4775,21 +5089,27 @@
             "bearer": []
           }
         ],
-        "summary": "[Beta] Returns the project's eligibility for upgrades",
+        "summary": "Returns the project's eligibility for upgrades",
         "tags": ["Projects"],
         "x-badges": [
           {
             "name": "OAuth scope: projects:read",
             "position": "after"
+          },
+          {
+            "name": "Beta",
+            "position": "before"
           }
         ],
-        "x-endpoint-owners": ["control-plane", "infra"],
+        "x-endpoint-owners": ["control-plane", "managed-postgres"],
         "x-fga-permissions": [["project_admin_read", "database_read"]],
-        "x-oauth-scope": "projects:read"
+        "x-oauth-scope": "projects:read",
+        "x-scalar-stability": "experimental"
       }
     },
     "/v1/projects/{ref}/upgrade/status": {
       "get": {
+        "description": "This is an **experimental** endpoint. It is subject to change or removal in future versions. Use it with caution, as it may not remain supported or stable.\n\nThis endpoint is currently in its **Beta** stage.",
         "operationId": "v1-get-postgres-upgrade-status",
         "parameters": [
           {
@@ -4844,17 +5164,22 @@
             "bearer": []
           }
         ],
-        "summary": "[Beta] Gets the latest status of the project's upgrade",
+        "summary": "Gets the latest status of the project's upgrade",
         "tags": ["Projects"],
         "x-badges": [
           {
             "name": "OAuth scope: projects:read",
             "position": "after"
+          },
+          {
+            "name": "Beta",
+            "position": "before"
           }
         ],
-        "x-endpoint-owners": ["control-plane", "infra"],
+        "x-endpoint-owners": ["control-plane", "managed-postgres"],
         "x-fga-permissions": [["project_admin_read", "database_read"]],
-        "x-oauth-scope": "projects:read"
+        "x-oauth-scope": "projects:read",
+        "x-scalar-stability": "experimental"
       }
     },
     "/v1/projects/{ref}/readonly": {
@@ -4912,7 +5237,7 @@
             "position": "after"
           }
         ],
-        "x-endpoint-owners": ["control-plane", "infra", "support-tooling"],
+        "x-endpoint-owners": ["control-plane", "managed-postgres", "support-tooling"],
         "x-fga-permissions": [["database_readonly_config_read"]],
         "x-oauth-scope": "database:read"
       }
@@ -4965,13 +5290,14 @@
             "position": "after"
           }
         ],
-        "x-endpoint-owners": ["control-plane", "infra", "support-tooling"],
+        "x-endpoint-owners": ["control-plane", "managed-postgres", "support-tooling"],
         "x-fga-permissions": [["database_readonly_config_write"]],
         "x-oauth-scope": "database:write"
       }
     },
     "/v1/projects/{ref}/read-replicas/setup": {
       "post": {
+        "description": "This is an **experimental** endpoint. It is subject to change or removal in future versions. Use it with caution, as it may not remain supported or stable.\n\nThis endpoint is currently in its **Beta** stage.",
         "operationId": "v1-setup-a-read-replica",
         "parameters": [
           {
@@ -5030,21 +5356,27 @@
             "bearer": []
           }
         ],
-        "summary": "[Beta] Set up a read replica",
+        "summary": "Set up a read replica",
         "tags": ["Database"],
         "x-allowed-plans": ["Pro", "Team", "Enterprise"],
         "x-badges": [
+          {
+            "name": "Beta",
+            "position": "before"
+          },
           {
             "name": "Only available on Pro, Team, Enterprise",
             "position": "before"
           }
         ],
-        "x-endpoint-owners": ["control-plane", "infra"],
-        "x-fga-permissions": [["infra_read_replicas_write"]]
+        "x-endpoint-owners": ["control-plane", "managed-postgres"],
+        "x-fga-permissions": [["infra_read_replicas_write"]],
+        "x-scalar-stability": "experimental"
       }
     },
     "/v1/projects/{ref}/read-replicas/remove": {
       "post": {
+        "description": "This is an **experimental** endpoint. It is subject to change or removal in future versions. Use it with caution, as it may not remain supported or stable.\n\nThis endpoint is currently in its **Beta** stage.",
         "operationId": "v1-remove-a-read-replica",
         "parameters": [
           {
@@ -5093,10 +5425,17 @@
             "bearer": []
           }
         ],
-        "summary": "[Beta] Remove a read replica",
+        "summary": "Remove a read replica",
         "tags": ["Database"],
-        "x-endpoint-owners": ["control-plane", "infra"],
-        "x-fga-permissions": [["infra_read_replicas_write"]]
+        "x-badges": [
+          {
+            "name": "Beta",
+            "position": "before"
+          }
+        ],
+        "x-endpoint-owners": ["control-plane", "managed-postgres"],
+        "x-fga-permissions": [["infra_read_replicas_write"]],
+        "x-scalar-stability": "experimental"
       }
     },
     "/v1/projects/{ref}/health": {
@@ -5202,7 +5541,7 @@
             "position": "after"
           }
         ],
-        "x-endpoint-owners": ["control-plane", "infra"],
+        "x-endpoint-owners": ["control-plane", "platform-compute"],
         "x-fga-permissions": [["project_admin_read"]],
         "x-oauth-scope": "projects:read"
       }
@@ -5744,6 +6083,16 @@
           "401": {
             "description": "Unauthorized"
           },
+          "402": {
+            "description": "An auth setting in the request is not available on the organization plan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanGateErrorBody"
+                }
+              }
+            }
+          },
           "403": {
             "description": "Forbidden action"
           },
@@ -6076,7 +6425,7 @@
             "position": "after"
           }
         ],
-        "x-endpoint-owners": ["infra", "control-plane"],
+        "x-endpoint-owners": ["platform-compute", "control-plane"],
         "x-fga-permissions": [["project_admin_write"]],
         "x-oauth-scope": "projects:write"
       }
@@ -6126,7 +6475,7 @@
             "position": "after"
           }
         ],
-        "x-endpoint-owners": ["infra", "control-plane"],
+        "x-endpoint-owners": ["platform-compute", "control-plane"],
         "x-fga-permissions": [["project_admin_write"]],
         "x-oauth-scope": "projects:write"
       }
@@ -6183,7 +6532,7 @@
             "position": "after"
           }
         ],
-        "x-endpoint-owners": ["control-plane", "infra"],
+        "x-endpoint-owners": ["control-plane", "platform-compute"],
         "x-fga-permissions": [["project_admin_read"]],
         "x-oauth-scope": "projects:read"
       },
@@ -6211,6 +6560,16 @@
           "401": {
             "description": "Unauthorized"
           },
+          "402": {
+            "description": "The restore is not available on the organization plan, or the organization has overdue invoices or a service restriction",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanGateErrorBody"
+                }
+              }
+            }
+          },
           "403": {
             "description": "Forbidden action"
           },
@@ -6231,7 +6590,7 @@
             "position": "after"
           }
         ],
-        "x-endpoint-owners": ["control-plane", "infra"],
+        "x-endpoint-owners": ["control-plane", "platform-compute"],
         "x-fga-permissions": [["project_admin_write"]],
         "x-oauth-scope": "projects:write"
       }
@@ -6281,7 +6640,7 @@
             "position": "after"
           }
         ],
-        "x-endpoint-owners": ["control-plane", "infra"],
+        "x-endpoint-owners": ["control-plane", "platform-compute"],
         "x-fga-permissions": [["project_admin_write"]],
         "x-oauth-scope": "projects:write"
       }
@@ -6629,9 +6988,71 @@
         "x-internal": true
       }
     },
+    "/v1/projects/{ref}/oauth/token": {
+      "post": {
+        "description": "RFC 8693 token exchange (`urn:ietf:params:oauth:grant-type:token-exchange`). Trades a Vercel Integrations OIDC token for a short-lived JWT signed with the project key, which project services such as Auth admin and Edge Functions accept. Needs no client credentials: the subject token is the credential. Use `/v1/oauth/token` for Management API tokens.\n\nThis endpoint is currently in its **Beta** stage.",
+        "operationId": "v1-exchange-project-token",
+        "parameters": [
+          {
+            "name": "ref",
+            "required": true,
+            "in": "path",
+            "description": "Project ref",
+            "schema": {
+              "minLength": 20,
+              "maxLength": 20,
+              "pattern": "^[a-z]+$",
+              "example": "abcdefghijklmnopqrst",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectOAuthTokenBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectOAuthTokenResponse_Output"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden action"
+          },
+          "429": {
+            "description": "Rate limit exceeded"
+          }
+        },
+        "summary": "Exchange a workload token for a short-lived project JWT",
+        "tags": ["OAuth"],
+        "x-badges": [
+          {
+            "name": "Beta",
+            "position": "before"
+          }
+        ],
+        "x-endpoint-owners": ["auth", "control-plane"],
+        "x-internal": true,
+        "x-scalar-stability": "experimental"
+      }
+    },
     "/v1/projects/{ref}/advisors/performance": {
       "get": {
-        "deprecated": true,
         "description": "This is an **experimental** endpoint. It is subject to change or removal in future versions. Use it with caution, as it may not remain supported or stable.",
         "operationId": "v1-get-performance-advisors",
         "parameters": [
@@ -6685,12 +7106,12 @@
         ],
         "x-endpoint-owners": ["control-plane"],
         "x-fga-permissions": [["advisors_read"]],
-        "x-oauth-scope": "database:read"
+        "x-oauth-scope": "database:read",
+        "x-scalar-stability": "experimental"
       }
     },
     "/v1/projects/{ref}/advisors/security": {
       "get": {
-        "deprecated": true,
         "description": "This is an **experimental** endpoint. It is subject to change or removal in future versions. Use it with caution, as it may not remain supported or stable.",
         "operationId": "v1-get-security-advisors",
         "parameters": [
@@ -6754,14 +7175,67 @@
         ],
         "x-endpoint-owners": ["control-plane"],
         "x-fga-permissions": [["advisors_read"]],
-        "x-oauth-scope": "database:read"
+        "x-oauth-scope": "database:read",
+        "x-scalar-stability": "experimental"
       }
     },
     "/v1/projects/{ref}/analytics/endpoints/logs.all": {
       "get": {
         "deprecated": true,
-        "description": "Executes a SQL query on the project's logs.\n\nEither the `iso_timestamp_start` and `iso_timestamp_end` parameters must be provided.\nIf both are not provided, only the last 1 minute of logs will be queried.\nThe timestamp range must be no more than 24 hours and is rounded to the nearest minute. If the range is more than 24 hours, a validation error will be thrown.\n\nNote: Unless the `sql` parameter is provided, only edge_logs will be queried. See the [log query docs](https://supabase.com/docs/guides/monitoring-and-debugging/logs#logs-explorer) for all available sources.\n",
+        "description": "This endpoint has been removed and always responds with `410 Gone`. Use `GET /v1/projects/{ref}/analytics/endpoints/logs` instead. See the [migration guide](https://supabase.com/changelog/48235-migration-of-supabase-management-api-logs-all-analytics-endpoint-to-logs-endpoint).",
         "operationId": "v1-get-project-logs-all",
+        "parameters": [
+          {
+            "name": "ref",
+            "required": true,
+            "in": "path",
+            "description": "Project ref",
+            "schema": {
+              "minLength": 20,
+              "maxLength": 20,
+              "pattern": "^[a-z]+$",
+              "example": "abcdefghijklmnopqrst",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden action"
+          },
+          "410": {
+            "description": "This endpoint has been removed"
+          },
+          "429": {
+            "description": "Rate limit exceeded"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Gets project's logs",
+        "tags": ["Analytics"],
+        "x-badges": [
+          {
+            "name": "OAuth scope: analytics:read",
+            "position": "after"
+          }
+        ],
+        "x-endpoint-owners": ["observability"],
+        "x-fga-permissions": [["analytics_logs_read"]],
+        "x-oauth-scope": "analytics:read"
+      }
+    },
+    "/v1/projects/{ref}/analytics/endpoints/logs": {
+      "get": {
+        "deprecated": false,
+        "description": "Executes an SQL or LQL query on the project's unified logs stream.\n\n  Either the `iso_timestamp_start` and `iso_timestamp_end` parameters must be provided.\n  If both are not provided, only the last 1 minute of logs will be queried.\n  The timestamp range must be no more than 24 hours and is rounded to the nearest minute. If the range is more than 24 hours, a validation error will be thrown.\n\n  Filter by the `source` column to specify specific log sources, such as edge_logs, postgres_logs, etc.\n\n  Note: SQL must be written in **ClickHouse SQL dialect**.\n",
+        "operationId": "v1-get-project-logs",
         "parameters": [
           {
             "name": "ref",
@@ -6787,12 +7261,22 @@
             }
           },
           {
+            "name": "lql",
+            "required": false,
+            "in": "query",
+            "description": "Custom LQL query to execute on the logs. See [querying logs](https://supabase.com/docs/guides/monitoring-and-debugging/logs#querying-with-the-logs-explorer) for more details.",
+            "schema": {
+              "example": "s:event_message",
+              "type": "string"
+            }
+          },
+          {
             "name": "iso_timestamp_start",
             "required": false,
             "in": "query",
             "schema": {
               "format": "date-time",
-              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
               "example": "2025-03-01T00:00:00Z",
               "type": "string"
             }
@@ -6803,7 +7287,7 @@
             "in": "query",
             "schema": {
               "format": "date-time",
-              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
               "example": "2025-03-01T23:59:59Z",
               "type": "string"
             }
@@ -6838,7 +7322,7 @@
             "bearer": []
           }
         ],
-        "summary": "Gets project's logs",
+        "summary": "Gets all project's logs in a single log stream",
         "tags": ["Analytics"],
         "x-badges": [
           {
@@ -6849,13 +7333,11 @@
         "x-endpoint-owners": ["observability"],
         "x-fga-permissions": [["analytics_logs_read"]],
         "x-oauth-scope": "analytics:read"
-      }
-    },
-    "/v1/projects/{ref}/analytics/endpoints/logs": {
-      "get": {
+      },
+      "post": {
         "deprecated": false,
-        "description": "Executes an SQL or LQL query on the project's unified logs stream.\n\nEither the `iso_timestamp_start` and `iso_timestamp_end` parameters must be provided.\nIf both are not provided, only the last 1 minute of logs will be queried.\nThe timestamp range must be no more than 24 hours and is rounded to the nearest minute. If the range is more than 24 hours, a validation error will be thrown.\n\nFilter by the `source` column to specify specific log sources, such as edge_logs, postgres_logs, etc.\n\nNote: SQL must be written in **ClickHouse SQL dialect**.\n",
-        "operationId": "v1-get-project-logs",
+        "description": "Executes an SQL or LQL query on the project's unified logs stream.\n\n  Either the `iso_timestamp_start` and `iso_timestamp_end` parameters must be provided.\n  If both are not provided, only the last 1 minute of logs will be queried.\n  The timestamp range must be no more than 24 hours and is rounded to the nearest minute. If the range is more than 24 hours, a validation error will be thrown.\n\n  Filter by the `source` column to specify specific log sources, such as edge_logs, postgres_logs, etc.\n\n  Note: SQL must be written in **ClickHouse SQL dialect**.\n",
+        "operationId": "v1-post-project-logs",
         "parameters": [
           {
             "name": "ref",
@@ -6869,40 +7351,18 @@
               "example": "abcdefghijklmnopqrst",
               "type": "string"
             }
-          },
-          {
-            "name": "sql",
-            "required": false,
-            "in": "query",
-            "description": "Custom SQL query to execute on the logs. See [querying logs](https://supabase.com/docs/guides/monitoring-and-debugging/logs#querying-with-the-logs-explorer) for more details.",
-            "schema": {
-              "example": "select event_message from edge_logs limit 10",
-              "type": "string"
-            }
-          },
-          {
-            "name": "iso_timestamp_start",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "format": "date-time",
-              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$",
-              "example": "2025-03-01T00:00:00Z",
-              "type": "string"
-            }
-          },
-          {
-            "name": "iso_timestamp_end",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "format": "date-time",
-              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$",
-              "example": "2025-03-01T23:59:59Z",
-              "type": "string"
-            }
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/V1PostProjectLogsBody"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "",
@@ -7133,9 +7593,9 @@
         "x-fga-permissions": [["analytics_usage_read"]]
       }
     },
-    "/v1/projects/{ref}/analytics/endpoints/metrics": {
+    "/v1/projects/{ref}/analytics/metrics": {
       "get": {
-        "description": "Prometheus scrape endpoint. Returns metrics of a customer project in the Prometheus open exposition format.",
+        "description": "This Prometheus scrape endpoint returns the metrics of a project in the Prometheus or OpenMetrics text format. It accepts a Management API access token.\n\nUse a scoped access token with **Logs** set to **Read only**. By default, this endpoint accepts up to 10 requests per minute for each user and project. All the scrape jobs that use your tokens for the same project share this limit, so keep the scrapes of one project at 10 requests per minute or fewer.\n\nWithout `instance_id`, the response contains the metrics of the primary database. Set `instance_id` to the project ref for the primary database, or to the identifier of an active read replica of the project. Any other value returns a 404.\n\nThe endpoint returns the full set of metrics on each request, so scrape once per minute.\n\nExample Prometheus scrape configuration:\n\n```yaml\nscrape_configs:\n  - job_name: supabase\n    scrape_interval: 60s\n    scrape_timeout: 15s\n    scheme: https\n    metrics_path: /v1/projects/YOUR_PROJECT_REF/analytics/metrics\n    authorization:\n      type: Bearer\n      credentials: 'YOUR_ACCESS_TOKEN'\n    static_configs:\n      - targets: ['api.supabase.com:443']\n  # To scrape a read replica, uncomment this job:\n  # - job_name: supabase-read-replica\n  #   scrape_interval: 60s\n  #   scrape_timeout: 15s\n  #   scheme: https\n  #   metrics_path: /v1/projects/YOUR_PROJECT_REF/analytics/metrics\n  #   params:\n  #     instance_id: ['YOUR_READ_REPLICA_ID']\n  #   authorization:\n  #     type: Bearer\n  #     credentials: 'YOUR_ACCESS_TOKEN'\n  #   static_configs:\n  #     - targets: ['api.supabase.com:443']\n```\n\nReplace `YOUR_PROJECT_REF` with your project ref, and `YOUR_ACCESS_TOKEN` with your token.\n\nThe request to the project times out after 10 seconds, so set `scrape_timeout` to more than 10 seconds.\n\nTo scrape a read replica, uncomment the `supabase-read-replica` job and replace `YOUR_READ_REPLICA_ID` with the identifier of the read replica. The job sends it as the `instance_id` query parameter.\n\nFor setup guides and dashboards, see the [Metrics API documentation](https://supabase.com/docs/guides/observability/metrics).",
         "operationId": "v1-scrape-project-metrics",
         "parameters": [
           {
@@ -7148,6 +7608,15 @@
               "maxLength": 20,
               "pattern": "^[a-z]+$",
               "example": "abcdefghijklmnopqrst",
+              "type": "string"
+            }
+          },
+          {
+            "name": "instance_id",
+            "required": false,
+            "in": "query",
+            "description": "Identifier of the instance to scrape, either the project ref/primary database identifier or a read replica identifier. Defaults to the project ref.",
+            "schema": {
               "type": "string"
             }
           }
@@ -7177,6 +7646,9 @@
           "403": {
             "description": "Forbidden action"
           },
+          "404": {
+            "description": "`instance_id` is not the project ref or an active read replica of the project"
+          },
           "429": {
             "description": "Rate limit exceeded"
           },
@@ -7202,8 +7674,91 @@
         "x-oauth-scope": "analytics:read"
       }
     },
+    "/v1/projects/{ref}/analytics/endpoints/metrics": {
+      "get": {
+        "deprecated": true,
+        "description": "This path is deprecated. Use `GET /v1/projects/{ref}/analytics/metrics` instead. Both paths return the same response and share one rate limit.",
+        "operationId": "v1-scrape-project-metrics-legacy",
+        "parameters": [
+          {
+            "name": "ref",
+            "required": true,
+            "in": "path",
+            "description": "Project ref",
+            "schema": {
+              "minLength": 20,
+              "maxLength": 20,
+              "pattern": "^[a-z]+$",
+              "example": "abcdefghijklmnopqrst",
+              "type": "string"
+            }
+          },
+          {
+            "name": "instance_id",
+            "required": false,
+            "in": "query",
+            "description": "Identifier of the instance to scrape, either the project ref/primary database identifier or a read replica identifier. Defaults to the project ref.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Prometheus / OpenMetrics text exposition",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "application/openmetrics-text": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Project must be active and healthy, or metrics are not available for this project"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden action"
+          },
+          "404": {
+            "description": "`instance_id` is not the project ref or an active read replica of the project"
+          },
+          "429": {
+            "description": "Rate limit exceeded"
+          },
+          "500": {
+            "description": "Failed to fetch project's metrics"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Scrape a project's metrics (deprecated path)",
+        "tags": ["Analytics"],
+        "x-badges": [
+          {
+            "name": "OAuth scope: analytics:read",
+            "position": "after"
+          }
+        ],
+        "x-endpoint-owners": ["observability"],
+        "x-fga-permissions": [["analytics_logs_read"]],
+        "x-oauth-scope": "analytics:read"
+      }
+    },
     "/v1/projects/{ref}/cli/login-role": {
       "post": {
+        "description": "This is an **experimental** endpoint. It is subject to change or removal in future versions. Use it with caution, as it may not remain supported or stable.\n\nThis endpoint is currently in its **Beta** stage.",
         "operationId": "v1-create-login-role",
         "parameters": [
           {
@@ -7259,19 +7814,25 @@
             "bearer": []
           }
         ],
-        "summary": "[Beta] Create a login role for CLI with temporary password",
+        "summary": "Create a login role for CLI with temporary password",
         "tags": ["Database"],
         "x-badges": [
           {
             "name": "OAuth scope: database:write",
             "position": "after"
+          },
+          {
+            "name": "Beta",
+            "position": "before"
           }
         ],
-        "x-endpoint-owners": ["dev-workflows"],
+        "x-endpoint-owners": ["cli"],
         "x-fga-permissions": [["database_write"]],
-        "x-oauth-scope": "database:write"
+        "x-oauth-scope": "database:write",
+        "x-scalar-stability": "experimental"
       },
       "delete": {
+        "description": "This is an **experimental** endpoint. It is subject to change or removal in future versions. Use it with caution, as it may not remain supported or stable.\n\nThis endpoint is currently in its **Beta** stage.",
         "operationId": "v1-delete-login-roles",
         "parameters": [
           {
@@ -7317,17 +7878,22 @@
             "bearer": []
           }
         ],
-        "summary": "[Beta] Delete existing login roles used by CLI",
+        "summary": "Delete existing login roles used by CLI",
         "tags": ["Database"],
         "x-badges": [
           {
             "name": "OAuth scope: database:write",
             "position": "after"
+          },
+          {
+            "name": "Beta",
+            "position": "before"
           }
         ],
-        "x-endpoint-owners": ["dev-workflows"],
+        "x-endpoint-owners": ["cli"],
         "x-fga-permissions": [["database_write"]],
-        "x-oauth-scope": "database:write"
+        "x-oauth-scope": "database:write",
+        "x-scalar-stability": "experimental"
       }
     },
     "/v1/projects/{ref}/database/migrations": {
@@ -7385,7 +7951,7 @@
             "position": "after"
           }
         ],
-        "x-endpoint-owners": ["infra"],
+        "x-endpoint-owners": ["managed-postgres"],
         "x-fga-permissions": [["database_migrations_read"]],
         "x-oauth-scope": "database:read"
       },
@@ -7455,7 +8021,7 @@
             "position": "after"
           }
         ],
-        "x-endpoint-owners": ["infra"],
+        "x-endpoint-owners": ["managed-postgres"],
         "x-fga-permissions": [["database_migrations_write"]],
         "x-oauth-scope": "database:write"
       },
@@ -7525,7 +8091,7 @@
             "position": "after"
           }
         ],
-        "x-endpoint-owners": ["infra"],
+        "x-endpoint-owners": ["managed-postgres"],
         "x-fga-permissions": [["database_migrations_write"]],
         "x-oauth-scope": "database:write"
       },
@@ -7587,7 +8153,7 @@
             "position": "after"
           }
         ],
-        "x-endpoint-owners": ["infra"],
+        "x-endpoint-owners": ["managed-postgres"],
         "x-fga-permissions": [["database_migrations_write"]],
         "x-oauth-scope": "database:write"
       }
@@ -7657,7 +8223,7 @@
             "position": "after"
           }
         ],
-        "x-endpoint-owners": ["infra"],
+        "x-endpoint-owners": ["managed-postgres"],
         "x-fga-permissions": [["database_migrations_read"]],
         "x-oauth-scope": "database:read"
       },
@@ -7728,13 +8294,14 @@
             "position": "after"
           }
         ],
-        "x-endpoint-owners": ["infra"],
+        "x-endpoint-owners": ["managed-postgres"],
         "x-fga-permissions": [["database_migrations_write"]],
         "x-oauth-scope": "database:write"
       }
     },
     "/v1/projects/{ref}/database/query": {
       "post": {
+        "description": "This is an **experimental** endpoint. It is subject to change or removal in future versions. Use it with caution, as it may not remain supported or stable.\n\nThis endpoint is currently in its **Beta** stage.",
         "operationId": "v1-run-a-query",
         "parameters": [
           {
@@ -7783,22 +8350,27 @@
             "bearer": []
           }
         ],
-        "summary": "[Beta] Run sql query",
+        "summary": "Run sql query",
         "tags": ["Database"],
         "x-badges": [
           {
             "name": "OAuth scope: database:write",
             "position": "after"
+          },
+          {
+            "name": "Beta",
+            "position": "before"
           }
         ],
         "x-endpoint-owners": ["control-plane"],
         "x-fga-permissions": [["database_read"], ["database_write"]],
-        "x-oauth-scope": "database:write"
+        "x-oauth-scope": "database:write",
+        "x-scalar-stability": "experimental"
       }
     },
     "/v1/projects/{ref}/database/query/read-only": {
       "post": {
-        "description": "All entity references must be schema qualified.",
+        "description": "All entity references must be schema qualified.\n\nThis endpoint is currently in its **Beta** stage.",
         "operationId": "v1-read-only-query",
         "parameters": [
           {
@@ -7847,21 +8419,27 @@
             "bearer": []
           }
         ],
-        "summary": "[Beta] Run a sql query as supabase_read_only_user",
+        "summary": "Run a sql query as supabase_read_only_user",
         "tags": ["Database"],
         "x-badges": [
           {
             "name": "OAuth scope: database:read",
             "position": "after"
+          },
+          {
+            "name": "Beta",
+            "position": "before"
           }
         ],
         "x-endpoint-owners": ["control-plane"],
         "x-fga-permissions": [["database_read"]],
-        "x-oauth-scope": "database:read"
+        "x-oauth-scope": "database:read",
+        "x-scalar-stability": "experimental"
       }
     },
     "/v1/projects/{ref}/database/webhooks/enable": {
       "post": {
+        "description": "This is an **experimental** endpoint. It is subject to change or removal in future versions. Use it with caution, as it may not remain supported or stable.\n\nThis endpoint is currently in its **Beta** stage.",
         "operationId": "v1-enable-database-webhook",
         "parameters": [
           {
@@ -7900,22 +8478,26 @@
             "bearer": []
           }
         ],
-        "summary": "[Beta] Enables Database Webhooks on the project",
+        "summary": "Enables Database Webhooks on the project",
         "tags": ["Database"],
         "x-badges": [
           {
             "name": "OAuth scope: database:write",
             "position": "after"
+          },
+          {
+            "name": "Beta",
+            "position": "before"
           }
         ],
-        "x-endpoint-owners": ["control-plane", "infra"],
+        "x-endpoint-owners": ["control-plane"],
         "x-fga-permissions": [["database_webhooks_config_write"]],
-        "x-oauth-scope": "database:write"
+        "x-oauth-scope": "database:write",
+        "x-scalar-stability": "experimental"
       }
     },
     "/v1/projects/{ref}/database/context": {
       "get": {
-        "deprecated": true,
         "description": "This is an **experimental** endpoint. It is subject to change or removal in future versions. Use it with caution, as it may not remain supported or stable.",
         "operationId": "v1-get-database-metadata",
         "parameters": [
@@ -7969,7 +8551,8 @@
         ],
         "x-endpoint-owners": ["control-plane"],
         "x-fga-permissions": [["database_read"]],
-        "x-oauth-scope": "projects:read"
+        "x-oauth-scope": "projects:read",
+        "x-scalar-stability": "experimental"
       }
     },
     "/v1/projects/{ref}/database/password": {
@@ -8037,7 +8620,7 @@
             "position": "after"
           }
         ],
-        "x-endpoint-owners": ["control-plane", "infra"],
+        "x-endpoint-owners": ["control-plane", "managed-postgres"],
         "x-fga-permissions": [["database_config_write"]],
         "x-oauth-scope": "database:write"
       }
@@ -8730,6 +9313,15 @@
             }
           },
           {
+            "name": "source_sha256",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "44c691990518d25498f0fd80cf6631ecf2b58eb9c5eb2a087dd1688f2904dac7",
+              "type": "string"
+            }
+          },
+          {
             "name": "ezbr_sha256",
             "required": false,
             "in": "query",
@@ -8770,7 +9362,14 @@
             "description": "Unauthorized"
           },
           "402": {
-            "description": "Maximum number of functions reached for Plan"
+            "description": "Maximum number of functions reached for Plan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanGateErrorBody"
+                }
+              }
+            }
           },
           "403": {
             "description": "Forbidden action"
@@ -8842,7 +9441,14 @@
             "description": "Unauthorized"
           },
           "402": {
-            "description": "Maximum number of functions reached for Plan"
+            "description": "Maximum number of functions reached for Plan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanGateErrorBody"
+                }
+              }
+            }
           },
           "403": {
             "description": "Forbidden action"
@@ -8868,6 +9474,57 @@
           }
         ],
         "x-endpoint-owners": ["functions"],
+        "x-fga-permissions": [["edge_functions_write"]],
+        "x-oauth-scope": "edge_functions:write"
+      },
+      "delete": {
+        "operationId": "v1-delete-all-functions",
+        "parameters": [
+          {
+            "name": "ref",
+            "required": true,
+            "in": "path",
+            "description": "Project ref",
+            "schema": {
+              "minLength": 20,
+              "maxLength": 20,
+              "pattern": "^[a-z]+$",
+              "example": "abcdefghijklmnopqrst",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden action"
+          },
+          "429": {
+            "description": "Rate limit exceeded"
+          },
+          "500": {
+            "description": "Failed to delete project's functions"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Deletes all Edge Functions from a project",
+        "tags": ["Edge Functions"],
+        "x-badges": [
+          {
+            "name": "OAuth scope: edge_functions:write",
+            "position": "after"
+          }
+        ],
+        "x-endpoint-owners": ["support-tooling", "functions"],
         "x-fga-permissions": [["edge_functions_write"]],
         "x-oauth-scope": "edge_functions:write"
       }
@@ -8908,6 +9565,16 @@
               "example": false,
               "type": "string"
             }
+          },
+          {
+            "name": "forceBundle",
+            "required": false,
+            "in": "query",
+            "description": "forces bundle generation regardless of source changes\n\nTruthy values: `true`, `1`, `yes`, `on`, `y`, `enabled`\n\nFalsy values: `false`, `0`, `no`, `off`, `n`, `disabled`",
+            "schema": {
+              "example": false,
+              "type": "string"
+            }
           }
         ],
         "requestBody": {
@@ -8935,7 +9602,14 @@
             "description": "Unauthorized"
           },
           "402": {
-            "description": "Maximum number of functions reached for Plan"
+            "description": "Maximum number of functions reached for Plan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanGateErrorBody"
+                }
+              }
+            }
           },
           "403": {
             "description": "Forbidden action"
@@ -9120,6 +9794,15 @@
             }
           },
           {
+            "name": "source_sha256",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "44c691990518d25498f0fd80cf6631ecf2b58eb9c5eb2a087dd1688f2904dac7",
+              "type": "string"
+            }
+          },
+          {
             "name": "ezbr_sha256",
             "required": false,
             "in": "query",
@@ -9134,13 +9817,12 @@
           "content": {
             "application/vnd.denoland.eszip": {
               "schema": {
-                "type": "string",
-                "format": "binary"
+                "$ref": "#/components/schemas/V1UpdateFunctionBodyEszip"
               }
             },
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/V1UpdateFunctionBody"
+                "$ref": "#/components/schemas/V1UpdateFunctionBodyJson"
               }
             }
           }
@@ -9434,7 +10116,7 @@
         ],
         "summary": "Get database disk attributes",
         "tags": ["Projects"],
-        "x-endpoint-owners": ["control-plane", "infra"],
+        "x-endpoint-owners": ["control-plane", "platform-compute"],
         "x-fga-permissions": [["infra_disk_config_read"]]
       },
       "post": {
@@ -9471,6 +10153,16 @@
           "401": {
             "description": "Unauthorized"
           },
+          "402": {
+            "description": "Disk modifications are not available on the organization plan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanGateErrorBody"
+                }
+              }
+            }
+          },
           "403": {
             "description": "Forbidden action"
           },
@@ -9488,7 +10180,7 @@
         ],
         "summary": "Modify database disk",
         "tags": ["Projects"],
-        "x-endpoint-owners": ["control-plane", "infra"],
+        "x-endpoint-owners": ["control-plane", "platform-compute"],
         "x-fga-permissions": [["infra_disk_config_write"]]
       }
     },
@@ -9541,7 +10233,7 @@
         ],
         "summary": "Get disk utilization",
         "tags": ["Projects"],
-        "x-endpoint-owners": ["control-plane", "infra"],
+        "x-endpoint-owners": ["control-plane", "platform-compute"],
         "x-fga-permissions": [["infra_disk_config_read"]]
       }
     },
@@ -9594,7 +10286,7 @@
         ],
         "summary": "Gets project disk autoscale config",
         "tags": ["Projects"],
-        "x-endpoint-owners": ["control-plane", "infra"],
+        "x-endpoint-owners": ["control-plane", "platform-compute"],
         "x-fga-permissions": [["infra_disk_config_read"]]
       }
     },
@@ -9684,6 +10376,16 @@
           "401": {
             "description": "Unauthorized"
           },
+          "402": {
+            "description": "A storage feature or file size limit in the request is not available on the organization plan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanGateErrorBody"
+                }
+              }
+            }
+          },
           "403": {
             "description": "Forbidden action"
           },
@@ -9755,7 +10457,7 @@
             "position": "after"
           }
         ],
-        "x-endpoint-owners": ["infra", "control-plane"],
+        "x-endpoint-owners": ["managed-postgres", "control-plane"],
         "x-fga-permissions": [["database_read"]],
         "x-oauth-scope": "database:read"
       }
@@ -9818,7 +10520,7 @@
             "position": "after"
           }
         ],
-        "x-endpoint-owners": ["infra"],
+        "x-endpoint-owners": ["managed-postgres"],
         "x-fga-permissions": [["database_pooling_config_read"]],
         "x-oauth-scope": "database:read"
       },
@@ -9886,7 +10588,7 @@
             "position": "after"
           }
         ],
-        "x-endpoint-owners": ["infra"],
+        "x-endpoint-owners": ["managed-postgres"],
         "x-fga-permissions": [["database_pooling_config_write"]],
         "x-oauth-scope": "database:write"
       }
@@ -9946,7 +10648,7 @@
             "position": "after"
           }
         ],
-        "x-endpoint-owners": ["infra", "control-plane"],
+        "x-endpoint-owners": ["managed-postgres", "control-plane"],
         "x-fga-permissions": [["database_config_read"]],
         "x-oauth-scope": "database:read"
       },
@@ -10014,7 +10716,75 @@
             "position": "after"
           }
         ],
-        "x-endpoint-owners": ["infra", "control-plane"],
+        "x-endpoint-owners": ["managed-postgres", "control-plane"],
+        "x-fga-permissions": [["database_config_write"]],
+        "x-oauth-scope": "database:write"
+      },
+      "patch": {
+        "operationId": "v1-patch-postgres-config",
+        "parameters": [
+          {
+            "name": "ref",
+            "required": true,
+            "in": "path",
+            "description": "Project ref",
+            "schema": {
+              "minLength": 20,
+              "maxLength": 20,
+              "pattern": "^[a-z]+$",
+              "example": "abcdefghijklmnopqrst",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePostgresConfigBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostgresConfigResponse_Output"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden action"
+          },
+          "429": {
+            "description": "Rate limit exceeded"
+          },
+          "500": {
+            "description": "Failed to update project's Postgres config"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Partially updates project's Postgres config",
+        "tags": ["Database"],
+        "x-badges": [
+          {
+            "name": "OAuth scope: database:write",
+            "position": "after"
+          }
+        ],
+        "x-endpoint-owners": ["managed-postgres", "control-plane"],
         "x-fga-permissions": [["database_config_write"]],
         "x-oauth-scope": "database:write"
       }
@@ -10208,6 +10978,16 @@
           "401": {
             "description": "Unauthorized"
           },
+          "402": {
+            "description": "This feature requires the Pro, Team, or Enterprise organization plan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanGateErrorBody"
+                }
+              }
+            }
+          },
           "403": {
             "description": "Forbidden action"
           },
@@ -10225,10 +11005,15 @@
         ],
         "summary": "Creates a new SSO provider",
         "tags": ["Auth"],
+        "x-allowed-plans": ["Pro", "Team", "Enterprise"],
         "x-badges": [
           {
             "name": "OAuth scope: auth:write",
             "position": "after"
+          },
+          {
+            "name": "Only available on Pro, Team, Enterprise",
+            "position": "before"
           }
         ],
         "x-endpoint-owners": ["auth"],
@@ -10416,6 +11201,16 @@
           "401": {
             "description": "Unauthorized"
           },
+          "402": {
+            "description": "This feature requires the Pro, Team, or Enterprise organization plan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanGateErrorBody"
+                }
+              }
+            }
+          },
           "403": {
             "description": "Forbidden action"
           },
@@ -10433,10 +11228,15 @@
         ],
         "summary": "Updates a SSO provider by its UUID",
         "tags": ["Auth"],
+        "x-allowed-plans": ["Pro", "Team", "Enterprise"],
         "x-badges": [
           {
             "name": "OAuth scope: auth:write",
             "position": "after"
+          },
+          {
+            "name": "Only available on Pro, Team, Enterprise",
+            "position": "before"
           }
         ],
         "x-endpoint-owners": ["auth"],
@@ -10568,7 +11368,7 @@
             "position": "after"
           }
         ],
-        "x-endpoint-owners": ["infra"],
+        "x-endpoint-owners": ["managed-postgres"],
         "x-fga-permissions": [["backups_read"]],
         "x-oauth-scope": "database:read"
       }
@@ -10605,6 +11405,16 @@
           "201": {
             "description": ""
           },
+          "400": {
+            "description": "The project does not have the PITR add-on, or the request cannot be fulfilled",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanGateErrorBody"
+                }
+              }
+            }
+          },
           "401": {
             "description": "Unauthorized"
           },
@@ -10628,7 +11438,7 @@
             "position": "after"
           }
         ],
-        "x-endpoint-owners": ["infra"],
+        "x-endpoint-owners": ["managed-postgres"],
         "x-fga-permissions": [["backups_write"]],
         "x-oauth-scope": "database:write"
       }
@@ -10695,7 +11505,7 @@
             "position": "after"
           }
         ],
-        "x-endpoint-owners": ["infra"],
+        "x-endpoint-owners": ["managed-postgres"],
         "x-fga-permissions": [["backups_write"]],
         "x-internal": true,
         "x-oauth-scope": "database:write"
@@ -10763,7 +11573,7 @@
             "position": "after"
           }
         ],
-        "x-endpoint-owners": ["infra"],
+        "x-endpoint-owners": ["managed-postgres"],
         "x-fga-permissions": [["backups_read"]],
         "x-internal": true,
         "x-oauth-scope": "database:read"
@@ -10824,7 +11634,7 @@
             "position": "after"
           }
         ],
-        "x-endpoint-owners": ["infra"],
+        "x-endpoint-owners": ["managed-postgres"],
         "x-fga-permissions": [["backups_write"]],
         "x-internal": true,
         "x-oauth-scope": "database:write"
@@ -10903,7 +11713,7 @@
             "position": "before"
           }
         ],
-        "x-endpoint-owners": ["infra"],
+        "x-endpoint-owners": ["managed-postgres"],
         "x-fga-permissions": [["backups_read"]],
         "x-oauth-scope": "database:read"
       },
@@ -10993,7 +11803,7 @@
             "position": "before"
           }
         ],
-        "x-endpoint-owners": ["infra"],
+        "x-endpoint-owners": ["managed-postgres"],
         "x-fga-permissions": [["backups_write"]],
         "x-oauth-scope": "database:write"
       }
@@ -11053,7 +11863,7 @@
             "position": "after"
           }
         ],
-        "x-endpoint-owners": ["infra"],
+        "x-endpoint-owners": ["managed-postgres"],
         "x-fga-permissions": [["backups_write"]],
         "x-internal": true,
         "x-oauth-scope": "database:write"
@@ -11475,6 +12285,8 @@
               "auth:write": "Write access to auth",
               "database:read": "Read access to database",
               "database:write": "Write access to database",
+              "database_token_access:read": "Read access to database token access",
+              "database_token_access:write": "Write access to database token access",
               "domains:read": "Read access to domains",
               "domains:write": "Write access to domains",
               "edge_functions:read": "Read access to edge functions",
@@ -11530,7 +12342,9 @@
               "RESTORE_FAILED",
               "RESTARTING",
               "PAUSE_FAILED",
-              "RESIZING"
+              "RESIZING",
+              "PROMOTING",
+              "RIGHTSIZING"
             ]
           },
           "db_host": {
@@ -11660,17 +12474,17 @@
           "created_at": {
             "type": "string",
             "format": "date-time",
-            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
           },
           "updated_at": {
             "type": "string",
             "format": "date-time",
-            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
           },
           "review_requested_at": {
             "type": "string",
             "format": "date-time",
-            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
           },
           "with_data": {
             "type": "boolean"
@@ -11682,7 +12496,7 @@
           "deletion_scheduled_at": {
             "type": "string",
             "format": "date-time",
-            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
           },
           "preview_project_status": {
             "type": "string",
@@ -11701,7 +12515,9 @@
               "RESTORE_FAILED",
               "RESTARTING",
               "PAUSE_FAILED",
-              "RESIZING"
+              "RESIZING",
+              "PROMOTING",
+              "RIGHTSIZING"
             ]
           }
         },
@@ -11717,6 +12533,36 @@
           "updated_at",
           "with_data"
         ]
+      },
+      "PlanGateErrorBody": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string",
+            "description": "Human-readable explanation of the plan gate"
+          },
+          "error": {
+            "description": "Present on entitlement denials. Other errors with this status code (validation, billing state) carry only message.",
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "description": "Machine-readable marker for plan-gated denials",
+                "enum": ["entitlement_required"]
+              },
+              "feature": {
+                "type": "string",
+                "description": "Entitlement feature key that failed the check"
+              },
+              "upgrade_url": {
+                "description": "Dashboard URL where the feature can be unlocked: the organization billing page, or the project add-ons page when a per-project add-on is missing. Present when the organization or project is resolvable",
+                "type": "string"
+              }
+            },
+            "required": ["code", "feature"]
+          }
+        },
+        "required": ["message"]
       },
       "BranchDeleteResponse_Output": {
         "type": "object",
@@ -11818,7 +12664,9 @@
               "RESTORE_FAILED",
               "RESTARTING",
               "PAUSE_FAILED",
-              "RESIZING"
+              "RESIZING",
+              "PROMOTING",
+              "RIGHTSIZING"
             ]
           },
           "database": {
@@ -12010,6 +12858,45 @@
           "high_availability": {
             "description": "[Experimental] Whether to enable high availability for the project.",
             "type": "boolean"
+          },
+          "db_sql": {
+            "description": "Initial SQL to run on the database. Limited to 1024 characters (1 KiB). For complex database changes, please use migrations https://supabase.com/docs/guides/deployment/database-migrations",
+            "type": "string",
+            "maxLength": 1024
+          },
+          "auth_site_url": {
+            "description": "URL of the authentication site.",
+            "type": "string",
+            "format": "uri"
+          },
+          "data_api_exposed_schemas": {
+            "description": "Schemas exposed by the data API.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "data_api_use_api_schema": {
+            "description": "Whether to use the API schema for the data API.",
+            "type": "boolean"
+          },
+          "data_api_revoke_default_privileges": {
+            "description": "Force revoke default privileges for the data API. This flag will be ignored if the organization enforces `true` by default, and cannot be overridden.",
+            "type": "boolean"
+          },
+          "github_installation_id": {
+            "description": "GitHub installation ID for linkage. Must first grant access to the repository on the Dashboard.",
+            "type": "integer",
+            "exclusiveMinimum": true,
+            "maximum": 9007199254740991,
+            "minimum": 0
+          },
+          "github_repository_id": {
+            "description": "GitHub repository ID for linkage. Must first grant access to the repository on the Dashboard.",
+            "type": "integer",
+            "exclusiveMinimum": true,
+            "maximum": 9007199254740991,
+            "minimum": 0
           }
         },
         "required": ["db_pass", "name", "organization_slug"],
@@ -12077,7 +12964,9 @@
               "RESTORE_FAILED",
               "RESTARTING",
               "PAUSE_FAILED",
-              "RESIZING"
+              "RESIZING",
+              "PROMOTING",
+              "RIGHTSIZING"
             ]
           }
         },
@@ -12092,7 +12981,7 @@
           "status"
         ]
       },
-      "RegionsInfo_Output": {
+      "RegionsInfoV1_Output": {
         "type": "object",
         "properties": {
           "recommendations": {
@@ -12152,7 +13041,7 @@
                     },
                     "provider": {
                       "type": "string",
-                      "enum": ["AWS", "AWS_K8S", "AWS_NIMBUS"]
+                      "enum": ["AWS", "AWS_K8S", "AWS_NIMBUS", "AWS_SPARK"]
                     },
                     "status": {
                       "type": "string",
@@ -12225,7 +13114,7 @@
                     },
                     "provider": {
                       "type": "string",
-                      "enum": ["AWS", "AWS_K8S", "AWS_NIMBUS"]
+                      "enum": ["AWS", "AWS_K8S", "AWS_NIMBUS", "AWS_SPARK"]
                     },
                     "status": {
                       "type": "string",
@@ -12348,9 +13237,22 @@
           "token_type": {
             "type": "string",
             "enum": ["Bearer"]
+          },
+          "scope": {
+            "description": "Space-delimited scopes granted to the token. Omitted when no scopes were granted.",
+            "example": "projects:read projects:write",
+            "type": "string"
+          },
+          "project_refs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Project refs the token is limited to. `null` means all projects.",
+            "nullable": true
           }
         },
-        "required": ["access_token", "expires_in", "token_type"]
+        "required": ["access_token", "expires_in", "token_type", "project_refs"]
       },
       "OAuthRevokeTokenBody": {
         "type": "object",
@@ -12549,7 +13451,7 @@
                 "type": "string"
               }
             },
-            "required": ["schema_version", "sql"]
+            "required": ["sql"]
           }
         },
         "required": [
@@ -12574,7 +13476,8 @@
             "type": "string"
           },
           "primary_email": {
-            "type": "string"
+            "type": "string",
+            "nullable": true
           },
           "username": {
             "type": "string"
@@ -12721,6 +13624,30 @@
           "updated_at"
         ]
       },
+      "ActionRunApiError": {
+        "type": "object",
+        "properties": {
+          "step": {
+            "type": "string",
+            "enum": ["clone", "pull", "health", "configure", "migrate", "seed", "deploy"]
+          },
+          "method": {
+            "type": "string",
+            "maxLength": 16
+          },
+          "path": {
+            "type": "string",
+            "maxLength": 512
+          },
+          "status_code": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 599,
+            "description": "HTTP status code of the response, or 0 if the request timed out"
+          }
+        },
+        "required": ["step", "method", "path", "status_code"]
+      },
       "UpdateRunStatusBody": {
         "type": "object",
         "properties": {
@@ -12751,13 +13678,29 @@
           "deploy": {
             "type": "string",
             "enum": ["CREATED", "DEAD", "EXITED", "PAUSED", "REMOVING", "RESTARTING", "RUNNING"]
+          },
+          "api_errors": {
+            "maxItems": 200,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ActionRunApiError"
+            },
+            "description": "Management API errors of the run so far. For each step whose status is in the request, these replace its stored errors, or clear them if none are listed. Errors of a step without a status in the request are ignored."
           }
         },
         "example": {
           "clone": "RUNNING",
           "configure": "RUNNING",
           "migrate": "RUNNING",
-          "deploy": "CREATED"
+          "deploy": "CREATED",
+          "api_errors": [
+            {
+              "step": "configure",
+              "method": "PUT",
+              "path": "/v1/projects/abcdefghijklmnopqrst/config/auth",
+              "status_code": 503
+            }
+          ]
         }
       },
       "UpdateRunStatusResponse_Output": {
@@ -12812,13 +13755,13 @@
           "inserted_at": {
             "type": "string",
             "format": "date-time",
-            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
             "nullable": true
           },
           "updated_at": {
             "type": "string",
             "format": "date-time",
-            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
             "nullable": true
           }
         },
@@ -13253,6 +14196,34 @@
               "dbAllowedCidrsV6": ["2001:db8::/32"]
             }
           },
+          "pending_config": {
+            "description": "Present when a change that was never applied is waiting for review. `config` is the list the project enforces. Apply or reject the change with `POST /v1/projects/{ref}/network-restrictions/review`; submitting a new config also replaces it.",
+            "type": "object",
+            "properties": {
+              "dbAllowedCidrs": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "dbAllowedCidrsV6": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "example": {
+              "dbAllowedCidrs": ["203.0.113.0/24"],
+              "dbAllowedCidrsV6": ["2001:db8::/32"]
+            }
+          },
+          "pending_requested_at": {
+            "description": "When the change in `pending_config` was requested. Send it as `requested_at` to the review endpoint.",
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          },
           "status": {
             "type": "string",
             "enum": ["stored", "applied"]
@@ -13260,12 +14231,12 @@
           "updated_at": {
             "type": "string",
             "format": "date-time",
-            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
           },
           "applied_at": {
             "type": "string",
             "format": "date-time",
-            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
           }
         },
         "required": ["entitlement", "config", "status"]
@@ -13392,12 +14363,12 @@
           "updated_at": {
             "type": "string",
             "format": "date-time",
-            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
           },
           "applied_at": {
             "type": "string",
             "format": "date-time",
-            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
           },
           "status": {
             "type": "string",
@@ -13405,6 +14376,27 @@
           }
         },
         "required": ["entitlement", "config", "status"]
+      },
+      "NetworkRestrictionsReviewRequest": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": ["apply", "reject"],
+            "description": "`apply` replaces the enforced list with the pending one and applies it. `reject` discards the pending one and keeps the enforced list."
+          },
+          "requested_at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+            "description": "The `pending_requested_at` of the change being reviewed. Only that change is resolved: if another one has replaced it, the request gets a 409."
+          }
+        },
+        "required": ["action", "requested_at"],
+        "example": {
+          "action": "apply",
+          "requested_at": "2026-10-21T20:31:51.116+00:00"
+        }
       },
       "PgsodiumConfigResponse_Output": {
         "type": "object",
@@ -13460,6 +14452,20 @@
             "description": "If `null`, the value is automatically configured to 10.",
             "nullable": true
           },
+          "db_pool_max_lifetime": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 3600,
+            "description": "If `null`, the value is automatically configured to 1800.",
+            "nullable": true
+          },
+          "db_pool_max_idletime": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 60,
+            "description": "If `null`, the value is automatically configured to 30.",
+            "nullable": true
+          },
           "jwt_secret": {
             "type": "string"
           }
@@ -13469,7 +14475,9 @@
           "max_rows",
           "db_extra_search_path",
           "db_pool",
-          "db_pool_acquisition_timeout"
+          "db_pool_acquisition_timeout",
+          "db_pool_max_lifetime",
+          "db_pool_max_idletime"
         ]
       },
       "V1UpdatePostgrestConfigBody": {
@@ -13492,6 +14500,16 @@
             "maximum": 1000
           },
           "db_pool_acquisition_timeout": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 60
+          },
+          "db_pool_max_lifetime": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 3600
+          },
+          "db_pool_max_idletime": {
             "type": "integer",
             "minimum": 0,
             "maximum": 60
@@ -13530,6 +14548,20 @@
             "maximum": 9007199254740991,
             "description": "If `null`, the value is automatically configured to 10.",
             "nullable": true
+          },
+          "db_pool_max_lifetime": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 3600,
+            "description": "If `null`, the value is automatically configured to 1800.",
+            "nullable": true
+          },
+          "db_pool_max_idletime": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 60,
+            "description": "If `null`, the value is automatically configured to 30.",
+            "nullable": true
           }
         },
         "required": [
@@ -13537,7 +14569,9 @@
           "max_rows",
           "db_extra_search_path",
           "db_pool",
-          "db_pool_acquisition_timeout"
+          "db_pool_acquisition_timeout",
+          "db_pool_max_lifetime",
+          "db_pool_max_idletime"
         ]
       },
       "V1ProjectRefResponse_Output": {
@@ -13683,36 +14717,6 @@
           }
         },
         "required": ["status"]
-      },
-      "PlanGateErrorBody": {
-        "type": "object",
-        "properties": {
-          "message": {
-            "type": "string",
-            "description": "Human-readable explanation of the plan gate"
-          },
-          "error": {
-            "description": "Present on entitlement denials. Other errors with this status code (validation, billing state) carry only message.",
-            "type": "object",
-            "properties": {
-              "code": {
-                "type": "string",
-                "description": "Machine-readable marker for plan-gated denials",
-                "enum": ["entitlement_required"]
-              },
-              "feature": {
-                "type": "string",
-                "description": "Entitlement feature key that failed the check"
-              },
-              "upgrade_url": {
-                "description": "Billing page URL for the organization, present when the org is resolvable",
-                "type": "string"
-              }
-            },
-            "required": ["code", "feature"]
-          }
-        },
-        "required": ["message"]
       },
       "VanitySubdomainBody": {
         "type": "object",
@@ -13992,6 +14996,50 @@
                   "properties": {
                     "type": {
                       "type": "string",
+                      "enum": ["table_using_reg_type"]
+                    },
+                    "schema_name": {
+                      "type": "string"
+                    },
+                    "table_name": {
+                      "type": "string"
+                    },
+                    "column_name": {
+                      "type": "string"
+                    },
+                    "type_name": {
+                      "type": "string"
+                    }
+                  },
+                  "required": ["type", "schema_name", "table_name", "column_name", "type_name"]
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": ["table_using_aclitem_type"]
+                    },
+                    "schema_name": {
+                      "type": "string"
+                    },
+                    "table_name": {
+                      "type": "string"
+                    },
+                    "column_name": {
+                      "type": "string"
+                    },
+                    "type_name": {
+                      "type": "string"
+                    }
+                  },
+                  "required": ["type", "schema_name", "table_name", "column_name", "type_name"]
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
                       "enum": ["x86_architecture"]
                     }
                   },
@@ -14050,6 +15098,16 @@
                     "type": {
                       "type": "string",
                       "enum": ["btree_gist_nan_reindex"]
+                    }
+                  },
+                  "required": ["type"]
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": ["collation_reindex_required"]
                     }
                   },
                   "required": ["type"]
@@ -14297,12 +15355,12 @@
           "created_at": {
             "type": "string",
             "format": "date-time",
-            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
           },
           "updated_at": {
             "type": "string",
             "format": "date-time",
-            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
           }
         },
         "required": ["id", "algorithm", "status", "public_jwk", "created_at", "updated_at"]
@@ -14557,12 +15615,12 @@
                 "created_at": {
                   "type": "string",
                   "format": "date-time",
-                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
                 },
                 "updated_at": {
                   "type": "string",
                   "format": "date-time",
-                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
                 }
               },
               "required": ["id", "algorithm", "status", "public_jwk", "created_at", "updated_at"]
@@ -15389,6 +16447,10 @@
             "type": "boolean",
             "nullable": true
           },
+          "external_email_magic_link_disabled": {
+            "type": "boolean",
+            "nullable": true
+          },
           "security_captcha_enabled": {
             "type": "boolean",
             "nullable": true
@@ -15485,7 +16547,7 @@
           "sms_test_otp_valid_until": {
             "type": "string",
             "format": "date-time",
-            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
             "nullable": true
           },
           "sms_textlocal_api_key": {
@@ -15539,7 +16601,7 @@
           "smtp_admin_email": {
             "type": "string",
             "format": "email",
-            "pattern": "^(?!\\.)(?!.*\\.\\.)([A-Za-z0-9_'+\\-\\.]*)[A-Za-z0-9_+-]@([A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
+            "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
             "nullable": true
           },
           "smtp_host": {
@@ -15783,6 +16845,7 @@
           "saml_external_url",
           "saml_allow_encrypted_assertions",
           "security_sb_forwarded_for_enabled",
+          "external_email_magic_link_disabled",
           "security_captcha_enabled",
           "security_captcha_provider",
           "security_captcha_secret",
@@ -15853,7 +16916,7 @@
           "smtp_admin_email": {
             "type": "string",
             "format": "email",
-            "pattern": "^(?!\\.)(?!.*\\.\\.)([A-Za-z0-9_'+\\-\\.]*)[A-Za-z0-9_+-]@([A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
+            "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
             "nullable": true
           },
           "smtp_host": {
@@ -16057,6 +17120,9 @@
             "type": "boolean",
             "nullable": true
           },
+          "external_email_magic_link_disabled": {
+            "type": "boolean"
+          },
           "security_captcha_enabled": {
             "type": "boolean",
             "nullable": true
@@ -16171,8 +17237,8 @@
             "nullable": true
           },
           "security_update_password_require_current_password": {
-            "type": "boolean",
             "description": "Require the user's current password when updating their password.",
+            "type": "boolean",
             "nullable": true
           },
           "security_refresh_token_reuse_interval": {
@@ -16235,7 +17301,7 @@
           "sms_test_otp_valid_until": {
             "type": "string",
             "format": "date-time",
-            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
             "nullable": true
           },
           "sms_textlocal_api_key": {
@@ -16853,7 +17919,10 @@
           "jwks_url": {
             "type": "string"
           },
-          "custom_jwks": {}
+          "custom_jwks": {
+            "deprecated": true,
+            "description": "Deprecated: has no effect. Signing keys are only resolved from `jwks_url` or `oidc_issuer_url`."
+          }
         },
         "example": {
           "oidc_issuer_url": "https://login.acme.com",
@@ -16880,6 +17949,8 @@
             "nullable": true
           },
           "custom_jwks": {
+            "deprecated": true,
+            "description": "Deprecated: has no effect. Signing keys are only resolved from `jwks_url` or `oidc_issuer_url`.",
             "nullable": true
           },
           "resolved_jwks": {
@@ -17259,6 +18330,59 @@
         },
         "required": ["token", "token_alias", "expires_at", "created_at", "created_by"]
       },
+      "ProjectOAuthTokenBody": {
+        "type": "object",
+        "properties": {
+          "grant_type": {
+            "description": "Must be urn:ietf:params:oauth:grant-type:token-exchange.",
+            "type": "string"
+          },
+          "subject_token": {
+            "description": "Token to exchange. Beta - accepts Vercel Integrations OIDC tokens.",
+            "type": "string"
+          },
+          "subject_token_type": {
+            "description": "Accepted values depend on the issuer. Vercel Integrations uses urn:ietf:params:oauth:token-type:jwt.",
+            "type": "string"
+          },
+          "requested_token_type": {
+            "description": "Only urn:ietf:params:oauth:token-type:access_token is supported.",
+            "type": "string"
+          },
+          "audience": {
+            "description": "When given, must equal the project ref in the path.",
+            "type": "string"
+          }
+        },
+        "example": {
+          "grant_type": "urn:ietf:params:oauth:grant-type:token-exchange",
+          "subject_token": "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.example.signature",
+          "subject_token_type": "urn:ietf:params:oauth:token-type:jwt"
+        }
+      },
+      "ProjectOAuthTokenResponse_Output": {
+        "type": "object",
+        "properties": {
+          "access_token": {
+            "type": "string",
+            "description": "JWT signed with the project key."
+          },
+          "issued_token_type": {
+            "type": "string",
+            "enum": ["urn:ietf:params:oauth:token-type:access_token"]
+          },
+          "token_type": {
+            "type": "string",
+            "enum": ["Bearer"]
+          },
+          "expires_in": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": ["access_token", "issued_token_type", "token_type", "expires_in"]
+      },
       "V1ProjectAdvisorsResponse_Output": {
         "type": "object",
         "properties": {
@@ -17310,6 +18434,9 @@
                     "log_auth_error_rate_high",
                     "log_storage_error_rate_high",
                     "log_edge_function_error_rate_high",
+                    "realtime_authorization_timeouts",
+                    "realtime_postgres_changes_spike",
+                    "realtime_concurrent_users_near_limit",
                     "project_not_active",
                     "advisor_check_unavailable"
                   ]
@@ -17386,7 +18513,7 @@
                 "observed_at": {
                   "type": "string",
                   "format": "date-time",
-                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$"
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                 }
               },
               "required": [
@@ -17460,6 +18587,40 @@
           }
         }
       },
+      "V1PostProjectLogsBody": {
+        "type": "object",
+        "properties": {
+          "sql": {
+            "example": "select event_message from edge_logs limit 10",
+            "description": "Custom SQL query to execute on the logs. See [querying logs](https://supabase.com/docs/guides/monitoring-and-debugging/logs#querying-with-the-logs-explorer) for more details.",
+            "type": "string"
+          },
+          "lql": {
+            "example": "s:event_message",
+            "description": "Custom LQL query to execute on the logs. See [querying logs](https://supabase.com/docs/guides/monitoring-and-debugging/logs#querying-with-the-logs-explorer) for more details.",
+            "type": "string"
+          },
+          "iso_timestamp_start": {
+            "example": "2025-03-01T00:00:00Z",
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "iso_timestamp_end": {
+            "example": "2025-03-01T23:59:59Z",
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          }
+        },
+        "description": "Request body for searching project logs with POST body",
+        "example": {
+          "sql": "select event_message from edge_logs limit 10",
+          "iso_timestamp_start": "2025-03-01T00:00:00Z",
+          "iso_timestamp_end": "2025-03-01T23:59:59Z"
+        },
+        "additionalProperties": false
+      },
       "V1GetUsageApiCountResponse_Output": {
         "type": "object",
         "properties": {
@@ -17470,8 +18631,7 @@
               "properties": {
                 "timestamp": {
                   "type": "string",
-                  "format": "date-time",
-                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z|))$"
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z)|(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?)$"
                 },
                 "total_auth_requests": {
                   "type": "number"
@@ -17763,12 +18923,18 @@
           },
           "read_only": {
             "type": "boolean"
+          },
+          "disable_statement_timeout": {
+            "default": true,
+            "description": "Disable statement timeout for the query. Role-based or global timeout \n        still apply https://supabase.com/docs/guides/database/postgres/timeouts",
+            "type": "boolean"
           }
         },
         "required": ["query"],
         "example": {
           "query": "select * from pg_stat_activity limit 1;",
-          "read_only": true
+          "read_only": true,
+          "disable_statement_timeout": false
         }
       },
       "V1ReadOnlyQueryBody": {
@@ -17781,11 +18947,17 @@
           "parameters": {
             "type": "array",
             "items": {}
+          },
+          "disable_statement_timeout": {
+            "default": true,
+            "description": "Disable statement timeout for the query. Role-based or global timeout \n        still apply https://supabase.com/docs/guides/database/postgres/timeouts",
+            "type": "boolean"
           }
         },
         "required": ["query"],
         "example": {
-          "query": "select * from pg_stat_activity limit 1;"
+          "query": "select * from pg_stat_activity limit 1;",
+          "disable_statement_timeout": false
         }
       },
       "GetProjectDbMetadataResponse_Output": {
@@ -17884,7 +19056,7 @@
                           "cidr": {
                             "type": "string",
                             "format": "cidrv6",
-                            "pattern": "^(([0-9a-fA-F]{1,4}:){7}[0-9a-fA-F]{1,4}|::|([0-9a-fA-F]{1,4})?::([0-9a-fA-F]{1,4}:?){0,6})\\/(12[0-8]|1[01][0-9]|[1-9]?[0-9])$"
+                            "pattern": "^(([0-9a-fA-F]{1,4}:){7}[0-9a-fA-F]{1,4}|([0-9a-fA-F]{1,4}:){1,7}:|([0-9a-fA-F]{1,4}:){1,6}:[0-9a-fA-F]{1,4}|([0-9a-fA-F]{1,4}:){1,5}(:[0-9a-fA-F]{1,4}){1,2}|([0-9a-fA-F]{1,4}:){1,4}(:[0-9a-fA-F]{1,4}){1,3}|([0-9a-fA-F]{1,4}:){1,3}(:[0-9a-fA-F]{1,4}){1,4}|([0-9a-fA-F]{1,4}:){1,2}(:[0-9a-fA-F]{1,4}){1,5}|[0-9a-fA-F]{1,4}:((:[0-9a-fA-F]{1,4}){1,6})|:((:[0-9a-fA-F]{1,4}){1,7}|:))\\/(12[0-8]|1[01][0-9]|[1-9]?[0-9])$"
                           }
                         },
                         "required": ["cidr"]
@@ -17938,6 +19110,9 @@
             "format": "uuid",
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
+          "act": {
+            "type": "string"
+          },
           "user_role": {
             "type": "object",
             "properties": {
@@ -17972,7 +19147,7 @@
                         "cidr": {
                           "type": "string",
                           "format": "cidrv6",
-                          "pattern": "^(([0-9a-fA-F]{1,4}:){7}[0-9a-fA-F]{1,4}|::|([0-9a-fA-F]{1,4})?::([0-9a-fA-F]{1,4}:?){0,6})\\/(12[0-8]|1[01][0-9]|[1-9]?[0-9])$"
+                          "pattern": "^(([0-9a-fA-F]{1,4}:){7}[0-9a-fA-F]{1,4}|([0-9a-fA-F]{1,4}:){1,7}:|([0-9a-fA-F]{1,4}:){1,6}:[0-9a-fA-F]{1,4}|([0-9a-fA-F]{1,4}:){1,5}(:[0-9a-fA-F]{1,4}){1,2}|([0-9a-fA-F]{1,4}:){1,4}(:[0-9a-fA-F]{1,4}){1,3}|([0-9a-fA-F]{1,4}:){1,3}(:[0-9a-fA-F]{1,4}){1,4}|([0-9a-fA-F]{1,4}:){1,2}(:[0-9a-fA-F]{1,4}){1,5}|[0-9a-fA-F]{1,4}:((:[0-9a-fA-F]{1,4}){1,6})|:((:[0-9a-fA-F]{1,4}){1,7}|:))\\/(12[0-8]|1[01][0-9]|[1-9]?[0-9])$"
                         }
                       },
                       "required": ["cidr"]
@@ -17987,7 +19162,7 @@
             "required": ["role"]
           }
         },
-        "required": ["user_id", "user_role"]
+        "required": ["user_role"]
       },
       "JitListAccessResponse_Output": {
         "type": "object",
@@ -18050,7 +19225,7 @@
                                     "cidr": {
                                       "type": "string",
                                       "format": "cidrv6",
-                                      "pattern": "^(([0-9a-fA-F]{1,4}:){7}[0-9a-fA-F]{1,4}|::|([0-9a-fA-F]{1,4})?::([0-9a-fA-F]{1,4}:?){0,6})\\/(12[0-8]|1[01][0-9]|[1-9]?[0-9])$"
+                                      "pattern": "^(([0-9a-fA-F]{1,4}:){7}[0-9a-fA-F]{1,4}|([0-9a-fA-F]{1,4}:){1,7}:|([0-9a-fA-F]{1,4}:){1,6}:[0-9a-fA-F]{1,4}|([0-9a-fA-F]{1,4}:){1,5}(:[0-9a-fA-F]{1,4}){1,2}|([0-9a-fA-F]{1,4}:){1,4}(:[0-9a-fA-F]{1,4}){1,3}|([0-9a-fA-F]{1,4}:){1,3}(:[0-9a-fA-F]{1,4}){1,4}|([0-9a-fA-F]{1,4}:){1,2}(:[0-9a-fA-F]{1,4}){1,5}|[0-9a-fA-F]{1,4}:((:[0-9a-fA-F]{1,4}){1,6})|:((:[0-9a-fA-F]{1,4}){1,7}|:))\\/(12[0-8]|1[01][0-9]|[1-9]?[0-9])$"
                                     }
                                   },
                                   "required": ["cidr"]
@@ -18121,7 +19296,7 @@
                                     "cidr": {
                                       "type": "string",
                                       "format": "cidrv6",
-                                      "pattern": "^(([0-9a-fA-F]{1,4}:){7}[0-9a-fA-F]{1,4}|::|([0-9a-fA-F]{1,4})?::([0-9a-fA-F]{1,4}:?){0,6})\\/(12[0-8]|1[01][0-9]|[1-9]?[0-9])$"
+                                      "pattern": "^(([0-9a-fA-F]{1,4}:){7}[0-9a-fA-F]{1,4}|([0-9a-fA-F]{1,4}:){1,7}:|([0-9a-fA-F]{1,4}:){1,6}:[0-9a-fA-F]{1,4}|([0-9a-fA-F]{1,4}:){1,5}(:[0-9a-fA-F]{1,4}){1,2}|([0-9a-fA-F]{1,4}:){1,4}(:[0-9a-fA-F]{1,4}){1,3}|([0-9a-fA-F]{1,4}:){1,3}(:[0-9a-fA-F]{1,4}){1,4}|([0-9a-fA-F]{1,4}:){1,2}(:[0-9a-fA-F]{1,4}){1,5}|[0-9a-fA-F]{1,4}:((:[0-9a-fA-F]{1,4}){1,6})|:((:[0-9a-fA-F]{1,4}){1,7}|:))\\/(12[0-8]|1[01][0-9]|[1-9]?[0-9])$"
                                     }
                                   },
                                   "required": ["cidr"]
@@ -18191,7 +19366,7 @@
                           "cidr": {
                             "type": "string",
                             "format": "cidrv6",
-                            "pattern": "^(([0-9a-fA-F]{1,4}:){7}[0-9a-fA-F]{1,4}|::|([0-9a-fA-F]{1,4})?::([0-9a-fA-F]{1,4}:?){0,6})\\/(12[0-8]|1[01][0-9]|[1-9]?[0-9])$"
+                            "pattern": "^(([0-9a-fA-F]{1,4}:){7}[0-9a-fA-F]{1,4}|([0-9a-fA-F]{1,4}:){1,7}:|([0-9a-fA-F]{1,4}:){1,6}:[0-9a-fA-F]{1,4}|([0-9a-fA-F]{1,4}:){1,5}(:[0-9a-fA-F]{1,4}){1,2}|([0-9a-fA-F]{1,4}:){1,4}(:[0-9a-fA-F]{1,4}){1,3}|([0-9a-fA-F]{1,4}:){1,3}(:[0-9a-fA-F]{1,4}){1,4}|([0-9a-fA-F]{1,4}:){1,2}(:[0-9a-fA-F]{1,4}){1,5}|[0-9a-fA-F]{1,4}:((:[0-9a-fA-F]{1,4}){1,6})|:((:[0-9a-fA-F]{1,4}){1,7}|:))\\/(12[0-8]|1[01][0-9]|[1-9]?[0-9])$"
                           }
                         },
                         "required": ["cidr"]
@@ -18233,7 +19408,7 @@
             "type": "string",
             "minLength": 1,
             "format": "email",
-            "pattern": "^(?!\\.)(?!.*\\.\\.)([A-Za-z0-9_'+\\-\\.]*)[A-Za-z0-9_+-]@([A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+            "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
           },
           "roles": {
             "type": "array",
@@ -18272,7 +19447,7 @@
                           "cidr": {
                             "type": "string",
                             "format": "cidrv6",
-                            "pattern": "^(([0-9a-fA-F]{1,4}:){7}[0-9a-fA-F]{1,4}|::|([0-9a-fA-F]{1,4})?::([0-9a-fA-F]{1,4}:?){0,6})\\/(12[0-8]|1[01][0-9]|[1-9]?[0-9])$"
+                            "pattern": "^(([0-9a-fA-F]{1,4}:){7}[0-9a-fA-F]{1,4}|([0-9a-fA-F]{1,4}:){1,7}:|([0-9a-fA-F]{1,4}:){1,6}:[0-9a-fA-F]{1,4}|([0-9a-fA-F]{1,4}:){1,5}(:[0-9a-fA-F]{1,4}){1,2}|([0-9a-fA-F]{1,4}:){1,4}(:[0-9a-fA-F]{1,4}){1,3}|([0-9a-fA-F]{1,4}:){1,3}(:[0-9a-fA-F]{1,4}){1,4}|([0-9a-fA-F]{1,4}:){1,2}(:[0-9a-fA-F]{1,4}){1,5}|[0-9a-fA-F]{1,4}:((:[0-9a-fA-F]{1,4}){1,6})|:((:[0-9a-fA-F]{1,4}){1,7}|:))\\/(12[0-8]|1[01][0-9]|[1-9]?[0-9])$"
                           }
                         },
                         "required": ["cidr"]
@@ -18313,7 +19488,7 @@
           "email": {
             "type": "string",
             "format": "email",
-            "pattern": "^(?!\\.)(?!.*\\.\\.)([A-Za-z0-9_'+\\-\\.]*)[A-Za-z0-9_+-]@([A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+            "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
           },
           "invite_id": {
             "type": "string",
@@ -18356,7 +19531,7 @@
                           "cidr": {
                             "type": "string",
                             "format": "cidrv6",
-                            "pattern": "^(([0-9a-fA-F]{1,4}:){7}[0-9a-fA-F]{1,4}|::|([0-9a-fA-F]{1,4})?::([0-9a-fA-F]{1,4}:?){0,6})\\/(12[0-8]|1[01][0-9]|[1-9]?[0-9])$"
+                            "pattern": "^(([0-9a-fA-F]{1,4}:){7}[0-9a-fA-F]{1,4}|([0-9a-fA-F]{1,4}:){1,7}:|([0-9a-fA-F]{1,4}:){1,6}:[0-9a-fA-F]{1,4}|([0-9a-fA-F]{1,4}:){1,5}(:[0-9a-fA-F]{1,4}){1,2}|([0-9a-fA-F]{1,4}:){1,4}(:[0-9a-fA-F]{1,4}){1,3}|([0-9a-fA-F]{1,4}:){1,3}(:[0-9a-fA-F]{1,4}){1,4}|([0-9a-fA-F]{1,4}:){1,2}(:[0-9a-fA-F]{1,4}){1,5}|[0-9a-fA-F]{1,4}:((:[0-9a-fA-F]{1,4}){1,6})|:((:[0-9a-fA-F]{1,4}){1,7}|:))\\/(12[0-8]|1[01][0-9]|[1-9]?[0-9])$"
                           }
                         },
                         "required": ["cidr"]
@@ -18381,7 +19556,7 @@
             "type": "string",
             "minLength": 1,
             "format": "email",
-            "pattern": "^(?!\\.)(?!.*\\.\\.)([A-Za-z0-9_'+\\-\\.]*)[A-Za-z0-9_+-]@([A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+            "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
           },
           "token": {
             "type": "string",
@@ -18440,6 +19615,9 @@
             "type": "string"
           },
           "ezbr_sha256": {
+            "type": "string"
+          },
+          "source_sha256": {
             "type": "string"
           }
         },
@@ -18514,6 +19692,9 @@
             },
             "ezbr_sha256": {
               "type": "string"
+            },
+            "source_sha256": {
+              "type": "string"
             }
           },
           "required": ["id", "slug", "name", "status", "version"]
@@ -18581,6 +19762,9 @@
                   "type": "string"
                 },
                 "ezbr_sha256": {
+                  "type": "string"
+                },
+                "source_sha256": {
                   "type": "string"
                 }
               },
@@ -18682,6 +19866,9 @@
           },
           "ezbr_sha256": {
             "type": "string"
+          },
+          "source_sha256": {
+            "type": "string"
           }
         },
         "required": ["id", "slug", "name", "status", "version"]
@@ -18733,6 +19920,9 @@
           },
           "ezbr_sha256": {
             "type": "string"
+          },
+          "source_sha256": {
+            "type": "string"
           }
         },
         "required": ["id", "slug", "name", "status", "version", "created_at", "updated_at"]
@@ -18741,7 +19931,7 @@
         "type": "object",
         "properties": {}
       },
-      "V1UpdateFunctionBody": {
+      "V1UpdateFunctionBodyJson": {
         "type": "object",
         "properties": {
           "name": {
@@ -18759,6 +19949,13 @@
           "body": "Deno.serve(() => new Response('Hello again!'))",
           "verify_jwt": true
         }
+      },
+      "V1UpdateFunctionBodyEszip": {
+        "type": "string",
+        "format": "binary",
+        "contentEncoding": "binary",
+        "description": "Raw Brotli-compressed ESZIP binary file.\n\n**Validation requirements** - The file must start with the four magic bytes `EZBR` (hex: `45 5A 42 52`).\n- The `ezbr_sha256` query parameter must contain the SHA-256 hash of the uploaded ESZIP payload.\n\n**Example**\n```javascript\nimport { readFile } from 'node:fs/promises';\nimport { brotliCompress } from 'node:zlib';\nimport { promisify } from 'node:util';\nimport { createHash } from 'node:crypto';\n\nconst compress = promisify(brotliCompress);\nconst marker = Buffer.from('EZBR', 'ascii');\n\nconst file = await readFile('./function.eszip');\nconst compressed = await compress(file);\n\nconst payload = Buffer.concat([marker, compressed]);\n\nconst ezbr_sha256 = createHash('sha256')\n  .update(payload)\n  .digest('hex');\n\nconsole.log(ezbr_sha256);\n```\n\n",
+        "examples": ["Binary Brotli-compressed ESZIP file"]
       },
       "V1StorageBucketResponse_Output": {
         "type": "object",
@@ -19349,6 +20546,24 @@
           "logical_decoding_work_mem": {
             "type": "string"
           },
+          "pg_stat_statements.max": {
+            "type": "integer",
+            "minimum": 100,
+            "maximum": 45000
+          },
+          "pg_net.batch_size": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 32767
+          },
+          "autovacuum_max_workers": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 262143
+          },
+          "autovacuum_work_mem": {
+            "type": "string"
+          },
           "cron.log_statement": {
             "type": "boolean"
           },
@@ -19497,6 +20712,24 @@
             "type": "string"
           },
           "logical_decoding_work_mem": {
+            "type": "string"
+          },
+          "pg_stat_statements.max": {
+            "type": "integer",
+            "minimum": 100,
+            "maximum": 45000
+          },
+          "pg_net.batch_size": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 32767
+          },
+          "autovacuum_max_workers": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 262143
+          },
+          "autovacuum_work_mem": {
             "type": "string"
           },
           "cron.log_statement": {
@@ -19654,8 +20887,8 @@
         "type": "object",
         "properties": {
           "private_only": {
-            "type": "boolean",
             "description": "Whether to only allow private channels",
+            "type": "boolean",
             "nullable": true
           },
           "connection_pool": {
@@ -19675,7 +20908,7 @@
           "max_concurrent_users": {
             "type": "integer",
             "minimum": 1,
-            "maximum": 50000,
+            "maximum": 300000,
             "description": "Sets maximum number of concurrent users rate limit",
             "nullable": true
           },
@@ -19722,13 +20955,20 @@
             "nullable": true
           },
           "suspend": {
-            "type": "boolean",
             "description": "Disables the Realtime service for this project when true. Set to false to re-enable it.",
+            "type": "boolean",
             "nullable": true
           },
           "presence_enabled": {
             "type": "boolean",
             "description": "Whether to enable presence"
+          },
+          "admin_suspended_at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+            "description": "If set, the Realtime service has been suspended by an admin.",
+            "nullable": true
           }
         },
         "required": [
@@ -19743,7 +20983,8 @@
           "max_presence_events_per_second",
           "max_payload_size_in_kb",
           "suspend",
-          "presence_enabled"
+          "presence_enabled",
+          "admin_suspended_at"
         ]
       },
       "UpdateRealtimeConfigBody": {
@@ -19768,7 +21009,7 @@
           "max_concurrent_users": {
             "type": "integer",
             "minimum": 1,
-            "maximum": 50000,
+            "maximum": 300000,
             "description": "Sets maximum number of concurrent users rate limit"
           },
           "max_events_per_second": {
@@ -19894,6 +21135,10 @@
               "urn:oasis:names:tc:SAML:1.1:nameid-format:emailAddress",
               "urn:oasis:names:tc:SAML:2.0:nameid-format:persistent"
             ]
+          },
+          "dedicated_scope": {
+            "description": "When `true`, the provider's SAML ACS URL and entity ID are scoped to its own provider ID instead of the ones shared by all SAML providers in the project. The same signing key is still used. This cannot be changed once the provider is created.",
+            "type": "boolean"
           }
         },
         "required": ["type"],
@@ -19920,6 +21165,29 @@
         "type": "object",
         "properties": {
           "id": {
+            "type": "string"
+          },
+          "domains": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "domain": {
+                  "type": "string"
+                },
+                "created_at": {
+                  "type": "string"
+                },
+                "updated_at": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "created_at": {
+            "type": "string"
+          },
+          "updated_at": {
             "type": "string"
           },
           "saml": {
@@ -19985,32 +21253,13 @@
                   "urn:oasis:names:tc:SAML:1.1:nameid-format:emailAddress",
                   "urn:oasis:names:tc:SAML:2.0:nameid-format:persistent"
                 ]
+              },
+              "dedicated_scope": {
+                "type": "boolean",
+                "nullable": true
               }
             },
             "required": ["entity_id"]
-          },
-          "domains": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "domain": {
-                  "type": "string"
-                },
-                "created_at": {
-                  "type": "string"
-                },
-                "updated_at": {
-                  "type": "string"
-                }
-              }
-            }
-          },
-          "created_at": {
-            "type": "string"
-          },
-          "updated_at": {
-            "type": "string"
           }
         },
         "required": ["id"]
@@ -20024,6 +21273,29 @@
               "type": "object",
               "properties": {
                 "id": {
+                  "type": "string"
+                },
+                "domains": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "domain": {
+                        "type": "string"
+                      },
+                      "created_at": {
+                        "type": "string"
+                      },
+                      "updated_at": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                },
+                "created_at": {
+                  "type": "string"
+                },
+                "updated_at": {
                   "type": "string"
                 },
                 "saml": {
@@ -20089,32 +21361,13 @@
                         "urn:oasis:names:tc:SAML:1.1:nameid-format:emailAddress",
                         "urn:oasis:names:tc:SAML:2.0:nameid-format:persistent"
                       ]
+                    },
+                    "dedicated_scope": {
+                      "type": "boolean",
+                      "nullable": true
                     }
                   },
                   "required": ["entity_id"]
-                },
-                "domains": {
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "properties": {
-                      "domain": {
-                        "type": "string"
-                      },
-                      "created_at": {
-                        "type": "string"
-                      },
-                      "updated_at": {
-                        "type": "string"
-                      }
-                    }
-                  }
-                },
-                "created_at": {
-                  "type": "string"
-                },
-                "updated_at": {
-                  "type": "string"
                 }
               },
               "required": ["id"]
@@ -20127,6 +21380,29 @@
         "type": "object",
         "properties": {
           "id": {
+            "type": "string"
+          },
+          "domains": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "domain": {
+                  "type": "string"
+                },
+                "created_at": {
+                  "type": "string"
+                },
+                "updated_at": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "created_at": {
+            "type": "string"
+          },
+          "updated_at": {
             "type": "string"
           },
           "saml": {
@@ -20192,32 +21468,13 @@
                   "urn:oasis:names:tc:SAML:1.1:nameid-format:emailAddress",
                   "urn:oasis:names:tc:SAML:2.0:nameid-format:persistent"
                 ]
+              },
+              "dedicated_scope": {
+                "type": "boolean",
+                "nullable": true
               }
             },
             "required": ["entity_id"]
-          },
-          "domains": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "domain": {
-                  "type": "string"
-                },
-                "created_at": {
-                  "type": "string"
-                },
-                "updated_at": {
-                  "type": "string"
-                }
-              }
-            }
-          },
-          "created_at": {
-            "type": "string"
-          },
-          "updated_at": {
-            "type": "string"
           }
         },
         "required": ["id"]
@@ -20301,6 +21558,29 @@
           "id": {
             "type": "string"
           },
+          "domains": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "domain": {
+                  "type": "string"
+                },
+                "created_at": {
+                  "type": "string"
+                },
+                "updated_at": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "created_at": {
+            "type": "string"
+          },
+          "updated_at": {
+            "type": "string"
+          },
           "saml": {
             "type": "object",
             "properties": {
@@ -20367,29 +21647,6 @@
               }
             },
             "required": ["entity_id"]
-          },
-          "domains": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "domain": {
-                  "type": "string"
-                },
-                "created_at": {
-                  "type": "string"
-                },
-                "updated_at": {
-                  "type": "string"
-                }
-              }
-            }
-          },
-          "created_at": {
-            "type": "string"
-          },
-          "updated_at": {
-            "type": "string"
           }
         },
         "required": ["id"]
@@ -20400,6 +21657,29 @@
           "id": {
             "type": "string"
           },
+          "domains": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "domain": {
+                  "type": "string"
+                },
+                "created_at": {
+                  "type": "string"
+                },
+                "updated_at": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "created_at": {
+            "type": "string"
+          },
+          "updated_at": {
+            "type": "string"
+          },
           "saml": {
             "type": "object",
             "properties": {
@@ -20463,32 +21743,13 @@
                   "urn:oasis:names:tc:SAML:1.1:nameid-format:emailAddress",
                   "urn:oasis:names:tc:SAML:2.0:nameid-format:persistent"
                 ]
+              },
+              "dedicated_scope": {
+                "type": "boolean",
+                "nullable": true
               }
             },
             "required": ["entity_id"]
-          },
-          "domains": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "domain": {
-                  "type": "string"
-                },
-                "created_at": {
-                  "type": "string"
-                },
-                "updated_at": {
-                  "type": "string"
-                }
-              }
-            }
-          },
-          "created_at": {
-            "type": "string"
-          },
-          "updated_at": {
-            "type": "string"
           }
         },
         "required": ["id"]
@@ -20588,7 +21849,7 @@
           "completed_on": {
             "type": "string",
             "format": "date-time",
-            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
             "nullable": true
           }
         },
@@ -20620,7 +21881,7 @@
           "updated_at": {
             "type": "string",
             "format": "date-time",
-            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
             "description": "Timestamp of when the backup schedule was last updated.",
             "example": "2026-05-04T14:40:44+00:00"
           }
@@ -21015,7 +22276,9 @@
                     "RESTORE_FAILED",
                     "RESTARTING",
                     "PAUSE_FAILED",
-                    "RESIZING"
+                    "RESIZING",
+                    "PROMOTING",
+                    "RIGHTSIZING"
                   ]
                 },
                 "inserted_at": {
@@ -21029,6 +22292,7 @@
                       "infra_compute_size": {
                         "type": "string",
                         "enum": [
+                          "spark",
                           "pico",
                           "nano",
                           "micro",

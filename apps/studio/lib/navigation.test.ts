@@ -1,230 +1,126 @@
+// @vitest-environment jsdom
+import type { UseNavigateResult } from '@tanstack/react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { createNavigationHandler } from './navigation'
+import { createNavigationHandler, navigateToUrl } from './navigation'
+
+type NavigationEvent = Parameters<ReturnType<typeof createNavigationHandler>>[0]
+type Outcome = 'push' | 'new-tab' | 'none'
 
 describe('createNavigationHandler', () => {
-  let mockRouter: any
-  let mockWindowOpen: any
+  const URL = '/project/123/settings'
+  const navigate = vi.fn()
+  const windowOpen = vi.fn()
 
   beforeEach(() => {
-    // Mock router with push method
-    mockRouter = {
-      push: vi.fn(),
+    navigate.mockReset()
+    windowOpen.mockReset()
+    global.window.open = windowOpen
+  })
+
+  const run = (event: Record<string, unknown>, url = URL) => {
+    const preventDefault = vi.fn()
+    const handler = createNavigationHandler(url, navigate as unknown as UseNavigateResult<string>)
+    handler({
+      metaKey: false,
+      ctrlKey: false,
+      preventDefault,
+      ...event,
+    } as unknown as NavigationEvent)
+    return { preventDefault }
+  }
+
+  const expectOutcome = (outcome: Outcome) => {
+    if (outcome === 'push') {
+      expect(navigate).toHaveBeenCalledWith({ to: URL, search: {}, hash: '' })
+    } else {
+      expect(navigate).not.toHaveBeenCalled()
     }
+    if (outcome === 'new-tab') {
+      expect(windowOpen).toHaveBeenCalledWith(URL, '_blank')
+    } else {
+      expect(windowOpen).not.toHaveBeenCalled()
+    }
+  }
 
-    // Mock window.open
-    mockWindowOpen = vi.fn()
-    global.window.open = mockWindowOpen
+  it.each<[string, Record<string, unknown>, Outcome]>([
+    ['Enter', { key: 'Enter' }, 'push'],
+    ['Space', { key: ' ' }, 'push'],
+    ['Cmd + Enter', { key: 'Enter', metaKey: true }, 'new-tab'],
+    ['Ctrl + Enter', { key: 'Enter', ctrlKey: true }, 'new-tab'],
+    ['Cmd + Space', { key: ' ', metaKey: true }, 'new-tab'],
+  ])('handles %s by preventing default and navigating', (_, event, outcome) => {
+    const { preventDefault } = run(event)
+
+    expect(preventDefault).toHaveBeenCalled()
+    expectOutcome(outcome)
   })
 
-  describe('keyboard navigation', () => {
-    it('should call router.push when Enter key is pressed without modifiers', () => {
-      const handler = createNavigationHandler('/test-url', mockRouter)
-      const event = {
-        key: 'Enter',
-        metaKey: false,
-        ctrlKey: false,
-        preventDefault: vi.fn(),
-      } as unknown as React.KeyboardEvent
+  it('ignores other keys', () => {
+    const { preventDefault } = run({ key: 'a' })
 
-      handler(event)
+    expect(preventDefault).not.toHaveBeenCalled()
+    expectOutcome('none')
+  })
 
-      expect(event.preventDefault).toHaveBeenCalled()
-      expect(mockRouter.push).toHaveBeenCalledWith('/test-url')
-      expect(mockWindowOpen).not.toHaveBeenCalled()
+  it.each<[string, Record<string, unknown>, Outcome]>([
+    ['a regular left click', { button: 0 }, 'push'],
+    ['a middle click', { button: 1 }, 'new-tab'],
+    ['Cmd + left click', { button: 0, metaKey: true }, 'new-tab'],
+    ['Ctrl + left click', { button: 0, ctrlKey: true }, 'new-tab'],
+    // Right click opens the context menu, so it must not navigate.
+    ['a right click', { button: 2 }, 'none'],
+  ])('handles %s', (_, event, outcome) => {
+    const { preventDefault } = run(event)
+
+    expectOutcome(outcome)
+    // New-tab clicks must not also trigger the browser's default navigation
+    if (outcome === 'new-tab') expect(preventDefault).toHaveBeenCalled()
+  })
+
+  it('splits path, search params, and hash when navigating', () => {
+    run({ button: 0 }, '/project/123/settings?tab=general&filter=a&filter=b#limits')
+
+    expect(navigate).toHaveBeenCalledWith({
+      to: '/project/123/settings',
+      search: { tab: 'general', filter: ['a', 'b'] },
+      hash: 'limits',
     })
+  })
+})
 
-    it('should call router.push when Space key is pressed without modifiers', () => {
-      const handler = createNavigationHandler('/test-url', mockRouter)
-      const event = {
-        key: ' ',
-        metaKey: false,
-        ctrlKey: false,
-        preventDefault: vi.fn(),
-      } as unknown as React.KeyboardEvent
+describe('navigateToUrl', () => {
+  it('splits internal paths into to, search, and hash and preserves newlines in query values', () => {
+    const navigate = vi.fn()
+    navigateToUrl(
+      navigate as unknown as UseNavigateResult<string>,
+      '/project/123/logs/explorer?s=select%0A1&tag=a&tag=b#results',
+      { replace: true }
+    )
 
-      handler(event)
-
-      expect(event.preventDefault).toHaveBeenCalled()
-      expect(mockRouter.push).toHaveBeenCalledWith('/test-url')
-      expect(mockWindowOpen).not.toHaveBeenCalled()
-    })
-
-    it('should open new tab when Enter key is pressed with metaKey', () => {
-      const handler = createNavigationHandler('/test-url', mockRouter)
-      const event = {
-        key: 'Enter',
-        metaKey: true,
-        ctrlKey: false,
-        preventDefault: vi.fn(),
-      } as unknown as React.KeyboardEvent
-
-      handler(event)
-
-      expect(event.preventDefault).toHaveBeenCalled()
-      expect(mockWindowOpen).toHaveBeenCalledWith('/test-url', '_blank')
-      expect(mockRouter.push).not.toHaveBeenCalled()
-    })
-
-    it('should open new tab when Enter key is pressed with ctrlKey', () => {
-      const handler = createNavigationHandler('/test-url', mockRouter)
-      const event = {
-        key: 'Enter',
-        metaKey: false,
-        ctrlKey: true,
-        preventDefault: vi.fn(),
-      } as unknown as React.KeyboardEvent
-
-      handler(event)
-
-      expect(event.preventDefault).toHaveBeenCalled()
-      expect(mockWindowOpen).toHaveBeenCalledWith('/test-url', '_blank')
-      expect(mockRouter.push).not.toHaveBeenCalled()
-    })
-
-    it('should open new tab when Space key is pressed with metaKey', () => {
-      const handler = createNavigationHandler('/test-url', mockRouter)
-      const event = {
-        key: ' ',
-        metaKey: true,
-        ctrlKey: false,
-        preventDefault: vi.fn(),
-      } as unknown as React.KeyboardEvent
-
-      handler(event)
-
-      expect(event.preventDefault).toHaveBeenCalled()
-      expect(mockWindowOpen).toHaveBeenCalledWith('/test-url', '_blank')
-      expect(mockRouter.push).not.toHaveBeenCalled()
-    })
-
-    it('should do nothing when other keys are pressed', () => {
-      const handler = createNavigationHandler('/test-url', mockRouter)
-      const event = {
-        key: 'a',
-        metaKey: false,
-        ctrlKey: false,
-        preventDefault: vi.fn(),
-      } as unknown as React.KeyboardEvent
-
-      handler(event)
-
-      expect(event.preventDefault).not.toHaveBeenCalled()
-      expect(mockRouter.push).not.toHaveBeenCalled()
-      expect(mockWindowOpen).not.toHaveBeenCalled()
+    expect(navigate).toHaveBeenCalledWith({
+      to: '/project/123/logs/explorer',
+      search: { s: 'select\n1', tag: ['a', 'b'] },
+      hash: 'results',
+      replace: true,
     })
   })
 
-  describe('mouse navigation', () => {
-    it('should call router.push on regular left click', () => {
-      const handler = createNavigationHandler('/test-url', mockRouter)
-      const event = {
-        button: 0,
-        metaKey: false,
-        ctrlKey: false,
-        preventDefault: vi.fn(),
-      } as unknown as React.MouseEvent
-
-      handler(event)
-
-      expect(mockRouter.push).toHaveBeenCalledWith('/test-url')
-      expect(mockWindowOpen).not.toHaveBeenCalled()
+  it('uses reloadDocument for cross-origin and protocol-relative URLs', () => {
+    const navigate = vi.fn()
+    navigateToUrl(navigate as unknown as UseNavigateResult<string>, 'https://supabase.com/docs')
+    expect(navigate).toHaveBeenCalledWith({
+      href: 'https://supabase.com/docs',
+      reloadDocument: true,
     })
 
-    it('should open new tab on middle mouse button click', () => {
-      const handler = createNavigationHandler('/test-url', mockRouter)
-      const event = {
-        button: 1, // Middle button
-        metaKey: false,
-        ctrlKey: false,
-        preventDefault: vi.fn(),
-      } as unknown as React.MouseEvent
-
-      handler(event)
-
-      expect(event.preventDefault).toHaveBeenCalled()
-      expect(mockWindowOpen).toHaveBeenCalledWith('/test-url', '_blank')
-      expect(mockRouter.push).not.toHaveBeenCalled()
+    navigateToUrl(navigate as unknown as UseNavigateResult<string>, '//example.com/docs', {
+      replace: true,
     })
-
-    it('should open new tab on Cmd + left click', () => {
-      const handler = createNavigationHandler('/test-url', mockRouter)
-      const event = {
-        button: 0,
-        metaKey: true,
-        ctrlKey: false,
-        preventDefault: vi.fn(),
-      } as unknown as React.MouseEvent
-
-      handler(event)
-
-      expect(event.preventDefault).toHaveBeenCalled()
-      expect(mockWindowOpen).toHaveBeenCalledWith('/test-url', '_blank')
-      expect(mockRouter.push).not.toHaveBeenCalled()
-    })
-
-    it('should open new tab on Ctrl + left click', () => {
-      const handler = createNavigationHandler('/test-url', mockRouter)
-      const event = {
-        button: 0,
-        metaKey: false,
-        ctrlKey: true,
-        preventDefault: vi.fn(),
-      } as unknown as React.MouseEvent
-
-      handler(event)
-
-      expect(event.preventDefault).toHaveBeenCalled()
-      expect(mockWindowOpen).toHaveBeenCalledWith('/test-url', '_blank')
-      expect(mockRouter.push).not.toHaveBeenCalled()
-    })
-
-    it('should handle right click without navigation', () => {
-      const handler = createNavigationHandler('/test-url', mockRouter)
-      const event = {
-        button: 2, // Right button
-        metaKey: false,
-        ctrlKey: false,
-        preventDefault: vi.fn(),
-      } as unknown as React.MouseEvent
-
-      handler(event)
-
-      // Right click opens the context menu, so it must not navigate.
-      expect(mockRouter.push).not.toHaveBeenCalled()
-      expect(mockWindowOpen).not.toHaveBeenCalled()
-    })
-  })
-
-  describe('URL handling', () => {
-    it('should handle URLs with BASE_PATH correctly', () => {
-      const handler = createNavigationHandler('/project/123/settings', mockRouter)
-      const event = {
-        button: 1, // Middle button to open in new tab
-        metaKey: false,
-        ctrlKey: false,
-        preventDefault: vi.fn(),
-      } as unknown as React.MouseEvent
-
-      handler(event)
-
-      // Should prepend BASE_PATH when opening new tab
-      expect(mockWindowOpen).toHaveBeenCalledWith('/project/123/settings', '_blank')
-    })
-
-    it('should pass URL directly to router.push without BASE_PATH', () => {
-      const handler = createNavigationHandler('/project/123/settings', mockRouter)
-      const event = {
-        button: 0,
-        metaKey: false,
-        ctrlKey: false,
-        preventDefault: vi.fn(),
-      } as unknown as React.MouseEvent
-
-      handler(event)
-
-      // router.push should receive URL without BASE_PATH
-      expect(mockRouter.push).toHaveBeenCalledWith('/project/123/settings')
+    expect(navigate).toHaveBeenLastCalledWith({
+      href: `${window.location.protocol}//example.com/docs`,
+      reloadDocument: true,
+      replace: true,
     })
   })
 })

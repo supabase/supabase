@@ -1,26 +1,29 @@
+import '@xyflow/react/dist/style.css'
+
 import type { PGSchema } from '@supabase/pg-meta'
-import { PermissionAction } from '@supabase/shared-types/out/constants'
+import { Link } from '@tanstack/react-router'
 import {
   Background,
   BackgroundVariant,
   ColorMode,
   Edge,
-  MiniMap,
   Node,
   OnSelectionChangeParams,
   Panel,
   ReactFlow,
   useReactFlow,
 } from '@xyflow/react'
-import { Check, ChevronDown, Copy, Download, Loader2, Plus } from 'lucide-react'
-import { useTheme } from 'next-themes'
-import Link from 'next/link'
+import { LOCAL_STORAGE_KEYS, useParams } from 'common'
+import {
+  CheckIcon,
+  ChevronDownIcon,
+  CopyIcon,
+  DownloadIcon,
+  Loader2Icon,
+  PlusIcon,
+} from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
-
-import '@xyflow/react/dist/style.css'
-
-import { LOCAL_STORAGE_KEYS, useParams } from 'common'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -37,14 +40,17 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
+  SplitButtonGroup,
 } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
 
 import { SidePanelEditor } from '../../TableGridEditor/SidePanelEditor/SidePanelEditor'
+import { useTableActions } from '../../TableGridEditor/useTableActions'
 import { DefaultEdge } from './DefaultEdge'
 import { FindTableSelector } from './FindTableSelector'
 import { SchemaGraphContextProvider, SchemaGraphContextType } from './SchemaGraphContext'
 import { SchemaGraphLegend } from './SchemaGraphLegend'
+import { SchemaGraphMiniMap } from './SchemaGraphMiniMap'
 import { EdgeData, TableNodeData } from './Schemas.constants'
 import {
   getEnumsAsMarkdown,
@@ -63,13 +69,18 @@ import { useDatabasePoliciesQuery } from '@/data/database-policies/database-poli
 import { useSchemasQuery } from '@/data/database/schemas-query'
 import { useEnumeratedTypesQuery } from '@/data/enumerated-types/enumerated-types-query'
 import { useInfiniteTablesQuery } from '@/data/tables/tables-query'
-import { useAsyncCheckPermissions } from '@/hooks/misc/useCheckPermissions'
+import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useLocalStorage } from '@/hooks/misc/useLocalStorage'
 import { useQuerySchemaState } from '@/hooks/misc/useSchemaQueryState'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
-import { useIsProtectedSchema } from '@/hooks/useProtectedSchemas'
+import {
+  getDatabaseSchemaType,
+  useIsProtectedSchema,
+  useProtectedSchemas,
+} from '@/hooks/useProtectedSchemas'
 import { tablesToSQL } from '@/lib/helpers'
 import type { SafePostgresTable } from '@/lib/postgres-types'
+import { useTrack } from '@/lib/telemetry/track'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 import { useShortcut } from '@/state/shortcuts/useShortcut'
 import { useTableEditorStateSnapshot } from '@/state/table-editor'
@@ -78,12 +89,14 @@ import { useTableEditorStateSnapshot } from '@/state/table-editor'
 
 export const SchemaGraph = () => {
   const { ref } = useParams()
-  const { resolvedTheme } = useTheme()
   const { data: project } = useSelectedProjectQuery()
   const { selectedSchema, setSelectedSchema } = useQuerySchemaState()
   const [selectedTable, setSelectedTable] = useState<SafePostgresTable | null>(null)
   const snap = useTableEditorStateSnapshot()
+  const { editTable } = useTableActions()
   const { isDownloading, exportSchemaToImage } = useExportSchemaToImage()
+  const track = useTrack()
+  const { data: protectedSchemas } = useProtectedSchemas()
 
   const [copied, setCopied] = useState(false)
   useEffect(() => {
@@ -91,11 +104,6 @@ export const SchemaGraph = () => {
       setTimeout(() => setCopied(false), 2000)
     }
   }, [copied])
-
-  const miniMapNodeColor = '#111318'
-  const miniMapMaskColor = resolvedTheme?.includes('dark')
-    ? 'rgb(17, 19, 24, .8)'
-    : 'rgb(237, 237, 237, .8)'
 
   const reactFlowInstance = useReactFlow()
   const nodeTypes = useMemo(
@@ -161,9 +169,8 @@ export const SchemaGraph = () => {
     {}
   )
 
-  const { can: canUpdateTables } = useAsyncCheckPermissions(
-    PermissionAction.TENANT_SQL_ADMIN_WRITE,
-    'tables'
+  const { can: canUpdateTables } = useAsyncCheckPermissionsV2(
+    FGA_PERMISSIONS.PROJECT.DATABASE_WRITE
   )
 
   const { isSchemaLocked } = useIsProtectedSchema({ schema: selectedSchema })
@@ -180,6 +187,7 @@ export const SchemaGraph = () => {
     )
     reactFlowInstance.setNodes(nodes)
     reactFlowInstance.setEdges(edges)
+    track('database_schema_visualizer_auto_layout_applied')
     await new Promise<void>((resolve) =>
       setTimeout(async () => {
         await reactFlowInstance.fitView({})
@@ -231,12 +239,14 @@ export const SchemaGraph = () => {
     if (!reactflowViewport) return
     if (!ref) return
     const { x, y, zoom } = reactFlowInstance.getViewport()
+    track('database_schema_visualizer_image_download_clicked', { format })
     exportSchemaToImage({ element: reactflowViewport, format, x, y, zoom, projectRef: ref })
   }
 
   const copyAsSQL = () => {
     if (!tables) return
     copyToClipboard(tablesToSQL(tables))
+    track('database_schema_visualizer_copied', { content: 'schema_sql' })
     setCopied(true)
     toast.success('Successfully copied as SQL')
   }
@@ -273,6 +283,7 @@ export const SchemaGraph = () => {
     if (policiesMarkdown) markdown += policiesMarkdown
 
     copyToClipboard(markdown)
+    track('database_schema_visualizer_copied', { content: 'schema_markdown' })
     setCopied(true)
     toast.success('Successfully copied as Markdown')
   }
@@ -284,6 +295,9 @@ export const SchemaGraph = () => {
   const handleSelectSchema = (name: string) => {
     setFindTableOpen(false)
     setSelectedSchema(name)
+    track('database_schema_selector_updated', {
+      schemaType: getDatabaseSchemaType(name, protectedSchemas),
+    })
   }
 
   const shortcutsEnabled = isSuccessSchemas && !hasNoTables
@@ -301,6 +315,9 @@ export const SchemaGraph = () => {
 
   const isFirstLoad = useRef(true)
   const fitViewOnNextLayout = useRef(false)
+  // Schema of the nodes currently on the canvas. Switching to a schema whose tables are cached
+  // keeps the graph mounted, so the view must be fitted again or the new nodes can sit off-screen.
+  const layoutSchemaRef = useRef<string | null>(null)
   const pendingFocusTableIdRef = useRef<string | null>(null)
   useEffect(() => {
     if (isSuccessTables && isSuccessSchemas && tables.length > 0) {
@@ -309,7 +326,9 @@ export const SchemaGraph = () => {
         reactFlowInstance.setNodes(nodes)
         reactFlowInstance.setEdges(edges)
         // Prevent resetting a view after first load to avoid layout changes after editing a column
-        if (isFirstLoad.current || fitViewOnNextLayout.current) {
+        const isNewSchema = layoutSchemaRef.current !== selectedSchema
+        layoutSchemaRef.current = selectedSchema
+        if (isFirstLoad.current || fitViewOnNextLayout.current || isNewSchema) {
           isFirstLoad.current = false
           fitViewOnNextLayout.current = false
           setTimeout(() => reactFlowInstance.fitView({})) // it needs to happen during next event tick
@@ -330,6 +349,7 @@ export const SchemaGraph = () => {
   }, [isSuccessTables, isSuccessSchemas, tables, reactFlowInstance, ref, schemas, selectedSchema])
 
   const handleFindTableSelect = async (table: SafePostgresTable) => {
+    track('database_schema_visualizer_find_table_clicked')
     const targetId = String(table.id)
     if (reactFlowInstance.getNode(targetId)) {
       reactFlowInstance.fitView({
@@ -367,14 +387,10 @@ export const SchemaGraph = () => {
         snap.onEditColumn(column)
       },
       onEditTable: (tableId) => {
-        const table = tables.find((table) => table.id === tableId)
-        if (!table || table.columns == null) return
-
-        setSelectedTable(table)
-        snap.onEditTable()
+        void editTable(tableId)
       },
     }),
-    [tables, snap, isDownloading, selectedEdge]
+    [tables, snap, editTable, isDownloading, selectedEdge]
   )
 
   return (
@@ -397,6 +413,7 @@ export const SchemaGraph = () => {
                 tooltipOpen={schemaSelectorOpen ? false : undefined}
               >
                 <SchemaSelector
+                  data-attr="schema-selector"
                   className="w-[180px]"
                   size="tiny"
                   showError={false}
@@ -427,10 +444,10 @@ export const SchemaGraph = () => {
             </div>
             {!hasNoTables && (
               <div className="flex items-center gap-x-2">
-                <div className="flex items-center gap-0">
+                <SplitButtonGroup className="items-center gap-0">
                   <ButtonTooltip
-                    className="rounded-r-none hover:z-10 focus-visible:z-10 focus-visible:rounded-r-sm"
-                    icon={copied ? <Check data-testid="copy-sql-ready" /> : <Copy />}
+                    data-attr="schema-visualizer-copy-sql"
+                    icon={copied ? <CheckIcon data-testid="copy-sql-ready" /> : <CopyIcon />}
                     onClick={copyAsSQL}
                     tooltip={{
                       content: {
@@ -454,12 +471,13 @@ export const SchemaGraph = () => {
                       <Button
                         size="tiny"
                         aria-label="Export options"
-                        className="shrink-0 rounded-l-none px-[4px] py-[5px] -ml-px focus-visible:z-10 focus-visible:rounded-l-sm"
-                        icon={<ChevronDown size={12} />}
+                        className="shrink-0 px-1 py-1.25"
+                        icon={<ChevronDownIcon size={12} />}
                       />
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end" className="w-44">
                       <DropdownMenuItem
+                        data-attr="schema-visualizer-copy-markdown"
                         className="flex items-center space-x-2 whitespace-nowrap"
                         disabled={isMarkdownDataLoading}
                         onClick={(e) => {
@@ -468,35 +486,37 @@ export const SchemaGraph = () => {
                         }}
                       >
                         {isMarkdownDataLoading ? (
-                          <Loader2 size={12} className="animate-spin" />
+                          <Loader2Icon size={12} className="animate-spin" />
                         ) : (
-                          <Copy size={12} />
+                          <CopyIcon size={12} />
                         )}
                         <span>Copy as Markdown</span>
                       </DropdownMenuItem>
                       <DropdownMenuItem
+                        data-attr="schema-visualizer-download-image"
                         className="flex items-center space-x-2 whitespace-nowrap"
                         onClick={(e) => {
                           e.stopPropagation()
                           downloadImage('png')
                         }}
                       >
-                        <Download size={12} />
+                        <DownloadIcon size={12} />
                         <span>Download as PNG</span>
                       </DropdownMenuItem>
                       <DropdownMenuItem
+                        data-attr="schema-visualizer-download-image"
                         className="flex items-center space-x-2 whitespace-nowrap"
                         onClick={(e) => {
                           e.stopPropagation()
                           downloadImage('svg')
                         }}
                       >
-                        <Download size={12} />
+                        <DownloadIcon size={12} />
                         <span>Download as SVG</span>
                       </DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>
-                </div>
+                </SplitButtonGroup>
                 <AlertDialog open={autoLayoutDialogOpen} onOpenChange={setAutoLayoutDialogOpen}>
                   <Shortcut
                     id={SHORTCUT_IDS.SCHEMA_VISUALIZER_AUTO_LAYOUT}
@@ -518,7 +538,12 @@ export const SchemaGraph = () => {
                     </AlertDialogHeader>
                     <AlertDialogFooter>
                       <AlertDialogCancel>Cancel</AlertDialogCancel>
-                      <AlertDialogAction onClick={resetLayout}>Apply</AlertDialogAction>
+                      <AlertDialogAction
+                        data-attr="schema-visualizer-auto-layout"
+                        onClick={resetLayout}
+                      >
+                        Apply
+                      </AlertDialogAction>
                     </AlertDialogFooter>
                   </AlertDialogContent>
                 </AlertDialog>
@@ -529,7 +554,7 @@ export const SchemaGraph = () => {
       </div>
       {isLoadingTables && (
         <div className="w-full h-full flex items-center justify-center gap-x-2">
-          <Loader2 className="animate-spin text-foreground-light" size={16} />
+          <Loader2Icon className="animate-spin text-foreground-light" size={16} />
           <p className="text-sm text-foreground-light">Loading tables</p>
         </div>
       )}
@@ -556,8 +581,19 @@ export const SchemaGraph = () => {
                 }
               >
                 {canAddTables && (
-                  <Button asChild className="mt-2 w-min" icon={<Plus />}>
-                    <Link href={`/project/${ref}/editor?create=table`}>New table</Link>
+                  <Button
+                    asChild
+                    className="mt-2 w-min"
+                    icon={<PlusIcon />}
+                    data-attr="schema-visualizer-new-table"
+                  >
+                    <Link
+                      to="/project/$ref/editor"
+                      params={{ ref: ref ?? '_' }}
+                      search={{ create: 'table' }}
+                    >
+                      New table
+                    </Link>
                   </Button>
                 )}
               </Admonition>
@@ -587,17 +623,12 @@ export const SchemaGraph = () => {
                 >
                   <Background
                     gap={16}
-                    className="*:stroke-foreground-muted opacity-25"
+                    className="opacity-25"
+                    patternClassName="stroke-tertiary-foreground"
                     variant={BackgroundVariant.Dots}
                     color={'inherit'}
                   />
-                  <MiniMap
-                    pannable
-                    zoomable
-                    nodeColor={miniMapNodeColor}
-                    maskColor={miniMapMaskColor}
-                    className="border rounded-md shadow-xs mb-11!"
-                  />
+                  <SchemaGraphMiniMap />
                   <SchemaGraphLegend />
                   {hasNextPage && (
                     <Panel position="bottom-center" className="mb-11!">

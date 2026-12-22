@@ -7,12 +7,12 @@ import {
   useSensors,
 } from '@dnd-kit/core'
 import { horizontalListSortingStrategy, SortableContext } from '@dnd-kit/sortable'
-import { useParams } from 'common'
-import { AnimatePresence, motion } from 'framer-motion'
-import { Plus, X } from 'lucide-react'
-import { useRouter } from 'next/router'
-import { ReactNode, useState } from 'react'
+import { useLocation } from '@tanstack/react-router'
+import { PlusIcon, XIcon } from 'lucide-react'
+import { AnimatePresence, motion } from 'motion/react'
+import { ReactNode, useMemo, useState } from 'react'
 import {
+  Checkbox,
   cn,
   ContextMenu,
   ContextMenuContent,
@@ -22,16 +22,20 @@ import {
   TabsList,
   TabsTrigger,
 } from 'ui'
+import { FormItemLayout } from 'ui-patterns/form/FormItemLayout/FormItemLayout'
 
-import { useEditorType } from '../editors/EditorsLayout.hooks'
+import { useEditorType, type EditorType } from '../editors/EditorsLayout.hooks'
 import { CollapseButton } from './CollapseButton'
 import { SortableTab } from './SortableTab'
 import { TabPreview } from './TabPreview'
 import { useTabsScroll } from './Tabs.utils'
 import { DiscardChangesConfirmationDialog } from '@/components/ui-patterns/Dialogs/DiscardChangesConfirmationDialog'
 import { useDashboardHistory } from '@/hooks/misc/useDashboardHistory'
+import { useQuerySchemaState } from '@/hooks/misc/useSchemaQueryState'
+import { useTrack } from '@/lib/telemetry/track'
 import {
   editorEntityTypes,
+  useTabRouter,
   useTabsStateSnapshot,
   type Tab,
   type TabCloseConfirmation,
@@ -46,21 +50,46 @@ interface EditorTabsProps {
 
 // [Joshen] Will be adjusting this component to support Explorer
 // Will require quite a bit of cleaning up once Explorer supersedes SQL Editor
-export const EditorTabs = ({
+export const EditorTabs = (props: EditorTabsProps) => {
+  const editor = useEditorType()
+  if (editor === 'table') {
+    return <TableEditorTabs {...props} />
+  }
+  return <EditorTabsContent {...props} editor={editor} />
+}
+
+// Only mount `useQuerySchemaState` on Table Editor routes so its localStorage sync
+// effect never overwrites `LAST_SELECTED_SCHEMA` from SQL Editor or Explorer routes.
+const TableEditorTabs = (props: EditorTabsProps) => {
+  const { selectedSchema } = useQuerySchemaState()
+  return <EditorTabsContent {...props} editor="table" selectedSchema={selectedSchema} />
+}
+
+const EditorTabsContent = ({
   customTabs,
   newTabButton,
   isCollapseButtonHidden,
   onTabChange,
-}: EditorTabsProps) => {
-  const { ref } = useParams()
-  const router = useRouter()
+  editor,
+  selectedSchema,
+}: EditorTabsProps & { editor: EditorType; selectedSchema?: string }) => {
+  const router = useTabRouter()
+  const closeRouter = useMemo(
+    () =>
+      editor === 'table' && selectedSchema
+        ? { ...router, query: { ...router.query, schema: selectedSchema } }
+        : router,
+    [editor, router, selectedSchema]
+  )
+  const hasNewTab = useLocation({ select: (location) => location.href.includes('/new') })
   const { setLastVisitedSnippet, setLastVisitedTable, setLastVisitedExplorerTab } =
     useDashboardHistory()
 
-  const editor = useEditorType()
+  const track = useTrack()
   const tabs = useTabsStateSnapshot()
   const [pendingClose, setPendingClose] = useState<(() => void) | null>(null)
   const [pendingConfirmation, setPendingConfirmation] = useState<TabCloseConfirmation | null>(null)
+  const [isOptOutChecked, setIsOptOutChecked] = useState(false)
   const sensors = useSensors(
     useSensor(PointerSensor, {
       activationConstraint: {
@@ -72,8 +101,6 @@ export const EditorTabs = ({
   const openTabs = tabs.openTabs
     .map((id) => tabs.tabsMap[id])
     .filter((tab) => tab !== undefined) as Tab[]
-
-  const hasNewTab = router.asPath.includes('/new')
 
   // Filter by editor type - only show SQL tabs for SQL editor and table tabs for table editor
   const editorTabs = !!editor
@@ -119,9 +146,20 @@ export const EditorTabs = ({
     }
   }
 
+  const resetPendingClose = () => {
+    setPendingClose(null)
+    setPendingConfirmation(null)
+    setIsOptOutChecked(false)
+  }
+
+  const trackTabClosed = (closeType: 'single' | 'others' | 'right' | 'all') => {
+    if (editor) track('editor_tab_closed', { closeType, editor })
+  }
+
   const handleClose = (tabId: string) => {
     closeWithConfirmation([tabId], () => {
-      tabs.handleTabClose({ id: tabId, router, editor, onClearDashboardHistory })
+      trackTabClosed('single')
+      tabs.handleTabClose({ id: tabId, router: closeRouter, editor, onClearDashboardHistory })
     })
   }
 
@@ -130,10 +168,13 @@ export const EditorTabs = ({
       const tabsToClose = editorTabIds
 
       closeWithConfirmation(tabsToClose, () => {
-        tabs.closeTabs(tabsToClose)
-        onClearDashboardHistory()
-        const editorPath = editor === 'table' ? 'editor' : editor
-        router.push(`/project/${ref}/${editorPath}`)
+        trackTabClosed('all')
+        tabs.handleTabCloseAll({
+          editor,
+          router: closeRouter,
+          onClearDashboardHistory,
+          tabIds: tabsToClose,
+        })
       })
     }
   }
@@ -143,6 +184,7 @@ export const EditorTabs = ({
       const tabsToClose = editorTabIds.filter((id) => id !== tabId)
 
       closeWithConfirmation(tabsToClose, () => {
+        if (tabsToClose.length > 0) trackTabClosed('others')
         tabs.closeTabs(tabsToClose)
         onClearDashboardHistory()
 
@@ -159,6 +201,7 @@ export const EditorTabs = ({
       const tabsToClose = openedTabs.slice(tabIdx + 1)
 
       closeWithConfirmation(tabsToClose, () => {
+        if (tabsToClose.length > 0) trackTabClosed('right')
         tabs.closeTabs(tabsToClose)
 
         const isActiveTabClosed = tabIdx < activeTabIdx
@@ -211,6 +254,7 @@ export const EditorTabs = ({
                         tab={tab}
                         index={index}
                         openTabs={openTabs}
+                        currentSchema={selectedSchema}
                         onClose={() => handleClose(tab.id)}
                       />
                     </ContextMenuTrigger>
@@ -247,7 +291,7 @@ export const EditorTabs = ({
                       'hover:bg-surface-300 dark:hover:bg-surface-100'
                     )}
                   >
-                    <Plus size={16} strokeWidth={1.5} className={'text-foreground-lighter'} />
+                    <PlusIcon size={16} strokeWidth={1.5} className={'text-foreground-lighter'} />
                     <div className="flex items-center gap-0">
                       <span>New</span>
                     </div>
@@ -279,7 +323,7 @@ export const EditorTabs = ({
                       'cursor-pointer'
                     )}
                   >
-                    <X size={12} className="text-foreground-light" />
+                    <XIcon size={12} className="text-foreground-light" />
                   </button>
                 </div>
               )}
@@ -288,17 +332,21 @@ export const EditorTabs = ({
                 {!hasNewTab &&
                   (newTabButton ?? (
                     <motion.button
+                      type="button"
+                      aria-label="New tab"
                       className="flex items-center justify-center w-10 min-h-(--header-height) hover:bg-surface-100 shrink-0 border-b"
                       onClick={() =>
                         router.push(
-                          `/project/${router.query.ref}/${editor === 'table' ? 'editor' : 'sql'}/new?skip=true`
+                          editor === 'table'
+                            ? `/project/${router.query.ref}/editor/new?skip=true${selectedSchema ? `&schema=${encodeURIComponent(selectedSchema)}` : ''}`
+                            : `/project/${router.query.ref}/sql/new?skip=true`
                         )
                       }
                       initial={{ opacity: 0, scale: 0.8, x: -10 }}
                       animate={{ opacity: 1, scale: 1, x: 0 }}
                       transition={{ duration: 0.2 }}
                     >
-                      <Plus
+                      <PlusIcon
                         size={16}
                         strokeWidth={1.5}
                         className="text-foreground-lighter hover:text-foreground-light"
@@ -319,17 +367,30 @@ export const EditorTabs = ({
       <DiscardChangesConfirmationDialog
         visible={pendingClose !== null}
         onClose={() => {
+          if (isOptOutChecked) pendingConfirmation?.optOut?.onOptOut()
           pendingClose?.()
-          setPendingClose(null)
-          setPendingConfirmation(null)
+          resetPendingClose()
         }}
-        onCancel={() => {
-          setPendingClose(null)
-          setPendingConfirmation(null)
-        }}
+        onCancel={resetPendingClose}
         title={pendingConfirmation?.title ?? 'Unsaved changes'}
         description={pendingConfirmation?.description}
-      />
+      >
+        {pendingConfirmation?.optOut && (
+          <FormItemLayout
+            isReactForm={false}
+            layout="flex"
+            name="optOutOfCloseConfirmation"
+            label={pendingConfirmation.optOut.label}
+            className="[&>div:first-child>button]:translate-y-0.5"
+          >
+            <Checkbox
+              id="optOutOfCloseConfirmation"
+              checked={isOptOutChecked}
+              onCheckedChange={(value) => setIsOptOutChecked(!!value)}
+            />
+          </FormItemLayout>
+        )}
+      </DiscardChangesConfirmationDialog>
     </>
   )
 }

@@ -68,10 +68,14 @@ export const examples: Registry = [
     files: ['example/alert-demo.tsx'],
   },
   {
-    name: 'collapsible-alert-demo',
+    name: 'code-block-demo',
     type: 'components:example',
-    registryDependencies: ['collapsible-alert'],
-    files: ['example/collapsible-alert-demo.tsx'],
+    files: ['example/code-block-demo.tsx'],
+  },
+  {
+    name: 'code-block-plain',
+    type: 'components:example',
+    files: ['example/code-block-plain.tsx'],
   },
   {
     name: 'collapsible-card-section-demo',
@@ -272,6 +276,18 @@ export const examples: Registry = [
     files: ['example/button-split-dropdown.tsx'],
   },
   {
+    name: 'button-dropdown',
+    type: 'components:example',
+    registryDependencies: ['button', 'dropdown-menu'],
+    files: ['example/button-dropdown.tsx'],
+  },
+  {
+    name: 'button-more-actions',
+    type: 'components:example',
+    registryDependencies: ['button', 'dropdown-menu', 'tooltip'],
+    files: ['example/button-more-actions.tsx'],
+  },
+  {
     name: 'calendar-demo',
     type: 'components:example',
     registryDependencies: ['calendar'],
@@ -384,6 +400,12 @@ export const examples: Registry = [
     type: 'components:example',
     registryDependencies: ['command'],
     files: ['example/combobox-demo.tsx'],
+  },
+  {
+    name: 'combobox-create-option',
+    type: 'components:example',
+    registryDependencies: ['command'],
+    files: ['example/combobox-create-option.tsx'],
   },
   {
     name: 'combobox-dropdown-menu',
@@ -544,6 +566,12 @@ export const examples: Registry = [
     type: 'components:example',
     registryDependencies: ['dialog'],
     files: ['example/dialog-demo.tsx'],
+  },
+  {
+    name: 'dialog-disclosure-demo',
+    type: 'components:example',
+    registryDependencies: ['dialog', 'collapsible', 'button'],
+    files: ['example/dialog-disclosure-demo.tsx'],
   },
   {
     name: 'dialog-close-button',
@@ -713,6 +741,11 @@ export const examples: Registry = [
     files: ['example/keyboard-shortcut-inline.tsx'],
   },
   {
+    name: 'keyboard-shortcut-keycaps',
+    type: 'components:example',
+    files: ['example/keyboard-shortcut-keycaps.tsx'],
+  },
+  {
     name: 'label-demo',
     type: 'components:example',
     registryDependencies: ['label'],
@@ -873,6 +906,12 @@ export const examples: Registry = [
     type: 'components:example',
     registryDependencies: ['separator'],
     files: ['example/separator-demo.tsx'],
+  },
+  {
+    name: 'sidebar-demo',
+    type: 'components:example',
+    registryDependencies: ['sidebar'],
+    files: ['example/sidebar-demo.tsx'],
   },
   {
     name: 'sheet-confirm-on-close-demo',
@@ -1148,6 +1187,12 @@ export const examples: Registry = [
     files: ['example/tooltip-demo.tsx'],
   },
   {
+    name: 'tooltip-inline-demo',
+    type: 'components:example',
+    registryDependencies: ['tooltip'],
+    files: ['example/tooltip-inline-demo.tsx'],
+  },
+  {
     name: 'typography-blockquote',
     type: 'components:example',
     files: ['example/typography-blockquote.tsx'],
@@ -1228,6 +1273,11 @@ export const examples: Registry = [
   //   files: ['example/cards/cards.tsx'],
   // },
   // fragments
+  {
+    name: 'banner-demo',
+    type: 'components:example',
+    files: ['example/banner-demo.tsx'],
+  },
   {
     name: 'text-confirm-dialog-demo',
     type: 'components:example',
@@ -1512,6 +1562,11 @@ export const examples: Registry = [
     files: ['example/page-section-with-aside.tsx'],
   },
   {
+    name: 'prediction-cone-demo',
+    type: 'components:example',
+    files: ['example/prediction-cone-demo.tsx'],
+  },
+  {
     name: 'inner-side-menu-demo',
     type: 'components:example',
     files: ['example/inner-side-menu-demo.tsx'],
@@ -1540,6 +1595,21 @@ export const examples: Registry = [
     name: 'inner-side-menu-with-search',
     type: 'components:example',
     files: ['example/inner-side-menu-with-search.tsx'],
+  },
+  {
+    name: 'ai-tools-demo',
+    type: 'components:example',
+    files: ['example/ai-tools-demo.tsx'],
+  },
+  {
+    name: 'ai-tools-minimal',
+    type: 'components:example',
+    files: ['example/ai-tools-minimal.tsx'],
+  },
+  {
+    name: 'ai-tools-horizontal',
+    type: 'components:example',
+    files: ['example/ai-tools-horizontal.tsx'],
   },
   {
     name: 'toc-demo',
@@ -1645,6 +1715,11 @@ export const examples: Registry = [
     name: 'color-usage-surface-studio',
     type: 'docs:example',
     files: ['example/color-usage-surface-studio.tsx'],
+  },
+  {
+    name: 'color-usage-surface-stack',
+    type: 'docs:example',
+    files: ['example/color-usage-surface-stack.tsx'],
   },
   {
     name: 'color-usage-surface-studio-frame',
@@ -1917,5 +1992,15 @@ export const examples: Registry = [
     name: 'status-code-demo',
     type: 'components:example',
     files: ['example/status-code-demo.tsx'],
+  },
+  {
+    name: 'trace-waterfall-demo',
+    type: 'components:example',
+    files: ['example/trace-waterfall-demo.tsx'],
+  },
+  {
+    name: 'trace-waterfall-live-demo',
+    type: 'components:example',
+    files: ['example/trace-waterfall-live-demo.tsx'],
   },
 ]

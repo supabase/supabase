@@ -1,13 +1,12 @@
 import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { AnimatePresence, motion } from 'framer-motion'
-import { X } from 'lucide-react'
+import { XIcon } from 'lucide-react'
+import { AnimatePresence, motion } from 'motion/react'
 import { useMemo, type KeyboardEvent } from 'react'
 import { cn, TabsTrigger } from 'ui'
 
 import { useEditorType } from '../editors/EditorsLayout.hooks'
 import { EntityTypeIcon } from '@/components/ui/EntityTypeIcon'
-import { useQuerySchemaState } from '@/hooks/misc/useSchemaQueryState'
 import { useTabsStateSnapshot, type Tab } from '@/state/tabs'
 
 /**
@@ -30,11 +29,13 @@ export const SortableTab = ({
   tab,
   index,
   openTabs,
+  currentSchema,
   onClose,
 }: {
   tab: Tab
   index: number
   openTabs: Tab[]
+  currentSchema?: string
   onClose: (id: string) => void
 }) => {
   const editor = useEditorType()
@@ -44,7 +45,6 @@ export const SortableTab = ({
   // is still picked up. The layout stays agnostic of what the indicator shows.
   void tabs.handlerRegistrationVersion
   const StatusIndicator = tabs.getTabStatusIndicator(tab.type)
-  const { selectedSchema: currentSchema } = useQuerySchemaState()
   const { setNodeRef, listeners, transform, transition, isDragging } = useSortable({
     id: tab.id,
   })
@@ -164,7 +164,7 @@ export const SortableTab = ({
               'cursor-pointer'
             )}
           >
-            <X size={12} className="text-foreground-light" />
+            <XIcon size={12} className="text-foreground-light" />
           </button>
         )}
       </div>

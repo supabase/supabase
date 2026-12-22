@@ -1,7 +1,7 @@
 import { screen, within } from '@testing-library/react'
 import type { components } from 'api-types'
 import { HttpResponse } from 'msw'
-import { describe, expect, test, vi } from 'vitest'
+import { beforeEach, describe, expect, test, vi } from 'vitest'
 
 import { ReplicationPipelineStatus } from './ReplicationPipelineStatus'
 import { PipelineRequestStatusProvider } from '@/state/replication-pipeline-request-status'
@@ -19,11 +19,13 @@ type PipelineReplicationStatusResponse =
   components['schemas']['PipelineReplicationStatusResponse_Output']
 
 const pipeline: PipelineResponse = {
-  id: 42,
+  id: '42',
+  cluster_id: 'cluster',
   config: { publication_name: 'analytics_publication' },
   destination_id: 7,
   destination_name: 'Analytics warehouse',
   replicator_id: 1,
+  lifecycle_state: 'ready',
   source_id: 2,
   source_name: 'main-db',
   tenant_id: 'default',
@@ -44,7 +46,7 @@ const mockPipelineQueries = ({
     path: '/platform/replication/:ref/pipelines/:pipeline_id/status',
     response: () =>
       HttpResponse.json<PipelineStatusResponse>({
-        pipeline_id: 42,
+        pipeline_id: '42',
         status: { name: 'started' },
       }),
   })
@@ -53,7 +55,7 @@ const mockPipelineQueries = ({
     path: '/platform/replication/:ref/pipelines/:pipeline_id/replication-status',
     response: () =>
       HttpResponse.json<PipelineReplicationStatusResponse>({
-        pipeline_id: 42,
+        pipeline_id: '42',
         apply_lag: {
           active: true,
           wal_status: 'reserved',
@@ -67,6 +69,17 @@ const mockPipelineQueries = ({
 }
 
 describe('ReplicationPipelineStatus', () => {
+  beforeEach(() => {
+    addAPIMock({
+      method: 'get',
+      path: '/platform/replication/:ref/pipelines',
+      response: () =>
+        HttpResponse.json<components['schemas']['PipelinesResponse_Output']>({
+          pipelines: [pipeline],
+        }),
+    })
+  })
+
   test('preserves the overview structure while pipeline details load', async () => {
     let resolvePipeline: (value: PipelineResponse) => void = () => {}
     let resolvePipelineStatus: (value: PipelineStatusResponse) => void = () => {}
@@ -92,7 +105,7 @@ describe('ReplicationPipelineStatus', () => {
       path: '/platform/replication/:ref/pipelines/:pipeline_id/replication-status',
       response: () =>
         HttpResponse.json<PipelineReplicationStatusResponse>({
-          pipeline_id: 42,
+          pipeline_id: '42',
           apply_lag: {
             active: true,
             wal_status: 'reserved',
@@ -122,7 +135,7 @@ describe('ReplicationPipelineStatus', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Loading pipeline details')
 
     resolvePipelineStatus({
-      pipeline_id: 42,
+      pipeline_id: '42',
       status: { name: 'started' },
     })
 

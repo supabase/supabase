@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { beforeEach, describe, expect, it } from 'vitest'
 
 import { persistNotebookDraft, readNotebookDraft } from './notebook-drafts'
@@ -56,7 +57,7 @@ describe('notebooksState', () => {
     const queryCell = {
       _tag: 'database_cell' as const,
       _id: 'cell-1',
-      unchecked_sql: '' as Notebooks.DatabaseCell['unchecked_sql'],
+      unchecked_sql: '' as Extract<Notebooks.Cell, { _tag: 'database_cell' }>['unchecked_sql'],
       row_limit: 100,
       view: 'table' as const,
     }

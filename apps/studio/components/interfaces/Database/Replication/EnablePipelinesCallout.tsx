@@ -13,6 +13,7 @@ import {
   DialogTrigger,
 } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
+import { GenericSkeletonLoader } from 'ui-patterns/ShimmeringLoader'
 
 import { DestinationType } from './DestinationPanel/DestinationPanel.types'
 import { InlineLink } from '@/components/ui/InlineLink'
@@ -22,13 +23,22 @@ import { useCheckEntitlements } from '@/hooks/misc/useCheckEntitlements'
 import { DOCS_URL } from '@/lib/constants'
 
 type EnablePipelinesModalProps =
-  | { open: boolean; onOpenChange: (open: boolean) => void }
-  | { open?: never; onOpenChange?: never }
+  | { open: boolean; onOpenChange: (open: boolean) => void; onSuccess?: () => void }
+  | { open?: never; onOpenChange?: never; onSuccess?: () => void }
+
+// [Joshen] Open question - why does enable pipelines modal need cluster ID?
+// We show this UI in either the Destinations list or within the Destination Panel
+// both of which pass clusterId differently (undefined for the former). Why is this so?
 
 export const EnablePipelinesModal = ({
   open: extOpen,
+  clusterId,
   onOpenChange,
-}: EnablePipelinesModalProps) => {
+  onSuccess,
+}: EnablePipelinesModalProps & {
+  /** The cluster to enable Pipelines on. `undefined` (the default) means the default cluster. */
+  clusterId?: string
+}) => {
   const { ref: projectRef } = useParams()
   const [_open, _setOpen] = useState(false)
 
@@ -36,12 +46,13 @@ export const EnablePipelinesModal = ({
   const setOpen = onOpenChange ?? _setOpen
   const hideTrigger = extOpen !== undefined && onOpenChange !== undefined
 
-  const { hasAccess } = useCheckEntitlements('replication.etl')
+  const { hasAccess, isLoading } = useCheckEntitlements('replication.etl')
 
   const { mutate: createTenantSource, isPending: creatingTenantSource } =
     useCreateTenantSourceMutation({
       onSuccess: () => {
         toast.success('Pipelines enabled')
+        onSuccess?.()
         setOpen(false)
       },
       onError: (error) => {
@@ -50,8 +61,9 @@ export const EnablePipelinesModal = ({
     })
 
   const onEnablePipelines = async () => {
+    if (isLoading || !hasAccess) return
     if (!projectRef) return console.error('Project ref is required')
-    createTenantSource({ projectRef })
+    createTenantSource({ projectRef, clusterId })
   }
 
   return (
@@ -67,7 +79,15 @@ export const EnablePipelinesModal = ({
         </DialogHeader>
         <DialogSectionSeparator />
         <DialogSection className="flex flex-col gap-y-3">
-          {hasAccess ? (
+          <p role="status" aria-live="polite" className="sr-only">
+            {isLoading ? 'Checking Pipelines access…' : ''}
+          </p>
+          {isLoading && (
+            <div aria-hidden="true">
+              <GenericSkeletonLoader />
+            </div>
+          )}
+          {!isLoading && hasAccess && (
             <>
               <p className="text-sm text-foreground-light">
                 Pipelines bills for configured pipeline hours and Postgres row data processed during
@@ -81,7 +101,8 @@ export const EnablePipelinesModal = ({
                 Pipelines is in public alpha and may change.
               </p>
             </>
-          ) : (
+          )}
+          {!isLoading && !hasAccess && (
             <p className="text-sm text-foreground-light">Pipelines requires the Pro plan.</p>
           )}
         </DialogSection>
@@ -89,9 +110,14 @@ export const EnablePipelinesModal = ({
           <Button disabled={creatingTenantSource} onClick={() => setOpen(false)}>
             Cancel
           </Button>
-          {hasAccess ? (
-            <Button variant="primary" loading={creatingTenantSource} onClick={onEnablePipelines}>
-              Enable Pipelines
+          {isLoading || hasAccess ? (
+            <Button
+              variant="primary"
+              loading={isLoading || creatingTenantSource}
+              disabled={isLoading}
+              onClick={onEnablePipelines}
+            >
+              Enable
             </Button>
           ) : (
             <UpgradePlanButton source="replication" featureProposition="use replication" />
@@ -102,7 +128,14 @@ export const EnablePipelinesModal = ({
   )
 }
 
-export const EnablePipelinesCallout = ({ type }: { type?: DestinationType | null }) => {
+export const EnablePipelinesCallout = ({
+  type,
+  clusterId,
+}: {
+  type?: DestinationType | null
+  /** The cluster to enable Pipelines on. `undefined` means the default cluster. */
+  clusterId: string | undefined
+}) => {
   const { hasAccess } = useCheckEntitlements('replication.etl')
 
   return (
@@ -117,7 +150,7 @@ export const EnablePipelinesCallout = ({ type }: { type?: DestinationType | null
       }
       actions={
         hasAccess ? (
-          <EnablePipelinesModal />
+          <EnablePipelinesModal clusterId={clusterId} />
         ) : (
           <UpgradePlanButton source="replication" featureProposition="use replication" />
         )

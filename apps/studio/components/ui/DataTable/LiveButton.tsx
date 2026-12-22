@@ -1,59 +1,61 @@
 import type { FetchPreviousPageOptions } from '@tanstack/react-query'
-import { CirclePause, CirclePlay } from 'lucide-react'
-import { useQueryStates } from 'nuqs'
+import { CirclePauseIcon, CirclePlayIcon } from 'lucide-react'
 import { useEffect } from 'react'
 import { Button } from 'ui'
 
 import { useDataTable } from './providers/DataTableProvider'
 import { ShortcutTooltip } from '@/components/ui/ShortcutTooltip'
+import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 import { useShortcut } from '@/state/shortcuts/useShortcut'
+
+const { useQueryStates } = createQueryHooks()
 
 const REFRESH_INTERVAL = 10_000
 
 interface LiveButtonProps {
-  searchParamsParser: any
   fetchPreviousPage?: (options?: FetchPreviousPageOptions | undefined) => Promise<unknown>
 }
 
-export function LiveButton({ fetchPreviousPage, searchParamsParser }: LiveButtonProps) {
-  const [{ live, date, sort }, setSearch] = useQueryStates(searchParamsParser)
+export function LiveButton({ fetchPreviousPage }: LiveButtonProps) {
+  const [{ live, date, sort }, setLiveMode] = useQueryStates(['live', 'date', 'sort'])
+  const hasDate = Boolean(date)
+  const hasSort = Boolean(sort)
   const { table } = useDataTable()
   useShortcut(SHORTCUT_IDS.DATA_TABLE_TOGGLE_LIVE, handleClick, { registerInCommandMenu: false })
 
   useEffect(() => {
-    let timeoutId: NodeJS.Timeout
+    if (!live) return
+
+    let isActive = true
+    let timeoutId: ReturnType<typeof setTimeout> | undefined
 
     async function fetchData() {
-      if (live) {
-        await fetchPreviousPage?.()
+      await fetchPreviousPage?.().catch(() => undefined)
+      if (isActive) {
         timeoutId = setTimeout(fetchData, REFRESH_INTERVAL)
-      } else {
-        clearTimeout(timeoutId)
       }
     }
 
     fetchData()
 
     return () => {
+      isActive = false
       clearTimeout(timeoutId)
     }
   }, [live, fetchPreviousPage])
 
-  // REMINDER: make sure to reset live when date is set
-  // TODO: test properly
   useEffect(() => {
-    if ((date || sort) && live) {
-      setSearch((prev) => ({ ...prev, live: null }))
+    if ((hasDate || hasSort) && live) {
+      void setLiveMode({ live: false })
     }
-  }, [date, sort])
+  }, [hasDate, hasSort, live, setLiveMode])
 
   function handleClick() {
-    setSearch((prev) => ({
-      ...prev,
+    void setLiveMode((prev) => ({
       live: !prev.live,
-      date: null,
-      sort: null,
+      date: undefined,
+      sort: undefined,
     }))
     table.getColumn('date')?.setFilterValue(undefined)
     table.resetSorting()
@@ -69,7 +71,9 @@ export function LiveButton({ fetchPreviousPage, searchParamsParser }: LiveButton
         onClick={handleClick}
         variant={live ? 'primary' : 'default'}
         size="tiny"
-        icon={live ? <CirclePause className="h-4 w-4" /> : <CirclePlay className="h-4 w-4" />}
+        icon={
+          live ? <CirclePauseIcon className="h-4 w-4" /> : <CirclePlayIcon className="h-4 w-4" />
+        }
       >
         Live
       </Button>

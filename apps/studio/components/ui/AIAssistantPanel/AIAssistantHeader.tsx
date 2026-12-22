@@ -1,11 +1,11 @@
 import {
-  Clipboard,
-  Edit,
-  Maximize,
-  MessageCirclePlus,
-  MoreVertical,
-  Settings,
-  X,
+  ClipboardIcon,
+  EditIcon,
+  MaximizeIcon,
+  MessageCirclePlusIcon,
+  MoreVerticalIcon,
+  SettingsIcon,
+  XIcon,
 } from 'lucide-react'
 import { KeyboardEvent, useState } from 'react'
 import { toast } from 'sonner'
@@ -27,6 +27,7 @@ import { AIAssistantChatSelector } from './AIAssistantChatSelector'
 import { AIAssistantMetadataWarning } from './AIAssistantMetadataWarning'
 import { useIsExplorerEnabled } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
 import { useCreateChat } from '@/components/interfaces/Explorer/hooks'
+import { useTrack } from '@/lib/telemetry/track'
 import { useAiAssistantStateSnapshot } from '@/state/ai-assistant-state'
 import { SHORTCUT_DEFINITIONS, SHORTCUT_IDS } from '@/state/shortcuts/registry'
 import { useShortcut } from '@/state/shortcuts/useShortcut'
@@ -55,6 +56,7 @@ export const AIAssistantHeader = ({
   const snap = useAiAssistantStateSnapshot()
   const { isMaximised, toggleMaximise } = useSidebarManagerSnapshot()
   const isExplorerEnabled = useIsExplorerEnabled()
+  const track = useTrack()
 
   const [value, setValue] = useState(snap.activeChat?.name)
   const [isEditingName, setIsEditingName] = useState(false)
@@ -67,25 +69,35 @@ export const AIAssistantHeader = ({
       : 'Maximize'
 
   const onSelectMaximise = () => {
-    if (isExplorerEnabled) handleOpenInExplorer()
-    else toggleMaximise()
+    if (isExplorerEnabled) {
+      handleOpenInExplorer()
+    } else {
+      track('assistant_chat_action_clicked', { action: isMaximised ? 'minimize' : 'maximize' })
+      toggleMaximise()
+    }
   }
 
   const handleOpenInExplorer = () => {
     if (!snap.activeChatId) return
+    track('assistant_chat_action_clicked', { action: 'open_in_explorer' })
     openChat(snap.activeChatId)
     onCloseAssistant()
   }
 
   const handleCopyChatId = () => {
+    track('assistant_chat_action_clicked', { action: 'copy_chat_id' })
     copyToClipboard(snap.activeChatId ?? '', () => {
       toast.success(`Copied chat ID for ${snap.activeChat?.name}`)
     })
   }
 
   const handleSaveName = () => {
-    if (snap.activeChatId && value?.trim()) {
-      snap.renameChat(snap.activeChatId, value.trim())
+    const newName = value?.trim()
+    if (snap.activeChatId && newName) {
+      if (newName !== snap.activeChat?.name) {
+        track('assistant_chat_action_clicked', { action: 'rename' })
+      }
+      snap.renameChat(snap.activeChatId, newName)
     }
     setIsEditingName(false)
   }
@@ -111,7 +123,12 @@ export const AIAssistantHeader = ({
     enabled: shortcutsEnabled && !isChatLoading,
   })
 
-  useShortcut(SHORTCUT_IDS.AI_ASSISTANT_OPEN_PERMISSIONS, () => setIsOptInModalOpen(true), {
+  const handleOpenPermissionSettings = () => {
+    track('assistant_chat_action_clicked', { action: 'permission_settings' })
+    setIsOptInModalOpen(true)
+  }
+
+  useShortcut(SHORTCUT_IDS.AI_ASSISTANT_OPEN_PERMISSIONS, handleOpenPermissionSettings, {
     enabled: shortcutsEnabled && !isChatLoading,
   })
 
@@ -136,7 +153,7 @@ export const AIAssistantHeader = ({
             <Button
               variant="text"
               className="group min-w-0"
-              iconRight={<Edit className="transition opacity-0 group-hover:opacity-100" />}
+              iconRight={<EditIcon className="transition opacity-0 group-hover:opacity-100" />}
               onClick={() => {
                 setValue(snap.activeChat?.name)
                 setIsEditingName(true)
@@ -160,7 +177,7 @@ export const AIAssistantHeader = ({
                 variant="text"
                 aria-label="New chat"
                 size="tiny"
-                icon={<MessageCirclePlus />}
+                icon={<MessageCirclePlusIcon />}
                 onClick={onNewChat}
                 className="h-7 w-7 p-0"
               />
@@ -175,7 +192,7 @@ export const AIAssistantHeader = ({
                 variant="text"
                 aria-label={maximiseLabel}
                 size="tiny"
-                icon={<Maximize />}
+                icon={<MaximizeIcon />}
                 onClick={onSelectMaximise}
                 className={cn('h-7 w-7 p-0', !isExplorerEnabled && 'hidden md:flex')}
               />
@@ -186,7 +203,7 @@ export const AIAssistantHeader = ({
                 <ButtonTooltip
                   variant="text"
                   size="tiny"
-                  icon={<MoreVertical />}
+                  icon={<MoreVerticalIcon />}
                   className="h-7 w-7 p-0"
                   disabled={isChatLoading}
                   tooltip={{ content: { side: 'bottom', text: 'More options' } }}
@@ -195,7 +212,7 @@ export const AIAssistantHeader = ({
               <DropdownMenuContent align="end" className="w-60">
                 <DropdownMenuItem className="justify-between" onClick={handleCopyChatId}>
                   <div className="flex items-center gap-x-2">
-                    <Clipboard size={14} />
+                    <ClipboardIcon size={14} />
                     <span>Copy chat ID</span>
                   </div>
                   <ShortcutPills
@@ -205,10 +222,10 @@ export const AIAssistantHeader = ({
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
                   className="justify-between"
-                  onClick={() => setIsOptInModalOpen(true)}
+                  onClick={handleOpenPermissionSettings}
                 >
                   <div className="flex items-center gap-x-2">
-                    <Settings size={14} />
+                    <SettingsIcon size={14} />
                     <span>Permission settings</span>
                   </div>
                   <ShortcutPills
@@ -230,7 +247,7 @@ export const AIAssistantHeader = ({
                 variant="text"
                 className="w-7 h-7"
                 onClick={onCloseAssistant}
-                icon={<X strokeWidth={1.5} />}
+                icon={<XIcon strokeWidth={1.5} />}
               />
             </ShortcutTooltip>
           </div>

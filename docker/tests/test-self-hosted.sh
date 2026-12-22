@@ -457,6 +457,87 @@ fn_resp=$(http_body "$BASE_URL/functions/v1/hello" \
     -d '{}')
 check "Call hello function" '{"message":"Hello from Edge Functions!"}' "$fn_resp"
 
+metrics_headers=$(mktemp)
+metrics_body=$(mktemp)
+cleanup_files="$cleanup_files $metrics_headers $metrics_body"
+check "Edge Runtime metrics blocked at the API gateway" "404" \
+    "$(curl -sS --max-time 5 -D "$metrics_headers" -o "$metrics_body" -w '%{http_code}' \
+        "$BASE_URL/functions/v1/_internal/metrics")"
+check "Blocked metrics use the function-not-found body" \
+    '{"code":"NOT_FOUND","message":"Requested function was not found"}' \
+    "$(cat "$metrics_body")"
+
+if command -v docker >/dev/null 2>&1; then
+    # Studio shares the same Compose network as the observability collector.
+    if docker exec supabase-studio node --input-type=module -e '
+        import assert from "node:assert/strict"
+
+        const url = "http://functions:9000/_internal/metrics"
+        const response = await fetch(url, { signal: AbortSignal.timeout(5000) })
+        assert.equal(response.status, 200)
+        assert.match(response.headers.get("content-type") ?? "", /^text\/plain; version=0\.0\.4\b/)
+        const body = await response.text()
+        for (const name of ["edge_functions_heap_used_bytes", "edge_functions_heap_external_bytes"]) {
+          const lines = body.split("\n").filter((line) => line.includes(name))
+          assert.equal(lines.length, 4, name)
+          assert.ok(lines[0].startsWith(`# HELP ${name} `))
+          assert.equal(lines[1], `# TYPE ${name} gauge`)
+          assert.ok(lines[2].startsWith(`${name}{worker="main"} `))
+          assert.ok(lines[3].startsWith(`${name}{worker="event"} `))
+        }
+        const post = await fetch(url, { method: "POST", signal: AbortSignal.timeout(5000) })
+        assert.equal(post.status, 405)
+        assert.equal(post.headers.get("allow"), "GET")
+    '; then
+        check "Edge Runtime metrics reachable from the Compose network" "success" "success"
+    else
+        check "Edge Runtime metrics reachable from the Compose network" "success" "failed"
+    fi
+fi
+
+fn_headers=$(mktemp); cleanup_files="$cleanup_files $fn_headers"
+fn_missing_status=$(http_status "$BASE_URL/functions/v1/smoke-test-missing-$$" \
+    -H "apikey: $SUPABASE_PUBLISHABLE_KEY" \
+    -D "$fn_headers")
+check "Unknown function returns 404" "404" "$fn_missing_status"
+fn_error_code=$(awk 'tolower($1) == "sb-error-code:" { sub(/^[^:]*:[[:space:]]*/, ""); sub(/[[:space:]]*$/, ""); print }' "$fn_headers")
+check "Unknown function returns sb-error-code header" "NOT_FOUND" "$fn_error_code"
+# Router errors carry their own CORS headers, so browsers can read them.
+# Allow-Headers is checked too: no gateway adds it to non-preflight responses,
+# so it only passes when the router sets the headers itself.
+fn_error_header() {
+    awk -v name="$1:" 'tolower($1) == name { sub(/^[^:]*:[[:space:]]*/, ""); sub(/[[:space:]]*$/, ""); print }' "${2:-$fn_headers}"
+}
+check "Unknown function returns Access-Control-Allow-Origin" "*" \
+    "$(fn_error_header access-control-allow-origin)"
+check "Unknown function returns Access-Control-Allow-Headers" \
+    "authorization, x-client-info, apikey" \
+    "$(fn_error_header access-control-allow-headers)"
+for name in content-type sb-error-code access-control-allow-origin access-control-allow-headers \
+    access-control-expose-headers content-security-policy; do
+    check "Blocked metrics match the unknown function $name header" \
+        "$(fn_error_header "$name")" "$(fn_error_header "$name" "$metrics_headers")"
+done
+
+# A non-sb_ value (typo / legacy / third-party JWT) is not rejected at the
+# gateway - it passes to the function, where the Supabase Server SDK rejects it.
+# (Detailed sb_-key translation/rejection is covered in test-auth-keys.sh.)
+check "Functions reject non-sb_ apikey (Server SDK)" "401" \
+    "$(http_status "$BASE_URL/functions/v1/hello" \
+        -X POST \
+        -H "apikey: invalid-key" \
+        -H "Content-Type: application/json" \
+        -d '{}')"
+
+# A main worker crash exits the edge-runtime process and Docker restarts it,
+# after which the requests above can still pass. Catch that here.
+if command -v docker >/dev/null 2>&1; then
+    fn_restarts=$(docker inspect -f '{{.RestartCount}}' supabase-edge-functions 2>/dev/null || echo missing)
+    check "Functions container has not restarted" "0" "$fn_restarts"
+else
+    echo "  SKIP: docker not available"
+fi
+
 # ---------------------------------------------
 # 8. pg-meta (Studio backend)
 # ---------------------------------------------
@@ -478,6 +559,33 @@ check "/api/mcp blocked" "403" \
     "$(http_status "$BASE_URL/api/mcp")"
 check "/mcp blocked" "403" \
     "$(http_status "$BASE_URL/mcp")"
+
+echo "--- Studio routes: no CORS ---"
+# These routes are called only by Studio's own pages, from the same origin,
+# and by MCP clients, which aren't browsers, so the gateway doesn't approve
+# preflights or add CORS headers on them.
+# cors_allow_origin <path> [curl args]: Access-Control-Allow-Origin, "none" when
+# the response has no such header, or "request failed" when there's no response
+cors_allow_origin() {
+    path="$1"
+    shift
+    response_headers=$(curl -s -o /dev/null -D - --max-time 10 \
+        -H "Origin: https://other.example.com" "$@" "$BASE_URL$path") || {
+        echo "request failed"
+        return
+    }
+    value=$(printf '%s\n' "$response_headers" |
+        awk 'tolower($1) == "access-control-allow-origin:" { sub(/^[^:]*:[[:space:]]*/, ""); sub(/[[:space:]]*$/, ""); print }')
+    echo "${value:-none}"
+}
+for path in / /api/platform/pg-meta/default/query /mcp /api/mcp; do
+    check "Preflight to $path not approved" "none" \
+        "$(cors_allow_origin "$path" -X OPTIONS \
+            -H "Access-Control-Request-Method: POST" \
+            -H "Access-Control-Request-Headers: content-type")"
+done
+check "Cross-origin GET to Studio has no Allow-Origin" "none" \
+    "$(cors_allow_origin / -u "$DASHBOARD_USERNAME:$DASHBOARD_PASSWORD")"
 
 # ---------------------------------------------
 # 9. Realtime

@@ -1,6 +1,11 @@
 import { z } from 'zod'
 
-import { LOG_TYPES, METHODS, REGIONS } from './UnifiedLogs.constants'
+import {
+  DEFAULT_UNIFIED_LOGS_CURSOR,
+  METHODS,
+  REGIONS,
+  UNIFIED_LOGS_SEARCH_DEFAULTS,
+} from './UnifiedLogs.constants'
 import {
   ARRAY_DELIMITER,
   LEVELS,
@@ -9,18 +14,19 @@ import {
 
 export const columnSchema = z.object({
   id: z.string(),
-  log_type: z.enum(LOG_TYPES),
-  method: z.enum(METHODS).nullable(),
+  log_type: z.string(),
+  method: z.string().nullable(),
   pathname: z.string().nullable(),
   level: z.enum(LEVELS).nullable(),
-  status: z.number().nullable(),
+  status: z.union([z.string(), z.number()]).nullable(),
   date: z.date(),
-  timestamp: z.number(),
+  timestamp: z.union([z.string(), z.number()]),
   event_message: z.string().optional(),
-  log_count: z.number().optional(), // used to count function logs for a given execution_id
+  log_count: z.number().nullish(),
   logs: z.array(z.any()).optional(), // array of function logs
   auth_user: z.string().nullable().optional(),
   metadata: z.record(z.string(), z.unknown()).nullable().optional(),
+  pipeline_id: z.string().nullish(),
 })
 
 export type ColumnSchema = z.infer<typeof columnSchema>
@@ -66,18 +72,35 @@ export const facetMetadataSchema = z.object({
 
 export type FacetMetadataSchema = z.infer<typeof facetMetadataSchema>
 
-export type BaseChartSchema = { timestamp: number; [key: string]: number }
-
-export const timelineChartSchema = z.object({
-  timestamp: z.number(), // UNIX
-  ...LEVELS.reduce(
-    (acc, level) => ({
-      ...acc,
-      [level]: z.number().default(0),
-    }),
-    {} as Record<(typeof LEVELS)[number], z.ZodNumber>
+export const unifiedLogsScopeSchema = z.object({
+  filters: z.array(
+    z.object({
+      column: z.string().min(1),
+      operator: z.enum(['=', '<>', '~~*', '!~~*']),
+      value: z.string(),
+    })
   ),
-  // REMINDER: make sure to have the `timestamp` field in the object
-}) satisfies z.ZodType<BaseChartSchema>
+})
 
-export type TimelineChartSchema = z.infer<typeof timelineChartSchema>
+export const querySearchParamsSchema = z.object({
+  scope: unifiedLogsScopeSchema.optional(),
+  filter: z.array(z.string()).optional(),
+  latency: z.array(z.number()).optional(),
+  'timing.dns': z.array(z.number()).optional(),
+  'timing.connection': z.array(z.number()).optional(),
+  'timing.tls': z.array(z.number()).optional(),
+  'timing.ttfb': z.array(z.number()).optional(),
+  'timing.transfer': z.array(z.number()).optional(),
+  date: z.array(z.date()).optional(),
+  sort: z.object({ id: z.string(), desc: z.boolean() }).optional(),
+  size: z.number().default(UNIFIED_LOGS_SEARCH_DEFAULTS.size),
+  start: z.number().default(UNIFIED_LOGS_SEARCH_DEFAULTS.start),
+  direction: z.enum(['prev', 'next']).default(UNIFIED_LOGS_SEARCH_DEFAULTS.direction),
+  cursor: z.date().default(DEFAULT_UNIFIED_LOGS_CURSOR),
+  uuid: z.string().optional(),
+  show_connection_logs: z.boolean().default(UNIFIED_LOGS_SEARCH_DEFAULTS.show_connection_logs),
+  edge_auth: z.boolean().default(UNIFIED_LOGS_SEARCH_DEFAULTS.edge_auth),
+  edge_storage: z.boolean().default(UNIFIED_LOGS_SEARCH_DEFAULTS.edge_storage),
+  edge_postgrest: z.boolean().default(UNIFIED_LOGS_SEARCH_DEFAULTS.edge_postgrest),
+  user: z.string().optional(),
+})

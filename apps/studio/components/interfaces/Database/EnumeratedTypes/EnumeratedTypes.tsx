@@ -1,4 +1,4 @@
-import { Edit, MoreVertical, Search, Trash } from 'lucide-react'
+import { EditIcon, MoreVerticalIcon, SearchIcon, TrashIcon } from 'lucide-react'
 import { parseAsBoolean, parseAsString, useQueryState } from 'nuqs'
 import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
@@ -27,7 +27,6 @@ import { ProtectedSchemaWarning } from '../ProtectedSchemaWarning'
 import CreateEnumeratedTypeSidePanel from './CreateEnumeratedTypeSidePanel'
 import EditEnumeratedTypeSidePanel from './EditEnumeratedTypeSidePanel'
 import { AlertError } from '@/components/ui/AlertError'
-import { DocsButton } from '@/components/ui/DocsButton'
 import { SchemaSelector } from '@/components/ui/SchemaSelector'
 import { Shortcut } from '@/components/ui/Shortcut'
 import { TableRowNoResults } from '@/components/ui/TableRowNoResults'
@@ -159,12 +158,11 @@ export const EnumeratedTypes = () => {
             onChange={(e) => setSearch(e.target.value)}
             onKeyDown={onSearchInputEscape(search, setSearch)}
             placeholder="Search for a type"
-            icon={<Search />}
+            icon={<SearchIcon />}
           />
         </div>
 
         <div className="flex items-center gap-2">
-          <DocsButton href="https://www.postgresql.org/docs/current/datatype-enum.html" />
           {!isSchemaLocked && (
             <Shortcut
               id={SHORTCUT_IDS.LIST_PAGE_NEW_ITEM}
@@ -237,7 +235,7 @@ export const EnumeratedTypes = () => {
                                   <DropdownMenuTrigger asChild>
                                     <Button
                                       className="px-1"
-                                      icon={<MoreVertical />}
+                                      icon={<MoreVerticalIcon />}
                                       aria-label={`${type.name} actions`}
                                     />
                                   </DropdownMenuTrigger>
@@ -249,14 +247,14 @@ export const EnumeratedTypes = () => {
                                   className="space-x-2"
                                   onClick={() => setSelectedTypeIdToEdit(type.id.toString())}
                                 >
-                                  <Edit size={14} />
+                                  <EditIcon size={14} />
                                   <p>Update type</p>
                                 </DropdownMenuItem>
                                 <DropdownMenuItem
                                   className="space-x-2"
                                   onClick={() => setSelectedTypeIdToDelete(type.id.toString())}
                                 >
-                                  <Trash size={14} />
+                                  <TrashIcon size={14} />
                                   <p>Delete type</p>
                                 </DropdownMenuItem>
                               </DropdownMenuContent>

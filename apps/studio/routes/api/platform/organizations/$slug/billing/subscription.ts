@@ -1,10 +1,31 @@
 import { createFileRoute } from '@tanstack/react-router'
+import { paths } from 'api-types'
 
-import { toWebHandler } from '@/compat/next/api'
-import nextHandler from '@/pages/api/platform/organizations/[slug]/billing/subscription'
+import { createApiHandlers } from '@/lib/api/apiWrapper'
 
-const handler = toWebHandler(nextHandler)
+type ResponseData =
+  paths['/platform/organizations/{slug}/billing/subscription']['get']['responses']['200']['content']['application/json']
 
 export const Route = createFileRoute('/api/platform/organizations/$slug/billing/subscription')({
-  server: { handlers: { GET: handler } },
+  server: {
+    handlers: createApiHandlers({
+      GET: () =>
+        Response.json({
+          current_period_end: 0,
+          current_period_start: 0,
+          next_invoice_at: 0,
+          usage_billing_enabled: false,
+          plan: {
+            id: 'enterprise',
+            name: 'Enterprise',
+          },
+          addons: [],
+          project_addons: [],
+          payment_method_type: '',
+          billing_via_partner: false,
+          billing_partner: 'aws_marketplace',
+          customer_balance: 0,
+        } satisfies ResponseData),
+    }),
+  },
 })

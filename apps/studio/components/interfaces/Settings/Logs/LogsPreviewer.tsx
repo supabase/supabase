@@ -1,7 +1,5 @@
-import { useParams } from 'common'
 import dayjs from 'dayjs'
-import { Rewind } from 'lucide-react'
-import { useRouter } from 'next/router'
+import { RewindIcon } from 'lucide-react'
 import { PropsWithChildren, useEffect, useRef, useState } from 'react'
 import { Button } from 'ui'
 import { LogsBarChart } from 'ui-patterns/LogsBarChart'
@@ -14,7 +12,7 @@ import {
 } from './Logs.constants'
 import { DatePickerValue } from './Logs.DatePickers'
 import type { Filters, LogSearchCallback, LogTemplate, QueryType } from './Logs.types'
-import { maybeShowUpgradePromptIfNotEntitled } from './Logs.utils'
+import { isStartOutsideRetention } from './Logs.utils'
 import { calculateBarClickTimeRange } from './LogsBarChart.utils'
 import { LogTable } from './LogTable'
 import UpgradePrompt from './UpgradePrompt'
@@ -26,13 +24,16 @@ import { ShortcutTooltip } from '@/components/ui/ShortcutTooltip'
 import { useReadReplicasQuery } from '@/data/read-replicas/replicas-query'
 import useLogsPreview from '@/hooks/analytics/useLogsPreview'
 import { useLogsUrlState } from '@/hooks/analytics/useLogsUrlState'
-import { useSelectedLog } from '@/hooks/analytics/useSelectedLog'
 import useSingleLog from '@/hooks/analytics/useSingleLog'
+import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
 import { useCheckEntitlements } from '@/hooks/misc/useCheckEntitlements'
+import { useRoutePattern } from '@/hooks/misc/useRoutePattern'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { useUpgradePrompt } from '@/hooks/misc/useUpgradePrompt'
 import { useDatabaseSelectorStateSnapshot } from '@/state/database-selector'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
+
+const { useQueryStates } = createQueryHooks()
 
 /**
  * Acts as a container component for the entire log display
@@ -53,6 +54,7 @@ interface LogsPreviewerProps {
   EmptyState?: React.ReactNode
   filterPanelClassName?: string
 }
+
 export const LogsPreviewer = ({
   projectRef,
   queryType,
@@ -63,8 +65,13 @@ export const LogsPreviewer = ({
   EmptyState,
   filterPanelClassName,
 }: PropsWithChildren<LogsPreviewerProps>) => {
-  const router = useRouter()
-  const { db } = useParams()
+  const routePattern = useRoutePattern()
+  const [{ db, iso_timestamp_start, iso_timestamp_end }, setReplica] = useQueryStates([
+    'db',
+    'f',
+    'iso_timestamp_start',
+    'iso_timestamp_end',
+  ])
   const { data: organization } = useSelectedOrganizationQuery()
   const state = useDatabaseSelectorStateSnapshot()
 
@@ -74,8 +81,17 @@ export const LogsPreviewer = ({
     getDefaultDatePickerValue()
   )
 
-  const { search, setSearch, timestampStart, timestampEnd, setTimeRange, filters, setFilters } =
-    useLogsUrlState()
+  const {
+    search,
+    setSearch,
+    timestampStart,
+    timestampEnd,
+    setTimeRange,
+    selectedLogId,
+    setSelectedLogId,
+    filters,
+    setFilters,
+  } = useLogsUrlState()
 
   useEffect(() => {
     if (timestampStart && timestampEnd) {
@@ -88,14 +104,10 @@ export const LogsPreviewer = ({
     }
   }, [timestampStart, timestampEnd])
 
-  const [selectedLogId, setSelectedLogId] = useSelectedLog()
   const { data: databases, isSuccess } = useReadReplicasQuery({ projectRef })
 
   // TODO: Move this to useLogsUrlState to simplify LogsPreviewer. - Jordi
   function getDefaultDatePickerValue() {
-    const iso_timestamp_start = router.query.iso_timestamp_start as string
-    const iso_timestamp_end = router.query.iso_timestamp_end as string
-
     if (iso_timestamp_start && iso_timestamp_end) {
       return {
         to: iso_timestamp_end,
@@ -173,10 +185,7 @@ export const LogsPreviewer = ({
       setSelectedLogId(null)
       setTimeRange(from || '', to || '')
     } else if (event === 'datepicker-change') {
-      const shouldShowUpgradePrompt = maybeShowUpgradePromptIfNotEntitled(
-        from || '',
-        entitledToAuditLogDays
-      )
+      const shouldShowUpgradePrompt = isStartOutsideRetention(from || '', entitledToAuditLogDays)
       if (shouldShowUpgradePrompt) {
         setShowUpgradePrompt(!showUpgradePrompt)
       } else {
@@ -189,7 +198,7 @@ export const LogsPreviewer = ({
   // Show the prompt on page load based on query params
   useEffect(() => {
     if (timestampStart) {
-      const shouldShowUpgradePrompt = maybeShowUpgradePromptIfNotEntitled(
+      const shouldShowUpgradePrompt = isStartOutsideRetention(
         timestampStart,
         entitledToAuditLogDays
       )
@@ -204,11 +213,8 @@ export const LogsPreviewer = ({
       const database = databases?.find((d) => d.identifier === db)
       if (database !== undefined) state.setSelectedDatabaseId(db)
     } else if (state.selectedDatabaseId !== undefined && state.selectedDatabaseId !== projectRef) {
-      if (LOG_ROUTES_WITH_REPLICA_SUPPORT.includes(router.pathname)) {
-        router.push({
-          pathname: router.pathname,
-          query: { ...router.query, db: state.selectedDatabaseId },
-        })
+      if (LOG_ROUTES_WITH_REPLICA_SUPPORT.includes(routePattern)) {
+        void setReplica({ db: state.selectedDatabaseId })
       } else {
         state.setSelectedDatabaseId(projectRef)
       }
@@ -237,11 +243,11 @@ export const LogsPreviewer = ({
     isShowingEventChart: showChart,
     onToggleEventChart: () => setShowChart(!showChart),
     onSelectedDatabaseChange: (id: string) => {
-      setFilters({ ...filters, database: id !== projectRef ? id : undefined })
-      const { db, ...params } = router.query
-      router.push({
-        pathname: router.pathname,
-        query: id !== projectRef ? { ...router.query, db: id } : params,
+      const { database: _prevDatabase, ...restFilters } = filters
+      const nextFilters = id !== projectRef ? { ...restFilters, database: id } : restFilters
+      void setReplica({
+        f: Object.keys(nextFilters).length > 0 ? nextFilters : undefined,
+        db: id !== projectRef ? id : undefined,
       })
     },
     selectedDatePickerValue,
@@ -307,7 +313,6 @@ export const LogsPreviewer = ({
         <ShimmerLine active={isLoading} />
         <LoadingOpacity active={isLoading}>
           <LogTable
-            projectRef={projectRef}
             isLoading={isLoading}
             data={logData}
             queryType={queryType}
@@ -327,7 +332,7 @@ export const LogsPreviewer = ({
           <ShortcutTooltip shortcutId={SHORTCUT_IDS.LOGS_PREVIEW_LOAD_OLDER} side="top">
             <Button
               onClick={loadOlder}
-              icon={<Rewind />}
+              icon={<RewindIcon />}
               loading={isLoadingOlder}
               disabled={isLoadingOlder}
             >

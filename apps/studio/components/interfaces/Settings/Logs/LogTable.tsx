@@ -1,6 +1,6 @@
-import { PermissionAction } from '@supabase/shared-types/out/constants'
-import { IS_PLATFORM, useParams } from 'common'
-import { Copy, Eye, EyeOff, Play } from 'lucide-react'
+import { useSearch } from '@tanstack/react-router'
+import { IS_PLATFORM } from 'common'
+import { CopyIcon, EyeIcon, EyeOffIcon, PlayIcon } from 'lucide-react'
 import { Key, ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import DataGrid, {
   Column,
@@ -46,12 +46,14 @@ import { LogsTableEmptyState } from './LogsTableEmptyState'
 import { MultiSelectActionBar, type LogCopyFormat } from './MultiSelectActionBar'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { DownloadResultsButton } from '@/components/ui/DownloadResultsButton'
-import { useSelectedLog } from '@/hooks/analytics/useSelectedLog'
-import { useAsyncCheckPermissions } from '@/hooks/misc/useCheckPermissions'
-import { useProfile } from '@/lib/profile'
+import { useProjectRef } from '@/hooks/misc/routeParams'
+import {
+  FGA_PERMISSIONS,
+  useAsyncCheckUserContentPermissions,
+} from '@/hooks/misc/useCheckPermissionsV2'
+import type { StudioError } from '@/lib/errors/studio-errors'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 import { useShortcut } from '@/state/shortcuts/useShortcut'
-import type { ResponseError } from '@/types'
 
 interface Props {
   data?: LogData[]
@@ -62,7 +64,6 @@ interface Props {
   error?: LogQueryError | null
   showDownload?: boolean
   queryType?: QueryType
-  projectRef: string
   onRun?: () => void
   onSave?: () => void
   hasEditorValue?: boolean
@@ -72,7 +73,7 @@ interface Props {
   showHistogramToggle?: boolean
   selectedLog?: LogData
   isSelectedLogLoading?: boolean
-  selectedLogError?: LogQueryError | ResponseError
+  selectedLogError?: LogQueryError | StudioError
   onSelectedLogChange?: (log: LogData | null) => void
   sqlQuery?: string
   columnRenderers?: Column<LogData>[]
@@ -132,7 +133,6 @@ export const LogTable = ({
   isLoading,
   isSaving,
   error,
-  projectRef,
   onRun,
   onSave,
   hasEditorValue,
@@ -147,9 +147,8 @@ export const LogTable = ({
   sqlQuery,
   columnRenderers,
 }: Props) => {
-  const { ref } = useParams()
-  const { profile } = useProfile()
-  const [selectedLogId] = useSelectedLog()
+  const projectRef = useProjectRef()
+  const selectedLogId = useSearch({ strict: false, select: (s) => s.log })
   const [selectedRow, setSelectedRow] = useState<LogData | null>(null)
   const [selectedRows, setSelectedRows] = useState<Set<string>>(new Set())
   const [copiedFormat, setCopiedFormat] = useState<LogCopyFormat | null>(null)
@@ -175,13 +174,9 @@ export const LogTable = ({
     )
   }, [])
 
-  const { can: canCreateLogQuery } = useAsyncCheckPermissions(
-    PermissionAction.CREATE,
-    'user_content',
-    {
-      resource: { type: 'log_sql', owner_id: profile?.id },
-      subject: { id: profile?.id },
-    }
+  const { can: canCreateLogQuery } = useAsyncCheckUserContentPermissions(
+    FGA_PERMISSIONS.PROJECT.SNIPPETS_WRITE,
+    { mode: 'create', type: 'log_sql' }
   )
 
   const firstRow = data[0]
@@ -431,7 +426,7 @@ export const LogTable = ({
   }, [selectedLog, isSelectedLogLoading])
 
   useEffect(() => {
-    if (!isLoading && !selectedRow) {
+    if (!isLoading && !selectedRow && selectedLogId) {
       const logData = data.find((x) => x.id === selectedLogId)
       if (logData) setSelectedRow(logData)
     }
@@ -493,14 +488,17 @@ export const LogTable = ({
           variant="text"
           text={`Results ${data && data.length ? `(${data.length})` : ''}`}
           results={data}
-          fileName={`supabase-logs-${ref}.csv`}
+          fileName={`supabase-logs-${projectRef}.csv`}
           enableCopyShortcuts={selectedRowsData.length === 0}
         />
       </div>
 
       {showHistogramToggle && (
         <div className="flex items-center gap-2">
-          <Button icon={isHistogramShowing ? <Eye /> : <EyeOff />} onClick={onHistogramToggle}>
+          <Button
+            icon={isHistogramShowing ? <EyeIcon /> : <EyeOffIcon />}
+            onClick={onHistogramToggle}
+          >
             Histogram
           </Button>
         </div>
@@ -529,7 +527,7 @@ export const LogTable = ({
           variant="primary"
           disabled={!hasEditorValue}
           onClick={onRun}
-          iconRight={<Play size={12} />}
+          iconRight={<PlayIcon size={12} />}
           loading={isLoading}
         >
           Run
@@ -614,7 +612,7 @@ export const LogTable = ({
                     }
                   }}
                 >
-                  <Copy size={14} />
+                  <CopyIcon size={14} />
                   <span className="text-xs">Copy event message</span>
                 </ContextMenuItem>
               </ContextMenuContent>

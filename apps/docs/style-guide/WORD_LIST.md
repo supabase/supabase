@@ -260,6 +260,10 @@ official product term.
 
 Write _data type_, not _datatype_.
 
+### dedicated pooler
+
+Lowercase. Runs on PgBouncer. Not _Dedicated Pooler_ or _PgBouncer pooler_.
+
 ### deprecate
 
 Use _deprecated_ when use is discouraged, usually because support will end. Don't
@@ -397,7 +401,8 @@ anthropomorphic.
 
 ### higher and lower
 
-For version ranges, use _later_ and _earlier_, not _higher_ and _lower_.
+For version ranges, use _later_ and _earlier_, not _higher_ and _lower_. Don't use
+_newer_ and _older_ either. See [later and earlier](#later-and-earlier).
 
 ### hover
 
@@ -471,10 +476,12 @@ literal commands, signals, and established technical operations.
 
 ### later and earlier
 
-Use _later_ and _earlier_ for version ranges.
+Use _later_ and _earlier_ for version ranges. Don't use _newer_, _older_, _higher_,
+or _lower_.
 
 - **Recommended**: Version 2.2 or later
 - **Not recommended**: Version 2.2 or higher
+- **Not recommended**: Versions newer than 2.2
 
 ### latest, new, and soon
 
@@ -539,6 +546,10 @@ Write _microservices_, not _micro-services_.
 
 Use _might_ for possibility or an uncertain outcome.
 
+### Multigres
+
+Use _Multigres_ for the product name. Don't write _multi-gres_ or _MultiGres_.
+
 ### must
 
 Use _must_ or _need to_ for a requirement. Don't use _must_ for a recommendation.
@@ -549,6 +560,17 @@ Use _must_ or _need to_ for a requirement. Don't use _must_ for a recommendation
 
 Use a more precise term when possible, such as _built-in_,
 _platform-specific_, or _compiled_. Don't use _native_ to describe people.
+
+### newer and older
+
+For version ranges, use _later_ and _earlier_, not _newer_ and _older_. When the range
+depends on the reader's version, name both ends.
+
+- **Recommended**: Read the entries from the version you use up to the version you
+  install.
+- **Not recommended**: Read the entries for every newer version.
+
+See [later and earlier](#later-and-earlier).
 
 ### numbers
 
@@ -597,6 +619,10 @@ Use _after_ if that is what you mean. Use _once_ only to mean one time.
 Write _on-premises_, not _on-premise_, _on premise_, or _on prem_.
 
 ## P
+
+### paid plan
+
+Name the lowest plan: _Pro Plan and above_, not _paid plans_.
 
 ### performant
 
@@ -699,6 +725,10 @@ Use _setup_ as a noun or adjective and _set up_ as a verb.
 - **Recommended**: Complete the setup to set up authentication.
 - **Not recommended**: Setup authentication.
 
+### shared pooler
+
+Lowercase. Runs on Supavisor. Not _Shared Pooler_ or _Supavisor pooler_.
+
 ### sign in and sign-in
 
 Use _sign in_, _sign out_, and _sign up_ as verbs. Use the hyphenated forms
@@ -706,8 +736,10 @@ _sign-in_, _sign-out_, and _sign-up_ as nouns or adjectives. Match the product U
 labels **Sign in**, **Sign out**, and **Sign up**.
 
 Keep _login_, _log in_, _logout_, _log out_, and `logOut` when quoting
-third-party UI or when they are part of code, routes, URL slugs, CLI commands, or
-established feature names such as _social login_.
+third-party UI or when they are part of code, routes, URL slugs, or CLI commands.
+
+Feature names follow the same rule: _social sign-in_, _phone sign-in_, and
+_anonymous sign-in_.
 
 ### singular they
 
@@ -847,6 +879,9 @@ self-hosting requirements or a migration VM, and in general CPU discussion.
 Write _versus_ in prose, not _vs._ Use `vs` only when it is part of a literal name
 or when space is constrained.
 
+A heading that compares two named things uses `vs`, with no period, such as
+`## JSON vs JSONB`. Don't write it as `How <X> differs from <Y>`.
+
 ## W
 
 ### web
@@ -973,10 +1008,28 @@ Don't use these phrases:
 - _subsequent to_: use _after_
 - _whilst_: use _while_
 
+### Group: Version comparisons
+
+Write an explicit comparison, such as _version 3.0 or later_. For version ranges, don't
+use these terms:
+
+- _newer_: use _later_
+- _older_: use _earlier_
+- _higher_: use _later_
+- _lower_: use _earlier_
+- a trailing `+`: use _or later_
+
+See [later and earlier](#later-and-earlier) and
+[numbers in product versions](#numbers-in-product-versions).
+
 ### Group: Internet slang
 
 Don't use _tl;dr_, _ymmv_, _rtfm_, _imo_, or _fwiw_. Write out the
 meaning or remove the aside.
+
+## Further reference
+
+- [Microsoft Writing Style Guide](https://learn.microsoft.com/style-guide/welcome/)
 
 ## Attribution
 

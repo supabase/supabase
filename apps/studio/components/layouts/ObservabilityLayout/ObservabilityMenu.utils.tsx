@@ -1,10 +1,9 @@
+import { useLocation } from '@tanstack/react-router'
 import { useFlag, useParams } from 'common'
-import { useRouter } from 'next/router'
-import { useMemo } from 'react'
 
-import { useSupamonitorStatus } from '@/components/interfaces/QueryPerformance/hooks/useSupamonitorStatus'
 import { useContentQuery, type Content, type ContentBase } from '@/data/content/content-query'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
+import { useIsWarehouseEnabled } from '@/hooks/misc/useIsWarehouseEnabled'
 import { IS_PLATFORM } from '@/lib/constants'
 import { SHORTCUT_IDS, type ShortcutId } from '@/state/shortcuts/registry'
 import { type Dashboards } from '@/types'
@@ -23,31 +22,36 @@ export interface ObservabilityMenuSection {
 }
 
 const usePreservedQueryParams = () => {
-  const router = useRouter()
-
   // Preserve date range query parameters when navigating
-  const preservedQueryParams = useMemo(() => {
-    const { its, ite, isHelper, helperText } = router.query
-    const params = new URLSearchParams()
+  return useLocation({
+    select: (location) => {
+      const its: unknown = location.search.its
+      const ite: unknown = location.search.ite
+      const isHelper: unknown = location.search.isHelper
+      const helperText: unknown = location.search.helperText
+      const params = new URLSearchParams()
 
-    if (its && typeof its === 'string') params.set('its', its)
-    if (ite && typeof ite === 'string') params.set('ite', ite)
-    if (isHelper && typeof isHelper === 'string') params.set('isHelper', isHelper)
-    if (helperText && typeof helperText === 'string') params.set('helperText', helperText)
+      if (its && typeof its === 'string') params.set('its', its)
+      if (ite && typeof ite === 'string') params.set('ite', ite)
+      if (typeof isHelper === 'boolean') {
+        params.set('isHelper', String(isHelper))
+      } else if (isHelper && typeof isHelper === 'string') {
+        params.set('isHelper', isHelper)
+      }
+      if (helperText && typeof helperText === 'string') params.set('helperText', helperText)
 
-    const queryString = params.toString()
-    return queryString ? `?${queryString}` : ''
-  }, [router.query])
-
-  return preservedQueryParams
+      const queryString = params.toString()
+      return queryString ? `?${queryString}` : ''
+    },
+  })
 }
 
 export const useGenerateObservabilityMenu = () => {
   const { ref } = useParams()
   const preservedQueryParams = usePreservedQueryParams()
-  const { isSupamonitorEnabled } = useSupamonitorStatus()
 
   const showOverview = useFlag('observabilityOverview')
+  const isWarehouseEnabled = useIsWarehouseEnabled()
   const storageSupported = useIsFeatureEnabled('project_storage:all')
 
   const baseUrl = `/project/${ref}/observability`
@@ -63,23 +67,12 @@ export const useGenerateObservabilityMenu = () => {
           },
         ]
       : []),
-    ...(isSupamonitorEnabled
-      ? [
-          {
-            name: 'Query Insights',
-            key: 'query-insights',
-            url: `${baseUrl}/query-insights${preservedQueryParams}`,
-            shortcutId: SHORTCUT_IDS.NAV_OBSERVABILITY_QUERY_PERFORMANCE,
-          },
-        ]
-      : [
-          {
-            name: 'Query Performance',
-            key: 'query-performance',
-            url: `${baseUrl}/query-performance${preservedQueryParams}`,
-            shortcutId: SHORTCUT_IDS.NAV_OBSERVABILITY_QUERY_PERFORMANCE,
-          },
-        ]),
+    {
+      name: 'Query Performance',
+      key: 'query-performance',
+      url: `${baseUrl}/query-performance${preservedQueryParams}`,
+      shortcutId: SHORTCUT_IDS.NAV_OBSERVABILITY_QUERY_PERFORMANCE,
+    },
     ...(IS_PLATFORM
       ? [
           {
@@ -139,6 +132,9 @@ export const useGenerateObservabilityMenu = () => {
       url: `${baseUrl}/realtime${preservedQueryParams}`,
       shortcutId: SHORTCUT_IDS.NAV_OBSERVABILITY_REALTIME,
     },
+    ...(isWarehouseEnabled
+      ? [{ name: 'Warehouse', key: 'warehouse', url: `${baseUrl}/warehouse` }]
+      : []),
   ]
 
   const sections: ObservabilityMenuSection[] = [

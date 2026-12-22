@@ -1,10 +1,14 @@
 import { createFileRoute } from '@tanstack/react-router'
 
-import { toWebHandler } from '@/compat/next/api'
-import nextHandler from '@/pages/api/platform/projects/[ref]/content/folders/[id]'
-
-const handler = toWebHandler(nextHandler)
+import { createApiHandlers } from '@/lib/api/apiWrapper'
+import { listFolderContents } from '@/lib/api/snippets.utils'
 
 export const Route = createFileRoute('/api/platform/projects/$ref/content/folders/$id')({
-  server: { handlers: { GET: handler, PATCH: handler } },
+  server: {
+    handlers: createApiHandlers({
+      GET: ({ request, params }) => listFolderContents(request, params.id),
+      // Platform specific endpoint
+      PATCH: () => Response.json({}),
+    }),
+  },
 })

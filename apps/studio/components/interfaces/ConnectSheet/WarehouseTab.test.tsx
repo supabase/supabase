@@ -4,24 +4,22 @@ import userEvent from '@testing-library/user-event'
 import { platformComponents as components } from 'api-types'
 import { mockAnimationsApi } from 'jsdom-testing-mocks'
 import { HttpResponse } from 'msw'
-import { describe, expect, test, vi } from 'vitest'
+import { describe, expect, test } from 'vitest'
+import { z } from 'zod'
 
+import { WAREHOUSE_QUERY_ENGINES } from './Connect.constants'
 import { WarehouseTab } from './WarehouseTab'
+import { searchEnum } from '@/lib/search-params'
 import { customRender } from '@/tests/lib/custom-render'
 import { addAPIMock, type APIErrorBody } from '@/tests/lib/msw'
+
+const warehouseSearchSchema = z.object({
+  warehouseQueryEngine: searchEnum(WAREHOUSE_QUERY_ENGINES),
+})
 
 type WarehouseSetupStatusResponse = components['schemas']['WarehouseSetupStatusResponse_Output']
 type WarehouseCatalogResponse = components['schemas']['WarehouseCatalogResponse_Output']
 type UpdateWarehouseCatalogBody = components['schemas']['UpdateWarehouseCatalogBody']
-
-const FDW_STATUS: WarehouseSetupStatusResponse['fdw_status'] = {
-  extension_available: true,
-  extension_installed: true,
-  foreign_schema_imported: true,
-  schema_created: true,
-  server_configured: true,
-  wrapper_installed: true,
-}
 
 const mockSetupStatus = (status: Partial<WarehouseSetupStatusResponse>) =>
   addAPIMock({
@@ -29,7 +27,6 @@ const mockSetupStatus = (status: Partial<WarehouseSetupStatusResponse>) =>
     path: '/platform/warehouse/:ref/setup-status',
     response: () =>
       HttpResponse.json<WarehouseSetupStatusResponse>({
-        fdw_status: FDW_STATUS,
         setup_status: 'not_started',
         steps: [],
         tables: [],
@@ -95,7 +92,7 @@ describe('WarehouseTab', () => {
         'Some tables are ready to query. The remaining tables will become available as their backfills finish.'
       )
     ).toBeInTheDocument()
-    expect(screen.getByDisplayValue('default.warehouse.supabase.io')).toBeInTheDocument()
+    expect(screen.getByDisplayValue('default.warehouse.supabase.co')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'View progress' })).toHaveAttribute(
       'href',
       '/project/default/integrations/warehouse/overview'
@@ -118,26 +115,25 @@ describe('WarehouseTab', () => {
       'href',
       '/project/default/integrations/warehouse/overview'
     )
-    expect(screen.queryByDisplayValue('default.warehouse.supabase.io')).not.toBeInTheDocument()
+    expect(screen.queryByDisplayValue('default.warehouse.supabase.co')).not.toBeInTheDocument()
   })
 
   test('renders connection details and offers catalog access only for DuckDB', async () => {
     mockSetupStatus({ setup_status: 'complete' })
     mockCatalog({ enabled: false })
-    const onUrlUpdate = vi.fn()
 
-    const { container } = customRender(<WarehouseTab />, {
-      nuqs: { hasMemory: true, onUrlUpdate },
+    const { container, router } = customRender(<WarehouseTab />, {
+      initialUrl: '/project/default',
+      searchValidator: warehouseSearchSchema,
     })
 
     expect(await screen.findByRole('combobox', { name: 'Query engine' })).toBeInTheDocument()
-    expect(container.querySelector('.border-0.shadow-none')).toBeInTheDocument()
     expect(container.querySelector('[data-orientation="horizontal"]')).not.toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Connect' })).not.toBeInTheDocument()
-    expect(screen.getByDisplayValue('default.warehouse.supabase.io')).toBeInTheDocument()
+    expect(screen.getByDisplayValue('default.warehouse.supabase.co')).toBeInTheDocument()
     expect(
       screen.getByDisplayValue(
-        'flightsql://postgres:[YOUR-PASSWORD]@default.warehouse.supabase.io:443?tls=enabled'
+        'flightsql://postgres:[YOUR-DATABASE-PASSWORD]@default.warehouse.supabase.co:443?tls=enabled'
       )
     ).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Manage Warehouse' })).toHaveAttribute(
@@ -153,9 +149,9 @@ describe('WarehouseTab', () => {
     expect(
       await screen.findByRole('switch', { name: 'Enable DuckDB catalog access' })
     ).not.toBeChecked()
-    expect(onUrlUpdate).toHaveBeenLastCalledWith(
-      expect.objectContaining({ queryString: '?warehouseQueryEngine=duckdb' })
-    )
+    await waitFor(() => {
+      expect(router.state.location.searchStr).toBe('?warehouseQueryEngine=duckdb')
+    })
   })
 
   test('hydrates the selected query engine from the URL', async () => {
@@ -163,7 +159,8 @@ describe('WarehouseTab', () => {
     mockCatalog({ enabled: false })
 
     customRender(<WarehouseTab />, {
-      nuqs: { searchParams: { warehouseQueryEngine: 'duckdb' } },
+      initialUrl: '/project/default?warehouseQueryEngine=duckdb',
+      searchValidator: warehouseSearchSchema,
     })
 
     expect(await screen.findByRole('combobox', { name: 'Query engine' })).toHaveTextContent(
@@ -189,7 +186,10 @@ describe('WarehouseTab', () => {
       },
     })
 
-    customRender(<WarehouseTab />, { nuqs: { hasMemory: true } })
+    customRender(<WarehouseTab />, {
+      initialUrl: '/project/default',
+      searchValidator: warehouseSearchSchema,
+    })
 
     await userEvent.click(await screen.findByRole('combobox', { name: 'Query engine' }))
     await userEvent.click(await screen.findByRole('option', { name: 'DuckDB' }))
@@ -205,10 +205,7 @@ describe('WarehouseTab', () => {
     expect(screen.getByRole('button', { name: 'Copy prompt' })).toBeInTheDocument()
     expect(screen.getByText('Set environment variables')).toBeInTheDocument()
     expect(screen.getByText('Attach Warehouse')).toBeInTheDocument()
-
-    const stepsSection = screen.getByRole('heading', { name: 'Follow these steps' }).parentElement
-      ?.parentElement
-    expect(stepsSection).toHaveClass('border-t', 'bg-muted/50')
+    expect(screen.getByRole('heading', { name: 'Follow these steps' })).toBeInTheDocument()
 
     expect(screen.queryByText('s3-secret')).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Reveal DUCKLAKE_S3_SECRET' }))
@@ -251,7 +248,10 @@ describe('WarehouseTab', () => {
       },
     })
 
-    customRender(<WarehouseTab />, { nuqs: { hasMemory: true } })
+    customRender(<WarehouseTab />, {
+      initialUrl: '/project/default',
+      searchValidator: warehouseSearchSchema,
+    })
 
     await userEvent.click(await screen.findByRole('combobox', { name: 'Query engine' }))
     await userEvent.click(screen.getByRole('option', { name: 'DuckDB' }))
@@ -290,7 +290,6 @@ describe('WarehouseTab', () => {
         }
 
         return HttpResponse.json<WarehouseSetupStatusResponse>({
-          fdw_status: FDW_STATUS,
           setup_status: 'not_started',
           steps: [],
           tables: [],

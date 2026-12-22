@@ -1,4 +1,4 @@
-import { Check, KeyRound } from 'lucide-react'
+import { CheckIcon, KeyRoundIcon } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { cn } from 'ui'
 import { CodeBlock } from 'ui-patterns/CodeBlock'
@@ -25,8 +25,10 @@ import {
   PASSWORD_PLACEHOLDER,
   resolveConnectionString,
 } from '@/components/interfaces/ConnectSheet/ConnectionString.utils'
+import { CONNECTION_METHOD_TO_TELEMETRY } from '@/components/interfaces/ConnectSheet/ConnectStepsSection.utils'
 import { PasswordEncodingNote } from '@/components/interfaces/ConnectSheet/PasswordEncodingNote'
 import { useConnectionStringDatabases } from '@/components/interfaces/ConnectSheet/useConnectionStringDatabases'
+import { useTrackConnectCopy } from '@/components/interfaces/ConnectSheet/useTrackConnectCopy'
 import { ResetDbPasswordDialog } from '@/components/interfaces/Settings/Database/DatabaseSettings/ResetDbPasswordDialog'
 import { InlineLink } from '@/components/ui/InlineLink'
 import { useCheckEntitlements } from '@/hooks/misc/useCheckEntitlements'
@@ -34,21 +36,13 @@ import { useIsHighAvailability } from '@/hooks/misc/useSelectedProject'
 import { DOCS_URL } from '@/lib/constants'
 import { useTrack } from '@/lib/telemetry/track'
 
-const CONNECTION_METHOD_TO_TELEMETRY: Record<
-  ConnectionStringMethod,
-  'direct' | 'transaction_pooler' | 'session_pooler'
-> = {
-  direct: 'direct',
-  transaction: 'transaction_pooler',
-  session: 'session_pooler',
-}
-
 /**
  * Step component for direct database connections.
  * Uses state to determine which connection string to show.
  */
 function DirectConnectionContent({ state, deploymentMode }: StepContentProps) {
   const track = useTrack()
+  const trackConnectCopy = useTrackConnectCopy(state)
   const { hasAccess: hasDedicatedPooler } = useCheckEntitlements('dedicated_pooler')
   const isHighAvailability = useIsHighAvailability()
   const [temporaryDatabasePassword, setTemporaryDatabasePassword] = useState('')
@@ -158,7 +152,7 @@ function DirectConnectionContent({ state, deploymentMode }: StepContentProps) {
             {showResetInTitle && (
               <ResetDbPasswordDialog
                 triggerLabel="Reset database password"
-                triggerIcon={<KeyRound />}
+                triggerIcon={<KeyRoundIcon />}
                 onPasswordReset={setTemporaryDatabasePassword}
               />
             )}
@@ -178,7 +172,7 @@ function DirectConnectionContent({ state, deploymentMode }: StepContentProps) {
         </div>
         {deploymentMode.isPlatform && temporaryDatabasePassword && (
           <div className="flex items-center gap-2 border-t px-4 py-3 text-sm text-foreground-light">
-            <Check size={16} className="text-primary shrink-0" />
+            <CheckIcon size={16} className="text-primary shrink-0" />
             <span>New password shown until refresh.</span>
           </div>
         )}
@@ -206,7 +200,7 @@ function DirectConnectionContent({ state, deploymentMode }: StepContentProps) {
       )}
       <ConnectionParameters
         parameters={buildConnectionParameters(connectionParams)}
-        onCopy={trackCopy}
+        onCopy={() => trackConnectCopy('Connection parameters')}
       />
     </div>
   )
