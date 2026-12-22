@@ -10,7 +10,7 @@ export function useProjectDailyStatsQueries(
   isVisible: boolean
 ) {
   return attributes.map((attribute) =>
-    // eslint-disable-next-line react-hooks/rules-of-hooks
+    // oxlint-disable-next-line react/rules-of-hooks
     useProjectDailyStatsQuery(
       {
         projectRef: ref as string,

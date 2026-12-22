@@ -175,7 +175,7 @@ export const useAddDefinitions = (
         },
       })
     )
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
   }, [monaco, enabled])
 
   // Register auto completion item provider for pgsql

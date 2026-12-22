@@ -20,6 +20,12 @@ export const fragments: Registry = [
     optionalPath: '/EmptyStatePresentational',
   },
   {
+    name: 'Banner',
+    type: 'components:fragment',
+    files: ['/Banners/Banner.tsx'],
+    optionalPath: '/Banners',
+  },
+  {
     name: 'TextConfirmModal',
     type: 'components:fragment',
     files: ['/Dialogs/TextConfirmModal.tsx'],

@@ -118,7 +118,7 @@ export const S3Connection = () => {
   useEffect(() => {
     form.reset({ s3ConnectionEnabled: config?.features.s3Protocol.enabled })
 
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
   }, [isSuccessStorageConfig])
 
   return (

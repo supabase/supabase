@@ -96,7 +96,7 @@ export const TransferProjectButton = () => {
         queryKey: projectKeys.projectTransferPreview(projectRef, selectedOrg),
       })
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
   }, [isOpen])
 
   const { can: canTransferProject } = useAsyncCheckPermissionsV2([

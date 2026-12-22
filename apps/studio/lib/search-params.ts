@@ -49,7 +49,6 @@ export function searchBoolean(
     : narrowField<boolean>(base.catch(defaultValue))
 }
 
-/** @internal Temporarily test-only until #54862. */
 export function searchInt(
   defaultValue?: undefined,
   options?: { min?: number; max?: number }
@@ -127,7 +126,6 @@ function parseStringArrayInput(
   return [value]
 }
 
-/** @internal Temporarily test-only until #54861. */
 export function searchStringArray(
   defaultValue?: undefined,
   options?: { acceptLegacyCsv?: boolean; acceptLegacyJson?: boolean }
@@ -164,7 +162,6 @@ function parseJsonObjectInput(value: unknown): unknown {
   return undefined
 }
 
-/** @internal Temporarily test-only until #54862. */
 export function searchJsonObject<TSchema extends z.ZodTypeAny>(
   schema: TSchema
 ): SearchField<z.output<TSchema> | undefined, z.output<TSchema>>

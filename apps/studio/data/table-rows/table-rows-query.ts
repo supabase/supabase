@@ -477,7 +477,7 @@ export function prefetchTableRows(
   }: PrefetchTableRowsVariables
 ) {
   return client.fetchQuery({
-    // eslint-disable-next-line @tanstack/query/exhaustive-deps -- readReplicaIdentifier is used as a stable version of connectionString
+    // oxlint-disable-next-line @tanstack/query/exhaustive-deps -- readReplicaIdentifier is used as a stable version of connectionString
     queryKey: tableRowKeys.tableRows(projectRef, {
       table: { id: tableId },
       readReplicaIdentifier,

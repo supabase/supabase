@@ -28,7 +28,11 @@
   --background-surface-75: var(--card);
   --background-surface-100: var(--card);
   --background-surface-200: var(--muted);
-  --background-surface-300: var(--secondary);
+  --background-surface-300: color-mix(
+    in srgb,
+    var(--card),
+    var(--foreground) calc(var(--tertiary-alpha) * 100%)
+  );
   --background-surface-400: var(--tertiary);
   --background-overlay-default: var(--secondary);
   --background-overlay-hover: var(--accent);
