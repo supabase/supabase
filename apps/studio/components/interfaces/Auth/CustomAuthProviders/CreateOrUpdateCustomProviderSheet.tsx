@@ -77,6 +77,8 @@ const OidcSchema = SharedFormSchema.extend({
 
 const OAuth2Schema = SharedFormSchema.extend({
   provider_type: z.literal('oauth2'),
+  // Auth only stores an issuer for OIDC. Here it's a shortcut to fill in the endpoints below
+  issuer: z.union([z.string().url('Please provide a valid URL').trim(), z.literal('')]).default(''),
   authorization_url: z
     .union([z.string().url('Please provide a valid URL'), z.literal('')])
     .default(''),
@@ -85,7 +87,24 @@ const OAuth2Schema = SharedFormSchema.extend({
   jwks_uri: z.union([z.string().url('Please provide a valid URL'), z.literal('')]).default(''),
 })
 
-const FormSchema = z.discriminatedUnion('provider_type', [OidcSchema, OAuth2Schema])
+const REQUIRED_OAUTH2_ENDPOINTS = [
+  {
+    name: 'authorization_url',
+    message: 'Please provide an authorization URL or an issuer URL',
+  },
+  { name: 'token_url', message: 'Please provide a token URL or an issuer URL' },
+  { name: 'userinfo_url', message: 'Please provide a userinfo URL or an issuer URL' },
+] as const
+
+const FormSchema = z
+  .discriminatedUnion('provider_type', [OidcSchema, OAuth2Schema])
+  .superRefine((values, ctx) => {
+    if (values.provider_type !== 'oauth2' || values.issuer) return
+
+    REQUIRED_OAUTH2_ENDPOINTS.forEach(({ name, message }) => {
+      if (!values[name]) ctx.addIssue({ code: z.ZodIssueCode.custom, path: [name], message })
+    })
+  })
 
 const FORM_ID = 'create-or-update-custom-provider-form'
 
@@ -185,13 +204,12 @@ export const CreateOrUpdateCustomProviderSheet = ({
           `${values.issuer.replace(/\/$/, '')}/.well-known/openid-configuration`,
       }
     } else {
-      const issuer = values.issuer
+      const issuer = values.issuer.replace(/\/$/, '')
       payload = {
-        authorization_url:
-          values.authorization_url || `${issuer.replace(/\/$/, '')}/oauth/authorize`,
-        token_url: values.token_url || `${issuer.replace(/\/$/, '')}/oauth/token`,
-        userinfo_url: values.userinfo_url || `${issuer.replace(/\/$/, '')}/oauth/userinfo`,
-        jwks_uri: values.jwks_uri || `${issuer.replace(/\/$/, '')}/.well-known/jwks.json`,
+        authorization_url: values.authorization_url || `${issuer}/oauth/authorize`,
+        token_url: values.token_url || `${issuer}/oauth/token`,
+        userinfo_url: values.userinfo_url || `${issuer}/oauth/userinfo`,
+        jwks_uri: values.jwks_uri || (issuer ? `${issuer}/.well-known/jwks.json` : undefined),
       }
     }
 
@@ -315,6 +333,7 @@ export const CreateOrUpdateCustomProviderSheet = ({
               <FormField
                 control={form.control}
                 name="provider_type"
+                rules={{ deps: ['issuer'] }}
                 render={({ field }) => (
                   <FormItemLayout layout="horizontal" label="Configuration Method">
                     <RadioGroupStacked value={field.value} onValueChange={field.onChange}>
@@ -341,11 +360,16 @@ export const CreateOrUpdateCustomProviderSheet = ({
               <FormField
                 control={form.control}
                 name="issuer"
+                rules={{ deps: REQUIRED_OAUTH2_ENDPOINTS.map(({ name }) => name) }}
                 render={({ field }) => (
                   <FormItemLayout
                     layout="horizontal"
                     label="Issuer URL"
-                    description="Base URL of your OAuth provider. Discovery runs when you save."
+                    description={
+                      isManualConfiguration
+                        ? 'Optional. Used to fill in the endpoint URLs you leave empty.'
+                        : 'Base URL of your OAuth provider. Discovery runs when you save.'
+                    }
                   >
                     <FormControl>
                       <Input {...field} placeholder="https://auth.company.com" />
