@@ -108,6 +108,9 @@ minimumReleaseAgeExclude:
   - react-use
   - '@astrojs/markdown-satteri@0.3.8'
   - astro@7.2.6
+  # Released 2026-12-21 with TypeScript 7 support; remove once past the 72h window.
+  - twoslash@0.3.10
+  - twoslash-protocol@0.3.10
 
 overrides:
   'monaco-editor': 'catalog:'

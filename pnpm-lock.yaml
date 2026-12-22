@@ -949,8 +949,8 @@ importers:
         specifier: 'catalog:'
         version: 4.22.4
       twoslash:
-        specifier: ^0.3.1
-        version: 0.3.1(supports-color@8.1.1)(typescript@6.0.2)
+        specifier: ^0.3.10
+        version: 0.3.10(supports-color@8.1.1)(typescript@6.0.2)
       typescript:
         specifier: 'catalog:'
         version: 6.0.2
@@ -10708,8 +10708,8 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@typescript/vfs@1.6.1':
-    resolution: {integrity: sha512-JwoxboBh7Oz1v38tPbkrZ62ZXNHAk9bJ7c9x0eI5zBfBnBYGhURdbnh7Z4smN/MV48Y5OCcZb58n972UtbazsA==}
+  '@typescript/vfs@1.6.6':
+    resolution: {integrity: sha512-gXw0+tpchiQUjTcbnNIPnyLFIhbwJ7M1VaxLQ1vXhjQxtTBK3sdDLY1ih0jxCu1I5K3V0dDxq8CkVZtIMspC3A==}
     peerDependencies:
       typescript: '*'
 
@@ -17978,13 +17978,13 @@ packages:
   tw-animate-css@1.4.0:
     resolution: {integrity: sha512-7bziOlRqH0hJx80h/3mbicLW7o8qLsH5+RaLR2t+OHM3D0JlWGODQKQ4cxbK7WlvmUxpcj6Kgu6EKqjrGFe3QQ==}
 
-  twoslash-protocol@0.3.1:
-    resolution: {integrity: sha512-BMePTL9OkuNISSyyMclBBhV2s9++DiOCyhhCoV5Kaht6eaWLwVjCCUJHY33eZJPsyKeZYS8Wzz0h+XI01VohVw==}
+  twoslash-protocol@0.3.10:
+    resolution: {integrity: sha512-kf6RxFndjNn/c6nTsvlb2S/1u9I1CbNaMBdGitxuxuH0eiMxbKXjfr+OTxV5RYtXHfsd3btz03jD7HjqSYarew==}
 
-  twoslash@0.3.1:
-    resolution: {integrity: sha512-OGqMTGvqXTcb92YQdwGfEdK0nZJA64Aj/ChLOelbl3TfYch2IoBST0Yx4C0LQ7Lzyqm9RpgcpgDxeXQIz4p2Kg==}
+  twoslash@0.3.10:
+    resolution: {integrity: sha512-I+aVlvFe9WmiJnO19OIJ//1siPGUaepNZ896J6MfyradFU+BEiKTrdAt3R76w9kMb6M6FYqfGY88toegz/mtog==}
     peerDependencies:
-      typescript: ^5.5.0
+      typescript: ^5.5.0 || ^6.0.0 || ^7.0.0
 
   type-check@0.4.0:
     resolution: {integrity: sha512-XleUoc9uwGXqjWwXaUTZAmzMcFZ5858QA2vvx1Ur5xIcixXIP+8LnFDgRplU30us6teqdlskFfu+ae4K79Ooew==}
@@ -27172,7 +27172,7 @@ snapshots:
   '@typescript/typescript-win32-x64@7.0.2':
     optional: true
 
-  '@typescript/vfs@1.6.1(supports-color@8.1.1)(typescript@6.0.2)':
+  '@typescript/vfs@1.6.6(supports-color@8.1.1)(typescript@6.0.2)':
     dependencies:
       debug: 4.4.3(supports-color@8.1.1)
       typescript: 6.0.2
@@ -36226,12 +36226,12 @@ snapshots:
 
   tw-animate-css@1.4.0: {}
 
-  twoslash-protocol@0.3.1: {}
+  twoslash-protocol@0.3.10: {}
 
-  twoslash@0.3.1(supports-color@8.1.1)(typescript@6.0.2):
+  twoslash@0.3.10(supports-color@8.1.1)(typescript@6.0.2):
     dependencies:
-      '@typescript/vfs': 1.6.1(supports-color@8.1.1)(typescript@6.0.2)
-      twoslash-protocol: 0.3.1
+      '@typescript/vfs': 1.6.6(supports-color@8.1.1)(typescript@6.0.2)
+      twoslash-protocol: 0.3.10
       typescript: 6.0.2
     transitivePeerDependencies:
       - supports-color
