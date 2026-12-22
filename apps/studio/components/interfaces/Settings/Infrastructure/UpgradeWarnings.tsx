@@ -21,9 +21,7 @@ export const ReadReplicasWarning = ({ latestPgVersion }: { latestPgVersion: stri
     <Admonition
       type="note"
       layout="responsive"
-      title={
-        targetPgVersion ? 'A newer version of Postgres is available' : 'Project upgrade blocked'
-      }
+      title="A newer version of Postgres is available"
       description={`Remove all read replicas before upgrading to Postgres ${latestPgVersion}.`}
       actions={
         <Button asChild>
@@ -196,7 +194,9 @@ export const ValidationErrorsWarning = ({
   return (
     <Admonition
       type="note"
-      title="A newer version of Postgres is available"
+      title={
+        targetPgVersion ? 'A newer version of Postgres is available' : 'Project upgrade blocked'
+      }
       description={
         <>
           {targetPgVersion
