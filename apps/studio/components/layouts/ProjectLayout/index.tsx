@@ -1,5 +1,5 @@
 import { useLocation, useNavigate } from '@tanstack/react-router'
-import { LOCAL_STORAGE_KEYS, mergeRefs, useFeatureFlags, useFlag, useParams } from 'common'
+import { LOCAL_STORAGE_KEYS, mergeRefs, useFlag, useParams } from 'common'
 import { XIcon } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import {
@@ -58,7 +58,7 @@ import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganizati
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { withAuth } from '@/hooks/misc/withAuth'
 import { useCollationCheckToast } from '@/hooks/use-collation-check-toast'
-import { IS_PLATFORM, PROJECT_STATUS } from '@/lib/constants'
+import { PROJECT_STATUS } from '@/lib/constants'
 import { MANAGED_BY } from '@/lib/constants/infrastructure'
 import { buildStudioPageTitle } from '@/lib/page-title'
 import { useAppStateSnapshot } from '@/state/app-state'
@@ -417,17 +417,11 @@ const MenuBarWrapper = ({
   productMenu,
   children,
 }: MenuBarWrapperProps) => {
-  const { hasLoaded: hasLoadedFlags } = useFeatureFlags()
-
   if (!isBlocking) {
     return children
   }
 
-  // Menus gate items on feature flags, which are no longer hidden behind the project details
-  // request. Wait for them so items don't pop in and shift the menu. Flags only load on platform.
-  const isWaitingOnFlags = IS_PLATFORM && !hasLoadedFlags
-
-  return !isLoading && !isWaitingOnFlags && productMenu ? children : null
+  return !isLoading && productMenu ? children : null
 }
 
 interface ContentWrapperProps {
