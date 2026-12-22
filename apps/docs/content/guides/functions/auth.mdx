@@ -15,12 +15,12 @@ Secure an Edge Function by declaring which credentials it accepts. The `withSupa
 
 Each mode names the credential a caller must present. `withSupabase` accepts four:
 
-| Mode            | Accepts                                    |
-| --------------- | ------------------------------------------ |
-| `'user'`        | A valid user JWT on `Authorization`        |
-| `'secret'`      | The `default` secret key on `apikey`       |
-| `'publishable'` | The `default` publishable key on `apikey`  |
-| `'none'`        | Any caller, no check (for signed webhooks) |
+| Mode            | Accepts                                                                                                          |
+| --------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `'user'`        | A valid user JWT on `Authorization`, signed with an asymmetric [JWT signing key](/docs/guides/auth/signing-keys) |
+| `'secret'`      | The `default` secret key on `apikey`                                                                             |
+| `'publishable'` | The `default` publishable key on `apikey`                                                                        |
+| `'none'`        | Any caller, no check (for signed webhooks)                                                                       |
 
 For how authorization headers and the `verify_jwt` platform check work, see [Authorization headers](/docs/guides/functions/auth-headers).
 
