@@ -1,8 +1,29 @@
 diff --git a/dist/chunks/tsgo.cjs b/dist/chunks/tsgo.cjs
-index 774dd94feba74080b07f61f962671ff3a4f0e4fa..7cdc2afeeba78a34af63035547f040ef0f20abbc 100644
+index 774dd94feba74080b07f61f962671ff3a4f0e4fa..98b31504faf07b0da9b0e119803897ea21ba751c 100644
 --- a/dist/chunks/tsgo.cjs
 +++ b/dist/chunks/tsgo.cjs
-@@ -134,12 +134,20 @@ ${match[2]}`.split(/\n\n(?=\*@[^*\s]+\*(?: — | |$))/);
+@@ -4,6 +4,7 @@ const node_buffer = require('node:buffer');
+ const node_child_process = require('node:child_process');
+ const node_fs = require('node:fs');
+ const node_module = require('node:module');
++const node_os = require('node:os');
+ const node_path = require('node:path');
+ const process = require('node:process');
+ const node_url = require('node:url');
+@@ -16,7 +17,11 @@ function _interopDefaultCompat (e) { return e && typeof e === 'object' && 'defau
+ const process__default = /*#__PURE__*/_interopDefaultCompat(process);
+ 
+ function createLspConnection(executable, cwd) {
+-  const child = node_child_process.spawn(executable, ["--lsp", "--stdio"], { cwd, stdio: ["pipe", "pipe", "ignore"] });
++  const child = node_child_process.spawn(executable, ["--lsp", "--stdio"], {
++    cwd,
++    env: { ...process__default.env, GOMAXPROCS: process__default.env.GOMAXPROCS || "2" },
++    stdio: ["pipe", "pipe", "ignore"]
++  });
+   const pending = /* @__PURE__ */ new Map();
+   let lastId = 0;
+   let buffer = node_buffer.Buffer.alloc(0);
+@@ -134,19 +139,77 @@ ${match[2]}`.split(/\n\n(?=\*@[^*\s]+\*(?: — | |$))/);
  async function createTsgoSession(packageDirectory, root) {
    const packageRequire = node_module.createRequire(node_path.join(packageDirectory, "package.json"));
    const importFromPackage = (path) => import(node_url.pathToFileURL(path).href);
@@ -22,13 +43,123 @@ index 774dd94feba74080b07f61f962671ff3a4f0e4fa..7cdc2afeeba78a34af63035547f040ef
    ]);
 -  const lsp = createLspConnection(getExePath(), root);
 +  const exePath = getExePath.length > 0 ? getExePath({ fs: node_fs, module: node_module, path: node_path, url: node_url }) : getExePath();
-+  const lsp = createLspConnection(exePath, root);
++  // Isolate each LSP session in a temporary directory with symlinked ancestor
++  // node_modules and an on-disk tsconfig.json so `tsc --lsp` neither walks up
++  // into a monorepo root tsconfig.json nor creates an inferred ATA project for
++  // an open tsconfig document.
++  const ancestorNodeModules = [];
++  let searchDir = node_path.resolve(root);
++  while (true) {
++    const nm = node_path.join(searchDir, "node_modules");
++    if (node_fs.existsSync(nm))
++      ancestorNodeModules.unshift(nm);
++    const parent = node_path.dirname(searchDir);
++    if (parent === searchDir)
++      break;
++    searchDir = parent;
++  }
++  const sessionTempBase = node_fs.realpathSync(node_fs.mkdtempSync(node_path.join(node_os.tmpdir(), "twoslash-tsgo-")));
++  let cleaned = false;
++  const cleanupTempDir = () => {
++    if (cleaned)
++      return;
++    cleaned = true;
++    try {
++      node_fs.rmSync(sessionTempBase, { recursive: true, force: true });
++    } catch {
++    }
++  };
++  let sessionRoot = sessionTempBase;
++  try {
++    for (let i = 0; i < ancestorNodeModules.length; i++) {
++      if (i > 0) {
++        sessionRoot = node_path.join(sessionRoot, "w");
++        node_fs.mkdirSync(sessionRoot);
++      }
++      node_fs.symlinkSync(ancestorNodeModules[i], node_path.join(sessionRoot, "node_modules"), "junction");
++    }
++  } catch (err) {
++    cleanupTempDir();
++    throw err;
++  }
++  process__default.once("exit", cleanupTempDir);
++  const rootPrefix = root.endsWith("/") ? root : `${root}/`;
++  const sessionRootNorm = sessionRoot.replace(/\\/g, "/");
++  const sessionPrefix = sessionRootNorm.endsWith("/") ? sessionRootNorm : `${sessionRootNorm}/`;
++  const mapPath = (filepath) => {
++    const norm = filepath.replace(/\\/g, "/");
++    return norm.startsWith(rootPrefix) ? sessionPrefix + norm.slice(rootPrefix.length) : norm;
++  };
++  const lsp = createLspConnection(exePath, sessionRoot);
    const toUri = (filepath) => node_url.pathToFileURL(filepath).href;
    let api;
    try {
-@@ -186,12 +194,12 @@ async function createTsgoSession(packageDirectory, root) {
+     await lsp.request("initialize", {
+       processId: process__default.pid,
+-      rootUri: toUri(root),
++      rootUri: toUri(sessionRoot),
+       capabilities: {
++        workspace: {
++          didChangeWatchedFiles: { dynamicRegistration: true }
++        },
+         textDocument: {
+           hover: { contentFormat: ["markdown"] },
+           completion: { completionItem: { tagSupport: { valueSet: [1] } } }
+@@ -157,12 +220,14 @@ async function createTsgoSession(packageDirectory, root) {
+     api = await API.fromLSPConnection(await lsp.request("custom/initializeAPISession", {}));
+   } catch (err) {
+     lsp.kill();
++    process__default.off("exit", cleanupTempDir);
++    cleanupTempDir();
+     throw err;
+   }
+   const openDocument = (filepath, text, version = 1) => lsp.notify("textDocument/didOpen", {
+     textDocument: { uri: toUri(filepath), languageId: languageIds[filepath.split(".").pop()] ?? "typescript", version, text }
+   });
+-  let tsconfigVersion = 0;
++  let lastTsconfig = null;
+   async function openProject(tsconfigPath, tsconfig, files) {
+     const missingDirectory = files.map((i) => node_path.dirname(i.filepath)).find((i) => !node_fs.existsSync(i));
+     if (missingDirectory) {
+@@ -172,26 +237,39 @@ async function createTsgoSession(packageDirectory, root) {
+         "Create the directory, or move the file to an existing one"
+       );
+     }
++    const mappedTsconfigPath = mapPath(tsconfigPath);
++    const parsedTsconfig = JSON.parse(tsconfig);
++    if (Array.isArray(parsedTsconfig.files))
++      parsedTsconfig.files = parsedTsconfig.files.map(mapPath);
++    const mappedTsconfig = JSON.stringify(parsedTsconfig);
++    const mappedFiles = files.map((file) => ({ ...file, mappedPath: mapPath(file.filepath) }));
++    for (const { mappedPath } of mappedFiles) {
++      const targetDir = node_path.resolve(node_path.dirname(mappedPath));
++      if (targetDir !== sessionRoot && targetDir.startsWith(sessionRoot + node_path.sep))
++        node_fs.mkdirSync(targetDir, { recursive: true });
++    }
+     const closeFiles = () => {
+-      for (const { filepath } of files)
+-        lsp.notify("textDocument/didClose", { textDocument: { uri: toUri(filepath) } });
++      for (const { mappedPath } of mappedFiles)
++        lsp.notify("textDocument/didClose", { textDocument: { uri: toUri(mappedPath) } });
+     };
+-    if (tsconfigVersion++)
+-      lsp.notify("textDocument/didChange", { textDocument: { uri: toUri(tsconfigPath), version: tsconfigVersion }, contentChanges: [{ text: tsconfig }] });
+-    else
+-      openDocument(tsconfigPath, tsconfig);
+-    for (const { filepath, content } of files)
+-      openDocument(filepath, content);
++    if (mappedTsconfig !== lastTsconfig) {
++      node_fs.writeFileSync(mappedTsconfigPath, mappedTsconfig);
++      if (lastTsconfig !== null)
++        lsp.notify("workspace/didChangeWatchedFiles", { changes: [{ uri: toUri(mappedTsconfigPath), type: 2 }] });
++      lastTsconfig = mappedTsconfig;
++    }
++    for (const { mappedPath, content } of mappedFiles)
++      openDocument(mappedPath, content);
+     let snapshot;
      try {
-       await lsp.request("textDocument/documentSymbol", { textDocument: { uri: toUri(files.at(-1)?.filepath ?? tsconfigPath) } });
+-      await lsp.request("textDocument/documentSymbol", { textDocument: { uri: toUri(files.at(-1)?.filepath ?? tsconfigPath) } });
++      await lsp.request("textDocument/documentSymbol", { textDocument: { uri: toUri(mappedFiles.at(-1)?.mappedPath ?? mappedTsconfigPath) } });
        api.clearSourceFileCache();
 -      snapshot = await api.updateSnapshot();
 +      snapshot = await (api.getCurrentLanguageServerSnapshot ? api.getCurrentLanguageServerSnapshot() : api.updateSnapshot());
@@ -37,21 +168,65 @@ index 774dd94feba74080b07f61f962671ff3a4f0e4fa..7cdc2afeeba78a34af63035547f040ef
        throw err;
      }
 -    const project = snapshot.getProject(tsconfigPath);
-+    const project = snapshot.getConfiguredProject ? snapshot.getConfiguredProject(tsconfigPath) : snapshot.getProject(tsconfigPath);
++    const project = snapshot.getConfiguredProject ? snapshot.getConfiguredProject(mappedTsconfigPath) : snapshot.getProject(mappedTsconfigPath);
      const { program } = project;
      const converters = new Map(files.map((i) => [i.filepath, twoslashProtocol.createPositionConverter(i.content)]));
      return {
+@@ -203,17 +281,17 @@ async function createTsgoSession(packageDirectory, root) {
+         return diagnostics.filter((i) => i.code >= 5e3 && i.code < 7e3).map((i) => flattenDiagnosticText(i));
+       },
+       async getIdentifiers(file) {
+-        const sourceFile = await program.getSourceFile(file.filepath);
++        const sourceFile = await program.getSourceFile(mapPath(file.filepath));
+         return sourceFile ? fallback.getIdentifierTextSpans(sourceFile, SyntaxKind.Identifier, file.offset - (file.prepend?.length || 0)) : [];
+       },
+       async getQuickInfo(filepath, offset) {
+         const position = converters.get(filepath).indexToPos(offset);
+-        return parseHover(await lsp.request("textDocument/hover", { textDocument: { uri: toUri(filepath) }, position }));
++        return parseHover(await lsp.request("textDocument/hover", { textDocument: { uri: toUri(mapPath(filepath)) }, position }));
+       },
+       async getCompletions(filepath, offset, triggerCharacter) {
+         const pc = converters.get(filepath);
+         const context = triggerCharacter === void 0 ? { triggerKind: 1 } : { triggerKind: 2, triggerCharacter };
+-        const result = await lsp.request("textDocument/completion", { textDocument: { uri: toUri(filepath) }, position: pc.indexToPos(offset), context });
++        const result = await lsp.request("textDocument/completion", { textDocument: { uri: toUri(mapPath(filepath)) }, position: pc.indexToPos(offset), context });
+         return (result?.items ?? []).map((item) => {
+           const range = item.textEdit && ("range" in item.textEdit ? item.textEdit.range : item.textEdit.replace);
+           const start = range && pc.posToIndex(range.start.line, range.start.character);
+@@ -227,9 +305,10 @@ async function createTsgoSession(packageDirectory, root) {
+         });
+       },
+       async getDiagnostics(filepath) {
++        const mapped = mapPath(filepath);
+         const diagnostics = [
+-          ...await program.getSemanticDiagnostics(filepath),
+-          ...await program.getSyntacticDiagnostics(filepath)
++          ...await program.getSemanticDiagnostics(mapped),
++          ...await program.getSyntacticDiagnostics(mapped)
+         ];
+         return diagnostics.map((i) => ({ start: i.pos, length: i.end - i.pos, code: i.code, category: i.category, text: flattenDiagnosticText(i) }));
+       },
+@@ -249,6 +328,8 @@ async function createTsgoSession(packageDirectory, root) {
+         await api.close();
+       } finally {
+         lsp.kill();
++        process__default.off("exit", cleanupTempDir);
++        cleanupTempDir();
+       }
+     }
+   };
 diff --git a/dist/chunks/tsgo.mjs b/dist/chunks/tsgo.mjs
-index b06b10babb0af551e2ade00c3a5666e0618a932c..736f4213fca14a1aa53e6e84d1ac328192f59075 100644
+index b06b10babb0af551e2ade00c3a5666e0618a932c..aebb80e5d77940ff38b1d060ebaa3616f8bff891 100644
 --- a/dist/chunks/tsgo.mjs
 +++ b/dist/chunks/tsgo.mjs
-@@ -1,9 +1,13 @@
+@@ -1,15 +1,24 @@
  import { Buffer } from 'node:buffer';
  import { spawn } from 'node:child_process';
 +import * as nodeFs from 'node:fs';
  import { existsSync } from 'node:fs';
 +import * as nodeModule from 'node:module';
  import { createRequire } from 'node:module';
++import * as nodeOs from 'node:os';
 +import * as nodePath from 'node:path';
  import { join, dirname } from 'node:path';
  import process from 'node:process';
@@ -59,7 +234,18 @@ index b06b10babb0af551e2ade00c3a5666e0618a932c..736f4213fca14a1aa53e6e84d1ac3281
  import { pathToFileURL } from 'node:url';
  import { createPositionConverter } from 'twoslash-protocol';
  import { T as TwoslashError, j as getIdentifierTextSpans } from '../shared/twoslash.D3zbhqCW.mjs';
-@@ -127,12 +131,20 @@ ${match[2]}`.split(/\n\n(?=\*@[^*\s]+\*(?: — | |$))/);
+ 
+ function createLspConnection(executable, cwd) {
+-  const child = spawn(executable, ["--lsp", "--stdio"], { cwd, stdio: ["pipe", "pipe", "ignore"] });
++  const child = spawn(executable, ["--lsp", "--stdio"], {
++    cwd,
++    env: { ...process.env, GOMAXPROCS: process.env.GOMAXPROCS || "2" },
++    stdio: ["pipe", "pipe", "ignore"]
++  });
+   const pending = /* @__PURE__ */ new Map();
+   let lastId = 0;
+   let buffer = Buffer.alloc(0);
+@@ -127,19 +136,77 @@ ${match[2]}`.split(/\n\n(?=\*@[^*\s]+\*(?: — | |$))/);
  async function createTsgoSession(packageDirectory, root) {
    const packageRequire = createRequire(join(packageDirectory, "package.json"));
    const importFromPackage = (path) => import(pathToFileURL(path).href);
@@ -79,13 +265,123 @@ index b06b10babb0af551e2ade00c3a5666e0618a932c..736f4213fca14a1aa53e6e84d1ac3281
    ]);
 -  const lsp = createLspConnection(getExePath(), root);
 +  const exePath = getExePath.length > 0 ? getExePath({ fs: nodeFs, module: nodeModule, path: nodePath, url: nodeUrl }) : getExePath();
-+  const lsp = createLspConnection(exePath, root);
++  // Isolate each LSP session in a temporary directory with symlinked ancestor
++  // node_modules and an on-disk tsconfig.json so `tsc --lsp` neither walks up
++  // into a monorepo root tsconfig.json nor creates an inferred ATA project for
++  // an open tsconfig document.
++  const ancestorNodeModules = [];
++  let searchDir = nodePath.resolve(root);
++  while (true) {
++    const nm = nodePath.join(searchDir, "node_modules");
++    if (existsSync(nm))
++      ancestorNodeModules.unshift(nm);
++    const parent = dirname(searchDir);
++    if (parent === searchDir)
++      break;
++    searchDir = parent;
++  }
++  const sessionTempBase = nodeFs.realpathSync(nodeFs.mkdtempSync(join(nodeOs.tmpdir(), "twoslash-tsgo-")));
++  let cleaned = false;
++  const cleanupTempDir = () => {
++    if (cleaned)
++      return;
++    cleaned = true;
++    try {
++      nodeFs.rmSync(sessionTempBase, { recursive: true, force: true });
++    } catch {
++    }
++  };
++  let sessionRoot = sessionTempBase;
++  try {
++    for (let i = 0; i < ancestorNodeModules.length; i++) {
++      if (i > 0) {
++        sessionRoot = join(sessionRoot, "w");
++        nodeFs.mkdirSync(sessionRoot);
++      }
++      nodeFs.symlinkSync(ancestorNodeModules[i], join(sessionRoot, "node_modules"), "junction");
++    }
++  } catch (err) {
++    cleanupTempDir();
++    throw err;
++  }
++  process.once("exit", cleanupTempDir);
++  const rootPrefix = root.endsWith("/") ? root : `${root}/`;
++  const sessionRootNorm = sessionRoot.replace(/\\/g, "/");
++  const sessionPrefix = sessionRootNorm.endsWith("/") ? sessionRootNorm : `${sessionRootNorm}/`;
++  const mapPath = (filepath) => {
++    const norm = filepath.replace(/\\/g, "/");
++    return norm.startsWith(rootPrefix) ? sessionPrefix + norm.slice(rootPrefix.length) : norm;
++  };
++  const lsp = createLspConnection(exePath, sessionRoot);
    const toUri = (filepath) => pathToFileURL(filepath).href;
    let api;
    try {
-@@ -179,12 +191,12 @@ async function createTsgoSession(packageDirectory, root) {
+     await lsp.request("initialize", {
+       processId: process.pid,
+-      rootUri: toUri(root),
++      rootUri: toUri(sessionRoot),
+       capabilities: {
++        workspace: {
++          didChangeWatchedFiles: { dynamicRegistration: true }
++        },
+         textDocument: {
+           hover: { contentFormat: ["markdown"] },
+           completion: { completionItem: { tagSupport: { valueSet: [1] } } }
+@@ -150,12 +217,14 @@ async function createTsgoSession(packageDirectory, root) {
+     api = await API.fromLSPConnection(await lsp.request("custom/initializeAPISession", {}));
+   } catch (err) {
+     lsp.kill();
++    process.off("exit", cleanupTempDir);
++    cleanupTempDir();
+     throw err;
+   }
+   const openDocument = (filepath, text, version = 1) => lsp.notify("textDocument/didOpen", {
+     textDocument: { uri: toUri(filepath), languageId: languageIds[filepath.split(".").pop()] ?? "typescript", version, text }
+   });
+-  let tsconfigVersion = 0;
++  let lastTsconfig = null;
+   async function openProject(tsconfigPath, tsconfig, files) {
+     const missingDirectory = files.map((i) => dirname(i.filepath)).find((i) => !existsSync(i));
+     if (missingDirectory) {
+@@ -165,26 +234,39 @@ async function createTsgoSession(packageDirectory, root) {
+         "Create the directory, or move the file to an existing one"
+       );
+     }
++    const mappedTsconfigPath = mapPath(tsconfigPath);
++    const parsedTsconfig = JSON.parse(tsconfig);
++    if (Array.isArray(parsedTsconfig.files))
++      parsedTsconfig.files = parsedTsconfig.files.map(mapPath);
++    const mappedTsconfig = JSON.stringify(parsedTsconfig);
++    const mappedFiles = files.map((file) => ({ ...file, mappedPath: mapPath(file.filepath) }));
++    for (const { mappedPath } of mappedFiles) {
++      const targetDir = nodePath.resolve(dirname(mappedPath));
++      if (targetDir !== sessionRoot && targetDir.startsWith(sessionRoot + nodePath.sep))
++        nodeFs.mkdirSync(targetDir, { recursive: true });
++    }
+     const closeFiles = () => {
+-      for (const { filepath } of files)
+-        lsp.notify("textDocument/didClose", { textDocument: { uri: toUri(filepath) } });
++      for (const { mappedPath } of mappedFiles)
++        lsp.notify("textDocument/didClose", { textDocument: { uri: toUri(mappedPath) } });
+     };
+-    if (tsconfigVersion++)
+-      lsp.notify("textDocument/didChange", { textDocument: { uri: toUri(tsconfigPath), version: tsconfigVersion }, contentChanges: [{ text: tsconfig }] });
+-    else
+-      openDocument(tsconfigPath, tsconfig);
+-    for (const { filepath, content } of files)
+-      openDocument(filepath, content);
++    if (mappedTsconfig !== lastTsconfig) {
++      nodeFs.writeFileSync(mappedTsconfigPath, mappedTsconfig);
++      if (lastTsconfig !== null)
++        lsp.notify("workspace/didChangeWatchedFiles", { changes: [{ uri: toUri(mappedTsconfigPath), type: 2 }] });
++      lastTsconfig = mappedTsconfig;
++    }
++    for (const { mappedPath, content } of mappedFiles)
++      openDocument(mappedPath, content);
+     let snapshot;
      try {
-       await lsp.request("textDocument/documentSymbol", { textDocument: { uri: toUri(files.at(-1)?.filepath ?? tsconfigPath) } });
+-      await lsp.request("textDocument/documentSymbol", { textDocument: { uri: toUri(files.at(-1)?.filepath ?? tsconfigPath) } });
++      await lsp.request("textDocument/documentSymbol", { textDocument: { uri: toUri(mappedFiles.at(-1)?.mappedPath ?? mappedTsconfigPath) } });
        api.clearSourceFileCache();
 -      snapshot = await api.updateSnapshot();
 +      snapshot = await (api.getCurrentLanguageServerSnapshot ? api.getCurrentLanguageServerSnapshot() : api.updateSnapshot());
@@ -94,7 +390,50 @@ index b06b10babb0af551e2ade00c3a5666e0618a932c..736f4213fca14a1aa53e6e84d1ac3281
        throw err;
      }
 -    const project = snapshot.getProject(tsconfigPath);
-+    const project = snapshot.getConfiguredProject ? snapshot.getConfiguredProject(tsconfigPath) : snapshot.getProject(tsconfigPath);
++    const project = snapshot.getConfiguredProject ? snapshot.getConfiguredProject(mappedTsconfigPath) : snapshot.getProject(mappedTsconfigPath);
      const { program } = project;
      const converters = new Map(files.map((i) => [i.filepath, createPositionConverter(i.content)]));
      return {
+@@ -196,17 +278,17 @@ async function createTsgoSession(packageDirectory, root) {
+         return diagnostics.filter((i) => i.code >= 5e3 && i.code < 7e3).map((i) => flattenDiagnosticText(i));
+       },
+       async getIdentifiers(file) {
+-        const sourceFile = await program.getSourceFile(file.filepath);
++        const sourceFile = await program.getSourceFile(mapPath(file.filepath));
+         return sourceFile ? getIdentifierTextSpans(sourceFile, SyntaxKind.Identifier, file.offset - (file.prepend?.length || 0)) : [];
+       },
+       async getQuickInfo(filepath, offset) {
+         const position = converters.get(filepath).indexToPos(offset);
+-        return parseHover(await lsp.request("textDocument/hover", { textDocument: { uri: toUri(filepath) }, position }));
++        return parseHover(await lsp.request("textDocument/hover", { textDocument: { uri: toUri(mapPath(filepath)) }, position }));
+       },
+       async getCompletions(filepath, offset, triggerCharacter) {
+         const pc = converters.get(filepath);
+         const context = triggerCharacter === void 0 ? { triggerKind: 1 } : { triggerKind: 2, triggerCharacter };
+-        const result = await lsp.request("textDocument/completion", { textDocument: { uri: toUri(filepath) }, position: pc.indexToPos(offset), context });
++        const result = await lsp.request("textDocument/completion", { textDocument: { uri: toUri(mapPath(filepath)) }, position: pc.indexToPos(offset), context });
+         return (result?.items ?? []).map((item) => {
+           const range = item.textEdit && ("range" in item.textEdit ? item.textEdit.range : item.textEdit.replace);
+           const start = range && pc.posToIndex(range.start.line, range.start.character);
+@@ -220,9 +302,10 @@ async function createTsgoSession(packageDirectory, root) {
+         });
+       },
+       async getDiagnostics(filepath) {
++        const mapped = mapPath(filepath);
+         const diagnostics = [
+-          ...await program.getSemanticDiagnostics(filepath),
+-          ...await program.getSyntacticDiagnostics(filepath)
++          ...await program.getSemanticDiagnostics(mapped),
++          ...await program.getSyntacticDiagnostics(mapped)
+         ];
+         return diagnostics.map((i) => ({ start: i.pos, length: i.end - i.pos, code: i.code, category: i.category, text: flattenDiagnosticText(i) }));
+       },
+@@ -242,6 +325,8 @@ async function createTsgoSession(packageDirectory, root) {
+         await api.close();
+       } finally {
+         lsp.kill();
++        process.off("exit", cleanupTempDir);
++        cleanupTempDir();
+       }
+     }
+   };

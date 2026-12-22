@@ -356,7 +356,7 @@ overrides:
 
 patchedDependencies:
   react-data-grid: 803f02d6cede565990ab9675326b93195b98bcc6477a4811715405892c257488
-  twoslash@0.3.10: a96979ac9b2bd61ee7bdab8dfda579643cdc5b93833a7a520d98573b053d57b1
+  twoslash@0.3.10: e882fc1303777118191cb4a565a7c11a3f73ef6c89f5c60aff3af60de57f31e1
 
 importers:
 
@@ -942,7 +942,7 @@ importers:
         version: 4.22.4
       twoslash:
         specifier: ^0.3.10
-        version: 0.3.10(patch_hash=a96979ac9b2bd61ee7bdab8dfda579643cdc5b93833a7a520d98573b053d57b1)(supports-color@8.1.1)(typescript@7.1.2)
+        version: 0.3.10(patch_hash=e882fc1303777118191cb4a565a7c11a3f73ef6c89f5c60aff3af60de57f31e1)(supports-color@8.1.1)(typescript@7.1.2)
       typescript:
         specifier: 'catalog:'
         version: 7.1.2
@@ -36093,7 +36093,7 @@ snapshots:
 
   twoslash-protocol@0.3.10: {}
 
-  twoslash@0.3.10(patch_hash=a96979ac9b2bd61ee7bdab8dfda579643cdc5b93833a7a520d98573b053d57b1)(supports-color@8.1.1)(typescript@7.1.2):
+  twoslash@0.3.10(patch_hash=e882fc1303777118191cb4a565a7c11a3f73ef6c89f5c60aff3af60de57f31e1)(supports-color@8.1.1)(typescript@7.1.2):
     dependencies:
       '@typescript/vfs': 1.6.6(supports-color@8.1.1)(typescript@7.1.2)
       twoslash-protocol: 0.3.10
