@@ -34,24 +34,17 @@ import { Admonition } from 'ui-patterns/Admonition'
 import { FormItemLayout } from 'ui-patterns/form/FormItemLayout/FormItemLayout'
 import { z } from 'zod'
 
-import {
-  COLLATION_WARNING_DESCRIPTION,
-  COLLATION_WARNING_TITLE,
-} from '../../Infrastructure/UpgradeWarnings'
+import { ValidationWarningsAdmonition } from '../../Infrastructure/UpgradeWarnings'
 import { ProjectUpgradeNotice } from '../../Updates/ProjectUpgradeNotice'
-import { COLLATION_DOCS_URL } from '@/components/interfaces/Database/Collation/Collation.constants'
-import { useIsCollationUpgradeUxEnabled } from '@/components/interfaces/Database/Collation/useIsCollationUpgradeUxEnabled'
 import { PLAN_DETAILS } from '@/components/interfaces/DiskManagement/ui/DiskManagement.constants'
 import { Markdown } from '@/components/interfaces/Markdown'
 import { extractPostgresVersionDetails } from '@/components/interfaces/ProjectCreation/ProjectCreation.utils'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
-import { InlineLink } from '@/components/ui/InlineLink'
 import { useDiskAttributesQuery } from '@/data/config/disk-attributes-query'
 import {
   ProjectUpgradeTargetVersion,
   useProjectUpgradeEligibilityQuery,
 } from '@/data/config/project-upgrade-eligibility-query'
-import { isCollationLineageCrossed } from '@/data/config/project-upgrade-eligibility.utils'
 import { useSetProjectStatus } from '@/data/projects/project-detail-query'
 import { useProjectUpgradeMutation } from '@/data/projects/project-upgrade-mutation'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
@@ -69,7 +62,6 @@ export const ProjectUpgradeAlert = () => {
 
   const [showUpgradeModal, setShowUpgradeModal] = useState(false)
   const projectUpgradeDisabled = useFlag('disableProjectUpgrade')
-  const isCollationUxEnabled = useIsCollationUpgradeUxEnabled()
 
   const planId = org?.plan.id ?? 'free'
 
@@ -84,7 +76,6 @@ export const ProjectUpgradeAlert = () => {
 
   const durationEstimateHours = data?.duration_estimate_hours || 1
   const legacyAuthCustomRoles = data?.legacy_auth_custom_roles || []
-  const showCollationNotice = isCollationUxEnabled && isCollationLineageCrossed(data?.warnings)
 
   const { mutate: upgradeProject, isPending: isUpgrading } = useProjectUpgradeMutation({
     onSuccess: (res, variables) => {
@@ -181,18 +172,7 @@ export const ProjectUpgradeAlert = () => {
                       <Markdown className="text-foreground">{`Your current disk size of ${diskAttributes?.attributes.size_gb}GB will also be
                       [right-sized](${DOCS_URL}/guides/platform/upgrading#disk-sizing) with the upgrade.`}</Markdown>
                     )}
-                    {showCollationNotice && (
-                      <Admonition
-                        type="warning"
-                        title={COLLATION_WARNING_TITLE}
-                        description={
-                          <>
-                            {COLLATION_WARNING_DESCRIPTION}{' '}
-                            <InlineLink href={COLLATION_DOCS_URL}>Learn more</InlineLink>
-                          </>
-                        }
-                      />
-                    )}
+                    {data?.warnings && <ValidationWarningsAdmonition warnings={data.warnings} />}
                     {/* @ts-ignore */}
                     {(data?.potential_breaking_changes ?? []).length > 0 && (
                       <Alert variant="destructive" title="Breaking changes">

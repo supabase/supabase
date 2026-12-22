@@ -23,11 +23,7 @@ import {
 import { GenericSkeletonLoader } from 'ui-patterns/ShimmeringLoader'
 
 import { ProjectUpgradeAlert } from '../General/Infrastructure/ProjectUpgradeAlert'
-import {
-  ReadReplicasWarning,
-  ValidationErrorsWarning,
-  ValidationWarningsAdmonition,
-} from '../Infrastructure/UpgradeWarnings'
+import { ReadReplicasWarning, ValidationErrorsWarning } from '../Infrastructure/UpgradeWarnings'
 import { hasNewerProjectImage } from './ServiceVersions.utils'
 import { AlertError } from '@/components/ui/AlertError'
 import { InlineLink } from '@/components/ui/InlineLink'
@@ -253,10 +249,6 @@ export const ServiceVersionsSection = () => {
                           </InputGroup>
                         </FormItemLayout>
                       </>
-                    )}
-
-                    {showDatabaseUpgrades && data && data.warnings && (
-                      <ValidationWarningsAdmonition warnings={data.warnings} />
                     )}
                   </>
                 )}

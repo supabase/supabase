@@ -1,5 +1,6 @@
 import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
+import type { ReactNode } from 'react'
 import { Button } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
 
@@ -230,13 +231,12 @@ export const ValidationErrorsWarning = ({
   )
 }
 
-export const COLLATION_WARNING_TITLE = "Your database's collation will change with this upgrade"
-export const COLLATION_WARNING_DESCRIPTION =
-  'After the upgrade, Supabase will try to fix affected indexes automatically. If the automatic fix fails, or your database is too large to fix automatically, you will need to come back and reindex them yourself.'
+const COLLATION_WARNING_TITLE = 'Text sorting rules will change'
+const COLLATION_WARNING_DESCRIPTION =
+  'This upgrade changes how Postgres sorts and compares text (collation). Supabase will try to rebuild affected indexes automatically. If some indexes still need attention, review them in General settings after the upgrade.'
 
 // The API can return warning types this bundle doesn't know about yet, regardless of the
-// generated types, so each helper below needs a default case. With the collation flag off,
-// the collation warning intentionally falls through to that default.
+// generated types, so each helper below needs a default case.
 const getWarningTitle = (
   warning: ProjectUpgradeEligibilityWarning,
   isCollationUxEnabled: boolean
@@ -261,21 +261,40 @@ const getWarningTitle = (
 const getWarningDescription = (
   warning: ProjectUpgradeEligibilityWarning,
   isCollationUxEnabled: boolean
-): string => {
+): ReactNode => {
   switch (warning.type) {
     case 'pg_graphql_introspection_change':
-      return 'After upgrading, queries to `__schema` and `__type` will return an error unless introspection is explicitly re-enabled on the schema. Regular data queries are not affected.'
+      return (
+        <>
+          After upgrading, queries to <code>__schema</code> and <code>__type</code> will return an
+          error unless introspection is explicitly re-enabled on the schema. Regular data queries
+          are not affected.
+        </>
+      )
     case 'ltree_reindex_required':
-      return 'After upgrading, ltree indexes on this database can return incomplete results until they are rebuilt. Run `REINDEX INDEX CONCURRENTLY` on the affected indexes — this runs online with no downtime.'
+      return (
+        <>
+          After upgrading, ltree indexes on this database can return incomplete results until they
+          are rebuilt. Run <code>REINDEX INDEX CONCURRENTLY</code> on the affected indexes to
+          rebuild them without downtime.
+        </>
+      )
     case 'operator_estimator_gate':
       return 'After upgrading, recreating an operator that references a non-built-in selectivity estimator (for example during a restore or branch) requires superuser and may fail. Most projects are not affected.'
     case 'btree_gist_nan_reindex':
-      return 'After upgrading, btree_gist indexes on float columns can return wrong results for rows containing NaN until they are rebuilt. If those columns may contain NaN values, run `REINDEX INDEX CONCURRENTLY` on the affected indexes — this runs online with no downtime.'
+      return (
+        <>
+          After upgrading, btree_gist indexes on float columns can return wrong results for rows
+          containing NaN until they are rebuilt. If those columns may contain NaN values, run{' '}
+          <code>REINDEX INDEX CONCURRENTLY</code> on the affected indexes to rebuild them without
+          downtime.
+        </>
+      )
     case 'collation_reindex_required':
       if (isCollationUxEnabled) return COLLATION_WARNING_DESCRIPTION
     // falls through
     default:
-      return 'This upgrade may affect your project.'
+      return 'This upgrade may affect your project. Review the notes before continuing.'
   }
 }
 
@@ -307,24 +326,25 @@ export const ValidationWarningsAdmonition = ({
 }) => {
   const isCollationUxEnabled = useIsCollationUpgradeUxEnabled()
 
-  if (warnings.length === 0) return null
+  const notices = new Map<string, ProjectUpgradeEligibilityWarning>()
+  for (const warning of warnings) {
+    if (warning.type === 'collation_reindex_required' && !isCollationUxEnabled) continue
+    notices.set(getWarningLink(warning, isCollationUxEnabled), warning)
+  }
 
-  return warnings.map((warning, idx) => (
-    <Admonition
-      key={`${warning.type}-${idx}`}
-      type="default"
-      title={getWarningTitle(warning, isCollationUxEnabled)}
-      description={getWarningDescription(warning, isCollationUxEnabled)}
-    >
-      <Button asChild className="mt-2">
-        <a
-          href={getWarningLink(warning, isCollationUxEnabled)}
-          target="_blank"
-          rel="noreferrer noopener"
-        >
-          Read upgrade notes
-        </a>
-      </Button>
-    </Admonition>
-  ))
+  if (notices.size === 0) return null
+
+  return (
+    <section aria-label="Upgrade notes" className="flex flex-col gap-4">
+      {Array.from(notices, ([href, warning]) => (
+        <div key={href} className="flex flex-col gap-1">
+          <h3 className="text-sm font-medium">{getWarningTitle(warning, isCollationUxEnabled)}</h3>
+          <p className="text-sm text-foreground-light">
+            {getWarningDescription(warning, isCollationUxEnabled)}{' '}
+            <InlineLink href={href}>Learn more</InlineLink>
+          </p>
+        </div>
+      ))}
+    </section>
+  )
 }

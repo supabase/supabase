@@ -97,9 +97,6 @@ vi.mock('../Infrastructure/UpgradeWarnings', () => ({
   ValidationErrorsWarning: ({ validationErrors }: { validationErrors?: string[] }) => (
     <div>Validation errors: {validationErrors?.join(', ')}</div>
   ),
-  ValidationWarningsAdmonition: ({ warnings }: { warnings?: string[] }) => (
-    <div>Validation warnings: {warnings?.join(', ')}</div>
-  ),
 }))
 
 vi.mock('../General/Infrastructure/ProjectUpgradeAlert', () => ({
@@ -260,7 +257,7 @@ describe('ServiceVersionsSection', () => {
     expect(screen.queryByText(LATEST_VERSION_HINT, { exact: false })).not.toBeInTheDocument()
   })
 
-  it('renders upgrade validation errors and warnings for an ineligible project', () => {
+  it('shows blockers without preparation warnings for an ineligible project', () => {
     mockUseUpgradeEligibility.mockReturnValue({
       data: {
         current_app_version: 'supabase-postgres-15.8.1.060',
@@ -279,8 +276,8 @@ describe('ServiceVersionsSection', () => {
 
     expect(screen.getByText('Validation errors: Remove read replicas')).toBeInTheDocument()
     expect(
-      screen.getByText('Validation warnings: Review extension compatibility')
-    ).toBeInTheDocument()
+      screen.queryByText('Validation warnings: Review extension compatibility')
+    ).not.toBeInTheDocument()
     expect(screen.queryByText('Project upgrade available')).not.toBeInTheDocument()
     expect(screen.queryByText(LATEST_VERSION_HINT, { exact: false })).not.toBeInTheDocument()
   })
