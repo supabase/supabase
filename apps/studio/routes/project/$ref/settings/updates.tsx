@@ -29,7 +29,7 @@ function ProjectUpdates() {
         <PageHeaderMeta>
           <PageHeaderSummary>
             <PageHeaderTitle>Updates</PageHeaderTitle>
-            <PageHeaderDescription>Latest versions and available upgrades</PageHeaderDescription>
+            <PageHeaderDescription>Versions and upgrades</PageHeaderDescription>
           </PageHeaderSummary>
           <PageHeaderAside>
             <DocsButton href={`${DOCS_URL}/guides/platform/upgrading`} />
