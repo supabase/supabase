@@ -23,6 +23,14 @@ export const getIntervalGranularity = (from: string, to: string): AnalyticsInter
   return '1d'
 }
 
+export const getDatabaseInterval = (from: string, to: string): AnalyticsInterval => {
+  const hours = dayjs(to).diff(from, 'hour', true)
+  if (hours <= 12) return '1m'
+  if (hours <= 24) return '2m'
+  if (dayjs(to).diff(from, 'day', true) <= 7) return '10m'
+  return '1d'
+}
+
 export const resolveHelperFromUrl = (
   isHelper: boolean,
   helperText: string
@@ -102,16 +110,17 @@ export const useReportDateRange = (
     [entitledToAuditLogDays]
   )
 
-  const getDefaultHelper = useCallback(() => {
+  const defaultRange = useMemo(() => {
     const targetHelper =
       resolveHelperFromUrl(Boolean(isHelperValue), helperTextValue ?? '') ??
       resolveHelperFromArgument(defaultHelper)
 
     // Check if the target helper is available for the current entitlement
     if (targetHelper && hasAccessToHelper(targetHelper)) {
+      const end = targetHelper.calcTo()
       return {
-        start: targetHelper.calcFrom(),
-        end: targetHelper.calcTo(),
+        start: targetHelper.calcFrom(end),
+        end,
         helper: { isHelper: true, text: targetHelper.text },
       }
     }
@@ -122,9 +131,10 @@ export const useReportDateRange = (
     )
 
     if (fallbackHelper) {
+      const end = fallbackHelper.calcTo()
       return {
-        start: fallbackHelper.calcFrom(),
-        end: fallbackHelper.calcTo(),
+        start: fallbackHelper.calcFrom(end),
+        end,
         helper: { isHelper: true, text: fallbackHelper.text },
       }
     }
@@ -133,9 +143,10 @@ export const useReportDateRange = (
     const firstAvailable = REPORTS_DATEPICKER_HELPERS.find((helper) => hasAccessToHelper(helper))
 
     if (firstAvailable) {
+      const end = firstAvailable.calcTo()
       return {
-        start: firstAvailable.calcFrom(),
-        end: firstAvailable.calcTo(),
+        start: firstAvailable.calcFrom(end),
+        end,
         helper: { isHelper: true, text: firstAvailable.text },
       }
     }
@@ -166,8 +177,8 @@ export const useReportDateRange = (
       }
     }
     // Return default without setting URL
-    return getDefaultHelper().start
-  }, [timestampStartValue, getDefaultHelper, entitledToAuditLogDays])
+    return defaultRange.start
+  }, [timestampStartValue, defaultRange, entitledToAuditLogDays])
 
   const timestampEnd = useMemo(() => {
     if (timestampEndValue) {
@@ -183,8 +194,8 @@ export const useReportDateRange = (
       }
     }
     // Return default without setting URL
-    return getDefaultHelper().end
-  }, [timestampEndValue, getDefaultHelper])
+    return defaultRange.end
+  }, [timestampEndValue, defaultRange])
 
   // For helper state, use URL values or defaults from helper when no URL params exist
   const isHelper = useMemo(() => {
@@ -192,16 +203,16 @@ export const useReportDateRange = (
       return Boolean(isHelperValue)
     }
     // If no URL params, get default from helper
-    return getDefaultHelper().helper.isHelper
-  }, [timestampStartValue, timestampEndValue, isHelperValue, getDefaultHelper])
+    return defaultRange.helper.isHelper
+  }, [timestampStartValue, timestampEndValue, isHelperValue, defaultRange])
 
   const helperText = useMemo(() => {
     if (timestampStartValue && timestampEndValue) {
       return helperTextValue || undefined
     }
     // If no URL params, get default from helper
-    return getDefaultHelper().helper.text
-  }, [timestampStartValue, timestampEndValue, helperTextValue, getDefaultHelper])
+    return defaultRange.helper.text
+  }, [timestampStartValue, timestampEndValue, helperTextValue, defaultRange])
 
   // Derive selectedDateRange from current values
   const selectedDateRange: ReportDateRange = useMemo(
@@ -286,9 +297,10 @@ export function useRefreshHandler(
     if (datePickerValue.isHelper && datePickerValue.text) {
       const selectedHelper = datePickerHelpers.find((h) => h.text === datePickerValue.text)
       if (selectedHelper) {
+        const to = selectedHelper.calcTo()
         handleDatePickerChange({
-          from: selectedHelper.calcFrom(),
-          to: selectedHelper.calcTo(),
+          from: selectedHelper.calcFrom(to),
+          to,
           isHelper: true,
           text: selectedHelper.text,
         })

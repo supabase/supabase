@@ -3,7 +3,11 @@ import { act, waitFor } from '@testing-library/react'
 import dayjs from 'dayjs'
 import { describe, expect, test } from 'vitest'
 
-import { useReportDateRange } from './useReportDateRange'
+import {
+  getDatabaseInterval,
+  getIntervalGranularity,
+  useReportDateRange,
+} from './useReportDateRange'
 import { organizationKeys } from '@/data/organizations/keys'
 import { projectKeys } from '@/data/projects/keys'
 import { customRenderHook } from '@/tests/lib/custom-render'
@@ -32,6 +36,28 @@ const render = (searchParams?: Record<string, string>) => {
     nuqs: { hasMemory: true, searchParams },
   })
 }
+
+describe('getIntervalGranularity', () => {
+  const hour = 3_600_000
+  const start = '2026-01-10T00:00:00.000Z'
+
+  test.each([
+    [hour, '1m', '1m'],
+    [12 * hour, '1m', '2m'],
+    [12 * hour + 1, '2m', '1h'],
+    [24 * hour, '2m', '1h'],
+    [24 * hour + 1, '10m', '1h'],
+    [7 * 24 * hour, '10m', '1h'],
+    [7 * 24 * hour + 1, '1d', '1d'],
+  ] as const)(
+    'buckets %i ms at %s on Database and %s elsewhere',
+    (duration, database, interval) => {
+      const end = new Date(Date.parse(start) + duration).toISOString()
+      expect(getDatabaseInterval(start, end)).toBe(database)
+      expect(getIntervalGranularity(start, end)).toBe(interval)
+    }
+  )
+})
 
 describe('useReportDateRange retention entitlement', () => {
   test('handleDatePickerChange prompts for a start 36 hours ago with a one-day entitlement', async () => {
