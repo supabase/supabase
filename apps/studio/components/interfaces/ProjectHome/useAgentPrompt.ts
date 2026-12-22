@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { buildAgentSetupPrompt } from 'common/agent-setup-prompt'
+import { buildSelfHostedAgentSetupPrompt } from 'common/agent-setup-prompt-self-hosted'
 import { useMemo } from 'react'
 import { getMcpUrl } from 'ui-patterns/McpUrlBuilder/utils/getMcpUrl'
 
@@ -60,29 +61,35 @@ export function useAgentPrompt() {
     isLoadingApiKeys ||
     isLoadingConnectionStrings
 
-  const prompt = buildAgentSetupPrompt({
-    project: {
-      name: project?.name,
-      ref: projectRef,
-      apiUrl,
-      publishableKey,
-      jwksUrl: apiUrl ? new URL(JWKS_DISCOVERY_PATH, apiUrl).href : undefined,
-      mcpUrl,
-      connectionStrings:
-        primaryConnectionStrings && getCopyableConnectionStrings(primaryConnectionStrings),
-      hasIpv4Addon: primaryConnectionStrings?.ipv4SupportedForDedicatedPooler,
-      secretKeyUrl:
-        IS_PLATFORM && projectRef
-          ? getDashboardUrl(`/project/${projectRef}/settings/api-keys`)
-          : undefined,
-      databasePasswordUrl:
-        IS_PLATFORM && projectRef
-          ? getDashboardUrl(`/project/${projectRef}/database/settings`)
-          : undefined,
-    },
-    isPlatform: IS_PLATFORM,
-    isSelfHosted: deploymentMode.isSelfHosted,
-  })
+  const jwksUrl = apiUrl ? new URL(JWKS_DISCOVERY_PATH, apiUrl).href : undefined
+  const connectionStrings =
+    primaryConnectionStrings && getCopyableConnectionStrings(primaryConnectionStrings)
+
+  const prompt = deploymentMode.isSelfHosted
+    ? buildSelfHostedAgentSetupPrompt({
+        project: { apiUrl, publishableKey, jwksUrl, mcpUrl, connectionStrings },
+      })
+    : buildAgentSetupPrompt({
+        project: {
+          name: project?.name,
+          ref: projectRef,
+          apiUrl,
+          publishableKey,
+          jwksUrl,
+          mcpUrl,
+          connectionStrings,
+          hasIpv4Addon: primaryConnectionStrings?.ipv4SupportedForDedicatedPooler,
+          secretKeyUrl:
+            IS_PLATFORM && projectRef
+              ? getDashboardUrl(`/project/${projectRef}/settings/api-keys`)
+              : undefined,
+          databasePasswordUrl:
+            IS_PLATFORM && projectRef
+              ? getDashboardUrl(`/project/${projectRef}/database/settings`)
+              : undefined,
+        },
+        isPlatform: IS_PLATFORM,
+      })
 
   return useMemo(() => ({ prompt, isLoading }), [prompt, isLoading])
 }

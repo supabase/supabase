@@ -1,0 +1,136 @@
+import { describe, expect, test } from 'vitest'
+
+import { buildSelfHostedAgentSetupPrompt } from './agent-setup-prompt-self-hosted'
+
+const DIRECT = 'postgresql://postgres:[YOUR-DATABASE-PASSWORD]@localhost:5432/postgres'
+const SESSION =
+  'postgresql://postgres.[POOLER_TENANT_ID]:[YOUR-DATABASE-PASSWORD]@localhost:5432/postgres'
+const TRANSACTION =
+  'postgresql://postgres.[POOLER_TENANT_ID]:[YOUR-DATABASE-PASSWORD]@localhost:6543/postgres'
+
+const PROJECT = {
+  apiUrl: 'http://localhost:8000',
+  publishableKey: 'sb_publishable_123',
+  jwksUrl: 'http://localhost:8000/auth/v1/.well-known/jwks.json',
+  mcpUrl: 'http://localhost:8000/mcp',
+  connectionStrings: {
+    direct: DIRECT,
+    sessionPooler: SESSION,
+    transactionPooler: TRANSACTION,
+    dedicatedPooler: '',
+  },
+}
+
+describe('buildSelfHostedAgentSetupPrompt', () => {
+  test('gives the agent the public values under their env var names', () => {
+    const prompt = buildSelfHostedAgentSetupPrompt({ project: PROJECT })
+
+    expect(prompt).toContain('my self-hosted Supabase project.')
+    expect(prompt).toContain('SUPABASE_URL: `http://localhost:8000`')
+    expect(prompt).toContain('SUPABASE_PUBLISHABLE_KEY: `sb_publishable_123`')
+    expect(prompt).toContain('`http://localhost:8000/auth/v1/.well-known/jwks.json`')
+    expect(prompt).toContain('Never ask me to paste a secret into chat')
+  })
+
+  test('leaves the CLI workflow out, since the CLI has no self-hosted project to link to', () => {
+    const prompt = buildSelfHostedAgentSetupPrompt({ project: PROJECT })
+
+    expect(prompt).not.toContain('npx supabase')
+    expect(prompt).not.toContain('Project ref:')
+    expect(prompt).not.toContain('supabase/schemas')
+    expect(prompt).not.toContain('config.toml')
+    expect(prompt).not.toContain('as a connector')
+    expect(prompt).not.toContain('Whether to try changes on my computer first')
+    expect(prompt).toContain('`npx skills add supabase/agent-skills`')
+  })
+
+  test('lists only the pooler strings, since Postgres is not published by default', () => {
+    const prompt = buildSelfHostedAgentSetupPrompt({ project: PROJECT })
+
+    expect(prompt).toContain(`\`${SESSION}\``)
+    expect(prompt).toContain(`\`${TRANSACTION}\``)
+    expect(prompt).not.toContain(DIRECT)
+    expect(prompt).toContain('https://supabase.com/docs/guides/self-hosting/accessing-postgres.md')
+  })
+
+  test('says where the pooler tenant ID comes from while the strings carry its placeholder', () => {
+    const withPlaceholder = buildSelfHostedAgentSetupPrompt({ project: PROJECT })
+    const withTenantId = buildSelfHostedAgentSetupPrompt({
+      project: {
+        ...PROJECT,
+        connectionStrings: { sessionPooler: SESSION.replace('[POOLER_TENANT_ID]', 'my-tenant') },
+      },
+    })
+
+    expect(withPlaceholder).toContain(
+      'the `POOLER_TENANT_ID` value from my self-hosted configuration'
+    )
+    expect(withTenantId).not.toContain('POOLER_TENANT_ID')
+  })
+
+  test('says the database password is a secret from the same configuration, for the person to add', () => {
+    const prompt = buildSelfHostedAgentSetupPrompt({ project: PROJECT })
+
+    expect(prompt).toContain('the `POSTGRES_PASSWORD` value from my self-hosted configuration')
+    expect(prompt).toContain("It is a secret, so I add it to my app's env file myself.")
+  })
+
+  test('has the agent ask the person for configuration values, since the configuration is theirs', () => {
+    const prompt = buildSelfHostedAgentSetupPrompt({ project: PROJECT })
+
+    expect(prompt).toContain(
+      'my self-hosted configuration (https://supabase.com/docs/guides/self-hosting/docker.md)'
+    )
+    expect(prompt).toContain('ask me for the values you need from it, except secrets')
+    // env files in the prompt are the app's: the configuration may be remote and isn't always a file
+    expect(prompt).not.toContain('.env file')
+    expect(prompt).not.toContain('Docker')
+  })
+
+  test('points at the self-hosting how-tos, on the web and over SSH', () => {
+    const prompt = buildSelfHostedAgentSetupPrompt({ project: PROJECT })
+
+    // the Markdown version of the index page doesn't list the how-tos
+    expect(prompt).toContain('see https://supabase.com/docs/guides/self-hosting, or run')
+    expect(prompt).not.toContain('guides/self-hosting.md')
+    expect(prompt).toContain('`ssh supabase.sh`')
+  })
+
+  test('warns that the MCP server is blocked until the person enables it', () => {
+    const prompt = buildSelfHostedAgentSetupPrompt({ project: PROJECT })
+
+    expect(prompt).toContain(
+      "MCP server: `http://localhost:8000/mcp`. It's blocked until I enable it"
+    )
+    expect(prompt).toContain('https://supabase.com/docs/guides/self-hosting/enable-mcp.md')
+    expect(prompt).toContain("If it doesn't, carry on without it")
+  })
+
+  test('leaves settings and functions to the self-hosted configuration, which the person applies', () => {
+    const prompt = buildSelfHostedAgentSetupPrompt({ project: PROJECT })
+
+    expect(prompt).toContain('are part of my self-hosted configuration')
+    expect(prompt).toContain('tell me what to set or deploy. I apply it there myself.')
+    expect(prompt).toContain('Where one changes a setting in the hosted dashboard')
+    expect(prompt).toContain(
+      'Edge Functions (https://supabase.com/docs/guides/self-hosting/self-hosted-functions.md)'
+    )
+    expect(prompt).not.toContain('guides/functions/quickstart')
+  })
+
+  test('grants the API role read access in the connection check, since a new table can be closed to it', () => {
+    const prompt = buildSelfHostedAgentSetupPrompt({ project: PROJECT })
+
+    expect(prompt).toContain('grant `select` on it to the `anon` role')
+  })
+
+  test('still produces a usable prompt while project details are loading', () => {
+    const prompt = buildSelfHostedAgentSetupPrompt()
+
+    expect(prompt).not.toContain('undefined')
+    expect(prompt).not.toContain('``')
+    expect(prompt).not.toContain('project details')
+    expect(prompt).not.toContain('the MCP server above')
+    expect(prompt).toContain('1. Look at my workspace')
+  })
+})

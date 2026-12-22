@@ -30,28 +30,16 @@ const PLATFORM_PROJECT = {
 }
 const PLATFORM_CONTEXT = { project: PLATFORM_PROJECT, isPlatform: true }
 
-const SELF_HOSTED_DIRECT = 'postgresql://postgres:[YOUR-DATABASE-PASSWORD]@localhost:5432/postgres'
-const SELF_HOSTED_SESSION =
-  'postgresql://postgres.[POOLER_TENANT_ID]:[YOUR-DATABASE-PASSWORD]@localhost:5432/postgres'
-const SELF_HOSTED_TRANSACTION =
-  'postgresql://postgres.[POOLER_TENANT_ID]:[YOUR-DATABASE-PASSWORD]@localhost:6543/postgres'
-
-const SELF_HOSTED_PROJECT = {
-  name: 'Default Project',
-  ref: 'default',
-  apiUrl: 'http://localhost:8000',
-  publishableKey: 'sb_publishable_123',
-  mcpUrl: 'http://localhost:8000/mcp',
-  connectionStrings: {
-    direct: SELF_HOSTED_DIRECT,
-    sessionPooler: SELF_HOSTED_SESSION,
-    transactionPooler: SELF_HOSTED_TRANSACTION,
-    dedicatedPooler: '',
+// the local CLI stack: not the platform, but it keeps the CLI workflow
+const CLI_CONTEXT = {
+  project: {
+    name: 'Default Project',
+    ref: 'default',
+    apiUrl: 'http://127.0.0.1:54321',
+    mcpUrl: 'http://127.0.0.1:54321/mcp',
   },
+  isPlatform: false,
 }
-const SELF_HOSTED_CONTEXT = { project: SELF_HOSTED_PROJECT, isPlatform: false, isSelfHosted: true }
-// the local CLI stack is also not the platform, and keeps the CLI workflow
-const CLI_CONTEXT = { project: SELF_HOSTED_PROJECT, isPlatform: false }
 
 describe('buildAgentSetupPrompt with a project', () => {
   test('gives the agent the same public values as the Connect sheet, under their env var names', () => {
@@ -117,7 +105,7 @@ describe('buildAgentSetupPrompt with a project', () => {
   })
 
   test('grants the API role read access in the connection check, since a new table can be closed to it', () => {
-    for (const context of [PLATFORM_CONTEXT, CLI_CONTEXT, SELF_HOSTED_CONTEXT]) {
+    for (const context of [PLATFORM_CONTEXT, CLI_CONTEXT]) {
       expect(buildAgentSetupPrompt(context)).toContain('grant `select` on it to the `anon` role')
     }
   })
@@ -146,103 +134,6 @@ describe('buildAgentSetupPrompt with a project', () => {
     expect(prompt).not.toContain('project details')
     expect(prompt).not.toContain('self-hosted')
     expect(prompt).not.toContain('supabase link')
-  })
-})
-
-describe('buildAgentSetupPrompt for a self-hosted project', () => {
-  test('leaves the CLI workflow out, since the CLI has no self-hosted project to link to', () => {
-    const prompt = buildAgentSetupPrompt(SELF_HOSTED_CONTEXT)
-
-    expect(prompt).toContain('my self-hosted Supabase project.')
-    expect(prompt).not.toContain('Default Project')
-    expect(prompt).not.toContain('Whether to try changes on my computer first')
-    expect(prompt).not.toContain('npx supabase')
-    expect(prompt).not.toContain('Project ref:')
-    expect(prompt).not.toContain('supabase/schemas')
-    expect(prompt).not.toContain('as a connector')
-    expect(prompt).toContain('`npx skills add supabase/agent-skills`')
-  })
-
-  test('lists only the pooler strings, since Postgres is not published by default', () => {
-    const prompt = buildAgentSetupPrompt(SELF_HOSTED_CONTEXT)
-
-    expect(prompt).toContain(`\`${SELF_HOSTED_SESSION}\``)
-    expect(prompt).toContain(`\`${SELF_HOSTED_TRANSACTION}\``)
-    expect(prompt).not.toContain(SELF_HOSTED_DIRECT)
-    expect(prompt).not.toContain('IPv4')
-    expect(prompt).toContain('https://supabase.com/docs/guides/self-hosting/accessing-postgres.md')
-  })
-
-  test('says where the pooler tenant ID comes from while the strings carry its placeholder', () => {
-    const withPlaceholder = buildAgentSetupPrompt(SELF_HOSTED_CONTEXT)
-    const withTenantId = buildAgentSetupPrompt({
-      ...SELF_HOSTED_CONTEXT,
-      project: {
-        ...SELF_HOSTED_PROJECT,
-        connectionStrings: {
-          sessionPooler: SELF_HOSTED_SESSION.replace('[POOLER_TENANT_ID]', 'my-tenant'),
-        },
-      },
-    })
-
-    expect(withPlaceholder).toContain(
-      'the `POOLER_TENANT_ID` value from my self-hosted configuration'
-    )
-    expect(withTenantId).not.toContain('POOLER_TENANT_ID')
-  })
-
-  test('says the database password is a secret from the same configuration, for the person to add', () => {
-    const prompt = buildAgentSetupPrompt(SELF_HOSTED_CONTEXT)
-
-    expect(prompt).toContain('the `POSTGRES_PASSWORD` value from my self-hosted configuration')
-    expect(prompt).toContain("It is a secret, so I add it to my app's env file myself.")
-  })
-
-  test('has the agent ask the person for configuration values, since the configuration is theirs', () => {
-    const prompt = buildAgentSetupPrompt(SELF_HOSTED_CONTEXT)
-
-    expect(prompt).toContain(
-      'my self-hosted configuration (https://supabase.com/docs/guides/self-hosting/docker.md)'
-    )
-    expect(prompt).toContain('ask me for the values you need from it, except secrets')
-    // env files in the prompt are the app's: the configuration may be remote and isn't always a file
-    expect(prompt).not.toContain('.env file')
-  })
-
-  test('points at the self-hosting how-tos, on the web and over SSH', () => {
-    const prompt = buildAgentSetupPrompt(SELF_HOSTED_CONTEXT)
-
-    // the Markdown version of the index page doesn't list the how-tos
-    expect(prompt).toContain('see https://supabase.com/docs/guides/self-hosting, or run')
-    expect(prompt).not.toContain('guides/self-hosting.md')
-    expect(prompt).toContain('`ssh supabase.sh`')
-    expect(buildAgentSetupPrompt(CLI_CONTEXT)).not.toContain('ssh supabase.sh')
-  })
-
-  test('warns that the MCP server is blocked until the person enables it', () => {
-    const prompt = buildAgentSetupPrompt(SELF_HOSTED_CONTEXT)
-
-    expect(prompt).toContain(
-      "MCP server: `http://localhost:8000/mcp`. It's blocked until I enable it"
-    )
-    expect(prompt).toContain('https://supabase.com/docs/guides/self-hosting/enable-mcp.md')
-    expect(prompt).toContain("If it doesn't, carry on without it")
-  })
-
-  test('leaves settings and functions to the self-hosted configuration, which the person applies', () => {
-    const prompt = buildAgentSetupPrompt(SELF_HOSTED_CONTEXT)
-
-    expect(prompt).toContain('are part of my self-hosted configuration')
-    expect(prompt).toContain('tell me what to set or deploy. I apply it there myself.')
-    expect(prompt).toContain('Where one changes a setting in the hosted dashboard')
-    expect(prompt).not.toContain('config.toml')
-    expect(prompt).not.toContain('volumes/functions')
-    expect(prompt).not.toContain('Docker')
-    expect(prompt).not.toContain('Edge Functions in supabase/functions')
-    expect(prompt).toContain(
-      'Edge Functions (https://supabase.com/docs/guides/self-hosting/self-hosted-functions.md)'
-    )
-    expect(prompt).not.toContain('guides/functions/quickstart')
   })
 })
 
