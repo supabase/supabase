@@ -64,7 +64,6 @@ import { useConfirmOnClose } from '@/hooks/ui/useConfirmOnClose'
 import { DOCS_URL } from '@/lib/constants'
 import { MANAGED_BY } from '@/lib/constants/infrastructure'
 import { useProfile } from '@/lib/profile'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 
 export const InviteMemberButton = () => {
   const { slug } = useParams()
@@ -262,7 +261,7 @@ export const InviteMemberButton = () => {
     <Sheet open={isOpen} onOpenChange={handleOpenChange}>
       <SheetTrigger asChild>
         <Shortcut
-          id={SHORTCUT_IDS.ORG_TEAM_INVITE}
+          id={'org.team-invite'}
           onTrigger={() => setIsOpen(true)}
           options={{ enabled: !isInviteDisabled }}
           side="bottom"
@@ -476,7 +475,7 @@ export const InviteMemberButton = () => {
         <SheetFooter>
           <Button onClick={confirmOnClose}>Cancel</Button>
           <Shortcut
-            id={SHORTCUT_IDS.ORG_TEAM_INVITE_SUBMIT}
+            id={'org.team-invite-submit'}
             onTrigger={() => form.handleSubmit(handleInviteSubmit)()}
             options={{ enabled: isOpen && !isInviting }}
             side="top"

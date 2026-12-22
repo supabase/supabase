@@ -1,3 +1,4 @@
+import type { AppHotkeyId } from '@tanstack/react-hotkeys'
 import dayjs from 'dayjs'
 import { ClockIcon, HistoryIcon, LockIcon } from 'lucide-react'
 import type { PropsWithChildren } from 'react'
@@ -24,7 +25,6 @@ import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { TimeSplitInput } from '@/components/ui/DatePicker/TimeSplitInput'
 import { ShortcutTooltip } from '@/components/ui/ShortcutTooltip'
 import { useCheckEntitlements } from '@/hooks/misc/useCheckEntitlements'
-import type { ShortcutId } from '@/state/shortcuts/registry'
 
 export type DatePickerValue = {
   to: string
@@ -54,7 +54,7 @@ interface LogsDatePickerProps {
    * button. The tooltip hides while the popover is open so it doesn't sit on
    * top of the picker. Leave undefined to render no tooltip.
    */
-  shortcutId?: ShortcutId
+  shortcutId?: AppHotkeyId
   variant?: 'popover' | 'inline'
 }
 

@@ -1,3 +1,4 @@
+import { useHotkey } from '@tanstack/react-hotkeys'
 import { useParams } from 'common'
 import { sortBy } from 'lodash'
 import { RefreshCwIcon, SearchIcon, XIcon } from 'lucide-react'
@@ -31,8 +32,7 @@ import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useChe
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { DOCS_URL } from '@/lib/constants'
 import { onSearchInputEscape } from '@/lib/keyboard'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
-import { useShortcut } from '@/state/shortcuts/useShortcut'
+import { appHotkeys } from '@/state/shortcuts/appHotkeys'
 import type { VaultSecret } from '@/types'
 
 export const SecretsManagement = () => {
@@ -85,18 +85,18 @@ export const SecretsManagement = () => {
 
   const searchInputRef = useRef<HTMLInputElement>(null)
 
-  useShortcut(
-    SHORTCUT_IDS.LIST_PAGE_FOCUS_SEARCH,
+  useHotkey(
+    appHotkeys['list-page.focus-search'],
     () => {
       searchInputRef.current?.focus()
       searchInputRef.current?.select()
     },
-    { label: 'Search secrets' }
+    { meta: { name: 'Search secrets' } }
   )
-  useShortcut(SHORTCUT_IDS.LIST_PAGE_RESET_FILTERS, () => setSearchValue(''))
-  useShortcut(SHORTCUT_IDS.LIST_PAGE_NEW_ITEM, () => setShowAddSecretModal(true), {
-    label: 'Add new secret',
+  useHotkey(appHotkeys['list-page.reset-filters'], () => setSearchValue(''))
+  useHotkey(appHotkeys['list-page.new-item'], () => setShowAddSecretModal(true), {
     enabled: canManageSecrets,
+    meta: { name: 'Add new secret' },
   })
 
   return (

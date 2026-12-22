@@ -1,11 +1,11 @@
+import { useHotkey } from '@tanstack/react-hotkeys'
 import { useQueryClient } from '@tanstack/react-query'
 
 import { useOperationQueueActions } from './useOperationQueueActions'
 import { useIsQueueOperationsEnabled } from '@/components/interfaces/Account/Preferences/useDashboardSettings'
 import { tableRowKeys } from '@/data/table-rows/keys'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
-import { useShortcut } from '@/state/shortcuts/useShortcut'
+import { appHotkeys } from '@/state/shortcuts/appHotkeys'
 import { useTableEditorStateSnapshot } from '@/state/table-editor'
 
 /**
@@ -29,8 +29,8 @@ export function useOperationQueueShortcuts() {
   const hasOperations = snap.hasPendingOperations
   const isEnabled = isQueueOperationsEnabled && hasOperations
 
-  useShortcut(
-    SHORTCUT_IDS.OPERATION_QUEUE_SAVE,
+  useHotkey(
+    appHotkeys['operation-queue.save'],
     () => {
       if (!isSaving && hasOperations) {
         handleSave()
@@ -39,16 +39,16 @@ export function useOperationQueueShortcuts() {
     { enabled: isEnabled }
   )
 
-  useShortcut(
-    SHORTCUT_IDS.OPERATION_QUEUE_TOGGLE,
+  useHotkey(
+    appHotkeys['operation-queue.toggle'],
     () => {
       snap.toggleViewOperationQueue()
     },
     { enabled: isEnabled }
   )
 
-  useShortcut(
-    SHORTCUT_IDS.OPERATION_QUEUE_UNDO,
+  useHotkey(
+    appHotkeys['operation-queue.undo'],
     () => {
       const tableIdLatestOperation = snap.operationQueue.operations.at(-1)?.tableId
       snap.undoLatestOperation()

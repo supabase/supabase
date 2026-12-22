@@ -3,7 +3,6 @@ import { useFlag, useParams } from 'common'
 import { useIsAdvisorRulesEnabled } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
 import type { ProductMenuGroup } from '@/components/ui/ProductMenu/ProductMenu.types'
 import { IS_PLATFORM } from '@/lib/constants'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 
 export const generateIssuesMenu = ({
   ref,
@@ -26,7 +25,7 @@ export const generateIssuesMenu = ({
               key: 'health',
               url: `/project/${ref}/issues?category=health`,
               items: [],
-              shortcutId: SHORTCUT_IDS.NAV_ADVISORS_HEALTH,
+              shortcutId: 'nav.advisors-health' as const,
             },
           ]
         : []),
@@ -35,14 +34,14 @@ export const generateIssuesMenu = ({
         key: 'security',
         url: `/project/${ref}/issues?category=security`,
         items: [],
-        shortcutId: SHORTCUT_IDS.NAV_ADVISORS_SECURITY,
+        shortcutId: 'nav.advisors-security' as const,
       },
       {
         name: 'Performance issues',
         key: 'performance',
         url: `/project/${ref}/issues?category=performance`,
         items: [],
-        shortcutId: SHORTCUT_IDS.NAV_ADVISORS_PERFORMANCE,
+        shortcutId: 'nav.advisors-performance' as const,
       },
     ],
   },
@@ -56,7 +55,7 @@ export const generateIssuesMenu = ({
               key: 'rules',
               url: `/project/${ref}/advisors/rules/security`,
               items: [],
-              shortcutId: SHORTCUT_IDS.NAV_ADVISORS_RULES,
+              shortcutId: 'nav.advisors-rules' as const,
             },
           ],
         },

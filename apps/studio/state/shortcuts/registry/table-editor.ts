@@ -1,183 +1,119 @@
-import { RegistryDefinations } from '../types'
+import { defineAppHotkeys } from '@tanstack/react-hotkeys'
 
-export const TABLE_EDITOR_SHORTCUT_IDS = {
-  TABLE_EDITOR_JUMP_FIRST_ROW: 'table-editor.jump-first-row',
-  TABLE_EDITOR_JUMP_LAST_ROW: 'table-editor.jump-last-row',
-  TABLE_EDITOR_JUMP_FIRST_COL: 'table-editor.jump-first-col',
-  TABLE_EDITOR_JUMP_LAST_COL: 'table-editor.jump-last-col',
-  TABLE_EDITOR_TOGGLE_ROW_SELECTION: 'table-editor.toggle-row-selection',
-  TABLE_EDITOR_TOGGLE_ALL_ROW_SELECTION: 'table-editor.toggle-all-row-selection',
-  TABLE_EDITOR_SELECT_ALL_IN_TABLE: 'table-editor.select-all-in-table',
-  TABLE_EDITOR_DELETE_SELECTED_ROWS: 'table-editor.delete-selected-rows',
-  TABLE_EDITOR_START_NAVIGATION_DOWN: 'table-editor.start-navigation-down',
-  TABLE_EDITOR_START_NAVIGATION_UP: 'table-editor.start-navigation-up',
-  TABLE_EDITOR_EXIT_SELECTION: 'table-editor.exit-selection',
-  TABLE_EDITOR_INSERT_ROW: 'table-editor.insert-row',
-  TABLE_EDITOR_INSERT_COLUMN: 'table-editor.insert-column',
-  TABLE_EDITOR_IMPORT_CSV: 'table-editor.import-csv',
-  TABLE_EDITOR_FOCUS_FILTERS: 'table-editor.focus-filters',
-  TABLE_EDITOR_CLEAR_FILTERS: 'table-editor.clear-filters',
-  TABLE_EDITOR_CLEAR_SORT: 'table-editor.clear-sort',
-  TABLE_EDITOR_REFRESH: 'table-editor.refresh',
-  TABLE_EDITOR_FOCUS_SCHEMA: 'table-editor.focus-schema',
-  OPERATION_QUEUE_SAVE: 'operation-queue.save',
-  OPERATION_QUEUE_TOGGLE: 'operation-queue.toggle',
-  OPERATION_QUEUE_UNDO: 'operation-queue.undo',
-}
-
-export type TableEditorShortcutId =
-  (typeof TABLE_EDITOR_SHORTCUT_IDS)[keyof typeof TABLE_EDITOR_SHORTCUT_IDS]
-
-export const tableEditorRegistry: RegistryDefinations<TableEditorShortcutId> = {
-  [TABLE_EDITOR_SHORTCUT_IDS.TABLE_EDITOR_JUMP_FIRST_ROW]: {
-    id: TABLE_EDITOR_SHORTCUT_IDS.TABLE_EDITOR_JUMP_FIRST_ROW,
-    label: 'Jump to first row',
-    sequence: ['Mod+ArrowUp'],
-    showInSettings: false,
+export const tableEditorHotkeys = defineAppHotkeys({
+  'table-editor.jump-first-row': {
+    hotkey: 'Mod+ArrowUp',
+    meta: { name: 'Jump to first row', showInSettings: false },
     options: { ignoreInputs: true },
   },
-  [TABLE_EDITOR_SHORTCUT_IDS.TABLE_EDITOR_JUMP_LAST_ROW]: {
-    id: TABLE_EDITOR_SHORTCUT_IDS.TABLE_EDITOR_JUMP_LAST_ROW,
-    label: 'Jump to last row',
-    sequence: ['Mod+ArrowDown'],
-    showInSettings: false,
+  'table-editor.jump-last-row': {
+    hotkey: 'Mod+ArrowDown',
+    meta: { name: 'Jump to last row', showInSettings: false },
     options: { ignoreInputs: true },
   },
-  [TABLE_EDITOR_SHORTCUT_IDS.TABLE_EDITOR_JUMP_FIRST_COL]: {
-    id: TABLE_EDITOR_SHORTCUT_IDS.TABLE_EDITOR_JUMP_FIRST_COL,
-    label: 'Jump to first column',
-    sequence: ['Mod+ArrowLeft'],
-    showInSettings: false,
+  'table-editor.jump-first-col': {
+    hotkey: 'Mod+ArrowLeft',
+    meta: { name: 'Jump to first column', showInSettings: false },
     options: { ignoreInputs: true },
   },
-  [TABLE_EDITOR_SHORTCUT_IDS.TABLE_EDITOR_JUMP_LAST_COL]: {
-    id: TABLE_EDITOR_SHORTCUT_IDS.TABLE_EDITOR_JUMP_LAST_COL,
-    label: 'Jump to last column',
-    sequence: ['Mod+ArrowRight'],
-    showInSettings: false,
+  'table-editor.jump-last-col': {
+    hotkey: 'Mod+ArrowRight',
+    meta: { name: 'Jump to last column', showInSettings: false },
     options: { ignoreInputs: true },
   },
-  [TABLE_EDITOR_SHORTCUT_IDS.TABLE_EDITOR_TOGGLE_ROW_SELECTION]: {
-    id: TABLE_EDITOR_SHORTCUT_IDS.TABLE_EDITOR_TOGGLE_ROW_SELECTION,
-    label: 'Toggle selection on current row',
-    sequence: ['Shift+Space'],
-    showInSettings: false,
+  'table-editor.toggle-row-selection': {
+    hotkey: 'Shift+Space',
+    meta: { name: 'Toggle selection on current row', showInSettings: false },
     options: { ignoreInputs: true },
   },
-  [TABLE_EDITOR_SHORTCUT_IDS.TABLE_EDITOR_TOGGLE_ALL_ROW_SELECTION]: {
-    id: TABLE_EDITOR_SHORTCUT_IDS.TABLE_EDITOR_TOGGLE_ALL_ROW_SELECTION,
-    label: 'Toggle selection on all displayed rows',
-    sequence: ['Mod+A'],
-    showInSettings: false,
+  'table-editor.toggle-all-row-selection': {
+    hotkey: 'Mod+A',
+    meta: {
+      name: 'Toggle selection on all displayed rows',
+      showInSettings: false,
+      commandMenu: true,
+    },
     options: { ignoreInputs: true },
   },
-  [TABLE_EDITOR_SHORTCUT_IDS.TABLE_EDITOR_SELECT_ALL_IN_TABLE]: {
-    id: TABLE_EDITOR_SHORTCUT_IDS.TABLE_EDITOR_SELECT_ALL_IN_TABLE,
-    label: 'Toggle selection on all rows in table',
-    sequence: ['Mod+Shift+A'],
-    showInSettings: false,
+  'table-editor.select-all-in-table': {
+    hotkey: 'Mod+Shift+A',
+    meta: {
+      name: 'Toggle selection on all rows in table',
+      showInSettings: false,
+      commandMenu: true,
+    },
     options: { ignoreInputs: true },
   },
-  [TABLE_EDITOR_SHORTCUT_IDS.TABLE_EDITOR_DELETE_SELECTED_ROWS]: {
-    id: TABLE_EDITOR_SHORTCUT_IDS.TABLE_EDITOR_DELETE_SELECTED_ROWS,
-    label: 'Delete selected rows',
-    sequence: ['Mod+Backspace'],
-    showInSettings: false,
+  'table-editor.delete-selected-rows': {
+    hotkey: 'Mod+Backspace',
+    meta: { name: 'Delete selected rows', showInSettings: false, commandMenu: true },
     options: { ignoreInputs: true },
   },
-  [TABLE_EDITOR_SHORTCUT_IDS.TABLE_EDITOR_START_NAVIGATION_DOWN]: {
-    id: TABLE_EDITOR_SHORTCUT_IDS.TABLE_EDITOR_START_NAVIGATION_DOWN,
-    label: 'Start grid navigation (down)',
-    sequence: ['ArrowDown'],
-    showInSettings: false,
+  'table-editor.start-navigation-down': {
+    hotkey: 'ArrowDown',
+    meta: { name: 'Start grid navigation (down)', showInSettings: false },
     options: { ignoreInputs: true },
   },
-  [TABLE_EDITOR_SHORTCUT_IDS.TABLE_EDITOR_START_NAVIGATION_UP]: {
-    id: TABLE_EDITOR_SHORTCUT_IDS.TABLE_EDITOR_START_NAVIGATION_UP,
-    label: 'Start grid navigation (up)',
-    sequence: ['ArrowUp'],
-    showInSettings: false,
+  'table-editor.start-navigation-up': {
+    hotkey: 'ArrowUp',
+    meta: { name: 'Start grid navigation (up)', showInSettings: false },
     options: { ignoreInputs: true },
   },
-  [TABLE_EDITOR_SHORTCUT_IDS.TABLE_EDITOR_EXIT_SELECTION]: {
-    id: TABLE_EDITOR_SHORTCUT_IDS.TABLE_EDITOR_EXIT_SELECTION,
-    label: 'Exit grid selection',
-    sequence: ['Escape'],
-    showInSettings: false,
+  'table-editor.exit-selection': {
+    hotkey: 'Escape',
+    meta: { name: 'Exit grid selection', showInSettings: false },
     options: { ignoreInputs: true },
   },
-  [TABLE_EDITOR_SHORTCUT_IDS.TABLE_EDITOR_INSERT_ROW]: {
-    id: TABLE_EDITOR_SHORTCUT_IDS.TABLE_EDITOR_INSERT_ROW,
-    label: 'Insert row',
-    sequence: ['I', 'R'],
-    showInSettings: false,
+  'table-editor.insert-row': {
+    hotkey: ['I', 'R'],
+    meta: { name: 'Insert row', showInSettings: false, commandMenu: true },
     options: { ignoreInputs: true },
   },
-  [TABLE_EDITOR_SHORTCUT_IDS.TABLE_EDITOR_INSERT_COLUMN]: {
-    id: TABLE_EDITOR_SHORTCUT_IDS.TABLE_EDITOR_INSERT_COLUMN,
-    label: 'Insert column',
-    sequence: ['I', 'C'],
-    showInSettings: false,
+  'table-editor.insert-column': {
+    hotkey: ['I', 'C'],
+    meta: { name: 'Insert column', showInSettings: false, commandMenu: true },
     options: { ignoreInputs: true },
   },
-  [TABLE_EDITOR_SHORTCUT_IDS.TABLE_EDITOR_IMPORT_CSV]: {
-    id: TABLE_EDITOR_SHORTCUT_IDS.TABLE_EDITOR_IMPORT_CSV,
-    label: 'Import data from CSV',
-    sequence: ['I', 'U'],
-    showInSettings: false,
+  'table-editor.import-csv': {
+    hotkey: ['I', 'U'],
+    meta: { name: 'Import data from CSV', showInSettings: false, commandMenu: true },
     options: { ignoreInputs: true },
   },
-  [TABLE_EDITOR_SHORTCUT_IDS.TABLE_EDITOR_FOCUS_FILTERS]: {
-    id: TABLE_EDITOR_SHORTCUT_IDS.TABLE_EDITOR_FOCUS_FILTERS,
-    label: 'Focus filters',
-    sequence: ['Shift+F'],
-    showInSettings: false,
+  'table-editor.focus-filters': {
+    hotkey: 'Shift+F',
+    meta: { name: 'Focus filters', showInSettings: false, commandMenu: true },
     options: { ignoreInputs: true },
   },
-  [TABLE_EDITOR_SHORTCUT_IDS.TABLE_EDITOR_CLEAR_FILTERS]: {
-    id: TABLE_EDITOR_SHORTCUT_IDS.TABLE_EDITOR_CLEAR_FILTERS,
-    label: 'Clear filters',
-    sequence: ['F', 'C'],
-    showInSettings: false,
+  'table-editor.clear-filters': {
+    hotkey: ['F', 'C'],
+    meta: { name: 'Clear filters', showInSettings: false, commandMenu: true },
     options: { ignoreInputs: true },
   },
-  [TABLE_EDITOR_SHORTCUT_IDS.TABLE_EDITOR_CLEAR_SORT]: {
-    id: TABLE_EDITOR_SHORTCUT_IDS.TABLE_EDITOR_CLEAR_SORT,
-    label: 'Clear sort',
-    sequence: ['S', 'C'],
-    showInSettings: false,
+  'table-editor.clear-sort': {
+    hotkey: ['S', 'C'],
+    meta: { name: 'Clear sort', showInSettings: false, commandMenu: true },
     options: { ignoreInputs: true },
   },
-  [TABLE_EDITOR_SHORTCUT_IDS.TABLE_EDITOR_REFRESH]: {
-    id: TABLE_EDITOR_SHORTCUT_IDS.TABLE_EDITOR_REFRESH,
-    label: 'Refresh table',
-    sequence: ['Shift+R'],
-    showInSettings: false,
+  'table-editor.refresh': {
+    hotkey: 'Shift+R',
+    meta: { name: 'Refresh table', showInSettings: false, commandMenu: true },
     options: { ignoreInputs: true },
   },
-  [TABLE_EDITOR_SHORTCUT_IDS.TABLE_EDITOR_FOCUS_SCHEMA]: {
-    id: TABLE_EDITOR_SHORTCUT_IDS.TABLE_EDITOR_FOCUS_SCHEMA,
-    label: 'Focus schema selector',
-    sequence: ['S', 'S'],
-    showInSettings: false,
+  'table-editor.focus-schema': {
+    hotkey: ['S', 'S'],
+    meta: { name: 'Focus schema selector', showInSettings: false, commandMenu: true },
     options: { ignoreInputs: true },
   },
-  [TABLE_EDITOR_SHORTCUT_IDS.OPERATION_QUEUE_SAVE]: {
-    id: TABLE_EDITOR_SHORTCUT_IDS.OPERATION_QUEUE_SAVE,
-    label: 'Save pending table edits',
-    sequence: ['Mod+S'],
-    showInSettings: false,
+  'operation-queue.save': {
+    hotkey: 'Mod+S',
+    meta: { name: 'Save pending table edits', showInSettings: false },
   },
-  [TABLE_EDITOR_SHORTCUT_IDS.OPERATION_QUEUE_TOGGLE]: {
-    id: TABLE_EDITOR_SHORTCUT_IDS.OPERATION_QUEUE_TOGGLE,
-    label: 'Toggle operation queue panel',
-    sequence: ['Mod+.'],
-    showInSettings: false,
+  'operation-queue.toggle': {
+    hotkey: 'Mod+.',
+    meta: { name: 'Toggle operation queue panel', showInSettings: false },
   },
-  [TABLE_EDITOR_SHORTCUT_IDS.OPERATION_QUEUE_UNDO]: {
-    id: TABLE_EDITOR_SHORTCUT_IDS.OPERATION_QUEUE_UNDO,
-    label: 'Undo latest table edit',
-    sequence: ['Mod+Z'],
-    showInSettings: false,
+  'operation-queue.undo': {
+    hotkey: 'Mod+Z',
+    meta: { name: 'Undo latest table edit', showInSettings: false },
   },
-}
+})

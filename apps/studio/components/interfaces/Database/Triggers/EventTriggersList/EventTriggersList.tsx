@@ -1,3 +1,4 @@
+import { useHotkey } from '@tanstack/react-hotkeys'
 import { useQuery } from '@tanstack/react-query'
 import { DatabaseZapIcon, PlusIcon, SearchIcon } from 'lucide-react'
 import { parseAsJson, parseAsString, useQueryState } from 'nuqs'
@@ -41,8 +42,7 @@ import { onSearchInputEscape } from '@/lib/keyboard'
 import { EMPTY_ARR } from '@/lib/void'
 import { useAiAssistantStateSnapshot } from '@/state/ai-assistant-state'
 import { useEditorPanelStateSnapshot } from '@/state/editor-panel-state'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
-import { useShortcut } from '@/state/shortcuts/useShortcut'
+import { appHotkeys } from '@/state/shortcuts/appHotkeys'
 import { useSidebarManagerSnapshot } from '@/state/sidebar-manager-state'
 
 const DEFAULT_OWNER_FILTER = ['postgres']
@@ -170,16 +170,16 @@ export const EventTriggersList = () => {
     return uniqueOwners.includes('postgres') ? uniqueOwners : ['postgres', ...uniqueOwners]
   }, [eventTriggers])
 
-  useShortcut(
-    SHORTCUT_IDS.LIST_PAGE_FOCUS_SEARCH,
+  useHotkey(
+    appHotkeys['list-page.focus-search'],
     () => {
       searchInputRef.current?.focus()
       searchInputRef.current?.select()
     },
-    { label: 'Search event triggers' }
+    { meta: { name: 'Search event triggers' } }
   )
 
-  useShortcut(SHORTCUT_IDS.LIST_PAGE_RESET_FILTERS, () => {
+  useHotkey(appHotkeys['list-page.reset-filters'], () => {
     setFilterString('')
     setOwnerFilter(null)
   })
@@ -243,7 +243,7 @@ export const EventTriggersList = () => {
           <DocsButton href={`${DOCS_URL}/guides/database/postgres/event-triggers`} />
           {canUpdateEventTriggers ? (
             <Shortcut
-              id={SHORTCUT_IDS.LIST_PAGE_NEW_ITEM}
+              id={'list-page.new-item'}
               label="Create new event trigger"
               onTrigger={createEventTrigger}
               side="bottom"

@@ -1,3 +1,4 @@
+import { useHotkey } from '@tanstack/react-hotkeys'
 import { CopyIcon, RotateCcwIcon } from 'lucide-react'
 import {
   Badge,
@@ -25,8 +26,7 @@ import { getStatusLevel } from '@/components/interfaces/UnifiedLogs/UnifiedLogs.
 import { DataTableColumnStatusCode } from '@/components/ui/DataTable/DataTableColumn/DataTableColumnStatusCode'
 import { Shortcut } from '@/components/ui/Shortcut'
 import { ShortcutTooltip } from '@/components/ui/ShortcutTooltip'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
-import { useShortcut } from '@/state/shortcuts/useShortcut'
+import { appHotkeys } from '@/state/shortcuts/appHotkeys'
 
 interface PlatformWebhooksDeliveryDetailsSheetProps {
   deliveryDetailsTab: 'event' | 'response'
@@ -60,10 +60,10 @@ export const PlatformWebhooksDeliveryDetailsSheet = ({
   const copyPayloadShortcutLabel =
     deliveryDetailsTab === 'event' ? 'Copy event payload' : 'Copy response payload'
 
-  useShortcut(
-    SHORTCUT_IDS.PLATFORM_WEBHOOKS_COPY_PAYLOAD,
+  useHotkey(
+    appHotkeys['platform-webhooks.copy-payload'],
     () => onCopy(activePayload, activePayloadLabel),
-    { enabled: open, label: copyPayloadShortcutLabel }
+    { enabled: open, meta: { name: copyPayloadShortcutLabel } }
   )
 
   return (
@@ -142,7 +142,7 @@ export const PlatformWebhooksDeliveryDetailsSheet = ({
                     <div className="flex items-center justify-between gap-2">
                       <p className="text-sm text-foreground-light">Payload</p>
                       <ShortcutTooltip
-                        shortcutId={SHORTCUT_IDS.PLATFORM_WEBHOOKS_COPY_PAYLOAD}
+                        shortcutId={'platform-webhooks.copy-payload'}
                         label="Copy event payload"
                       >
                         <Button
@@ -185,7 +185,7 @@ export const PlatformWebhooksDeliveryDetailsSheet = ({
                     <div className="flex items-center justify-between gap-2">
                       <p className="text-sm text-foreground-light">Response payload</p>
                       <ShortcutTooltip
-                        shortcutId={SHORTCUT_IDS.PLATFORM_WEBHOOKS_COPY_PAYLOAD}
+                        shortcutId={'platform-webhooks.copy-payload'}
                         label="Copy response payload"
                       >
                         <Button
@@ -212,7 +212,7 @@ export const PlatformWebhooksDeliveryDetailsSheet = ({
         {retryableDelivery && (
           <SheetFooter className="shrink-0">
             <Shortcut
-              id={SHORTCUT_IDS.PLATFORM_WEBHOOKS_RETRY_DELIVERY}
+              id={'platform-webhooks.retry-delivery'}
               onTrigger={() => onRetryDelivery(retryableDelivery.id)}
             >
               <Button

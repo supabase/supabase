@@ -24,7 +24,6 @@ import { useJWTSigningKeyCreateMutation } from '@/data/jwt-signing-keys/jwt-sign
 import { JWTAlgorithm } from '@/data/jwt-signing-keys/jwt-signing-keys-query'
 import { stringToBase64URL } from '@/lib/base64url'
 import { getWriteGrantToastMessage, getWriteGrantTooltip, useGrant } from '@/lib/grants'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 
 const RSA_JWK_REQUIRED_PROPERTIES = ['kty', 'n', 'e', 'p', 'q', 'd', 'dq', 'dp', 'qi']
 const EC_JWK_REQUIRED_PROPERTIES = ['kty', 'crv', 'x', 'y', 'd']
@@ -241,7 +240,7 @@ export const CreateKeyDialog = ({
       </DialogSection>
       <DialogFooter>
         <Shortcut
-          id={SHORTCUT_IDS.JWT_KEYS_SUBMIT_STANDBY}
+          id={'jwt-keys.submit-standby'}
           onTrigger={handleAddNewStandbyKey}
           options={{
             enabled:

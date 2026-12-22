@@ -1,9 +1,9 @@
+import { useHotkeys } from '@tanstack/react-hotkeys'
 import { useNavigate } from '@tanstack/react-router'
 
 import type { IntegrationTab } from '@/components/interfaces/Integrations/Landing/useIntegrationDetail'
 import { navigateToUrl } from '@/lib/navigation'
 import { SHORTCUT_REFERENCE_GROUPS } from '@/state/shortcuts/referenceGroups'
-import { DynamicShortcut } from '@/state/shortcuts/useDynamicShortcut'
 
 const TAB_DIGIT_KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9'] as const
 
@@ -12,9 +12,8 @@ const TAB_DIGIT_KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9'] as const
  * its `navigation` array. Render this once per integration detail page,
  * driven off the `tabs` shape from `useIntegrationDetail`.
  *
- * The dynamic shortcut registry handles per-tab label overrides ("Go to Jobs",
- * "Go to Wrappers", etc.) so the reference sheet and Cmd+K pick up the actual
- * tab name without us having to pre-declare every possible integration tab.
+ * Each tab's name goes in `meta`, so the reference sheet and Cmd+K show
+ * "Go to Jobs", "Go to Wrappers", and so on without declaring every tab.
  */
 export interface IntegrationDetailTabShortcutsProps {
   tabs: IntegrationTab[]
@@ -27,20 +26,20 @@ export const IntegrationDetailTabShortcuts = ({
 }: IntegrationDetailTabShortcutsProps) => {
   const navigate = useNavigate()
 
-  return (
-    <>
-      {tabs.slice(0, TAB_DIGIT_KEYS.length).map((tab, index) => (
-        <DynamicShortcut
-          key={tab.href}
-          id={`integration-detail.tab-${index}`}
-          sequence={[TAB_DIGIT_KEYS[index]]}
-          label={`Go to ${tab.label}`}
-          referenceGroup={SHORTCUT_REFERENCE_GROUPS.NAVIGATION_INTEGRATIONS_DETAIL}
-          enabled={enabled && !tab.active}
-          registerInCommandMenu
-          callback={() => navigateToUrl(navigate, tab.href)}
-        />
-      ))}
-    </>
+  useHotkeys(
+    tabs.slice(0, TAB_DIGIT_KEYS.length).map((tab, index) => ({
+      hotkey: TAB_DIGIT_KEYS[index],
+      callback: () => void navigateToUrl(navigate, tab.href),
+      options: {
+        enabled: enabled && !tab.active,
+        meta: {
+          name: `Go to ${tab.label}`,
+          group: SHORTCUT_REFERENCE_GROUPS.NAVIGATION_INTEGRATIONS_DETAIL,
+          commandMenu: true,
+        },
+      },
+    }))
   )
+
+  return null
 }

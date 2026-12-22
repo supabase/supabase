@@ -1,3 +1,4 @@
+import { useHotkey } from '@tanstack/react-hotkeys'
 import { useParams } from 'common'
 import { sortBy } from 'lodash'
 import { AlertCircleIcon, SearchIcon, TrashIcon } from 'lucide-react'
@@ -36,8 +37,7 @@ import { useQuerySchemaState } from '@/hooks/misc/useSchemaQueryState'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { useIsProtectedSchema } from '@/hooks/useProtectedSchemas'
 import { onSearchInputEscape } from '@/lib/keyboard'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
-import { useShortcut } from '@/state/shortcuts/useShortcut'
+import { appHotkeys } from '@/state/shortcuts/appHotkeys'
 
 export const Indexes = () => {
   const { data: project } = useSelectedProjectQuery()
@@ -94,16 +94,16 @@ export const Indexes = () => {
 
   const { isSchemaLocked } = useIsProtectedSchema({ schema: selectedSchema })
 
-  useShortcut(
-    SHORTCUT_IDS.LIST_PAGE_FOCUS_SEARCH,
+  useHotkey(
+    appHotkeys['list-page.focus-search'],
     () => {
       searchInputRef.current?.focus()
       searchInputRef.current?.select()
     },
-    { label: 'Search indexes' }
+    { meta: { name: 'Search indexes' } }
   )
 
-  useShortcut(SHORTCUT_IDS.LIST_PAGE_RESET_FILTERS, () => {
+  useHotkey(appHotkeys['list-page.reset-filters'], () => {
     setSearch('')
   })
 
@@ -162,7 +162,7 @@ export const Indexes = () => {
             )}
             {isSuccessSchemas && (
               <Shortcut
-                id={SHORTCUT_IDS.LIST_PAGE_FOCUS_SCHEMA}
+                id={'list-page.focus-schema'}
                 onTrigger={() => setSchemaSelectorOpen(true)}
                 side="bottom"
                 tooltipOpen={schemaSelectorOpen ? false : undefined}
@@ -191,7 +191,7 @@ export const Indexes = () => {
 
             {!isSchemaLocked && (
               <Shortcut
-                id={SHORTCUT_IDS.LIST_PAGE_NEW_ITEM}
+                id={'list-page.new-item'}
                 label="Create new index"
                 onTrigger={() => setShowCreateIndex(true)}
                 options={{ enabled: isSuccessSchemas }}

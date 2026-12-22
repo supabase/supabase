@@ -1,3 +1,4 @@
+import { useHotkey } from '@tanstack/react-hotkeys'
 import { useQuery } from '@tanstack/react-query'
 import {
   ColumnFiltersState,
@@ -127,8 +128,7 @@ import { useShowMultigresLogs } from '@/hooks/misc/useShowMultigresLogs'
 import { useShowPipelinesLogs } from '@/hooks/misc/useShowPipelinesLogs'
 import { pluralize } from '@/lib/helpers'
 import { useTrack } from '@/lib/telemetry/track'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
-import { useShortcut } from '@/state/shortcuts/useShortcut'
+import { appHotkeys } from '@/state/shortcuts/appHotkeys'
 
 export const CHART_CONFIG = {
   success: {
@@ -789,13 +789,12 @@ export const UnifiedLogs = ({
     hasUrlSelectionChanged,
   ])
 
-  useShortcut(SHORTCUT_IDS.DATA_TABLE_TOGGLE_FILTERS, () => setIsFilterBarOpen((prev) => !prev), {
-    enabled: hasFilterSideBar,
-    registerInCommandMenu: true,
+  // Below `sm`, DataTableFilterControlsDrawer registers this hotkey instead.
+  useHotkey(appHotkeys['data-table.toggle-filters'], () => setIsFilterBarOpen((prev) => !prev), {
+    enabled: hasFilterSideBar && !belowSm,
   })
-  useShortcut(SHORTCUT_IDS.UNIFIED_LOGS_CLEAR_FILTERS, () => table.resetColumnFilters(), {
+  useHotkey(appHotkeys['unified-logs.clear-filters'], () => table.resetColumnFilters(), {
     enabled: columnFilters.length > 0,
-    registerInCommandMenu: true,
   })
 
   useEffect(() => {
@@ -969,10 +968,7 @@ export const UnifiedLogs = ({
                 <div className="flex flex-wrap items-center gap-0 border-b px-0 sm:gap-2 sm:px-2">
                   {hasFilterSideBar && (
                     <>
-                      <ShortcutTooltip
-                        shortcutId={SHORTCUT_IDS.DATA_TABLE_TOGGLE_FILTERS}
-                        side="bottom"
-                      >
+                      <ShortcutTooltip shortcutId={'data-table.toggle-filters'} side="bottom">
                         <Button
                           size="tiny"
                           variant="text"
@@ -1041,7 +1037,7 @@ export const UnifiedLogs = ({
                     <RefreshButton
                       isLoading={isRefetchingData}
                       onRefresh={refetchAllData}
-                      shortcutId={SHORTCUT_IDS.UNIFIED_LOGS_REFRESH}
+                      shortcutId={'unified-logs.refresh'}
                     />
                     <DataTableViewOptions />
                     <DownloadLogsButton searchParameters={searchParameters} />

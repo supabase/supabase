@@ -1,38 +1,30 @@
-import { getSequenceManager, matchesKeyboardEvent } from '@tanstack/react-hotkeys'
-
-import { SHORTCUT_DEFINITIONS } from './registry'
-import type { RegistryDefinations } from './types'
+import {
+  getHotkeyManager,
+  matchesKeyboardEvent,
+  toHotkeyRegistrationView,
+} from '@tanstack/react-hotkeys'
 
 /**
- * Returns true if the given keyboard event matches a shortcut that is both:
+ * Whether a key press belongs to a registered shortcut among `hotkeys`, an
+ * app hotkey declaration object such as `tableEditorHotkeys`. A shortcut
+ * counts while it is mounted and enabled, with the user's custom binding.
+ * Every step of a sequence counts, so `G` matches while `G then T` is
+ * registered.
  *
- * 1. **In the target registry** (defaults to every known shortcut, but callers
- *    can pass a subset like `tableEditorRegistry` to scope the check)
- * 2. **Currently active and enabled** — i.e. a `useShortcut` is mounted for it
- *    AND its `enabled` option is not `false`
- *
- * Chord sequences (e.g. `['G', 'T']`) match on any individual step, so
- * pressing `G` counts as a match while the chord is in flight.
- *
- * Respecting the live `enabled` state matters: if a shortcut is registered but
- * gated off (e.g. `enabled: !!snap.selectedCellPosition`), we must NOT suppress
- * the default behavior on its behalf, because the shortcut won't actually fire.
+ * The table editor uses this to let a shortcut win over the grid's "type to
+ * edit" default, and only for shortcuts that would fire.
  */
-
 export function eventMatchesAnyShortcut(
   event: KeyboardEvent,
-  registry: RegistryDefinations<string> = SHORTCUT_DEFINITIONS
+  hotkeys: Readonly<Record<string, unknown>>
 ): boolean {
-  const scopedSteps = new Set(Object.values(registry).flatMap((def) => def.sequence))
-  const activeRegistrations = getSequenceManager().registrations.state.values()
-
-  for (const view of activeRegistrations) {
-    if (view.options.enabled === false) continue
-    const matches = view.sequence.some(
-      (step) => scopedSteps.has(step) && matchesKeyboardEvent(event, step)
-    )
-    if (matches) return true
+  for (const registration of getHotkeyManager().registrations.state.values()) {
+    const id = registration.options.appHotkeyId
+    if (id === undefined || !(id in hotkeys)) continue
+    if (toHotkeyRegistrationView(registration).status === 'disabled') continue
+    const steps = registration.kind === 'chord' ? [registration.hotkey] : registration.hotkey
+    const platform = registration.options.platform
+    if (steps.some((step) => matchesKeyboardEvent(event, step, platform))) return true
   }
-
   return false
 }

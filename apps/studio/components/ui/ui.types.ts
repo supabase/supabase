@@ -1,6 +1,5 @@
+import type { AppHotkeyId } from '@tanstack/react-hotkeys'
 import { ReactNode } from 'react'
-
-import type { ShortcutId } from '@/state/shortcuts/registry'
 
 export interface Route {
   key: string
@@ -16,5 +15,5 @@ export interface Route {
    * entry shows the keybind on hover and jumps to `link` when the shortcut
    * fires. Ignored if `link` is not set.
    */
-  shortcutId?: ShortcutId
+  shortcutId?: AppHotkeyId
 }

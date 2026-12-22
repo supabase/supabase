@@ -9,7 +9,6 @@ import { WithSidebar } from '@/components/layouts/AccountLayout/WithSidebar'
 import { ProductMenuShortcuts } from '@/components/ui/ProductMenu/ProductMenuShortcuts'
 import { convertSectionsToProductMenu } from '@/components/ui/ProductMenu/SubMenu.utils'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 
 interface OrganizationSettingsMenuItemsProps {
   slug?: string
@@ -47,7 +46,7 @@ export const generateOrganizationSettingsSections = ({
       key: 'general',
       label: 'General',
       href: `/org/${slug}/general`,
-      shortcutId: SHORTCUT_IDS.NAV_ORG_SETTINGS_GENERAL,
+      shortcutId: 'nav.org-settings-general' as const,
     },
     ...(showSecuritySettings
       ? [
@@ -55,7 +54,7 @@ export const generateOrganizationSettingsSections = ({
             key: 'security',
             label: 'Security',
             href: `/org/${slug}/security`,
-            shortcutId: SHORTCUT_IDS.NAV_ORG_SETTINGS_SECURITY,
+            shortcutId: 'nav.org-settings-security' as const,
           },
         ]
       : []),
@@ -65,7 +64,7 @@ export const generateOrganizationSettingsSections = ({
             key: 'sso',
             label: 'SSO',
             href: `/org/${slug}/sso`,
-            shortcutId: SHORTCUT_IDS.NAV_ORG_SETTINGS_SSO,
+            shortcutId: 'nav.org-settings-sso' as const,
           },
         ]
       : []),
@@ -76,7 +75,7 @@ export const generateOrganizationSettingsSections = ({
       key: 'apps',
       label: 'OAuth Apps',
       href: `/org/${slug}/apps`,
-      shortcutId: SHORTCUT_IDS.NAV_ORG_SETTINGS_APPS,
+      shortcutId: 'nav.org-settings-apps' as const,
     },
     ...(showPrivateApps
       ? [
@@ -84,7 +83,7 @@ export const generateOrganizationSettingsSections = ({
             key: 'private-apps',
             label: 'Private Apps',
             href: `/org/${slug}/private-apps`,
-            shortcutId: SHORTCUT_IDS.NAV_ORG_SETTINGS_PRIVATE_APPS,
+            shortcutId: 'nav.org-settings-private-apps' as const,
           },
         ]
       : []),
@@ -94,7 +93,7 @@ export const generateOrganizationSettingsSections = ({
             key: 'webhooks',
             label: 'Webhooks',
             href: `/org/${slug}/webhooks`,
-            shortcutId: SHORTCUT_IDS.NAV_ORG_SETTINGS_WEBHOOKS,
+            shortcutId: 'nav.org-settings-webhooks' as const,
           },
         ]
       : []),
@@ -105,7 +104,7 @@ export const generateOrganizationSettingsSections = ({
       key: 'audit',
       label: 'Audit Logs',
       href: `/org/${slug}/audit`,
-      shortcutId: SHORTCUT_IDS.NAV_ORG_SETTINGS_AUDIT,
+      shortcutId: 'nav.org-settings-audit' as const,
     },
     ...(showAuditLogDrains
       ? [
@@ -113,7 +112,7 @@ export const generateOrganizationSettingsSections = ({
             key: 'audit-log-drains',
             label: 'Audit Log Drains',
             href: `/org/${slug}/audit-log-drains`,
-            shortcutId: SHORTCUT_IDS.NAV_ORG_SETTINGS_AUDIT_LOG_DRAINS,
+            shortcutId: 'nav.org-settings-audit-log-drains' as const,
           },
         ]
       : []),
@@ -123,7 +122,7 @@ export const generateOrganizationSettingsSections = ({
             key: 'documents',
             label: 'Legal Documents',
             href: `/org/${slug}/documents`,
-            shortcutId: SHORTCUT_IDS.NAV_ORG_SETTINGS_DOCUMENTS,
+            shortcutId: 'nav.org-settings-documents' as const,
           },
         ]
       : []),

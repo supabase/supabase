@@ -1,3 +1,4 @@
+import { HotkeysProvider } from '@tanstack/react-hotkeys'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import {
   createMemoryHistory,
@@ -45,6 +46,7 @@ import { applyBasePath, isAbsoluteUrl, splitInternalUrl, toRoutePattern } from '
 import { navigateToUrl } from '@/lib/navigation'
 import { ProfileContext, type ProfileContextType } from '@/lib/profile'
 import { parseSearch, stringifySearch } from '@/lib/router-search-params'
+import { appHotkeys } from '@/state/shortcuts/appHotkeys'
 
 type AdapterProps = Partial<Parameters<typeof NuqsTestingAdapter>[0]>
 type TestSearchValidator = AnyRoute['options']['validateSearch']
@@ -458,11 +460,13 @@ export const CustomWrapper = ({
     <QueryClientProvider client={_queryClient}>
       <NuqsTestingAdapter {...nuqs}>
         <TooltipProvider>
-          <TestRouterProvider router={router} initialUrl={initialUrl} renderRouter={renderRouter}>
-            <TestFrameworkProvider>
-              <CommandProvider openKey="">{children}</CommandProvider>
-            </TestFrameworkProvider>
-          </TestRouterProvider>
+          <HotkeysProvider appHotkeys={appHotkeys}>
+            <TestRouterProvider router={router} initialUrl={initialUrl} renderRouter={renderRouter}>
+              <TestFrameworkProvider>
+                <CommandProvider openKey="">{children}</CommandProvider>
+              </TestFrameworkProvider>
+            </TestRouterProvider>
+          </HotkeysProvider>
         </TooltipProvider>
       </NuqsTestingAdapter>
     </QueryClientProvider>

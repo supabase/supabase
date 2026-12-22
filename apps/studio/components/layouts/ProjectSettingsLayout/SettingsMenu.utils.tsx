@@ -7,7 +7,6 @@ import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { IS_PLATFORM, PROJECT_STATUS } from '@/lib/constants'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 
 export const useGenerateSettingsMenu = () => {
   const { ref } = useParams()
@@ -68,7 +67,7 @@ export const useGenerateSettingsMenu = () => {
                   key: `log-drains`,
                   url: `/project/${ref}/settings/log-drains`,
                   items: [],
-                  shortcutId: SHORTCUT_IDS.NAV_PROJECT_SETTINGS_LOG_DRAINS,
+                  shortcutId: 'nav.project-settings-log-drains' as const,
                 },
               ]
             : []),
@@ -106,7 +105,7 @@ export const useGenerateSettingsMenu = () => {
           key: 'general',
           url: `/project/${ref}/settings/general`,
           items: [],
-          shortcutId: SHORTCUT_IDS.NAV_PROJECT_SETTINGS_GENERAL,
+          shortcutId: 'nav.project-settings-general' as const,
         },
         ...(showConfigDrift
           ? [
@@ -125,7 +124,7 @@ export const useGenerateSettingsMenu = () => {
           items: [],
           disabled: !isProjectActive,
           isLoading: isPending,
-          shortcutId: SHORTCUT_IDS.NAV_PROJECT_SETTINGS_INFRASTRUCTURE,
+          shortcutId: 'nav.project-settings-infrastructure' as const,
         },
 
         {
@@ -135,7 +134,7 @@ export const useGenerateSettingsMenu = () => {
           items: [],
           disabled: !isProjectActive,
           isLoading: isPending,
-          shortcutId: SHORTCUT_IDS.NAV_PROJECT_SETTINGS_INTEGRATIONS,
+          shortcutId: 'nav.project-settings-integrations' as const,
         },
         ...(platformWebhooksEnabled
           ? [
@@ -146,7 +145,7 @@ export const useGenerateSettingsMenu = () => {
                 items: [],
                 disabled: !isProjectActive,
                 isLoading: isPending,
-                shortcutId: SHORTCUT_IDS.NAV_PROJECT_SETTINGS_WEBHOOKS,
+                shortcutId: 'nav.project-settings-webhooks' as const,
               },
             ]
           : []),
@@ -158,7 +157,7 @@ export const useGenerateSettingsMenu = () => {
           items: [],
           disabled: !isProjectActive,
           isLoading: isPending,
-          shortcutId: SHORTCUT_IDS.NAV_PROJECT_SETTINGS_API_KEYS,
+          shortcutId: 'nav.project-settings-api-keys' as const,
         },
         {
           name: 'JWT Keys',
@@ -169,7 +168,7 @@ export const useGenerateSettingsMenu = () => {
           items: [],
           disabled: !isProjectActive,
           isLoading: isPending,
-          shortcutId: SHORTCUT_IDS.NAV_PROJECT_SETTINGS_JWT_KEYS,
+          shortcutId: 'nav.project-settings-jwt-keys' as const,
         },
 
         ...(showLogDrains
@@ -181,7 +180,7 @@ export const useGenerateSettingsMenu = () => {
                 items: [],
                 disabled: !isProjectActive,
                 isLoading: isPending,
-                shortcutId: SHORTCUT_IDS.NAV_PROJECT_SETTINGS_LOG_DRAINS,
+                shortcutId: 'nav.project-settings-log-drains' as const,
               },
             ]
           : []),
@@ -190,7 +189,7 @@ export const useGenerateSettingsMenu = () => {
           key: 'addons',
           url: `/project/${ref}/settings/addons`,
           items: [],
-          shortcutId: SHORTCUT_IDS.NAV_PROJECT_SETTINGS_ADDONS,
+          shortcutId: 'nav.project-settings-addons' as const,
         },
         ...(showDashboardPreferences
           ? [
@@ -199,7 +198,7 @@ export const useGenerateSettingsMenu = () => {
                 key: 'dashboard',
                 url: `/project/${ref}/settings/dashboard`,
                 items: [],
-                shortcutId: SHORTCUT_IDS.NAV_PROJECT_SETTINGS_DASHBOARD,
+                shortcutId: 'nav.project-settings-dashboard' as const,
               },
             ]
           : []),

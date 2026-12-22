@@ -5,7 +5,6 @@ import { createElement } from 'react'
 import type { ProductMenuGroup } from '@/components/ui/ProductMenu/ProductMenu.types'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { IS_PLATFORM } from '@/lib/constants'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 
 const ExternalLinkIcon = createElement(ArrowUpRightIcon, { strokeWidth: 1, className: 'h-4 w-4' })
 
@@ -40,7 +39,7 @@ export function generateAuthMenu(options: GenerateAuthMenuOptions): ProductMenuG
                 key: 'overview',
                 url: `${baseUrl}/overview`,
                 items: [],
-                shortcutId: SHORTCUT_IDS.NAV_AUTH_OVERVIEW,
+                shortcutId: 'nav.auth-overview' as const,
               },
             ]
           : []),
@@ -49,7 +48,7 @@ export function generateAuthMenu(options: GenerateAuthMenuOptions): ProductMenuG
           key: 'users',
           url: `${baseUrl}/users`,
           items: [],
-          shortcutId: SHORTCUT_IDS.NAV_AUTH_USERS,
+          shortcutId: 'nav.auth-users' as const,
         },
         ...(isPlatform
           ? [
@@ -58,7 +57,7 @@ export function generateAuthMenu(options: GenerateAuthMenuOptions): ProductMenuG
                 key: 'oauth-apps',
                 url: `${baseUrl}/oauth-apps`,
                 items: [],
-                shortcutId: SHORTCUT_IDS.NAV_AUTH_OAUTH_APPS,
+                shortcutId: 'nav.auth-oauth-apps' as const,
               },
             ]
           : []),
@@ -77,7 +76,7 @@ export function generateAuthMenu(options: GenerateAuthMenuOptions): ProductMenuG
                       pages: ['templates', 'smtp'],
                       url: `${baseUrl}/templates`,
                       items: [],
-                      shortcutId: SHORTCUT_IDS.NAV_AUTH_EMAIL,
+                      shortcutId: 'nav.auth-email' as const,
                     },
                   ]
                 : []),
@@ -94,7 +93,7 @@ export function generateAuthMenu(options: GenerateAuthMenuOptions): ProductMenuG
           url: `/project/${ref}/database/policies`,
           rightIcon: ExternalLinkIcon,
           items: [],
-          // shortcutId: SHORTCUT_IDS.NAV_AUTH_POLICIES,
+          // shortcutId: 'nav.auth-policies',
         },
         ...(isPlatform
           ? [
@@ -106,7 +105,7 @@ export function generateAuthMenu(options: GenerateAuthMenuOptions): ProductMenuG
                       pages: ['providers', 'third-party'],
                       url: `${baseUrl}/providers`,
                       items: [],
-                      shortcutId: SHORTCUT_IDS.NAV_AUTH_SIGN_IN,
+                      shortcutId: 'nav.auth-sign-in' as const,
                     },
                   ]
                 : []),
@@ -117,7 +116,7 @@ export function generateAuthMenu(options: GenerateAuthMenuOptions): ProductMenuG
                       key: 'passkeys',
                       url: `${baseUrl}/passkeys`,
                       label: 'Beta',
-                      shortcutId: SHORTCUT_IDS.NAV_AUTH_PASSKEYS,
+                      shortcutId: 'nav.auth-passkeys' as const,
                     },
                   ]
                 : []),
@@ -126,14 +125,14 @@ export function generateAuthMenu(options: GenerateAuthMenuOptions): ProductMenuG
                 key: 'oauth-server',
                 url: `${baseUrl}/oauth-server`,
                 label: 'Beta',
-                shortcutId: SHORTCUT_IDS.NAV_AUTH_OAUTH_SERVER,
+                shortcutId: 'nav.auth-oauth-server' as const,
               },
               {
                 name: 'Sessions',
                 key: 'sessions',
                 url: `${baseUrl}/sessions`,
                 items: [],
-                shortcutId: SHORTCUT_IDS.NAV_AUTH_SESSIONS,
+                shortcutId: 'nav.auth-sessions' as const,
               },
               ...(features.rateLimits
                 ? [
@@ -142,7 +141,7 @@ export function generateAuthMenu(options: GenerateAuthMenuOptions): ProductMenuG
                       key: 'rate-limits',
                       url: `${baseUrl}/rate-limits`,
                       items: [],
-                      shortcutId: SHORTCUT_IDS.NAV_AUTH_RATE_LIMITS,
+                      shortcutId: 'nav.auth-rate-limits' as const,
                     },
                   ]
                 : []),
@@ -153,7 +152,7 @@ export function generateAuthMenu(options: GenerateAuthMenuOptions): ProductMenuG
                       key: 'mfa',
                       url: `${baseUrl}/mfa`,
                       items: [],
-                      shortcutId: SHORTCUT_IDS.NAV_AUTH_MFA,
+                      shortcutId: 'nav.auth-mfa' as const,
                     },
                   ]
                 : []),
@@ -162,7 +161,7 @@ export function generateAuthMenu(options: GenerateAuthMenuOptions): ProductMenuG
                 key: 'url-configuration',
                 url: `${baseUrl}/url-configuration`,
                 items: [],
-                shortcutId: SHORTCUT_IDS.NAV_AUTH_URL_CONFIGURATION,
+                shortcutId: 'nav.auth-url-configuration' as const,
               },
               ...(features.attackProtection
                 ? [
@@ -171,7 +170,7 @@ export function generateAuthMenu(options: GenerateAuthMenuOptions): ProductMenuG
                       key: 'protection',
                       url: `${baseUrl}/protection`,
                       items: [],
-                      shortcutId: SHORTCUT_IDS.NAV_AUTH_PROTECTION,
+                      shortcutId: 'nav.auth-protection' as const,
                     },
                   ]
                 : []),
@@ -181,14 +180,14 @@ export function generateAuthMenu(options: GenerateAuthMenuOptions): ProductMenuG
                 url: `${baseUrl}/hooks`,
                 items: [],
                 label: 'Beta',
-                shortcutId: SHORTCUT_IDS.NAV_AUTH_HOOKS,
+                shortcutId: 'nav.auth-hooks' as const,
               },
               {
                 name: 'Audit Logs',
                 key: 'audit-logs',
                 url: `${baseUrl}/audit-logs`,
                 items: [],
-                shortcutId: SHORTCUT_IDS.NAV_AUTH_AUDIT_LOGS,
+                shortcutId: 'nav.auth-audit-logs' as const,
               },
               ...(features.performance
                 ? [
@@ -197,7 +196,7 @@ export function generateAuthMenu(options: GenerateAuthMenuOptions): ProductMenuG
                       key: 'performance',
                       url: `${baseUrl}/performance`,
                       items: [],
-                      shortcutId: SHORTCUT_IDS.NAV_AUTH_PERFORMANCE,
+                      shortcutId: 'nav.auth-performance' as const,
                     },
                   ]
                 : []),

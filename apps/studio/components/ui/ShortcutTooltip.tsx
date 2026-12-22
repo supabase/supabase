@@ -1,12 +1,16 @@
-import { HotkeySequence } from '@tanstack/react-hotkeys'
+import {
+  resolvePlatformHotkey,
+  useAppHotkeys,
+  type AppHotkeyId,
+  type Hotkey,
+} from '@tanstack/react-hotkeys'
 import { Fragment, useState, type ReactNode } from 'react'
 import { KeyboardShortcut, Tooltip, TooltipContent, TooltipContentProps, TooltipTrigger } from 'ui'
 
 import { hotkeyToKeys } from '@/state/shortcuts/formatShortcut'
-import { SHORTCUT_DEFINITIONS, type ShortcutId } from '@/state/shortcuts/registry'
 
 interface ShortcutTooltipProps {
-  shortcutId: ShortcutId
+  shortcutId: AppHotkeyId
   children: ReactNode
   side?: TooltipContentProps['side']
   align?: TooltipContentProps['align']
@@ -35,7 +39,7 @@ interface ShortcutTooltipProps {
  * interactive — clicks, focus, and event handlers pass through untouched.
  *
  * @example
- * <ShortcutTooltip shortcutId={SHORTCUT_IDS.RESULTS_COPY_MARKDOWN}>
+ * <ShortcutTooltip shortcutId="results.copy-markdown">
  *   <Button onClick={handleCopy}>Copy</Button>
  * </ShortcutTooltip>
  */
@@ -49,8 +53,10 @@ export const ShortcutTooltip = ({
   label: labelOverride,
   open,
 }: ShortcutTooltipProps) => {
-  const def = SHORTCUT_DEFINITIONS[shortcutId]
-  const label = labelOverride ?? def.label
+  // The effective hotkey, so a user's custom binding shows here.
+  const appHotkey = useAppHotkeys()[shortcutId]
+  const hotkey = resolvePlatformHotkey(appHotkey.hotkey)
+  const label = labelOverride ?? appHotkey.meta?.name
 
   const [hoverOpen, setHoverOpen] = useState(false)
   const resolvedOpen = open ?? hoverOpen
@@ -65,13 +71,14 @@ export const ShortcutTooltip = ({
         className="flex items-center gap-2"
       >
         <span>{label}</span>
-        <ShortcutPills sequence={def.sequence} />
+        {hotkey && <ShortcutPills hotkey={hotkey} />}
       </TooltipContent>
     </Tooltip>
   )
 }
 
-export const ShortcutPills = ({ sequence }: { sequence: HotkeySequence }) => {
+export const ShortcutPills = ({ hotkey }: { hotkey: Hotkey }) => {
+  const sequence = typeof hotkey === 'string' ? [hotkey] : hotkey
   return (
     <span className="flex items-center gap-1">
       {sequence.map((step, i) => (

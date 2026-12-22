@@ -1,3 +1,4 @@
+import { useHotkey } from '@tanstack/react-hotkeys'
 import { useParams } from 'common'
 import { useRef } from 'react'
 import { Button } from 'ui'
@@ -11,8 +12,7 @@ import { useIssueFilters } from '@/components/interfaces/Issues/useIssueFilters'
 import { AlertError } from '@/components/ui/AlertError'
 import { useProjectIssues } from '@/data/issues/useProjectIssues'
 import { onSearchInputEscape } from '@/lib/keyboard'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
-import { useShortcut } from '@/state/shortcuts/useShortcut'
+import { appHotkeys } from '@/state/shortcuts/appHotkeys'
 
 export const IssuesSidebar = () => {
   const { ref, id } = useParams()
@@ -26,15 +26,15 @@ export const IssuesSidebar = () => {
     isSuccess,
   } = useProjectIssues({ projectRef: ref })
 
-  useShortcut(
-    SHORTCUT_IDS.LIST_PAGE_FOCUS_SEARCH,
+  useHotkey(
+    appHotkeys['list-page.focus-search'],
     () => {
       searchInputRef.current?.focus()
       searchInputRef.current?.select()
     },
-    { label: 'Search issues' }
+    { meta: { name: 'Search issues' } }
   )
-  useShortcut(SHORTCUT_IDS.LIST_PAGE_RESET_FILTERS, clearFilters)
+  useHotkey(appHotkeys['list-page.reset-filters'], clearFilters)
 
   const issues = filterIssues(allIssues, {
     severity: filters.severity,

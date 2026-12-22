@@ -1,3 +1,4 @@
+import { useHotkey } from '@tanstack/react-hotkeys'
 import { useParams } from 'common'
 import { isNull, partition } from 'lodash'
 import { AlertCircleIcon, SearchIcon } from 'lucide-react'
@@ -24,8 +25,7 @@ import { useDatabaseExtensionsQuery } from '@/data/database-extensions/database-
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { onSearchInputEscape } from '@/lib/keyboard'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
-import { useShortcut } from '@/state/shortcuts/useShortcut'
+import { appHotkeys } from '@/state/shortcuts/appHotkeys'
 
 export const Extensions = () => {
   const { filter } = useParams()
@@ -33,16 +33,16 @@ export const Extensions = () => {
   const [filterString, setFilterString] = useState<string>('')
   const searchInputRef = useRef<HTMLInputElement>(null)
 
-  useShortcut(
-    SHORTCUT_IDS.LIST_PAGE_FOCUS_SEARCH,
+  useHotkey(
+    appHotkeys['list-page.focus-search'],
     () => {
       searchInputRef.current?.focus()
       searchInputRef.current?.select()
     },
-    { label: 'Search extensions' }
+    { meta: { name: 'Search extensions' } }
   )
 
-  useShortcut(SHORTCUT_IDS.LIST_PAGE_RESET_FILTERS, () => {
+  useHotkey(appHotkeys['list-page.reset-filters'], () => {
     setFilterString('')
   })
 

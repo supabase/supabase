@@ -10,7 +10,6 @@ import { Shortcut } from '@/components/ui/Shortcut'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { useTrack } from '@/lib/telemetry/track'
 import { useAiAssistantStateSnapshot } from '@/state/ai-assistant-state'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 import { useSidebarManagerSnapshot } from '@/state/sidebar-manager-state'
 
 export const LogSelectionActions = ({ rows }: { rows: unknown[] }) => {
@@ -43,9 +42,9 @@ export const LogSelectionActions = ({ rows }: { rows: unknown[] }) => {
         </span>
       )}
       <Shortcut
-        id={SHORTCUT_IDS.RESULTS_COPY_JSON}
+        id={'results.copy-json'}
         onTrigger={handleCopyShortcut}
-        options={{ enabled: hasValidSelection, registerInCommandMenu: true }}
+        options={{ enabled: hasValidSelection }}
         side="bottom"
         label="Copy selected logs as JSON"
       >

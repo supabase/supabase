@@ -1,3 +1,4 @@
+import { useHotkey } from '@tanstack/react-hotkeys'
 import { CheckIcon, EditIcon, HistoryIcon, PlusIcon, TrashIcon, XIcon } from 'lucide-react'
 import { useState } from 'react'
 import {
@@ -20,8 +21,7 @@ import {
 import { ShortcutTooltip } from '../ShortcutTooltip'
 import { useTrack } from '@/lib/telemetry/track'
 import { useAiAssistantStateSnapshot } from '@/state/ai-assistant-state'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
-import { useShortcut } from '@/state/shortcuts/useShortcut'
+import { appHotkeys } from '@/state/shortcuts/appHotkeys'
 
 interface AIAssistantChatSelectorProps {
   disabled?: boolean
@@ -48,7 +48,7 @@ export const AIAssistantChatSelector = ({
     setChatSelectorOpen(open)
   }
 
-  useShortcut(SHORTCUT_IDS.AI_ASSISTANT_TOGGLE_HISTORY, () => handleOpenChange(!chatSelectorOpen), {
+  useHotkey(appHotkeys['ai-assistant.toggle-history'], () => handleOpenChange(!chatSelectorOpen), {
     enabled: shortcutsEnabled,
   })
 
@@ -109,11 +109,7 @@ export const AIAssistantChatSelector = ({
 
   return (
     <Popover open={chatSelectorOpen} onOpenChange={handleOpenChange}>
-      <ShortcutTooltip
-        side="bottom"
-        label="History"
-        shortcutId={SHORTCUT_IDS.AI_ASSISTANT_TOGGLE_HISTORY}
-      >
+      <ShortcutTooltip side="bottom" label="History" shortcutId={'ai-assistant.toggle-history'}>
         <PopoverTrigger asChild>
           <Button
             aria-label="History"

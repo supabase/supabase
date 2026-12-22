@@ -1,4 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
+import { useHotkey } from '@tanstack/react-hotkeys'
 import { useQuery } from '@tanstack/react-query'
 import { useParams } from 'common'
 import { BookOpenIcon, Loader2Icon, SendIcon } from 'lucide-react'
@@ -48,8 +49,7 @@ import { useEdgeFunctionTestMutation } from '@/data/edge-functions/edge-function
 import { useGrant } from '@/lib/grants'
 import { prettifyJSON } from '@/lib/helpers'
 import { useTrack } from '@/lib/telemetry/track'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
-import { useShortcut } from '@/state/shortcuts/useShortcut'
+import { appHotkeys } from '@/state/shortcuts/appHotkeys'
 
 interface EdgeFunctionTesterSheetProps {
   visible: boolean
@@ -140,8 +140,8 @@ export const EdgeFunctionTesterSheet = ({ visible, onClose }: EdgeFunctionTester
   })
   const method = useWatch({ control: form.control, name: 'method' })
 
-  useShortcut(
-    SHORTCUT_IDS.FUNCTION_DETAIL_SUBMIT_TEST,
+  useHotkey(
+    appHotkeys['functions-detail.submit-test'],
     () => {
       form.handleSubmit(onSubmit)()
     },
@@ -385,7 +385,7 @@ export const EdgeFunctionTesterSheet = ({ visible, onClose }: EdgeFunctionTester
 
             <SheetFooter className="px-5 py-3 border-t">
               <div className="flex items-center gap-2">
-                <ShortcutTooltip shortcutId={SHORTCUT_IDS.FUNCTION_DETAIL_SUBMIT_TEST} side="top">
+                <ShortcutTooltip shortcutId={'functions-detail.submit-test'} side="top">
                   <Button
                     variant="primary"
                     type="submit"

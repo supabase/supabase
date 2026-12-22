@@ -26,7 +26,6 @@ import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { IS_PLATFORM, PROJECT_STATUS } from '@/lib/constants'
 import { PRODUCT_NAME } from '@/lib/constants/compute'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 
 interface RouteContext {
   ref?: string
@@ -92,7 +91,7 @@ export const useGenerateToolRoutes = (): Route[] => {
       icon: <TableEditor size={ICON_SIZE} strokeWidth={ICON_STROKE_WIDTH} />,
       link: ref && (isProjectBuilding ? buildingUrl : `/project/${ref}/editor`),
       linkElement: <EditorIndexPageLink projectRef={ref} />,
-      shortcutId: SHORTCUT_IDS.NAV_TABLE_EDITOR,
+      shortcutId: 'nav.table-editor' as const,
     },
     ...(isExplorerEnabled
       ? [
@@ -102,7 +101,7 @@ export const useGenerateToolRoutes = (): Route[] => {
             disabled: !isProjectActive,
             icon: <SqlEditor size={ICON_SIZE} strokeWidth={ICON_STROKE_WIDTH} />,
             link: ref && (isProjectBuilding ? buildingUrl : `/project/${ref}/explorer`),
-            shortcutId: SHORTCUT_IDS.NAV_SQL_EDITOR,
+            shortcutId: 'nav.sql-editor' as const,
           },
         ]
       : [
@@ -112,7 +111,7 @@ export const useGenerateToolRoutes = (): Route[] => {
             disabled: !isProjectActive,
             icon: <SqlEditor size={ICON_SIZE} strokeWidth={ICON_STROKE_WIDTH} />,
             link: ref && (isProjectBuilding ? buildingUrl : `/project/${ref}/sql`),
-            shortcutId: SHORTCUT_IDS.NAV_SQL_EDITOR,
+            shortcutId: 'nav.sql-editor' as const,
           },
         ]),
   ]
@@ -145,7 +144,7 @@ export const generateProductRoutes = (
           : isProjectActive
             ? `/project/${ref}/database/schemas`
             : `/project/${ref}/database/backups/scheduled`),
-      shortcutId: SHORTCUT_IDS.NAV_DATABASE,
+      shortcutId: 'nav.database' as const,
     },
     ...(authEnabled
       ? [
@@ -161,7 +160,7 @@ export const generateProductRoutes = (
                 : authOverviewPageEnabled
                   ? `/project/${ref}/auth/overview`
                   : `/project/${ref}/auth/users`),
-            shortcutId: SHORTCUT_IDS.NAV_AUTH,
+            shortcutId: 'nav.auth' as const,
           },
         ]
       : []),
@@ -173,7 +172,7 @@ export const generateProductRoutes = (
             disabled: !isProjectActive,
             icon: <Storage size={ICON_SIZE} strokeWidth={ICON_STROKE_WIDTH} />,
             link: ref && (isProjectBuilding ? buildingUrl : `/project/${ref}/storage/files`),
-            shortcutId: SHORTCUT_IDS.NAV_STORAGE,
+            shortcutId: 'nav.storage' as const,
           },
         ]
       : []),
@@ -185,7 +184,7 @@ export const generateProductRoutes = (
             disabled: false,
             icon: <EdgeFunctions size={ICON_SIZE} strokeWidth={ICON_STROKE_WIDTH} />,
             link: ref && `/project/${ref}/functions`,
-            shortcutId: SHORTCUT_IDS.NAV_FUNCTIONS,
+            shortcutId: 'nav.functions' as const,
           },
         ]
       : []),
@@ -198,7 +197,7 @@ export const generateProductRoutes = (
             icon: <Compute size={ICON_SIZE} strokeWidth={ICON_STROKE_WIDTH} />,
             link: ref && (isProjectBuilding ? buildingUrl : `/project/${ref}/compute`),
             isNew: true,
-            shortcutId: SHORTCUT_IDS.NAV_COMPUTE,
+            shortcutId: 'nav.compute' as const,
           },
         ]
       : []),
@@ -210,7 +209,7 @@ export const generateProductRoutes = (
             disabled: !isProjectActive,
             icon: <Realtime size={ICON_SIZE} strokeWidth={ICON_STROKE_WIDTH} />,
             link: ref && (isProjectBuilding ? buildingUrl : `/project/${ref}/realtime/inspector`),
-            shortcutId: SHORTCUT_IDS.NAV_REALTIME,
+            shortcutId: 'nav.realtime' as const,
           },
         ]
       : []),
@@ -241,7 +240,7 @@ export const generateOtherRoutes = (
       disabled: !isProjectActive,
       icon: getIssuesIcon({ isIssuesInboxEnabled, hasIssues }),
       link: ref && (isProjectBuilding ? buildingUrl : advisorDestination),
-      shortcutId: SHORTCUT_IDS.NAV_ADVISORS,
+      shortcutId: 'nav.advisors' as const,
     },
     ...(reportsEnabled
       ? [
@@ -257,7 +256,7 @@ export const generateOtherRoutes = (
                 : IS_PLATFORM
                   ? `/project/${ref}/observability`
                   : `/project/${ref}/query-performance`),
-            shortcutId: SHORTCUT_IDS.NAV_OBSERVABILITY,
+            shortcutId: 'nav.observability' as const,
           },
         ]
       : []),
@@ -271,7 +270,7 @@ export const generateOtherRoutes = (
             link:
               ref &&
               (unifiedLogsEnabled ? `/project/${ref}/logs` : `/project/${ref}/logs/explorer`),
-            shortcutId: SHORTCUT_IDS.NAV_LOGS,
+            shortcutId: 'nav.logs' as const,
           },
         ]
       : []),
@@ -281,7 +280,7 @@ export const generateOtherRoutes = (
       disabled: !isProjectActive,
       icon: <BlocksIcon size={ICON_SIZE} strokeWidth={ICON_STROKE_WIDTH} />,
       link: ref && (isProjectBuilding ? buildingUrl : `/project/${ref}/integrations`),
-      shortcutId: SHORTCUT_IDS.NAV_INTEGRATIONS,
+      shortcutId: 'nav.integrations' as const,
     },
   ]
 }
@@ -315,7 +314,7 @@ export const generateSettingsRoutes = (ref?: string): Route[] => {
       icon: <SettingsIcon size={ICON_SIZE} strokeWidth={ICON_STROKE_WIDTH} />,
       link: ref && `/project/${ref}/settings/general`,
       disabled: false,
-      shortcutId: SHORTCUT_IDS.NAV_SETTINGS,
+      shortcutId: 'nav.settings' as const,
     },
   ]
 }

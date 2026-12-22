@@ -1,8 +1,8 @@
+import type { AppHotkeyId } from '@tanstack/react-hotkeys'
 import { ComponentProps, forwardRef } from 'react'
 import { Button, Card, CardDescription, CardHeader, CardTitle } from 'ui'
 
 import { Shortcut } from '@/components/ui/Shortcut'
-import type { ShortcutId } from '@/state/shortcuts/registry'
 
 interface ActionPanelProps extends Omit<React.ComponentProps<typeof Card>, 'onClick' | 'type'> {
   title: string
@@ -12,7 +12,7 @@ interface ActionPanelProps extends Omit<React.ComponentProps<typeof Card>, 'onCl
   loading: ComponentProps<typeof Button>['loading']
   icon?: ComponentProps<typeof Button>['icon']
   variant?: ComponentProps<typeof Button>['variant']
-  shortcutId?: ShortcutId
+  shortcutId?: AppHotkeyId
 }
 
 export const ActionPanel = forwardRef<HTMLDivElement, ActionPanelProps>(

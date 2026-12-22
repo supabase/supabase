@@ -1,5 +1,6 @@
+import { defineAppHotkeys } from '@tanstack/react-hotkeys'
+
 import { SHORTCUT_REFERENCE_GROUPS } from '../referenceGroups'
-import { RegistryDefinations } from '../types'
 
 /**
  * Contextual chords for jumping between Database sub-pages — `D + <letter>`.
@@ -10,131 +11,125 @@ import { RegistryDefinations } from '../types'
  * a destination most users only care about while already in the section.
  *
  */
-export const DATABASE_NAV_SHORTCUT_IDS = {
-  NAV_DATABASE_TABLES: 'nav.database-tables',
-  NAV_DATABASE_FUNCTIONS: 'nav.database-functions',
-  NAV_DATABASE_TRIGGERS: 'nav.database-triggers',
-  NAV_DATABASE_INDEXES: 'nav.database-indexes',
-  NAV_DATABASE_EXTENSIONS: 'nav.database-extensions',
-  NAV_DATABASE_SCHEMA_VISUALIZER: 'nav.database-schema-visualizer',
-  NAV_DATABASE_ROLES: 'nav.database-roles',
-  NAV_DATABASE_BACKUPS: 'nav.database-backups',
-  NAV_DATABASE_MIGRATIONS: 'nav.database-migrations',
-  NAV_DATABASE_TYPES: 'nav.database-types',
-  NAV_DATABASE_PUBLICATIONS: 'nav.database-publications',
-  NAV_DATABASE_COLUMN_PRIVILEGES: 'nav.database-column-privileges',
-  NAV_DATABASE_SETTINGS: 'nav.database-settings',
-  NAV_DATABASE_REPLICATION: 'nav.database-replication',
-  NAV_DATABASE_POLICIES: 'nav.database-policies',
-}
-
-export type DatabaseNavShortcutId =
-  (typeof DATABASE_NAV_SHORTCUT_IDS)[keyof typeof DATABASE_NAV_SHORTCUT_IDS]
-
-export const databaseNavRegistry: RegistryDefinations<DatabaseNavShortcutId> = {
-  [DATABASE_NAV_SHORTCUT_IDS.NAV_DATABASE_TABLES]: {
-    id: DATABASE_NAV_SHORTCUT_IDS.NAV_DATABASE_TABLES,
-    label: 'Go to Tables',
-    sequence: ['D', 'T'],
-    showInSettings: false,
-    referenceGroup: SHORTCUT_REFERENCE_GROUPS.NAVIGATION_DATABASE,
+export const databaseNavHotkeys = defineAppHotkeys({
+  'nav.database-tables': {
+    hotkey: ['D', 'T'],
+    meta: {
+      name: 'Go to Tables',
+      group: SHORTCUT_REFERENCE_GROUPS.NAVIGATION_DATABASE,
+      showInSettings: false,
+    },
   },
-  [DATABASE_NAV_SHORTCUT_IDS.NAV_DATABASE_FUNCTIONS]: {
-    id: DATABASE_NAV_SHORTCUT_IDS.NAV_DATABASE_FUNCTIONS,
-    label: 'Go to Functions',
-    sequence: ['D', 'F'],
-    showInSettings: false,
-    referenceGroup: SHORTCUT_REFERENCE_GROUPS.NAVIGATION_DATABASE,
+  'nav.database-functions': {
+    hotkey: ['D', 'F'],
+    meta: {
+      name: 'Go to Functions',
+      group: SHORTCUT_REFERENCE_GROUPS.NAVIGATION_DATABASE,
+      showInSettings: false,
+    },
   },
-  [DATABASE_NAV_SHORTCUT_IDS.NAV_DATABASE_TRIGGERS]: {
-    id: DATABASE_NAV_SHORTCUT_IDS.NAV_DATABASE_TRIGGERS,
-    label: 'Go to Triggers',
-    sequence: ['D', 'R'],
-    showInSettings: false,
-    referenceGroup: SHORTCUT_REFERENCE_GROUPS.NAVIGATION_DATABASE,
+  'nav.database-triggers': {
+    hotkey: ['D', 'R'],
+    meta: {
+      name: 'Go to Triggers',
+      group: SHORTCUT_REFERENCE_GROUPS.NAVIGATION_DATABASE,
+      showInSettings: false,
+    },
   },
-  [DATABASE_NAV_SHORTCUT_IDS.NAV_DATABASE_INDEXES]: {
-    id: DATABASE_NAV_SHORTCUT_IDS.NAV_DATABASE_INDEXES,
-    label: 'Go to Indexes',
-    sequence: ['D', 'I'],
-    showInSettings: false,
-    referenceGroup: SHORTCUT_REFERENCE_GROUPS.NAVIGATION_DATABASE,
+  'nav.database-indexes': {
+    hotkey: ['D', 'I'],
+    meta: {
+      name: 'Go to Indexes',
+      group: SHORTCUT_REFERENCE_GROUPS.NAVIGATION_DATABASE,
+      showInSettings: false,
+    },
   },
-  [DATABASE_NAV_SHORTCUT_IDS.NAV_DATABASE_EXTENSIONS]: {
-    id: DATABASE_NAV_SHORTCUT_IDS.NAV_DATABASE_EXTENSIONS,
-    label: 'Go to Extensions',
-    sequence: ['D', 'X'],
-    showInSettings: false,
-    referenceGroup: SHORTCUT_REFERENCE_GROUPS.NAVIGATION_DATABASE,
+  'nav.database-extensions': {
+    hotkey: ['D', 'X'],
+    meta: {
+      name: 'Go to Extensions',
+      group: SHORTCUT_REFERENCE_GROUPS.NAVIGATION_DATABASE,
+      showInSettings: false,
+    },
   },
-  [DATABASE_NAV_SHORTCUT_IDS.NAV_DATABASE_SCHEMA_VISUALIZER]: {
-    id: DATABASE_NAV_SHORTCUT_IDS.NAV_DATABASE_SCHEMA_VISUALIZER,
-    label: 'Go to Schema Visualizer',
-    sequence: ['D', 'V'],
-    showInSettings: false,
-    referenceGroup: SHORTCUT_REFERENCE_GROUPS.NAVIGATION_DATABASE,
+  'nav.database-schema-visualizer': {
+    hotkey: ['D', 'V'],
+    meta: {
+      name: 'Go to Schema Visualizer',
+      group: SHORTCUT_REFERENCE_GROUPS.NAVIGATION_DATABASE,
+      showInSettings: false,
+    },
   },
-  [DATABASE_NAV_SHORTCUT_IDS.NAV_DATABASE_ROLES]: {
-    id: DATABASE_NAV_SHORTCUT_IDS.NAV_DATABASE_ROLES,
-    label: 'Go to Roles',
-    sequence: ['D', 'O'],
-    showInSettings: false,
-    referenceGroup: SHORTCUT_REFERENCE_GROUPS.NAVIGATION_DATABASE,
+  'nav.database-roles': {
+    hotkey: ['D', 'O'],
+    meta: {
+      name: 'Go to Roles',
+      group: SHORTCUT_REFERENCE_GROUPS.NAVIGATION_DATABASE,
+      showInSettings: false,
+    },
   },
-  [DATABASE_NAV_SHORTCUT_IDS.NAV_DATABASE_BACKUPS]: {
-    id: DATABASE_NAV_SHORTCUT_IDS.NAV_DATABASE_BACKUPS,
-    label: 'Go to Backups',
-    sequence: ['D', 'B'],
-    showInSettings: false,
-    referenceGroup: SHORTCUT_REFERENCE_GROUPS.NAVIGATION_DATABASE,
+  'nav.database-backups': {
+    hotkey: ['D', 'B'],
+    meta: {
+      name: 'Go to Backups',
+      group: SHORTCUT_REFERENCE_GROUPS.NAVIGATION_DATABASE,
+      showInSettings: false,
+    },
   },
-  [DATABASE_NAV_SHORTCUT_IDS.NAV_DATABASE_MIGRATIONS]: {
-    id: DATABASE_NAV_SHORTCUT_IDS.NAV_DATABASE_MIGRATIONS,
-    label: 'Go to Migrations',
-    sequence: ['D', 'M'],
-    showInSettings: false,
-    referenceGroup: SHORTCUT_REFERENCE_GROUPS.NAVIGATION_DATABASE,
+  'nav.database-migrations': {
+    hotkey: ['D', 'M'],
+    meta: {
+      name: 'Go to Migrations',
+      group: SHORTCUT_REFERENCE_GROUPS.NAVIGATION_DATABASE,
+      showInSettings: false,
+    },
   },
-  [DATABASE_NAV_SHORTCUT_IDS.NAV_DATABASE_TYPES]: {
-    id: DATABASE_NAV_SHORTCUT_IDS.NAV_DATABASE_TYPES,
-    label: 'Go to Enumerated Types',
-    sequence: ['D', 'E'],
-    showInSettings: false,
-    referenceGroup: SHORTCUT_REFERENCE_GROUPS.NAVIGATION_DATABASE,
+  'nav.database-types': {
+    hotkey: ['D', 'E'],
+    meta: {
+      name: 'Go to Enumerated Types',
+      group: SHORTCUT_REFERENCE_GROUPS.NAVIGATION_DATABASE,
+      showInSettings: false,
+    },
   },
-  [DATABASE_NAV_SHORTCUT_IDS.NAV_DATABASE_PUBLICATIONS]: {
-    id: DATABASE_NAV_SHORTCUT_IDS.NAV_DATABASE_PUBLICATIONS,
-    label: 'Go to Publications',
-    sequence: ['D', 'U'],
-    showInSettings: false,
-    referenceGroup: SHORTCUT_REFERENCE_GROUPS.NAVIGATION_DATABASE,
+  'nav.database-publications': {
+    hotkey: ['D', 'U'],
+    meta: {
+      name: 'Go to Publications',
+      group: SHORTCUT_REFERENCE_GROUPS.NAVIGATION_DATABASE,
+      showInSettings: false,
+    },
   },
-  [DATABASE_NAV_SHORTCUT_IDS.NAV_DATABASE_COLUMN_PRIVILEGES]: {
-    id: DATABASE_NAV_SHORTCUT_IDS.NAV_DATABASE_COLUMN_PRIVILEGES,
-    label: 'Go to Column Privileges',
-    sequence: ['D', 'C'],
-    showInSettings: false,
-    referenceGroup: SHORTCUT_REFERENCE_GROUPS.NAVIGATION_DATABASE,
+  'nav.database-column-privileges': {
+    hotkey: ['D', 'C'],
+    meta: {
+      name: 'Go to Column Privileges',
+      group: SHORTCUT_REFERENCE_GROUPS.NAVIGATION_DATABASE,
+      showInSettings: false,
+    },
   },
-  [DATABASE_NAV_SHORTCUT_IDS.NAV_DATABASE_SETTINGS]: {
-    id: DATABASE_NAV_SHORTCUT_IDS.NAV_DATABASE_SETTINGS,
-    label: 'Go to Database Settings',
-    sequence: ['D', ','],
-    showInSettings: false,
-    referenceGroup: SHORTCUT_REFERENCE_GROUPS.NAVIGATION_DATABASE,
+  'nav.database-settings': {
+    hotkey: ['D', ','],
+    meta: {
+      name: 'Go to Database Settings',
+      group: SHORTCUT_REFERENCE_GROUPS.NAVIGATION_DATABASE,
+      showInSettings: false,
+    },
   },
-  [DATABASE_NAV_SHORTCUT_IDS.NAV_DATABASE_REPLICATION]: {
-    id: DATABASE_NAV_SHORTCUT_IDS.NAV_DATABASE_REPLICATION,
-    label: 'Go to Pipelines',
-    sequence: ['D', 'L'],
-    showInSettings: false,
-    referenceGroup: SHORTCUT_REFERENCE_GROUPS.NAVIGATION_DATABASE,
+  'nav.database-replication': {
+    hotkey: ['D', 'L'],
+    meta: {
+      name: 'Go to Pipelines',
+      group: SHORTCUT_REFERENCE_GROUPS.NAVIGATION_DATABASE,
+      showInSettings: false,
+    },
   },
-  [DATABASE_NAV_SHORTCUT_IDS.NAV_DATABASE_POLICIES]: {
-    id: DATABASE_NAV_SHORTCUT_IDS.NAV_DATABASE_POLICIES,
-    label: 'Go to Policies',
-    sequence: ['D', 'A'],
-    showInSettings: false,
-    referenceGroup: SHORTCUT_REFERENCE_GROUPS.NAVIGATION_DATABASE,
+  'nav.database-policies': {
+    hotkey: ['D', 'A'],
+    meta: {
+      name: 'Go to Policies',
+      group: SHORTCUT_REFERENCE_GROUPS.NAVIGATION_DATABASE,
+      showInSettings: false,
+    },
   },
-}
+})

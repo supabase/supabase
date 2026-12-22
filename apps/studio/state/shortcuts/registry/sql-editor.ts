@@ -1,38 +1,20 @@
-import { RegistryDefinations } from '../types'
+import { defineAppHotkeys } from '@tanstack/react-hotkeys'
 
-export const SQL_EDITOR_SHORTCUT_IDS = {
-  SQL_EDITOR_BLUR_EDITOR: 'sql-editor.blur-editor',
-  SQL_EDITOR_FOCUS_EDITOR: 'sql-editor.focus-editor',
-  SQL_EDITOR_FORMAT: 'sql-editor.format',
-  SQL_EDITOR_NEW_SNIPPET: 'sql-editor.new-snippet',
-}
-
-export type SqlEditorShortcutId =
-  (typeof SQL_EDITOR_SHORTCUT_IDS)[keyof typeof SQL_EDITOR_SHORTCUT_IDS]
-
-export const sqlEditorRegistry: RegistryDefinations<SqlEditorShortcutId> = {
-  [SQL_EDITOR_SHORTCUT_IDS.SQL_EDITOR_BLUR_EDITOR]: {
-    id: SQL_EDITOR_SHORTCUT_IDS.SQL_EDITOR_BLUR_EDITOR,
-    label: 'Blur SQL editor',
-    sequence: ['Escape'],
-    showInSettings: false,
+export const sqlEditorHotkeys = defineAppHotkeys({
+  'sql-editor.blur-editor': {
+    hotkey: 'Escape',
+    meta: { name: 'Blur SQL editor', showInSettings: false },
   },
-  [SQL_EDITOR_SHORTCUT_IDS.SQL_EDITOR_FOCUS_EDITOR]: {
-    id: SQL_EDITOR_SHORTCUT_IDS.SQL_EDITOR_FOCUS_EDITOR,
-    label: 'Focus SQL editor',
-    sequence: ['Shift+E'],
-    showInSettings: false,
+  'sql-editor.focus-editor': {
+    hotkey: 'Shift+E',
+    meta: { name: 'Focus SQL editor', showInSettings: false, commandMenu: true },
   },
-  [SQL_EDITOR_SHORTCUT_IDS.SQL_EDITOR_FORMAT]: {
-    id: SQL_EDITOR_SHORTCUT_IDS.SQL_EDITOR_FORMAT,
-    label: 'Prettify SQL',
-    sequence: ['Alt+Shift+F'],
-    showInSettings: false,
+  'sql-editor.format': {
+    hotkey: 'Alt+Shift+F',
+    meta: { name: 'Prettify SQL', showInSettings: false, commandMenu: true },
   },
-  [SQL_EDITOR_SHORTCUT_IDS.SQL_EDITOR_NEW_SNIPPET]: {
-    id: SQL_EDITOR_SHORTCUT_IDS.SQL_EDITOR_NEW_SNIPPET,
-    label: 'New SQL snippet',
-    sequence: ['Shift+N'],
-    showInSettings: false,
+  'sql-editor.new-snippet': {
+    hotkey: 'Shift+N',
+    meta: { name: 'New SQL snippet', showInSettings: false, commandMenu: true },
   },
-}
+})

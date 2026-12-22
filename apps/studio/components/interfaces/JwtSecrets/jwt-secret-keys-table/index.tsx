@@ -56,7 +56,6 @@ import { useAsyncCheckPermissions } from '@/hooks/misc/useCheckPermissions'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { getWriteGrantToastMessage, getWriteGrantTooltip, useGrant } from '@/lib/grants'
 import { arrayOrEmpty } from '@/lib/void'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 
 type DialogType = 'legacy' | 'create' | 'rotate' | 'key-details' | 'revoke' | 'delete'
 
@@ -344,7 +343,7 @@ export const JWTSecretKeysTable = () => {
                 onClick={() => setShownDialog('create')}
                 loading={isPendingMutation}
                 variant="primary"
-                shortcutId={SHORTCUT_IDS.JWT_KEYS_CREATE_STANDBY}
+                shortcutId={'jwt-keys.create-standby'}
               />
             )}
           </>

@@ -1,6 +1,5 @@
 import { AlignLeftIcon } from 'lucide-react'
 import { forwardRef, useState } from 'react'
-import { KeyboardShortcut } from 'ui'
 import { type Snapshot } from 'valtio'
 
 import { AddCellDropdown } from '../AddCellDropdown'
@@ -18,6 +17,7 @@ import {
   shouldInvalidateResultOnSourceChange,
   toQueryModel,
 } from './QueryCell.utils'
+import { ShortcutBadge } from '@/components/ui/ShortcutBadge'
 import { SortableSection } from '@/components/ui/SortableSection'
 import {
   isQueryCell,
@@ -26,12 +26,6 @@ import {
 import { type QuerySourceBinding } from '@/data/query-sources/query-source-registry'
 import { useCurrentNotebook, useNotebooksStateSnapshot } from '@/state/notebooks/notebooks-state'
 import { useLocalRoleImpersonationState } from '@/state/role-impersonation-state'
-import { hotkeyToKeys } from '@/state/shortcuts/formatShortcut'
-import { SHORTCUT_DEFINITIONS, SHORTCUT_IDS } from '@/state/shortcuts/registry'
-
-const PRETTIFY_SHORTCUT_KEYS = hotkeyToKeys(
-  SHORTCUT_DEFINITIONS[SHORTCUT_IDS.SQL_EDITOR_FORMAT].sequence[0]
-)
 
 interface QueryCellProps {
   cell: Snapshot<QueryCellSchema>
@@ -149,7 +143,7 @@ export const QueryCell = forwardRef<QueryEditorHandle, QueryCellProps>(function 
             tooltip={
               <div className="flex items-center gap-2.5">
                 <span>Prettify SQL</span>
-                <KeyboardShortcut keys={PRETTIFY_SHORTCUT_KEYS} />
+                <ShortcutBadge shortcutId="sql-editor.format" variant="pill" />
               </div>
             }
             onClick={onPrettifyQuery}

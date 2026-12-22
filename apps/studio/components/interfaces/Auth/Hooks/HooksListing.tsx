@@ -1,3 +1,4 @@
+import { useHotkey } from '@tanstack/react-hotkeys'
 import { useParams } from 'common'
 import { parseAsString, useQueryState } from 'nuqs'
 import { useEffect, useState } from 'react'
@@ -21,8 +22,7 @@ import { Hook, HOOKS_DEFINITIONS } from './hooks.constants'
 import { extractMethod, isValidHook } from './hooks.utils'
 import { AlertError } from '@/components/ui/AlertError'
 import { useAuthConfigQuery } from '@/data/auth/auth-config-query'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
-import { useShortcut } from '@/state/shortcuts/useShortcut'
+import { appHotkeys } from '@/state/shortcuts/appHotkeys'
 
 export const HooksListing = () => {
   const { ref: projectRef } = useParams()
@@ -54,10 +54,10 @@ export const HooksListing = () => {
   const validHooks = hooks.filter((h) => isValidHook(h))
   const hasValidHooks = validHooks.length > 0
 
-  useShortcut(
-    SHORTCUT_IDS.LIST_PAGE_NEW_ITEM,
+  useHotkey(
+    appHotkeys['list-page.new-item'],
     () => (hasValidHooks ? setAddHookAsideOpen(true) : setAddHookEmptyOpen(true)),
-    { label: 'Add hook' }
+    { meta: { name: 'Add hook' } }
   )
 
   const selectedHook = hooks.find((h) => h.id === hook)

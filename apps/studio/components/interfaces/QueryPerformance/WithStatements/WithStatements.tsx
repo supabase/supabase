@@ -1,4 +1,5 @@
 import { safeSql } from '@supabase/pg-meta/src/pg-format'
+import { useHotkey } from '@tanstack/react-hotkeys'
 import { LOCAL_STORAGE_KEYS, useParams } from 'common'
 import { RefreshCwIcon, RotateCcwIcon, XIcon } from 'lucide-react'
 import { parseAsString, useQueryStates } from 'nuqs'
@@ -27,8 +28,7 @@ import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { DOCS_URL, IS_PLATFORM } from '@/lib/constants'
 import { getErrorMessage } from '@/lib/get-error-message'
 import { useDatabaseSelectorStateSnapshot } from '@/state/database-selector'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
-import { useShortcut } from '@/state/shortcuts/useShortcut'
+import { appHotkeys } from '@/state/shortcuts/appHotkeys'
 
 interface WithStatementsProps {
   queryHitRate: PresetHookResult
@@ -78,10 +78,10 @@ export const WithStatements = ({
     queryMetrics.runQuery()
   }
 
-  useShortcut(SHORTCUT_IDS.OBSERVABILITY_REFRESH, handleRefresh, {
+  useHotkey(appHotkeys['observability.refresh'], handleRefresh, {
     enabled: !isRefetching,
   })
-  useShortcut(SHORTCUT_IDS.OBSERVABILITY_RESET_REPORT, () => {
+  useHotkey(appHotkeys['observability.reset-report'], () => {
     setShowResetgPgStatStatements(true)
   })
 
@@ -192,11 +192,7 @@ export const WithStatements = ({
         showSourceFilter
         actions={
           <>
-            <ShortcutTooltip
-              shortcutId={SHORTCUT_IDS.OBSERVABILITY_REFRESH}
-              label="Refresh"
-              side="top"
-            >
+            <ShortcutTooltip shortcutId={'observability.refresh'} label="Refresh" side="top">
               <Button
                 aria-label="Refresh"
                 size="tiny"
@@ -206,7 +202,7 @@ export const WithStatements = ({
               />
             </ShortcutTooltip>
             <ShortcutTooltip
-              shortcutId={SHORTCUT_IDS.OBSERVABILITY_RESET_REPORT}
+              shortcutId={'observability.reset-report'}
               label="Reset report"
               side="top"
             >

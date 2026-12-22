@@ -21,6 +21,7 @@ import type { UnifiedLogsQueryRow } from '@/data/logs/unified-logs.utils'
 import * as openLogsHooks from '@/hooks/analytics/useOpenLogsQuery'
 import { SqlEditorSaveCoordinatorProvider } from '@/state/sql-editor/sql-editor-save-coordinator'
 import { customRender, CustomWrapper } from '@/tests/lib/custom-render'
+import { getRegistrations } from '@/tests/lib/hotkeys'
 import { addAPIMock, mswServer, type APIErrorBody } from '@/tests/lib/msw'
 
 type AnalyticsResponse = components['schemas']['AnalyticsResponse_Output']
@@ -286,6 +287,44 @@ describe('UnifiedLogs', () => {
         await waitFor(() => expect(rowSql).toContain('postgres_logs'))
         fireEvent.click(postgres)
         await waitFor(() => expect(connections).not.toBeChecked())
+      }
+    }
+  )
+
+  it.each([
+    { viewport: 'mobile', width: 639, matchesDrawerQuery: true },
+    { viewport: 'desktop', width: 1280, matchesDrawerQuery: false },
+  ])(
+    'gives the filter toggle hotkey one owner on $viewport',
+    async ({ width, matchesDrawerQuery }) => {
+      const originalWidth = window.innerWidth
+      window.innerWidth = width
+      vi.spyOn(window, 'matchMedia').mockImplementation((query) => ({
+        matches: matchesDrawerQuery,
+        media: query,
+        onchange: null,
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        dispatchEvent: vi.fn(),
+      }))
+      addAPIMock({
+        method: 'post',
+        path: '/platform/projects/:ref/analytics/endpoints/logs.all',
+        response: () => HttpResponse.json<AnalyticsResponse>({ result: [] }),
+      })
+
+      try {
+        customRender(<UnifiedLogs />)
+        await screen.findByRole('button', { name: /Download logs/i })
+
+        const statuses = getRegistrations()
+          .filter(({ options }) => options.appHotkeyId === 'data-table.toggle-filters')
+          .map(({ status }) => status)
+        expect(statuses.sort()).toEqual(['active', 'disabled'])
+      } finally {
+        window.innerWidth = originalWidth
       }
     }
   )
