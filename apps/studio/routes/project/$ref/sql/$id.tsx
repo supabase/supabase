@@ -73,7 +73,7 @@ function SqlEditor() {
         void navigate({ to: '/project/$ref/sql/$id', params: { ref, id: 'new' }, replace: true })
       }
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
   }, [ref, data, project])
 
   // Load the last visited snippet when landing on /new
@@ -92,7 +92,7 @@ function SqlEditor() {
           replace: true,
         })
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
   }, [id, allSnippets, content])
 
   // Watch for route changes
@@ -115,7 +115,7 @@ function SqlEditor() {
         ...(snippet !== undefined && { sqlSource: getSnippetSource(snippet) }),
       },
     })
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
   }, [id])
 
   // Backfill the tab's source once the snippet loads. Covers both a freshly
@@ -133,7 +133,6 @@ function SqlEditor() {
   })
   useEffect(() => {
     backfillTabSource()
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- useEffectEvent fn intentionally not a dep (eslint-plugin-react-hooks v5 doesn't correctly ignore useEffectEvent yet)
   }, [id, snippet])
 
   // The snippet no longer exists (e.g. deleted from another tab or session): clean up
@@ -150,7 +149,7 @@ function SqlEditor() {
 
     toast(`The SQL snippet you were trying to open no longer exists. Opened a new query instead.`)
     void navigate({ to: '/project/$ref/sql/$id', params: { ref, id: 'new' }, replace: true })
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
   }, [isSnippetDeleted, id, ref])
 
   // Render nothing while the effect above redirects away from the deleted snippet

@@ -152,7 +152,7 @@ export function useAttachmentUpload() {
       // Ignore attachments upload errors, images are additional context and support can ask for more if needed
       return
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
   }, [profile, uploadedFiles])
 
   return useMemo(
