@@ -126,9 +126,7 @@ export const JsonEditor = <TRow, TSummaryRow = unknown>({
 
   const saveChanges = useCallback(
     (newValue: string | null) => {
-      // Valid JSON is left as is, since the cleanup can also match commas inside string values
-      const updatedValue =
-        newValue !== null && !verifyJSON(newValue) ? removeJSONTrailingComma(newValue) : newValue
+      const updatedValue = newValue !== null ? removeJSONTrailingComma(newValue) : newValue
       if (updatedValue !== value) {
         commitChange(updatedValue)
       } else {

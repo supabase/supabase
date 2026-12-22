@@ -35,4 +35,10 @@ describe('removeJSONTrailingComma', () => {
     const expectedOutput = '[{"fruit1": "apple","fruit2": "banana"}]'
     expect(removeJSONTrailingComma(jsonString)).toEqual(expectedOutput)
   })
+
+  it('should keep commas inside strings while removing trailing commas', () => {
+    const jsonString = '{"pattern": "[a,]", "note": "say \\"hi,}\\"",}'
+    const expectedOutput = '{"pattern": "[a,]", "note": "say \\"hi,}\\""}'
+    expect(removeJSONTrailingComma(jsonString)).toEqual(expectedOutput)
+  })
 })

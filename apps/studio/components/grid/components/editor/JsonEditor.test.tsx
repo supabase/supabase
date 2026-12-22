@@ -57,8 +57,8 @@ describe('JsonEditor', () => {
     expect(toast.error).not.toHaveBeenCalled()
   })
 
-  it('saves valid JSON unchanged when a string contains a comma before a bracket', () => {
-    const onRowChange = saveCell('{"pattern": "[a,]"}')
+  it('keeps commas inside strings when removing trailing commas', () => {
+    const onRowChange = saveCell('{"pattern": "[a,]",}')
 
     expect(onRowChange).toHaveBeenCalledWith({ id: 1, metadata: { pattern: '[a,]' } }, true)
   })
