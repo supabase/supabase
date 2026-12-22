@@ -17,17 +17,12 @@ import { describeRule, type LifecycleRuleStatus } from './BucketLifecycleRules.u
 import { DropdownMenuItemTooltip } from '@/components/ui/DropdownMenuItemTooltip'
 import type { BucketLifecycleRule } from '@/data/storage/bucket-lifecycle-query'
 
-/** Which action columns the table shows. */
-export interface LifecycleRuleColumns {
-  noncurrent: boolean
-  multipart: boolean
-}
-
 const EmptyCell = () => <span className="text-foreground-lighter">—</span>
 
 interface LifecycleRuleRowProps {
   rule: BucketLifecycleRule
-  columns: LifecycleRuleColumns
+  /** Whether the table shows the noncurrent version expiration columns. */
+  showNoncurrent: boolean
   canEdit: boolean
   editDisabledReason?: string
   onEdit: () => void
@@ -37,7 +32,7 @@ interface LifecycleRuleRowProps {
 
 export const LifecycleRuleRow = ({
   rule,
-  columns,
+  showNoncurrent,
   canEdit,
   editDisabledReason,
   onEdit,
@@ -78,14 +73,11 @@ export const LifecycleRuleRow = ({
         </Tooltip>
       </TableCell>
       {!hasKnownAction && (
-        <TableCell
-          colSpan={(columns.noncurrent ? 2 : 0) + (columns.multipart ? 1 : 0)}
-          className="text-xs text-foreground-lighter"
-        >
+        <TableCell colSpan={showNoncurrent ? 3 : 1} className="text-xs text-foreground-lighter">
           Unsupported action
         </TableCell>
       )}
-      {hasKnownAction && columns.noncurrent && (
+      {hasKnownAction && showNoncurrent && (
         <>
           <TableCell className="font-mono text-xs">
             {expiration?.noncurrent_days ?? <EmptyCell />}
@@ -95,7 +87,7 @@ export const LifecycleRuleRow = ({
           </TableCell>
         </>
       )}
-      {hasKnownAction && columns.multipart && (
+      {hasKnownAction && (
         <TableCell className="font-mono text-xs">
           {abort?.days_after_initiation ?? <EmptyCell />}
         </TableCell>

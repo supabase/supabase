@@ -49,7 +49,6 @@ interface LifecycleRuleSheetProps {
   rules: readonly BucketLifecycleRule[]
   /** `null` adds a new rule, otherwise the position of the rule being edited. */
   index: number | null
-  isMultipartAbortEnabled: boolean
   onClose: () => void
 }
 
@@ -59,7 +58,6 @@ export const LifecycleRuleSheet = ({
   bucket,
   rules,
   index,
-  isMultipartAbortEnabled,
   onClose,
 }: LifecycleRuleSheetProps) => {
   const formId = useId()
@@ -68,11 +66,9 @@ export const LifecycleRuleSheet = ({
   const storedRule = index === null ? undefined : rules[index]
   const isVersionedBucket = getBucketVersioningState(bucket) !== 'disabled'
 
-  // An action the rule already has is always shown, so saving can't drop it unseen.
+  // A stored noncurrent action is always shown, so saving can't drop it unseen.
   const showNoncurrentVersionExpiration =
     isVersionedBucket || storedRule?.noncurrent_version_expiration !== undefined
-  const showAbortIncompleteMultipartUpload =
-    isMultipartAbortEnabled || storedRule?.abort_incomplete_multipart_upload !== undefined
 
   const otherRuleIds = useMemo(() => getOtherRuleIds(rules, index), [rules, index])
   const schema = useMemo(() => createRuleSchema(otherRuleIds), [otherRuleIds])
@@ -232,7 +228,6 @@ export const LifecycleRuleSheet = ({
                 <LifecycleRuleActionFields
                   control={form.control}
                   showNoncurrentVersionExpiration={showNoncurrentVersionExpiration}
-                  showAbortIncompleteMultipartUpload={showAbortIncompleteMultipartUpload}
                 />
               </SheetSection>
 

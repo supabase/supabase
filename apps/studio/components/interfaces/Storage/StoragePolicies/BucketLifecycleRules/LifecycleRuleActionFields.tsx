@@ -103,15 +103,14 @@ const ActionSection = ({
 interface LifecycleRuleActionFieldsProps {
   control: Control<RuleFormValues>
   showNoncurrentVersionExpiration: boolean
-  showAbortIncompleteMultipartUpload: boolean
 }
 
 export const LifecycleRuleActionFields = ({
   control,
   showNoncurrentVersionExpiration,
-  showAbortIncompleteMultipartUpload,
 }: LifecycleRuleActionFieldsProps) => {
-  const isToggleable = showNoncurrentVersionExpiration && showAbortIncompleteMultipartUpload
+  // Multipart abort is always offered, so a switch is only needed when there is a choice.
+  const isToggleable = showNoncurrentVersionExpiration
 
   return (
     <>
@@ -155,31 +154,29 @@ export const LifecycleRuleActionFields = ({
         </ActionSection>
       )}
 
-      {showAbortIncompleteMultipartUpload && (
-        <ActionSection
+      <ActionSection
+        control={control}
+        name="abortIncompleteMultipartUploads"
+        label="Abort incomplete multipart uploads"
+        apiField="abort_incomplete_multipart_upload"
+        description="Deletes the uploaded parts of multipart uploads that were never completed"
+        isToggleable={isToggleable}
+      >
+        <FormField
           control={control}
-          name="abortIncompleteMultipartUploads"
-          label="Abort incomplete multipart uploads"
-          apiField="abort_incomplete_multipart_upload"
-          description="Deletes the uploaded parts of multipart uploads that were never completed"
-          isToggleable={isToggleable}
-        >
-          <FormField
-            control={control}
-            name="daysAfterInitiation"
-            render={({ field }) => (
-              <FormItemLayout
-                layout="vertical"
-                label="Days after initiation"
-                labelOptional={<code className="text-xs">days_after_initiation</code>}
-                description="Days after an upload starts before it is aborted, if still incomplete"
-              >
-                <NumberAddonInput field={field} unit="days" />
-              </FormItemLayout>
-            )}
-          />
-        </ActionSection>
-      )}
+          name="daysAfterInitiation"
+          render={({ field }) => (
+            <FormItemLayout
+              layout="vertical"
+              label="Days after initiation"
+              labelOptional={<code className="text-xs">days_after_initiation</code>}
+              description="Days after an upload starts before it is aborted, if still incomplete"
+            >
+              <NumberAddonInput field={field} unit="days" />
+            </FormItemLayout>
+          )}
+        />
+      </ActionSection>
     </>
   )
 }

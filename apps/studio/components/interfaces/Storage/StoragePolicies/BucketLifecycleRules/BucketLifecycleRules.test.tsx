@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { mockAnimationsApi } from 'jsdom-testing-mocks'
 import { HttpResponse } from 'msw'
 import { Card } from 'ui'
-import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+import { beforeEach, describe, expect, test, vi } from 'vitest'
 
 import { BucketLifecycleRules } from './BucketLifecycleRules'
 import type { BucketLifecycle } from '@/data/storage/bucket-lifecycle-query'
@@ -13,17 +13,11 @@ import { addAPIMock } from '@/tests/lib/msw'
 
 mockAnimationsApi()
 
-const flags = vi.hoisted(() => ({ isMultipartAbortEnabled: false }))
-
 vi.mock(
   '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext',
   async (importOriginal) => {
     const actual = await importOriginal<Record<string, unknown>>()
-    return {
-      ...actual,
-      useIsStorageVersioningEnabled: () => true,
-      useIsStorageLifecycleMultipartEnabled: () => flags.isMultipartAbortEnabled,
-    }
+    return { ...actual, useIsStorageVersioningEnabled: () => true }
   }
 )
 
@@ -72,15 +66,6 @@ describe('BucketLifecycleRules', () => {
       // @ts-expect-error only the fields the permission check reads
       response: { id: 1, ref: 'default', organization_id: 1, status: 'ACTIVE_HEALTHY' },
     })
-  })
-
-  afterEach(() => {
-    flags.isMultipartAbortEnabled = false
-  })
-
-  test('renders nothing for a bucket that has never been versioned', () => {
-    renderRules({ bucket: { ...bucket, versioning_status: 'DISABLED' } })
-    expect(screen.queryByText('Lifecycle rules')).not.toBeInTheDocument()
   })
 
   test('lists stored rules field for field', async () => {
@@ -210,8 +195,7 @@ describe('BucketLifecycleRules', () => {
       'true'
     )
   })
-  test('adds a multipart abort rule to an unversioned bucket when multipart abort is on', async () => {
-    flags.isMultipartAbortEnabled = true
+  test('adds a multipart abort rule to an unversioned bucket', async () => {
     mockLifecycle({ rules: [] })
     const requests: unknown[] = []
     addAPIMock({
@@ -258,7 +242,6 @@ describe('BucketLifecycleRules', () => {
   })
 
   test('sends both actions when both are turned on in a versioned bucket', async () => {
-    flags.isMultipartAbortEnabled = true
     mockLifecycle({ rules: [] })
     const requests: unknown[] = []
     addAPIMock({
@@ -301,7 +284,6 @@ describe('BucketLifecycleRules', () => {
   })
 
   test('asks for at least one action when both are turned off', async () => {
-    flags.isMultipartAbortEnabled = true
     mockLifecycle({ rules: [] })
 
     renderRules()
