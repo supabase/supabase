@@ -1,4 +1,4 @@
-import { useFlag, useParams } from 'common'
+import { useFlag } from 'common'
 import { Realtime } from 'icons'
 import {
   BookOpenTextIcon,
@@ -8,8 +8,6 @@ import {
   PlusCircleIcon,
   UnlockIcon,
 } from 'lucide-react'
-import Link from 'next/link'
-import { parseAsBoolean, useQueryState } from 'nuqs'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import {
@@ -43,6 +41,7 @@ import {
   getTablePoliciesUrl,
 } from '@/components/interfaces/TableGridEditor/TableEntity.utils'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
+import { DynamicLink } from '@/components/ui/DynamicLink'
 import { useDatabasePoliciesQuery } from '@/data/database-policies/database-policies-query'
 import { useIsTableRealtimeEnabled } from '@/data/database-publications/database-publications-query'
 import { useProjectLintsQuery } from '@/data/lint/lint-query'
@@ -54,6 +53,8 @@ import {
   isView as isTableLikeView,
 } from '@/data/table-editor/table-editor-types'
 import { useTableUpdateMutation } from '@/data/tables/table-update-mutation'
+import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
@@ -63,12 +64,14 @@ import { useTrack } from '@/lib/telemetry/track'
 import { useAppStateSnapshot } from '@/state/app-state'
 import { useTableEditorTableStateSnapshot } from '@/state/table-editor-table'
 
+const { useQueryState } = createQueryHooks('/project/$ref/editor/$id')
+
 export interface GridHeaderActionsProps {
   table: Entity
   isRefetching: boolean
 }
 export const GridHeaderActions = ({ table, isRefetching }: GridHeaderActionsProps) => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const isIssuesInboxEnabled = useFlag('issuesInbox')
   const track = useTrack()
   const appSnap = useAppStateSnapshot()
@@ -82,10 +85,11 @@ export const GridHeaderActions = ({ table, isRefetching }: GridHeaderActionsProp
   const [isExposedMaterializedViewDialogOpen, setIsExposedMaterializedViewDialogOpen] =
     useState(false)
 
-  const [showWarning, setShowWarning] = useQueryState(
-    'showWarning',
-    parseAsBoolean.withDefault(false)
-  )
+  const [showWarning = false, setShowWarning] = useQueryState('showWarning')
+
+  const handleShowWarningChange = (open: boolean) => {
+    void setShowWarning(open ? true : undefined)
+  }
 
   // need project lints to get security status for views
   const { data: lints = [] } = useProjectLintsQuery({ projectRef: project?.ref })
@@ -224,9 +228,9 @@ export const GridHeaderActions = ({ table, isRefetching }: GridHeaderActionsProp
                       },
                     }}
                   >
-                    <Link passHref href={getTablePoliciesUrl(projectRef, table.schema, table.name)}>
+                    <DynamicLink href={getTablePoliciesUrl(projectRef, table.schema, table.name)}>
                       Add RLS policy
-                    </Link>
+                    </DynamicLink>
                   </ButtonTooltip>
                 ) : (
                   <Button
@@ -251,14 +255,14 @@ export const GridHeaderActions = ({ table, isRefetching }: GridHeaderActionsProp
                       )
                     }
                   >
-                    <Link passHref href={getTablePoliciesUrl(projectRef, table.schema, table.name)}>
+                    <DynamicLink href={getTablePoliciesUrl(projectRef, table.schema, table.name)}>
                       RLS {policies.length > 1 ? <span>policies</span> : <span>policy</span>}
-                    </Link>
+                    </DynamicLink>
                   </Button>
                 )}
               </>
             ) : tableHasLints ? (
-              <Popover modal={false} open={showWarning} onOpenChange={setShowWarning}>
+              <Popover modal={false} open={showWarning} onOpenChange={handleShowWarningChange}>
                 <PopoverTrigger asChild>
                   <Button variant="danger" icon={<LockIcon strokeWidth={1.5} />}>
                     RLS disabled
@@ -333,7 +337,7 @@ export const GridHeaderActions = ({ table, isRefetching }: GridHeaderActionsProp
                     />
 
                     <Button asChild>
-                      <Link
+                      <DynamicLink
                         target="_blank"
                         href={
                           isIssuesInboxEnabled
@@ -342,7 +346,7 @@ export const GridHeaderActions = ({ table, isRefetching }: GridHeaderActionsProp
                         }
                       >
                         Learn more
-                      </Link>
+                      </DynamicLink>
                     </Button>
                   </div>
                 </div>
@@ -351,7 +355,7 @@ export const GridHeaderActions = ({ table, isRefetching }: GridHeaderActionsProp
           )}
 
           {isForeignTable && table.schema === 'public' && (
-            <Popover modal={false} open={showWarning} onOpenChange={setShowWarning}>
+            <Popover modal={false} open={showWarning} onOpenChange={handleShowWarningChange}>
               <PopoverTrigger asChild>
                 <Button variant="warning" icon={<UnlockIcon strokeWidth={1.5} />}>
                   Unprotected Data API access
@@ -370,12 +374,13 @@ export const GridHeaderActions = ({ table, isRefetching }: GridHeaderActionsProp
 
                   <div className="mt-2">
                     <Button asChild>
-                      <Link
+                      <a
                         target="_blank"
+                        rel="noreferrer"
                         href={`${DOCS_URL}/guides/database/extensions/wrappers/overview#security`}
                       >
                         Learn more
-                      </Link>
+                      </a>
                     </Button>
                   </div>
                 </div>
@@ -383,7 +388,11 @@ export const GridHeaderActions = ({ table, isRefetching }: GridHeaderActionsProp
             </Popover>
           )}
 
-          <RoleImpersonationPopover header="View data as a role" align="center" />
+          <RoleImpersonationPopover
+            header="View data as a role"
+            align="center"
+            telemetrySurface="table_editor"
+          />
 
           <DropdownMenu>
             <Tooltip>

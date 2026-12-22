@@ -35,8 +35,6 @@ export const createRefreshTokenSchema = ({ savedReuseInterval }: { savedReuseInt
       ),
   })
 
-export type RefreshTokenFormValues = z.infer<ReturnType<typeof createRefreshTokenSchema>>
-
 export const createUserSessionsSchema = ({
   savedTimebox,
   savedInactivityTimeout,
@@ -62,5 +60,3 @@ export const createUserSessionsSchema = ({
       ),
     SESSIONS_SINGLE_PER_USER: z.boolean(),
   })
-
-export type UserSessionsFormValues = z.infer<ReturnType<typeof createUserSessionsSchema>>

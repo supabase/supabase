@@ -1,6 +1,5 @@
 import { useFlag, useParams } from 'common'
 import { WrenchIcon } from 'lucide-react'
-import Link from 'next/link'
 
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { ADMIN_STUDIO_URL, IS_PLATFORM } from '@/lib/constants'
@@ -26,10 +25,11 @@ export const AdminStudioButton = () => {
         },
       }}
     >
-      <Link
+      <a
         href={`${ADMIN_STUDIO_URL}?identifier=${params.ref}`}
         target="_blank"
         rel="noreferrer noopener"
+        aria-label="Open in Admin Studio"
       />
     </ButtonTooltip>
   )

@@ -146,12 +146,19 @@ export const REFERENCES = {
     name: 'Kotlin',
     library: 'supabase-kt',
     libPath: 'kotlin',
-    versions: ['v3', 'v2', 'v1'],
+    // `versions[0]` is the default. A prerelease version goes after it, so the
+    // stable version keeps the `/reference/kotlin` URL.
+    versions: ['v3', 'v4', 'v2', 'v1'],
     icon: 'reference-kotlin',
     meta: {
       v3: {
         libId: 'reference_kotlin_v3',
         specFile: 'supabase_kt_v3',
+      },
+      v4: {
+        libId: 'reference_kotlin_v4',
+        specFile: 'supabase_kt_v4',
+        prerelease: 'alpha',
       },
       v2: {
         libId: 'reference_kotlin_v2',

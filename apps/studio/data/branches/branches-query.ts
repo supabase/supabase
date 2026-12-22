@@ -5,7 +5,7 @@ import { grantedQueryOptions, type GrantedQueryCallerOptions } from '@/data/gran
 import { IS_PLATFORM } from '@/lib/constants'
 import type { StudioError } from '@/lib/errors/studio-errors'
 import type { GrantFor } from '@/lib/grants'
-import { EMPTY_ARR } from '@/lib/void'
+import { arrayOrEmpty, EMPTY_ARR } from '@/lib/void'
 
 export type BranchesGrant = GrantFor<'get', '/v1/projects/{ref}/branches'>
 
@@ -34,7 +34,7 @@ async function getBranches(
     }
   }
 
-  return Array.isArray(data) ? data : EMPTY_ARR
+  return arrayOrEmpty(data)
 }
 
 export type BranchesData = Awaited<ReturnType<typeof getBranches>>

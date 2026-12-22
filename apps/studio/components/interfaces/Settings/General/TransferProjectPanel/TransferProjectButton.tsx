@@ -96,7 +96,7 @@ export const TransferProjectButton = () => {
         queryKey: projectKeys.projectTransferPreview(projectRef, selectedOrg),
       })
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
   }, [isOpen])
 
   const { can: canTransferProject } = useAsyncCheckPermissionsV2([
@@ -107,6 +107,7 @@ export const TransferProjectButton = () => {
   async function handleTransferProject() {
     if (project === undefined) return
     if (selectedOrg === undefined) return
+    track('project_lifecycle_action_submitted', { action: 'transfer', source: 'settings_general' })
     transferProject({ projectRef, targetOrganizationSlug: selectedOrg })
   }
 

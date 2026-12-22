@@ -56,6 +56,73 @@ describe('AddNewFactorModal completion', () => {
     expect(onComplete).not.toHaveBeenCalled()
   })
 
+  test('canceling closes setup when Auth already deleted the expired factor', async () => {
+    vi.spyOn(auth.mfa, 'unenroll').mockResolvedValue({
+      data: null,
+      error: new AuthApiError('Factor not found', 404, 'mfa_factor_not_found'),
+    })
+    const onClose = vi.fn()
+    customRender(<AddNewFactorModal visible onClose={onClose} />)
+    await enrollFactor()
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    await waitFor(() => expect(onClose).toHaveBeenCalledOnce())
+  })
+
+  test('confirming an expired factor returns to the name step', async () => {
+    vi.spyOn(auth.mfa, 'challengeAndVerify').mockResolvedValue({
+      data: null,
+      error: new AuthApiError('Factor not found', 404, 'mfa_factor_not_found'),
+    })
+    const onComplete = vi.fn()
+    customRender(<AddNewFactorModal visible onClose={() => {}} onComplete={onComplete} />)
+    await enrollFactor()
+    fireEvent.change(screen.getByRole('textbox', { name: 'Authentication code' }), {
+      target: { value: '123456' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm' }))
+    expect(await screen.findByRole('textbox', { name: 'Authenticator name' })).toHaveValue('')
+    expect(onComplete).not.toHaveBeenCalled()
+  })
+
+  test('a click outside the verify step keeps the new factor enrolled', async () => {
+    const unenroll = vi.spyOn(auth.mfa, 'unenroll')
+    const challengeAndVerify = vi.spyOn(auth.mfa, 'challengeAndVerify').mockResolvedValue({
+      data: {
+        access_token: 'preview',
+        token_type: 'bearer',
+        expires_in: 3600,
+        refresh_token: 'preview',
+        user: {
+          id: 'user',
+          aud: 'authenticated',
+          app_metadata: {},
+          user_metadata: {},
+          created_at: '2026-01-01T00:00:00Z',
+        },
+      },
+      error: null,
+    })
+    const onComplete = vi.fn()
+    const onClose = vi.fn()
+    customRender(<AddNewFactorModal visible onClose={onClose} onComplete={onComplete} />)
+    await enrollFactor()
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0))
+    })
+    fireEvent.pointerDown(document.body)
+    fireEvent.focusIn(document.body)
+    expect(unenroll).not.toHaveBeenCalled()
+    expect(screen.getByText('Verify authenticator app: Backup')).toBeInTheDocument()
+
+    fireEvent.change(screen.getByRole('textbox', { name: 'Authentication code' }), {
+      target: { value: '123456' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm' }))
+    await waitFor(() => expect(onComplete).toHaveBeenCalledOnce())
+    expect(challengeAndVerify).toHaveBeenCalledWith({ factorId: 'backup-factor', code: '123456' })
+    expect(unenroll).not.toHaveBeenCalled()
+  })
+
   test('completes only after successful authenticator verification', async () => {
     vi.spyOn(auth.mfa, 'challengeAndVerify').mockResolvedValue({
       data: {

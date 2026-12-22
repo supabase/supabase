@@ -2890,6 +2890,33 @@
                 }
               },
               "additionalProperties": false
+            },
+            "custom": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "object",
+                "properties": {
+                  "enabled": {
+                    "description": "Enable this third-party auth provider.",
+                    "default": false,
+                    "anyOf": [
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^env\\((.*)\\)$"
+                      }
+                    ]
+                  },
+                  "issuer_url": {
+                    "type": "string",
+                    "description": "OIDC issuer URL, without the `/.well-known/openid-configuration` suffix: an absolute http or https URL with no credentials, query or fragment."
+                  }
+                },
+                "additionalProperties": false
+              },
+              "description": "Custom OIDC issuers keyed by a name of lowercase letters, digits and underscores, starting with a letter. Used by the local stack only and not pushed to hosted projects."
             }
           },
           "additionalProperties": false
@@ -3989,6 +4016,10 @@
                     "type": "string",
                     "description": "The path to the objects in the bucket.",
                     "default": ""
+                  },
+                  "objects_metadata_path": {
+                    "type": "string",
+                    "description": "The path to a JSON file mapping object paths under `objects_path` (`/`-separated) to their user metadata. Applied by `start`, `db reset` and `seed buckets`, not by automatic preview branch seeding."
                   }
                 },
                 "additionalProperties": false
@@ -4320,10 +4351,28 @@
       "type": "object",
       "properties": {
         "compute": {
-          "description": "Enable the experimental compute command family.",
           "anyOf": [
             {
-              "type": "boolean"
+              "type": "boolean",
+              "description": "Deprecated: set `enabled` in the table form instead."
+            },
+            {
+              "type": "object",
+              "properties": {
+                "enabled": {
+                  "description": "Enable the experimental compute command family.",
+                  "anyOf": [
+                    {
+                      "type": "boolean"
+                    },
+                    {
+                      "type": "string",
+                      "pattern": "^env\\((.*)\\)$"
+                    }
+                  ]
+                }
+              },
+              "additionalProperties": false
             },
             {
               "type": "string",
@@ -4331,17 +4380,134 @@
             }
           ]
         },
+        "warehouse": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "description": "Enable the experimental warehouse command family.",
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "string",
+                  "pattern": "^env\\((.*)\\)$"
+                }
+              ]
+            }
+          },
+          "additionalProperties": false
+        },
         "stack": {
-          "description": "Use the new local stack backend for start, stop, and status, and for --local targets of the db, migration, test db, gen types, inspect, and pull command families.",
           "anyOf": [
             {
-              "type": "boolean"
+              "type": "boolean",
+              "description": "Deprecated: set `enabled` in the table form instead."
+            },
+            {
+              "type": "object",
+              "properties": {
+                "enabled": {
+                  "description": "Use the new local stack backend for start, stop, and status, and for --local targets of the db, migration, test db, gen types, inspect, and pull command families.",
+                  "anyOf": [
+                    {
+                      "type": "boolean"
+                    },
+                    {
+                      "type": "string",
+                      "pattern": "^env\\((.*)\\)$"
+                    }
+                  ]
+                },
+                "pgmeta": {
+                  "type": "object",
+                  "properties": {
+                    "heap_mb": {
+                      "description": "V8 old-space limit for the local pg-meta process, in MiB, passed as Node's `--max-old-space-size`. Left unset, the artifact's default of 96 MiB applies; a lower value can make pg-meta run out of memory. Applied by the new local stack backend only; stop and start the stack to apply a change.",
+                      "examples": [1024],
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": 64,
+                          "maximum": 65536
+                        },
+                        {
+                          "type": "string",
+                          "pattern": "^env\\((.*)\\)$"
+                        }
+                      ]
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "storage": {
+                  "type": "object",
+                  "properties": {
+                    "heap_mb": {
+                      "description": "V8 old-space limit for the local Storage process, in MiB, passed as Node's `--max-old-space-size`. Left unset, the artifact's default of 128 MiB applies; a lower value can make Storage run out of memory. Applied by the new local stack backend only; stop and start the stack to apply a change.",
+                      "examples": [1024],
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": 64,
+                          "maximum": 65536
+                        },
+                        {
+                          "type": "string",
+                          "pattern": "^env\\((.*)\\)$"
+                        }
+                      ]
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "studio": {
+                  "type": "object",
+                  "properties": {
+                    "heap_mb": {
+                      "description": "V8 old-space limit for the local Studio process, in MiB, passed as Node's `--max-old-space-size`. Left unset, the artifact's default of 192 MiB applies; a lower value can make Studio run out of memory. Applied by the new local stack backend only; stop and start the stack to apply a change.",
+                      "examples": [1024],
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": 64,
+                          "maximum": 65536
+                        },
+                        {
+                          "type": "string",
+                          "pattern": "^env\\((.*)\\)$"
+                        }
+                      ]
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              },
+              "additionalProperties": false
             },
             {
               "type": "string",
               "pattern": "^env\\((.*)\\)$"
             }
           ]
+        },
+        "traces": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "description": "Enable the experimental traces command family.",
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "string",
+                  "pattern": "^env\\((.*)\\)$"
+                }
+              ]
+            }
+          },
+          "additionalProperties": false
         },
         "orioledb_version": {
           "type": "string",
@@ -4459,6 +4625,20 @@
     "local": {
       "type": "object",
       "properties": {
+        "listen_address": {
+          "description": "Address the native local stack binds to. Defaults to `127.0.0.1` (this machine only). `0.0.0.0` makes the stack's public service ports (the API, Studio, the database and the pooler) reachable by anything that can reach this machine, so use it only on trusted networks. The address applies to the stack while it runs: a stopped stack started without the setting, or restarted, listens on `127.0.0.1` on the native runtime. The Docker and Podman runtimes and the Docker-based `supabase start` and `supabase db start` always listen on every interface and reject `127.0.0.1`.",
+          "examples": ["127.0.0.1", "0.0.0.0"],
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": ["127.0.0.1", "0.0.0.0"]
+            },
+            {
+              "type": "string",
+              "pattern": "^env\\((.*)\\)$"
+            }
+          ]
+        },
         "services": {
           "type": "object",
           "properties": {
@@ -4507,6 +4687,47 @@
                   },
                   "additionalProperties": false,
                   "description": "Resource limits applied to the service container. Used only when the local stack runs in containers (Docker or Podman); the native runtime ignores this table."
+                },
+                "exclude_preload_libraries": {
+                  "type": "array",
+                  "description": "Libraries removed from the local database's `shared_preload_libraries`. Defaults to `[]` (every library the build ships is preloaded). Allowed values: `auto_explain`, `pg_cron`, `pg_net`, `pg_tle`, `pgaudit`, `plan_filter`, `plpgsql_check`, `timescaledb`. Start fails if an extension that needs an excluded library preloaded is installed; `plpgsql_check` is exempt.",
+                  "examples": [["pg_cron", "pg_net"], ["plpgsql_check"], []],
+                  "items": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "auto_explain",
+                          "pg_cron",
+                          "pg_net",
+                          "pg_tle",
+                          "pgaudit",
+                          "plan_filter",
+                          "plpgsql_check",
+                          "timescaledb"
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^env\\((.*)\\)$"
+                      }
+                    ]
+                  }
+                },
+                "plpgsql_check_preload": {
+                  "description": "How the local database loads `plpgsql_check` when the build ships it in `shared_preload_libraries`. `shared` (default) preloads it for the whole server, so profiles are visible across sessions. `session` loads it per connection through `session_preload_libraries` instead, which saves about 28 MB of idle memory and keeps the checker, profiler and `plpgsql_check.mode` working, but a profile is only visible to the session that recorded it. Excluding `plpgsql_check` in `exclude_preload_libraries` wins over either mode.",
+                  "default": "shared",
+                  "examples": ["shared", "session"],
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": ["shared", "session"]
+                    },
+                    {
+                      "type": "string",
+                      "pattern": "^env\\((.*)\\)$"
+                    }
+                  ]
                 }
               },
               "additionalProperties": false
@@ -7815,6 +8036,33 @@
                               }
                             },
                             "additionalProperties": false
+                          },
+                          "custom": {
+                            "type": "object",
+                            "additionalProperties": {
+                              "type": "object",
+                              "properties": {
+                                "enabled": {
+                                  "description": "Enable this third-party auth provider.",
+                                  "default": false,
+                                  "anyOf": [
+                                    {
+                                      "type": "boolean"
+                                    },
+                                    {
+                                      "type": "string",
+                                      "pattern": "^env\\((.*)\\)$"
+                                    }
+                                  ]
+                                },
+                                "issuer_url": {
+                                  "type": "string",
+                                  "description": "OIDC issuer URL, without the `/.well-known/openid-configuration` suffix: an absolute http or https URL with no credentials, query or fragment."
+                                }
+                              },
+                              "additionalProperties": false
+                            },
+                            "description": "Custom OIDC issuers keyed by a name of lowercase letters, digits and underscores, starting with a letter. Used by the local stack only and not pushed to hosted projects."
                           }
                         },
                         "additionalProperties": false
@@ -8914,6 +9162,10 @@
                                   "type": "string",
                                   "description": "The path to the objects in the bucket.",
                                   "default": ""
+                                },
+                                "objects_metadata_path": {
+                                  "type": "string",
+                                  "description": "The path to a JSON file mapping object paths under `objects_path` (`/`-separated) to their user metadata. Applied by `start`, `db reset` and `seed buckets`, not by automatic preview branch seeding."
                                 }
                               },
                               "additionalProperties": false
@@ -9245,10 +9497,28 @@
                     "type": "object",
                     "properties": {
                       "compute": {
-                        "description": "Enable the experimental compute command family.",
                         "anyOf": [
                           {
-                            "type": "boolean"
+                            "type": "boolean",
+                            "description": "Deprecated: set `enabled` in the table form instead."
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "enabled": {
+                                "description": "Enable the experimental compute command family.",
+                                "anyOf": [
+                                  {
+                                    "type": "boolean"
+                                  },
+                                  {
+                                    "type": "string",
+                                    "pattern": "^env\\((.*)\\)$"
+                                  }
+                                ]
+                              }
+                            },
+                            "additionalProperties": false
                           },
                           {
                             "type": "string",
@@ -9256,17 +9526,134 @@
                           }
                         ]
                       },
+                      "warehouse": {
+                        "type": "object",
+                        "properties": {
+                          "enabled": {
+                            "description": "Enable the experimental warehouse command family.",
+                            "anyOf": [
+                              {
+                                "type": "boolean"
+                              },
+                              {
+                                "type": "string",
+                                "pattern": "^env\\((.*)\\)$"
+                              }
+                            ]
+                          }
+                        },
+                        "additionalProperties": false
+                      },
                       "stack": {
-                        "description": "Use the new local stack backend for start, stop, and status, and for --local targets of the db, migration, test db, gen types, inspect, and pull command families.",
                         "anyOf": [
                           {
-                            "type": "boolean"
+                            "type": "boolean",
+                            "description": "Deprecated: set `enabled` in the table form instead."
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "enabled": {
+                                "description": "Use the new local stack backend for start, stop, and status, and for --local targets of the db, migration, test db, gen types, inspect, and pull command families.",
+                                "anyOf": [
+                                  {
+                                    "type": "boolean"
+                                  },
+                                  {
+                                    "type": "string",
+                                    "pattern": "^env\\((.*)\\)$"
+                                  }
+                                ]
+                              },
+                              "pgmeta": {
+                                "type": "object",
+                                "properties": {
+                                  "heap_mb": {
+                                    "description": "V8 old-space limit for the local pg-meta process, in MiB, passed as Node's `--max-old-space-size`. Left unset, the artifact's default of 96 MiB applies; a lower value can make pg-meta run out of memory. Applied by the new local stack backend only; stop and start the stack to apply a change.",
+                                    "examples": [1024],
+                                    "anyOf": [
+                                      {
+                                        "type": "integer",
+                                        "minimum": 64,
+                                        "maximum": 65536
+                                      },
+                                      {
+                                        "type": "string",
+                                        "pattern": "^env\\((.*)\\)$"
+                                      }
+                                    ]
+                                  }
+                                },
+                                "additionalProperties": false
+                              },
+                              "storage": {
+                                "type": "object",
+                                "properties": {
+                                  "heap_mb": {
+                                    "description": "V8 old-space limit for the local Storage process, in MiB, passed as Node's `--max-old-space-size`. Left unset, the artifact's default of 128 MiB applies; a lower value can make Storage run out of memory. Applied by the new local stack backend only; stop and start the stack to apply a change.",
+                                    "examples": [1024],
+                                    "anyOf": [
+                                      {
+                                        "type": "integer",
+                                        "minimum": 64,
+                                        "maximum": 65536
+                                      },
+                                      {
+                                        "type": "string",
+                                        "pattern": "^env\\((.*)\\)$"
+                                      }
+                                    ]
+                                  }
+                                },
+                                "additionalProperties": false
+                              },
+                              "studio": {
+                                "type": "object",
+                                "properties": {
+                                  "heap_mb": {
+                                    "description": "V8 old-space limit for the local Studio process, in MiB, passed as Node's `--max-old-space-size`. Left unset, the artifact's default of 192 MiB applies; a lower value can make Studio run out of memory. Applied by the new local stack backend only; stop and start the stack to apply a change.",
+                                    "examples": [1024],
+                                    "anyOf": [
+                                      {
+                                        "type": "integer",
+                                        "minimum": 64,
+                                        "maximum": 65536
+                                      },
+                                      {
+                                        "type": "string",
+                                        "pattern": "^env\\((.*)\\)$"
+                                      }
+                                    ]
+                                  }
+                                },
+                                "additionalProperties": false
+                              }
+                            },
+                            "additionalProperties": false
                           },
                           {
                             "type": "string",
                             "pattern": "^env\\((.*)\\)$"
                           }
                         ]
+                      },
+                      "traces": {
+                        "type": "object",
+                        "properties": {
+                          "enabled": {
+                            "description": "Enable the experimental traces command family.",
+                            "anyOf": [
+                              {
+                                "type": "boolean"
+                              },
+                              {
+                                "type": "string",
+                                "pattern": "^env\\((.*)\\)$"
+                              }
+                            ]
+                          }
+                        },
+                        "additionalProperties": false
                       },
                       "orioledb_version": {
                         "type": "string",

@@ -48,18 +48,11 @@ import relativeTime from 'dayjs/plugin/relativeTime'
 import timezone from 'dayjs/plugin/timezone'
 import utc from 'dayjs/plugin/utc'
 import { DevToolbar, DevToolbarProvider, DevToolbarTrigger, type ExtraTab } from 'dev-tools'
-import {
-  lazy,
-  Suspense,
-  useCallback,
-  useEffect,
-  type ComponentProps,
-  type ErrorInfo,
-  type ReactNode,
-} from 'react'
+import { lazy, Suspense, useCallback, useEffect, type ComponentProps, type ReactNode } from 'react'
 import { ErrorBoundary } from 'react-error-boundary'
 import { TooltipProvider } from 'ui'
 import { TimestampInfoProvider } from 'ui-patterns/TimestampInfo'
+import { z } from 'zod'
 
 import { RecoveryReminderController } from '@/components/interfaces/Account/RecoveryReminderController'
 import { AppearanceSettingsProvider } from '@/components/interfaces/App/AppearanceSettingsProvider'
@@ -67,6 +60,7 @@ import { StudioCommandMenu } from '@/components/interfaces/App/CommandMenu'
 import { StudioCommandProvider as CommandProvider } from '@/components/interfaces/App/CommandMenu/StudioCommandProvider'
 import { FeaturePreviewContextProvider } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
 import { FeaturePreviewModal } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewModal'
+import { HashScrollController } from '@/components/interfaces/App/HashScrollController'
 import { IndirectTaxDeclarationModal } from '@/components/interfaces/App/IndirectTaxDeclarationModal'
 import { MonacoThemeProvider } from '@/components/interfaces/App/MonacoThemeProvider'
 import { NotFoundPage } from '@/components/interfaces/App/NotFoundPage'
@@ -75,15 +69,22 @@ import { ServerErrorPage } from '@/components/interfaces/App/ServerErrorPage'
 import { ShellFallback } from '@/components/interfaces/App/ShellFallback'
 import { StudioFrameworkProvider } from '@/components/interfaces/App/StudioFrameworkProvider'
 import { MainScrollContainerProvider } from '@/components/layouts/MainScrollContainerContext'
+import { SIDEBAR_KEY_VALUES } from '@/components/layouts/ProjectLayout/LayoutSidebar/LayoutSidebarProvider'
 import { BannerStackProvider } from '@/components/ui/BannerStack/BannerStackProvider'
+import {
+  errorBoundaryHandler,
+  reportGlobalCrashMetric,
+} from '@/components/ui/ErrorBoundary/globalErrorBoundaryHandler'
 import { GlobalErrorBoundaryState } from '@/components/ui/ErrorBoundary/GlobalErrorBoundaryState'
 import { useChunkLoadReload } from '@/components/ui/ErrorBoundary/useChunkLoadReload'
 import { GlobalShortcuts } from '@/components/ui/GlobalShortcuts/GlobalShortcuts'
 import { useCustomContent } from '@/hooks/custom-content/useCustomContent'
+import { useOptionalProjectRef } from '@/hooks/misc/routeParams'
+import { usePageviewMetric } from '@/hooks/misc/usePageviewMetric'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { useSelectedOrganizationCreatedAtQuery } from '@/hooks/misc/useSelectedOrganizationCreatedAt'
 import { AuthProvider } from '@/lib/auth'
-import { getChunkLoadReloadDecision, isChunkLoadError } from '@/lib/chunk-load-error'
+import { isChunkLoadError } from '@/lib/chunk-load-error'
 import { getCLIFaviconRoute } from '@/lib/cli-favicon'
 import { toUnixSecondsString } from '@/lib/configcat-attributes'
 import { configureMonacoLoader } from '@/lib/configure-monaco-loader'
@@ -95,7 +96,9 @@ import { splitInternalUrl } from '@/lib/internal-url'
 import { NuqsAdapter } from '@/lib/nuqs-tanstack-adapter'
 import { isPrerenderedRoute } from '@/lib/prerendered-routes'
 import { ProfileProvider } from '@/lib/profile'
+import { searchBoolean, searchEnum, searchString } from '@/lib/search-params'
 import { Telemetry } from '@/lib/telemetry'
+import { MutationTelemetry } from '@/lib/telemetry/mutation-telemetry'
 import { ToastErrorTracker } from '@/lib/toast-errors'
 import { Toaster } from '@/lib/toaster'
 import { matchRedirect } from '@/redirects.shared'
@@ -117,6 +120,7 @@ const FeatureFlagProviderWithOrgContext = ({
 }: ComponentProps<typeof FeatureFlagProvider>) => {
   const { data: selectedOrganization } = useSelectedOrganizationQuery({ enabled: IS_PLATFORM })
   const { data: organizationCreatedAt } = useSelectedOrganizationCreatedAtQuery()
+  const projectRef = useOptionalProjectRef()
   const cloudProvider = useDefaultProvider()
 
   const getConfigCatFlags = useCallback(
@@ -142,6 +146,7 @@ const FeatureFlagProviderWithOrgContext = ({
       {...props}
       getConfigCatFlags={getConfigCatFlags}
       organizationSlug={selectedOrganization?.slug ?? undefined}
+      projectRef={projectRef}
     >
       {children}
     </FeatureFlagProvider>
@@ -268,27 +273,6 @@ function DynamicTitle() {
   return <title>{appTitle}</title>
 }
 
-const errorBoundaryHandler = (error: Error, _info: ErrorInfo) => {
-  // A chunk failure a reload recovers from isn't worth reporting; one that
-  // recurs inside the reload guard window is reported below
-  if (getChunkLoadReloadDecision(error)) {
-    window.location.reload()
-    return
-  }
-
-  Sentry.withScope(function (scope) {
-    scope.setTag('globalErrorBoundary', true)
-    if (isChunkLoadError(error)) scope.setTag('chunkLoadError', true)
-    const eventId = Sentry.captureException(error)
-    // Attach the Sentry event ID to the error object so it can be accessed by the error boundary
-    if (eventId && error && typeof error === 'object') {
-      ;(error as Error & { sentryId?: string }).sentryId = eventId
-    }
-  })
-
-  console.error(error.stack)
-}
-
 function NotFound() {
   return <NotFoundPage />
 }
@@ -311,6 +295,7 @@ function ErrorBoundaryRoute({ error }: ErrorComponentProps) {
         Object.assign(error, { sentryId: eventId })
       }
     })
+    reportGlobalCrashMetric(error)
     console.error(error instanceof Error ? error.stack : error)
   }, [error, isReloading])
 
@@ -318,7 +303,29 @@ function ErrorBoundaryRoute({ error }: ErrorComponentProps) {
   return <ServerErrorPage />
 }
 
+const rootSearchSchema = z.object({
+  sidebar: searchEnum(SIDEBAR_KEY_VALUES),
+  featurePreviewModal: searchString(),
+  submit_indirect_tax_declaration: searchBoolean(),
+  orgSlug: searchString(),
+  organizationSlug: searchString(),
+  source: searchString(),
+})
+
+type RootSearchOutput = z.output<typeof rootSearchSchema>
+type RootSearchInput = z.input<typeof rootSearchSchema>
+
+// TODO(FE-3191): Replace with `rootSearchSchema` in PR 11 once all routes declare `validateSearch`.
+// Widens only `_input` (not `_output`) so unmigrated PR 4–10 `<Link search>` targets compile
+// while `useSearch({ strict: false })` preserves narrowed output types.
+const rootSearchValidator = rootSearchSchema as unknown as z.ZodType<
+  RootSearchOutput,
+  z.ZodTypeDef,
+  RootSearchInput & Record<string, unknown>
+>
+
 export const Route = createRootRouteWithContext<RouterContext>()({
+  validateSearch: rootSearchValidator,
   // Mirrors the redirect rules in `vercel.ts`. Vercel's
   // edge layer already handles these for the platform deploy; this is the
   // self-hosted (Node-server) fallback and the client-side safety net.
@@ -366,6 +373,7 @@ function RootComponent() {
   const location = useLocation()
   const isHydrated = useHydrated()
   useThemeSandbox()
+  usePageviewMetric()
   // Until hydration, match the served HTML: a prerendered page, or the SPA shell's fallback.
   const canRenderPage = isHydrated || (IS_PLATFORM && isPrerenderedRoute(location.pathname))
 
@@ -388,6 +396,7 @@ function RootComponent() {
                                 <BannerStackProvider>
                                   <FeaturePreviewContextProvider>
                                     <MainScrollContainerProvider>
+                                      <HashScrollController />
                                       <RecoveryReminderController href={location.href}>
                                         {canRenderPage ? <Outlet /> : <ShellFallback />}
                                       </RecoveryReminderController>
@@ -400,6 +409,7 @@ function RootComponent() {
                                 </BannerStackProvider>
                                 <Toaster />
                                 <ToastErrorTracker />
+                                <MutationTelemetry />
                                 <MonacoThemeProvider />
                                 <AppearanceSettingsProvider />
                               </CommandProvider>

@@ -1,7 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useFlag, useParams } from 'common'
-import dayjs from 'dayjs'
 import { ArrowRightIcon, ExternalLinkIcon, RefreshCwIcon } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
@@ -22,6 +21,8 @@ import {
   useDatabaseChartDeepLink,
   useDatabaseSelectionFromUrl,
 } from '@/components/interfaces/Observability/DatabaseReport.hooks'
+import { DatabaseReportSummary } from '@/components/interfaces/Observability/DatabaseReportSummary'
+import { DATABASE_REPORT_SUMMARY_ATTRIBUTES } from '@/components/interfaces/Observability/DatabaseReportSummary.utils'
 import { OBSERVABILITY_DOCS_HREFS } from '@/components/interfaces/Observability/Observability.constants'
 import { ReportHeader } from '@/components/interfaces/Reports/ReportHeader'
 import { ReportPadding } from '@/components/interfaces/Reports/ReportPadding'
@@ -42,6 +43,7 @@ import { getMemoryCommitmentPreviewData } from '@/components/ui/DevToolbar/Metri
 import { DocsButton } from '@/components/ui/DocsButton'
 import { ObservabilityLink } from '@/components/ui/ObservabilityLink'
 import { ShortcutTooltip } from '@/components/ui/ShortcutTooltip'
+import { useInfraMonitoringAttributesQuery } from '@/data/analytics/infra-monitoring-query'
 import { analyticsKeys } from '@/data/analytics/keys'
 import { useDiskAttributesQuery } from '@/data/config/disk-attributes-query'
 import { useProjectDiskResizeMutation } from '@/data/config/project-disk-resize-mutation'
@@ -57,7 +59,8 @@ import { useProjectDiskLimits } from '@/hooks/misc/useProjectDiskLimits'
 import { useRefreshHandler, useReportDateRange } from '@/hooks/misc/useReportDateRange'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { useIsHighAvailability, useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
-import { DOCS_URL } from '@/lib/constants'
+import { DOCS_URL, IS_PLATFORM } from '@/lib/constants'
+import { useFormatDateTime } from '@/lib/datetime'
 import { formatBytes } from '@/lib/helpers'
 import { useDatabaseSelectorStateSnapshot } from '@/state/database-selector'
 import { useMemoryCommitmentPreview } from '@/state/metrics-preview'
@@ -96,6 +99,7 @@ const DatabaseUsage = () => {
     setShowUpgradePrompt,
     handleDatePickerChange,
   } = useReportDateRange(REPORT_DATERANGE_HELPER_LABELS.LAST_60_MINUTES)
+  const formatDateTime = useFormatDateTime()
 
   const state = useDatabaseSelectorStateSnapshot()
   const queryClient = useQueryClient()
@@ -108,6 +112,17 @@ const DatabaseUsage = () => {
 
   const report = useDatabaseReport()
   const { data, params, largeObjectsSql, isPending: isLoading, refresh } = report
+  const summaryQuery = useInfraMonitoringAttributesQuery(
+    {
+      projectRef: ref,
+      attributes: DATABASE_REPORT_SUMMARY_ATTRIBUTES,
+      startDate: selectedDateRange?.period_start.date,
+      endDate: selectedDateRange?.period_end.date,
+      interval: selectedDateRange?.interval,
+      databaseIdentifier: state.selectedDatabaseId,
+    },
+    { enabled: IS_PLATFORM }
+  )
 
   const { data: databaseSizeData } = useDatabaseSizeQuery({
     projectRef: project?.ref,
@@ -185,6 +200,16 @@ const DatabaseUsage = () => {
       setIsRefreshing(true)
       refresh()
       const { period_start, period_end, interval } = selectedDateRange
+
+      void queryClient.invalidateQueries({
+        queryKey: analyticsKeys.infraMonitoringGroup(ref, {
+          attributes: DATABASE_REPORT_SUMMARY_ATTRIBUTES,
+          startDate: period_start.date,
+          endDate: period_end.date,
+          interval,
+          databaseIdentifier: state.selectedDatabaseId,
+        }),
+      })
 
       REPORT_ATTRIBUTES.flatMap((chart) => chart.attributes || [])
         .filter((attr): attr is MultiAttribute => attr !== false)
@@ -266,13 +291,13 @@ const DatabaseUsage = () => {
               {selectedDateRange && (
                 <div className="order-last flex w-full flex-wrap items-center gap-x-2 text-xs xl:order-none xl:w-auto">
                   <p className="text-foreground-light">
-                    {dayjs(selectedDateRange.period_start.date).format('MMM D, h:mma')}
+                    {formatDateTime(selectedDateRange.period_start.date, 'MMM D, h:mma')}
                   </p>
                   <p className="text-foreground-light">
                     <ArrowRightIcon size={12} />
                   </p>
                   <p className="text-foreground-light">
-                    {dayjs(selectedDateRange.period_end.date).format('MMM D, h:mma')}
+                    {formatDateTime(selectedDateRange.period_end.date, 'MMM D, h:mma')}
                   </p>
                 </div>
               )}
@@ -285,71 +310,80 @@ const DatabaseUsage = () => {
           </div>
         }
       >
-        {selectedDateRange &&
-          REPORT_ATTRIBUTES.filter((chart) => !chart.hide).map((chart) => {
-            const chartPreviewData =
-              chart.id === 'memory-commitment' ? memoryCommitmentPreviewData : undefined
-            const chartAvailable =
-              !chart.entitlement ||
-              isEntitlementLoading ||
-              entitledFeatures.includes(chart.entitlement)
-            return chartAvailable ? (
-              <LazyComposedChartHandler
-                key={chart.id}
-                {...chart}
-                data={chartPreviewData}
-                highlightedValue={chartPreviewData?.at(-1)?.ram_commit_used}
-                attributes={chart.attributes as MultiAttribute[]}
-                interval={selectedDateRange.interval}
-                startDate={selectedDateRange?.period_start?.date}
-                endDate={selectedDateRange?.period_end?.date}
-                updateDateRange={updateDateRange}
-                defaultChartStyle={chart.defaultChartStyle as 'line' | 'bar' | 'stackedAreaLine'}
-                syncId="database-charts"
-                showMaxValue={
-                  chart.id === 'client-connections' ||
-                  chart.id === 'client-connections-basic' ||
-                  chart.id === 'pgbouncer-connections'
-                    ? true
-                    : chart.showMaxValue
-                }
-              />
-            ) : (
-              <ReportChartUpsell
-                key={chart.id}
-                report={{ label: chart.label, requiredPlan: chart.requiredPlan }}
-                orgSlug={org?.slug ?? ''}
-              />
-            )
-          })}
-        {selectedDateRange && isReplicaSelected && (
-          <LazyComposedChartHandler
-            id="replication-lag"
-            label="Replication lag"
-            format="s"
-            valuePrecision={2}
-            showTooltip
-            YAxisProps={{
-              width: 50,
-              tickFormatter: (value: number) => `${value}s`,
-            }}
-            attributes={[
-              {
-                attribute: 'physical_replication_lag_physical_replication_lag_seconds',
-                provider: 'infra-monitoring',
-                label: 'Replication lag',
-                tooltip:
-                  'Seconds the read replica is behind its primary. Sustained or growing lag may indicate the replica cannot keep up with write throughput',
-              },
-            ]}
-            interval={selectedDateRange.interval}
-            startDate={selectedDateRange?.period_start?.date}
-            endDate={selectedDateRange?.period_end?.date}
-            updateDateRange={updateDateRange}
-            defaultChartStyle="line"
-            syncId="database-charts"
+        {IS_PLATFORM && selectedDateRange && (
+          <DatabaseReportSummary
+            data={summaryQuery.data}
+            isLoading={summaryQuery.isLoading}
+            isError={summaryQuery.isError}
           />
         )}
+        <div className="grid @6xl:grid-cols-2 gap-4">
+          {selectedDateRange &&
+            REPORT_ATTRIBUTES.filter((chart) => !chart.hide).map((chart) => {
+              const chartPreviewData =
+                chart.id === 'memory-commitment' ? memoryCommitmentPreviewData : undefined
+              const chartAvailable =
+                !chart.entitlement ||
+                isEntitlementLoading ||
+                entitledFeatures.includes(chart.entitlement)
+              return chartAvailable ? (
+                <LazyComposedChartHandler
+                  key={chart.id}
+                  {...chart}
+                  data={chartPreviewData}
+                  highlightedValue={chartPreviewData?.at(-1)?.ram_commit_used}
+                  attributes={chart.attributes as MultiAttribute[]}
+                  interval={selectedDateRange.interval}
+                  startDate={selectedDateRange?.period_start?.date}
+                  endDate={selectedDateRange?.period_end?.date}
+                  updateDateRange={updateDateRange}
+                  defaultChartStyle={chart.defaultChartStyle as 'line' | 'bar' | 'stackedAreaLine'}
+                  syncId="database-charts"
+                  showMaxValue={
+                    chart.id === 'client-connections' ||
+                    chart.id === 'client-connections-basic' ||
+                    chart.id === 'pgbouncer-connections'
+                      ? true
+                      : chart.showMaxValue
+                  }
+                />
+              ) : (
+                <ReportChartUpsell
+                  key={chart.id}
+                  report={{ label: chart.label, requiredPlan: chart.requiredPlan }}
+                  orgSlug={org?.slug ?? ''}
+                />
+              )
+            })}
+          {selectedDateRange && isReplicaSelected && (
+            <LazyComposedChartHandler
+              id="replication-lag"
+              label="Replication lag"
+              format="s"
+              valuePrecision={2}
+              showTooltip
+              YAxisProps={{
+                width: 50,
+                tickFormatter: (value: number) => `${value}s`,
+              }}
+              attributes={[
+                {
+                  attribute: 'physical_replication_lag_physical_replication_lag_seconds',
+                  provider: 'infra-monitoring',
+                  label: 'Replication lag',
+                  tooltip:
+                    'Seconds the read replica is behind its primary. Sustained or growing lag may indicate the replica cannot keep up with write throughput',
+                },
+              ]}
+              interval={selectedDateRange.interval}
+              startDate={selectedDateRange?.period_start?.date}
+              endDate={selectedDateRange?.period_end?.date}
+              updateDateRange={updateDateRange}
+              defaultChartStyle="line"
+              syncId="database-charts"
+            />
+          )}
+        </div>
       </ReportStickyNav>
       <section id="database-size-report">
         <ReportWidget

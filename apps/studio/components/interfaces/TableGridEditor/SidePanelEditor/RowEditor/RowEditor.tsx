@@ -24,16 +24,17 @@ import {
 } from './RowEditor.utils'
 import { TextEditor } from './TextEditor'
 import { useCopiedLargeValues } from './useCopiedLargeValues'
+import type { SupaRow } from '@/components/grid/types'
 import { getStableRowIdentifiers } from '@/components/grid/utils/queueOperationUtils'
 import { useIsQueueOperationsEnabled } from '@/components/interfaces/Account/Preferences/useDashboardSettings'
 import { useForeignKeyConstraintsQuery } from '@/data/database/foreign-key-constraints-query'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
-import type { Dictionary } from '@/types'
+import { useTrack } from '@/lib/telemetry/track'
 
 export interface RowEditorProps {
-  row?: Dictionary<any>
+  row?: SupaRow
   /** Seeds a new record from an existing row; primary key, identity, and generated values are cleared */
-  duplicateFrom?: Dictionary<any>
+  duplicateFrom?: SupaRow
   selectedTable: PGTable
   visible: boolean
   editable?: boolean
@@ -54,11 +55,12 @@ export const RowEditor = ({
   saveChanges = noop,
   updateEditorDirty = noop,
 }: RowEditorProps) => {
+  const track = useTrack()
   const { data: project } = useSelectedProjectQuery()
   const isQueueOperationsEnabled = useIsQueueOperationsEnabled()
   const applyChangesLabel = isQueueOperationsEnabled ? 'Queue changes' : 'Save'
 
-  const [errors, setErrors] = useState<Dictionary<any>>({})
+  const [errors, setErrors] = useState<Record<string, unknown>>({})
   const [rowFields, setRowFields] = useState<RowField[]>([])
 
   const [selectedValueForTextEdit, setSelectedValueForTextEdit] = useState<EditValue>()
@@ -133,7 +135,7 @@ export const RowEditor = ({
     })
   }, [visible])
 
-  const onUpdateField = (changes: Dictionary<any>) => {
+  const onUpdateField = (changes: Record<string, any>) => {
     const updatedProperties = Object.keys(changes)
     const updatedFields = rowFields.map((field) => {
       if (updatedProperties.includes(field.name)) {
@@ -144,6 +146,16 @@ export const RowEditor = ({
     })
     setRowFields(updatedFields)
     updateEditorDirty()
+  }
+
+  const handleOpenJsonEditor = (value: EditValue) => {
+    track('table_editor_cell_editor_opened', { editorType: 'json' })
+    setSelectedValueForJsonEdit(value)
+  }
+
+  const handleOpenTextEditor = (value: EditValue) => {
+    track('table_editor_cell_editor_opened', { editorType: 'text' })
+    setSelectedValueForTextEdit(value)
   }
 
   const onOpenForeignRowSelector = async (row: RowField) => {
@@ -179,7 +191,7 @@ export const RowEditor = ({
       const configuration = { identifiers: {}, rowIdx: -1 }
       if (!isNewRecord) {
         const primaryKeyColumns = rowFields.filter((field) => field.isPrimaryKey)
-        const identifiers = {} as Dictionary<any>
+        const identifiers = {} as Record<string, unknown>
         primaryKeyColumns.forEach((column) => {
           identifiers[column.name] =
             column.format === 'bytea' ? convertByteaToHex(row![column.name]) : row![column.name]
@@ -205,10 +217,13 @@ export const RowEditor = ({
 
   // Transform the rowFields to a dictionary of column names to values. Used to pass to the TextEditor
   const editedRow = useMemo(() => {
-    return rowFields.reduce((acc, field) => {
-      acc[field.name] = field.value
-      return acc
-    }, {} as Dictionary<any>)
+    return rowFields.reduce(
+      (acc, field) => {
+        acc[field.name] = field.value
+        return acc
+      },
+      {} as Record<string, unknown>
+    )
   }, [rowFields])
 
   return (
@@ -264,8 +279,8 @@ export const RowEditor = ({
                         field={field}
                         errors={errors}
                         onUpdateField={onUpdateField}
-                        onEditJson={setSelectedValueForJsonEdit}
-                        onEditText={setSelectedValueForTextEdit}
+                        onEditJson={handleOpenJsonEditor}
+                        onEditText={handleOpenTextEditor}
                         onSelectForeignKey={() => onOpenForeignRowSelector(field)}
                         status={copiedLargeValues.statuses[field.name]}
                         isEditable={
@@ -296,8 +311,8 @@ export const RowEditor = ({
                           field={field}
                           errors={errors}
                           onUpdateField={onUpdateField}
-                          onEditText={setSelectedValueForTextEdit}
-                          onEditJson={setSelectedValueForJsonEdit}
+                          onEditText={handleOpenTextEditor}
+                          onEditJson={handleOpenJsonEditor}
                           onSelectForeignKey={() => onOpenForeignRowSelector(field)}
                           status={copiedLargeValues.statuses[field.name]}
                           isEditable={

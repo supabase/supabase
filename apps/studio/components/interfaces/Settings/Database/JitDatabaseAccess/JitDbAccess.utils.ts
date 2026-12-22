@@ -12,6 +12,7 @@ import type {
   JitUserRule,
   JitUserRuleDraft,
 } from './JitDbAccess.types'
+import { isSupabaseManagedRole } from '@/components/interfaces/Database/Roles/Roles.utils'
 import { type DatabaseRolesData, type PgRole } from '@/data/database-roles/database-roles-query'
 import type { JitDbAccessMembersData } from '@/data/jit-db-access/jit-db-access-members-query'
 import type { OrganizationMembersData } from '@/data/organizations/organization-members-query'
@@ -188,15 +189,14 @@ function isAssignableJitRole(role: PgRole) {
     role.canLogin &&
     !role.isSuperuser &&
     !role.name.startsWith('pg_') &&
-    (!role.name.startsWith('supabase_') || role.name === 'supabase_read_only_user') &&
-    !['pgbouncer', 'authenticator'].includes(role.name)
+    (role.name === 'supabase_read_only_user' || !isSupabaseManagedRole(role))
   )
 }
 
-function serializeAllowedNetworks(roleObj: {
+export function serializeAllowedNetworks(roleObj: {
   allowed_networks?: {
-    allowed_cidrs?: Array<{ cidr: string }>
-    allowed_cidrs_v6?: Array<{ cidr: string }>
+    allowed_cidrs?: ReadonlyArray<{ cidr: string }>
+    allowed_cidrs_v6?: ReadonlyArray<{ cidr: string }>
   }
 }) {
   const cidrs = roleObj.allowed_networks?.allowed_cidrs?.map((item) => item.cidr) ?? []

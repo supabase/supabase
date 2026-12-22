@@ -1,3 +1,4 @@
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
 import dayjs from 'dayjs'
 import {
@@ -9,7 +10,6 @@ import {
   TrashIcon,
   XIcon,
 } from 'lucide-react'
-import Link from 'next/link'
 import { ComponentProps, ReactNode, useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { Button, cn, Separator } from 'ui'
@@ -21,7 +21,7 @@ import { BanUserModal } from './BanUserModal'
 import { DeleteUserModal } from './DeleteUserModal'
 import { UserFields } from './UserFields'
 import { PANEL_PADDING } from './Users.constants'
-import { providerIconMap } from './Users.utils'
+import { isUserBanned, providerIconMap } from './Users.utils'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import CopyButton from '@/components/ui/CopyButton'
 import { useAuthConfigQuery } from '@/data/auth/auth-config-query'
@@ -51,7 +51,7 @@ export const UserOverview = ({ user, onDeleteSuccess }: UserOverviewProps) => {
   const { ref: projectRef } = useParams()
   const isEmailAuth = user.email !== null
   const isPhoneAuth = user.phone !== null
-  const isBanned = user.banned_until !== null
+  const isBanned = isUserBanned(user)
   const isVerified = user.confirmed_at != null
 
   const { authenticationSignInProviders } = useIsFeatureEnabled([
@@ -245,7 +245,11 @@ export const UserOverview = ({ user, onDeleteSuccess }: UserOverviewProps) => {
                   {authenticationSignInProviders && (
                     <Button asChild className="mt-2">
                       <Link
-                        href={`/project/${projectRef}/auth/providers?provider=${provider.name === 'SAML' ? 'SAML 2.0' : provider.name}`}
+                        to="/project/$ref/auth/providers"
+                        params={{ ref: projectRef ?? '_' }}
+                        search={{
+                          provider: provider.name === 'SAML' ? 'SAML 2.0' : provider.name,
+                        }}
                       >
                         Configure {providerName} provider
                       </Link>

@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import Supabase
 
 struct AppView: View {
   @State var isAuthenticated = false

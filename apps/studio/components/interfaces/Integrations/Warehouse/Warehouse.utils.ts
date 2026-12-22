@@ -71,10 +71,6 @@ export function buildSchemasWithTables(
     .sort((a, b) => a.schema.localeCompare(b.schema))
 }
 
-export function getSelectedTableCount(selection: SchemaTableSelection): number {
-  return Object.values(selection).filter(Boolean).length
-}
-
 /**
  * Compares two selections by their effective selected keys rather than by reference or raw
  * object shape, since `toggleTable`/`toggleSchema` can write explicit `false` entries that
@@ -98,28 +94,12 @@ export function hasSelectionChanged(
  * the publication ends up fully checked on its own.
  */
 export function buildSelectionFromPublicationTables(
-  publicationTables: { schema: string; name: string }[]
+  publicationTables: readonly { schema: string; name: string }[]
 ): SchemaTableSelection {
   return publicationTables.reduce<SchemaTableSelection>((selection, table) => {
     selection[getSchemaTableKey(table.schema, table.name)] = true
     return selection
   }, {})
-}
-
-/**
- * Tri-state value for a schema's checkbox. Kept here (rather than inlined as nested ternaries in
- * the picker) so the three cases stay explicit and testable.
- */
-export function getSchemaCheckedState({
-  selectedCount,
-  totalCount,
-}: {
-  selectedCount: number
-  totalCount: number
-}): boolean | 'indeterminate' {
-  if (totalCount > 0 && selectedCount === totalCount) return true
-  if (selectedCount > 0) return 'indeterminate'
-  return false
 }
 
 /**
@@ -150,12 +130,6 @@ export function buildWarehouseSetupTargets(
   }
 
   return targets
-}
-
-export function buildRetryTargets(
-  tables: Pick<WarehouseSetupTable, 'schema' | 'name'>[] = []
-): WarehouseSetupTarget[] {
-  return tables.map((table) => ({ type: 'table', schema: table.schema, name: table.name }))
 }
 
 export type WarehouseCatalogCredentials = NonNullable<

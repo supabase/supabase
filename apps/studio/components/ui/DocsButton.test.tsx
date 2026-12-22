@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, expect, test, vi } from 'vitest'
 
 import { DocsButton } from './DocsButton'
+import { DOCS_URL } from '@/lib/constants'
 import { customRender } from '@/tests/lib/custom-render'
 
 const { track } = vi.hoisted(() => ({ track: vi.fn() }))
@@ -13,24 +14,18 @@ beforeEach(() => {
   track.mockClear()
 })
 
-test('clicking tracks once with the topic', async () => {
+test('clicking tracks once with the docs path and never the topic', async () => {
   const user = userEvent.setup()
-  customRender(<DocsButton href="https://supabase.com/docs/guides/auth" topic="Auth" />)
+  customRender(
+    <DocsButton href={`${DOCS_URL}/guides/auth?queryGroups=flow#redirect-urls`} topic="Auth" />
+  )
 
   await user.click(screen.getByRole('link', { name: /auth documentation/i }))
 
   expect(track).toHaveBeenCalledTimes(1)
-  expect(track).toHaveBeenCalledWith('docs_button_clicked', { topic: 'Auth' })
-})
-
-test('clicking without a topic omits the topic property', async () => {
-  const user = userEvent.setup()
-  customRender(<DocsButton href="https://supabase.com/docs/guides/auth" />)
-
-  await user.click(screen.getByRole('link', { name: 'Docs' }))
-
-  expect(track).toHaveBeenCalledTimes(1)
-  expect(track).toHaveBeenCalledWith('docs_button_clicked', {})
+  expect(track).toHaveBeenCalledWith('studio_docs_link_clicked', {
+    docsPath: '/guides/auth#redirect-urls',
+  })
 })
 
 test('clicking does not bubble to a clickable parent', async () => {
@@ -45,4 +40,16 @@ test('clicking does not bubble to a clickable parent', async () => {
   await user.click(screen.getByRole('link', { name: 'Docs' }))
 
   expect(onParentClick).not.toHaveBeenCalled()
+})
+
+test('icon-only keeps the topic in the accessible name and still tracks clicks', async () => {
+  const user = userEvent.setup()
+  customRender(<DocsButton iconOnly href={`${DOCS_URL}/guides/auth`} topic="Auth" />)
+
+  const link = screen.getByRole('link', { name: 'Auth documentation (opens in new tab)' })
+  expect(link).not.toHaveTextContent('Docs')
+
+  await user.click(link)
+
+  expect(track).toHaveBeenCalledWith('studio_docs_link_clicked', { docsPath: '/guides/auth' })
 })

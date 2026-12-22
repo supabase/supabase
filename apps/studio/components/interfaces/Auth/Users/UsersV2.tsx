@@ -1,6 +1,7 @@
 import type { OptimizedSearchColumns } from '@supabase/pg-meta'
 import { USER_SEARCH_INDEXES } from '@supabase/pg-meta'
 import { keepPreviousData, useQueryClient } from '@tanstack/react-query'
+import { Link, useNavigate } from '@tanstack/react-router'
 import AwesomeDebouncePromise from 'awesome-debounce-promise'
 import { LOCAL_STORAGE_KEYS, useFlag, useParams } from 'common'
 import {
@@ -12,8 +13,6 @@ import {
   WandSparklesIcon,
   XIcon,
 } from 'lucide-react'
-import Link from 'next/link'
-import { useRouter } from 'next/router'
 import { parseAsArrayOf, parseAsString, parseAsStringEnum, useQueryState } from 'nuqs'
 import { UIEvent, useEffect, useMemo, useRef, useState } from 'react'
 import DataGrid, { Column, DataGridHandle, Row } from 'react-data-grid'
@@ -38,6 +37,12 @@ import {
   TooltipTrigger,
 } from 'ui'
 import ConfirmationModal from 'ui-patterns/Dialogs/ConfirmationModal'
+import {
+  PageHeader,
+  PageHeaderMeta,
+  PageHeaderSummary,
+  PageHeaderTitle,
+} from 'ui-patterns/PageHeader'
 import { GenericSkeletonLoader } from 'ui-patterns/ShimmeringLoader'
 
 import { AddUserDropdown } from './AddUserDropdown'
@@ -60,7 +65,6 @@ import { buildUnifiedLogsUrl } from '@/components/interfaces/UnifiedLogs/Unified
 import { AlertError } from '@/components/ui/AlertError'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { FilterPopover } from '@/components/ui/FilterPopover'
-import { FormHeader } from '@/components/ui/Forms/FormHeader'
 import { InlineLink } from '@/components/ui/InlineLink'
 import { useAuthConfigQuery } from '@/data/auth/auth-config-query'
 import { useAuthConfigUpdateMutation } from '@/data/auth/auth-config-update-mutation'
@@ -77,6 +81,7 @@ import { useLocalStorageQuery } from '@/hooks/misc/useLocalStorage'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { PROJECT_STATUS } from '@/lib/constants/infrastructure'
 import { cleanPointerEventsNoneOnBody, isAtBottom } from '@/lib/helpers'
+import { navigateToUrl } from '@/lib/navigation'
 import { useTrack } from '@/lib/telemetry/track'
 import { useRoleImpersonationStateSnapshot } from '@/state/role-impersonation-state'
 
@@ -116,7 +121,7 @@ const INDEX_WORKER_LOGS_QUERY_OTEL = safeSql`
 `
 
 export const UsersV2 = () => {
-  const router = useRouter()
+  const navigate = useNavigate()
   const queryClient = useQueryClient()
   const { ref: projectRef } = useParams()
   const {
@@ -380,11 +385,20 @@ export const UsersV2 = () => {
   }
 
   const updateStorageFilter = (value: SpecificFilterColumn) => {
+    const resetsSort = value !== 'freeform' && !improvedSearchEnabled
     setLocalStorageFilter(value)
     setSpecificFilterColumn(value)
-    if (value !== 'freeform' && !improvedSearchEnabled) {
+    if (resetsSort) {
       updateSortByValue('id:asc')
     }
+    // Tracked here rather than in the select's handler so that choosing "freeform" is only counted
+    // once the user confirms the warning dialog. Sort is reported as it is after the change.
+    track('auth_users_search_submitted', {
+      trigger: 'filter_column_change',
+      ...telemetryProps,
+      filter_column: value === 'freeform' ? undefined : value,
+      ...(resetsSort && { sort_column: 'id', sort_order: 'asc' }),
+    })
   }
 
   const updateSortByValue = (value: string) => {
@@ -402,16 +416,16 @@ export const UsersV2 = () => {
     })
 
     if (destination === 'sql') {
-      router.push(`/project/${projectRef}/sql`)
+      navigateToUrl(navigate, `/project/${projectRef}/sql`)
     } else {
-      router.push(`/project/${projectRef}/editor`)
+      navigateToUrl(navigate, `/project/${projectRef}/editor`)
     }
   }
 
   const onSelectViewLogs = (user: User) => {
     const identifier = user.id || user.email
     if (!projectRef || !identifier) return
-    router.push(buildUnifiedLogsUrl({ projectRef, user: identifier }))
+    navigateToUrl(navigate, buildUnifiedLogsUrl({ projectRef, user: identifier }))
   }
 
   const handleScroll = (event: UIEvent<HTMLDivElement>) => {
@@ -530,7 +544,7 @@ export const UsersV2 = () => {
         setSelectedColumns(columns.filter((col) => col.key !== 'img').map((col) => col.key))
       }
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
   }, [
     isSuccess,
     isRefetching,
@@ -557,13 +571,19 @@ export const UsersV2 = () => {
         setSortByValue(localStorageSortByValue)
       }
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
   }, [isLocalStorageFilterLoaded, isLocalStorageSortByValueLoaded, isCountLoaded])
 
   return (
     <>
       <div className="h-full flex flex-col">
-        <FormHeader className="py-4 px-6 mb-0! border-b" title="Users" />
+        <PageHeader size="full" className="py-4 border-b [&>div]:px-6 [&>div]:xl:px-6">
+          <PageHeaderMeta>
+            <PageHeaderSummary>
+              <PageHeaderTitle>Users</PageHeaderTitle>
+            </PageHeaderSummary>
+          </PageHeaderMeta>
+        </PageHeader>
 
         {showImprovedSearchOptIn && (
           <Alert className="rounded-none mb-0 border-0 relative">
@@ -605,7 +625,9 @@ export const UsersV2 = () => {
 
               <Button variant="link" iconRight={<ExternalLinkIcon />} asChild>
                 <Link
-                  href={`/project/${projectRef}/logs/explorer?q=${encodeURIComponent(indexWorkerLogsQuery)}`}
+                  to="/project/$ref/logs/explorer"
+                  params={{ ref: projectRef ?? '_' }}
+                  search={{ q: indexWorkerLogsQuery }}
                   target="_blank"
                 >
                   View logs
@@ -762,6 +784,19 @@ export const UsersV2 = () => {
                     setSelectedColumns(value)
                     setColumns(updatedColumns)
                     saveColumnConfiguration('toggle', { columns: updatedColumns })
+
+                    // A reset also restores column order and widths, so it always counts. Saving an
+                    // unchanged selection changes nothing.
+                    const isReset = value.length === 0
+                    const isUnchanged =
+                      value.length === selectedColumns.length &&
+                      value.every((col) => selectedColumns.includes(col))
+                    if (isReset || !isUnchanged) {
+                      track('auth_users_columns_updated', {
+                        visibleColumnCount: isReset ? userTableColumns.length - 1 : value.length,
+                        isReset,
+                      })
+                    }
                   }}
                 />
 

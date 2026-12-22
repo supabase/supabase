@@ -12,16 +12,18 @@ import {
   sortableKeyboardCoordinates,
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable'
-import { useFlag, useParams } from 'common'
+import { getRouteApi } from '@tanstack/react-router'
+import { useFlag } from 'common'
 import dayjs from 'dayjs'
 import { useEffect, useRef } from 'react'
 import { cn } from 'ui'
 import { PageContainer } from 'ui-patterns/PageContainer'
 import { PageSection } from 'ui-patterns/PageSection'
 
-import { ConnectSection } from './ConnectSection'
+import { AgentPromptSection } from './AgentPromptSection'
 import { CustomReportSection } from './CustomReportSection'
 import { DEFAULT_SECTION_ORDER, mergeSectionOrder } from './Home.utils'
+import { HomeConnectExperiment } from './HomeConnectExperiment'
 import { IssuesSection } from './IssuesSection'
 import { NotebooksSection } from './NotebooksSection'
 import { ProjectUsageSection } from './ProjectUsageSection'
@@ -37,9 +39,12 @@ import { useTrack } from '@/lib/telemetry/track'
 import { useAppStateSnapshot } from '@/state/app-state'
 
 const SORT_GRIP_CLASS = 'absolute -left-10'
+const projectHomeRouteApi = getRouteApi('/project/$ref/')
 
 export const ProjectHome = () => {
-  const { enableBranching } = useParams()
+  const enableBranching = projectHomeRouteApi.useSearch({
+    select: (s) => s.enableBranching,
+  })
   const snap = useAppStateSnapshot()
   const { data: project } = useSelectedProjectQuery()
   const track = useTrack()
@@ -74,7 +79,7 @@ export const ProjectHome = () => {
       const newIndex = items.indexOf(String(over.id))
       if (oldIndex === -1 || newIndex === -1) return items
 
-      track('home_section_rows_moved', {
+      track('home_section_rows_updated', {
         section_moved: String(active.id),
         old_position: oldIndex,
         new_position: newIndex,
@@ -139,7 +144,7 @@ export const ProjectHome = () => {
                     if (id === 'connect' && showConnectSection) {
                       return (
                         <SortableSection gripClassName={SORT_GRIP_CLASS} key={id} id={id}>
-                          <ConnectSection />
+                          {IS_PLATFORM ? <HomeConnectExperiment /> : <AgentPromptSection />}
                         </SortableSection>
                       )
                     }

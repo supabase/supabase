@@ -90,7 +90,7 @@ export const RouteValidationWrapper = ({ children }: PropsWithChildren<{}>) => {
       if (projectError?.code !== 404) {
         toast.error('You do not have access to this project')
       }
-      void navigate({ href: DEFAULT_HOME })
+      void navigate({ href: DEFAULT_HOME, replace: true })
       return
     }
   }, [isErrorProject])
@@ -123,7 +123,7 @@ export const RouteValidationWrapper = ({ children }: PropsWithChildren<{}>) => {
         void navigate({ to: '/org/$slug', params: { slug: organization.slug } })
       }
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
   }, [organization])
 
   return <>{children}</>

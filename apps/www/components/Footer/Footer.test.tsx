@@ -14,7 +14,7 @@ vi.mock('data/Solutions', () => ({
 describe('Footer', () => {
   it('shows the privacy link once, beside the copyright', () => {
     const html = renderToStaticMarkup(<Footer />)
-    const label = 'Do Not Sell or Share My Personal Information'
+    const label = 'Privacy Settings'
 
     expect(html.split(label)).toHaveLength(2)
     expect(html.indexOf(label)).toBeGreaterThan(html.indexOf('© Supabase Inc'))

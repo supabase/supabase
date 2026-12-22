@@ -70,7 +70,7 @@ function useSingleLog({
   } = useQuery({
     // id and queryType uniquely identify sql without having to stick the
     // entire sql in the query key.
-    // eslint-disable-next-line @tanstack/query/exhaustive-deps
+    // oxlint-disable-next-line @tanstack/query/exhaustive-deps
     queryKey: [
       'projects',
       projectRef,

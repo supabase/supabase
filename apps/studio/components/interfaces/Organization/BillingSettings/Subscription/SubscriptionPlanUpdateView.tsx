@@ -13,6 +13,7 @@ import PaymentMethodSelection from './PaymentMethodSelection'
 import { PlanChangeBill } from './PlanChangeBill'
 import { PlanChangeNotes } from './PlanChangeNotes'
 import {
+  getActiveProjectsOnNano,
   getDueTodayBreakdown,
   getPausedProjects,
   getPlanChangeSummary,
@@ -176,7 +177,11 @@ export const SubscriptionPlanUpdateView = ({
       onError: (error) => {
         setSubmittedState(undefined)
         setPaymentConfirmationLoading(false)
-        toast.error(`Unable to update subscription: ${error.message}`)
+        toast.error(error.message, {
+          dismissible: true,
+          duration: 10_000,
+          position: 'bottom-center',
+        })
       },
     }
   )
@@ -188,7 +193,11 @@ export const SubscriptionPlanUpdateView = ({
       },
       onError: (error) => {
         setSubmittedState(undefined)
-        toast.error(`Unable to update subscription: ${error.message}`)
+        toast.error(error.message, {
+          dismissible: true,
+          duration: 10_000,
+          position: 'bottom-center',
+        })
       },
     })
 
@@ -306,13 +315,8 @@ export const SubscriptionPlanUpdateView = ({
     })
   }, [isDowngrade, currentPlanMeta?.features, subscriptionPlanMeta?.features])
 
-  // If there is only a single project, we can directly link to the specific project - otherwise we default to the generic `_` placeholder
-  // which opens a project selection page
-  const activeProjectsOnNano = projects.filter(
-    (it) =>
-      it.status === 'ACTIVE_HEALTHY' ||
-      (it.status === 'COMING_UP' && it.databases[0].infra_compute_size === 'nano')
-  )
+  const activeProjectsOnNano = getActiveProjectsOnNano(projects)
+  // `_` opens the project picker, so link to the project directly only when there is one
   const exampleProjectRef = activeProjectsOnNano.length === 1 ? activeProjectsOnNano[0].ref : '_'
 
   const showPaymentMethodSelection =

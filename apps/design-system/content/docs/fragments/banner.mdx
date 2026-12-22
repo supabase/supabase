@@ -1,0 +1,33 @@
+---
+title: Banner
+description: A notice that applies across several pages.
+fragment: true
+---
+
+Use a Banner when a condition affects several pages, such as a lost connection. For a message about one step, place an [Admonition](./admonition) beside that step.
+
+<ComponentPreview name="banner-demo" peekCode wide />
+
+## Usage
+
+```tsx
+import { Banner } from 'ui-patterns/Banners/Banner'
+
+export function ConnectionNotice() {
+  return (
+    <Banner
+      variant="warning"
+      title="You’re offline"
+      description="Reconnect before you save your changes."
+    />
+  )
+}
+```
+
+Use `note` for information, `warning` for a condition that needs attention, and `danger` for a critical problem. Keep the title and description short. Check that long links fit on narrow screens.
+
+Pass `onDismiss` to show a dismiss button. The parent component must hide the banner and decide whether to remember the choice. Only offer dismissal if users can still take any required action.
+
+## In Studio
+
+Keep permission checks, routing, and dismissal state in Studio. For example, `apps/studio/components/interfaces/Organization/OrganizationResourceBanner.tsx` reads organization restrictions and renders one banner per warning.

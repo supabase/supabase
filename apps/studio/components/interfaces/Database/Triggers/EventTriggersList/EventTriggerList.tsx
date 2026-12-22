@@ -9,7 +9,6 @@ import {
   TrashIcon,
   XIcon,
 } from 'lucide-react'
-import Link from 'next/link'
 import { useMemo } from 'react'
 import {
   Badge,
@@ -27,6 +26,7 @@ import type { EventTrigger } from './EventTriggerList.utils'
 import { isSupabaseRole } from '@/components/interfaces/Database/Roles/Roles.utils'
 import { getDatabaseFunctionsHref } from '@/components/interfaces/Database/Triggers/TriggersList/TriggerList.utils'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
+import { DynamicLink } from '@/components/ui/DynamicLink'
 import { TableRowNoResults } from '@/components/ui/TableRowNoResults'
 
 interface EventTriggerListProps {
@@ -109,7 +109,7 @@ export const EventTriggerList = ({
 
             <TableCell className="space-x-2">
               {trigger.function_name ? (
-                <Link
+                <DynamicLink
                   href={getDatabaseFunctionsHref(
                     projectRef,
                     trigger.function_schema,
@@ -118,7 +118,7 @@ export const EventTriggerList = ({
                   className="text-link-table-cell block max-w-40 text-foreground-light"
                 >
                   {trigger.function_name}
-                </Link>
+                </DynamicLink>
               ) : (
                 <p className="truncate text-foreground-light">-</p>
               )}

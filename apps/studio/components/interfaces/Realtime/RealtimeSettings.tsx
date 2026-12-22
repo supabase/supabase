@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
-import Link from 'next/link'
 import { useState } from 'react'
 import { SubmitHandler, useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -27,7 +27,6 @@ import * as z from 'zod'
 
 import { SuspensionNotice } from '../Settings/SuspensionNotice'
 import { AlertError } from '@/components/ui/AlertError'
-import { ToggleSpendCapButton } from '@/components/ui/ToggleSpendCapButton'
 import { UpgradePlanButton } from '@/components/ui/UpgradePlanButton'
 import { useDatabasePoliciesQuery } from '@/data/database-policies/database-policies-query'
 import { useMaxConnectionsQuery } from '@/data/database/max-connections-query'
@@ -55,7 +54,7 @@ const MAX_POSTGRES_CHANGES_POOL = 20
 export const RealtimeSettings = () => {
   const { ref: projectRef } = useParams()
   const { data: project } = useSelectedProjectQuery()
-  const { data: organization, isSuccess: isSuccessOrganization } = useSelectedOrganizationQuery()
+  const { data: organization } = useSelectedOrganizationQuery()
   const { can: canUpdateConfig, isSuccess: isPermissionsLoaded } = useAsyncCheckPermissionsV2(
     FGA_PERMISSIONS.PROJECT.REALTIME_CONFIG_WRITE
   )
@@ -114,7 +113,6 @@ export const RealtimeSettings = () => {
   )
 
   const isFreePlan = organization?.plan.id === 'free'
-  const isUsageBillingEnabled = organization?.usage_billing_enabled
   const isRealtimeDisabled = data?.suspend ?? REALTIME_DEFAULT_CONFIG.suspend
   const isAdminSuspended = Boolean(data?.admin_suspended_at)
   // Check if RLS policies exist for realtime.messages table
@@ -428,7 +426,10 @@ export const RealtimeSettings = () => {
                                 }
                                 actions={
                                   <Button asChild>
-                                    <Link href={`/project/${projectRef}/realtime/policies`}>
+                                    <Link
+                                      to="/project/$ref/realtime/policies"
+                                      params={{ ref: projectRef ?? '_' }}
+                                    >
                                       Create policy
                                     </Link>
                                   </Button>
@@ -555,7 +556,7 @@ export const RealtimeSettings = () => {
                                 {...field}
                                 id="max_events_per_second"
                                 type="number"
-                                disabled={!isUsageBillingEnabled || !canUpdateConfig}
+                                disabled={isFreePlan || !canUpdateConfig}
                                 value={field.value || ''}
                               />
                               <InputGroupAddon align="inline-end">
@@ -566,29 +567,22 @@ export const RealtimeSettings = () => {
                         </FormItemLayout>
                       )}
                     />
-                    {isSuccessOrganization && !isUsageBillingEnabled && (
+                    {isFreePlan && (
                       <Admonition showIcon={false} type="default">
                         <div className="flex items-center gap-x-2">
                           <div>
                             <h5 className="text-foreground mb-1">
-                              Spend cap needs to be disabled to configure this value
+                              Upgrade to the Pro plan to configure this value
                             </h5>
                             <p className="text-foreground-light">
-                              {isFreePlan
-                                ? 'Upgrade to the Pro plan first to disable spend cap'
-                                : 'You may adjust this setting in the organization billing settings'}
+                              Realtime limits can be adjusted on the Pro plan and above
                             </p>
                           </div>
                           <div className="grow flex items-center justify-end">
-                            {isFreePlan ? (
-                              <UpgradePlanButton
-                                source="realtimeSettings"
-                                addon="spendCap"
-                                featureProposition="configure the max events per second parameter of realtime settings"
-                              />
-                            ) : (
-                              <ToggleSpendCapButton />
-                            )}
+                            <UpgradePlanButton
+                              source="realtimeSettings"
+                              featureProposition="configure the max events per second parameter of realtime settings"
+                            />
                           </div>
                         </div>
                       </Admonition>
@@ -611,7 +605,7 @@ export const RealtimeSettings = () => {
                                 {...field}
                                 id="max_presence_events_per_second"
                                 type="number"
-                                disabled={!isUsageBillingEnabled || !canUpdateConfig}
+                                disabled={isFreePlan || !canUpdateConfig}
                                 value={field.value || ''}
                               />
                               <InputGroupAddon align="inline-end">
@@ -622,29 +616,22 @@ export const RealtimeSettings = () => {
                         </FormItemLayout>
                       )}
                     />
-                    {isSuccessOrganization && !isUsageBillingEnabled && (
+                    {isFreePlan && (
                       <Admonition showIcon={false} type="default">
                         <div className="flex items-center gap-x-2">
                           <div>
                             <h5 className="text-foreground mb-1">
-                              Spend cap needs to be disabled to configure this value
+                              Upgrade to the Pro plan to configure this value
                             </h5>
                             <p className="text-foreground-light">
-                              {isFreePlan
-                                ? 'Upgrade to the Pro plan first to disable spend cap'
-                                : 'You may adjust this setting in the organization billing settings'}
+                              Realtime limits can be adjusted on the Pro plan and above
                             </p>
                           </div>
                           <div className="grow flex items-center justify-end">
-                            {isFreePlan ? (
-                              <UpgradePlanButton
-                                source="realtimeSettings"
-                                addon="spendCap"
-                                featureProposition="configure the max presence events per second parameter of realtime settings"
-                              />
-                            ) : (
-                              <ToggleSpendCapButton />
-                            )}
+                            <UpgradePlanButton
+                              source="realtimeSettings"
+                              featureProposition="configure the max presence events per second parameter of realtime settings"
+                            />
                           </div>
                         </div>
                       </Admonition>
@@ -667,7 +654,7 @@ export const RealtimeSettings = () => {
                                 {...field}
                                 id="max_payload_size_in_kb"
                                 type="number"
-                                disabled={!isUsageBillingEnabled || !canUpdateConfig}
+                                disabled={isFreePlan || !canUpdateConfig}
                                 value={field.value || ''}
                               />
                               <InputGroupAddon align="inline-end">
@@ -678,29 +665,22 @@ export const RealtimeSettings = () => {
                         </FormItemLayout>
                       )}
                     />
-                    {isSuccessOrganization && !isUsageBillingEnabled && (
+                    {isFreePlan && (
                       <Admonition showIcon={false} type="default">
                         <div className="flex items-center gap-x-2">
                           <div>
                             <h5 className="text-foreground mb-1">
-                              Spend cap needs to be disabled to configure this value
+                              Upgrade to the Pro plan to configure this value
                             </h5>
                             <p className="text-foreground-light">
-                              {isFreePlan
-                                ? 'Upgrade to the Pro plan first to disable spend cap'
-                                : 'You may adjust this setting in the organization billing settings'}
+                              Realtime limits can be adjusted on the Pro plan and above
                             </p>
                           </div>
                           <div className="grow flex items-center justify-end">
-                            {isFreePlan ? (
-                              <UpgradePlanButton
-                                addon="spendCap"
-                                source="realtimeSettings"
-                                featureProposition="configure the max payload size parameter of realtime settings"
-                              />
-                            ) : (
-                              <ToggleSpendCapButton />
-                            )}
+                            <UpgradePlanButton
+                              source="realtimeSettings"
+                              featureProposition="configure the max payload size parameter of realtime settings"
+                            />
                           </div>
                         </div>
                       </Admonition>

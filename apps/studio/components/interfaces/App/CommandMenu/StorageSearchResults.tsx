@@ -1,5 +1,3 @@
-'use client'
-
 import { useDebounce } from '@uidotdev/usehooks'
 import { useParams } from 'common'
 import { AnalyticsBucket as AnalyticsBucketIcon, FilesBucket, Storage, VectorBucket } from 'icons'
@@ -37,7 +35,7 @@ type ExtendedSearchResult = SearchResult & {
 }
 
 function filterBuckets<T>(
-  buckets: T[] | null | undefined,
+  buckets: readonly T[] | null | undefined,
   query: string,
   filterFn: (bucket: T, searchLower: string) => boolean,
   mapFn: (bucket: T) => ExtendedSearchResult

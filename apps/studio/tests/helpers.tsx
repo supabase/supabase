@@ -1,43 +1,19 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, getByText, render as originalRender, screen } from '@testing-library/react'
+import { RouterContextProvider } from '@tanstack/react-router'
+import { fireEvent, render as originalRender } from '@testing-library/react'
 import { platformComponents as components } from 'api-types'
 import type React from 'react'
 import { useState } from 'react'
 import { TooltipProvider } from 'ui'
 import { CommandProvider } from 'ui-patterns/CommandMenu'
 
+import type { Organization } from '@/data/organizations/organizations-query'
 import type { OrgProject } from '@/data/projects/org-projects-infinite-query'
-import { ProjectInfoInfinite } from '@/data/projects/projects-infinite-query'
-import type { Organization } from '@/types'
+import { createTestRouter } from '@/tests/lib/custom-render'
 
 type OrganizationResponse = components['schemas']['OrganizationResponse_Output']
-
-interface SelectorOptions {
-  container?: HTMLElement
-}
-
-/**
- * Returns the toggle button given a text matcher
- *
- * Defaults to screen if container option is not provided
- */
-export const getToggleByText = (
-  text: string | RegExp,
-  options: SelectorOptions = {}
-): HTMLElement | null => {
-  const container = options?.container
-  let textNode
-  if (container) {
-    textNode = getByText(container as HTMLElement, text)
-  } else {
-    textNode = screen.getByText(text)
-  }
-  if (textNode && textNode.parentElement) {
-    return textNode.parentElement.querySelector('button')
-  } else {
-    return textNode
-  }
-}
+type ProjectInfoInfinite =
+  components['schemas']['ListProjectsPaginatedResponse_Output']['projects'][number]
 
 export const clickDropdown = (elem: HTMLElement) => {
   fireEvent.pointerDown(
@@ -167,6 +143,7 @@ export const createMockOrgProject = ({
  * https://testing-library.com/docs/react-testing-library/setup/#custom-render
  */
 const ReactQueryTestConfig: React.FC<React.PropsWithChildren> = ({ children }) => {
+  const [router] = useState(() => createTestRouter())
   const [queryClient] = useState(
     () =>
       new QueryClient({
@@ -179,11 +156,13 @@ const ReactQueryTestConfig: React.FC<React.PropsWithChildren> = ({ children }) =
   )
 
   return (
-    <TooltipProvider>
-      <QueryClientProvider client={queryClient}>
-        <CommandProvider openKey="">{children}</CommandProvider>
-      </QueryClientProvider>
-    </TooltipProvider>
+    <RouterContextProvider router={router}>
+      <TooltipProvider>
+        <QueryClientProvider client={queryClient}>
+          <CommandProvider openKey="">{children}</CommandProvider>
+        </QueryClientProvider>
+      </TooltipProvider>
+    </RouterContextProvider>
   )
 }
 type renderParams = Parameters<typeof originalRender>

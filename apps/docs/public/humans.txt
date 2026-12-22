@@ -4,6 +4,8 @@ Supabase is 100% remote.
 
 Aaron Brooks
 Aaron Byrne
+Aaron Johnson
+Adam FitzGerald
 Adam Howard
 Adam Mohammed
 Adam Mokan
@@ -43,6 +45,7 @@ Ariuna K
 Arshdeep Singh
 Artur Zakirov
 Artyom Borissov
+Ashish Shah
 Avinash Sajjanshetty
 Aziz Quadri
 Barco Fourie
@@ -57,6 +60,7 @@ Bobbie Soedirgo
 Brad Deam
 Brad Gyger
 Brendan Stephens
+Brent Gracey
 Brent Graveland
 Brent Newson
 Brent Schroeter
@@ -68,12 +72,14 @@ Cameron Blackwood
 Cameron Michie
 Carel de Waal
 Carlos Robles
+Carlos Rodriguez
 Carson Adam
 Cemal Kılıç
 Chandana Anumula
 Charis Lam
 Chase Cresgy
 Chase Granberry
+Chloe Kavanagh
 Chris Caruso
 Chris Chandler
 Chris Chapman (Chappie)
@@ -83,14 +89,15 @@ Chris Martin
 Chris Opland
 Chris Stockton
 Christian Funkhouser
+Christian Gonzalez
 Christian Melchior
 Claudiu Dragalina-Paraipan
 Clayton Kast
 Colin Goodheart-Smithe
-Colin Murray
 Colum Ferry
 Connor Davis
 Craig Cannon
+Daisy Chaffee
 Dane Harrigan
 Daniel Bergqvist
 Daniel Chapman
@@ -121,10 +128,12 @@ Divya Sharma
 Donna Alexandra
 Douglas Hunley
 Drew McLellan
+Duncan Lutz
 Eduardo Gurgel
 Eleftheria Trivyzaki
 Eliot Daigneault-Mestre
 Eliot Whalan
+Emily Chang
 Emmett Folger
 Erfi Anugrah
 Eric Kharitonashvili
@@ -144,6 +153,7 @@ Firas El Rachidi
 Firdaws Farukh
 Francesco Sansalvadore
 Francisco Ulate
+Franco Victorio
 Franek Richardson
 Gabriel Claudino
 Garrett Crowell
@@ -175,8 +185,9 @@ Iryna Deans
 Isaac Dawson
 Ivan Vasilov
 Jack Secord
-Jagpreet Singh
+Jackson Reimers
 Jake Ng
+James Laska
 Jamie Boyd
 Jared Patterson
 Jason Farber
@@ -189,6 +200,7 @@ Jenny Kibiri
 Jeremias Menichelli
 Jess Fink
 Jess Shears
+Jesse Davies
 Jesse White
 Jim Brodeur
 Jim Chanco Jr
@@ -198,6 +210,7 @@ Joanna Michniewicz
 Joaquim Moreno
 Joel Low
 Joel Martin
+Joey Coleman
 Joey Freeland
 Joey Lei
 Johan Bergström
@@ -206,6 +219,7 @@ John Jarvis
 John Kerry
 John Murret
 John Pena
+John Stokvis
 Jon M
 Jonathan Eng
 Jonathan Smock
@@ -219,6 +233,7 @@ Julian Domke
 Julien Goux
 Kacper Mentel
 Kai M
+Kai Paro
 Kalleby Santos
 Kamil Ogórek
 Kanad Gupta
@@ -235,11 +250,11 @@ Kevin Grüneberg
 Kevin Shaffer-Morrison
 Kevin Strong-Holte
 Kevin Webb
-Kody Jackson
 Kostas Botsas
 Krishna Sai Vandavasi
 Lakshan Perera
 Laura C
+Lauren Godfrey
 Laurence Isla
 Leandro Pereira
 Leigh Anne Applewhite
@@ -298,6 +313,7 @@ Nicola Ferraro
 Nicolas Nosenzo
 Nik Richers
 Nikita Sivukhin
+Noah Baculi
 Noah Moss
 Nyannyacha
 Oli R
@@ -313,12 +329,14 @@ Paweł Gulbinowicz
 Pedro Rodrigues
 Peter Lyn
 Peter Soderberg
+Phil Tardif-Nadon
 Pierre Ducroquet
 Pierre Frances
 Ping-Min Lin
 Prashansa Kulshrestha
 Qiao Han
 Quintin Willison
+Rachel Macasek
 Rafael Chacón
 Rakesh Patel
 Raminder Singh
@@ -346,10 +364,13 @@ Sagar Shedge
 Sam Meech-Ward
 Sam Rome
 Sam Rose
+Sam Ruberti
 Samir Ketema
 Sana Cordeaux
 Santos Flores de Leon
 Sara Read
+Sarah Bugalho
+Sarah Croft
 Sasi Kanumuri
 Satya Rohith Gannamanedi
 Satyanarayana Uppada
@@ -363,6 +384,7 @@ Shane Adams
 Shardul Borhade
 Shaun Newman
 Shreekar Shetty
+Silas Sao
 Simon Tomlinson
 Sreyas Udayavarman
 Stephanie Jackson (stejacks)
@@ -392,9 +414,11 @@ Tina Ha
 Tobias Pfeiffer
 Tom Ashley
 Tom G
+Tom McAtee
 Tomás Pozo
 Tomás Torgal
 Tomohiro Mitani
+Topher Fox
 Tyler Fontaine
 Tyler Hillery
 Tyler Shukert
@@ -405,10 +429,12 @@ Warda Bibi
 Warwick Mitchell
 Wen Bo Xie
 Wendie Cheung
+Yann Bolliger
 Yann Braga
 Yara Lacerda
 Yorvi Arias
 Yuliya Marinova
+Yvan Sraka
 Zach Marinov
 Zoë Braddock
 Zsolt Pazmandy

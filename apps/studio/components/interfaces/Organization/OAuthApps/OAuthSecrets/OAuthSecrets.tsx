@@ -45,7 +45,7 @@ export const OAuthSecrets = ({ selectedApp }: Props) => {
           <span className="text-sm text-foreground-light">
             For handling callbacks in the OAuth 2.0 flow. Learn more{' '}
             <InlineLink
-              href={`${DOCS_URL}/guides/integrations/build-a-supabase-integration#handling-the-callback`}
+              href={`${DOCS_URL}/guides/integrations/build-a-supabase-oauth-integration#handling-the-callback`}
             >
               here
             </InlineLink>
@@ -80,7 +80,7 @@ export const OAuthSecrets = ({ selectedApp }: Props) => {
       )}
 
       <div className="-space-y-px">
-        {secrets
+        {[...secrets]
           .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
           .map((secret) => {
             const isNew = createdSecret?.id === secret.id

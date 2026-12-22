@@ -1,13 +1,18 @@
 import { act, screen, waitFor } from '@testing-library/react'
 import { ResizablePanel, ResizablePanelGroup } from 'ui'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { z } from 'zod'
 
 import { LayoutSidebar } from './index'
-import { LayoutSidebarProvider, SIDEBAR_KEYS } from './LayoutSidebarProvider'
+import { LayoutSidebarProvider, SIDEBAR_KEY_VALUES, SIDEBAR_KEYS } from './LayoutSidebarProvider'
 import { MobileSheetProvider } from '@/components/layouts/Navigation/NavigationBar/MobileSheetContext'
+import { searchEnum } from '@/lib/search-params'
 import { sidebarManagerState } from '@/state/sidebar-manager-state'
-import { render } from '@/tests/helpers'
-import { routerMock } from '@/tests/lib/route-mock'
+import { customRender } from '@/tests/lib/custom-render'
+
+const sidebarSearchSchema = z.object({
+  sidebar: searchEnum(SIDEBAR_KEY_VALUES),
+})
 
 vi.mock('@/components/ui/AIAssistantPanel/AIAssistant', () => ({
   AIAssistant: () => <div data-testid="ai-assistant-sidebar">AI Assistant</div>,
@@ -20,14 +25,6 @@ vi.mock('@/components/ui/EditorPanel/EditorPanel', () => ({
 vi.mock('@/components/ui/AdvisorPanel/AdvisorPanel', () => ({
   AdvisorPanel: () => <div data-testid="advisor-panel-sidebar">Advisor Panel</div>,
 }))
-
-vi.mock('nuqs', async () => {
-  let queryValue = 'ai-assistant'
-  return {
-    useQueryState: () => [queryValue, (v: string) => (queryValue = v)],
-    parseAsString: () => {},
-  }
-})
 
 const mockProject = {
   id: 1,
@@ -92,17 +89,13 @@ const resetSidebarManagerState = () => {
 }
 
 describe('LayoutSidebar', () => {
-  beforeEach(() => {
-    routerMock.setCurrentUrl('/projects/default')
-  })
-
   afterEach(() => {
     resetSidebarManagerState()
     localStorage.clear()
   })
 
-  const renderSidebar = () =>
-    render(
+  const renderSidebar = (initialUrl = '/project/default') =>
+    customRender(
       <ResizablePanelGroup orientation="horizontal">
         <ResizablePanel>
           <div />
@@ -112,7 +105,8 @@ describe('LayoutSidebar', () => {
             <LayoutSidebar />
           </MobileSheetProvider>
         </LayoutSidebarProvider>
-      </ResizablePanelGroup>
+      </ResizablePanelGroup>,
+      { initialUrl, searchValidator: sidebarSearchSchema }
     )
 
   it('does not render when there is no active sidebar', () => {
@@ -138,7 +132,6 @@ describe('LayoutSidebar', () => {
 
   describe('at organization level', () => {
     beforeEach(() => {
-      routerMock.setCurrentUrl('/org/default')
       // Set project to undefined to simulate org-level (no project)
       mockProjectData = undefined
     })
@@ -176,10 +169,8 @@ describe('LayoutSidebar', () => {
     })
   })
 
-  // [Joshen] JFYI temporarily commented this one out - I'm struggling to figure out the mocking to get this to work
-  // it('auto-opens when sidebar query param matches a registered sidebar', async () => {
-  //   routerMock.setCurrentUrl(`/?sidebar=${SIDEBAR_KEYS.AI_ASSISTANT}`)
-  //   renderSidebar()
-  //   await screen.findByTestId('ai-assistant-sidebar')
-  // })
+  it('auto-opens when sidebar query param matches a registered sidebar', async () => {
+    renderSidebar('/project/default?sidebar=ai-assistant')
+    expect(await screen.findByTestId('ai-assistant-sidebar')).toBeTruthy()
+  })
 })

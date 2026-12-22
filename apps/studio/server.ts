@@ -11,5 +11,5 @@ const requestHandler: ServerEntry = wrapFetchWithSentry({
   },
 })
 
-// eslint-disable-next-line no-restricted-exports
+// oxlint-disable-next-line no-restricted-exports
 export default createServerEntry(requestHandler)
