@@ -20,8 +20,6 @@ export const selfHostingGetStarted: ContentListingGroup = {
 
 export const selfHostingKeysHttpsPostgres: ContentListingGroup = {
   id: 'self-hosting-keys-https-postgres',
-  heading: 'Keys, HTTPS and Postgres',
-  headingLevel: 'h3',
   type: 'grid',
   columns: 3,
   items: [
@@ -55,8 +53,6 @@ export const selfHostingKeysHttpsPostgres: ContentListingGroup = {
 
 export const selfHostingUpdateUpgrade: ContentListingGroup = {
   id: 'self-hosting-update-upgrade',
-  heading: 'Update and upgrade',
-  headingLevel: 'h3',
   type: 'grid',
   columns: 3,
   items: [
@@ -75,8 +71,6 @@ export const selfHostingUpdateUpgrade: ContentListingGroup = {
 
 export const selfHostingConfigureAuth: ContentListingGroup = {
   id: 'self-hosting-configure-auth',
-  heading: 'Configure Auth',
-  headingLevel: 'h3',
   type: 'grid',
   columns: 3,
   items: [
@@ -125,8 +119,6 @@ export const selfHostingConfigureAuth: ContentListingGroup = {
 
 export const selfHostingServicesExtensions: ContentListingGroup = {
   id: 'self-hosting-services-extensions',
-  heading: 'Services and extensions',
-  headingLevel: 'h3',
   type: 'grid',
   columns: 3,
   items: [
@@ -155,8 +147,6 @@ export const selfHostingServicesExtensions: ContentListingGroup = {
 
 export const selfHostingMoveFromCloud: ContentListingGroup = {
   id: 'self-hosting-move-from-cloud',
-  heading: 'Move from Supabase Cloud',
-  headingLevel: 'h3',
   type: 'grid',
   columns: 3,
   items: [
