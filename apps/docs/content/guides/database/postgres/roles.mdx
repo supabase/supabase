@@ -82,7 +82,7 @@ If a custom role still inherits privileges you didn't grant explicitly, see [Cus
 
 ## Supabase roles
 
-Postgres comes with a set of [predefined roles](https://www.postgresql.org/docs/current/predefined-roles.html). Supabase extends this with a default set of roles which are configured on your database when you start a new project. Supabase creates some of these roles only when you enable a feature, such as Database Webhooks.
+Postgres comes with a set of [predefined roles](https://www.postgresql.org/docs/current/predefined-roles.html). Supabase extends this with a default set of roles which are configured on your database when you start a new project. Supabase creates some of these roles only when you enable a feature, such as Database Webhooks. For the roles that own each service's tables, see [Ownership of Supabase schemas](#ownership-of-supabase-schemas).
 
 To list the roles in your database, run the following SQL using the [SQL Editor](/dashboard/project/_/sql) in the Supabase Dashboard or with `psql` over a direct connection. To connect with `psql`, see [Direct connection](/docs/guides/database/connecting-to-postgres#direct-connection).
 
@@ -117,19 +117,19 @@ For elevated access. This role is used by the API (PostgREST) to bypass Row Leve
 
 ### `supabase_auth_admin`
 
-Used by the Auth middleware to connect to the database and run migration. Access is scoped to the `auth` schema. See [Ownership of Supabase schemas](#ownership-of-supabase-schemas).
+Used by the Auth middleware to connect to the database and run migration. Access is scoped to the `auth` schema.
 
 ### `supabase_storage_admin`
 
-Used by the Storage middleware to connect to the database and run migration. Access is scoped to the `storage` schema. See [Ownership of Supabase schemas](#ownership-of-supabase-schemas).
+Used by the Storage middleware to connect to the database and run migration. Access is scoped to the `storage` schema.
 
 ### `supabase_functions_admin`
 
-Used by [Database Webhooks](/docs/guides/database/webhooks). Supabase creates it when you enable Database Webhooks or the [`pg_net`](/docs/guides/database/extensions/pg_net) extension. Webhook requests run as this role, through the `supabase_functions.http_request()` function. See [Ownership of Supabase schemas](#ownership-of-supabase-schemas).
+Used by [Database Webhooks](/docs/guides/database/webhooks). Supabase creates it when you enable Database Webhooks or the [`pg_net`](/docs/guides/database/extensions/pg_net) extension. Webhook requests run as this role, through the `supabase_functions.http_request()` function.
 
 ### `supabase_realtime_admin`
 
-Used by Realtime. See [Ownership of Supabase schemas](#ownership-of-supabase-schemas).
+Owns `realtime.messages`, `realtime.subscription`, and the Realtime functions in the `realtime` schema.
 
 ### `supabase_replication_admin`
 
@@ -157,11 +157,11 @@ A group role, granted to `postgres` and `supabase_etl_admin`. Its members can ru
 
 ### `pgbouncer`
 
-Used by the dedicated pooler (PgBouncer) to look up the credentials of the roles that connect through it.
+Used by the connection poolers, the shared pooler (Supavisor) and the dedicated pooler (PgBouncer), to look up the credentials of the roles that connect through them.
 
 ### `cli_login_postgres`
 
-Used by the [Supabase CLI](/docs/guides/local-development/cli/getting-started) when you run a command against a linked project without your database password. The CLI connects as this temporary role and then switches to `postgres`. Your migrations and queries run as `postgres`, so the objects they create belong to `postgres`.
+Used by the [Supabase CLI](/docs/guides/local-development/cli/getting-started) when you run a command against a linked project without your database password. The CLI connects as this temporary role and then switches to `postgres`. Your migrations and queries run as `postgres`, so the objects they create belong to `postgres`. The temporary role is named `cli_login_<role>`, so for a project member with the Read-Only role, the CLI connects as `cli_login_supabase_read_only_user` instead.
 
 ### `dashboard_user`
 
@@ -169,7 +169,7 @@ The Supabase Dashboard doesn't connect as this role. Queries you run in the Dash
 
 ### `supabase_admin`
 
-An internal role Supabase uses for administrative tasks, such as running upgrades and automations. It's the only superuser in your database, and Realtime connects as it.
+An internal role Supabase uses for administrative tasks, such as running upgrades and automations. It's the only superuser in your database.
 
 ### Extension roles
 
@@ -179,14 +179,14 @@ Some extensions create their own roles. `pg_tle` creates `pgtle_admin`. [`pgsodi
 
 Auth, Storage, Realtime, and Database Webhooks keep their data in their own schemas. `supabase_admin` owns each of these schemas, and the service's role owns the tables and functions in it:
 
-| Schema               | Owner of its tables and functions                                                                                                                                                     |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `auth`               | `supabase_auth_admin`                                                                                                                                                                 |
-| `storage`            | `supabase_storage_admin`, for example `storage.objects` and `storage.buckets`                                                                                                         |
-| `realtime`           | `supabase_realtime_admin` owns `realtime.messages`, `realtime.subscription`, and the Realtime functions. `supabase_admin` owns the other tables, such as `realtime.schema_migrations` |
-| `supabase_functions` | `supabase_functions_admin`                                                                                                                                                            |
+| Schema               | Owner of its tables and functions                                                                                                                                                                                  |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `auth`               | `supabase_auth_admin`                                                                                                                                                                                              |
+| `storage`            | `supabase_storage_admin`                                                                                                                                                                                           |
+| `realtime`           | `supabase_realtime_admin` owns `realtime.messages`, `realtime.subscription`, and the Realtime functions. `supabase_admin` or `supabase_realtime_admin` owns the other tables, such as `realtime.schema_migrations` |
+| `supabase_functions` | `supabase_functions_admin`                                                                                                                                                                                         |
 
-`postgres` isn't a member of `supabase_admin`, `supabase_auth_admin`, or `supabase_storage_admin`. It is a member of `supabase_functions_admin`, so it can alter the `supabase_functions` tables, but changing them can break Database Webhooks.
+`postgres` isn't a member of `supabase_admin`, `supabase_auth_admin`, or `supabase_storage_admin`. When Database Webhooks are enabled, `postgres` is a member of `supabase_functions_admin`, so it can alter the `supabase_functions` tables, but changing them might break Database Webhooks.
 
 To check who owns the tables in the `storage` schema, run the following SQL. Replace `storage` with another schema name to check that schema.
 
@@ -198,7 +198,7 @@ where schemaname = 'storage';
 
 ## Restrictions on the `auth`, `storage`, and `realtime` schemas
 
-On the Supabase Platform, `postgres` can't change the structure of the `auth`, `storage`, and `realtime` schemas. These restrictions started on April 21, 2025. See the [changelog announcement](/changelog/34270-restricting-access-on-auth-storage-and-realtime-schemas-on-april-21-2025).
+`postgres` can't change the structure of the `auth` and `storage` schemas on any project with Postgres image `15.8.1.084` or later on Postgres 15, or `17.4.1.028` or later on Postgres 17, including a local stack. On the Supabase Platform, the same restrictions apply to the `realtime` schema, and they started on April 21, 2025. On a local or self-hosted stack, the `realtime` restrictions depend on the Realtime version. See the [changelog announcement](/changelog/34270-restricting-access-on-auth-storage-and-realtime-schemas-on-april-21-2025).
 
 In these schemas, you can't:
 
@@ -206,17 +206,15 @@ In these schemas, you can't:
 - Drop tables or functions
 - Create indexes on tables
 - Insert, update, delete, or truncate rows in the migration tables `auth.schema_migrations`, `storage.migrations`, and `realtime.schema_migrations`
-- Revoke privileges on their tables from the API roles, such as `anon`
 
-A `revoke` on these tables returns no error, but the API roles keep their privileges.
+Revoking the privileges of the API roles (`anon`, `authenticated`, and `service_role`) on the tables in these schemas isn't supported.
 
 You can still:
 
 - Create foreign keys that reference tables in these schemas, such as `auth.users`
-- Create RLS policies and triggers on the tables that the changelog announcement lists:
-  - `auth.users`, `auth.identities`, `auth.sessions`, `auth.refresh_tokens`, and `auth.audit_log_entries`
-  - `storage.objects`, `storage.buckets`, `storage.migrations`, `storage.s3_multipart_uploads`, and `storage.s3_multipart_uploads_parts`
-  - `realtime.messages`
+- Create RLS policies and triggers on the tables you work with, such as `auth.users`, `storage.objects`, and `realtime.messages`
+
+The `supautils.policy_grants` setting in the supabase/postgres [`supautils.conf.j2`](https://github.com/supabase/postgres/blob/develop/ansible/files/postgresql_config/supautils.conf.j2) file lists every table in these schemas where you can create policies. Creating a policy on any other table in these schemas fails, for example on `storage.migrations`. In the same file, `supautils.drop_trigger_grants` lists the tables where you can drop triggers.
 
 These errors are expected and don't mean your project is misconfigured:
 
