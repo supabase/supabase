@@ -60,10 +60,10 @@ It's good practice to create the extension within a separate schema (like `exten
 
 Where:
 
-- `payload` is an encrypted JWT represented as a string.
+- `payload` is the JSON object containing the claims to encode in the JWT.
 - `secret` is the private/secret passcode which is used to sign the JWT and verify its integrity.
 - `algorithm` is the method used to sign the JWT using the secret.
-- `token` is an encrypted JWT represented as a string.
+- `token` is a signed JWT represented as a string.
 
 ## Usage
 
@@ -79,7 +79,7 @@ select
   );
 ```
 
-The `pgjwt_encode` function returns a string that represents the JWT, which can then be safely transmitted between parties.
+The `sign` function returns a string that represents the JWT, which can then be safely transmitted between parties.
 
 {/* prettier-ignore */}
 ```
@@ -97,7 +97,8 @@ To parse a JWT and extract its claims, you can use the `verify` function. Here's
 
 {/* prettier-ignore */}
 ```sql
-select
+select *
+from
   extensions.verify(
     token := 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJuYW1lIjoiRm9vIn0.Q8hKjuadCEhnCPuqIj9bfLhTh_9QSxshTRsA5Aq4IuM',
     secret    := 'secret',
