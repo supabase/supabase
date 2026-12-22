@@ -23,6 +23,8 @@ export const AGENT_SETUP_COMMANDS = {
   syncSchema: 'npx supabase db schema declarative sync -f <name> --apply',
   newMigration: 'npx supabase migration new <name>',
   push: 'npx supabase db push --yes --remote',
+  // a connection string reaches any Postgres database, with no linked project needed
+  pushToUrl: 'npx supabase db push --remote=<postgres-url>',
   configPush: 'npx supabase config push --yes',
   deployFunctions: 'npx supabase functions deploy --yes',
 } as const
@@ -69,7 +71,7 @@ export type AgentSetupPromptOptions = {
   project?: AgentSetupProject
   /** Feature ids the person picked. With none, the agent asks which features they need. */
   features?: readonly string[]
-  /** False for self-hosted Supabase, where there's no hosted project to link to */
+  /** False for a local CLI stack, which isn't a hosted project the CLI can link to */
   isPlatform?: boolean
   /** Base URL for the docs guides the agent reads as markdown */
   docsUrl?: string
@@ -168,7 +170,7 @@ function buildSecretsNote({ project, isPlatform }: Context): string[] {
     '',
     isPlatform
       ? 'Never ask me to paste a secret into chat. If you need one, tell me where to find it and ask me to add it to my env file myself.'
-      : 'Never ask me to paste a secret into chat. If you need one, ask me to add it to my env file myself from my self-hosted configuration.',
+      : `Never ask me to paste a secret into chat. If you need one, ask me to copy it from ${code(AGENT_SETUP_COMMANDS.status)} into my env file myself.`,
   ]
 }
 
@@ -178,7 +180,8 @@ function buildQuestionsStep({ project, isPlatform }: Context): string {
   const hosted = project ? 'my project' : 'a hosted project'
   const where = isPlatform
     ? `Whether to try changes on my computer first or work directly on ${hosted}. Explain the difference simply and recommend one: directly is simpler if I'm new to this, and locally first suits me if I'm comfortable with code and have Docker.${project ? '' : ` If I need a hosted project, I can create one at ${CREATE_PROJECT_URL}.`}`
-    : "Whether to try changes on my computer first or work directly on my self-hosted project. Explain the difference simply and recommend one: directly is simpler if I'm new to this."
+    : // this project is the local stack, so the open question is where its changes go next
+      'Whether I also have a remote project, hosted or self-hosted, that these changes should reach later.'
 
   return [
     "Look at my workspace, then concisely ask me only what it doesn't already tell you:",
@@ -238,7 +241,8 @@ function buildChangesSection({ isPlatform }: Context): string[] {
     '- Settings such as auth providers, redirect URLs and storage buckets go in supabase/config.toml, and Edge Functions in supabase/functions.',
     isPlatform
       ? `- Before anything reaches my hosted project, tell me in plain terms what will change and wait for my OK. Then run ${code(AGENT_SETUP_COMMANDS.push)} (preview with ${code('--dry-run')} first), ${code(AGENT_SETUP_COMMANDS.configPush)} and ${code(AGENT_SETUP_COMMANDS.deployFunctions)}.`
-      : '- Before anything reaches my self-hosted project, tell me in plain terms what will change, then ask me how I apply it.',
+      : // a database URL carries the password, so the person runs the push
+        `- Before anything reaches my remote project, tell me in plain terms what will change, then ask me how I apply it. I can push migrations to any Postgres database with ${code(AGENT_SETUP_COMMANDS.pushToUrl)} (add ${code('--dry-run')} to preview), or with ${code('--remote')} alone for a hosted project I've linked.`,
   ]
 }
 

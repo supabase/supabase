@@ -30,12 +30,13 @@ const PLATFORM_PROJECT = {
 }
 const PLATFORM_CONTEXT = { project: PLATFORM_PROJECT, isPlatform: true }
 
-const SELF_HOSTED_CONTEXT = {
+// what Studio serves inside a local CLI stack
+const CLI_STACK_CONTEXT = {
   project: {
-    name: 'Default Project',
+    name: 'Supabase Studio (CLI)',
     ref: 'default',
-    apiUrl: 'http://localhost:8000',
-    mcpUrl: 'http://localhost:8000/mcp',
+    apiUrl: 'http://127.0.0.1:54321',
+    mcpUrl: 'http://127.0.0.1:54321/mcp',
   },
   isPlatform: false,
 }
@@ -109,16 +110,28 @@ describe('buildAgentSetupPrompt with a project', () => {
     expect(prompt).toContain('grant `select` on it to the `anon` role')
   })
 
-  test('skips the steps that need a hosted project on self-hosted', () => {
-    const prompt = buildAgentSetupPrompt(SELF_HOSTED_CONTEXT)
+  test('skips the steps that need a linked hosted project on a local CLI stack', () => {
+    const prompt = buildAgentSetupPrompt(CLI_STACK_CONTEXT)
 
     expect(prompt).not.toContain('supabase link')
     expect(prompt).not.toContain('supabase login')
-    expect(prompt).not.toContain('--remote')
+    expect(prompt).not.toContain('db pull')
     expect(prompt).not.toContain('Project ref:')
     expect(prompt).not.toContain('config push')
     expect(prompt).toContain('`npx skills add supabase/agent-skills`')
+  })
+
+  test('treats a local CLI stack as local, with a remote project as where changes go next', () => {
+    const prompt = buildAgentSetupPrompt(CLI_STACK_CONTEXT)
+
+    expect(prompt).not.toContain('self-hosted project')
+    expect(prompt).not.toContain('self-hosted configuration')
+    // the stack's keys are printed by the status command, not kept in its config file
+    expect(prompt).toContain('copy it from `npx supabase status` into my env file myself')
+    expect(prompt).toContain('Whether I also have a remote project, hosted or self-hosted')
+    // a connection string reaches any Postgres database, and carries the password, so the person runs it
     expect(prompt).toContain('ask me how I apply it')
+    expect(prompt).toContain('`npx supabase db push --remote=<postgres-url>`')
   })
 
   test('still produces a usable prompt while project details are loading', () => {
