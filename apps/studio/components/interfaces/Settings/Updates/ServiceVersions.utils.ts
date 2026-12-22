@@ -1,2 +1,8 @@
+import { IS_PLATFORM } from 'common'
+
+import { DOCS_URL } from '@/lib/constants'
+
 export const getServiceVersionsPath = (projectRef?: string) =>
-  `/project/${projectRef ?? '_'}/settings/updates`
+  IS_PLATFORM
+    ? `/project/${projectRef ?? '_'}/settings/updates`
+    : `${DOCS_URL}/guides/self-hosting/updating`
