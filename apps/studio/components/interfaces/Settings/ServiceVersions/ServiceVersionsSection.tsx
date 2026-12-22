@@ -13,7 +13,7 @@ import {
 } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
 import { FormItemLayout } from 'ui-patterns/form/FormItemLayout/FormItemLayout'
-import { PageSection, PageSectionContent, PageSectionTitle } from 'ui-patterns/PageSection'
+import { PageSection, PageSectionTitle } from 'ui-patterns/PageSection'
 import { GenericSkeletonLoader } from 'ui-patterns/ShimmeringLoader'
 
 import { ProjectUpgradeAlert } from '../General/Infrastructure/ProjectUpgradeAlert'
@@ -91,48 +91,49 @@ export const ServiceVersionsSection = () => {
   const hasAvailableUpgradeNotice = data?.eligible ? !isAwsK8s : hasNewerProjectImage(data)
 
   return (
-    <PageSection id="service-versions">
-      <PageSectionContent className="flex flex-col gap-6">
-        {showDatabaseUpgrades && !isInactive && isSuccessUpgradeEligibility && (
-          <section
-            aria-label={hasAvailableUpgradeNotice ? 'Available' : undefined}
-            className="flex flex-col gap-6 empty:hidden"
-          >
-            {hasAvailableUpgradeNotice && <PageSectionTitle>Available</PageSectionTitle>}
-            {showDatabaseUpgrades && data && data.eligible && !isAwsK8s ? (
-              hasReadReplicas ? (
-                <ReadReplicasWarning latestPgVersion={latestPgVersion} />
-              ) : (
-                <ProjectUpgradeAlert />
-              )
-            ) : null}
+    <div id="service-versions">
+      {showDatabaseUpgrades && !isInactive && isSuccessUpgradeEligibility && (
+        <PageSection
+          role={hasAvailableUpgradeNotice ? 'region' : undefined}
+          aria-label={hasAvailableUpgradeNotice ? 'Available' : undefined}
+          className="empty:hidden"
+        >
+          {hasAvailableUpgradeNotice && <PageSectionTitle>Available</PageSectionTitle>}
+          {showDatabaseUpgrades && data && data.eligible && !isAwsK8s ? (
+            hasReadReplicas ? (
+              <ReadReplicasWarning latestPgVersion={latestPgVersion} />
+            ) : (
+              <ProjectUpgradeAlert />
+            )
+          ) : null}
 
-            {showDatabaseUpgrades && data && !data.eligible && (
-              <ValidationErrorsWarning
-                targetPgVersion={hasNewerProjectImage(data) ? latestPgVersion : undefined}
-                validationErrors={data.validation_errors}
+          {showDatabaseUpgrades && data && !data.eligible && (
+            <ValidationErrorsWarning
+              targetPgVersion={hasNewerProjectImage(data) ? latestPgVersion : undefined}
+              validationErrors={data.validation_errors}
+            />
+          )}
+
+          {!data?.eligible &&
+            hasNewerProjectImage(data) &&
+            data?.validation_errors.length === 0 && (
+              <Admonition
+                type="note"
+                title="A newer version of Postgres is available"
+                description={
+                  <>
+                    Postgres {latestPgVersion} is available. Review the upgrade guide for
+                    requirements and available upgrade methods.{' '}
+                    <InlineLink href={`${DOCS_URL}/guides/platform/upgrading`}>
+                      Read upgrade guide
+                    </InlineLink>
+                  </>
+                }
               />
             )}
-
-            {!data?.eligible &&
-              hasNewerProjectImage(data) &&
-              data?.validation_errors.length === 0 && (
-                <Admonition
-                  type="note"
-                  title="A newer version of Postgres is available"
-                  description={
-                    <>
-                      Postgres {latestPgVersion} is available. Review the upgrade guide for
-                      requirements and available upgrade methods.{' '}
-                      <InlineLink href={`${DOCS_URL}/guides/platform/upgrading`}>
-                        Read upgrade guide
-                      </InlineLink>
-                    </>
-                  }
-                />
-              )}
-          </section>
-        )}
+        </PageSection>
+      )}
+      <PageSection>
         <PageSectionTitle>Installed</PageSectionTitle>
         <Card>
           <CardContent className="flex flex-col gap-6">
@@ -252,7 +253,7 @@ export const ServiceVersionsSection = () => {
             )}
           </CardContent>
         </Card>
-      </PageSectionContent>
-    </PageSection>
+      </PageSection>
+    </div>
   )
 }
