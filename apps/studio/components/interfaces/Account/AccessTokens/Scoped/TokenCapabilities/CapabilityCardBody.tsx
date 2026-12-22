@@ -21,18 +21,18 @@ export const CapabilityCardBody = ({ entry, endpoints }: CapabilityCardBodyProps
   return (
     <div className="flex flex-col gap-4 mt-4">
       <div className="flex flex-col gap-1.5">
-        <h3 className="text-xs tracking-wide text-foreground-lighter">Description</h3>
+        <h3 className="font-sans text-xs tracking-wide text-foreground-lighter">Description</h3>
         <p className="text-sm text-foreground">{entry.description}</p>
       </div>
 
       <div className="flex flex-col items-start gap-1.5">
-        <h3 className="text-xs tracking-wide text-foreground-lighter">Risk Level</h3>
+        <h3 className="font-sans text-xs tracking-wide text-foreground-lighter">Risk Level</h3>
         <Badge variant={RISK_TONE_VARIANT[entry.risk]}>{RISK_LEVEL_LABEL[entry.risk]}</Badge>
       </div>
 
       {endpoints.length > 0 && (
         <div className="flex flex-col gap-1.5">
-          <h3 className="text-xs tracking-wide text-foreground-lighter">API endpoints</h3>
+          <h3 className="font-sans text-xs tracking-wide text-foreground-lighter">API endpoints</h3>
           <div className="divide-y">
             {endpoints.map((endpoint) => (
               <EndpointRow

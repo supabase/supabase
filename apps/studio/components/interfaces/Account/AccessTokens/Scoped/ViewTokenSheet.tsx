@@ -187,12 +187,12 @@ export function ViewTokenSheet({ visible, tokenId, onClose }: ViewTokenSheetProp
                 )}
 
                 <div className="flex flex-col gap-3">
-                  <h3 className="text-sm">Risk assessment</h3>
+                  <h3 className="font-sans text-sm">Risk assessment</h3>
                   <RiskBanner risk={risk} showRoleCaveat={hasExceedingCapabilities} />
                 </div>
 
                 <div className="flex flex-col gap-3">
-                  <h3 className="text-sm">Token summary</h3>
+                  <h3 className="font-sans text-sm">Token summary</h3>
                   <dl className="divide-y rounded-md border bg-surface-300">
                     <div className="flex items-center justify-between gap-4 px-4 py-3">
                       <dt className="shrink-0 text-sm text-foreground-lighter">Created</dt>
@@ -270,7 +270,7 @@ export function ViewTokenSheet({ visible, tokenId, onClose }: ViewTokenSheetProp
 
                 <div className="flex flex-col gap-3">
                   <div className="flex items-center justify-between">
-                    <h3 className="text-sm">Capabilities</h3>
+                    <h3 className="font-sans text-sm">Capabilities</h3>
                     {capabilityTier === 'dense' && (
                       <CapabilityLevelToggle value={levelFilter} onChange={setLevelFilter} />
                     )}
@@ -283,7 +283,7 @@ export function ViewTokenSheet({ visible, tokenId, onClose }: ViewTokenSheetProp
                 </div>
 
                 <div className="flex flex-col gap-3">
-                  <h3 className="text-sm">Available MCP tools</h3>
+                  <h3 className="font-sans text-sm">Available MCP tools</h3>
                   {enabledMcpTools.length === 0 ? (
                     <span className="text-sm text-foreground-lighter">No MCP tools enabled</span>
                   ) : (

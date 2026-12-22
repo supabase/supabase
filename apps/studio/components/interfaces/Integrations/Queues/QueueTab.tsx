@@ -204,7 +204,7 @@ export const QueueTab = () => {
                 </Button>
               </PopoverTrigger>
               <PopoverContent className="w-80 text-sm" align="end">
-                <h3 className="text-xs flex items-center gap-x-2">
+                <h3 className="font-sans text-xs flex items-center gap-x-2">
                   <LockIcon size={14} /> Row Level Security (RLS)
                 </h3>
                 <div className="grid gap-2 mt-2 text-foreground-light text-xs">

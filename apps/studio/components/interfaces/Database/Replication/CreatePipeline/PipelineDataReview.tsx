@@ -120,7 +120,7 @@ export const PipelineDataReview = ({
     <section aria-label="Data review">
       <div className="space-y-6 p-5">
         <div className="flex items-center justify-between gap-2">
-          <h3 className="text-sm font-medium text-foreground">Data</h3>
+          <h3 className="font-sans text-sm font-medium text-foreground">Data</h3>
           {onEdit && (
             <Button
               type="button"

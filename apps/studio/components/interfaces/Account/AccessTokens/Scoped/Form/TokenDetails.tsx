@@ -54,7 +54,7 @@ export const TokenDetails = ({ control, setValue }: TokenDetailsProps) => {
 
   return (
     <section className="space-y-4 px-5 sm:px-6 py-6">
-      <h3 className="text-sm text-foreground sr-only">Token details</h3>
+      <h3 className="font-sans text-sm text-foreground sr-only">Token details</h3>
 
       <FormField
         key="tokenName"

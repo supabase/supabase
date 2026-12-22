@@ -191,7 +191,7 @@ export function AttachmentUploadDisplay({
   if (!profile) {
     return (
       <div>
-        <h3 className="text-sm text-foreground">Attachments</h3>
+        <h3 className="font-sans text-sm text-foreground">Attachments</h3>
         <p className="text-sm text-foreground-lighter mt-2">
           Uploads are only supported when logged in. Please reply to the acknowledgement email you
           will receive with any screenshots you'd like to upload.

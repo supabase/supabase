@@ -25,7 +25,10 @@ export const ActionCard = (card: {
         </div>
         <div className="grow flex flex-col gap-0 min-w-0">
           <div className="flex items-center gap-x-2">
-            <h3 title={card.title} className="text-sm text-foreground mb-0 truncate max-w-full">
+            <h3
+              title={card.title}
+              className="font-sans text-sm text-foreground mb-0 truncate max-w-full"
+            >
               {card.title}
             </h3>
           </div>

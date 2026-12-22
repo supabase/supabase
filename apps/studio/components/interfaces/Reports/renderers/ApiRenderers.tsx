@@ -631,7 +631,7 @@ export const RequestsByCountryMapRenderer = (
           className="pointer-events-none absolute z-10 rounded-sm bg-surface-100 p-1.5 border border-surface-200 text-sm"
           style={{ left: hoverInfo.x, top: hoverInfo.y }}
         >
-          <h3 className="text-foreground-lighter text-sm">{hoverInfo.title}</h3>
+          <h3 className="font-sans text-foreground-lighter text-sm">{hoverInfo.title}</h3>
           <p className="text-foreground text-sm">{hoverInfo.subtitle}</p>
         </div>
       )}

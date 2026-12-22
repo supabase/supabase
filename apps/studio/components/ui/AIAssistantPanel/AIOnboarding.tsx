@@ -57,7 +57,7 @@ export const AIOnboarding = ({
 
         <section className="mt-8 flex flex-col gap-y-3">
           {hasSuggestions && suggestions?.title && (
-            <h3 className="text-sm font-medium text-foreground">{suggestions.title}</h3>
+            <h3 className="font-sans text-sm font-medium text-foreground">{suggestions.title}</h3>
           )}
           <div className="grid grid-cols-1 gap-3 @2xl:grid-cols-3">
             {templates.map((template) => (

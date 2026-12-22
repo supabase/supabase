@@ -24,7 +24,7 @@ export const LogDrainsCard = ({
             <div className="text-xs text-foreground-light">{rightLabel}</div>
           </div>
           <div className="flex flex-col gap-1">
-            <h1 className="text-base">{title}</h1>
+            <h1 className="font-sans text-base">{title}</h1>
             <p className="text-sm text-foreground-light leading-relaxed">{description}</p>
           </div>
         </div>

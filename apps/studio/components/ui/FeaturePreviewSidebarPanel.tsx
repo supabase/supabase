@@ -28,7 +28,7 @@ export function FeaturePreviewSidebarPanel({
       {illustration && <div className="flex justify-start items-start">{illustration}</div>}
 
       <div className="space-y-1">
-        <h3 className="font-medium text-sm text-foreground">{title}</h3>
+        <h3 className="font-sans font-medium text-sm text-foreground">{title}</h3>
         <p className="text-xs text-foreground-light">{description}</p>
       </div>
 

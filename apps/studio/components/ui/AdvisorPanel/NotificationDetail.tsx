@@ -35,7 +35,7 @@ export const NotificationDetail = ({ notification, onUpdateStatus }: Notificatio
     <div>
       {(project !== undefined || organization !== undefined) && (
         <>
-          <h3 className="text-sm mb-2">Context</h3>
+          <h3 className="font-sans text-sm mb-2">Context</h3>
           <div className="flex items-center gap-2 flex-wrap mb-6">
             {organization !== undefined && (
               <Link
@@ -63,14 +63,14 @@ export const NotificationDetail = ({ notification, onUpdateStatus }: Notificatio
 
       {data.message !== undefined && (
         <>
-          <h3 className="text-sm mb-2">Message</h3>
+          <h3 className="font-sans text-sm mb-2">Message</h3>
           <Markdown className="leading-6 text-sm text-foreground-light mb-6">
             {data.message}
           </Markdown>
         </>
       )}
 
-      <h3 className="text-sm mb-2">Actions</h3>
+      <h3 className="font-sans text-sm mb-2">Actions</h3>
       <div className="flex items-center gap-2">
         {(data.actions ?? []).map((action, idx) => {
           const key = `${notification.id}-action-${idx}`

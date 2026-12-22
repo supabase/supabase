@@ -49,7 +49,7 @@ const AffectedResourceTable = ({ issue }: { issue: Issue }) => {
 
   return (
     <section aria-labelledby="issue-affected-heading" className="flex flex-col gap-3">
-      <h2 id="issue-affected-heading" className="text-sm text-foreground">
+      <h2 id="issue-affected-heading" className="font-sans text-sm text-foreground">
         Affected resources
       </h2>
       <Card>

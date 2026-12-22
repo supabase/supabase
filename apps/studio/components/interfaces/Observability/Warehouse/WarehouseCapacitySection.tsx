@@ -53,7 +53,7 @@ export const WarehouseCapacitySection = ({
       <p role="status" className="sr-only">
         {getCapacityStatus(query.status)}
       </p>
-      <h2 className="text-base">Capacity</h2>
+      <h2 className="font-sans text-base">Capacity</h2>
       {query.isPending && <GenericSkeletonLoader aria-label="Loading capacity metrics" />}
       {query.isError && (
         <AlertError

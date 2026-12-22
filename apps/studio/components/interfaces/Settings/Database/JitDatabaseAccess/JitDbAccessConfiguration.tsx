@@ -325,7 +325,7 @@ export const JitDbAccessConfiguration = () => {
         <Card>
           <CardContent className="flex items-center justify-between gap-2">
             <div className="space-y-0.5">
-              <h3 id="token-access-title" className="text-sm text-foreground">
+              <h3 id="token-access-title" className="font-sans text-sm text-foreground">
                 Token access
               </h3>
               <p id="token-access-description" className="text-sm text-foreground-lighter">

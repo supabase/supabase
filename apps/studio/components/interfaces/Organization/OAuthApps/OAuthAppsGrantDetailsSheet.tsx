@@ -75,7 +75,7 @@ export const OAuthAppsGrantDetailsSheet = ({
         </SheetTitle>
       </SheetHeader>
       <SheetSection className="min-h-0 grow overflow-y-auto">
-        <h2 className="mb-2 text-base font-medium">Details</h2>
+        <h2 className="font-sans mb-2 text-base font-medium">Details</h2>
         <dl className="mt-3 mb-8 rounded-md border bg-surface-75 px-4 text-sm">
           <div className="flex flex-wrap items-center justify-between gap-4 py-3">
             <dt className="text-foreground-light">App ID</dt>
@@ -107,7 +107,7 @@ export const OAuthAppsGrantDetailsSheet = ({
         ))}
         {memberGrants.length > 0 && (
           <>
-            <h2 className="-mx-5 mb-3 mt-8 border-t px-5 pt-6 text-base font-medium">
+            <h2 className="font-sans -mx-5 mb-3 mt-8 border-t px-5 pt-6 text-base font-medium">
               Member access
             </h2>
             <OAuthGrantAccordion defaultValue={[memberGrants[0].id]}>

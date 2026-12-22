@@ -20,7 +20,7 @@ export const ActionCard = (card: {
           {card.icon}
         </div>
         <div className="flex flex-col gap-0">
-          <h3 className="text-sm text-foreground mb-0">{card.title}</h3>
+          <h3 className="font-sans text-sm text-foreground mb-0">{card.title}</h3>
           {card.description && <p className="text-xs text-foreground-light">{card.description}</p>}
         </div>
       </div>

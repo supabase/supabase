@@ -21,7 +21,7 @@ export const ResourceGroupSection = ({
     <section className="flex flex-col gap-y-4 border-b py-8 first:pt-0 last:border-b-0">
       <div className="flex flex-col gap-y-2">
         <div className="flex items-center gap-x-2">
-          <h3 className="text-base text-foreground">{group.title}</h3>
+          <h3 className="font-sans text-base text-foreground">{group.title}</h3>
           {group.missing ? (
             <Badge variant="warning" className="gap-x-1.5">
               <TriangleAlertIcon size={12} strokeWidth={1.5} />

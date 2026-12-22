@@ -44,7 +44,7 @@ export const NewScopedTokenSuccess = ({
       <ScrollArea className="flex-1">
         <div className="space-y-4 px-5 sm:px-6 py-6">
           <div className="space-y-1">
-            <h3 className="text-sm text-foreground">Token created</h3>
+            <h3 className="font-sans text-sm text-foreground">Token created</h3>
             <p className="text-xs text-foreground-light">
               Copy your new token{tokenName ? <span>{` "${tokenName}"`}</span> : ''}{' '}
               <span>and store it somewhere safe.</span>

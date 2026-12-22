@@ -57,7 +57,7 @@ export const PipelineCostEstimate = ({
     <>
       <CardContent className="space-y-6 border-b-0">
         <header className="space-y-1">
-          <h3 className="text-sm text-foreground">Estimated costs</h3>
+          <h3 className="font-sans text-sm text-foreground">Estimated costs</h3>
           <p className="text-sm text-foreground-light">
             Review one-time and ongoing Supabase charges. Destination-provider charges are separate.
           </p>

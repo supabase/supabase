@@ -34,7 +34,7 @@ export const SelectedRealtimeMessagePanel = ({ log }: { log: LogData }) => {
       <LogsDivider />
       <div className="px-8 space-y-4">
         <div>
-          <h3 className="mb-4 text-sm text-foreground-lighter">Payload</h3>
+          <h3 className="font-sans mb-4 text-sm text-foreground-lighter">Payload</h3>
           <pre className="syntax-highlight overflow-x-auto text-sm">
             <div
               className="text-wrap"
@@ -46,7 +46,7 @@ export const SelectedRealtimeMessagePanel = ({ log }: { log: LogData }) => {
         </div>
         {binary && (
           <div>
-            <h3 className="mb-4 text-sm text-foreground-lighter">Binary payload</h3>
+            <h3 className="font-sans mb-4 text-sm text-foreground-lighter">Binary payload</h3>
             <pre className="overflow-x-auto whitespace-pre font-mono text-xs text-scale-1200">
               {formatHexdump(payload as ArrayBuffer | ArrayBufferView)}
             </pre>

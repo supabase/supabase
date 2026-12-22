@@ -168,7 +168,7 @@ export const ChartConfig = ({
         className="px-3 py-3 space-y-4 overflow-y-auto!"
       >
         <div className="flex justify-between items-center h-5">
-          <h2 className="text-sm text-foreground-lighter">Chart options</h2>
+          <h2 className="font-sans text-sm text-foreground-lighter">Chart options</h2>
           {config.xKey && config.yKey && (
             <ButtonTooltip
               variant="text"

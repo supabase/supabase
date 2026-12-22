@@ -56,7 +56,7 @@ export const AdvisorSignalDetail = ({ item }: AdvisorSignalDetailProps) => {
 
   return (
     <div>
-      <h3 className="text-sm mb-2">Entity</h3>
+      <h3 className="font-sans text-sm mb-2">Entity</h3>
       <Tooltip>
         <TooltipTrigger asChild>
           <div className="flex items-center gap-2 px-2 py-0.5 bg-surface-200 border rounded-lg text-sm mb-6 w-fit">
@@ -69,7 +69,7 @@ export const AdvisorSignalDetail = ({ item }: AdvisorSignalDetailProps) => {
         <TooltipContent side="bottom">IP address currently blocked by network bans</TooltipContent>
       </Tooltip>
 
-      <h3 className="text-sm mb-2">Issue</h3>
+      <h3 className="font-sans text-sm mb-2">Issue</h3>
       <p className="text-sm text-foreground-light mb-6">
         {issueDescription}{' '}
         {item.docsUrl !== undefined && (
@@ -79,7 +79,7 @@ export const AdvisorSignalDetail = ({ item }: AdvisorSignalDetailProps) => {
         )}
       </p>
 
-      <h3 className="text-sm mb-2">Resolve</h3>
+      <h3 className="font-sans text-sm mb-2">Resolve</h3>
       <div className="flex items-center gap-2">
         <AiAssistantDropdown
           label="Ask Assistant"

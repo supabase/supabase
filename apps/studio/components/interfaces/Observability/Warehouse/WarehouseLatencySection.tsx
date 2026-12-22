@@ -45,7 +45,7 @@ export const WarehouseLatencySection = ({
       <p role="status" className="sr-only">
         {getLatencyStatus(query.status)}
       </p>
-      <h2 className="text-base">Latency</h2>
+      <h2 className="font-sans text-base">Latency</h2>
       {query.isPending && <GenericSkeletonLoader />}
       {query.isError && (
         <AlertError

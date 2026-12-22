@@ -70,7 +70,7 @@ export const IssuesOverview = () => {
             </section>
 
             <section aria-labelledby="issues-by-category" className="flex flex-col gap-3">
-              <h2 id="issues-by-category" className="text-sm text-foreground">
+              <h2 id="issues-by-category" className="font-sans text-sm text-foreground">
                 Open by category
               </h2>
               <ul className="flex flex-col divide-y rounded-md border">

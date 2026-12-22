@@ -139,7 +139,7 @@ export const PipelineDestinationReview = ({
     <section aria-label="Destination review">
       <div className="space-y-6 p-5">
         <div className="flex items-center justify-between gap-2">
-          <h3 className="text-sm font-medium text-foreground">Destination</h3>
+          <h3 className="font-sans text-sm font-medium text-foreground">Destination</h3>
           {onEditDestination && (
             <Button
               type="button"
@@ -168,7 +168,7 @@ export const PipelineDestinationReview = ({
       <section aria-label="Connection review">
         <div className="space-y-6 p-5">
           <div className="flex items-center justify-between gap-2">
-            <h3 className="text-sm font-medium text-foreground">Connection</h3>
+            <h3 className="font-sans text-sm font-medium text-foreground">Connection</h3>
             {onEditConnection && (
               <Button
                 type="button"

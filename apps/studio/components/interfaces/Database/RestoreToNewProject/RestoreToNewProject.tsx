@@ -301,7 +301,7 @@ export const RestoreToNewProject = () => {
       ) : null}
       {previousClones?.length ? (
         <Collapsible className="flex flex-col gap-2">
-          <h3 className="text-sm font-medium">
+          <h3 className="font-sans text-sm font-medium">
             <CollapsibleTrigger className="group flex w-full items-center justify-between text-left">
               Previous restorations ({previousClones.length})
               <ChevronDownIcon

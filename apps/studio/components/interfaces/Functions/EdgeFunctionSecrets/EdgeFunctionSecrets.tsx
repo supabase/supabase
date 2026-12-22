@@ -141,7 +141,7 @@ export const EdgeFunctionSecrets = () => {
               <section className="space-y-4">
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-2">
                   <div className="space-y-1">
-                    <h3 className="text-foreground text-base">Custom secrets</h3>
+                    <h3 className="font-sans text-foreground text-base">Custom secrets</h3>
                     <p className="text-sm text-foreground-light">
                       Secrets you have defined for this project
                     </p>
@@ -195,7 +195,7 @@ export const EdgeFunctionSecrets = () => {
               <section className="space-y-4">
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-2">
                   <div className="space-y-1">
-                    <h3 className="text-foreground text-base">Default secrets</h3>
+                    <h3 className="font-sans text-foreground text-base">Default secrets</h3>
                     <p className="text-sm text-foreground-light">
                       Reserved secrets available in every project
                     </p>

@@ -16,7 +16,7 @@ export const RecoveryTaskRow = ({
   <CardContent className="flex flex-col gap-x-8 gap-y-4 px-6 py-5 sm:flex-row sm:items-center sm:justify-between">
     <div className="min-w-0 flex-1 space-y-0.5">
       <div className="flex flex-wrap items-center gap-2">
-        <h2 className="text-sm font-medium">{title}</h2>
+        <h2 className="font-sans text-sm font-medium">{title}</h2>
       </div>
       <p className="text-sm text-foreground-lighter">{description}</p>
     </div>

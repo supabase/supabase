@@ -413,7 +413,9 @@ export const SubscriptionPlanUpdateView = ({
           <div className="flex flex-col gap-6 border-t bg-surface-200 p-8 md:border-l md:border-t-0 xl:col-span-2">
             {showPaymentMethodSelection && (
               <div>
-                <h2 className="mb-4 text-base font-medium text-foreground">Payment details</h2>
+                <h2 className="font-sans mb-4 text-base font-medium text-foreground">
+                  Payment details
+                </h2>
                 <PaymentMethodSelection
                   ref={paymentMethodSelectionRef}
                   variant="radio"
@@ -432,7 +434,7 @@ export const SubscriptionPlanUpdateView = ({
 
             {isDowngrade && (
               <div>
-                <h2 className="mb-1 text-sm text-foreground">Features you'll lose</h2>
+                <h2 className="font-sans mb-1 text-sm text-foreground">Features you'll lose</h2>
                 <p className="mb-4 text-xs text-foreground-light">
                   Please review carefully before downgrading.
                 </p>

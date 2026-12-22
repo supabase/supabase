@@ -242,7 +242,7 @@ export const RolesList = () => {
       <div className="space-y-4">
         <section aria-labelledby="supabase-service-roles">
           <div className="bg-surface-100 border border-default px-card py-3 rounded-t flex items-center space-x-4">
-            <h2 id="supabase-service-roles" className="text-sm text-foreground-light">
+            <h2 id="supabase-service-roles" className="font-sans text-sm text-foreground-light">
               Roles managed by Supabase
             </h2>
             <Badge variant="success">Protected</Badge>
@@ -263,7 +263,7 @@ export const RolesList = () => {
         <section aria-labelledby="project-database-roles">
           <div className="bg-surface-100 border border-default px-card py-3 rounded-t">
             <div className="space-y-1">
-              <h2 id="project-database-roles" className="text-sm text-foreground-light">
+              <h2 id="project-database-roles" className="font-sans text-sm text-foreground-light">
                 Project database roles
               </h2>
               <p className="text-xs text-foreground-lighter">

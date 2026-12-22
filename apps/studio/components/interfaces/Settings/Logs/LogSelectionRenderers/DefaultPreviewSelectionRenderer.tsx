@@ -101,7 +101,7 @@ const PropertyRow = ({
     return (
       <>
         <div className="flex flex-col gap-1">
-          <h3 className="text-foreground-lighter text-sm pl-3 py-2">{keyName}</h3>
+          <h3 className="font-sans text-foreground-lighter text-sm pl-3 py-2">{keyName}</h3>
           <div>
             <LogRowCodeBlock
               className={cn('px-2.5', {
@@ -140,7 +140,7 @@ const PropertyRow = ({
               })}
             >
               <h3
-                className={cn('pl-3 text-foreground-lighter text-sm text-left', {
+                className={cn('font-sans pl-3 text-foreground-lighter text-sm text-left', {
                   'h-(--header-height) flex items-center': isExpanded,
                 })}
               >

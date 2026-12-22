@@ -19,7 +19,7 @@ interface ViewAppSheetPermissionsProps {
 export function ViewAppSheetPermissions({ permissions, isLoading }: ViewAppSheetPermissionsProps) {
   return (
     <div className="px-5 sm:px-6 py-6 space-y-3">
-      <h3 className="text-sm font-medium text-foreground">Permissions</h3>
+      <h3 className="font-sans text-sm font-medium text-foreground">Permissions</h3>
       {isLoading ? (
         <p className="text-sm text-foreground-light py-4">Loading permissions...</p>
       ) : (

@@ -707,7 +707,9 @@ export const OAuthAppsAuthorizeScreen = ({
             <>
               <section className="flex flex-col gap-3">
                 <div className="space-y-1">
-                  <h2 className="text-sm font-medium text-foreground">Permissions requested</h2>
+                  <h2 className="font-sans text-sm font-medium text-foreground">
+                    Permissions requested
+                  </h2>
                   {grantKind === 'member_bound' && (
                     <p className="text-xs text-foreground-lighter">
                       The app can only use the permissions listed below, and only where your role

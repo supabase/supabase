@@ -61,7 +61,7 @@ export const ForgotPasswordLayout = ({
           {showHeadings && (
             <div className="mb-6">
               <h1 className="lg:text-3xl mt-8 mb-2">{heading}</h1>
-              <h2 className="text-foreground-light text-sm">{subheading}</h2>
+              <h2 className="font-sans text-foreground-light text-sm">{subheading}</h2>
             </div>
           )}
 

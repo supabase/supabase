@@ -267,7 +267,7 @@ export const SignInLayout = ({
               ) : (
                 <div className="mb-10">
                   <h1 className="mt-8 mb-2 lg:text-3xl">{heading}</h1>
-                  <h2 className="text-sm text-foreground-light">{subheading}</h2>
+                  <h2 className="font-sans text-sm text-foreground-light">{subheading}</h2>
                 </div>
               )}
 

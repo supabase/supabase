@@ -42,7 +42,9 @@ export const TokenPermissionsSection = ({
         </Collapsible>
       ) : (
         <>
-          <h3 className="text-sm font-medium mb-3">Permissions assigned to this token:</h3>
+          <h3 className="font-sans text-sm font-medium mb-3">
+            Permissions assigned to this token:
+          </h3>
           <PermissionsList groupedPermissions={groupedPermissions} />
         </>
       )}

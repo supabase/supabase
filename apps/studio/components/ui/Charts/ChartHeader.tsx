@@ -220,7 +220,9 @@ export const ChartHeader = ({
   const chartTitle = (
     <div className="flex flex-row items-center gap-x-2">
       <div className="flex flex-row items-center gap-x-2">
-        <h3 className={'text-foreground-lighter ' + (minimalHeader ? 'text-xs' : 'text-sm')}>
+        <h3
+          className={'font-sans text-foreground-lighter ' + (minimalHeader ? 'text-xs' : 'text-sm')}
+        >
           {title}
         </h3>
         {titleTooltip && (

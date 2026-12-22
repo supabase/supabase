@@ -57,7 +57,7 @@ export const WarehouseMetricChart = ({
         <CardContent className="flex flex-col gap-y-4 p-4">
           {hasValues ? (
             <>
-              <h2 className="text-sm">{title}</h2>
+              <h2 className="font-sans text-sm">{title}</h2>
               <p className="text-xs text-foreground-light">{description}</p>
               {series.length > 1 && (
                 <ul
