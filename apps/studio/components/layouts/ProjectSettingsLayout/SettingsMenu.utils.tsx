@@ -1,6 +1,7 @@
 import { useFlag, useParams } from 'common'
 import { ArrowUpRightIcon } from 'lucide-react'
 
+import { PostgresUpdateIndicator } from './PostgresUpdateIndicator'
 import { useIsPlatformWebhooksEnabled } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
 import { getInfrastructurePath } from '@/components/interfaces/Settings/Infrastructure/Infrastructure.utils'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
@@ -20,11 +21,13 @@ export const useGenerateSettingsMenu = () => {
 
   const {
     projectSettingsLegacyJwtKeys: legacyJwtKeysEnabled,
+    projectSettingsDatabaseUpgrades: showDatabaseUpgrades,
     billingAll: billingEnabled,
     logsAll,
     projectSettingsLogDrains,
   } = useIsFeatureEnabled([
     'project_settings:legacy_jwt_keys',
+    'project_settings:database_upgrades',
     'billing:all',
     'logs:all',
     'project_settings:log_drains',
@@ -113,6 +116,10 @@ export const useGenerateSettingsMenu = () => {
           key: 'service-versions',
           url: `/project/${ref}/settings/service-versions`,
           items: [],
+          rightIcon:
+            isProjectActive && showDatabaseUpgrades && ref ? (
+              <PostgresUpdateIndicator projectRef={ref} />
+            ) : undefined,
         },
         ...(showConfigDrift
           ? [
