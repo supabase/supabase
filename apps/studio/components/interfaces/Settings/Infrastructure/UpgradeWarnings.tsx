@@ -154,15 +154,18 @@ const PipelinesValidationErrorItem = ({ pipelineCount }: { pipelineCount: number
   const { ref: projectRef } = useParams()
   const description =
     pipelineCount > 0
-      ? `Stop ${pipelineCount} active ${pluralize(pipelineCount, 'pipeline')} before upgrading.`
-      : 'Stop all active pipelines before upgrading.'
+      ? `Stop ${pipelineCount} active ${pluralize(pipelineCount, 'pipeline')}.`
+      : 'Stop all active pipelines.'
 
   return (
     <div role="listitem" className="flex items-center justify-between gap-3">
-      <span className="text-sm text-foreground-light">{description}</span>
+      <div className="flex flex-col gap-y-0.5 flex-1 min-w-0">
+        <span className="text-sm text-foreground">Pipelines</span>
+        <span className="text-foreground-light text-sm">{description}</span>
+      </div>
       <Button size="tiny" className="shrink-0" asChild>
         <Link to="/project/$ref/database/pipelines" params={{ ref: projectRef ?? '_' }}>
-          View pipelines
+          Manage
         </Link>
       </Button>
     </div>
@@ -184,7 +187,7 @@ export const ValidationErrorsWarning = ({
 
   return (
     <Admonition
-      type="warning"
+      type="note"
       title="A newer version of Postgres is available"
       description={
         <>
