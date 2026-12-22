@@ -191,6 +191,7 @@ export const CreateOrUpdateCustomProviderSheet = ({
         onClose()
       },
     })
+  const isSaving = isCreating || isUpdating
 
   const onSubmit = async (values: z.infer<typeof FormSchema>) => {
     const identifierValue = (values.identifier || '').replace(/^custom:/i, '').trim()
@@ -286,7 +287,7 @@ export const CreateOrUpdateCustomProviderSheet = ({
   const issuerUrlValue = useWatch({ control: form.control, name: 'issuer' })
 
   return (
-    <Sheet open={visible} onOpenChange={handleOpenChange}>
+    <Sheet open={visible} onOpenChange={(open) => !isSaving && handleOpenChange(open)}>
       <SheetContent size="lg" showClose={false} className="flex flex-col gap-0">
         <SheetHeader>
           <div className="flex flex-row gap-3 items-center">
@@ -309,7 +310,7 @@ export const CreateOrUpdateCustomProviderSheet = ({
             className="grow overflow-auto"
             onSubmit={form.handleSubmit(onSubmit)}
             id={FORM_ID}
-            inert={isCreating || isUpdating}
+            inert={isSaving}
           >
             <SheetSection className="grow px-5 space-y-4">
               <FormField
@@ -568,8 +569,10 @@ export const CreateOrUpdateCustomProviderSheet = ({
           </form>
         </Form>
         <SheetFooter>
-          <Button onClick={confirmOnClose}>Cancel</Button>
-          <Button variant="primary" type="submit" form={FORM_ID} loading={isCreating || isUpdating}>
+          <Button disabled={isSaving} onClick={confirmOnClose}>
+            Cancel
+          </Button>
+          <Button variant="primary" type="submit" form={FORM_ID} loading={isSaving}>
             {isEditMode ? 'Update provider' : 'Create and enable provider'}
           </Button>
         </SheetFooter>

@@ -257,6 +257,10 @@ describe('CreateOrUpdateCustomProviderSheet', () => {
       submit()
 
       await waitFor(() => expect(form).toHaveAttribute('inert'))
+      expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled()
+      fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+      expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+      expect(onClose).not.toHaveBeenCalled()
 
       finishSaving()
       await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1))
