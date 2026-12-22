@@ -30,13 +30,12 @@ const PLATFORM_PROJECT = {
 }
 const PLATFORM_CONTEXT = { project: PLATFORM_PROJECT, isPlatform: true }
 
-// the local CLI stack: not the platform, but it keeps the CLI workflow
-const CLI_CONTEXT = {
+const SELF_HOSTED_CONTEXT = {
   project: {
     name: 'Default Project',
     ref: 'default',
-    apiUrl: 'http://127.0.0.1:54321',
-    mcpUrl: 'http://127.0.0.1:54321/mcp',
+    apiUrl: 'http://localhost:8000',
+    mcpUrl: 'http://localhost:8000/mcp',
   },
   isPlatform: false,
 }
@@ -105,25 +104,21 @@ describe('buildAgentSetupPrompt with a project', () => {
   })
 
   test('grants the API role read access in the connection check, since a new table can be closed to it', () => {
-    for (const context of [PLATFORM_CONTEXT, CLI_CONTEXT]) {
-      expect(buildAgentSetupPrompt(context)).toContain('grant `select` on it to the `anon` role')
-    }
+    const prompt = buildAgentSetupPrompt(PLATFORM_CONTEXT)
+
+    expect(prompt).toContain('grant `select` on it to the `anon` role')
   })
 
-  test('skips the steps that need a hosted project on the local CLI stack', () => {
-    const prompt = buildAgentSetupPrompt(CLI_CONTEXT)
+  test('skips the steps that need a hosted project on self-hosted', () => {
+    const prompt = buildAgentSetupPrompt(SELF_HOSTED_CONTEXT)
 
     expect(prompt).not.toContain('supabase link')
     expect(prompt).not.toContain('supabase login')
     expect(prompt).not.toContain('--remote')
     expect(prompt).not.toContain('Project ref:')
     expect(prompt).not.toContain('config push')
-    expect(prompt).toContain('`npx supabase start`')
     expect(prompt).toContain('`npx skills add supabase/agent-skills`')
-    // the stack is already local, so it isn't called self-hosted and there's no local-or-direct choice
-    expect(prompt).toContain('my local development environment')
-    expect(prompt).not.toContain('self-hosted')
-    expect(prompt).not.toContain('Whether to try changes on my computer first')
+    expect(prompt).toContain('ask me how I apply it')
   })
 
   test('still produces a usable prompt while project details are loading', () => {

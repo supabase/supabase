@@ -3,8 +3,6 @@
  * place that hands out the prompt gives the same instructions: the docs getting
  * started page (no project yet) and Studio's project home (one project, with its
  * connection details filled in).
- *
- * A self-hosted project gets its own prompt, in agent-setup-prompt-self-hosted.ts.
  */
 
 // Database commands follow the CLI workflow guide (apps/docs/content/guides/local-development/cli-workflows.mdx).
@@ -71,7 +69,7 @@ export type AgentSetupPromptOptions = {
   project?: AgentSetupProject
   /** Feature ids the person picked. With none, the agent asks which features they need. */
   features?: readonly string[]
-  /** False for the local CLI stack, where there's no hosted project to link to */
+  /** False for self-hosted Supabase, where there's no hosted project to link to */
   isPlatform?: boolean
   /** Base URL for the docs guides the agent reads as markdown */
   docsUrl?: string
@@ -170,7 +168,7 @@ function buildSecretsNote({ project, isPlatform }: Context): string[] {
     '',
     isPlatform
       ? 'Never ask me to paste a secret into chat. If you need one, tell me where to find it and ask me to add it to my env file myself.'
-      : 'Never ask me to paste a secret into chat. If you need one, ask me to add it to my env file myself from my local development environment.',
+      : 'Never ask me to paste a secret into chat. If you need one, ask me to add it to my env file myself from my self-hosted configuration.',
   ]
 }
 
@@ -178,19 +176,16 @@ function buildSecretsNote({ project, isPlatform }: Context): string[] {
 // explains, and recommends where to run changes based on the person's answers.
 function buildQuestionsStep({ project, isPlatform }: Context): string {
   const hosted = project ? 'my project' : 'a hosted project'
-  // the local CLI stack is already on the person's computer, so there's nothing to choose
   const where = isPlatform
-    ? `   - Whether to try changes on my computer first or work directly on ${hosted}. Explain the difference simply and recommend one: directly is simpler if I'm new to this, and locally first suits me if I'm comfortable with code and have Docker.${project ? '' : ` If I need a hosted project, I can create one at ${CREATE_PROJECT_URL}.`}`
-    : null
+    ? `Whether to try changes on my computer first or work directly on ${hosted}. Explain the difference simply and recommend one: directly is simpler if I'm new to this, and locally first suits me if I'm comfortable with code and have Docker.${project ? '' : ` If I need a hosted project, I can create one at ${CREATE_PROJECT_URL}.`}`
+    : "Whether to try changes on my computer first or work directly on my self-hosted project. Explain the difference simply and recommend one: directly is simpler if I'm new to this."
 
   return [
     "Look at my workspace, then concisely ask me only what it doesn't already tell you:",
     "   - How comfortable I am with code. If I'm not, do the technical work yourself and explain each step in plain terms.",
-    where,
+    `   - ${where}`,
     "   - What I want to build, if this folder has no app yet. Suggest a framework, and ask where to create the app if this isn't a project folder.",
-  ]
-    .filter(isPresent)
-    .join('\n')
+  ].join('\n')
 }
 
 /** Where the agent finds the URL and publishable key for the hosted project */
@@ -243,7 +238,7 @@ function buildChangesSection({ isPlatform }: Context): string[] {
     '- Settings such as auth providers, redirect URLs and storage buckets go in supabase/config.toml, and Edge Functions in supabase/functions.',
     isPlatform
       ? `- Before anything reaches my hosted project, tell me in plain terms what will change and wait for my OK. Then run ${code(AGENT_SETUP_COMMANDS.push)} (preview with ${code('--dry-run')} first), ${code(AGENT_SETUP_COMMANDS.configPush)} and ${code(AGENT_SETUP_COMMANDS.deployFunctions)}.`
-      : '- Before you apply anything to my local development environment, tell me in plain terms what will change.',
+      : '- Before anything reaches my self-hosted project, tell me in plain terms what will change, then ask me how I apply it.',
   ]
 }
 
