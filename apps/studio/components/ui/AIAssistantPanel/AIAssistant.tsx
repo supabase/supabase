@@ -173,6 +173,7 @@ export const AIAssistant = ({ className }: AIAssistantProps) => {
       onBranchChat={(messageId) => state.branchChat(messageId)}
       composerContext={{
         initialInput: snap.initialInput,
+        initialInputRevision: snap.initialInputRevision,
         sqlSnippets: snap.sqlSnippets as SqlSnippet[] | undefined,
         suggestions: snap.suggestions
           ? {

@@ -1,5 +1,6 @@
 import { createContext, useContext, type PropsWithChildren } from 'react'
 import { AiIconAnimation, Button, cn } from 'ui'
+import { PageHeaderAside } from 'ui-patterns/PageHeader'
 
 import { buildUsageChatName, buildUsageQuestion } from './UsageAssistant.utils'
 import { SIDEBAR_KEYS } from '@/components/layouts/ProjectLayout/LayoutSidebar/LayoutSidebarProvider'
@@ -14,10 +15,18 @@ type UsageAssistantSelectionValue = {
   endDate?: string
   currentBillingCycleSelected: boolean
   projectName?: string
+  branchName?: string
+  /**
+   * Whether the page is showing usage for the selection. While the filtered project or branch is
+   * still resolving, or can't be read, the question would describe a different scope than the
+   * one on screen, so it isn't offered.
+   */
+  isSelectionReady: boolean
 }
 
 const UsageAssistantContext = createContext<UsageAssistantSelectionValue>({
   currentBillingCycleSelected: true,
+  isSelectionReady: false,
 })
 
 /** Gives the entry points below the page's date range and project filter without prop drilling. */
@@ -34,7 +43,7 @@ export const UsageAssistantProvider = ({
  */
 function useAskAssistantAboutUsage() {
   const state = useAiAssistantState()
-  const selection = useContext(UsageAssistantContext)
+  const { isSelectionReady, ...selectionDetails } = useContext(UsageAssistantContext)
   const { openSidebar } = useSidebarManagerSnapshot()
   const track = useTrack()
 
@@ -44,7 +53,7 @@ function useAskAssistantAboutUsage() {
   const { can: canReadBilling } = useAsyncCheckPermissionsV2(
     FGA_PERMISSIONS.ORGANIZATION.BILLING_READ
   )
-  const canAsk = scope.type === 'org' && canReadBilling
+  const canAsk = scope.type === 'org' && canReadBilling && isSelectionReady
 
   const ask = (section?: string) => {
     track('usage_ask_assistant_button_clicked', {
@@ -54,11 +63,26 @@ function useAskAssistantAboutUsage() {
     openSidebar(SIDEBAR_KEYS.AI_ASSISTANT)
     state.newChat({
       name: buildUsageChatName(section),
-      initialInput: buildUsageQuestion(selection, section),
+      initialInput: buildUsageQuestion(selectionDetails, section),
     })
   }
 
   return { canAsk, ask }
+}
+
+/**
+ * The page header's aside with the whole-report entry point. Renders nothing where the Assistant
+ * isn't available, so the header keeps the layout it has without it.
+ */
+export const UsageAssistantHeaderAside = () => {
+  const { canAsk } = useAskAssistantAboutUsage()
+  if (!canAsk) return null
+
+  return (
+    <PageHeaderAside>
+      <AskAssistantButton />
+    </PageHeaderAside>
+  )
 }
 
 /**

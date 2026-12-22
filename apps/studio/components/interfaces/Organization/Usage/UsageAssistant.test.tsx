@@ -2,7 +2,11 @@ import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { AskAssistantButton, UsageAssistantProvider } from './UsageAssistant'
+import {
+  AskAssistantButton,
+  UsageAssistantHeaderAside,
+  UsageAssistantProvider,
+} from './UsageAssistant'
 import { SIDEBAR_KEYS } from '@/components/layouts/ProjectLayout/LayoutSidebar/LayoutSidebarProvider'
 import type { AssistantScope } from '@/lib/ai/assistant-scope'
 import { AiAssistantStateContext, createAiAssistantState } from '@/state/ai-assistant-state'
@@ -22,21 +26,28 @@ vi.mock('@/hooks/misc/useCheckPermissionsV2', async (importOriginal) => ({
   useAsyncCheckPermissionsV2: () => ({ can: mockCanReadBilling.current, isLoading: false }),
 }))
 
-const renderButton = (section?: string) => {
+const renderButton = ({
+  section,
+  isSelectionReady = true,
+  branchName,
+}: { section?: string; isSelectionReady?: boolean; branchName?: string } = {}) => {
   const state = createAiAssistantState()
-  customRender(
+  const { container } = customRender(
     <AiAssistantStateContext.Provider value={state}>
       <UsageAssistantProvider
         startDate="2025-12-03T00:00:00Z"
         endDate="2025-12-09T23:59:59Z"
         currentBillingCycleSelected={false}
         projectName="Acme API"
+        branchName={branchName}
+        isSelectionReady={isSelectionReady}
       >
         <AskAssistantButton section={section} />
+        <UsageAssistantHeaderAside />
       </UsageAssistantProvider>
     </AiAssistantStateContext.Provider>
   )
-  return state
+  return { state, container }
 }
 
 describe('AskAssistantButton', () => {
@@ -49,7 +60,7 @@ describe('AskAssistantButton', () => {
   })
 
   it('opens the Assistant on a new chat with the section, range and project in the question', async () => {
-    const state = renderButton('Egress')
+    const { state } = renderButton({ section: 'Egress' })
 
     await userEvent.click(screen.getByRole('button', { name: 'Ask Assistant' }))
 
@@ -64,9 +75,9 @@ describe('AskAssistantButton', () => {
   })
 
   it('asks for a summary of the whole report from the page-level entry point', async () => {
-    const state = renderButton()
+    const { state } = renderButton()
 
-    await userEvent.click(screen.getByRole('button', { name: 'Summarize with Assistant' }))
+    await userEvent.click(screen.getAllByRole('button', { name: 'Summarize with Assistant' })[0])
 
     expect(state.initialInput).toMatch(/^Summarize my organization's usage/)
     expect(mockTrack).toHaveBeenCalledWith('usage_ask_assistant_button_clicked', {
@@ -80,8 +91,34 @@ describe('AskAssistantButton', () => {
   ])('is hidden when %s', (_label, setup) => {
     setup()
 
-    renderButton('Egress')
+    const { container } = renderButton({ section: 'Egress' })
 
-    expect(screen.queryByRole('button', { name: 'Ask Assistant' })).not.toBeInTheDocument()
+    // Nothing at all, so the page header isn't left with an empty aside
+    expect(container).toBeEmptyDOMElement()
+  })
+
+  it('offers nothing until the page is showing usage for the selected project', () => {
+    const { container } = renderButton({ section: 'Egress', isSelectionReady: false })
+
+    expect(container).toBeEmptyDOMElement()
+  })
+
+  it('names the preview branch when one is shown', async () => {
+    const { state } = renderButton({ section: 'Egress', branchName: 'feature-x' })
+
+    await userEvent.click(screen.getByRole('button', { name: 'Ask Assistant' }))
+
+    expect(state.initialInput).toContain('for the branch feature-x of the project Acme API')
+  })
+
+  it('refills the composer when the same question is asked again', async () => {
+    const { state } = renderButton({ section: 'Egress' })
+    const ask = () => userEvent.click(screen.getByRole('button', { name: 'Ask Assistant' }))
+
+    await ask()
+    const revision = state.initialInputRevision
+    await ask()
+
+    expect(state.initialInputRevision).toBe(revision + 1)
   })
 })

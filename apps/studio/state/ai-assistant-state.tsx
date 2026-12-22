@@ -94,6 +94,11 @@ export type AiAssistantContext = {
 
 type AiAssistantData = {
   initialInput: string
+  /**
+   * Counts the chats started with a prefilled question. The composer adopts `initialInput` when
+   * this changes too, so asking the same question twice still refills a composer that was sent.
+   */
+  initialInputRevision: number
   sqlSnippets?: SqlSnippet[]
   suggestions?: SuggestionsType
   tables: { schema: string; name: string }[]
@@ -117,6 +122,7 @@ type StoredAiAssistantState = {
 
 const createInitialAiAssistantData = (): AiAssistantData => ({
   initialInput: '',
+  initialInputRevision: 0,
   sqlSnippets: undefined,
   suggestions: undefined,
   tables: [],
@@ -477,6 +483,7 @@ export const createAiAssistantState = (): AiAssistantState => {
 
       const initialAiAssistantData = createInitialAiAssistantData()
       state.initialInput = options?.initialInput ?? initialAiAssistantData.initialInput
+      if (options?.initialInput) state.initialInputRevision += 1
       state.sqlSnippets = options?.sqlSnippets ?? initialAiAssistantData.sqlSnippets
       state.suggestions = options?.suggestions ?? initialAiAssistantData.suggestions
       state.tables = options?.tables ?? initialAiAssistantData.tables
