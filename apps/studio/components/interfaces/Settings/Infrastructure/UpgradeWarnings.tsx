@@ -24,9 +24,13 @@ export const ReadReplicasWarning = ({ latestPgVersion }: { latestPgVersion: stri
       title="Postgres upgrade available"
       description={`Remove all read replicas before upgrading to Postgres ${latestPgVersion}.`}
       actions={
-        <Button asChild variant="primary">
-          <Link to="/project/$ref/settings/infrastructure" params={{ ref: ref ?? '_' }}>
-            Manage read replicas
+        <Button asChild>
+          <Link
+            to="/project/$ref/settings/infrastructure"
+            params={{ ref: ref ?? '_' }}
+            hash="read-replicas"
+          >
+            Manage
           </Link>
         </Button>
       }
