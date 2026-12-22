@@ -21,6 +21,8 @@ const ENDPOINT_ERRORS = [
   'Please provide a userinfo URL or an issuer URL',
 ]
 
+const JWKS_ERROR = 'A saved JWKS URI can be replaced but not removed'
+
 // Auth doesn't return an issuer for OAuth2 providers
 const oauth2Provider: CustomOAuthProvider = {
   id: 'provider-id',
@@ -116,6 +118,40 @@ describe('CreateOrUpdateCustomProviderSheet issuer URL', () => {
         userinfo_url: 'https://bank.example.com/me',
       })
       expect(body).not.toHaveProperty('jwks_uri')
+      expect(body).not.toHaveProperty('pkce_enabled')
+    })
+
+    test('does not save when a saved JWKS URI was cleared', async () => {
+      const { setField, submit, save } = await renderSheet({
+        ...oauth2Provider,
+        jwks_uri: 'https://bank.example.com/keys',
+      })
+      await setField('JWKS URI', '')
+      await setField('Display Name', 'New bank')
+      submit()
+
+      expect(await screen.findByText(JWKS_ERROR)).toBeInTheDocument()
+      expect(screen.getByLabelText('JWKS URI')).toHaveFocus()
+      expect(requests).toHaveLength(0)
+
+      await setField('Issuer URL', 'https://bank.example.com')
+      await waitFor(() => expect(screen.queryByText(JWKS_ERROR)).not.toBeInTheDocument())
+
+      const { body } = await save()
+
+      expect(body).toMatchObject({ jwks_uri: 'https://bank.example.com/.well-known/jwks.json' })
+    })
+
+    test('replaces a saved JWKS URI', async () => {
+      const { setField, save } = await renderSheet({
+        ...oauth2Provider,
+        jwks_uri: 'https://bank.example.com/keys',
+      })
+      await setField('JWKS URI', 'https://bank.example.com/new-keys')
+
+      const { body } = await save()
+
+      expect(body).toMatchObject({ jwks_uri: 'https://bank.example.com/new-keys' })
     })
 
     test('asks for an endpoint that was cleared', async () => {

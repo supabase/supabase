@@ -213,6 +213,16 @@ export const CreateOrUpdateCustomProviderSheet = ({
       }
     }
 
+    // Auth ignores an empty JWKS URI on update
+    if (values.provider_type === 'oauth2' && providerToEdit?.jwks_uri && !payload.jwks_uri) {
+      form.setError(
+        'jwks_uri',
+        { message: 'A saved JWKS URI can be replaced but not removed' },
+        { shouldFocus: true }
+      )
+      return
+    }
+
     if (isEditMode) {
       // only include the client secret if it was changed, otherwise keep existing secret
       if (values.client_secret !== 'placeholder') {
@@ -226,7 +236,6 @@ export const CreateOrUpdateCustomProviderSheet = ({
         client_id: values.client_id,
         scopes: values.scopes.split(',').map((s) => s.trim()),
         issuer: values.issuer,
-        pkce_enabled: true,
         email_optional: values.email_optional,
         ...payload,
       })
@@ -360,7 +369,7 @@ export const CreateOrUpdateCustomProviderSheet = ({
               <FormField
                 control={form.control}
                 name="issuer"
-                rules={{ deps: REQUIRED_OAUTH2_ENDPOINTS.map(({ name }) => name) }}
+                rules={{ deps: [...REQUIRED_OAUTH2_ENDPOINTS.map(({ name }) => name), 'jwks_uri'] }}
                 render={({ field }) => (
                   <FormItemLayout
                     layout="horizontal"
