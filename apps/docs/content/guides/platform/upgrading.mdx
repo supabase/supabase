@@ -18,8 +18,8 @@ Free projects will move to the latest minor version when their paused project is
 
 The upgrade process is as follows:
 
-1. Use the "Upgrade project" button on the [Project Settings > Service Versions](/dashboard/project/_/settings/service-versions) page of your dashboard.
-2. An estimate of the time to upgrade is shown and anything that needs to be addressed before you are eligible to upgrade is shown as a warning. Ensure you have reviewed the [caveats](#caveats) section of this document before executing the upgrade.
+1. In the Supabase Dashboard, go to [Project Settings > Service Versions](/dashboard/project/_/settings/service-versions). If the page shows a blocker, follow the instructions to resolve it.
+2. Select **Upgrade project** when the action is available. Review the estimated upgrade time and the [caveats](#caveats) before confirming.
 3. Your project is taken offline and the Dashboard shows the upgrade status.
 4. Behind the scenes, a new instance is created running the latest version of Supabase.
 5. Your data is copied to the new instance and upgraded using `pg_upgrade`.
@@ -39,7 +39,7 @@ When upgrading, a notification will inform you about what is blocking the upgrad
 3. Logical replication slots must be dropped.
 4. Deprecated/unsupported extensions must be dropped. Extensions can have dependencies, make sure you backup that data to restore it after the upgrade, with the updated extension version.
 
-Newer versions of services can break functionality or change the performance characteristics you rely on. If your project is eligible for an upgrade, you will be able to find your current service versions in [Project Settings > Service Versions](/dashboard/project/_/settings/service-versions).
+Newer versions of services can break functionality or change the performance characteristics you rely on. To check your installed service versions, open [Project Settings > Service Versions](/dashboard/project/_/settings/service-versions) and look under **Service versions**.
 
 Breaking changes are generally only present in major version upgrades of Postgres and PostgREST. You can find their respective release notes at:
 
@@ -59,7 +59,7 @@ If you are upgrading from a significantly older version, you will need to consid
 
 1. Supabase performs extensive pre- and post-upgrade validations to ensure that the database has been correctly upgraded. However, you should plan for your own application-level validations, as there might be changes you might not have anticipated, and this should be budgeted for when planning your downtime window.
 2. Analyze logs for any new slow-running queries that may have emerged post-upgrade. This is possible due to the change in data structure during upgrade.
-3. Verify extension versions, and look for the extensions you need to upgrade.
+3. Check the installed versions in [Database > Extensions](/dashboard/project/_/database/extensions) and verify that you have the versions your application needs.
 
 ## Caveats
 
