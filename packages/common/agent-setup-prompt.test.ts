@@ -123,6 +123,29 @@ describe('buildAgentSetupPrompt with a project', () => {
     }
   })
 
+  test('says a local CLI stack is already running, and keeps the agent from starting a second one', () => {
+    const prompt = buildAgentSetupPrompt(CLI_STACK_CONTEXT)
+
+    expect(prompt).toContain('already running on this computer')
+    expect(prompt).toContain("Don't run `npx supabase init` or `npx supabase start` anywhere else")
+    expect(prompt).not.toContain('Install the Supabase CLI')
+    // there is no local-or-direct choice when the project is the local stack
+    expect(prompt).not.toContain("If we're working locally")
+    expect(prompt).not.toContain('When working directly')
+  })
+
+  test('points at the status command for the database URL of a local CLI stack', () => {
+    // Studio in a local stack reports a port the database is not published on
+    const reported = 'postgresql://postgres:[YOUR-DATABASE-PASSWORD]@127.0.0.1:5432/postgres'
+    const prompt = buildAgentSetupPrompt({
+      ...CLI_STACK_CONTEXT,
+      project: { ...CLI_STACK_CONTEXT.project, connectionStrings: { direct: reported } },
+    })
+
+    expect(prompt).toContain('ask me to copy the database URL from `npx supabase status`')
+    expect(prompt).not.toContain(reported)
+  })
+
   test('treats a local CLI stack as local, with a remote project as where changes go next', () => {
     const prompt = buildAgentSetupPrompt(CLI_STACK_CONTEXT)
 
