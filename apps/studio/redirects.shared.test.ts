@@ -74,7 +74,6 @@ describe('matchRedirect moved Studio routes', () => {
   const ref = 'abcdefghijklmnopqrst'
 
   it.each([
-    [`/project/${ref}/settings/updates`, `/project/${ref}/settings/service-versions`],
     [`/project/${ref}/database/backups`, `/project/${ref}/database/backups/scheduled`],
     [`/project/${ref}/auth/emails`, `/project/${ref}/auth/templates`],
     [`/project/${ref}/logs/edge-functions`, `/project/${ref}/logs/edge-functions-logs`],

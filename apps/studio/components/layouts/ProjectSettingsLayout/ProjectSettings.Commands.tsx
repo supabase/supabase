@@ -108,7 +108,7 @@ export function useProjectSettingsGotoCommands(options?: CommandOptions) {
         ? [
             {
               id: 'nav-project-settings-service-versions',
-              name: 'Service versions',
+              name: 'Service Versions',
               keywords: ['service versions', 'upgrade project', 'Postgres'],
               route: `/project/${ref}/settings/service-versions`,
               defaultHidden: true,

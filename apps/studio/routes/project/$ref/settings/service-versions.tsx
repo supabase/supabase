@@ -19,7 +19,7 @@ export const Route = createFileRoute('/project/$ref/settings/service-versions')(
     if (!IS_PLATFORM) throw notFound()
   },
   component: ProjectServiceVersions,
-  staticData: { settingsLayoutTitle: 'Service versions' },
+  staticData: { settingsLayoutTitle: 'Service Versions' },
 })
 
 function ProjectServiceVersions() {
@@ -28,7 +28,7 @@ function ProjectServiceVersions() {
       <PageHeader size="small">
         <PageHeaderMeta>
           <PageHeaderSummary>
-            <PageHeaderTitle>Service versions</PageHeaderTitle>
+            <PageHeaderTitle>Service Versions</PageHeaderTitle>
             <PageHeaderDescription>Versions and upgrades</PageHeaderDescription>
           </PageHeaderSummary>
           <PageHeaderAside>

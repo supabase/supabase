@@ -83,7 +83,7 @@ function ProjectSettings() {
                   type="default"
                   layout="responsive"
                   title="Service versions have moved"
-                  description="View installed versions and available upgrades on the Service versions page."
+                  description="View installed versions and available upgrades on the Service Versions page."
                   actions={
                     <Button asChild>
                       <Link to="/project/$ref/settings/service-versions" params={{ ref }}>
