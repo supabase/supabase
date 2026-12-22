@@ -171,9 +171,7 @@ const PipelinesValidationErrorItem = ({ pipelineCount }: { pipelineCount: number
 
 export const ValidationErrorsWarning = ({
   validationErrors,
-  targetPgVersion,
 }: {
-  targetPgVersion?: string
   validationErrors: readonly ProjectUpgradeEligibilityValidationError[]
 }) => {
   if (validationErrors.length === 0) return null
@@ -187,12 +185,10 @@ export const ValidationErrorsWarning = ({
   return (
     <Admonition
       type="warning"
-      title={targetPgVersion ? 'Postgres upgrade available' : 'Project upgrade blocked'}
+      title="A newer version of Postgres is available"
       description={
         <>
-          {targetPgVersion
-            ? `Resolve these issues before upgrading to Postgres ${targetPgVersion}.`
-            : 'Resolve these issues before upgrading.'}{' '}
+          Resolve these issues before upgrading.{' '}
           <InlineLink href={`${DOCS_URL}/guides/platform/upgrading`}>Learn more</InlineLink>
         </>
       }
