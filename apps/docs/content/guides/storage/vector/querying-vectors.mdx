@@ -580,7 +580,7 @@ def hybrid_search(query_vector, filters):
     )
 
     # Get additional details from relational database
-    doc_ids = [v.metadata.get('doc_id') for v in vector_results.vectors if v.metadata and v.metadata.get('doc_id')]
+    doc_ids = [v.metadata.get('doc_id') for v in vector_results.vectors if v.metadata and v.metadata.get('doc_id') is not None]
     details_response = supabase.table('documents').select('*').in_('id', doc_ids).execute()
     details = details_response.data if details_response.data else []
 
