@@ -314,7 +314,7 @@ function JitDbAccessRuleFormSheet({
       baselineRef.current = defaultValues
       form.reset(defaultValues)
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
   }, [open, isDataReady])
 
   // A role can become eligible while the sheet is open, for example after enabling login in another

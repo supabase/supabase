@@ -153,6 +153,11 @@ export const docsConfig: DocsConfig = {
           items: [],
         },
         {
+          title: 'Banner',
+          href: '/docs/fragments/banner',
+          items: [],
+        },
+        {
           title: 'Page Container',
           href: '/docs/fragments/page-container',
           items: [],
@@ -260,6 +265,11 @@ export const docsConfig: DocsConfig = {
         {
           title: 'Skip to Content',
           href: '/docs/fragments/skip-to-content',
+          items: [],
+        },
+        {
+          title: 'Prediction Cone',
+          href: '/docs/fragments/prediction-cone',
           items: [],
         },
       ],

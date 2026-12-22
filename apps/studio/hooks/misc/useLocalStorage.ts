@@ -50,7 +50,7 @@ export function useLocalStorageQuery<T>(key: string, initialValue: T) {
   const queryClient = useQueryClient()
   const queryKey = useMemo(() => getLocalStorageQueryKey(key), [key])
 
-  // eslint-disable-next-line @tanstack/query/exhaustive-deps
+  // oxlint-disable-next-line @tanstack/query/exhaustive-deps
   const { error, data, isSuccess, isLoading, isError } = useQuery<T | null>({
     queryKey,
     queryFn: () => {
@@ -90,7 +90,7 @@ export function useLocalStorageQuery<T>(key: string, initialValue: T) {
     // current value via queryClient.getQueryData so it doesn't close over
     // initialValue reactively — including it would cause a new function
     // reference every render when callers pass an inline literal (e.g. []).
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
     [key, queryKey, queryClient]
   )
 

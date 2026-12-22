@@ -1,9 +1,11 @@
 import { Link } from '@tanstack/react-router'
-import { useFlag, useParams } from 'common'
+import { useParams } from 'common'
 import { BracesIcon, Volume1Icon } from 'lucide-react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { ReactNode, useEffect, useState } from 'react'
 import { Button, cn } from 'ui'
+
+import { useIsLogVolumeControlEnabled } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
 
 const ROTATE_INTERVAL_MS = 12000
 
@@ -21,7 +23,7 @@ export function FilterSideBarFooter() {
   const { ref } = useParams()
   const shouldReduceMotion = useReducedMotion()
   const [activeId, setActiveId] = useState<string>()
-  const isLogVolumeControlsEnabled = useFlag('enableLogVolumeControls')
+  const isLogVolumeControlsEnabled = useIsLogVolumeControlEnabled()
 
   const items: FooterCarouselItem[] = [
     ...(isLogVolumeControlsEnabled
@@ -56,7 +58,7 @@ export function FilterSideBarFooter() {
       setActiveId(nextItem.id)
     }, ROTATE_INTERVAL_MS)
     return () => clearTimeout(timeout)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
   }, [activeItem.id, items.length])
 
   const transition = shouldReduceMotion ? { duration: 0 } : { duration: 0.2 }

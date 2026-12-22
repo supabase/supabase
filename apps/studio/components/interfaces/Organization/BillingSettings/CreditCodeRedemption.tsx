@@ -138,6 +138,7 @@ export const CreditCodeRedemption = ({
   useEffect(() => {
     if (typeof codeFromParams === 'string' && codeFromParams.trim().length > 2) {
       form.setValue('code', codeFromParams)
+      setCodeRedemptionModalVisible(true)
     }
   }, [codeFromParams, form])
 

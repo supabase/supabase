@@ -1,5 +1,4 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
-import { useParams } from 'common'
 import { useEffect } from 'react'
 
 import { useUnifiedLogsPreview } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
@@ -26,13 +25,13 @@ function LogsIndexRoute() {
 
 function LogPage() {
   const navigate = useNavigate()
-  const { ref } = useParams()
+  const { ref } = Route.useParams()
 
   const logsEnabled = useIsFeatureEnabled('logs:all')
   const { isEnabled: isUnifiedLogsEnabled, isLoading } = useUnifiedLogsPreview()
 
   useEffect(() => {
-    if (logsEnabled && !isLoading && !isUnifiedLogsEnabled && ref) {
+    if (logsEnabled && !isLoading && !isUnifiedLogsEnabled) {
       void navigate({ to: '/project/$ref/logs/explorer', params: { ref }, replace: true })
     }
   }, [logsEnabled, isLoading, isUnifiedLogsEnabled, ref, navigate])

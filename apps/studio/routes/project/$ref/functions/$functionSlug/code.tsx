@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { IS_PLATFORM, useParams } from 'common'
+import { IS_PLATFORM } from 'common'
 import { isEqual } from 'lodash'
 import { CornerDownLeftIcon, Loader2Icon } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
@@ -41,7 +41,7 @@ export const Route = createFileRoute('/project/$ref/functions/$functionSlug/code
 })
 
 function CodePage() {
-  const { ref, functionSlug } = useParams()
+  const { ref, functionSlug } = Route.useParams()
   const { data: project } = useSelectedProjectQuery()
   const { data: org } = useSelectedOrganizationQuery()
 
@@ -115,7 +115,7 @@ function CodePage() {
   }
 
   const onUpdate = async () => {
-    if (isDeploying || !ref || !functionSlug || !selectedFunction || files.length === 0) return
+    if (isDeploying || !selectedFunction || files.length === 0) return
 
     try {
       const entrypoint_path =

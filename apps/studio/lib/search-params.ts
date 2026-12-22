@@ -31,7 +31,6 @@ export function searchString(
     : narrowField<string>(base.catch(defaultValue))
 }
 
-/** @internal Temporarily test-only until #54860. */
 export function searchBoolean(): SearchField<boolean | undefined, boolean>
 export function searchBoolean(defaultValue: boolean): SearchField<boolean>
 export function searchBoolean(
@@ -82,7 +81,6 @@ export function searchInt(
     : narrowField<number>(base.catch(defaultValue))
 }
 
-/** @internal Temporarily test-only until #54860. */
 export function searchEnum<const TValues extends readonly [string, ...string[]]>(
   values: TValues
 ): SearchField<TValues[number] | undefined, TValues[number]>
@@ -129,7 +127,6 @@ function parseStringArrayInput(
   return [value]
 }
 
-/** @internal Temporarily test-only until #54861. */
 export function searchStringArray(
   defaultValue?: undefined,
   options?: { acceptLegacyCsv?: boolean; acceptLegacyJson?: boolean }

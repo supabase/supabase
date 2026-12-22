@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
-import { useFeatureFlags, useParams } from 'common'
+import { useFeatureFlags } from 'common'
 import { useEffect, useState } from 'react'
 import { Button } from 'ui'
 
@@ -33,7 +33,7 @@ function PipelineCreationRoute() {
 }
 
 function PipelineCreationPage() {
-  const { ref } = useParams()
+  const { ref } = Route.useParams()
   const navigate = useNavigate()
   const { hasLoaded } = useFeatureFlags()
   const { isPending: isOrganizationPending } = useSelectedOrganizationQuery()
@@ -62,17 +62,17 @@ function PipelineCreationPage() {
     retry: retrySourceAvailability,
   } = usePipelineCreationSourceAvailability({
     projectRef: ref,
-    enabled: !!ref && !isProjectAccessLoading && canAccessFlow,
+    enabled: !isProjectAccessLoading && canAccessFlow,
   })
 
-  const isAccessLoading = !ref || isProjectAccessLoading || isSourceAvailabilityPending
+  const isAccessLoading = isProjectAccessLoading || isSourceAvailabilityPending
   const canOpenFlow = canAccessFlow && hasSource
 
   // A project lookup retry must not discard an open wizard's form.
   if (canOpenFlow && ref !== admittedProjectRef) setAdmittedProjectRef(ref)
 
   useEffect(() => {
-    if (!isAccessLoading && !canOpenFlow && !sourceAvailabilityError && ref) {
+    if (!isAccessLoading && !canOpenFlow && !sourceAvailabilityError) {
       void navigate({
         to: '/project/$ref/database/pipelines',
         params: { ref },
@@ -83,7 +83,6 @@ function PipelineCreationPage() {
   }, [isAccessLoading, canOpenFlow, sourceAvailabilityError, isEnabled, ref, navigate])
 
   const handleClose = () => {
-    if (!ref) return
     void navigate({
       to: '/project/$ref/database/pipelines',
       params: { ref },

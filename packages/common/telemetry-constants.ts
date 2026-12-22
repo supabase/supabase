@@ -148,6 +148,30 @@ export interface SignUpEvent {
   action: 'sign_up'
   properties: {
     category: 'conversion'
+    /**
+     * The provider the account was created with, in the sign_in event's method vocabulary, e.g.
+     * email, github, chatgpt. SSO providers are reported as sso, and unknown when the session
+     * carries no provider.
+     */
+    method: string
+  }
+}
+
+/**
+ * Triggered when a user submits the email and password sign-up form, including submits that
+ * fail client-side validation, before the sign-up request resolves. OAuth and custom-provider
+ * clicks on the sign-up page send sign_in_submitted instead.
+ * Pre-auth, so distinct_id is the anonymous cookie: not a person-level join key.
+ *
+ * @group Events
+ * @source studio
+ * @page /sign-up
+ */
+export interface SignUpSubmittedEvent {
+  action: 'sign_up_submitted'
+  properties: {
+    category: 'account'
+    method: 'email'
   }
 }
 
@@ -180,7 +204,7 @@ export interface SignInEvent {
  *
  * @group Events
  * @source studio
- * @page /sign-in, /sign-in-sso, /sign-in-partner
+ * @page /sign-in, /sign-up, /sign-in-sso, /sign-in-partner
  */
 export interface SignInSubmittedEvent {
   action: 'sign_in_submitted'
@@ -204,7 +228,10 @@ export interface ConnectionStringCopiedEvent {
   properties: {
     /**
      * Method selected by user, e.g. URI, PSQL, SQLAlchemy, MCP URL, Framework snippet, Command Line, Install command, JSON, etc.
-     * Required for Connection String, App Frameworks, and Mobile Frameworks tabs
+     * In the Connection String tab also File snippet and Connection parameters. In the Server tab the item copied:
+     * Install command, Skills install command, Environment variables, Project URL, Publishable key, Secret key or JWKS URL.
+     * Never the copied value.
+     * Required for Connection String, App Frameworks, Mobile Frameworks and Server tabs
      */
     connectionType?: string
     /**
@@ -220,7 +247,13 @@ export interface ConnectionStringCopiedEvent {
     /**
      * Tab from which the connection string was copied
      */
-    connectionTab: 'Connection String' | 'App Frameworks' | 'Mobile Frameworks' | 'ORMs' | 'MCP'
+    connectionTab:
+      | 'Connection String'
+      | 'App Frameworks'
+      | 'Mobile Frameworks'
+      | 'ORMs'
+      | 'MCP'
+      | 'Server'
     /**
      * Selected framework, tool, or client (e.g., 'Next.js', 'Prisma', 'Cursor')
      */
@@ -1676,28 +1709,6 @@ export interface DocsGettingStartedOptionClickedEvent {
 }
 
 /**
- * User switched the docs layout with the layout switch button on a guide page. A switch keeps the
- * layout over the docs-ia-mvp-v1 flag assignment.
- *
- * @group Events
- * @source docs
- */
-export interface DocsLayoutUpdatedEvent {
-  action: 'docs_layout_updated'
-  properties: {
-    /**
-     * Layout the user switched to. option-1 is the new layout, control is the previous layout.
-     */
-    layoutVariant: 'control' | 'option-1'
-    /**
-     * docs-ia-mvp-v1 variant the user is assigned to. Absent when the user is outside the
-     * experiment or the flags have not loaded.
-     */
-    assignedVariant?: 'control' | 'option-1'
-  }
-}
-
-/**
  * User opened the Search V2 dialog.
  *
  * @group Events
@@ -2164,7 +2175,7 @@ export interface OpenSourceRepoCardClickedEvent {
  * User clicked the green "Start Project" button in various locations described in properties.
  *
  * @group Events
- * @source www
+ * @source www, docs
  */
 export interface StartProjectButtonClickedEvent {
   action: 'start_project_button_clicked'
@@ -3400,6 +3411,41 @@ export interface OrganizationInviteFailedEvent {
 }
 
 /**
+ * Studio showed the toast that prompts a project to review the indexes affected by a collation
+ * change after a Postgres upgrade. Fires once per project load, when the toast is shown.
+ *
+ * @group Events
+ * @source studio
+ */
+export interface CollationCheckToastExposedEvent {
+  action: 'collation_check_toast_exposed'
+  groups: TelemetryGroups
+}
+
+/**
+ * User clicked the action in the collation check toast, which opens the collation section in
+ * General settings.
+ *
+ * @group Events
+ * @source studio
+ */
+export interface CollationCheckToastActionClickedEvent {
+  action: 'collation_check_toast_action_clicked'
+  groups: TelemetryGroups
+}
+
+/**
+ * User clicked the dismiss button in the collation check toast.
+ *
+ * @group Events
+ * @source studio
+ */
+export interface CollationCheckToastDismissButtonClickedEvent {
+  action: 'collation_check_toast_dismiss_button_clicked'
+  groups: TelemetryGroups
+}
+
+/**
  * Triggered when a new foreign data wrapper is created in a project.
  *
  * @group Events
@@ -3483,6 +3529,18 @@ export interface StorageUrlSigningKeyUpdatedEvent {
     /** What happened to the key. */
     change: 'rotated' | 'revoked' | 'moved_to_standby'
   }
+  groups: TelemetryGroups
+}
+
+/**
+ * Triggered when a revoked URL signing key is permanently deleted.
+ *
+ * @group Events
+ * @source studio
+ * @page /project/{ref}/storage/signing-keys
+ */
+export interface StorageUrlSigningKeyRemovedEvent {
+  action: 'storage_url_signing_key_removed'
   groups: TelemetryGroups
 }
 
@@ -3649,6 +3707,24 @@ export interface ProjectComplianceModeUpdatedEvent {
      * Whether the project is marked as storing sensitive data after the toggle
      */
     isSensitive: boolean
+  }
+  groups: TelemetryGroups
+}
+
+/**
+ * Triggered when a user saves the log volume control setting in project settings.
+ *
+ * @group Events
+ * @source studio
+ * @page /dashboard/project/{ref}/settings/general
+ */
+export interface LogVolumeControlUpdatedEvent {
+  action: 'log_volume_control_updated'
+  properties: {
+    /**
+     * The log volume control mode that was saved
+     */
+    mode: 'all' | 'errors_only'
   }
   groups: TelemetryGroups
 }
@@ -4410,6 +4486,63 @@ export interface TableEditorRowUpdatedEvent {
 }
 
 /**
+ * User chose an export format for selected rows in the Table Editor. Fires before
+ * any confirmation or download, including when opening the CLI instructions.
+ *
+ * @group Events
+ * @source Export menu in the Table Editor grid's selected rows toolbar (RowHeader)
+ * @page /project/{ref}/editor/{id}
+ */
+export interface TableEditorRowsExportClickedEvent {
+  action: 'table_editor_rows_export_clicked'
+  properties: {
+    /** Export format selected from the Export menu. */
+    format: 'csv' | 'sql' | 'json' | 'cli'
+    /** Whether the user selected all rows across pages. */
+    allRowsSelected: boolean
+  }
+  groups: TelemetryGroups
+}
+
+/**
+ * User applied filters to the Table Editor grid from the filter bar. Fires only when the applied
+ * filters differ from the current ones, including when all filters are cleared. Filter columns,
+ * operators and values are not sent.
+ *
+ * @group Events
+ * @source Filter bar in the Table Editor grid header (FilterPopoverNew), when filters are applied
+ * @page /project/{ref}/editor/{id}
+ */
+export interface TableEditorFilterAppliedEvent {
+  action: 'table_editor_filter_applied'
+  properties: {
+    /** Number of filter conditions active after the change */
+    filterCount: number
+  }
+  groups: TelemetryGroups
+}
+
+/**
+ * User changed the sorting of the Table Editor grid, either with "Apply sorting" in the sort
+ * popover or with Sort Ascending/Descending in a column header menu. Choosing the active direction
+ * in the column menu removes that sort and also fires. Sort columns are not sent.
+ *
+ * @group Events
+ * @source "Apply sorting" in the Table Editor sort popover (SortPopover), or Sort Ascending/Descending in the grid column header menu (ColumnMenu)
+ * @page /project/{ref}/editor/{id}
+ */
+export interface TableEditorSortAppliedEvent {
+  action: 'table_editor_sort_applied'
+  properties: {
+    /** Number of sort rules active after the change */
+    sortCount: number
+    /** Where the user changed the sorting */
+    trigger: 'popover' | 'column_menu'
+  }
+  groups: TelemetryGroups
+}
+
+/**
  * User opened the expanded JSON or text editor for a cell, either from a grid cell's editor
  * popover or from a field in the row side panel.
  *
@@ -4508,6 +4641,7 @@ export interface AuthUsersSearchSubmittedEvent {
       | 'sort_change'
       | 'provider_filter'
       | 'user_type_filter'
+      | 'filter_column_change'
     /**
      * The column being sorted on, e.g. email, phone, created_at, last_sign_in_at
      */
@@ -4529,6 +4663,29 @@ export interface AuthUsersSearchSubmittedEvent {
      * (only included if filtering by a specific column and not all columns)
      */
     filter_column?: string
+  }
+  groups: TelemetryGroups
+}
+
+/**
+ * User changed which columns are visible in the Auth Users table, or reset them to show all columns.
+ *
+ * @group Events
+ * @source studio
+ * @page /dashboard/project/{ref}/auth/users
+ */
+export interface AuthUsersColumnsUpdatedEvent {
+  action: 'auth_users_columns_updated'
+  properties: {
+    /**
+     * The number of columns visible after the update. When reset, this is the total number of
+     * columns that can be shown
+     */
+    visibleColumnCount: number
+    /**
+     * Whether the columns were reset to show all columns (and the original order)
+     */
+    isReset: boolean
   }
   groups: TelemetryGroups
 }
@@ -4654,6 +4811,25 @@ export interface SidebarOpenedEvent {
     sidebar: 'ai-assistant' | 'editor-panel' | 'advisor-panel' | 'help-panel'
   }
   groups: TelemetryGroups
+}
+
+/**
+ * User changed the sidebar behavior (expanded, collapsed, or expand on hover). Fires only when the
+ * chosen behavior differs from the current one.
+ *
+ * @group Events
+ * @source studio
+ * @page Any page with the sidebar (sidebar control menu) and /account/me (Appearance preferences)
+ */
+export interface SidebarBehaviorUpdatedEvent {
+  action: 'sidebar_behavior_updated'
+  properties: {
+    /** The behavior the user switched to: expanded, collapsed, or expand on hover */
+    behavior: 'open' | 'closed' | 'expandable'
+    /** Where the user changed it: the sidebar's control menu or the account preferences page */
+    source: 'sidebar' | 'account_preferences'
+  }
+  groups: Partial<TelemetryGroups>
 }
 
 /**
@@ -5570,6 +5746,45 @@ export interface AccessTokenCopiedEvent {
 }
 
 /**
+ * Triggered once per CLI sign-in session, when opening the `supabase login` link authorizes the
+ * session and the dashboard issues the verification code. Not sent when the request fails.
+ *
+ * @group Events
+ * @source studio
+ * @page /cli/login
+ */
+export interface CliLoginSessionCreatedEvent {
+  action: 'cli_login_session_created'
+  properties: {
+    /** The account was created in the last hour, so the person most likely signed up on the way. Omitted when the account's creation time is unknown. */
+    isNewAccount?: boolean
+    /** The CLI login session ID from the `session_id` query param, the same value the CLI sends as `login_session_id`. Omitted when it is not a UUID. */
+    loginSessionId?: string
+  }
+  groups: Omit<TelemetryGroups, 'project'>
+}
+
+/**
+ * Triggered when the CLI verification code is copied, from the Copy button or by selecting the
+ * code and copying it.
+ *
+ * @group Events
+ * @source studio
+ * @page /cli/login
+ */
+export interface CliLoginCodeCopiedEvent {
+  action: 'cli_login_code_copied'
+  properties: {
+    copyMethod: 'button' | 'selection'
+    /** The account was created in the last hour, so the person most likely signed up on the way. Omitted when the account's creation time is unknown. */
+    isNewAccount?: boolean
+    /** The CLI login session ID this page created the code for, the same value the CLI sends as `login_session_id`. Omitted when it is not a UUID, or when the code page was opened or reloaded directly. */
+    loginSessionId?: string
+  }
+  groups: Omit<TelemetryGroups, 'project'>
+}
+
+/**
  * Triggered when the "I have copied the key and stored it securely" checkbox is toggled on the
  * token created step. `isChecked` is the resulting state, so unticking is tracked too.
  *
@@ -6221,9 +6436,35 @@ export interface LegacyApiKeysUpdatedEvent {
 }
 
 /**
+ * User clicked the Table Hit Rate card in the Observability overview.
+ *
+ * @group Events
+ * @source studio
+ * @page /dashboard/project/{ref}/observability
+ */
+export interface ObservabilityTableHitRateCardClickedEvent {
+  action: 'observability_table_hit_rate_card_clicked'
+  groups: TelemetryGroups
+}
+
+/**
+ * User clicked the Index Hit Rate card in the Observability overview.
+ *
+ * @group Events
+ * @source studio
+ * @page /dashboard/project/{ref}/observability
+ */
+export interface ObservabilityIndexHitRateCardClickedEvent {
+  action: 'observability_index_hit_rate_card_clicked'
+  groups: TelemetryGroups
+}
+
+/**
  * @hidden
  */
 export type TelemetryEvent =
+  | ObservabilityTableHitRateCardClickedEvent
+  | ObservabilityIndexHitRateCardClickedEvent
   | HelpOptionClickedEvent
   | AssistantChatActionClickedEvent
   | AssistantSuggestionClickedEvent
@@ -6253,6 +6494,7 @@ export type TelemetryEvent =
   | ExplorerNotebookCreatedEvent
   | ExplorerNotebookUpdatedEvent
   | SignUpEvent
+  | SignUpSubmittedEvent
   | SignInEvent
   | SignInSubmittedEvent
   | ConnectionStringCopiedEvent
@@ -6328,7 +6570,6 @@ export type TelemetryEvent =
   | ExampleLinkClickedEvent
   | DocsCodeCopiedEvent
   | DocsGettingStartedOptionClickedEvent
-  | DocsLayoutUpdatedEvent
   | DocsSearchV2OpenedEvent
   | DocsSearchV2SearchSubmittedEvent
   | DocsSearchV2ResultClickedEvent
@@ -6431,11 +6672,15 @@ export type TelemetryEvent =
   | OrganizationInviteCompletedEvent
   | OrganizationInviteDeclineButtonClickedEvent
   | OrganizationInviteFailedEvent
+  | CollationCheckToastExposedEvent
+  | CollationCheckToastActionClickedEvent
+  | CollationCheckToastDismissButtonClickedEvent
   | ForeignDataWrapperCreatedEvent
   | StorageBucketCreatedEvent
   | StorageBucketVersioningEnabledEvent
   | StorageUrlSigningKeyCreatedEvent
   | StorageUrlSigningKeyUpdatedEvent
+  | StorageUrlSigningKeyRemovedEvent
   | StorageBucketLifecycleRuleCreatedEvent
   | StorageBucketLifecycleRuleUpdatedEvent
   | StorageBucketLifecycleRuleRemovedEvent
@@ -6445,6 +6690,7 @@ export type TelemetryEvent =
   | ProjectSettingsValueCopiedEvent
   | ProjectLifecycleActionSubmittedEvent
   | ProjectComplianceModeUpdatedEvent
+  | LogVolumeControlUpdatedEvent
   | CustomDomainStepSubmittedEvent
   | CustomDomainDnsRecordCopiedEvent
   | BranchCreateMergeRequestButtonClickedEvent
@@ -6484,8 +6730,12 @@ export type TelemetryEvent =
   | TableColumnUpdatedEvent
   | TableUpdatedEvent
   | TableEditorRowUpdatedEvent
+  | TableEditorRowsExportClickedEvent
   | TableEditorCellEditorOpenedEvent
+  | TableEditorFilterAppliedEvent
+  | TableEditorSortAppliedEvent
   | AuthUsersSearchSubmittedEvent
+  | AuthUsersColumnsUpdatedEvent
   | AuthUserCreatedEvent
   | CommandMenuOpenedEvent
   | CommandMenuClosedEvent
@@ -6494,6 +6744,7 @@ export type TelemetryEvent =
   | InlineEditorSettingClickedEvent
   | QueueOperationsSettingClickedEvent
   | SidebarOpenedEvent
+  | SidebarBehaviorUpdatedEvent
   | LogDrainSaveButtonClickedEvent
   | LogDrainRemovedEvent
   | AuditLogDrainSaveButtonClickedEvent
@@ -6529,6 +6780,8 @@ export type TelemetryEvent =
   | AccessTokenCreationSheetDismissedEvent
   | AccessTokenRemovedEvent
   | AccessTokenCopiedEvent
+  | CliLoginSessionCreatedEvent
+  | CliLoginCodeCopiedEvent
   | AccessTokenStoredCheckboxClickedEvent
   | AccessTokenDoneButtonClickedEvent
   | ResourceExhaustionBannerUpgradeClickedEvent

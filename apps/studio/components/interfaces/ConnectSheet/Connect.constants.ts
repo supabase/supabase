@@ -1,5 +1,7 @@
 import { type CodeBlockLang } from 'ui-patterns/CodeBlock'
+import { MCP_CLIENT_DATA, MCP_CLIENT_GROUPS } from 'ui-patterns/McpUrlBuilder'
 
+import { CONNECT_MODES } from './Connect.types'
 import { DOCS_URL } from '@/lib/constants'
 
 export type DatabaseConnectionType =
@@ -398,9 +400,56 @@ export const ORMS: ConnectionType[] = [
   },
 ]
 
+export const CONNECT_TABS = [...CONNECT_MODES, 'frameworks', 'mobiles', 'orms'] as const
+
+export const CONNECT_FRAMEWORK_KEYS = [
+  'nextjs',
+  'remix',
+  'react',
+  'nuxt',
+  'vuejs',
+  'sveltekit',
+  'solidjs',
+  'astro',
+  'refine',
+  'tanstack',
+  'flask',
+  'dotnet',
+  'exporeactnative',
+  'flutter',
+  'ionicreact',
+  'swift',
+  'androidkotlin',
+  'ionicangular',
+  'prisma',
+  'drizzle',
+] as const
+
+export const CONNECT_FRAMEWORK_VARIANT_KEYS = [
+  'app',
+  'pages',
+  'vite',
+  'create-react-app',
+  'aspnetcore',
+  'console',
+  'unity',
+] as const
+
+type McpClientKey = (typeof MCP_CLIENT_GROUPS)[number]['keys'][number]
+
+export const MCP_CLIENT_KEYS = Array.from(
+  new Set([
+    ...MCP_CLIENT_DATA.map((client) => client.key),
+    ...MCP_CLIENT_GROUPS.flatMap((group) => group.keys),
+  ])
+) as [McpClientKey, ...McpClientKey[]]
+
+export const WAREHOUSE_QUERY_ENGINES = ['flightsql', 'duckdb'] as const
+
 export const CONNECTION_SOURCE_LOAD_BALANCER = 'load-balancer'
 
-export type ConnectionStringMethod = 'direct' | 'transaction' | 'session'
+export const CONNECTION_STRING_METHODS = ['direct', 'transaction', 'session'] as const
+export type ConnectionStringMethod = (typeof CONNECTION_STRING_METHODS)[number]
 
 export const connectionStringMethodOptions: Record<
   ConnectionStringMethod,

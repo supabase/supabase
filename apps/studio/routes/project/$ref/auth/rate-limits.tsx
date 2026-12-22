@@ -1,5 +1,4 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { useParams } from 'common'
 import { PageContainer } from 'ui-patterns/PageContainer'
 import {
   PageHeader,
@@ -28,7 +27,7 @@ export const Route = createFileRoute('/project/$ref/auth/rate-limits')({
 })
 
 function RateLimitsPage() {
-  const { ref } = useParams()
+  const { ref } = Route.useParams()
   const showRateLimits = useIsFeatureEnabled('authentication:rate_limits')
 
   const { can: canReadAuthSettings, isSuccess: isPermissionsLoaded } = useAsyncCheckPermissionsV2(

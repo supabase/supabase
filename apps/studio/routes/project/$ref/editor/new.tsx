@@ -14,10 +14,11 @@ function EditorNewPage() {
   const { closeDeletedTableTab } = useCloseDeletedTableTab()
   const { ref: projectRef } = Route.useParams()
 
-  const onTableCreated = (table: { id: number }) => {
+  const onTableCreated = (table: { id: number; schema: string }) => {
     void navigate({
       to: '/project/$ref/editor/$id',
       params: { ref: projectRef, id: String(table.id) },
+      search: table.schema ? { schema: table.schema } : undefined,
     })
   }
 

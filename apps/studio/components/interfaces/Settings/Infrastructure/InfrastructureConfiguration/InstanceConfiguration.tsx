@@ -1,4 +1,4 @@
-import { Edge, ReactFlowProvider } from '@xyflow/react'
+import { ReactFlowProvider } from '@xyflow/react'
 import { useParams } from 'common'
 import { partition } from 'lodash'
 import { Globe2Icon, Loader2Icon, NetworkIcon } from 'lucide-react'
@@ -8,7 +8,7 @@ import { Button, FloatingPlate, Tooltip, TooltipContent, TooltipTrigger } from '
 import { DiagramFlow } from './DiagramFlow'
 import { SmoothstepEdge } from './Edge'
 import { HaInstanceConfiguration } from './HaInstanceConfiguration'
-import { addRegionNodes, generateNodes } from './InstanceConfiguration.utils'
+import { addRegionNodes, generateNodesAndEdges } from './InstanceConfiguration.utils'
 import { LoadBalancerNode, PrimaryNode, RegionNode, ReplicaNode } from './InstanceNode'
 import MapView from './MapView'
 import { REPLICA_STATUS } from '@/components/interfaces/Settings/Infrastructure/ReadReplicas/ReadReplicas.constants'
@@ -109,54 +109,24 @@ const InstanceConfigurationUI = () => {
     replicasStatuses,
   ])
 
-  const nodes = useMemo(
+  const { nodes, edges } = useMemo(
     () =>
       isSuccessReplicas && isSuccessLoadBalancers && primary !== undefined
-        ? generateNodes({
+        ? generateNodesAndEdges({
             primary,
             replicas,
-            loadBalancers: loadBalancers ?? [],
+            loadBalancers,
             computeSize: getComputeSizeLabel(project?.infra_compute_size),
           })
-        : [],
-    [isSuccessReplicas, isSuccessLoadBalancers, primary, replicas, loadBalancers, project]
-  )
-
-  const edges: Edge[] = useMemo(
-    () =>
-      isSuccessReplicas && isSuccessLoadBalancers
-        ? [
-            ...((loadBalancers ?? []).length > 0
-              ? [
-                  {
-                    id: `load-balancer-${primary.identifier}`,
-                    source: 'load-balancer',
-                    target: primary.identifier,
-                    type: 'smoothstep',
-                    // Static: no data flows between the load balancer and the
-                    // database — the line only indicates a relation.
-                    className: 'cursor-default!',
-                  },
-                ]
-              : []),
-            ...replicas.map((database) => {
-              return {
-                id: `${primary.identifier}-${database.identifier}`,
-                source: primary.identifier,
-                target: database.identifier,
-                type: 'smoothstep',
-                animated: true,
-                className: 'cursor-default!',
-                data: {
-                  status: database.status,
-                  identifier: database.identifier,
-                  connectionString: database.connectionString,
-                },
-              }
-            }),
-          ]
-        : [],
-    [isSuccessLoadBalancers, isSuccessReplicas, loadBalancers, primary?.identifier, replicas]
+        : { nodes: [], edges: [] },
+    [
+      isSuccessReplicas,
+      isSuccessLoadBalancers,
+      primary,
+      replicas,
+      loadBalancers,
+      project?.infra_compute_size,
+    ]
   )
 
   return (

@@ -39,7 +39,7 @@ export const DialogDisclosureContent = ({
 }: ComponentProps<typeof CollapsibleContent>) => (
   <CollapsibleContent
     className={cn(
-      '[overflow-y:clip] data-closed:animate-collapsible-up data-open:animate-collapsible-down motion-reduce:animate-none',
+      '[overflow-y:clip] motion-safe:data-closed:animate-collapsible-up motion-safe:data-open:animate-collapsible-down motion-reduce:animate-none',
       className
     )}
     {...props}

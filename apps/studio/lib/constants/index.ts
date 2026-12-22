@@ -1,5 +1,5 @@
 // Ignore barrel file rule here since it's just exporting more constants
-// eslint-disable-next-line barrel-files/avoid-re-export-all
+// oxlint-disable-next-line supabase/no-re-export-all
 export * from './infrastructure'
 
 export const IS_PLATFORM = process.env.NEXT_PUBLIC_IS_PLATFORM === 'true'
@@ -90,7 +90,7 @@ export const OPT_IN_TAGS = {
   AI_SQL: 'AI_SQL_GENERATOR_OPT_IN',
   AI_DATA: 'AI_DATA_GENERATOR_OPT_IN',
   AI_LOG: 'AI_LOG_GENERATOR_OPT_IN',
-}
+} as const
 
 export const GB = 1024 * 1024 * 1024
 export const MB = 1024 * 1024

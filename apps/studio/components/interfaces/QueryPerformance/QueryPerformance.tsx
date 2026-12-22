@@ -22,7 +22,7 @@ export const QueryPerformance = ({
 
   useEffect(() => {
     state.setSelectedDatabaseId(ref)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
   }, [ref])
 
   return (

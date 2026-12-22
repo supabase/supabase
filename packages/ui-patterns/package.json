@@ -54,6 +54,10 @@
       "import": "./src/AuthenticatedDropdownMenu/index.tsx",
       "types": "./src/AuthenticatedDropdownMenu/index.tsx"
     },
+    "./Banners/Banner": {
+      "import": "./src/Banners/Banner.tsx",
+      "types": "./src/Banners/Banner.tsx"
+    },
     "./Banners/Countdown": {
       "import": "./src/Banners/Countdown.tsx",
       "types": "./src/Banners/Countdown.tsx"
@@ -635,6 +639,14 @@
     "./PopupFrame": {
       "import": "./src/PopupFrame/index.tsx",
       "types": "./src/PopupFrame/index.tsx"
+    },
+    "./PredictionCone/PredictionCone": {
+      "import": "./src/PredictionCone/PredictionCone.tsx",
+      "types": "./src/PredictionCone/PredictionCone.tsx"
+    },
+    "./PrivacySettings/UsPrivacyChoices": {
+      "import": "./src/PrivacySettings/UsPrivacyChoices.tsx",
+      "types": "./src/PrivacySettings/UsPrivacyChoices.tsx"
     },
     "./PrivacySettings": {
       "import": "./src/PrivacySettings/index.tsx",

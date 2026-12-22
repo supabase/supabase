@@ -65,7 +65,7 @@ export const getAdvisorItemTelemetryCategory = (item: AdvisorItem): LintCategory
   return undefined
 }
 
-export const createAdvisorLintItems = (lintData?: Lint[]): AdvisorLintItem[] => {
+export const createAdvisorLintItems = (lintData?: readonly Lint[]): AdvisorLintItem[] => {
   if (!lintData) return []
 
   return lintData

@@ -7,7 +7,7 @@
   "scripts": {
     "preinstall": "npx only-allow pnpm",
     "clean": "rimraf .turbo tsconfig.tsbuildinfo",
-    "codegen": "openapi-typescript --redocly ./redocly.yaml --alphabetize --default-non-nullable=false && node ./scripts/generate-fga-requirements.mjs && oxfmt types/*.d.ts types/fga-requirements.ts",
+    "codegen": "node ./scripts/generate-local-types.mjs",
     "codegen:prod": "node ./scripts/generate-production-types.mjs",
     "verify-production-types": "node ./scripts/verify-production-types.mjs",
     "test": "node --test ./scripts/*.test.mjs"
@@ -15,9 +15,10 @@
   "author": "",
   "license": "MIT",
   "devDependencies": {
-    "openapi-typescript": "^7.4.3",
-    "oxfmt": "catalog:",
-    "@typescript/native": "catalog:",
-    "typescript": "catalog:"
+    "@effect/openapi-generator": "^4.2.0",
+    "@effect/platform-node": "^4.2.0",
+    "effect": "catalog:",
+    "jsonc-parser": "^3.3.1",
+    "oxfmt": "catalog:"
   }
 }

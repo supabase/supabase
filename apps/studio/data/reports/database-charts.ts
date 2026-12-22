@@ -98,7 +98,7 @@ export const getReportAttributesV2: (
           color: 'var(--chart-1)',
           fill: 'var(--chart-1-fill)',
           tooltip:
-            'RAM in use by Postgres and the operating system. Sustained high usage may indicate memory pressure. If usage grows steadily, check for workload changes. If the workload is stable, investigate a possible memory leak.',
+            'RAM in use by Postgres and the operating system. Brief rises that return to usual levels are generally normal if database performance is stable. Sustained high usage may indicate memory pressure. If usage grows steadily, check for workload changes. If the workload is stable, investigate a possible memory leak.',
         },
         {
           attribute: 'ram_usage_cache_and_buffers',
@@ -223,7 +223,7 @@ export const getReportAttributesV2: (
       YAxisProps: {
         width: 75,
         tickFormatter: (value: number) => formatBytesMinMB(value, 2),
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        // oxlint-disable-next-line typescript/no-explicit-any
         domain: [0, (dataMax: number) => Math.max(dataMax, 1024 * 1024 * 1024)] as any,
       },
       attributes: [
