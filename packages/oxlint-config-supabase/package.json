@@ -27,7 +27,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@shadcn/lint": "0.1.5",
+    "@shadcn/lint": "0.2.5",
     "@tanstack/eslint-plugin-query": "^5.104.5",
     "eslint-plugin-turbo": "^2.5.0"
   },
