@@ -415,6 +415,31 @@ database "postgres" has a collation version mismatch
 The database was created using collation version 2.39, but the operating system provides version 2.40
 ```
 
-Upgrading your project can change the collation version, in which case you see a collation version mismatch warning. An automated process then tries to remediate the affected objects just after the upgrade. It rebuilds the affected indexes concurrently and, once that succeeds, refreshes the collation version.
+Upgrading your project can change the collation version. In that case, the Dashboard tells you before you upgrade:
 
-If the automation fails to run, the collation version mismatch errors continue. In that case, [open a support ticket](/dashboard/support/new).
+<Image
+  alt="Dashboard notice titled Your database's collation will change with this upgrade. It says Supabase will try to fix affected indexes automatically, and that you need to reindex them yourself if the fix fails or the database is too large. A Read upgrade notes button follows."
+  src="/docs/img/guides/platform/upgrading-collation-warning.png"
+  width={654}
+  height={156}
+/>
+
+Just after the upgrade, an automated process rebuilds the affected indexes concurrently and, once that succeeds, refreshes the collation version.
+
+If the automatic fix fails, or your database is too large to fix automatically, you need to reindex the affected indexes yourself:
+
+1. Go to [**Project Settings > General**](/dashboard/project/_/settings/general#collation) and, under **Remaining collation drift issues**, click **View issues** to list the affected indexes.
+
+2. Reindex each affected index using its schema-qualified name. `REINDEX INDEX CONCURRENTLY` runs online, but cannot run inside a transaction block:
+
+   ```sql
+   REINDEX INDEX CONCURRENTLY <schema_name>.<index_name>;
+   ```
+
+3. After you rebuild all affected indexes in a database, refresh its collation version:
+
+   ```sql
+   ALTER DATABASE <database_name> REFRESH COLLATION VERSION;
+   ```
+
+If you can't complete these steps, [open a support ticket](/dashboard/support/new).
