@@ -126,9 +126,11 @@ export const JsonEditor = <TRow, TSummaryRow = unknown>({
 
   const saveChanges = useCallback(
     (newValue: string | null) => {
-      const updatedValue = newValue !== null ? removeJSONTrailingComma(newValue) : newValue
+      // Valid JSON is left as is, since the cleanup can also match commas inside string values
+      const updatedValue =
+        newValue !== null && !verifyJSON(newValue) ? removeJSONTrailingComma(newValue) : newValue
       if (updatedValue !== value) {
-        commitChange(newValue)
+        commitChange(updatedValue)
       } else {
         setIsPopoverOpen(false)
       }
