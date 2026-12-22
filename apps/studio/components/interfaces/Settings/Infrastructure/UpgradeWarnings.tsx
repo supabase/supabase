@@ -21,7 +21,7 @@ export const ReadReplicasWarning = ({ latestPgVersion }: { latestPgVersion: stri
     <Admonition
       type="note"
       layout="responsive"
-      title="Postgres upgrade available"
+      title="A newer version of Postgres is available"
       description={`Remove all read replicas before upgrading to Postgres ${latestPgVersion}.`}
       actions={
         <Button asChild>
