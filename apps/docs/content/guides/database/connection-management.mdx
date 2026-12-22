@@ -27,19 +27,19 @@ The value defaults to a size based on your project's [Compute add-on](/docs/guid
 
 ### Supabase services with their own connection pools
 
-Your database's `max_connections` covers more than the poolers. The Data API, Auth, and Realtime each keep their own connection pool, and every connection in those pools counts towards the same total.
+Your database's `max_connections` covers more than the poolers. The Data API, Auth, and Realtime each keep their own connections, and every one of those connections counts towards the same total.
 
-| Service              | Pools it holds                                                                                                                  | Where to set the size                                                                                                                          |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| Data API (PostgREST) | One                                                                                                                             | **Pool size** in [Data API settings](/dashboard/project/_/integrations/data_api/settings)                                                      |
-| Auth                 | One                                                                                                                             | **Maximum connections** in [Auth performance settings](/dashboard/project/_/auth/performance)                                                  |
-| Realtime             | One for Realtime Authorization, one for Postgres Changes subscriptions, and a separate connection that streams Postgres Changes | **Database connection pool size** and **Postgres Changes connection pool size** in [Realtime settings](/dashboard/project/_/realtime/settings) |
+| Service              | Pools it holds                                                                                                       | Where to set the size                                                                                                                          |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| Data API (PostgREST) | One                                                                                                                  | **Pool size** in [Data API settings](/dashboard/project/_/integrations/data_api/settings)                                                      |
+| Auth                 | One                                                                                                                  | **Maximum connections** in [Auth performance settings](/dashboard/project/_/auth/performance)                                                  |
+| Realtime             | Several. For the full list, see [Realtime database connections](/docs/guides/realtime/concepts#database-connections) | **Database connection pool size** and **Postgres Changes connection pool size** in [Realtime settings](/dashboard/project/_/realtime/settings) |
 
 The Data API pool size is unset by default, and Supabase sizes it from your compute size. The Supabase Dashboard leaves the field empty rather than showing that value. Auth takes either a percent of `max_connections` or an absolute number of connections.
 
 Storage connects through the shared pooler instead of holding its own pool. It connects as its own database role, so it gets a separate pool of up to the pool size, in addition to your application's pool. For more information about how the pool size applies to each role, see the [Supavisor FAQ](/kb/troubleshooting/supavisor-faq-YyP5tI).
 
-Add these pools to your direct connections and the connections your poolers open. Each pooler can open up to the pool size for every role that connects through it. The total has to stay under `max_connections`.
+Add these pools to your direct connections and the connections your poolers open. Each pooler can open up to the pool size for every combination of role and database that connects through it. The total has to stay under `max_connections`.
 
 ## Monitoring connections
 
