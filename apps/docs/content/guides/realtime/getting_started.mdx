@@ -148,14 +148,23 @@ let supabase = SupabaseClient(
 <TabPanel id="python" label="Python">
 
 ```python
+import asyncio
+from datetime import datetime
 from supabase import acreate_client, AsyncClient
 
 url: str = "https://<project>.supabase.co"
 key: str = "<sb_publishable_key>"
 
-# Realtime needs the async client. Run the examples below inside this function.
+# Realtime needs the async client, so the examples run inside an async function.
 async def main():
     supabase: AsyncClient = await acreate_client(url, key)
+
+    # Add the examples below here
+
+    # Keep the program running to receive messages
+    await asyncio.Event().wait()
+
+asyncio.run(main())
 ```
 
 </TabPanel>
@@ -352,11 +361,19 @@ await channel.sendBroadcastMessage(
 <TabPanel id="python" label="Python">
 
 ```python
+# Sign in first. The policies above only allow authenticated users.
+await supabase.auth.sign_in_with_password(
+    {"email": "email@example.com", "password": "example-password"}
+)
+
 # Listen for messages
 def message_handler(payload):
     print(f"New message: {payload['payload']}")
 
 await channel.on_broadcast(event="message_sent", callback=message_handler).subscribe()
+
+if not channel.is_joined:
+    raise RuntimeError("Could not join the channel")
 
 # Send a message
 await channel.send_broadcast(
