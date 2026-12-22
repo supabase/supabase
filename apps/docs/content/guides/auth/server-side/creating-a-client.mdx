@@ -50,16 +50,46 @@ pnpm add @supabase/supabase-js @supabase/ssr
 
 </Tabs>
 
-The examples on this page need `@supabase/ssr` v0.10.0 or later. `@supabase/ssr` v0.10.0 needs `@supabase/supabase-js` v2.100.1 or later.
+The examples on this page need `@supabase/ssr` v0.10.0 or later. The Astro, Remix, Nuxt, React Router, and Hono examples call `parseCookieHeader`, and they need v0.12.2 or later to pass type checking. Each `@supabase/ssr` version needs a minimum `@supabase/supabase-js` version: v2.100.1 or later for v0.10.0, and v2.110.5 or later for v0.12.2.
+
+If your project already has these packages, upgrade both together. Running the install command again can keep the version range in your `package.json`, so these commands add `@latest`:
+
+<Tabs size="small" type="underlined" queryGroup="package-manager" defaultActiveId="npm">
+
+<TabPanel id="npm" label="npm">
+
+```bash
+npm install @supabase/supabase-js@latest @supabase/ssr@latest
+```
+
+</TabPanel>
+
+<TabPanel id="yarn" label="yarn">
+
+```bash
+yarn add @supabase/supabase-js@latest @supabase/ssr@latest
+```
+
+</TabPanel>
+
+<TabPanel id="pnpm" label="pnpm">
+
+```bash
+pnpm add @supabase/supabase-js@latest @supabase/ssr@latest
+```
+
+</TabPanel>
+
+</Tabs>
 
 <details>
 <summary>Why is `createServerClient` marked as deprecated?</summary>
 
 `createServerClient` isn't deprecated. It has two signatures, and only the one whose `cookies` object uses the `get`, `set`, and `remove` methods is deprecated. The other signature's `cookies` object uses `getAll` and `setAll`.
 
-When the `getAll` or `setAll` method of your `cookies` object doesn't match its type, TypeScript can't match your call to the other signature. It reports a type error, such as `No overload matches this call`, and marks `createServerClient` as deprecated. With `@supabase/ssr` earlier than v0.10.0, the examples on this page don't match, because their `setAll` takes a second argument.
+When the `getAll` or `setAll` method of your `cookies` object doesn't match its type, TypeScript can't match your call to the other signature. It reports a type error, such as `No overload matches this call`, and marks `createServerClient` as deprecated. With `@supabase/ssr` earlier than v0.10.0, the examples on this page don't match, because their `setAll` takes the cache headers as a second argument. With versions earlier than v0.12.2, the return type of `parseCookieHeader` marks `value` as optional, so the examples whose `getAll` returns the `parseCookieHeader` result don't match either.
 
-To clear the warning, upgrade both packages, for example with `npm install @supabase/supabase-js@latest @supabase/ssr@latest`. If your `cookies` object uses `get`, `set`, and `remove`, replace them with `getAll` and `setAll`. If your editor still shows the warning after the upgrade, restart its TypeScript server.
+To clear the warning, upgrade both packages with the upgrade command in [Install](#install). If your `cookies` object uses `get`, `set`, and `remove`, replace them with `getAll` and `setAll`, as in the examples in [Create a client](#create-a-client). If your editor still shows the warning after the upgrade, restart its TypeScript server.
 
 </details>
 
