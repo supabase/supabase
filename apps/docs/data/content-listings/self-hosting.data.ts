@@ -163,58 +163,67 @@ export const selfHostingMoveFromCloud: ContentListingGroup = {
   ],
 }
 
+const serviceReferenceItems: ContentListingGroup['items'] = [
+  {
+    title: 'Auth Server reference',
+    href: '/reference/self-hosting-auth/introduction',
+    description: 'Overview of the self-hosted Auth server.',
+  },
+  {
+    title: 'Auth Server configuration',
+    href: '/guides/self-hosting/auth/config',
+    description: 'Environment variables for the Auth server.',
+  },
+  {
+    title: 'Storage Server reference',
+    href: '/reference/self-hosting-storage/introduction',
+    description: 'Overview of the self-hosted Storage server.',
+  },
+  {
+    title: 'Storage Server configuration',
+    href: '/guides/self-hosting/storage/config',
+    description: 'Environment variables for the Storage server.',
+  },
+  {
+    title: 'Realtime Server reference',
+    href: '/reference/self-hosting-realtime/introduction',
+    description: 'Overview of the self-hosted Realtime server.',
+  },
+  {
+    title: 'Realtime configuration',
+    href: '/guides/self-hosting/realtime/config',
+    description: 'Environment variables for the Realtime server.',
+  },
+  {
+    title: 'Analytics Server reference',
+    href: '/reference/self-hosting-analytics/introduction',
+    description: 'Overview of the self-hosted Analytics server.',
+  },
+  {
+    title: 'Analytics configuration',
+    href: '/guides/self-hosting/analytics/config',
+    description: 'Environment variables for the Analytics server.',
+  },
+  {
+    title: 'Functions Server reference',
+    href: '/reference/self-hosting-functions/introduction',
+    description: 'Overview of the self-hosted Functions server.',
+  },
+]
+
 export const selfHostingServiceReference: ContentListingGroup = {
   id: 'self-hosting-service-reference',
   labelledBy: 'configuring-supabase-services',
   type: 'grid',
   columns: 2,
-  items: [
-    {
-      title: 'Auth Server reference',
-      href: '/reference/self-hosting-auth/introduction',
-      description: 'Overview of the self-hosted Auth server.',
-    },
-    {
-      title: 'Auth Server configuration',
-      href: '/guides/self-hosting/auth/config',
-      description: 'Environment variables for the Auth server.',
-    },
-    {
-      title: 'Storage Server reference',
-      href: '/reference/self-hosting-storage/introduction',
-      description: 'Overview of the self-hosted Storage server.',
-    },
-    {
-      title: 'Storage Server configuration',
-      href: '/guides/self-hosting/storage/config',
-      description: 'Environment variables for the Storage server.',
-    },
-    {
-      title: 'Realtime Server reference',
-      href: '/reference/self-hosting-realtime/introduction',
-      description: 'Overview of the self-hosted Realtime server.',
-    },
-    {
-      title: 'Realtime configuration',
-      href: '/guides/self-hosting/realtime/config',
-      description: 'Environment variables for the Realtime server.',
-    },
-    {
-      title: 'Analytics Server reference',
-      href: '/reference/self-hosting-analytics/introduction',
-      description: 'Overview of the self-hosted Analytics server.',
-    },
-    {
-      title: 'Analytics configuration',
-      href: '/guides/self-hosting/analytics/config',
-      description: 'Environment variables for the Analytics server.',
-    },
-    {
-      title: 'Functions Server reference',
-      href: '/reference/self-hosting-functions/introduction',
-      description: 'Overview of the self-hosted Functions server.',
-    },
-  ],
+  items: serviceReferenceItems,
+}
+
+export const selfHostingHubServiceReference: ContentListingGroup = {
+  id: 'self-hosting-hub-service-reference',
+  type: 'grid',
+  columns: 2,
+  items: serviceReferenceItems,
 }
 
 export const selfHostingCommunity: ContentListingGroup = {
