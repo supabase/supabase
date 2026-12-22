@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useParams } from 'common'
 import { parseAsBoolean, parseAsString, useQueryState } from 'nuqs'
-import { useEffect, useMemo } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
 import {
@@ -35,14 +35,17 @@ import type {
 } from './JitDbAccess.types'
 import {
   createDraft,
+  createEmptyGrant,
   draftFromRule,
   getAssignableJitRoleOptions,
   getInvalidIpRangeRows,
+  getJitRolesWithoutLogin,
   mapJitMembersToUserRules,
   serializeDraftRolesForGrantMutation,
 } from './JitDbAccess.utils'
 import { JitDbAccessInfo } from './JitDbAccessInfo'
 import { JitDbAccessRoleGrantFields } from './JitDbAccessRoleGrantFields'
+import { JitDbAccessRolePickerNote } from './JitDbAccessRolePickerNote'
 import { DiscardChangesConfirmationDialog } from '@/components/ui-patterns/Dialogs/DiscardChangesConfirmationDialog'
 import { AlertError } from '@/components/ui/AlertError'
 import { InlineLink } from '@/components/ui/InlineLink'
@@ -54,7 +57,6 @@ import { useProjectMembersQuery } from '@/data/projects/project-members-query'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { useConfirmOnClose } from '@/hooks/ui/useConfirmOnClose'
-import { DOCS_URL } from '@/lib/constants'
 import { useProfile } from '@/lib/profile'
 
 const grantSchema = z.object({
@@ -222,6 +224,7 @@ function JitDbAccessRuleFormSheet({
   })
   const roleOptions = useMemo(() => getAssignableJitRoleOptions(databaseRoles), [databaseRoles])
   const roleIds = useMemo(() => roleOptions.map((role) => role.id), [roleOptions])
+  const rolesWithoutLogin = useMemo(() => getJitRolesWithoutLogin(databaseRoles), [databaseRoles])
 
   const { data: jitMembers, isSuccess: isSuccessJitMembers } = useJitDbAccessMembersQuery(
     { projectRef },
@@ -249,7 +252,12 @@ function JitDbAccessRuleFormSheet({
     defaultValues,
     resolver: zodResolver(FormSchema),
   })
+  const baselineRef = useRef(defaultValues)
   const grants = useWatch({ control: form.control, name: 'grants' })
+  // An assigned role that has since lost login stays in the draft, so the note must not call it hidden
+  const hiddenRoles = rolesWithoutLogin.filter(
+    (name) => !grants.some((grant) => grant.roleId === name)
+  )
 
   const onCloseSheet = () => {
     setIsNewRule(false)
@@ -302,9 +310,29 @@ function JitDbAccessRuleFormSheet({
   }, [isDataReady, ruleIdToEdit, setRuleIdToEdit, user])
 
   useEffect(() => {
-    if (open && isDataReady) form.reset(defaultValues)
+    if (open && isDataReady) {
+      baselineRef.current = defaultValues
+      form.reset(defaultValues)
+    }
     // oxlint-disable-next-line react/exhaustive-deps
   }, [open, isDataReady])
+
+  // A role can become eligible while the sheet is open, for example after enabling login in another
+  // tab. Add it to the draft without resetting the edits that are already there.
+  useEffect(() => {
+    if (!open || !isDataReady) return
+    const currentGrants = form.getValues('grants')
+    const newRoleIds = roleIds.filter((id) => !currentGrants.some((grant) => grant.roleId === id))
+    if (newRoleIds.length === 0) return
+    const newGrants = newRoleIds.map(createEmptyGrant)
+    form.setValue('grants', [...currentGrants, ...newGrants])
+    // Move the baseline too, so reverting a later edit doesn't leave the form looking dirty
+    baselineRef.current = {
+      ...baselineRef.current,
+      grants: [...baselineRef.current.grants, ...newGrants],
+    }
+    form.reset(baselineRef.current, { keepValues: true, keepDirty: true })
+  }, [open, isDataReady, roleIds, form])
 
   return (
     <>
@@ -386,9 +414,11 @@ function JitDbAccessRuleFormSheet({
                       description={
                         <>
                           Use{' '}
+                          {/* New tab so following the link doesn't discard a rule that is being edited */}
                           <InlineLink
-                            href={`${DOCS_URL}/guides/database/postgres/roles`}
-                            className="decoration-foreground-muted"
+                            href={`/project/${projectRef}/database/roles`}
+                            target="_blank"
+                            rel="noopener noreferrer"
                           >
                             custom Postgres roles
                           </InlineLink>{' '}
@@ -396,27 +426,34 @@ function JitDbAccessRuleFormSheet({
                         </>
                       }
                     >
-                      {grants.length === 0 ? (
-                        <Admonition
-                          type="note"
-                          description="No assignable roles found."
-                          className="bg-background"
+                      <div className="flex flex-col gap-y-3">
+                        {grants.length > 0 && (
+                          <div className="overflow-hidden rounded-md border">
+                            {grants.map((grant, index) => (
+                              <div key={grant.roleId} className={index > 0 ? 'border-t' : ''}>
+                                <JitDbAccessRoleGrantFields
+                                  control={form.control}
+                                  grantIndex={index}
+                                  role={{ id: grant.roleId, label: grant.roleId }}
+                                  grant={grant}
+                                  onChange={(next) => updateGrant(grant.roleId, () => next)}
+                                />
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                        {grants.length === 0 && hiddenRoles.length === 0 && (
+                          <Admonition
+                            type="note"
+                            description="No assignable roles found."
+                            className="bg-background"
+                          />
+                        )}
+                        <JitDbAccessRolePickerNote
+                          projectRef={projectRef}
+                          rolesWithoutLogin={hiddenRoles}
                         />
-                      ) : (
-                        <div className="overflow-hidden rounded-md border">
-                          {grants.map((grant, index) => (
-                            <div key={grant.roleId} className={index > 0 ? 'border-t' : ''}>
-                              <JitDbAccessRoleGrantFields
-                                control={form.control}
-                                grantIndex={index}
-                                role={{ id: grant.roleId, label: grant.roleId }}
-                                grant={grant}
-                                onChange={(next) => updateGrant(grant.roleId, () => next)}
-                              />
-                            </div>
-                          ))}
-                        </div>
-                      )}
+                      </div>
                     </FormItemLayout>
                   )}
                 />
