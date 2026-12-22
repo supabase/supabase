@@ -408,13 +408,13 @@ class Book : BaseModel
 
 class BookMetadata
 {
-    [JsonProperty("description")]
+    [JsonPropertyName("description")]
     public string Description { get; set; }
 
-    [JsonProperty("price")]
+    [JsonPropertyName("price")]
     public double Price { get; set; }
 
-    [JsonProperty("ages")]
+    [JsonPropertyName("ages")]
     public List<int> Ages { get; set; }
 }
 ```

@@ -263,10 +263,10 @@ Listen to the `Sync`, `Join`, and `Leave` events triggered whenever any client j
 ```c#
 class UserStatus : BasePresence
 {
-    [JsonProperty("user")]
+    [JsonPropertyName("user")]
     public string User { get; set; }
 
-    [JsonProperty("online_at")]
+    [JsonPropertyName("online_at")]
     public string OnlineAt { get; set; }
 }
 
