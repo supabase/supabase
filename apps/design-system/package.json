@@ -54,7 +54,6 @@
     "@types/lodash.template": "4.5.0",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
-    "@typescript/native": "catalog:",
     "config": "workspace:*",
     "maybe-turbo": "workspace:*",
     "mdast-util-toc": "^6.1.1",

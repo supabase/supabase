@@ -27,18 +27,13 @@ catalog:
   '@types/node': ^26.6.6
   '@types/react': ^19.2.14
   '@types/react-dom': ^19.2.3
-  # TypeScript 7 has no programmatic API until 7.1, so `typescript` stays aliased
-  # to the 6.0-API compat package for tools that import it (Studio's type-aware
-  # lint check, Next.js build typechecking), while `@typescript/native` provides
-  # the native TS 7 `tsc` binary used by typecheck scripts.
-  # https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/
-  '@typescript/native': npm:typescript@~7.0.2
   '@vitejs/plugin-react': ^6.0.1
   '@vitest/coverage-v8': ^5.1.1
   '@vitest/ui': ^5.1.1
   cn: ^0.4.0
   effect: ^4.2.0
   github-slugger: ^2.0.0
+  jsonc-parser: ^3.3.1
   lodash: ^4.18.1
   lodash-es: ^4.18.1
   # Latest v1.x that satisfies minimumReleaseAge (72h). Newer patch releases
@@ -60,7 +55,7 @@ catalog:
   shiki: ^4.5.0
   tailwindcss: ^4.2.4
   tsx: ^4.22.0
-  typescript: ~6.0.2
+  typescript: ~7.1.2
   valtio: ^2.3.2
   vite: ^8.0.16
   velite: ^0.4.0
@@ -142,3 +137,6 @@ overrides:
 
 patchedDependencies:
   react-data-grid: patches/react-data-grid.patch
+  # twoslash 0.3.10 targeted TypeScript 7.0's unstable API paths and signatures;
+  # adapt tsgo session startup to TypeScript 7.1's stabilized exports.
+  twoslash@0.3.10: patches/twoslash@0.3.10.patch

@@ -1,0 +1,100 @@
+diff --git a/dist/chunks/tsgo.cjs b/dist/chunks/tsgo.cjs
+index 774dd94feba74080b07f61f962671ff3a4f0e4fa..7cdc2afeeba78a34af63035547f040ef0f20abbc 100644
+--- a/dist/chunks/tsgo.cjs
++++ b/dist/chunks/tsgo.cjs
+@@ -134,12 +134,20 @@ ${match[2]}`.split(/\n\n(?=\*@[^*\s]+\*(?: — | |$))/);
+ async function createTsgoSession(packageDirectory, root) {
+   const packageRequire = node_module.createRequire(node_path.join(packageDirectory, "package.json"));
+   const importFromPackage = (path) => import(node_url.pathToFileURL(path).href);
++  const resolveSubpath = (stable, unstable) => {
++    try {
++      return packageRequire.resolve(stable);
++    } catch {
++      return packageRequire.resolve(unstable);
++    }
++  };
+   const [{ default: getExePath }, { API }, { SyntaxKind }] = await Promise.all([
+     importFromPackage(node_path.join(packageDirectory, "lib/getExePath.js")),
+-    importFromPackage(packageRequire.resolve("typescript/unstable/async")),
+-    importFromPackage(packageRequire.resolve("typescript/unstable/ast"))
++    importFromPackage(resolveSubpath("typescript/async", "typescript/unstable/async")),
++    importFromPackage(resolveSubpath("typescript/ast", "typescript/unstable/ast"))
+   ]);
+-  const lsp = createLspConnection(getExePath(), root);
++  const exePath = getExePath.length > 0 ? getExePath({ fs: node_fs, module: node_module, path: node_path, url: node_url }) : getExePath();
++  const lsp = createLspConnection(exePath, root);
+   const toUri = (filepath) => node_url.pathToFileURL(filepath).href;
+   let api;
+   try {
+@@ -186,12 +194,12 @@ async function createTsgoSession(packageDirectory, root) {
+     try {
+       await lsp.request("textDocument/documentSymbol", { textDocument: { uri: toUri(files.at(-1)?.filepath ?? tsconfigPath) } });
+       api.clearSourceFileCache();
+-      snapshot = await api.updateSnapshot();
++      snapshot = await (api.getCurrentLanguageServerSnapshot ? api.getCurrentLanguageServerSnapshot() : api.updateSnapshot());
+     } catch (err) {
+       closeFiles();
+       throw err;
+     }
+-    const project = snapshot.getProject(tsconfigPath);
++    const project = snapshot.getConfiguredProject ? snapshot.getConfiguredProject(tsconfigPath) : snapshot.getProject(tsconfigPath);
+     const { program } = project;
+     const converters = new Map(files.map((i) => [i.filepath, twoslashProtocol.createPositionConverter(i.content)]));
+     return {
+diff --git a/dist/chunks/tsgo.mjs b/dist/chunks/tsgo.mjs
+index b06b10babb0af551e2ade00c3a5666e0618a932c..736f4213fca14a1aa53e6e84d1ac328192f59075 100644
+--- a/dist/chunks/tsgo.mjs
++++ b/dist/chunks/tsgo.mjs
+@@ -1,9 +1,13 @@
+ import { Buffer } from 'node:buffer';
+ import { spawn } from 'node:child_process';
++import * as nodeFs from 'node:fs';
+ import { existsSync } from 'node:fs';
++import * as nodeModule from 'node:module';
+ import { createRequire } from 'node:module';
++import * as nodePath from 'node:path';
+ import { join, dirname } from 'node:path';
+ import process from 'node:process';
++import * as nodeUrl from 'node:url';
+ import { pathToFileURL } from 'node:url';
+ import { createPositionConverter } from 'twoslash-protocol';
+ import { T as TwoslashError, j as getIdentifierTextSpans } from '../shared/twoslash.D3zbhqCW.mjs';
+@@ -127,12 +131,20 @@ ${match[2]}`.split(/\n\n(?=\*@[^*\s]+\*(?: — | |$))/);
+ async function createTsgoSession(packageDirectory, root) {
+   const packageRequire = createRequire(join(packageDirectory, "package.json"));
+   const importFromPackage = (path) => import(pathToFileURL(path).href);
++  const resolveSubpath = (stable, unstable) => {
++    try {
++      return packageRequire.resolve(stable);
++    } catch {
++      return packageRequire.resolve(unstable);
++    }
++  };
+   const [{ default: getExePath }, { API }, { SyntaxKind }] = await Promise.all([
+     importFromPackage(join(packageDirectory, "lib/getExePath.js")),
+-    importFromPackage(packageRequire.resolve("typescript/unstable/async")),
+-    importFromPackage(packageRequire.resolve("typescript/unstable/ast"))
++    importFromPackage(resolveSubpath("typescript/async", "typescript/unstable/async")),
++    importFromPackage(resolveSubpath("typescript/ast", "typescript/unstable/ast"))
+   ]);
+-  const lsp = createLspConnection(getExePath(), root);
++  const exePath = getExePath.length > 0 ? getExePath({ fs: nodeFs, module: nodeModule, path: nodePath, url: nodeUrl }) : getExePath();
++  const lsp = createLspConnection(exePath, root);
+   const toUri = (filepath) => pathToFileURL(filepath).href;
+   let api;
+   try {
+@@ -179,12 +191,12 @@ async function createTsgoSession(packageDirectory, root) {
+     try {
+       await lsp.request("textDocument/documentSymbol", { textDocument: { uri: toUri(files.at(-1)?.filepath ?? tsconfigPath) } });
+       api.clearSourceFileCache();
+-      snapshot = await api.updateSnapshot();
++      snapshot = await (api.getCurrentLanguageServerSnapshot ? api.getCurrentLanguageServerSnapshot() : api.updateSnapshot());
+     } catch (err) {
+       closeFiles();
+       throw err;
+     }
+-    const project = snapshot.getProject(tsconfigPath);
++    const project = snapshot.getConfiguredProject ? snapshot.getConfiguredProject(tsconfigPath) : snapshot.getProject(tsconfigPath);
+     const { program } = project;
+     const converters = new Map(files.map((i) => [i.filepath, createPositionConverter(i.content)]));
+     return {

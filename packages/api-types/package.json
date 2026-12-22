@@ -18,7 +18,7 @@
     "@effect/openapi-generator": "^4.2.0",
     "@effect/platform-node": "^4.2.0",
     "effect": "catalog:",
-    "jsonc-parser": "^3.3.1",
+    "jsonc-parser": "catalog:",
     "oxfmt": "catalog:"
   }
 }
