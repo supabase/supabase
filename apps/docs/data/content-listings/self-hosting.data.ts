@@ -18,6 +18,210 @@ export const selfHostingGetStarted: ContentListingGroup = {
   ],
 }
 
+export const selfHostingKeysHttpsPostgres: ContentListingGroup = {
+  id: 'self-hosting-keys-https-postgres',
+  heading: 'Keys, HTTPS and Postgres',
+  headingLevel: 'h3',
+  type: 'list',
+  items: [
+    {
+      title: 'Accessing Postgres',
+      href: '/guides/self-hosting/accessing-postgres',
+      description: 'Connect through the Supavisor or PgBouncer pooler, or directly.',
+    },
+    {
+      title: 'Configure API keys',
+      href: '/guides/self-hosting/self-hosted-auth-keys',
+      description: 'Set up the new API keys and ES256 asymmetric authentication.',
+    },
+    {
+      title: 'API gateway',
+      href: '/guides/self-hosting/self-hosted-envoy',
+      description: 'How the Envoy API gateway routes requests, and how to configure it.',
+    },
+    {
+      title: 'Add reverse proxy with HTTPS',
+      href: '/guides/self-hosting/self-hosted-proxy-https',
+      description: 'Serve your deployment over HTTPS behind a reverse proxy.',
+    },
+    {
+      title: 'Remove superuser access',
+      href: '/guides/self-hosting/remove-superuser-access',
+      description: 'Switch Studio from the supabase_admin role to the postgres role.',
+    },
+  ],
+}
+
+export const selfHostingUpdateUpgrade: ContentListingGroup = {
+  id: 'self-hosting-update-upgrade',
+  heading: 'Update and upgrade',
+  headingLevel: 'h3',
+  type: 'list',
+  items: [
+    {
+      title: 'Update your deployment',
+      href: '/guides/self-hosting/updating',
+      description: 'Move an existing deployment to a newer release.',
+    },
+    {
+      title: 'Upgrade to Postgres 17',
+      href: '/guides/self-hosting/postgres-upgrade-17',
+      description: 'Start a new deployment on Postgres 17, or upgrade from Postgres 15.',
+    },
+  ],
+}
+
+export const selfHostingConfigureAuth: ContentListingGroup = {
+  id: 'self-hosting-configure-auth',
+  heading: 'Configure Auth',
+  headingLevel: 'h3',
+  type: 'list',
+  items: [
+    {
+      title: 'Social sign-in (OAuth)',
+      href: '/guides/self-hosting/self-hosted-oauth',
+      description: 'Set up social sign-in providers such as Google and GitHub.',
+    },
+    {
+      title: 'Configure custom OAuth/OIDC',
+      href: '/guides/self-hosting/self-hosted-custom-oauth-providers',
+      description: 'Add any OAuth 2.0 or OIDC-compatible identity provider.',
+    },
+    {
+      title: 'Phone sign-in and MFA',
+      href: '/guides/self-hosting/self-hosted-phone-mfa',
+      description: 'Set up SMS providers, OTP settings, and multi-factor authentication.',
+    },
+    {
+      title: 'Add custom email templates',
+      href: '/guides/self-hosting/custom-email-templates',
+      description: 'Replace the default Auth email templates with your own.',
+    },
+    {
+      title: 'Configure Auth Hooks',
+      href: '/guides/self-hosting/self-hosted-auth-hooks',
+      description: 'Run your own code at key points in the Auth flow.',
+    },
+    {
+      title: 'Configure passkeys',
+      href: '/guides/self-hosting/self-hosted-passkeys',
+      description: 'Let users sign in with passkeys.',
+    },
+    {
+      title: 'Configure SAML 2.0 SSO',
+      href: '/guides/self-hosting/self-hosted-saml-sso',
+      description: 'Add SAML 2.0 single sign-on for enterprise identity providers.',
+    },
+    {
+      title: 'Configure OAuth 2.1 Server',
+      href: '/guides/self-hosting/self-hosted-oauth-server',
+      description: 'Make Supabase Auth an OAuth 2.1 and OIDC provider for third-party apps.',
+    },
+  ],
+}
+
+export const selfHostingServicesExtensions: ContentListingGroup = {
+  id: 'self-hosting-services-extensions',
+  heading: 'Services and extensions',
+  headingLevel: 'h3',
+  type: 'list',
+  items: [
+    {
+      title: 'Run Edge Functions',
+      href: '/guides/self-hosting/self-hosted-functions',
+      description: 'Deploy and manage Edge Functions on your own instance.',
+    },
+    {
+      title: 'Configure S3 Storage',
+      href: '/guides/self-hosting/self-hosted-s3',
+      description: 'Use an S3 backend for Storage and turn on the S3-compatible endpoint.',
+    },
+    {
+      title: 'Enable MCP server',
+      href: '/guides/self-hosting/enable-mcp',
+      description: 'Give AI tools secure access to your instance through the MCP server.',
+    },
+    {
+      title: 'Build custom extensions',
+      href: '/guides/self-hosting/custom-postgres-extensions',
+      description: 'Build a Postgres image that includes extra extensions.',
+    },
+  ],
+}
+
+export const selfHostingMoveFromCloud: ContentListingGroup = {
+  id: 'self-hosting-move-from-cloud',
+  heading: 'Move from Supabase Cloud',
+  headingLevel: 'h3',
+  type: 'list',
+  items: [
+    {
+      title: 'Restore a Cloud project',
+      href: '/guides/self-hosting/restore-from-platform',
+      description: 'Restore a database from a Supabase Cloud project.',
+    },
+    {
+      title: 'Copy Storage from Cloud',
+      href: '/guides/self-hosting/copy-from-platform-s3',
+      description: 'Copy Storage objects from a Supabase Cloud project with rclone.',
+    },
+  ],
+}
+
+export const selfHostingServiceReference: ContentListingGroup = {
+  id: 'self-hosting-service-reference',
+  heading: 'Service reference',
+  headingLevel: 'h3',
+  type: 'list',
+  items: [
+    {
+      title: 'Auth Server reference',
+      href: '/reference/self-hosting-auth/introduction',
+      description: 'Overview of the self-hosted Auth server.',
+    },
+    {
+      title: 'Auth Server configuration',
+      href: '/guides/self-hosting/auth/config',
+      description: 'Environment variables for the Auth server.',
+    },
+    {
+      title: 'Storage Server reference',
+      href: '/reference/self-hosting-storage/introduction',
+      description: 'Overview of the self-hosted Storage server.',
+    },
+    {
+      title: 'Storage Server configuration',
+      href: '/guides/self-hosting/storage/config',
+      description: 'Environment variables for the Storage server.',
+    },
+    {
+      title: 'Realtime Server reference',
+      href: '/reference/self-hosting-realtime/introduction',
+      description: 'Overview of the self-hosted Realtime server.',
+    },
+    {
+      title: 'Realtime configuration',
+      href: '/guides/self-hosting/realtime/config',
+      description: 'Environment variables for the Realtime server.',
+    },
+    {
+      title: 'Analytics Server reference',
+      href: '/reference/self-hosting-analytics/introduction',
+      description: 'Overview of the self-hosted Analytics server.',
+    },
+    {
+      title: 'Analytics configuration',
+      href: '/guides/self-hosting/analytics/config',
+      description: 'Environment variables for the Analytics server.',
+    },
+    {
+      title: 'Functions Server reference',
+      href: '/reference/self-hosting-functions/introduction',
+      description: 'Overview of the self-hosted Functions server.',
+    },
+  ],
+}
+
 export const selfHostingCommunity: ContentListingGroup = {
   id: 'self-hosting-community',
   heading: 'Community projects',

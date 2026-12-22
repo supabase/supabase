@@ -35,9 +35,15 @@ import { realtimeExamples, realtimeGetStarted, realtimeResources } from './realt
 import { resourcesMigrate, resourcesOverview, resourcesPostgres } from './resources.data'
 import {
   selfHostingCommunity,
+  selfHostingConfigureAuth,
   selfHostingGetStarted,
+  selfHostingKeysHttpsPostgres,
+  selfHostingMoveFromCloud,
+  selfHostingServiceReference,
+  selfHostingServicesExtensions,
   selfHostingSupport,
   selfHostingThirdPartyGuides,
+  selfHostingUpdateUpgrade,
 } from './self-hosting.data'
 import { storageExamples, storageGetStarted, storageResources } from './storage.data'
 import {
@@ -101,6 +107,12 @@ const ALL_GROUPS: readonly ContentListingGroup[] = [
   resourcesMigrate,
   resourcesPostgres,
   selfHostingGetStarted,
+  selfHostingKeysHttpsPostgres,
+  selfHostingUpdateUpgrade,
+  selfHostingConfigureAuth,
+  selfHostingServicesExtensions,
+  selfHostingMoveFromCloud,
+  selfHostingServiceReference,
   selfHostingCommunity,
   selfHostingThirdPartyGuides,
   selfHostingSupport,
