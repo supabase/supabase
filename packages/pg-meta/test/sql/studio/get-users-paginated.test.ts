@@ -409,6 +409,32 @@ describe('improved search pages through users without a sort value', () => {
     }
   }
 
+  withTestDatabase('starts reading the sort index at the cursor', async ({ executeQuery }) => {
+    await executeQuery(`
+      INSERT INTO auth.users (id, last_sign_in_at)
+      SELECT gen_random_uuid(), CASE WHEN n % 4 > 0 THEN now() - n * interval '1 minute' END
+      FROM generate_series(1, 5000) n;
+      CREATE INDEX ON auth.users (last_sign_in_at DESC);
+      ANALYZE auth.users;
+    `)
+    const [cursor] = await executeQuery<{ sort: string; id: string }[]>(`
+      SELECT last_sign_in_at AS sort, id FROM auth.users
+      WHERE last_sign_in_at IS NOT NULL ORDER BY last_sign_in_at, id OFFSET 2500 LIMIT 1
+    `)
+
+    for (const order of ['asc', 'desc'] as const) {
+      const sql = getPaginatedUsersSQL({
+        sort: 'last_sign_in_at',
+        order,
+        cursor,
+        improvedSearchEnabled: true,
+      })
+      const plan = await executeQuery(`EXPLAIN ${sql}`)
+
+      expect(JSON.stringify(plan)).toMatch(/Index Cond: \(last_sign_in_at [<>]=/)
+    }
+  })
+
   withTestDatabase('keeps applying the other filters on later pages', async ({ executeQuery }) => {
     await insertUsers(executeQuery)
     await executeQuery(`
