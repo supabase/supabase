@@ -10,13 +10,13 @@ export type FillTimeseriesOptions<T extends Datum = Datum> = {
   timestampKey: string
   /** The key(s) to fill with default values when gaps exist */
   valueKey: string | string[]
-  /** Default value to use for gaps */
-  defaultValue: number
+  /** Default value for gaps. Null leaves measurements absent. */
+  defaultValue: number | null
   /** Start of the time range (ISO string) */
   startDate?: string
   /** End of the time range (ISO string) */
   endDate?: string
-  /** Minimum number of points before filling is applied */
+  /** Maximum input points to fill; bounded intervals have no threshold by default. */
   minPointsToFill?: number
   /** Optional interval specification (e.g., '5m', '1h') */
   interval?: string
@@ -91,12 +91,14 @@ export const fillTimeseriesSorted = <T extends Datum = Datum>(
     defaultValue,
     startDate,
     endDate,
-    minPointsToFill = 20,
+    minPointsToFill,
     interval,
   } = options
+  const hasBoundedInterval = Boolean(
+    startDate && endDate && /^[1-9]\d*(m|h|d|s)$/.test(interval ?? '')
+  )
 
-  // Early return if no valid timestamp
-  if (!hasValidTimestamp(data, timestampKey)) {
+  if (!hasValidTimestamp(data, timestampKey) && !(data.length === 0 && hasBoundedInterval)) {
     return {
       data,
       error: null,
@@ -112,7 +114,7 @@ export const fillTimeseriesSorted = <T extends Datum = Datum>(
       defaultValue,
       startDate,
       endDate,
-      minPointsToFill,
+      minPointsToFill ?? (hasBoundedInterval ? Infinity : 20),
       interval
     ) as T[]
 

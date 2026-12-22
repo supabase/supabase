@@ -197,6 +197,7 @@ export const useStorageReport = (dateRange: ReportDateRange) => {
       topErrorRoute: topErrorRoutes.error,
       topSlowRoutes: topSlowRoutes.error,
       networkTraffic: networkTraffic.error,
+      cacheHitRate: cacheHitRate.error,
     },
     mergeParams: handleSetParams,
     filters,

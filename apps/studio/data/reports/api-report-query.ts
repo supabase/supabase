@@ -3,18 +3,15 @@ import { FeatureFlagContext, useFlag, useParams } from 'common'
 import isEqual from 'lodash/isEqual'
 import { useContext, useState } from 'react'
 
-import {
-  PRESET_CONFIG,
-  REPORTS_DATEPICKER_HELPERS,
-} from '@/components/interfaces/Reports/Reports.constants'
+import { PRESET_CONFIG } from '@/components/interfaces/Reports/Reports.constants'
 import type { ReportFilterItem } from '@/components/interfaces/Reports/Reports.types'
 import { getLogsSql } from '@/components/interfaces/Reports/Reports.utils'
-import { getDefaultHelper } from '@/components/interfaces/Settings/Logs/Logs.constants'
-import type { LogData, LogsEndpointParams } from '@/components/interfaces/Settings/Logs/Logs.types'
+import type { LogData } from '@/components/interfaces/Settings/Logs/Logs.types'
 import { executeAnalyticsSql } from '@/data/logs/execute-analytics-sql'
 import { logsAllEndpointUrl } from '@/data/logs/logs-endpoint'
 import type { SafeLogSqlFragment } from '@/data/logs/safe-analytics-sql'
 import { reportKeys, type ApiReportRequestParams } from '@/data/reports/keys'
+import type { ReportDateRange } from '@/hooks/misc/useReportDateRange'
 import { IS_PLATFORM } from '@/lib/constants'
 import { useDatabaseSelectorStateSnapshot } from '@/state/database-selector'
 
@@ -61,25 +58,21 @@ const fetchApiReportMetric = async ({
   return (data?.result ?? []) as LogData[]
 }
 
-export const useApiReport = () => {
+export const useApiReport = (dateRange: ReportDateRange, { enabled = true } = {}) => {
   const { ref: projectRef } = useParams()
   const state = useDatabaseSelectorStateSnapshot()
   const flagUseOtel = useFlag('otelReports')
   const { hasLoaded: hasLoadedFlags } = useContext(FeatureFlagContext)
   const [filters, setFilters] = useState<ReportFilterItem[]>([])
-  const [requestParams, setRequestParams] = useState<ApiReportRequestParams>(() => {
-    const defaultDateRange = getDefaultHelper(REPORTS_DATEPICKER_HELPERS)
-    return {
-      iso_timestamp_start: defaultDateRange.calcFrom(),
-      iso_timestamp_end: defaultDateRange.calcTo(),
-    }
-  })
-
+  const requestParams = {
+    iso_timestamp_start: dateRange.period_start.date,
+    iso_timestamp_end: dateRange.period_end.date,
+  }
   const identifier = state.selectedDatabaseId
   const useOtel = IS_PLATFORM && Boolean(flagUseOtel)
   const resolvedProjectRef = IS_PLATFORM ? projectRef : (projectRef ?? 'default')
   const areQueriesReady =
-    (!IS_PLATFORM || hasLoadedFlags === true) && resolvedProjectRef !== undefined
+    enabled && (!IS_PLATFORM || hasLoadedFlags === true) && resolvedProjectRef !== undefined
   const formattedFilters: ReportFilterItem[] = [
     ...filters,
     ...(identifier !== undefined
@@ -151,13 +144,6 @@ export const useApiReport = () => {
     if (!areQueriesReady) return
     await Promise.all(activeQueries.map((query) => query.refetch()))
   }
-  const handleSetParams = (params: Partial<LogsEndpointParams>) => {
-    setRequestParams((previousParams) => ({
-      iso_timestamp_start: params.iso_timestamp_start ?? previousParams.iso_timestamp_start,
-      iso_timestamp_end: params.iso_timestamp_end ?? previousParams.iso_timestamp_end,
-    }))
-  }
-
   const isLoading =
     !areQueriesReady || activeQueries.some((query) => query.isPending || query.isRefetching)
 
@@ -183,7 +169,7 @@ export const useApiReport = () => {
       requestsByCountry: { ...requestParams, sql: sql.requestsByCountry },
     },
     error: {
-      totalRequest: totalRequests.error?.message ?? null,
+      totalRequests: totalRequests.error?.message ?? null,
       errorCounts: errorCounts.error?.message ?? null,
       responseSpeed: responseSpeed.error?.message ?? null,
       topRoutes: topRoutes.error?.message ?? null,
@@ -192,7 +178,6 @@ export const useApiReport = () => {
       networkTraffic: networkTraffic.error?.message ?? null,
       requestsByCountry: requestsByCountry.error?.message ?? null,
     },
-    mergeParams: handleSetParams,
     filters,
     addFilter,
     removeFilter,

@@ -3,9 +3,13 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from 'u
 import { safeDecodeURIComponent } from '../Reports.utils'
 import { ReportWidgetProps, ReportWidgetRendererProps } from '../ReportWidget'
 import { TextFormatter } from '@/components/interfaces/Settings/Logs/LogsFormatters'
+import { AlertError } from '@/components/ui/AlertError'
 import { genStackColorScales } from '@/components/ui/Charts/Charts.constants'
 import { precisionFormatter } from '@/components/ui/Charts/Charts.utils'
 import { ComposedChart } from '@/components/ui/Charts/ComposedChart'
+import { useChartHighlight } from '@/components/ui/Charts/useChartHighlight'
+import { useFillTimeseriesSorted } from '@/hooks/analytics/useFillTimeseriesSorted'
+import { getErrorMessage } from '@/lib/get-error-message'
 
 export const CacheHitRateChartRenderer = (
   props: ReportWidgetProps<{
@@ -14,27 +18,50 @@ export const CacheHitRateChartRenderer = (
     miss_count: number
   }>
 ) => {
+  const chartHighlight = useChartHighlight({
+    startDate: props.params?.iso_timestamp_start,
+    endDate: props.params?.iso_timestamp_end,
+  })
   const [hitColors, missColors] = genStackColorScales(['brand', 'amber'])
-  const chartData = props.data
-    .map((datum) => {
-      const hitCount = Number(datum.hit_count)
-      const missCount = Number(datum.miss_count)
-      const total = hitCount + missCount
-      return {
-        timestamp: Number(datum.timestamp) / 1000,
-        hit_count: hitCount,
-        miss_count: missCount,
-        hit: total > 0 ? (hitCount / total) * 100 : 0,
-        miss: total > 0 ? (missCount / total) * 100 : 0,
-      }
-    })
-    .sort((a, b) => a.timestamp - b.timestamp)
+  const chartData = props.data.map((datum) => {
+    const hitCount = Number(datum.hit_count)
+    const missCount = Number(datum.miss_count)
+    const total = hitCount + missCount
+    return {
+      timestamp: datum.timestamp,
+      hit_count: hitCount,
+      miss_count: missCount,
+      hit: total > 0 ? (hitCount / total) * 100 : 0,
+      miss: total > 0 ? (missCount / total) * 100 : 0,
+    }
+  })
+  const { data, error, isError } = useFillTimeseriesSorted({
+    data: chartData,
+    timestampKey: 'timestamp',
+    valueKey: ['hit', 'miss', 'hit_count', 'miss_count'],
+    defaultValue: null,
+    startDate: props.params?.iso_timestamp_start,
+    endDate: props.params?.iso_timestamp_end,
+    interval: props.interval,
+  })
+
+  if (props.error)
+    return (
+      <AlertError
+        subject={props.title}
+        error={{ message: getErrorMessage(props.error, 'Unknown error') }}
+      />
+    )
+  if (isError) return <AlertError subject={props.title} error={error} />
+
   return (
     <ComposedChart
       chartStyle="bar"
       hideChartType
       hideHighlightArea
-      data={chartData}
+      chartHighlight={chartHighlight}
+      updateDateRange={props.updateDateRange}
+      data={data}
       xAxisKey="timestamp"
       yAxisKey="hit"
       YAxisProps={{
@@ -50,6 +77,7 @@ export const CacheHitRateChartRenderer = (
       format="%"
       showLegend
       showTooltip
+      syncId={props.syncId}
       showTotal={false}
       hideHighlightedValue
       hideHighlightedLabel

@@ -43,6 +43,7 @@ import {
 } from '@/components/interfaces/Settings/Logs/LogsFormatters'
 import { AlertError } from '@/components/ui/AlertError'
 import { ComposedChart } from '@/components/ui/Charts/ComposedChart'
+import { useChartHighlight } from '@/components/ui/Charts/useChartHighlight'
 import { DataTableColumnStatusCode } from '@/components/ui/DataTable/DataTableColumn/DataTableColumnStatusCode'
 import { useFillTimeseriesSorted } from '@/hooks/analytics/useFillTimeseriesSorted'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
@@ -56,7 +57,12 @@ export const NetworkTrafficRenderer = (
   }>
 ) => {
   const { data: organization } = useSelectedOrganizationQuery({ enabled: IS_PLATFORM })
+  const chartHighlight = useChartHighlight({
+    startDate: props.params?.iso_timestamp_start,
+    endDate: props.params?.iso_timestamp_end,
+  })
   const { data, error, isError } = useFillTimeseriesSorted({
+    interval: props.interval,
     data: props.data,
     timestampKey: 'timestamp',
     valueKey: 'ingress_mb',
@@ -90,6 +96,9 @@ export const NetworkTrafficRenderer = (
     <div className="flex flex-col gap-12 w-full">
       <ComposedChart
         chartStyle="bar"
+        chartHighlight={chartHighlight}
+        updateDateRange={props.updateDateRange}
+        syncId={props.syncId}
         hideChartType
         showTooltip
         showTotal={false}
@@ -133,7 +142,12 @@ export const TotalRequestsChartRenderer = (
   const total = props.data.reduce((acc, datum) => {
     return acc + datum.count
   }, 0)
+  const chartHighlight = useChartHighlight({
+    startDate: props.params?.iso_timestamp_start,
+    endDate: props.params?.iso_timestamp_end,
+  })
   const { data, error, isError } = useFillTimeseriesSorted({
+    interval: props.interval,
     data: props.data,
     timestampKey: 'timestamp',
     valueKey: 'count',
@@ -160,6 +174,9 @@ export const TotalRequestsChartRenderer = (
   return (
     <ComposedChart
       chartStyle="bar"
+      chartHighlight={chartHighlight}
+      updateDateRange={props.updateDateRange}
+      syncId={props.syncId}
       hideChartType
       showTooltip
       showTotal={false}
@@ -258,7 +275,12 @@ export const ErrorCountsChartRenderer = (
     return acc + datum.count
   }, 0)
 
+  const chartHighlight = useChartHighlight({
+    startDate: props.params?.iso_timestamp_start,
+    endDate: props.params?.iso_timestamp_end,
+  })
   const { data, error, isError } = useFillTimeseriesSorted({
+    interval: props.interval,
     data: props.data,
     timestampKey: 'timestamp',
     valueKey: 'count',
@@ -285,6 +307,9 @@ export const ErrorCountsChartRenderer = (
   return (
     <ComposedChart
       chartStyle="bar"
+      chartHighlight={chartHighlight}
+      updateDateRange={props.updateDateRange}
+      syncId={props.syncId}
       hideChartType
       showTooltip
       showTotal={false}
@@ -311,7 +336,12 @@ export const ResponseSpeedChartRenderer = (
     avg: datum.avg,
   }))
 
+  const chartHighlight = useChartHighlight({
+    startDate: props.params?.iso_timestamp_start,
+    endDate: props.params?.iso_timestamp_end,
+  })
   const { data, error, isError } = useFillTimeseriesSorted({
+    interval: props.interval,
     data: transformedData,
     timestampKey: 'timestamp',
     valueKey: 'avg',
@@ -340,6 +370,9 @@ export const ResponseSpeedChartRenderer = (
   return (
     <ComposedChart
       chartStyle="bar"
+      chartHighlight={chartHighlight}
+      updateDateRange={props.updateDateRange}
+      syncId={props.syncId}
       hideChartType
       showTooltip
       showTotal={false}

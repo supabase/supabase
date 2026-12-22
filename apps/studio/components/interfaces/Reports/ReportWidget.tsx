@@ -6,7 +6,9 @@ import { Button, cn, Loading, Tooltip, TooltipContent, TooltipTrigger } from 'ui
 
 import type { LogsEndpointParams } from '../Settings/Logs/Logs.types'
 import type { BaseReportParams, ReportQueryType } from './Reports.types'
+import type { UpdateDateRange } from '@/components/ui/Charts/ChartHighlightActions'
 import Panel from '@/components/ui/Panel'
+import type { AnalyticsInterval } from '@/data/analytics/constants'
 
 export interface ReportWidgetProps<T = any> {
   data: T[]
@@ -26,6 +28,9 @@ export interface ReportWidgetProps<T = any> {
   queryType?: ReportQueryType
   isLoading: boolean
   resolvedSql?: string
+  interval?: AnalyticsInterval
+  updateDateRange?: UpdateDateRange
+  syncId?: string
 }
 
 export interface ReportWidgetRendererProps<T = any> extends ReportWidgetProps<T> {

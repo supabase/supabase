@@ -1,5 +1,4 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { useCallback } from 'react'
 
 import { OBSERVABILITY_DOCS_HREFS } from '@/components/interfaces/Observability/Observability.constants'
 import {
@@ -16,12 +15,11 @@ import { ReportPadding } from '@/components/interfaces/Reports/ReportPadding'
 import { REPORT_DATERANGE_HELPER_LABELS } from '@/components/interfaces/Reports/Reports.constants'
 import ReportStickyNav from '@/components/interfaces/Reports/ReportStickyNav'
 import ReportWidget from '@/components/interfaces/Reports/ReportWidget'
-import { DatePickerValue } from '@/components/interfaces/Settings/Logs/Logs.DatePickers'
 import UpgradePrompt from '@/components/interfaces/Settings/Logs/UpgradePrompt'
 import { DocsButton } from '@/components/ui/DocsButton'
 import { ObservabilityLink } from '@/components/ui/ObservabilityLink'
 import { useApiReport } from '@/data/reports/api-report-query'
-import { useReportDateRange } from '@/hooks/misc/useReportDateRange'
+import { useReportDateRange, useRefreshHandler } from '@/hooks/misc/useReportDateRange'
 
 export const Route = createFileRoute('/project/$ref/observability/api-overview')({
   component: ApiReport,
@@ -33,73 +31,25 @@ export const Route = createFileRoute('/project/$ref/observability/api-overview')
 const REPORT_TITLE = 'API Gateway'
 
 function ApiReport() {
-  const report = useApiReport()
-
-  const {
-    data,
-    error,
-    filters,
-    isLoading,
-    params,
-    mergeParams,
-    removeFilters,
-    addFilter,
-    refresh,
-  } = report
-
   const {
     datePickerHelpers,
     datePickerValue,
-    handleDatePickerChange: handleDatePickerChangeFromHook,
+    handleDatePickerChange,
     showUpgradePrompt,
     setShowUpgradePrompt,
+    isRangePending,
+    selectedDateRange,
+    updateDateRange,
   } = useReportDateRange(REPORT_DATERANGE_HELPER_LABELS.LAST_60_MINUTES)
 
-  const handleDatepickerChange = useCallback(
-    (vals: DatePickerValue) => {
-      const promptShown = handleDatePickerChangeFromHook(vals)
-      if (!promptShown) {
-        mergeParams({
-          iso_timestamp_start: vals.from ?? '',
-          iso_timestamp_end: vals.to ?? '',
-        })
-      }
-    },
-    [handleDatePickerChangeFromHook, mergeParams]
+  const { data, error, filters, isLoading, params, removeFilters, addFilter, refresh } =
+    useApiReport(selectedDateRange, { enabled: !isRangePending })
+  const onRefreshReport = useRefreshHandler(
+    datePickerValue,
+    datePickerHelpers,
+    handleDatePickerChange,
+    refresh
   )
-
-  const handleDatepickerChangeForRefresh = useCallback(
-    (vals: DatePickerValue) => {
-      handleDatePickerChangeFromHook(vals)
-      mergeParams({
-        iso_timestamp_start: vals.from ?? '',
-        iso_timestamp_end: vals.to ?? '',
-      })
-      handleDatepickerChange(vals)
-    },
-    [handleDatePickerChangeFromHook, mergeParams, handleDatepickerChange]
-  )
-
-  const refreshWithParams = useCallback(async () => {
-    await new Promise((resolve) => setTimeout(resolve, 0))
-    refresh()
-  }, [refresh])
-
-  const onRefreshReport = useCallback(async () => {
-    if (datePickerValue.isHelper && datePickerValue.text) {
-      const selectedHelper = datePickerHelpers.find((h) => h.text === datePickerValue.text)
-      if (selectedHelper) {
-        handleDatepickerChangeForRefresh({
-          from: selectedHelper.calcFrom(),
-          to: selectedHelper.calcTo(),
-          isHelper: true,
-          text: selectedHelper.text,
-        })
-      }
-    }
-
-    await refreshWithParams()
-  }, [datePickerValue, datePickerHelpers, handleDatepickerChangeForRefresh, refreshWithParams])
 
   return (
     <ReportPadding>
@@ -109,7 +59,7 @@ function ApiReport() {
           <div className="flex w-full items-center gap-3">
             <ReportFilterBar
               onRemoveFilters={removeFilters}
-              onDatepickerChange={handleDatepickerChange}
+              onDatepickerChange={handleDatePickerChange}
               datepickerFrom={params.totalRequests.iso_timestamp_start}
               datepickerTo={params.totalRequests.iso_timestamp_end}
               onAddFilter={addFilter}
@@ -146,9 +96,12 @@ function ApiReport() {
         <ReportWidget
           isLoading={isLoading}
           params={params.totalRequests}
+          syncId="api-gateway-charts"
+          interval="1h"
+          updateDateRange={updateDateRange}
           title="Total Requests"
           data={data.totalRequests || []}
-          error={error.totalRequest}
+          error={error.totalRequests}
           renderer={TotalRequestsChartRenderer}
           append={TopApiRoutesRenderer}
           appendProps={{ data: data.topRoutes || [], params: params.topRoutes }}
@@ -156,6 +109,9 @@ function ApiReport() {
         <ReportWidget
           isLoading={isLoading}
           params={params.errorCounts}
+          syncId="api-gateway-charts"
+          interval="1h"
+          updateDateRange={updateDateRange}
           title="Response Errors"
           tooltip="Error responses with 4XX or 5XX status codes"
           data={data.errorCounts || []}
@@ -170,6 +126,9 @@ function ApiReport() {
         <ReportWidget
           isLoading={isLoading}
           params={params.responseSpeed}
+          syncId="api-gateway-charts"
+          interval="1h"
+          updateDateRange={updateDateRange}
           title="Response Speed"
           tooltip="Average response speed of a request (in ms)"
           data={data.responseSpeed || []}
@@ -182,6 +141,9 @@ function ApiReport() {
         <ReportWidget
           isLoading={isLoading}
           params={params.networkTraffic}
+          syncId="api-gateway-charts"
+          interval="1h"
+          updateDateRange={updateDateRange}
           error={error.networkTraffic}
           title="Network Traffic"
           tooltip="Ingress is measured from request logs."

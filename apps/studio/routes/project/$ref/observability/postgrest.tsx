@@ -47,6 +47,7 @@ const PostgrestReport = () => {
   const { db, chart } = useParams()
   const {
     selectedDateRange,
+    updateDateRange,
     datePickerValue,
     datePickerHelpers,
     showUpgradePrompt,
@@ -187,6 +188,9 @@ const PostgrestReport = () => {
             isLoading={isLoading}
             isRefetching={isRefetching}
             sql={sql}
+            syncId="postgrest-charts"
+            dateRange={selectedDateRange}
+            updateDateRange={updateDateRange}
           />
         </div>
       </ReportStickyNav>

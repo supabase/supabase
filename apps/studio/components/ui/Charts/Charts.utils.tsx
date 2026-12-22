@@ -132,6 +132,24 @@ export const timestampFormatter = (
   return dayjs(value).format(format)
 }
 
+export const toChartTimestamp = (value: string | number): string | number => {
+  const numeric = Number(value)
+  return value !== '' && Number.isFinite(numeric) ? numeric : value
+}
+
+export const getNextChartTimestamp = (
+  current: string | number | undefined,
+  previous: string | number | undefined,
+  next: string | number | undefined
+) => {
+  if (next != null) return next
+  if (current == null || previous == null) return undefined
+  return (
+    new Date(toChartTimestamp(current)).getTime() * 2 -
+    new Date(toChartTimestamp(previous)).getTime()
+  )
+}
+
 /**
  * Computes the Y-axis domain for a ComposedChart that may contain stacked Bar components
  * and an optional max-value reference Line.

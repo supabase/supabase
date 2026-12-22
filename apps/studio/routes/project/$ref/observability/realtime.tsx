@@ -236,6 +236,9 @@ const RealtimeUsage = () => {
             isRefetching={isRefetching}
             hiddenReports={['networkTraffic']}
             sql={sql}
+            syncId={chartSyncId}
+            dateRange={selectedDateRange}
+            updateDateRange={updateDateRange}
           />
         </div>
       </ReportStickyNav>
