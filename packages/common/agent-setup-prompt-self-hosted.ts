@@ -3,9 +3,10 @@
  * its project home in place of the one in agent-setup-prompt.ts.
  *
  * It has its own text because little of the platform workflow applies. The
- * Supabase CLI has no self-hosted project to link to, Postgres is only published
- * through the pooler by default, the MCP server starts out blocked, and settings
- * live in a configuration the person owns, often on another machine.
+ * Supabase CLI can't link to a self-hosted project and only reaches its database,
+ * by connection string. Postgres is only published through the pooler by default,
+ * the MCP server starts out blocked, and settings live in a configuration the
+ * person owns, often on another machine.
  */
 import {
   AGENT_SETUP_COMMANDS,
@@ -158,7 +159,7 @@ export function buildSelfHostedAgentSetupPrompt({
 
   return [
     // no "add the MCP server as a connector" fallback: a hosted chat app can't reach a self-hosted one
-    "Help me connect my app to my self-hosted Supabase project. It isn't a hosted project, so there's nothing for the Supabase CLI to link to. Before you create anything or change my files, tell me your plan and wait for my go-ahead.",
+    "Help me connect my app to my self-hosted Supabase project. It isn't a hosted project, so the Supabase CLI can't link to it, but the CLI still reaches its database with a connection string. Before you create anything or change my files, tell me your plan and wait for my go-ahead.",
     '',
     `My project's settings and secrets are in my self-hosted configuration (${guideUrl(GUIDES.configuration)}), which usually isn't in this workspace. I know where it is, so ask me for the values you need from it, except secrets.`,
     '',
@@ -174,8 +175,8 @@ export function buildSelfHostedAgentSetupPrompt({
     ...steps.map((step, index) => `${index + 1}. ${step}`),
     '',
     'As we build, keep every change in my codebase:',
-    `- Database: if my app has a migration tool, write and apply every schema change with it, so its migration history stays complete. Otherwise write each change as a SQL migration file. Grant the ${code('anon')}, ${code('authenticated')} and ${code('service_role')} roles only the privileges each table needs, since a new table may not be reachable through the Data API without them (${guideUrl('/guides/api/securing-your-api')}).`,
+    `- Database: if my codebase already has a migration tool, such as the Supabase CLI (a supabase/migrations folder), Prisma or Drizzle, write and apply every schema change with it, so its migration history stays complete. Otherwise write each change as a SQL migration file. Grant the ${code('anon')}, ${code('authenticated')} and ${code('service_role')} roles only the privileges each table needs, since a new table may not be reachable through the Data API without them (${guideUrl('/guides/api/securing-your-api')}).`,
     '- Settings such as auth providers and redirect URLs, and the Edge Functions my project serves, are part of my self-hosted configuration. Keep function code in my codebase and tell me what to set or deploy. I apply it there myself.',
-    "- Before anything reaches my self-hosted project, tell me in plain terms what will change and wait for my OK. Then apply database changes with my app's migration tool if it has one. Otherwise use the MCP server or a connection string, or give me the SQL to run in the SQL Editor.",
+    `- Before anything reaches my self-hosted project, tell me in plain terms what will change and wait for my OK. Then apply database changes with that migration tool if there is one. With the Supabase CLI, that is ${code(AGENT_SETUP_COMMANDS.pushToUrl)} with the session pooler string, and I run it myself because the URL holds the password. Otherwise use the MCP server or a connection string, or give me the SQL to run in the SQL Editor.`,
   ].join('\n')
 }

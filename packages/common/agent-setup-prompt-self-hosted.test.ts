@@ -32,10 +32,13 @@ describe('buildSelfHostedAgentSetupPrompt', () => {
     expect(prompt).toContain('Never ask me to paste a secret into chat')
   })
 
-  test('leaves the CLI workflow out, since the CLI has no self-hosted project to link to', () => {
+  test('leaves out the CLI steps that need a linked project or a local stack', () => {
     const prompt = buildSelfHostedAgentSetupPrompt({ project: PROJECT })
 
-    expect(prompt).not.toContain('npx supabase')
+    expect(prompt).toContain("the Supabase CLI can't link to it")
+    expect(prompt).not.toContain('supabase link')
+    expect(prompt).not.toContain('supabase init')
+    expect(prompt).not.toContain('supabase start')
     expect(prompt).not.toContain('Project ref:')
     expect(prompt).not.toContain('supabase/schemas')
     expect(prompt).not.toContain('config.toml')
@@ -64,14 +67,18 @@ describe('buildSelfHostedAgentSetupPrompt', () => {
     expect(prompt).toContain('Postgres has no direct connection unless I expose it')
   })
 
-  test('applies schema changes with the migration tool the app already has', () => {
+  test('applies schema changes with the migration tool the codebase already has, the CLI included', () => {
     const prompt = buildSelfHostedAgentSetupPrompt({ project: PROJECT })
 
     // applying the SQL another way would leave that tool with a migration it still sees as pending
-    expect(prompt).toContain('write and apply every schema change with it')
     expect(prompt).toContain(
-      "with my app's migration tool if it has one. Otherwise use the MCP server"
+      'such as the Supabase CLI (a supabase/migrations folder), Prisma or Drizzle, write and apply every schema change with it'
     )
+    // the CLI pushes by connection string, which carries the password, so the person runs it
+    expect(prompt).toContain(
+      'that is `npx supabase db push --remote=<postgres-url>` with the session pooler string, and I run it myself'
+    )
+    expect(prompt).toContain('Otherwise use the MCP server or a connection string')
   })
 
   test('says where the pooler tenant ID comes from while the strings carry its placeholder', () => {
