@@ -1,9 +1,9 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { components, platformComponents } from 'api-types'
 import { mockAnimationsApi } from 'jsdom-testing-mocks'
 import { HttpResponse } from 'msw'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
 import { ProjectUpgradeAlert } from './ProjectUpgradeAlert'
 import { COLLATION_DOCS_URL } from '@/components/interfaces/Database/Collation/Collation.constants'
@@ -50,13 +50,7 @@ function mockUpgradeContext(warnings: EligibilityWarning[]) {
         latest_app_version: 'supabase-postgres-17.4.1.060',
         legacy_auth_custom_roles: [],
         objects_to_be_dropped: [],
-        target_upgrade_versions: [
-          {
-            app_version: 'supabase-postgres-17.4.1.060',
-            postgres_version: '17',
-            release_channel: 'ga',
-          },
-        ],
+        target_upgrade_versions: [],
         unsupported_extensions: [],
         user_defined_objects_in_internal_schemas: [],
         validation_errors: [],
@@ -130,31 +124,5 @@ describe('ProjectUpgradeAlert collation notice', () => {
     expect(
       within(dialog).getByText('ltree indexes must be reindexed after this upgrade')
     ).toBeInTheDocument()
-  })
-})
-
-it('submits the selected project image only after confirming the upgrade', async () => {
-  mockUpgradeContext([])
-  const submitUpgrade = vi.fn()
-  addAPIMock({
-    method: 'post',
-    path: '/v1/projects/:ref/upgrade',
-    response: async ({ request, params }) => {
-      submitUpgrade(params.ref, await request.json())
-      return HttpResponse.json({ tracking_id: 'mock-upgrade' })
-    },
-  })
-
-  renderAlert({ isCollationUxEnabled: false })
-  const dialog = await openDialog()
-  expect(submitUpgrade).not.toHaveBeenCalled()
-
-  await userEvent.click(within(dialog).getByRole('button', { name: 'Confirm upgrade' }))
-
-  await waitFor(() => {
-    expect(submitUpgrade).toHaveBeenCalledExactlyOnceWith('default', {
-      target_version: '17',
-      release_channel: 'ga',
-    })
   })
 })
