@@ -158,6 +158,27 @@ describe('GameLift', () => {
     assert.deepEqual(events.map((e) => e.detail.type), ['MatchmakingSearching', 'PotentialMatchCreated', 'MatchmakingSucceeded'])
   })
 
+  test('player IDs "__proto__" and "constructor" keep their supplied or assigned team', async () => {
+    const queued = await setup({ autoProgress: false })
+    await queued.gamelift.send(new StartMatchmakingCommand({ TicketId: 'q1', ConfigurationName: 'fakegame', Players: [{ ...player('__proto__'), Team: 'red' }] }))
+    const before = await queued.gamelift.send(new DescribeMatchmakingCommand({ TicketIds: ['q1'] }))
+    assert.equal(before.TicketList?.[0].Players?.[0].Team, 'red')
+    await mock?.close()
+
+    const { gamelift, sqs, queueUrl } = await setup()
+    await gamelift.send(new StartMatchmakingCommand({ TicketId: 't1', ConfigurationName: 'fakegame', Players: [{ ...player('__proto__'), Team: 'red' }] }))
+    await gamelift.send(new StartMatchmakingCommand({ TicketId: 't2', ConfigurationName: 'fakegame', Players: [player('constructor')] }))
+    const events = await receiveEvents(sqs, queueUrl, 4)
+    const teams = Object.fromEntries(events[3].detail.gameSessionInfo.players.map((p: any) => [p.playerId, p.team]))
+    assert.equal(teams['__proto__'], 'red')
+    assert.equal(typeof teams.constructor, 'string')
+
+    const { TicketList = [] } = await gamelift.send(new DescribeMatchmakingCommand({ TicketIds: ['t1', 't2'] }))
+    const described = Object.fromEntries(TicketList.map((t) => [t.Players![0].PlayerId, t.Players![0].Team]))
+    assert.equal(described['__proto__'], 'red')
+    assert.equal(described.constructor, teams.constructor)
+  })
+
   test('TIMED_OUT outcome: event and Describe carry the reason', async () => {
     const { gamelift, sqs, queueUrl } = await setup({ outcomes: { COMPLETED: 0, TIMED_OUT: 1, FAILED: 0, CANCELLED: 0 } })
     await gamelift.send(new StartMatchmakingCommand({ TicketId: 't1', ConfigurationName: 'fakegame', Players: [player('p1')] }))
@@ -306,6 +327,26 @@ describe('SQS', () => {
     assert.deepEqual(result.Successful?.map((s) => s.Id), ['good'])
     assert.equal(result.Failed?.[0].Id, 'bad')
     assert.equal(result.Failed?.[0].Code, 'ReceiptHandleIsInvalid')
+  })
+
+  test('a delayed message counts as delayed, not in flight, until its delay ends', async () => {
+    const { sqs, queueUrl } = await setup()
+    const counts = async () => {
+      const { Attributes = {} } = await sqs.send(new GetQueueAttributesCommand({ QueueUrl: queueUrl, AttributeNames: ['All'] }))
+      return [Attributes.ApproximateNumberOfMessages, Attributes.ApproximateNumberOfMessagesNotVisible, Attributes.ApproximateNumberOfMessagesDelayed]
+    }
+    await sqs.send(new SendMessageCommand({ QueueUrl: queueUrl, MessageBody: 'later', DelaySeconds: 900 }))
+    assert.deepEqual(await counts(), ['0', '0', '1'])
+
+    await sqs.send(new SendMessageCommand({ QueueUrl: queueUrl, MessageBody: 'now' }))
+    const { Messages = [] } = await sqs.send(new ReceiveMessageCommand({ QueueUrl: queueUrl }))
+    assert.equal(Messages[0]?.Body, 'now')
+    assert.deepEqual(await counts(), ['0', '1', '1'])
+
+    await sqs.send(new SendMessageCommand({ QueueUrl: queueUrl, MessageBody: 'soon', DelaySeconds: 1 }))
+    assert.deepEqual(await counts(), ['0', '1', '2'])
+    await new Promise((resolve) => setTimeout(resolve, 1100))
+    assert.deepEqual(await counts(), ['1', '1', '1'])
   })
 
   test('an unknown queue is QueueDoesNotExist', async () => {

@@ -15,6 +15,8 @@
 //   visible again after the queue's visibility timeout; the rest are deleted;
 // - if the handler throws, or reports an id that isn't in the batch, the whole batch is left on the
 //   queue, as Lambda does.
+// - if deleting the processed messages fails, they are left on the queue too and handled again
+//   after the visibility timeout; polling continues.
 // The queue's redrive policy (maxReceiveCount, 3) then moves repeated failures to the dead-letter
 // queue; that part is done by SQS, not by this script.
 
@@ -57,93 +59,105 @@ if (!(batchSize >= 1 && batchSize <= 10)) {
 
 const sqs = new SQSClient({})
 
-const { QueueUrl: queueUrl } = await sqs.send(new GetQueueUrlCommand({ QueueName: queueName }))
-if (!queueUrl) throw new Error(`No URL for queue ${queueName}`)
-const { Attributes: queueAttributes = {} } = await sqs.send(
-  new GetQueueAttributesCommand({
-    QueueUrl: queueUrl,
-    AttributeNames: ['QueueArn', 'VisibilityTimeout', 'RedrivePolicy'],
+try {
+  const { QueueUrl: queueUrl } = await sqs.send(new GetQueueUrlCommand({ QueueName: queueName }))
+  if (!queueUrl) throw new Error(`No URL for queue ${queueName}`)
+  const { Attributes: queueAttributes = {} } = await sqs.send(
+    new GetQueueAttributesCommand({
+      QueueUrl: queueUrl,
+      AttributeNames: ['QueueArn', 'VisibilityTimeout', 'RedrivePolicy'],
+    })
+  )
+  const queueArn = queueAttributes.QueueArn
+  if (!queueArn) throw new Error(`No ARN for queue ${queueName}`)
+
+  // Imported only now, after the checks above: importing it loads the Supabase config (top-level await).
+  const { handler } = await import('./handler.js')
+
+  let stopping = false
+  const abort = new AbortController()
+  process.on('SIGINT', () => {
+    if (stopping) process.exit(130)
+    stopping = true
+    abort.abort()
+    console.log('Stopping after the current batch (Ctrl+C again to quit now)')
   })
-)
-const queueArn = queueAttributes.QueueArn
-if (!queueArn) throw new Error(`No ARN for queue ${queueName}`)
 
-// Imported only now, after the checks above: importing it loads the Supabase config (top-level await).
-const { handler } = await import('./handler.js')
+  console.log(
+    `Polling ${queueName} (visibility timeout ${queueAttributes.VisibilityTimeout ?? '?'}s, ` +
+      `redrive ${queueAttributes.RedrivePolicy ?? 'none'}), batch size ${batchSize}. Ctrl+C to stop.`
+  )
 
-let stopping = false
-const abort = new AbortController()
-process.on('SIGINT', () => {
-  if (stopping) process.exit(130)
-  stopping = true
-  abort.abort()
-  console.log('Stopping after the current batch (Ctrl+C again to quit now)')
-})
-
-console.log(
-  `Polling ${queueName} (visibility timeout ${queueAttributes.VisibilityTimeout ?? '?'}s, ` +
-    `redrive ${queueAttributes.RedrivePolicy ?? 'none'}), batch size ${batchSize}. Ctrl+C to stop.`
-)
-
-while (!stopping) {
-  let messages: Message[]
-  try {
-    const result = await sqs.send(
-      new ReceiveMessageCommand({
-        QueueUrl: queueUrl,
-        MaxNumberOfMessages: batchSize,
-        WaitTimeSeconds: waitTimeSeconds,
-        MessageSystemAttributeNames: ['All'],
-        MessageAttributeNames: ['All'],
-      }),
-      { abortSignal: abort.signal }
-    )
-    messages = result.Messages ?? []
-  } catch (error) {
-    if (stopping) break
-    console.error('ReceiveMessage failed, retrying in 5 s:', error)
-    await new Promise((resolve) => setTimeout(resolve, 5000))
-    continue
-  }
-  if (messages.length === 0) continue
-
-  const event: SQSEvent = { Records: messages.map((message) => toRecord(message, queueArn)) }
-  const ids = new Set(event.Records.map((record) => record.messageId))
-
-  let failed: Set<string>
-  try {
-    const response: SQSBatchResponse | void = await handler(event)
-    failed = new Set((response?.batchItemFailures ?? []).map((failure) => failure.itemIdentifier))
-    const unknown = [...failed].filter((id) => !ids.has(id))
-    if (unknown.length > 0) {
-      console.error(
-        `Handler reported ids not in the batch (${unknown.join(', ')}); leaving the whole batch`
+  while (!stopping) {
+    let messages: Message[]
+    try {
+      const result = await sqs.send(
+        new ReceiveMessageCommand({
+          QueueUrl: queueUrl,
+          MaxNumberOfMessages: batchSize,
+          WaitTimeSeconds: waitTimeSeconds,
+          MessageSystemAttributeNames: ['All'],
+          MessageAttributeNames: ['All'],
+        }),
+        { abortSignal: abort.signal }
       )
+      messages = result.Messages ?? []
+    } catch (error) {
+      if (stopping) break
+      console.error('ReceiveMessage failed, retrying in 5 s:', error)
+      await new Promise((resolve) => setTimeout(resolve, 5000))
+      continue
+    }
+    if (messages.length === 0) continue
+
+    const event: SQSEvent = { Records: messages.map((message) => toRecord(message, queueArn)) }
+    const ids = new Set(event.Records.map((record) => record.messageId))
+
+    let failed: Set<string>
+    try {
+      const response: SQSBatchResponse | void = await handler(event)
+      failed = new Set((response?.batchItemFailures ?? []).map((failure) => failure.itemIdentifier))
+      const unknown = [...failed].filter((id) => !ids.has(id))
+      if (unknown.length > 0) {
+        console.error(
+          `Handler reported ids not in the batch (${unknown.join(', ')}); leaving the whole batch`
+        )
+        failed = ids
+      }
+    } catch (error) {
+      console.error('Handler threw; leaving the whole batch on the queue:', error)
       failed = ids
     }
-  } catch (error) {
-    console.error('Handler threw; leaving the whole batch on the queue:', error)
-    failed = ids
-  }
 
-  const done = event.Records.filter((record) => !failed.has(record.messageId))
-  if (done.length > 0) {
-    const result = await sqs.send(
-      new DeleteMessageBatchCommand({
-        QueueUrl: queueUrl,
-        Entries: done.map((record, i) => ({ Id: String(i), ReceiptHandle: record.receiptHandle })),
-      })
-    )
-    for (const failure of result.Failed ?? []) {
-      console.error(
-        `DeleteMessage failed for entry ${failure.Id}: ${failure.Code} ${failure.Message ?? ''}`
-      )
+    const done = event.Records.filter((record) => !failed.has(record.messageId))
+    let deleted = 0
+    if (done.length > 0) {
+      try {
+        const result = await sqs.send(
+          new DeleteMessageBatchCommand({
+            QueueUrl: queueUrl,
+            Entries: done.map((record, i) => ({ Id: String(i), ReceiptHandle: record.receiptHandle })),
+          })
+        )
+        for (const failure of result.Failed ?? []) {
+          console.error(
+            `DeleteMessage failed for entry ${failure.Id}: ${failure.Code} ${failure.Message ?? ''}`
+          )
+        }
+        deleted = done.length - (result.Failed?.length ?? 0)
+      } catch (error) {
+        // Supabase is already updated. The messages come back after the visibility timeout and are
+        // handled again, which is harmless: the handler only updates matches that are still open.
+        console.error('DeleteMessageBatch failed; the processed messages will be received again:', error)
+      }
     }
+    console.log(
+      `Batch of ${ids.size}: ${done.length} processed, ${deleted} deleted, ${ids.size - deleted} left for retry`
+    )
   }
-  console.log(`Batch of ${ids.size}: ${done.length} processed, ${failed.size} left for retry`)
+} finally {
+  sqs.destroy()
 }
-
-sqs.destroy()
 
 /** Converts an SQS message into the record shape Lambda passes to the handler. */
 function toRecord(message: Message, eventSourceARN: string): SQSRecord {

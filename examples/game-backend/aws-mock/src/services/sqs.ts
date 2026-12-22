@@ -36,14 +36,14 @@ const handlers: Record<string, Handler> = {
   GetQueueAttributes({ state, input }) {
     const queue = queueByUrl(state, input)
     const names = optionalStringArray(input, 'AttributeNames') ?? []
-    const { visible, inFlight } = queue.counts()
+    const { visible, inFlight, delayed } = queue.counts()
     const all: Record<string, string> = {
       QueueArn: queue.arn,
       VisibilityTimeout: String(queue.visibilityTimeout),
       MessageRetentionPeriod: String(queue.messageRetentionPeriod),
       ApproximateNumberOfMessages: String(visible),
       ApproximateNumberOfMessagesNotVisible: String(inFlight),
-      ApproximateNumberOfMessagesDelayed: '0',
+      ApproximateNumberOfMessagesDelayed: String(delayed),
       DelaySeconds: '0',
       MaximumMessageSize: '262144',
       ReceiveMessageWaitTimeSeconds: '0',
@@ -79,8 +79,7 @@ const handlers: Record<string, Handler> = {
     const body = requireParam(input, 'MessageBody')
     const attributes = parseMessageAttributes(input.MessageAttributes)
     const delay = optionalInt(input, 'DelaySeconds', 0, 900) ?? 0
-    const message = queue.send(body, attributes)
-    if (delay > 0) message.visibleAt = Date.now() + delay * 1000
+    const message = queue.send(body, attributes, undefined, delay)
     const result: Record<string, unknown> = { MessageId: message.messageId, MD5OfMessageBody: message.md5OfBody }
     if (message.md5OfMessageAttributes) result.MD5OfMessageAttributes = message.md5OfMessageAttributes
     return jsonResponse('1.0', result)

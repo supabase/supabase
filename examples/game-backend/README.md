@@ -128,6 +128,14 @@ AWS_REGION=us-east-1
 
 Functions run inside Docker, where `localhost` is the function's own container, so the endpoint is `host.docker.internal`, not `127.0.0.1`. The mock accepts any keys; never put real AWS keys in a file that sets `AWS_ENDPOINT_URL`.
 
+On native Linux, Docker Engine doesn't provide `host.docker.internal`. Use the gateway of the stack's Docker network instead, which is the host's address on that network:
+
+```bash
+docker network inspect supabase_network_game_backend -f '{{(index .IPAM.Config 0).Gateway}}'
+```
+
+Set `AWS_ENDPOINT_URL=http://<gateway>:4566` with that address. The Compose file publishes the mock on all interfaces so it's reachable there. The mock has no authentication, so block port 4566 in your firewall or stop the mock when you aren't using it.
+
 Serve the functions with that file:
 
 ```bash
@@ -201,7 +209,7 @@ You can watch the rows change in Studio's Table Editor (schema `gamelift`, table
 | Symptom                                               | Fix                                                                                                                                                                 |
 | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `gamelift` function logs `awsRegion undefined`        | The functions didn't get the env file. Run `supabase functions serve --env-file supabase/.env.local`.                                                               |
-| `gamelift` function can't connect to the mock         | `AWS_ENDPOINT_URL` in `supabase/.env.local` must use `host.docker.internal`, not `localhost` or `127.0.0.1`.                                                        |
+| `gamelift` function can't connect to the mock         | `AWS_ENDPOINT_URL` in `supabase/.env.local` must use `host.docker.internal` (Docker Desktop) or the stack network's gateway (native Linux), not `localhost` or `127.0.0.1`. |
 | Poller: `fetch failed` / `ECONNREFUSED`               | `SUPABASE_URL` in the Lambda `.env` must be `http://127.0.0.1:54321`, and Supabase must be running.                                                                 |
 | Poller: `Invalid API key` or 401                      | `SUPABASE_SERVICE_ROLE_KEY` isn't the local stack's key. Copy the secret key from `supabase status`.                                                                |
 | Poller: `permission denied for schema gamelift`       | The key is the publishable or `anon` key. Use the secret key.                                                                                                       |

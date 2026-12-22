@@ -1,6 +1,7 @@
 // An in-memory SQS standard queue: the parts the gamelift poller depends on.
 //
 // - Visibility timeout: a received message is hidden for that long; delete it or it comes back.
+// - Delay: a message sent with DelaySeconds is hidden until the delay ends, and counts as delayed.
 // - Long polling: ReceiveMessage with WaitTimeSeconds returns as soon as a message is available.
 // - Redrive: a message whose receive count has reached maxReceiveCount is moved to the
 //   dead-letter queue on its next receive, as SQS does.
@@ -52,18 +53,19 @@ export class Queue {
     this.messageRetentionPeriod = options.messageRetentionPeriod
   }
 
-  send(body: string, messageAttributes: Record<string, MessageAttributeValue> = {}, senderId = 'AIDAMOCKSENDER'): StoredMessage {
+  send(body: string, messageAttributes: Record<string, MessageAttributeValue> = {}, senderId = 'AIDAMOCKSENDER', delaySeconds = 0): StoredMessage {
+    const now = Date.now()
     const message: StoredMessage = {
       messageId: randomUUID(),
       body,
       md5OfBody: md5(body),
       messageAttributes,
       md5OfMessageAttributes: md5OfMessageAttributes(messageAttributes),
-      sentTimestamp: Date.now(),
+      sentTimestamp: now,
       senderId,
       receiveCount: 0,
       firstReceiveTimestamp: undefined,
-      visibleAt: 0,
+      visibleAt: delaySeconds > 0 ? now + delaySeconds * 1000 : 0,
       receiptHandle: undefined,
     }
     this.enqueue(message)
@@ -137,10 +139,21 @@ export class Queue {
     return this.messages
   }
 
-  counts(): { visible: number; inFlight: number } {
+  /**
+   * Hidden messages split as SQS reports them: delayed (sent with a delay and never received yet)
+   * or in flight (received, and within their visibility timeout).
+   */
+  counts(): { visible: number; inFlight: number; delayed: number } {
     const now = Date.now()
-    const visible = this.peek().filter((m) => m.visibleAt <= now).length
-    return { visible, inFlight: this.messages.length - visible }
+    let visible = 0
+    let inFlight = 0
+    let delayed = 0
+    for (const message of this.peek()) {
+      if (message.visibleAt <= now) visible++
+      else if (message.receiveCount === 0) delayed++
+      else inFlight++
+    }
+    return { visible, inFlight, delayed }
   }
 
   private enqueue(message: StoredMessage): void {

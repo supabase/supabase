@@ -95,6 +95,25 @@ describe('attribute named __proto__', () => {
     assert.equal(response.status, 200)
     assert.deepEqual(Object.keys(stored(mock)), ['__proto__'])
   })
+
+  test('SNS Publish keeps it in the envelope when raw delivery is off', async () => {
+    mock = await startMock({}, (config) => {
+      for (const sub of config.topics[0].subscriptions ?? []) sub.rawMessageDelivery = false
+    })
+    const form = new URLSearchParams({
+      Action: 'Publish',
+      TopicArn: TOPIC_ARN,
+      Message: 'm',
+      'MessageAttributes.entry.1.Name': '__proto__',
+      'MessageAttributes.entry.1.Value.DataType': 'String',
+      'MessageAttributes.entry.1.Value.StringValue': 'x',
+    })
+    const response = await fetch(mock.url, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: form })
+    assert.equal(response.status, 200)
+    const envelope = JSON.parse(mock.state.queues.get(QUEUE)!.peek()[0].body)
+    assert.deepEqual(Object.keys(envelope.MessageAttributes), ['__proto__'])
+    assert.deepEqual(envelope.MessageAttributes.__proto__, { Type: 'String', Value: 'x' })
+  })
 })
 
 describe('Queue', () => {

@@ -84,7 +84,8 @@ export class MatchmakingEngine {
       outcome: undefined,
       searchStartedAt: undefined,
       matchId: undefined,
-      teams: {},
+      // Null prototype: player IDs such as "__proto__" or "constructor" must not read inherited values.
+      teams: Object.create(null),
       gameSession: undefined,
       manual: false,
     }

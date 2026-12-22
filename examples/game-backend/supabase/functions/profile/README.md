@@ -17,12 +17,14 @@ Every route needs a signed-in user's access token (`Authorization: Bearer <acces
 
 `value` must be a JSON object. `{key}` can be up to 512 characters, counted as Unicode code points the way Postgres counts them, so an emoji counts as one character.
 
+The list route returns every key, sorted by key. The function reads the keys in pages of up to 1,000, because PostgREST returns at most `max_rows` rows per request, and combines them into one response.
+
 ## Files
 
 - `index.ts`: routes and auth
 - `../_shared/profile/`: database calls (`helper.ts`), types (`model.ts`) and request validation (`validation.ts`)
 - `../_shared/helper.ts`, `../_shared/validation-helper.ts`: shared JSON and validation helpers
-- `tests/`: unit tests for the key length check, with the database replaced by a fake
+- `tests/`: unit tests for the key length check and the paged list, with the database replaced by a fake
 - `../../migrations/20261117121200_profile.sql`: the `profile` schema, its RLS policies and functions
 
 ## Run locally
