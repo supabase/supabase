@@ -1,0 +1,15 @@
+# Native Linux only: also publishes the mock on the Supabase stack network's gateway, so the edge
+# functions can reach it. Docker Desktop provides host.docker.internal and doesn't need this.
+#
+# Start the Supabase stack first, because the gateway belongs to its network:
+#
+#   export AWS_MOCK_GATEWAY=$(docker network inspect supabase_network_game_backend -f '{{(index .IPAM.Config 0).Gateway}}')
+#   docker compose -f docker-compose.yml -f docker-compose.linux.yml up -d --build
+#
+# The gateway is the host's address on that network, so only containers on it and the host itself
+# can reach the mock there.
+
+services:
+  aws-mock:
+    ports:
+      - '${AWS_MOCK_GATEWAY:?set AWS_MOCK_GATEWAY to the Supabase network gateway (see docker-compose.linux.yml)}:4566:4566'

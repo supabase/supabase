@@ -128,13 +128,16 @@ AWS_REGION=us-east-1
 
 Functions run inside Docker, where `localhost` is the function's own container, so the endpoint is `host.docker.internal`, not `127.0.0.1`. The mock accepts any keys; never put real AWS keys in a file that sets `AWS_ENDPOINT_URL`.
 
-On native Linux, Docker Engine doesn't provide `host.docker.internal`. Use the gateway of the stack's Docker network instead, which is the host's address on that network:
+On native Linux, Docker Engine doesn't provide `host.docker.internal`. Start the mock with the Linux override instead, which also publishes it on the gateway of the stack's Docker network, and use that address:
 
 ```bash
-docker network inspect supabase_network_game_backend -f '{{(index .IPAM.Config 0).Gateway}}'
+cd aws-mock
+export AWS_MOCK_GATEWAY=$(docker network inspect supabase_network_game_backend -f '{{(index .IPAM.Config 0).Gateway}}')
+docker compose -f docker-compose.yml -f docker-compose.linux.yml up -d --build
+cd ..
 ```
 
-Set `AWS_ENDPOINT_URL=http://<gateway>:4566` with that address. The Compose file publishes the mock on all interfaces so it's reachable there. The mock has no authentication, so block port 4566 in your firewall or stop the mock when you aren't using it.
+Set `AWS_ENDPOINT_URL=http://<gateway>:4566`, with the address in `$AWS_MOCK_GATEWAY`. See [aws-mock/README.md](aws-mock/README.md#native-linux).
 
 Serve the functions with that file:
 

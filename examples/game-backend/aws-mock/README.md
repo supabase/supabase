@@ -12,14 +12,30 @@ game session and player session ids.
 From `examples/game-backend/aws-mock`:
 
 ```bash
-docker compose up -d --build       # port 4566 on all interfaces
+docker compose up -d --build       # 127.0.0.1:4566
 # or, without Docker (Node 24 or later):
-npm install && npm start           # 127.0.0.1:4566; on native Linux: HOST=0.0.0.0 npm start
+npm install && npm start           # 127.0.0.1:4566
 ```
 
-The mock has no authentication and the Compose file publishes it on all network interfaces, so any
-machine that can reach yours on port 4566 can use it. Block the port in your firewall, or stop the
-mock when you aren't using it.
+The mock has no authentication, and `POST /_mock/reset` clears all its state, so it only listens on
+loopback. Don't publish it on other interfaces. On Linux, a UFW deny rule doesn't protect a port
+that Docker publishes, because Docker's own firewall rules are applied first.
+
+### Native Linux
+
+Native Docker Engine doesn't provide `host.docker.internal`, and an edge function container can't
+reach the host's loopback. Add `docker-compose.linux.yml`, which also publishes the mock on the
+gateway of the Supabase stack's network. That address is the host's own address on that network, so
+only the host and containers on that network can reach it. Run `supabase start` first, because the
+network must exist:
+
+```bash
+export AWS_MOCK_GATEWAY=$(docker network inspect supabase_network_game_backend -f '{{(index .IPAM.Config 0).Gateway}}')
+docker compose -f docker-compose.yml -f docker-compose.linux.yml up -d --build
+```
+
+If you stop and start the Supabase stack, its network can get a new gateway address. Run both
+commands again. `npm start` only serves the host, so use Docker for the mock on Linux.
 
 Restarting is the reset (`docker compose restart`, or `POST /_mock/reset`). There's no deploy step:
 queues, topic, subscription and matchmaking configuration come from `resources.json`.
@@ -27,13 +43,13 @@ queues, topic, subscription and matchmaking configuration come from `resources.j
 | Client | Setting |
 |---|---|
 | `gamelift` edge function (Docker Desktop) | `AWS_ENDPOINT_URL=http://host.docker.internal:4566` in `supabase/.env.local` (as in `supabase/.env.local.example`), then `supabase functions serve --env-file supabase/.env.local` |
-| `gamelift` edge function (native Linux) | As above, but with the gateway of the stack's Docker network: `AWS_ENDPOINT_URL=http://<gateway>:4566`, where `<gateway>` is the output of `docker network inspect supabase_network_game_backend -f '{{(index .IPAM.Config 0).Gateway}}'` |
+| `gamelift` edge function (native Linux) | As above, but `AWS_ENDPOINT_URL=http://<gateway>:4566`, where `<gateway>` is `$AWS_MOCK_GATEWAY` from [Native Linux](#native-linux) |
 | `gamelift-flexmatch/lambda` poller | `AWS_ENDPOINT_URL=http://127.0.0.1:4566` plus dummy keys and `AWS_REGION` in `gamelift-flexmatch/lambda/.env`, then `npm run poll` |
 | AWS CLI (Git Bash, from `examples/game-backend`) | `. aws-mock/mock-env.sh` |
 
 Edge functions run in Docker, so they reach the mock through the host, not `127.0.0.1`. Docker
-Desktop provides `host.docker.internal` for that. Native Docker Engine on Linux doesn't, so use the
-network gateway, which is the host's address on that network.
+Desktop provides `host.docker.internal` for that. On native Linux, use the network gateway, as
+described in [Native Linux](#native-linux).
 
 ## What's mocked
 
