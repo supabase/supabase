@@ -231,6 +231,23 @@ describe('ServiceVersionsSection', () => {
     expect(screen.getByText('Project upgrade available')).toBeInTheDocument()
   })
 
+  it('offers upgrade guidance when a newer image has no reported blockers or dashboard action', () => {
+    mockUseUpgradeEligibility.mockReturnValue({
+      ...latestVersionEligibility,
+      data: {
+        ...latestVersionEligibility.data,
+        latest_app_version: 'supabase-postgres-17.12.0.012',
+      },
+    })
+    render(<ServiceVersionsSection />)
+    expect(screen.getByText('A newer version of Postgres is available')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Read upgrade guide' })).toHaveAttribute(
+      'href',
+      expect.stringContaining('/guides/platform/upgrading')
+    )
+    expect(screen.queryByText('Project upgrade available')).not.toBeInTheDocument()
+  })
+
   it('shows the read-replica upgrade block instead of the upgrade action', () => {
     mockUseReadReplicas.mockReturnValue({
       data: [{ identifier: 'project-ref' }, { identifier: 'replica-1' }],

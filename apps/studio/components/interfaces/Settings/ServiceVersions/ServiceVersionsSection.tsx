@@ -28,6 +28,7 @@ import {
   ValidationErrorsWarning,
   ValidationWarningsAdmonition,
 } from '../Infrastructure/UpgradeWarnings'
+import { hasNewerProjectImage } from './ServiceVersions.utils'
 import { AlertError } from '@/components/ui/AlertError'
 import { InlineLink } from '@/components/ui/InlineLink'
 import { useProjectUpgradeEligibilityQuery } from '@/data/config/project-upgrade-eligibility-query'
@@ -105,6 +106,42 @@ export const ServiceVersionsSection = () => {
         </PageSectionSummary>
       </PageSectionMeta>
       <PageSectionContent>
+        {showDatabaseUpgrades && !isInactive && isSuccessUpgradeEligibility && (
+          <div className="flex flex-col gap-3 mb-6 empty:hidden">
+            {showDatabaseUpgrades && data && data.eligible && !isAwsK8s ? (
+              hasReadReplicas ? (
+                <ReadReplicasWarning latestPgVersion={latestPgVersion} />
+              ) : (
+                <ProjectUpgradeAlert />
+              )
+            ) : null}
+
+            {showDatabaseUpgrades && data && !data.eligible && (
+              <ValidationErrorsWarning
+                targetPgVersion={hasNewerProjectImage(data) ? latestPgVersion : undefined}
+                validationErrors={data.validation_errors}
+              />
+            )}
+
+            {!data?.eligible &&
+              hasNewerProjectImage(data) &&
+              data?.validation_errors.length === 0 && (
+                <Admonition
+                  type="note"
+                  title="A newer version of Postgres is available"
+                  description={
+                    <>
+                      Postgres {latestPgVersion} is available. Review the upgrade guide for
+                      requirements and available upgrade methods.{' '}
+                      <InlineLink href={`${DOCS_URL}/guides/platform/upgrading`}>
+                        Read upgrade guide
+                      </InlineLink>
+                    </>
+                  }
+                />
+              )}
+          </div>
+        )}
         <Card>
           <CardContent className="flex flex-col gap-6">
             {isInactive ? (
@@ -216,18 +253,6 @@ export const ServiceVersionsSection = () => {
                           </InputGroup>
                         </FormItemLayout>
                       </>
-                    )}
-
-                    {showDatabaseUpgrades && data && data.eligible && !isAwsK8s ? (
-                      hasReadReplicas ? (
-                        <ReadReplicasWarning latestPgVersion={latestPgVersion} />
-                      ) : (
-                        <ProjectUpgradeAlert />
-                      )
-                    ) : null}
-
-                    {showDatabaseUpgrades && data && !data.eligible && (
-                      <ValidationErrorsWarning validationErrors={data.validation_errors} />
                     )}
 
                     {showDatabaseUpgrades && data && data.warnings && (

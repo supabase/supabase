@@ -13,6 +13,7 @@ import {
   Button,
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogSection,
@@ -37,6 +38,7 @@ import {
   COLLATION_WARNING_DESCRIPTION,
   COLLATION_WARNING_TITLE,
 } from '../../Infrastructure/UpgradeWarnings'
+import { ProjectUpgradeNotice } from '../../Updates/ProjectUpgradeNotice'
 import { COLLATION_DOCS_URL } from '@/components/interfaces/Database/Collation/Collation.constants'
 import { useIsCollationUpgradeUxEnabled } from '@/components/interfaces/Database/Collation/useIsCollationUpgradeUxEnabled'
 import { PLAN_DETAILS } from '@/components/interfaces/DiskManagement/ui/DiskManagement.constants'
@@ -132,16 +134,13 @@ export const ProjectUpgradeAlert = () => {
   }, [data, form])
 
   return (
-    <Alert title="Your project can be upgraded to the latest version of Postgres">
-      <AlertTitle>Your project can be upgraded to the latest version of Postgres</AlertTitle>
-      <AlertDescription>
-        <p>The latest version of Postgres ({latestPgVersion}) is available for your project.</p>
+    <ProjectUpgradeNotice
+      latestPgVersion={latestPgVersion}
+      actions={
         <Dialog open={showUpgradeModal} onOpenChange={(open) => setShowUpgradeModal(open)}>
           <DialogTrigger asChild>
             <ButtonTooltip
-              size="tiny"
               variant="primary"
-              className="mt-2"
               disabled={projectUpgradeDisabled}
               tooltip={{
                 content: {
@@ -158,7 +157,10 @@ export const ProjectUpgradeAlert = () => {
           </DialogTrigger>
           <DialogContent size="small">
             <DialogHeader>
-              <DialogTitle>Confirm to upgrade Postgres version</DialogTitle>
+              <DialogTitle>Upgrade Postgres</DialogTitle>
+              <DialogDescription>
+                Review the target version and expected downtime before upgrading.
+              </DialogDescription>
             </DialogHeader>
             <DialogSectionSeparator />
             <Form {...form}>
@@ -313,7 +315,7 @@ export const ProjectUpgradeAlert = () => {
             </Form>
           </DialogContent>
         </Dialog>
-      </AlertDescription>
-    </Alert>
+      }
+    />
   )
 }
