@@ -1,5 +1,5 @@
 import { createRootRoute, createRoute, RouterContextProvider } from '@tanstack/react-router'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { LOCAL_STORAGE_KEYS } from 'common'
 import { useState, type ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -480,6 +480,28 @@ describe('ProjectLayout title', () => {
     mockFlagStore.hasLoaded = true
     rerender(layout())
     expect(screen.getByRole('link', { name: 'Tables' })).toBeInTheDocument()
+  })
+
+  it('stops holding the product menu when feature flags never finish loading', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      mockPlatform.current = true
+      mockFlagStore.hasLoaded = false
+
+      await renderWithRouter(
+        <MobileSheetProvider>
+          <ProjectLayout product="Database" productMenu={<a href="/tables">Tables</a>}>
+            <div />
+          </ProjectLayout>
+        </MobileSheetProvider>
+      )
+      expect(screen.queryByRole('link', { name: 'Tables' })).not.toBeInTheDocument()
+
+      await act(() => vi.advanceTimersByTimeAsync(10_000))
+      expect(screen.getByRole('link', { name: 'Tables' })).toBeInTheDocument()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('renders the paused state for a paused project', async () => {

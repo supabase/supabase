@@ -7,6 +7,7 @@ import {
   Fragment,
   isValidElement,
   useEffect,
+  useState,
   useLayoutEffect,
   useRef,
   type PropsWithChildren,
@@ -411,6 +412,9 @@ interface MenuBarWrapperProps {
   children: ReactNode
 }
 
+// Flags also wait on a PostHog request with no deadline; don't let a stalled one hide the menu
+const FLAGS_WAIT_TIMEOUT_MS = 3000
+
 const MenuBarWrapper = ({
   isLoading,
   isBlocking = true,
@@ -418,14 +422,21 @@ const MenuBarWrapper = ({
   children,
 }: MenuBarWrapperProps) => {
   const { hasLoaded: hasLoadedFlags } = useFeatureFlags()
+  const [hasFlagsWaitTimedOut, setHasFlagsWaitTimedOut] = useState(false)
+
+  // Menus gate items on feature flags, which are no longer hidden behind the project details
+  // request. Wait for them so items don't pop in and shift the menu. Flags only load on platform.
+  const isWaitingOnFlags = IS_PLATFORM && !hasLoadedFlags && !hasFlagsWaitTimedOut
+
+  useEffect(() => {
+    if (!isWaitingOnFlags) return
+    const timeout = setTimeout(() => setHasFlagsWaitTimedOut(true), FLAGS_WAIT_TIMEOUT_MS)
+    return () => clearTimeout(timeout)
+  }, [isWaitingOnFlags])
 
   if (!isBlocking) {
     return children
   }
-
-  // Menus gate items on feature flags, which are no longer hidden behind the project details
-  // request. Wait for them so items don't pop in and shift the menu. Flags only load on platform.
-  const isWaitingOnFlags = IS_PLATFORM && !hasLoadedFlags
 
   return !isLoading && !isWaitingOnFlags && productMenu ? children : null
 }
