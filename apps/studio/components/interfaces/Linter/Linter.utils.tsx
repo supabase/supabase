@@ -321,7 +321,7 @@ export const lintInfoMap: LintInfo[] = [
     title: 'Postgres version has security patches available',
     icon: <LockIcon className="text-foreground-muted" size={15} strokeWidth={1} />,
     link: ({ projectRef }) => getServiceVersionsPath(projectRef),
-    linkText: 'View updates',
+    linkText: 'View service versions',
     docsLink: `${DOCS_URL}/guides/platform/upgrading`,
     category: 'security',
   },
