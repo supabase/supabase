@@ -292,6 +292,7 @@ export const CreateOrUpdateCustomProviderSheet = ({
         <SheetHeader>
           <div className="flex flex-row gap-3 items-center">
             <SheetClose
+              disabled={isSaving}
               className={cn(
                 'text-muted hover:text hover:opacity-100 focus-ring',
                 'disabled:pointer-events-none data-[state=open]:bg-secondary'
