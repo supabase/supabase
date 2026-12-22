@@ -74,21 +74,23 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* Same rule as apps/docs/styles/globals.css: headings use font-heading
- * (Manrope) by default instead of the body's font-sans (Inter). */
+/* Keep display headings in Manrope and smaller headings in the body font. */
 h1:not(.font-mono),
 h2:not(.font-mono),
+.h1:not(.font-mono),
+.h2:not(.font-mono) {
+  @apply font-heading font-semibold;
+}
+
 h3:not(.font-mono),
 h4:not(.font-mono),
 h5:not(.font-mono),
 h6:not(.font-mono),
-.h1:not(.font-mono),
-.h2:not(.font-mono),
 .h3:not(.font-mono),
 .h4:not(.font-mono),
 .h5:not(.font-mono),
 .h6:not(.font-mono) {
-  @apply font-heading font-semibold;
+  @apply font-sans font-semibold;
 }
 
 @layer base {

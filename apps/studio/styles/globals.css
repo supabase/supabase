@@ -181,12 +181,15 @@ body,
 
 @layer base {
   h1,
-  h2,
+  h2 {
+    @apply font-heading;
+  }
+
   h3,
   h4,
   h5,
   h6 {
-    @apply font-heading;
+    @apply font-sans;
   }
 }
 

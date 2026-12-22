@@ -161,17 +161,20 @@ body {
 
 h1:not(.font-mono),
 h2:not(.font-mono),
+.h1:not(.font-mono),
+.h2:not(.font-mono) {
+  @apply font-heading font-semibold;
+}
+
 h3:not(.font-mono),
 h4:not(.font-mono),
 h5:not(.font-mono),
 h6:not(.font-mono),
-.h1:not(.font-mono),
-.h2:not(.font-mono),
 .h3:not(.font-mono),
 .h4:not(.font-mono),
 .h5:not(.font-mono),
 .h6:not(.font-mono) {
-  @apply font-heading font-semibold;
+  @apply font-sans font-semibold;
 }
 
 .thin-scrollbar {
@@ -218,8 +221,12 @@ h6:not(.font-mono),
   font-weight: 700;
 }
 
-.prose :where(h1, h2, h3, h4, h5, h6):not(:where([class~='not-prose'], [class~='not-prose'] *)) {
+.prose :where(h1, h2):not(:where([class~='not-prose'], [class~='not-prose'] *)) {
   @apply font-heading font-semibold;
+}
+
+.prose :where(h3, h4, h5, h6):not(:where([class~='not-prose'], [class~='not-prose'] *)) {
+  @apply font-sans font-semibold;
 }
 
 /* Alert set its own type scale to prevent drift in docs. prose-sm keeps its own smaller scale */
