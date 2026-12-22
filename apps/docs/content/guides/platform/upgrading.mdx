@@ -418,28 +418,12 @@ The database was created using collation version 2.39, but the operating system 
 Upgrading your project can change the collation version. In that case, the Dashboard tells you before you upgrade:
 
 <Image
-  alt="Dashboard notice titled Your database's collation will change with this upgrade. It says Supabase will try to fix affected indexes automatically, and that you need to reindex them yourself if the fix fails or the database is too large. A Read upgrade notes button follows."
+  alt="The Service versions page in the Dashboard, showing the Auth, PostgREST, and Postgres versions, an Upgrade project button, and below it notices about GraphQL introspection and about the database's collation changing with this upgrade"
   src="/docs/img/guides/platform/upgrading-collation-warning.png"
-  width={654}
-  height={156}
+  width={730}
+  height={838}
 />
 
 Just after the upgrade, an automated process rebuilds the affected indexes concurrently and, once that succeeds, refreshes the collation version.
 
-If the automatic fix fails, or your database is too large to fix automatically, you need to reindex the affected indexes yourself:
-
-1. Go to [**Project Settings > General**](/dashboard/project/_/settings/general#collation) and, under **Remaining collation drift issues**, click **View issues** to list the affected indexes.
-
-2. Reindex each affected index using its schema-qualified name. `REINDEX INDEX CONCURRENTLY` runs online, but cannot run inside a transaction block:
-
-   ```sql
-   REINDEX INDEX CONCURRENTLY <schema_name>.<index_name>;
-   ```
-
-3. After you rebuild all affected indexes in a database, refresh its collation version:
-
-   ```sql
-   ALTER DATABASE <database_name> REFRESH COLLATION VERSION;
-   ```
-
-If you can't complete these steps, [open a support ticket](/dashboard/support/new).
+If for some reason the automation fails to run, you’ll continue to see the “collation version mismatch” errors, and we request you to [open a support ticket](/dashboard/support/new) for further assistance.
