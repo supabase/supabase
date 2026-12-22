@@ -16,12 +16,16 @@ const {
   mockSetMobileMenuOpen,
   mockViewport,
   mockMainScrollContainer,
+  mockFlagStore,
+  mockPlatform,
 } = vi.hoisted(() => ({
   mockRoute: { url: '/project/default/observability/query-performance' },
   mockSetSelectedDatabaseId: vi.fn(),
   mockSetMobileMenuOpen: vi.fn(),
   mockViewport: { isMobile: false },
   mockMainScrollContainer: { current: null as { scrollTo: ReturnType<typeof vi.fn> } | null },
+  mockFlagStore: { hasLoaded: true },
+  mockPlatform: { current: false },
 }))
 
 const {
@@ -65,6 +69,14 @@ vi.mock('common', () => ({
   },
   isFeatureEnabled: () => false,
   useFlag: () => false,
+  useFeatureFlags: () => mockFlagStore,
+}))
+
+vi.mock('@/lib/constants', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/constants')>()),
+  get IS_PLATFORM() {
+    return mockPlatform.current
+  },
 }))
 
 vi.mock('motion/react', () => ({
@@ -300,6 +312,8 @@ const renderLayout = () =>
 describe('ProjectLayout title', () => {
   beforeEach(() => {
     mockViewport.isMobile = false
+    mockFlagStore.hasLoaded = true
+    mockPlatform.current = false
     mockMainScrollContainer.current = null
     mockRoute.url = '/project/default/observability/query-performance'
     document.title = ''
@@ -443,6 +457,28 @@ describe('ProjectLayout title', () => {
       </MobileSheetProvider>
     )
 
+    expect(screen.getByRole('link', { name: 'Tables' })).toBeInTheDocument()
+  })
+
+  it('holds the product menu until feature flags load on platform', async () => {
+    mockPlatform.current = true
+    mockFlagStore.hasLoaded = false
+
+    const router = await createProjectRouter()
+    const layout = () => (
+      <RouterContextProvider router={router}>
+        <MobileSheetProvider>
+          <ProjectLayout product="Database" productMenu={<a href="/tables">Tables</a>}>
+            <div />
+          </ProjectLayout>
+        </MobileSheetProvider>
+      </RouterContextProvider>
+    )
+    const { rerender } = render(layout())
+    expect(screen.queryByRole('link', { name: 'Tables' })).not.toBeInTheDocument()
+
+    mockFlagStore.hasLoaded = true
+    rerender(layout())
     expect(screen.getByRole('link', { name: 'Tables' })).toBeInTheDocument()
   })
 
