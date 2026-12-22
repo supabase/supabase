@@ -1,4 +1,4 @@
-import { useLocation, useRouter, type AnyRouter } from '@tanstack/react-router'
+import { useLocation, useRouter } from '@tanstack/react-router'
 import { isEqual } from 'lodash'
 import { useCallback, useEffect, useMemo } from 'react'
 
@@ -31,17 +31,17 @@ export const useTableEditorFiltersSort = () => {
     return () => window.removeEventListener('popstate', clearInFlightPush)
   }, [])
 
-  const urlParams = useMemo(() => {
-    return new URLSearchParams(location.searchStr)
+  const parsedSearch = useMemo(() => {
+    return parseSearch(location.searchStr)
   }, [location.searchStr])
 
   const filters = useMemo(() => {
-    return urlParams.getAll('filter')
-  }, [urlParams])
+    return toParamArray(parsedSearch.filter)
+  }, [parsedSearch])
 
   const sorts = useMemo(() => {
-    return urlParams.getAll('sort')
-  }, [urlParams])
+    return toParamArray(parsedSearch.sort)
+  }, [parsedSearch])
 
   type SetParamsArgs = {
     filter?: string[]
@@ -81,9 +81,8 @@ export const useTableEditorFiltersSort = () => {
       const push = { fromHref: currentLocation.href, search: nextSearch }
       inFlightPush = push
       void router
-        .navigate<AnyRouter, string>({
-          to: currentLocation.pathname,
-          search: nextSearch,
+        .navigate({
+          search: nextSearch as never,
           hash: currentLocation.hash,
         })
         .finally(() => {

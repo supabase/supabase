@@ -228,34 +228,6 @@ export const getLegacyEdgeFunctionLogsUrl = ({
   return `/project/${projectRef}/functions/${functionSlug}/${tab}${query ? `?${query}` : ''}`
 }
 
-export function getFunctionOverviewLogsUrl({
-  projectRef,
-  functionSlug,
-  start,
-  end,
-  logType,
-  isUnifiedLogsEnabled,
-}: {
-  projectRef: string
-  functionSlug: string
-  start: string
-  end: string
-  logType: 'edge function' | 'edge function runtime'
-  isUnifiedLogsEnabled: boolean
-}) {
-  if (isUnifiedLogsEnabled) {
-    return getEdgeFunctionLogsUrl({
-      projectRef,
-      functionSlug,
-      start,
-      end,
-      filters: [`log_type:eq:${logType}`],
-    })
-  }
-  const destination = logType === 'edge function' ? 'invocations' : 'logs'
-  return `/project/${projectRef}/functions/${functionSlug}/${destination}?its=${start}`
-}
-
 export const formatChartTimestamp = (value: Date | string | number | undefined, format: string) => {
   return dayjs(value === undefined ? '' : value).format(format)
 }

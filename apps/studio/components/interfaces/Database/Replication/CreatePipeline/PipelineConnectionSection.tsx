@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import type { ComponentProps, ReactNode } from 'react'
 import type { UseFormReturn } from 'react-hook-form'
 import { DialogSectionSeparator } from 'ui'
 
@@ -11,21 +11,21 @@ import type { DestinationType } from '../DestinationPanel/DestinationPanel.types
 export const PipelineConnectionSection = ({
   type,
   form,
-  clusterId,
   children,
+  region,
   revealInvalidSettings = false,
 }: {
   type: DestinationType
   form: UseFormReturn<DestinationPanelSchemaType>
-  clusterId?: string
   children: ReactNode
+  region: ComponentProps<typeof PipelineRegionField>
   revealInvalidSettings?: boolean
 }) => (
   <section aria-label="Destination connection">
     <div className="flex flex-col gap-y-4 p-5">
       <h3 className="text-sm font-medium text-foreground">Destination connection</h3>
       <DestinationNameInput form={form} destinationType={type} />
-      <PipelineRegionField destinationType={type} clusterId={clusterId} />
+      <PipelineRegionField {...region} />
     </div>
     <DialogSectionSeparator />
     {children}

@@ -209,21 +209,14 @@ export function getDueTodayBreakdown(
 }
 
 /** A project on its way down bills no compute either, so it belongs with the paused ones. */
-export const getPausedProjects = (projects: OrgProject[]) =>
+export const getPausedProjects = (projects: readonly OrgProject[]) =>
   projects.filter(
     (project) =>
       project.status === PROJECT_STATUS.INACTIVE || project.status === PROJECT_STATUS.PAUSING
   )
 
-export const getActiveProjects = (projects: OrgProject[]) =>
-  projects.filter(
-    (project) =>
-      project.status === PROJECT_STATUS.ACTIVE_HEALTHY ||
-      project.status === PROJECT_STATUS.COMING_UP
-  )
-
 /** A project that is still coming up can have no databases yet. */
-export const getActiveProjectsOnNano = (projects: OrgProject[]) =>
+export const getActiveProjectsOnNano = (projects: readonly OrgProject[]) =>
   projects.filter(
     (project) =>
       project.status === PROJECT_STATUS.ACTIVE_HEALTHY ||

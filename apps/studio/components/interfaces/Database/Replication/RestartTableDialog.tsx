@@ -11,7 +11,11 @@ import {
   AlertDialogTitle,
 } from 'ui'
 
-import { getRestartRequestStatus } from './Pipeline.utils'
+import {
+  getPipelineLifecycleActions,
+  getRestartRequestStatus,
+  type PipelineLifecycleState,
+} from './Pipeline.utils'
 import type { PipelineStatusName } from './Replication.constants'
 import { RestartCostEstimate } from './RestartCostEstimate'
 import { shouldCopyTable, type ReplicationTableIdentity } from './TableSyncCopy.utils'
@@ -24,6 +28,7 @@ import {
 
 interface RestartTableDialogProps {
   pipelineStatusName?: PipelineStatusName
+  lifecycleState?: PipelineLifecycleState
   /** The cluster this pipeline belongs to. `undefined` means the default cluster. */
   clusterId: string | undefined
   open: boolean
@@ -45,6 +50,7 @@ export const RestartTableDialog = ({
   sourceId,
   publicationName,
   pipelineStatusName,
+  lifecycleState,
   onResetStart,
   onResetComplete,
 }: RestartTableDialogProps) => {
@@ -63,7 +69,9 @@ export const RestartTableDialog = ({
     },
   })
 
+  const canReset = getPipelineLifecycleActions(lifecycleState).canChange
   const handleReset = async () => {
+    if (!canReset) return
     if (!projectRef) return toast.error('Project ref is required')
     if (!pipelineId) return toast.error('Pipeline ID is required')
     onResetStart?.(table.id)
@@ -106,7 +114,11 @@ export const RestartTableDialog = ({
         />
         <AlertDialogFooter>
           <AlertDialogCancel disabled={isResetting}>Cancel</AlertDialogCancel>
-          <AlertDialogAction disabled={isResetting} onClick={handleReset} variant="warning">
+          <AlertDialogAction
+            disabled={isResetting || !canReset}
+            onClick={handleReset}
+            variant="warning"
+          >
             {isResetting ? 'Resetting…' : 'Reset table'}
           </AlertDialogAction>
         </AlertDialogFooter>

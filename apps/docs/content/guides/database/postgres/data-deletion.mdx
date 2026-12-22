@@ -133,8 +133,10 @@ drop column if exists legacy_field;
 Since the lock is brief (metadata-only), this is generally safe. But on a table with many concurrent transactions, even a brief `ACCESS EXCLUSIVE` lock can queue behind long-running queries. Use a lock timeout to avoid waiting indefinitely:
 
 ```sql
+begin;
 set local lock_timeout = '5s';
 alter table users drop column if exists legacy_field;
+commit;
 ```
 
 If the statement times out, retry during a quieter period.

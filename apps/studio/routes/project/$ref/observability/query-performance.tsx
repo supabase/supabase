@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { IS_PLATFORM, useParams } from 'common'
+import { IS_PLATFORM } from 'common'
 import { parseAsArrayOf, parseAsJson, parseAsString, useQueryStates } from 'nuqs'
 import { Admonition } from 'ui-patterns/Admonition'
 
@@ -35,7 +35,7 @@ const parseNumericFilter = (value: unknown): NumericFilter | null => {
 }
 
 function QueryPerformanceReport() {
-  const { ref } = useParams()
+  const { ref } = Route.useParams()
   const { data: project, isLoading: isLoadingProject } = useSelectedProjectQuery()
   const { isIndexAdvisorEnabled } = useIndexAdvisorStatus()
   const { sort: sortConfig } = useQueryPerformanceSort()
@@ -64,7 +64,7 @@ function QueryPerformanceReport() {
   const totalTimeFilter = totalTimeFilterRaw ?? undefined
 
   const config = PRESET_CONFIG[Presets.QUERY_PERFORMANCE]
-  const hooks = queriesFactory(config.queries, ref ?? 'default')
+  const hooks = queriesFactory(config.queries, ref)
   const queryHitRate = hooks.queryHitRate()
   const queryMetrics = hooks.queryMetrics()
 

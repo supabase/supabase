@@ -66,6 +66,7 @@ const renderApp = async ({
       return HttpResponse.json<OrganizationResponse>({
         ...createMockOrganizationResponse({ slug: 'test-org' }),
         has_oriole_project: false,
+        organization_contacts: { security: null, abuse: null },
         created_at: '2026-11-01T00:00:00Z',
         is_trusted_partner: isTrustedPartner ?? false,
       })

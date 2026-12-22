@@ -132,9 +132,11 @@ The Fair Use Policy is applied through service restrictions. This could mean:
 - Pausing projects
 - Switching databases to read-only mode
 - Disabling new project launches/transfers
-- Responding with a [402 status code](/kb/troubleshooting/http-status-codes#402-service-restriction) for all API requests
+- Responding with a [402 status code](/kb/troubleshooting/http-status-codes#402-service-restriction) for API requests
 
 The Fair Use Policy is generally applied to all projects of the restricted organization.
+
+If your organization is restricted for exceeding its Storage size, egress, or cached egress quota, you can still list and delete objects and buckets through the Storage API and S3 protocol. Downloads, uploads, and requests to other services return a 402 status code. Storage size is averaged over the billing cycle, so deleting objects lowers it gradually. For more information, see [Delete objects](/docs/guides/storage/management/delete-objects) and [Manage Storage size usage](/docs/guides/platform/manage-your-usage/storage-size).
 
 ### How can I remove restrictions applied from the Fair Use Policy?
 

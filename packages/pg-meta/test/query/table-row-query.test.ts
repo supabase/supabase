@@ -6,6 +6,7 @@ import {
   getDefaultOrderByColumns,
   getTableRowsSql,
   MAX_ARRAY_SIZE,
+  THRESHOLD_COUNT,
 } from '../../src/query/table-row-query'
 import { cleanupRoot, createTestDatabase } from '../db/utils'
 
@@ -1321,7 +1322,7 @@ describe('Table Row Query', () => {
       // Verify SQL generation with snapshot
       expect(sql).toMatchInlineSnapshot(
         `
-        "with _base_query as (select * from public.test_sql_sort order by test_sql_sort.name asc nulls last, test_sql_sort.value desc nulls first limit 10 offset 0)
+        "with _base_query as (select * from public.test_sql_sort order by test_sql_sort.name asc nulls last, test_sql_sort.value desc nulls first, test_sql_sort.id asc nulls last limit 10 offset 0)
           select id,case
                 when octet_length(name::text) > 10240 
                 then left(name::text, 10240) || '...'
@@ -1351,6 +1352,47 @@ describe('Table Row Query', () => {
       const zItemIndex = queryResult.findIndex((row: any) => row.name === 'Z Item')
       expect(xItemIndex).toBeLessThan(zItemIndex)
     })
+
+    withTestDatabase(
+      'should show every row exactly once when paging a sort on a non-unique column',
+      async (db) => {
+        await db.executeQuery(`
+          CREATE TABLE test_sort_paging (
+            id INTEGER PRIMARY KEY,
+            status TEXT NOT NULL
+          );
+
+          INSERT INTO test_sort_paging (id, status)
+          SELECT g, (ARRAY['pending', 'paid', 'shipped', 'refunded'])[1 + g % 4]
+          FROM generate_series(1, 2000) g;
+        `)
+
+        const { sql: tablesSql, zod: tablesZod } = pgMeta.tables.list()
+        const tables = tablesZod.parse(await db.executeQuery(tablesSql))
+        const testTable = tables.find((table) => table.name === 'test_sort_paging')
+        expect(testTable).toBeDefined()
+
+        const sorts: Sort[] = [
+          { table: 'test_sort_paging', column: 'status', ascending: true, nullsFirst: false },
+        ]
+        const limit = 100
+        const ids: number[] = []
+        for (let page = 1; page <= 2000 / limit; page++) {
+          const rows = await db.executeQuery<{ id: number }[]>(
+            getTableRowsSql({ table: testTable!, sorts, page, limit })
+          )
+          ids.push(...rows.map((row) => row.id))
+        }
+
+        expect(ids).toHaveLength(2000)
+        expect(new Set(ids).size).toBe(2000)
+
+        const largeTable = { ...testTable!, live_rows_estimate: THRESHOLD_COUNT + 1 }
+        expect(getTableRowsSql({ table: largeTable, sorts, page: 1, limit })).toContain(
+          'order by test_sort_paging.status asc nulls last limit 100'
+        )
+      }
+    )
 
     withTestDatabase('should generate SQL for special/quoted column names', async (db) => {
       // Create test table with quoted names and insert data
@@ -1969,7 +2011,7 @@ describe('Table Row Query', () => {
 
     // Verify the ORDER BY clause properly quotes the collation column
     expect(sqlWithOrder).toMatchInlineSnapshot(`
-      "with _base_query as (select * from public.test order by test."collation" asc nulls last limit 100 offset 0)
+      "with _base_query as (select * from public.test order by test."collation" asc nulls last, test.id asc nulls last limit 100 offset 0)
         select id,case
               when octet_length("collation"::text) > 10240 
               then left("collation"::text, 10240) || '...'
