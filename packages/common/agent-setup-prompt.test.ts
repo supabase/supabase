@@ -115,6 +115,12 @@ describe('buildAgentSetupPrompt with a project', () => {
     expect(prompt).toContain('`npx skills add supabase/agent-skills`')
   })
 
+  test('grants the API role read access in the connection check, since a new table can be closed to it', () => {
+    for (const context of [PLATFORM_CONTEXT, CLI_STACK_CONTEXT]) {
+      expect(buildAgentSetupPrompt(context)).toContain('grant `select` on it to the `anon` role')
+    }
+  })
+
   test('names the config file that init creates, so settings are not written to one the CLI ignores', () => {
     for (const context of [PLATFORM_CONTEXT, CLI_STACK_CONTEXT]) {
       expect(buildAgentSetupPrompt(context)).toContain(

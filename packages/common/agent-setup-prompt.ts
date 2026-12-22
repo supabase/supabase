@@ -238,7 +238,7 @@ function buildSteps(context: Context): string[] {
       : `Use the project details above. The stack is already running, so don't start it again.`,
     `Connect my app. Follow the quickstart for its framework from ${guideUrl('/guides/getting-started')}. Add the values to my env file, such as .env.local, with the names my framework expects, and make sure git ignores it. Don't read the file, since it may hold secrets, and leave secret values empty for me to fill in.`,
     featureStep,
-    "Check the connection. If the database has no tables yet, create a `todos` table with a `title` column and one row, and enable Row Level Security with a policy that lets anyone read it. Read the row from my app, then ask whether to keep or drop the table. If it already has tables, read a few rows from one in my app instead, and don't change anything.",
+    "Check the connection. If the database has no tables yet, create a `todos` table with a `title` column and one row, enable Row Level Security with a policy that lets anyone read it, and grant `select` on it to the `anon` role. Read the row from my app, then ask whether to keep or drop the table. If it already has tables, read a few rows from one in my app instead, and don't change anything.",
     'Finish by telling me what you changed and how to run my app.',
   ].filter(isPresent)
 }
