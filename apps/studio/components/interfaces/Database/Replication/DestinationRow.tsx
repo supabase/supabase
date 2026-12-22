@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { useParams } from 'common'
-import { ChevronRightIcon, MinusIcon } from 'lucide-react'
+import { ChevronRightIcon } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { cn, TableCell, TableRow } from 'ui'
@@ -190,7 +190,9 @@ export const DestinationRow = ({
     if (typeof lagBytes !== 'number' || !Number.isFinite(lagBytes))
       return (
         <>
-          <MinusIcon size={18} className="text-foreground-light" aria-hidden />
+          <span className="text-foreground-muted" aria-hidden>
+            &mdash;
+          </span>
           <span className="sr-only">Lag unavailable</span>
         </>
       )
