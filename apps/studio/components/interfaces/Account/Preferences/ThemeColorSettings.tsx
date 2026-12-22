@@ -120,7 +120,7 @@ export const ThemeColorSettings = () => {
   return (
     <CardContent className="grid grid-cols-12 gap-6">
       <div className="col-span-full md:col-span-4 flex flex-col gap-2">
-        <h3 className="font-sans text-sm font-medium text-foreground">Theme colors</h3>
+        <h3 className="text-sm font-medium text-foreground">Theme colors</h3>
         <p className="text-sm text-foreground-lighter">
           Changes are saved separately for light and dark mode.
         </p>

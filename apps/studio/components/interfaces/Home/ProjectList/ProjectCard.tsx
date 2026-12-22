@@ -74,7 +74,7 @@ export const ProjectCard = ({
             <div className="w-full flex flex-col gap-y-4 justify-between px-5">
               <div className="flex flex-col gap-y-0.5 relative">
                 <div className="flex items-center justify-between">
-                  <h2 className="font-sans text-sm shrink truncate pr-5">{name}</h2>
+                  <h2 className="text-sm shrink truncate pr-5">{name}</h2>
                   <div onClick={(e) => e.preventDefault()}>
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>

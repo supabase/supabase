@@ -23,7 +23,7 @@ export const PipelineDataSection = ({
 }) => (
   <section aria-label="Data">
     <div className="p-5 flex flex-col gap-y-6">
-      <h3 className="font-sans text-sm font-medium text-foreground">Data</h3>
+      <h3 className="text-sm font-medium text-foreground">Data</h3>
       <div className="flex flex-col gap-y-4">
         <PublicationSelection
           form={form}

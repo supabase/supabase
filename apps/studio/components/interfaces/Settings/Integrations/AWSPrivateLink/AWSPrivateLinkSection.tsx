@@ -125,7 +125,7 @@ export const AWSPrivateLinkSection = () => {
             )}
             <div className={cn(promptPlanUpgrade && 'opacity-25 pointer-events-none')}>
               <div className="flex items-center justify-between mb-3">
-                <h3 className="font-sans text-sm font-medium text-foreground">Connections</h3>
+                <h3 className="text-sm font-medium text-foreground">Connections</h3>
                 <Button icon={<PlusIcon />} onClick={onAddAccount}>
                   Add connection
                 </Button>

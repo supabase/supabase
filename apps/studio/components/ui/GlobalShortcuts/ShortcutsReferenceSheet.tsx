@@ -232,9 +232,7 @@ function ShortcutsReferenceSheetContent() {
         ) : (
           groups.map(({ group, label, definitions }) => (
             <section key={group} className="flex flex-col gap-2">
-              <h3 className="font-sans text-xs text-foreground-lighter uppercase tracking-wider">
-                {label}
-              </h3>
+              <h3 className="text-xs text-foreground-lighter uppercase tracking-wider">{label}</h3>
               <ul className="flex flex-col">
                 {definitions.map((definition) => (
                   <li

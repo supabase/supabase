@@ -75,7 +75,7 @@ export function UnifiedLogsBanner({ className = 'mx-4 mt-4' }: UnifiedLogsBanner
           aria-label="Dismiss banner"
         />
       </div>
-      <h3 className="font-sans font-medium text-sm text-foreground">Introducing unified logs</h3>
+      <h3 className="font-medium text-sm text-foreground">Introducing unified logs</h3>
       <div className="flex justify-start items-start gap-x-2">
         {isDefaultOptIn ? (
           <Button

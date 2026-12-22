@@ -59,7 +59,7 @@ function CopyableId({ id, label }: { id: string; label: string }) {
 export function ViewAppSheetInfo({ app, isInstalled, installation }: ViewAppSheetInfoProps) {
   return (
     <div className="px-5 sm:px-6 py-6 space-y-3">
-      <h3 className="font-sans text-sm font-medium text-foreground">Metadata</h3>
+      <h3 className="text-sm font-medium text-foreground">Metadata</h3>
       <Card className="w-full overflow-hidden bg-surface-100">
         <CardContent className="p-0">
           <Table className="table-fixed w-full">

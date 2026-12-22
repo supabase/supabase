@@ -177,7 +177,7 @@ function LogDetailEmptyState({
           </div>
         </div>
         <div className="flex flex-col gap-1">
-          <h3 className="font-sans text-sm text-foreground">{title}</h3>
+          <h3 className="text-sm text-foreground">{title}</h3>
           <p className="text-xs text-foreground-lighter">{message}</p>
         </div>
       </div>

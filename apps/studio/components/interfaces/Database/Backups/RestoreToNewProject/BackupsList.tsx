@@ -21,7 +21,7 @@ export const BackupsList = ({ onSelectRestore, disabled, hasAccess }: BackupsLis
 
   return (
     <div className="flex flex-col gap-2">
-      <h3 className="font-sans text-sm font-medium">Available Backups</h3>
+      <h3 className="text-sm font-medium">Available Backups</h3>
       <Panel>
         {cloneBackups?.backups.length === 0 ? (
           <BackupsEmpty />

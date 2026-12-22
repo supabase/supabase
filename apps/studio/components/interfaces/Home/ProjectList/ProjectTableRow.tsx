@@ -88,7 +88,7 @@ export const ProjectTableRow = ({
         <TableCell>
           <div className="flex flex-col gap-y-2">
             <div>
-              <h2 className="font-sans text-sm">{name}</h2>
+              <h2 className="text-sm">{name}</h2>
               <Tooltip>
                 <TooltipTrigger asChild>
                   <button

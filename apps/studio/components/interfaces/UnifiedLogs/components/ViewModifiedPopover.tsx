@@ -48,7 +48,7 @@ export const ViewModifiedPopover = ({
         onEscapeKeyDown={() => onDismiss()}
       >
         <div className="flex items-start justify-between gap-2 px-4 pt-4">
-          <h3 className="font-sans text-sm text-foreground">This view has been modified</h3>
+          <h3 className="text-sm text-foreground">This view has been modified</h3>
           <Button
             size="tiny"
             variant="text"

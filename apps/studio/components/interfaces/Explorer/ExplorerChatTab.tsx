@@ -61,7 +61,7 @@ export const ExplorerChatTab = () => {
       <div className="h-full bg-surface-100 flex flex-col items-center justify-center gap-3 px-6 text-center">
         <MessageSquareIcon className="text-foreground-muted" />
         <div>
-          <h2 className="font-sans text-sm text-foreground">Chat not found</h2>
+          <h2 className="text-sm text-foreground">Chat not found</h2>
           <p className="text-sm text-foreground-lighter">
             This chat may have been deleted or is no longer available.
           </p>

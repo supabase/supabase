@@ -24,7 +24,7 @@ export const LogsListPanel = ({ selectedRow }: { selectedRow?: Row<ColumnSchema>
         <div className="h-full flex flex-col overflow-hidden">
           <div className="min-h-12 flex justify-between items-center px-5">
             <div className="flex flex-row items-center gap-2">
-              <h3 className="font-sans text-sm font-medium">Event logs</h3>
+              <h3 className="text-sm font-medium">Event logs</h3>
               <span className="text-muted-foreground text-xs bg-muted rounded-md px-1.5 py-0.5">
                 {logs.length}
               </span>

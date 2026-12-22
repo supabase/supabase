@@ -87,7 +87,7 @@ export const OutOfDateNotice = ({
     <Admonition type="warning" className="my-4">
       <div className="w-full flex items-center justify-between">
         <div>
-          <h3 className="font-sans text-sm font-medium">{getTitle()}</h3>
+          <h3 className="text-sm font-medium">{getTitle()}</h3>
           <p className="text-sm text-foreground-light">{getDescription()}</p>
         </div>
 

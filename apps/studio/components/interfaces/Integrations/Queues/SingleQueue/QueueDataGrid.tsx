@@ -32,7 +32,7 @@ const messagesCols = [
     width: 70,
     value: (row: PostgresQueueMessage) => (
       <div className="flex items-center gap-1.5">
-        <h3 className="font-sans text-xs">{row.msg_id}</h3>
+        <h3 className="text-xs">{row.msg_id}</h3>
       </div>
     ),
   },

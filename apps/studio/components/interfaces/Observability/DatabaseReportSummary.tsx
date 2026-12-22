@@ -48,7 +48,7 @@ export function DatabaseReportSummary({
   const errors = data && 'errors' in data ? data.errors : undefined
   return (
     <section aria-labelledby="database-report-summary" className="flex flex-col gap-2">
-      <h2 id="database-report-summary" className="font-sans text-sm text-foreground-light">
+      <h2 id="database-report-summary" className="text-sm text-foreground-light">
         Selected time range summary
       </h2>
       <div

@@ -48,7 +48,7 @@ const NextStep = ({
 
 const Section = ({ title, children }: { title: string; children: ReactNode }) => (
   <section className="flex w-full flex-col gap-3">
-    <h2 className="font-sans text-base text-foreground-light">{title}</h2>
+    <h2 className="text-base text-foreground-light">{title}</h2>
     {children}
   </section>
 )

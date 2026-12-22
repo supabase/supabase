@@ -75,7 +75,7 @@ export const DiskManagementDiskSizeReadReplicas = ({
       {/* <Collapsible open={isOpen} onOpenChange={setIsOpen}>
         <CollapsibleTrigger asChild>
           <div className="flex items-center cursor-pointer rounded gap-2 mt-3 text-foreground-light hover:text-foreground data-open:text-foreground group">
-            <h3 className="font-sans text-sm">Read replica disk size information</h3>
+            <h3 className="text-sm">Read replica disk size information</h3>
             <ChevronDown
               className={`h-4 w-4 transition-transform duration-200 group-data-open:transform group-data-open:rotate-180 group-data-open:text-foreground`}
             />

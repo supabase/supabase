@@ -182,24 +182,28 @@ body,
 @layer base {
   h1,
   h2,
-  h3 {
+  h3,
+  h4 {
     @apply font-heading;
   }
 
-  h4,
   h5,
   h6 {
     @apply font-sans;
   }
 
-  h1,
-  h2,
-  h3,
-  h4,
-  h5,
-  h6 {
-    @apply font-semibold;
+  [data-slot='alert'] h4 {
+    @apply font-sans;
   }
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  @apply font-semibold;
 }
 
 .form-group .form-text,

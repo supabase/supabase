@@ -108,7 +108,7 @@ export const MarketplaceFeaturedHeroGrid = ({
   return (
     <section className="@container">
       <div className="mb-2">
-        <h2 className="font-sans text-sm">Featured integrations</h2>
+        <h2 className="text-sm">Featured integrations</h2>
       </div>
       <div className="grid grid-cols-1 @xl:grid-cols-2 @3xl:grid-cols-4 gap-3 items-stretch">
         <div className="col-span-1 @xl:col-span-2">

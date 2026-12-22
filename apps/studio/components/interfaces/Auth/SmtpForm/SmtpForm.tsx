@@ -302,7 +302,7 @@ export const SmtpForm = () => {
                   <CardContent className="py-6">
                     <div className="grid grid-cols-12 gap-6">
                       <div className="col-span-4">
-                        <h3 className="font-sans text-sm mb-1">Sender details</h3>
+                        <h3 className="text-sm mb-1">Sender details</h3>
                         <p className="text-sm text-foreground-lighter text-balance">
                           Configure the sender information for your emails.
                         </p>
@@ -352,7 +352,7 @@ export const SmtpForm = () => {
                   <CardContent className="py-6">
                     <div className="grid grid-cols-12 gap-6">
                       <div className="col-span-4">
-                        <h3 className="font-sans text-sm mb-1">SMTP provider settings</h3>
+                        <h3 className="text-sm mb-1">SMTP provider settings</h3>
                         <p className="text-sm text-foreground-lighter text-balance">
                           Your SMTP credentials will always be encrypted in our database.
                         </p>

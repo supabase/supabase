@@ -115,7 +115,7 @@ function ConfigurationDriftItem({
     <article className="border-t border-border px-4 py-4 first:border-t-0 sm:px-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
-          <h3 className="font-sans text-sm font-medium text-foreground">{row.settingLabel}</h3>
+          <h3 className="text-sm font-medium text-foreground">{row.settingLabel}</h3>
           <code className="max-w-full truncate text-xs" title={row.configPath}>
             {row.configPath}
           </code>
@@ -169,7 +169,7 @@ export function ConfigurationDriftResults({
         <div className="flex items-start gap-3">
           <FileWarningIcon className="mt-0.5 h-5 w-5 shrink-0 -translate-x-0.5 text-warning" />
           <div className="min-w-0">
-            <h2 className="font-sans text-sm font-medium">{issueSummary}</h2>
+            <h2 className="text-sm font-medium">{issueSummary}</h2>
             <p className="mt-1 text-sm text-foreground-light">
               Current environment values differ from {configFileName}. Update the setting to
               resolve.
@@ -205,7 +205,7 @@ function ConfigFieldSection({
         <div className="space-y-4">
           {groups.map((group) => (
             <div key={group.section}>
-              <h3 className="font-sans mb-2 text-xs font-medium uppercase tracking-wide text-foreground-muted">
+              <h3 className="mb-2 text-xs font-medium uppercase tracking-wide text-foreground-muted">
                 {group.sectionLabel}
               </h3>
               <ul className="divide-y divide-border rounded-md border border-border">
@@ -327,7 +327,7 @@ export function ConfigurationDriftPage() {
         <Card className="flex min-h-44 items-center justify-center px-6 text-center">
           <div className="max-w-lg">
             <GithubIcon className="mx-auto mb-3 h-6 w-6 text-foreground-muted" />
-            <h2 className="font-sans text-sm font-medium">No comparable settings found</h2>
+            <h2 className="text-sm font-medium">No comparable settings found</h2>
             <p className="mt-1 text-sm text-foreground-light">
               This branch does not define any supported, non-secret settings that can be compared
               with the current environment.
@@ -338,7 +338,7 @@ export function ConfigurationDriftPage() {
         <Card className="flex min-h-44 items-center justify-center px-6 text-center">
           <div className="max-w-lg">
             <CheckCircle2Icon className="mx-auto mb-3 h-6 w-6 text-primary" />
-            <h2 className="font-sans text-sm font-medium">All compared settings match</h2>
+            <h2 className="text-sm font-medium">All compared settings match</h2>
             <p className="mt-1 text-sm text-foreground-light">
               The current environment matches all {summary.matchedFields.length} comparable settings
               in this branch.

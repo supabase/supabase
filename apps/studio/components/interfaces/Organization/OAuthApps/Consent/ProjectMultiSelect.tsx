@@ -93,10 +93,7 @@ export const ProjectMultiSelect = ({
       <div className="flex items-center justify-between gap-2">
         <h2
           id={labelId}
-          className={cn(
-            'font-sans text-sm font-medium',
-            hasFlagged ? 'text-destructive' : 'text-foreground'
-          )}
+          className={cn('text-sm font-medium', hasFlagged ? 'text-destructive' : 'text-foreground')}
         >
           Projects
         </h2>

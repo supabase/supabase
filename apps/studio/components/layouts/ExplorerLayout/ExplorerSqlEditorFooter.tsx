@@ -17,7 +17,7 @@ export const ExplorerSqlEditorFooter = () => {
       className="flex shrink-0 flex-col gap-3 border-t border-default p-3"
     >
       <div className="flex flex-col gap-1">
-        <h3 id="explorer-sql-editor-footer-title" className="font-sans text-sm text-foreground">
+        <h3 id="explorer-sql-editor-footer-title" className="text-sm text-foreground">
           Looking for snippets?
         </h3>
         <p className="text-xs text-foreground-lighter">

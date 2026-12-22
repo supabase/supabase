@@ -141,7 +141,7 @@ export const TerminalInstructions = forwardRef<
         ) : (
           <div className="py-4 space-y-3 border-t">
             <div>
-              <h3 className="font-sans text-base text-foreground">Need help?</h3>
+              <h3 className="text-base text-foreground">Need help?</h3>
               <p className="text-sm text-foreground-light">
                 Read the documentation, or browse some sample code.
               </p>

@@ -307,7 +307,7 @@ export function CreateAppSheet({ visible, onClose, onCreated }: CreateAppSheetPr
                   {keyRevealed && (
                     <div className="space-y-2">
                       <div className="flex items-center justify-between">
-                        <h3 className="font-sans text-sm font-medium">Private key</h3>
+                        <h3 className="text-sm font-medium">Private key</h3>
                         <div className="flex items-center gap-2">
                           <Button
                             size="tiny"

@@ -25,7 +25,7 @@ const cronJobColumns = [
     width: 30,
     value: (row: CronJobRun) => (
       <div className="flex items-center gap-1.5">
-        <h3 className="font-sans text-xs">{row.runid}</h3>
+        <h3 className="text-xs">{row.runid}</h3>
       </div>
     ),
   },

@@ -67,7 +67,7 @@ export const WarehouseWorkersSection = ({
       )}
       {query.data && (
         <div className="space-y-4">
-          <h2 className="font-sans text-base">Worker activity</h2>
+          <h2 className="text-base">Worker activity</h2>
           <div className="grid gap-4 md:grid-cols-2">
             <WarehouseMetricChart
               title="Worker starts"

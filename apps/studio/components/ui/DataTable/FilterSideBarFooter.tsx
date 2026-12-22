@@ -110,7 +110,7 @@ export function FilterSideBarFooter() {
           className="flex flex-col gap-3"
         >
           <div className="flex flex-col gap-1">
-            <h3 className="font-sans text-sm text-foreground">{activeItem.title}</h3>
+            <h3 className="text-sm text-foreground">{activeItem.title}</h3>
             <p className="text-xs text-foreground-lighter">{activeItem.description}</p>
           </div>
           <Button asChild block variant="outline" icon={activeItem.icon}>

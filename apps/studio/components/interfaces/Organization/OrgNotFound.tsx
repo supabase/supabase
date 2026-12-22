@@ -37,9 +37,7 @@ export const OrgNotFound = ({ slug }: { slug?: string }) => {
         />
       )}
 
-      <h3 className="font-sans text-sm">
-        Select a different organization to create your new project in
-      </h3>
+      <h3 className="text-sm">Select a different organization to create your new project in</h3>
 
       <div className="grid gap-2 grid-cols-2">
         {isOrganizationsLoading && (

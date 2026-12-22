@@ -201,7 +201,7 @@ const AddonsBillingSidebar = ({
 }) => (
   <aside aria-label="Billing" className="flex flex-col gap-3 @4xl:pt-12">
     <div className="flex flex-col gap-1">
-      <h2 className="font-sans text-sm text-foreground">Billed by the hour</h2>
+      <h2 className="text-sm text-foreground">Billed by the hour</h2>
       <p className="text-sm text-foreground-light">
         Add-ons are charged with your plan at the end of each billing cycle. Remove one and you stop
         paying for it.

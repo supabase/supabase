@@ -45,7 +45,7 @@ export function OAuthGrantAccess({
   const details = (
     <div className="space-y-6 text-sm">
       <section className="space-y-1">
-        <h3 className="font-sans text-sm font-medium">Projects</h3>
+        <h3 className="text-sm font-medium">Projects</h3>
         {projects && projects.length > 0 ? (
           <dl className="mt-3 divide-y rounded-md border bg-surface-75 px-4">
             {projects.map((project) => (
@@ -64,7 +64,7 @@ export function OAuthGrantAccess({
         )}
       </section>
       <section className="space-y-3">
-        <h3 className="font-sans text-sm font-medium">Permissions</h3>
+        <h3 className="text-sm font-medium">Permissions</h3>
         {count > 0 && (
           <div className="mt-3 divide-y rounded-md border bg-surface-75 px-4">
             {levels
@@ -110,7 +110,7 @@ export function OAuthGrantAccess({
   if (expanded)
     return (
       <div className="-mx-5 mb-8 space-y-4 border-t px-5 pt-6">
-        <h2 className="font-sans text-base font-medium">{title}</h2>
+        <h2 className="text-base font-medium">{title}</h2>
         {details}
       </div>
     )
