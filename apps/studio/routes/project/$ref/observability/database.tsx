@@ -108,7 +108,8 @@ const DatabaseUsage = () => {
   const [showIncreaseDiskSizeModal, setshowIncreaseDiskSizeModal] = useState(false)
   const [showDatePicker, setShowDatePicker] = useState(false)
 
-  const isReplicaSelected = state.selectedDatabaseId !== project?.ref
+  const databaseIdentifier = db ?? state.selectedDatabaseId
+  const isReplicaSelected = databaseIdentifier !== project?.ref
 
   const report = useDatabaseReport()
   const { data, params, largeObjectsSql, isPending: isLoading, refresh } = report
@@ -119,7 +120,7 @@ const DatabaseUsage = () => {
       startDate: selectedDateRange?.period_start.date,
       endDate: selectedDateRange?.period_end.date,
       interval: selectedDateRange?.interval,
-      databaseIdentifier: state.selectedDatabaseId,
+      databaseIdentifier,
     },
     { enabled: IS_PLATFORM }
   )
@@ -207,7 +208,7 @@ const DatabaseUsage = () => {
           startDate: period_start.date,
           endDate: period_end.date,
           interval,
-          databaseIdentifier: state.selectedDatabaseId,
+          databaseIdentifier,
         }),
       })
 
@@ -220,7 +221,7 @@ const DatabaseUsage = () => {
               startDate: period_start.date,
               endDate: period_end.date,
               interval,
-              databaseIdentifier: state.selectedDatabaseId,
+              databaseIdentifier,
             }),
           })
         })
@@ -232,7 +233,7 @@ const DatabaseUsage = () => {
             startDate: period_start.date,
             endDate: period_end.date,
             interval,
-            databaseIdentifier: state.selectedDatabaseId,
+            databaseIdentifier,
           }),
         })
       }

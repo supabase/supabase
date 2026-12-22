@@ -74,7 +74,13 @@ export const useDatabaseSelectionFromUrl = (
   useEffect(() => {
     if (db === undefined) return
 
-    const timeout = window.setTimeout(() => setSelectedDatabaseId(db), 100)
-    return () => window.clearTimeout(timeout)
+    // ProjectLayout initializes the primary in its mount effect. Apply the URL after that effect.
+    let cancelled = false
+    queueMicrotask(() => {
+      if (!cancelled) setSelectedDatabaseId(db)
+    })
+    return () => {
+      cancelled = true
+    }
   }, [db, setSelectedDatabaseId])
 }

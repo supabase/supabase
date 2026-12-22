@@ -131,11 +131,16 @@ export const formatBytes = (
   return isNegative ? '-' + formattedValue : formattedValue
 }
 
-export const formatBytesMinMB = (bytes: any, decimals = 2) => {
+export const formatCapacityBytes = (bytes: number, decimals = 2) => {
+  const size = Math.abs(bytes)
+  return formatBytes(bytes, size >= 1024 ** 2 && size < 1024 ** 3 ? 0 : decimals)
+}
+
+export const formatBytesMinMB = (bytes: number, decimals = 2) => {
   if (bytes === 0 || bytes === undefined) return '0 MB'
   const MB = 1024 * 1024
   if (Math.abs(bytes) < MB) return formatBytes(bytes, decimals, 'MB')
-  return formatBytes(bytes, decimals)
+  return formatCapacityBytes(bytes, decimals)
 }
 
 export const snakeToCamel = (str: string) =>

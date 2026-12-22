@@ -158,18 +158,18 @@ describe('useDatabaseChartDeepLink', () => {
 })
 
 describe('useDatabaseSelectionFromUrl', () => {
-  test('selects the primary database when a deep link updates the database parameter', () => {
+  test('selects the primary database when a deep link updates the database parameter', async () => {
     const setSelectedDatabaseId = vi.fn()
     const { rerender } = renderHook(
       ({ db }) => useDatabaseSelectionFromUrl(db, setSelectedDatabaseId),
       { initialProps: { db: 'read-replica' } }
     )
 
-    act(() => vi.advanceTimersByTime(100))
+    await act(async () => {})
     expect(setSelectedDatabaseId).toHaveBeenLastCalledWith('read-replica')
 
     rerender({ db: 'project-ref' })
-    act(() => vi.advanceTimersByTime(100))
+    await act(async () => {})
     expect(setSelectedDatabaseId).toHaveBeenLastCalledWith('project-ref')
   })
 })

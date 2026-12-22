@@ -8,7 +8,7 @@ import { getThresholdZoneValues } from './ComposedChartThresholdZones.utils'
 import { PortalChartTooltip } from './PortalChartTooltip'
 import { useChartHoverState } from './useChartHoverState'
 import { useFormatDateTime, useTimezone } from '@/lib/datetime'
-import { formatBytes, formatBytesMinMB } from '@/lib/helpers'
+import { formatBytes, formatBytesMinMB, formatCapacityBytes } from '@/lib/helpers'
 
 export interface ReportAttributes {
   id?: string
@@ -271,7 +271,7 @@ export const CustomTooltip = ({
       if (shouldFormatBytes) {
         const val = isNetworkChart ? Math.abs(value) : value
         if (isMemoryChart) return formatBytesMinMB(val, valuePrecision)
-        if (isDBSizeChart) return formatBytes(val, valuePrecision)
+        if (isDBSizeChart) return formatCapacityBytes(val, valuePrecision)
         return formatBytes(val, valuePrecision)
       }
       const formatted = numberFormatter(value, valuePrecision)

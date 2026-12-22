@@ -9,7 +9,7 @@ import { MaxConnectionsData } from '@/data/database/max-connections-query'
 import { Project } from '@/data/projects/project-detail-query'
 import { resolveHighAvailability } from '@/hooks/misc/useHighAvailability.constants'
 import { DOCS_URL } from '@/lib/constants'
-import { formatBytes, formatBytesMinMB } from '@/lib/helpers'
+import { formatBytes, formatBytesMinMB, formatCapacityBytes } from '@/lib/helpers'
 
 // High Availability projects run on volumes without a burst credit pool, so the
 // Disk IO Burst Balance chart has no data to show for them.
@@ -685,7 +685,7 @@ export const getReportAttributesV2: (
       showGrid: true,
       YAxisProps: {
         width: 65,
-        tickFormatter: (value: number) => formatBytes(value, 1),
+        tickFormatter: (value: number) => formatCapacityBytes(value, 1),
       },
       hideChartType: false,
       defaultChartStyle: 'bar',

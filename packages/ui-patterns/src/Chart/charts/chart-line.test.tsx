@@ -43,6 +43,14 @@ beforeEach(() => {
   state.animations = []
 })
 
+it('can receive samples after an empty response', () => {
+  const { rerender } = render(<ChartLine data={[]} dataKey="value" />)
+  rerender(<ChartLine data={data} dataKey="value" />)
+  expect(screen.getByRole('application')).toBeVisible()
+  rerender(<ChartLine data={[]} dataKey="value" />)
+  expect(screen.queryByRole('application')).not.toBeInTheDocument()
+})
+
 describe.each([
   ['ChartLine', ChartLine],
   ['ChartBar', ChartBar],
