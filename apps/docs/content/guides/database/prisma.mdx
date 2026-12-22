@@ -313,7 +313,7 @@ These steps are for Prisma ORM 8, which `prisma@latest` installs. If your projec
       </TabPanel>
       <TabPanel id="established-projects" label="Populated Projects">
 
-      If your tables use Supabase Auth, first follow steps 1 to 3 of [Use Supabase Auth and row-level security](#use-supabase-auth-and-row-level-security). They add an extension that lets the contract keep your foreign keys to `auth.users`. Your row-level security policies are kept too. Then continue here. To query as the signed-in user, follow steps 5 to 8 of that section after step 7.
+      If your tables use Supabase Auth, first follow steps 1 to 3 of [Use Supabase Auth and row-level security](#use-supabase-auth-and-row-level-security). They add an extension that lets the contract keep your foreign keys to `auth.users`. The contract also keeps your row-level security policies. After those steps, continue here. To query as the signed-in user, follow steps 5 to 8 of that section after step 7.
 
       Write the contract from your tables:
 
@@ -352,7 +352,17 @@ These steps are for Prisma ORM 8, which `prisma@latest` installs. If your projec
       }
       ```
 
-      Write the contract files, then record the contract in the database. `prisma db sign` doesn't change any table.
+      If your tables use Supabase Auth, write the contract files and record the contract in the database with these commands. They leave your existing tables, rows and policies as they are:
+
+      ```bash
+      npx prisma contract emit
+      npx prisma migration plan --name init
+      npx prisma db migrate
+      ```
+
+      With pnpm or Bun, use `pnpm prisma` or `bunx prisma` in place of `npx prisma`. Don't use `prisma db sign`, which currently fails on hosted projects that use the extension.
+
+      Otherwise, write the contract files, then record the contract with `prisma db sign`, which doesn't change any table:
 
       <Tabs scrollable size="small" type="underlined" defaultActiveId="npm" queryGroup="packagemanager">
         <TabPanel id="npm" label="npm">
@@ -462,7 +472,7 @@ These steps are for Prisma ORM 8, which `prisma@latest` installs. If your projec
 
     Edit the contract, then plan a migration and apply it. The example adds a `phone` field to the `User` model. If you used the **Populated Projects** tab, change one of your own models.
 
-    - `prisma migration plan` writes the change to a new directory under `migrations/app/`. The first time, it also writes a migration for your existing tables. On a database that already has them, `prisma db migrate` leaves those tables and their rows as they are.
+    - `prisma migration plan` writes the change to a new directory under `migrations/app/`. The first time, unless you already ran it in step 5, it also writes a migration for your existing tables. On a database that already has them, `prisma db migrate` leaves those tables and their rows as they are.
     - `prisma db migrate` applies the migrations that your database doesn't have yet.
 
     Review the new migrations, then commit the `migrations` and `src/prisma` directories.
