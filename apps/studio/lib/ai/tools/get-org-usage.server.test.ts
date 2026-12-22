@@ -1,11 +1,11 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { HttpResponse } from 'msw'
+import { describe, expect, it } from 'vitest'
 
 import { createTool } from './get-org-usage.server'
 import { NO_BILLING_ACCESS_MESSAGE } from './org-billing-output'
 import type { ToolContext } from './types'
-import { getOrgUsage } from '@/data/usage/org-usage-query'
-
-vi.mock('@/data/usage/org-usage-query', () => ({ getOrgUsage: vi.fn() }))
+import type { OrgUsageResponse } from '@/data/usage/org-usage-query'
+import { addAPIMock, type APIErrorBody } from '@/tests/lib/msw'
 
 const executeOptions = { toolCallId: 'test', messages: [], context: {} }
 const ctx: ToolContext = {
@@ -17,33 +17,46 @@ const ctx: ToolContext = {
 const run = (input: object, toolCtx: ToolContext = ctx) =>
   (createTool(toolCtx).execute as any)(input, executeOptions)
 
-describe('ai/tools/get_org_usage', () => {
-  beforeEach(() => {
-    vi.mocked(getOrgUsage).mockReset()
-    vi.mocked(getOrgUsage).mockResolvedValue({ usage_billing_enabled: true, usages: [] })
-  })
+const emptyUsage: OrgUsageResponse = { usage_billing_enabled: true, usages: [] }
 
+function mockUsage(response: Parameters<typeof HttpResponse.json<OrgUsageResponse>>[0] | number) {
+  const requests: Request[] = []
+  addAPIMock({
+    method: 'get',
+    path: '/platform/organizations/:slug/usage',
+    response: ({ request }) => {
+      requests.push(request)
+      return typeof response === 'number'
+        ? HttpResponse.json<APIErrorBody>({ message: 'failed' }, { status: response })
+        : HttpResponse.json<OrgUsageResponse>(response)
+    },
+  })
+  return requests
+}
+
+describe('ai/tools/get_org_usage', () => {
   it("reads the verified organization with the user's own credentials", async () => {
+    const requests = mockUsage(emptyUsage)
+
     await run({
       start: '2026-12-01T00:00:00.000Z',
       end: '2026-12-31T00:00:00.000Z',
       projectRef: 'abcdefghijklmnopqrst',
     })
 
-    expect(getOrgUsage).toHaveBeenCalledWith(
-      {
-        orgSlug: 'acme',
-        projectRef: 'abcdefghijklmnopqrst',
-        start: new Date('2026-12-01T00:00:00.000Z'),
-        end: new Date('2026-12-31T00:00:00.000Z'),
-      },
-      undefined,
-      { Authorization: 'Bearer user-token' }
-    )
+    expect(requests).toHaveLength(1)
+    const url = new URL(requests[0].url)
+    expect(url.pathname).toMatch(/\/platform\/organizations\/acme\/usage$/)
+    expect(Object.fromEntries(url.searchParams)).toEqual({
+      project_ref: 'abcdefghijklmnopqrst',
+      start: '2026-12-01T00:00:00.000Z',
+      end: '2026-12-31T00:00:00.000Z',
+    })
+    expect(requests[0].headers.get('authorization')).toBe('Bearer user-token')
   })
 
   it('returns a clear message and no data when the user cannot read billing', async () => {
-    vi.mocked(getOrgUsage).mockRejectedValue({ code: 403, message: 'forbidden' })
+    mockUsage(403)
 
     await expect(run({})).resolves.toEqual({
       status: 'no_billing_access',
@@ -52,15 +65,17 @@ describe('ai/tools/get_org_usage', () => {
   })
 
   it('does not hide other failures as missing access', async () => {
-    vi.mocked(getOrgUsage).mockRejectedValue({ code: 500, message: 'boom' })
+    mockUsage(500)
 
     await expect(run({})).rejects.toMatchObject({ code: 500 })
   })
 
   it('refuses to run without an organization', async () => {
+    const requests = mockUsage(emptyUsage)
+
     await expect(run({}, { ...ctx, orgSlug: undefined })).rejects.toThrow(
       'organization is required'
     )
-    expect(getOrgUsage).not.toHaveBeenCalled()
+    expect(requests).toHaveLength(0)
   })
 })

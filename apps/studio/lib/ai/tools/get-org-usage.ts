@@ -68,7 +68,7 @@ export const contract = {
   },
   needsApproval: false,
   promptGuidance: `- Call \`get_org_usage\` for questions about how much the organization has used. Use the date range and project filter from the page context unless the user asks for something else.
-- Before reading usage against quota and overage, or explaining how a metric is billed, call \`load_knowledge\` with \`billing\`. Use \`search_docs\` for how a specific metric is billed.
+- Before reading usage against quota and overage, or explaining how a metric is billed, call \`load_knowledge\` with \`billing\`.
 - Report numbers as the tool returns them, in the unit of the metric. Never work out an invoice total: link the user to the billing page.`,
   toModelOutput: (output: z.infer<typeof outputSchema>) => output,
 } as const satisfies ToolContract

@@ -192,6 +192,7 @@ export const Usage = () => {
     endDate,
     currentBillingCycleSelected,
     projectRef: usageProjectRef ?? undefined,
+    isShown: canLoadUsage,
   })
 
   const {
