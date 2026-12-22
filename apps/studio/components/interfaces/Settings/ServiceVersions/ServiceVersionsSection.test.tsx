@@ -237,6 +237,8 @@ describe('ServiceVersionsSection', () => {
       },
     })
     render(<ServiceVersionsSection />)
+    expect(screen.getByRole('heading', { name: 'Available' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Installed' })).toBeInTheDocument()
     expect(screen.getByText('A newer version of Postgres is available')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Read upgrade guide' })).toHaveAttribute(
       'href',
@@ -333,6 +335,8 @@ describe('ServiceVersionsSection', () => {
 
     render(<ServiceVersionsSection />)
 
+    expect(screen.queryByRole('heading', { name: 'Available' })).not.toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Installed' })).toBeInTheDocument()
     expect(screen.getByText(LATEST_VERSION_HINT, { exact: false })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Learn more' })).toHaveAttribute(
       'href',

@@ -35,11 +35,11 @@ import { FormItemLayout } from 'ui-patterns/form/FormItemLayout/FormItemLayout'
 import { z } from 'zod'
 
 import { ValidationWarningsAdmonition } from '../../Infrastructure/UpgradeWarnings'
-import { ProjectUpgradeNotice } from '../../Updates/ProjectUpgradeNotice'
 import { PLAN_DETAILS } from '@/components/interfaces/DiskManagement/ui/DiskManagement.constants'
 import { Markdown } from '@/components/interfaces/Markdown'
 import { extractPostgresVersionDetails } from '@/components/interfaces/ProjectCreation/ProjectCreation.utils'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
+import { InlineLink } from '@/components/ui/InlineLink'
 import { useDiskAttributesQuery } from '@/data/config/disk-attributes-query'
 import {
   ProjectUpgradeTargetVersion,
@@ -125,8 +125,18 @@ export const ProjectUpgradeAlert = () => {
   }, [data, form])
 
   return (
-    <ProjectUpgradeNotice
-      latestPgVersion={latestPgVersion}
+    <Admonition
+      type="note"
+      layout="responsive"
+      title="A newer version of Postgres is available"
+      description={
+        <>
+          Postgres {latestPgVersion} is available for your project.{' '}
+          <InlineLink href={`${DOCS_URL}/guides/platform/upgrading#specific-upgrade-notes`}>
+            Learn more
+          </InlineLink>
+        </>
+      }
       actions={
         <Dialog open={showUpgradeModal} onOpenChange={(open) => setShowUpgradeModal(open)}>
           <DialogTrigger asChild>
