@@ -335,13 +335,15 @@ export const CreateFunction = ({
                     render={({ field }) => (
                       <FormItem className="space-y-4 flex flex-col h-full">
                         <div className="px-content">
-                          <FormLabel className="text-base text-foreground">Definition</FormLabel>
+                          <h3 className="text-base">
+                            <FormLabel className="text-base text-foreground">Definition</FormLabel>
+                          </h3>
                           <FormDescription className="text-sm text-foreground-light">
                             <p>
                               The language below should be written in <code>{language}</code>.
                             </p>
                             {!isEditing && (
-                              <p>Change the language in the Advanced Settings below.</p>
+                              <p>Change the language in the advanced settings below.</p>
                             )}
                           </FormDescription>
                         </div>
@@ -424,7 +426,7 @@ export const CreateFunction = ({
                         </SheetSection>
                         <Separator className={focusedEditor ? 'hidden' : ''} />
                         <SheetSection className={focusedEditor ? 'hidden' : ''}>
-                          <h3 className="text-base text-foreground mb-4">Type of Security</h3>
+                          <h3 className="text-base text-foreground mb-4">Type of security</h3>
                           <FormField
                             control={form.control}
                             name="security_definer"

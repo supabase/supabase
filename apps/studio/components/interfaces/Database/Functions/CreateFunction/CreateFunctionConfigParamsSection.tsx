@@ -10,7 +10,7 @@ export const CreateFunctionConfigParamsSection = () => {
 
   return (
     <>
-      <h3 className="text-base text-foreground">Configuration Parameters</h3>
+      <h3 className="text-base text-foreground">Configuration parameters</h3>
       <KeyValueFieldArray
         control={form.control}
         name="config_params"
