@@ -1,6 +1,22 @@
 import { EdgeFunctions, RESTApi, SqlEditor } from 'icons'
 import { ScrollTextIcon } from 'lucide-react'
 
+const CRON_DAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat']
+const CRON_MONTHS = [
+  'jan',
+  'feb',
+  'mar',
+  'apr',
+  'may',
+  'jun',
+  'jul',
+  'aug',
+  'sep',
+  'oct',
+  'nov',
+  'dec',
+]
+
 /**
  * One schedule field, following pg_cron's parser: a comma-separated list where each item is `*`, a
  * value or a range. Only `*` and ranges can have a step, so pg_cron accepts `0-30/10` but not `5/10`.
@@ -14,14 +30,31 @@ const minute = cronField('[0-5]?\\d')
 const hour = cronField('(?:[01]?\\d|2[0-3])')
 // `$` is pg_cron's last day of the month, and can't be combined with other days
 const dayOfMonth = `(?:\\$|${cronField('(?:0?[1-9]|[12]\\d|3[01])')})`
-const month = cronField('(?:0?[1-9]|1[0-2]|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)')
+const month = cronField(`(?:0?[1-9]|1[0-2]|${CRON_MONTHS.join('|')})`)
 // Both 0 and 7 are Sunday
-const dayOfWeek = cronField('(?:0?[0-7]|sun|mon|tue|wed|thu|fri|sat)')
+const dayOfWeek = cronField(`(?:0?[0-7]|${CRON_DAYS.join('|')})`)
 
 export const cronPattern = new RegExp(
   `^${[minute, hour, dayOfMonth, month, dayOfWeek].join('\\s+')}$`,
   'i'
 )
+
+/**
+ * Whether a range in the schedule goes from high to low, like `22-6` or `SAT-SUN` (`6-0`). pg_cron
+ * accepts such a range but it matches nothing, so the job never runs at those times.
+ */
+export function hasWrappingRange(schedule: string) {
+  const toNumber = (value: string) => {
+    const name = value.toLowerCase()
+    if (CRON_DAYS.includes(name)) return CRON_DAYS.indexOf(name)
+    if (CRON_MONTHS.includes(name)) return CRON_MONTHS.indexOf(name) + 1
+    return Number(value)
+  }
+
+  return [...schedule.matchAll(/(\w+)-(\w+)/g)].some(
+    ([, start, end]) => toNumber(start) > toNumber(end)
+  )
+}
 
 // detect seconds like "10 seconds" or normal cron syntax like "*/5 * * * *"
 export const secondsPattern = /^\d+\s+seconds*$/

@@ -2,7 +2,7 @@ import { toString as CronToString } from 'cronstrue'
 import { getKeyValueFieldArrayValidationIssues } from 'ui-patterns/form/KeyValueFieldArray/validation'
 import z from 'zod'
 
-import { cronPattern, secondsPattern } from '../CronJobs.constants'
+import { cronPattern, hasWrappingRange, secondsPattern } from '../CronJobs.constants'
 import { httpEndpointUrlSchema } from '@/lib/validation/http-url'
 
 const convertCronToString = (schedule: string) => {
@@ -123,7 +123,11 @@ export const FormSchema = z
           return true
         }
         return false
-      }, 'Invalid Cron format'),
+      }, 'Invalid Cron format')
+      .refine(
+        (value) => !hasWrappingRange(value),
+        "Ranges can't wrap around, like SAT-SUN or 22-6. Split them up instead, like SAT,SUN or 22-23,0-6."
+      ),
     values: z.discriminatedUnion('type', [
       edgeFunctionSchema,
       httpRequestSchema,
