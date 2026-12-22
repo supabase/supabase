@@ -27,7 +27,8 @@ describe('summarizeOrgUsage', () => {
   it('reports overage as usage beyond the included quota', () => {
     const result = summarizeOrgUsage(
       response([entry({ metric: 'EGRESS', usage: 260, pricing_free_units: 250, cost: 0.9 })]),
-      {}
+      {},
+      'disabled'
     )
 
     expect(result.metrics).toMatchObject([
@@ -42,7 +43,8 @@ describe('summarizeOrgUsage', () => {
         entry({ metric: 'DATABASE_SIZE', usage: 5 }),
         entry({ metric: 'MONTHLY_ACTIVE_USERS', usage: 9, pricing_free_units: 1, unlimited: true }),
       ]),
-      {}
+      {},
+      'disabled'
     )
 
     expect(result.metrics.map(({ metric, overage }) => [metric, overage])).toEqual([
@@ -55,7 +57,8 @@ describe('summarizeOrgUsage', () => {
   it('leaves out unused metrics and counts them', () => {
     const result = summarizeOrgUsage(
       response([entry({ metric: 'EGRESS', usage: 1 }), entry({ metric: 'STORAGE_SIZE' })]),
-      {}
+      {},
+      'disabled'
     )
 
     expect(result.metrics.map(({ metric }) => metric)).toEqual(['EGRESS'])
@@ -63,26 +66,85 @@ describe('summarizeOrgUsage', () => {
   })
 
   it('reads the spend cap as the opposite of usage billing', () => {
-    expect(summarizeOrgUsage(response([], true), {}).spendCapEnabled).toBe(false)
-    expect(summarizeOrgUsage(response([], false), {}).spendCapEnabled).toBe(true)
+    expect(summarizeOrgUsage(response([], true), {}, 'disabled').spendCapEnabled).toBe(false)
+    expect(summarizeOrgUsage(response([], false), {}, 'disabled').spendCapEnabled).toBe(true)
   })
 
-  it('never exposes project names or refs, only how many projects contributed', () => {
-    const result = summarizeOrgUsage(
-      response([
-        entry({
-          metric: 'EGRESS',
-          usage: 3,
-          project_allocations: [
-            { ref: 'abcdefghijklmnopqrst', name: 'billing-prod', usage: 2 },
-            { ref: 'tsrqponmlkjihgfedcba', name: 'internal-tools', usage: 1 },
-          ],
-        }),
-      ]),
-      {}
+  describe('project breakdown', () => {
+    const egress = entry({
+      metric: 'EGRESS',
+      // Billed in GB, while allocations are in bytes.
+      usage: 10,
+      usage_original: 10e9,
+      project_allocations: [
+        { ref: 'tsrqponmlkjihgfedcba', name: 'internal-tools', usage: 1e9 },
+        { ref: 'abcdefghijklmnopqrst', name: 'billing-prod', usage: 8e9 },
+        { ref: 'aaaaaaaaaaaaaaaaaaaa', name: 'idle', usage: 0 },
+        { ref: 'bbbbbbbbbbbbbbbbbbbb', name: 'docs-site', usage: 1e9 },
+      ],
+    })
+
+    it('lists the projects that used the most, largest first, scaled to the billed unit', () => {
+      const result = summarizeOrgUsage(response([egress]), {}, 'schema_and_log')
+
+      expect(result.projectBreakdown).toBe('included')
+      expect(result.metrics[0]).toMatchObject({
+        projectCount: 4,
+        otherProjectCount: 0,
+        projects: [
+          { ref: 'abcdefghijklmnopqrst', name: 'billing-prod', usage: 8, share: 0.8 },
+          { ref: 'tsrqponmlkjihgfedcba', name: 'internal-tools', usage: 1, share: 0.1 },
+          { ref: 'bbbbbbbbbbbbbbbbbbbb', name: 'docs-site', usage: 1, share: 0.1 },
+        ],
+      })
+    })
+
+    it('caps the list and counts the projects left out', () => {
+      const many = entry({
+        metric: 'EGRESS',
+        usage: 7,
+        project_allocations: Array.from({ length: 7 }, (_, index) => ({
+          ref: `${'a'.repeat(19)}${index}`,
+          name: `project-${index}`,
+          usage: 7 - index,
+        })),
+      })
+
+      const [metric] = summarizeOrgUsage(response([many]), {}, 'schema_and_log').metrics
+
+      expect(metric.projects.map(({ name }) => name)).toEqual([
+        'project-0',
+        'project-1',
+        'project-2',
+        'project-3',
+        'project-4',
+      ])
+      expect(metric.otherProjectCount).toBe(2)
+    })
+
+    it.each(['disabled', 'schema'] as const)(
+      'shares no project names or refs at %s and says why',
+      (level) => {
+        const result = summarizeOrgUsage(response([egress]), {}, level)
+
+        expect(result.projectBreakdown).toBe('requires_opt_in')
+        expect(result.metrics[0].projectCount).toBe(4)
+        expect(result.metrics[0].projects).toEqual([])
+        expect(JSON.stringify(result)).not.toMatch(
+          /billing-prod|internal-tools|docs-site|abcdefghijklmnopqrst/
+        )
+      }
     )
 
-    expect(result.metrics[0].projectCount).toBe(2)
-    expect(JSON.stringify(result)).not.toMatch(/billing-prod|internal-tools|abcdefghijklmnopqrst/)
+    it('adds no breakdown when the numbers are already for one project', () => {
+      const result = summarizeOrgUsage(
+        response([egress]),
+        { projectRef: 'abcdefghijklmnopqrst' },
+        'schema_and_log_and_data'
+      )
+
+      expect(result.projectBreakdown).toBe('not_applicable')
+      expect(result.metrics[0].projects).toEqual([])
+    })
   })
 })

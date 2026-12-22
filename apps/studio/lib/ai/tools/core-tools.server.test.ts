@@ -343,6 +343,7 @@ describe('ai/tools org scope', () => {
       'get_org_subscription',
       'get_org_usage',
       'load_knowledge',
+      'update_opt_in_level',
     ])
   })
 

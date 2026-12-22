@@ -7,7 +7,7 @@ import type { ToolFactory } from './types'
 import { getOrgUsage } from '@/data/usage/org-usage-query'
 
 export const createTool: ToolFactory<typeof contract> = (ctx) => {
-  const { orgSlug } = ctx
+  const { orgSlug, aiOptInLevel } = ctx
   const authHeaders = getAuthHeaders(ctx.authorization)
 
   return toolFromContract(contract, ctx, async (input, { abortSignal }) => {
@@ -24,7 +24,7 @@ export const createTool: ToolFactory<typeof contract> = (ctx) => {
         abortSignal,
         authHeaders
       )
-      return summarizeOrgUsage(response, input)
+      return summarizeOrgUsage(response, input, aiOptInLevel)
     } catch (error) {
       if (isBillingAccessError(error)) {
         return { status: 'no_billing_access' as const, message: NO_BILLING_ACCESS_MESSAGE }
