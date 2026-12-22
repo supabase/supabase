@@ -5,7 +5,7 @@ import { HttpResponse } from 'msw'
 import { beforeEach, describe, expect, it } from 'vitest'
 
 import { ProjectUpgradeAdmonition } from './ProjectUpgradeAdmonition'
-import { ServiceVersionsSection } from '@/components/interfaces/Settings/Updates/ServiceVersionsSection'
+import { ServiceVersionsSection } from '@/components/interfaces/Settings/ServiceVersions/ServiceVersionsSection'
 import { createMockAuthContext } from '@/tests/lib/auth-helpers'
 import { customRender } from '@/tests/lib/custom-render'
 import { MockFeatureFlags } from '@/tests/lib/feature-flags'

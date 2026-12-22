@@ -2,7 +2,7 @@ import { Link } from '@tanstack/react-router'
 import { Button } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
 
-import { hasNewerProjectImage } from '@/components/interfaces/Settings/Updates/ServiceVersions.utils'
+import { hasNewerProjectImage } from '@/components/interfaces/Settings/ServiceVersions/ServiceVersions.utils'
 import { useProjectUpgradeEligibilityQuery } from '@/data/config/project-upgrade-eligibility-query'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 
