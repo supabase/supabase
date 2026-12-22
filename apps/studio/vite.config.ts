@@ -1,4 +1,4 @@
-/* eslint-disable no-restricted-exports */
+/* oxlint-disable no-restricted-exports */
 
 import fs from 'node:fs'
 import { createRequire } from 'node:module'
@@ -545,6 +545,10 @@ export default defineConfig(({ command, mode }) => {
         ...(command === 'build' ? ['tslib'] : []),
         'react-use',
         'awesome-debounce-promise',
+        // Its ESM language files import `highlight.js/lib/languages/<lang>`
+        // without a `.js` extension, which Node's strict ESM resolver rejects
+        // when the package is left external in the dev SSR runner.
+        'react-syntax-highlighter',
       ],
     },
     plugins: [

@@ -8,6 +8,7 @@ import { OAuthAppsAuthorizeScreen } from './OAuthAppsAuthorizeScreen'
 import { OAuthAppsAuthorizeApproveData } from '@/data/oauth-apps/oauth-apps-authorize-approve-mutation'
 import { OAuthAppsAuthorizeRequestData } from '@/data/oauth-apps/oauth-apps-authorize-request-query'
 import { OAuthAppsPreflightValidationData } from '@/data/oauth-apps/oauth-apps-preflight-validation-query'
+import type { Organization } from '@/data/organizations/organizations-query'
 import { OrgProject, OrgProjectsResponse } from '@/data/projects/org-projects-infinite-query'
 import { ProjectDetail } from '@/data/projects/project-detail-query'
 import { mockConsent } from '@/tests/components/OAuthApps/consent-fixtures'
@@ -15,7 +16,6 @@ import { createMockOrganization } from '@/tests/helpers'
 import { customRender } from '@/tests/lib/custom-render'
 import { addAPIMock } from '@/tests/lib/msw'
 import { createMockProfileContext } from '@/tests/lib/profile-helpers'
-import { Organization } from '@/types'
 
 type RenderScreenOptions = {
   authId?: string
@@ -214,6 +214,24 @@ describe('OAuthAppsAuthorizeScreen', () => {
     await screen.findByRole('heading', { name: 'Authorize Stacksync' })
     expect(screen.getByText('S')).toBeVisible()
     expect(screen.queryByAltText('Stacksync')).not.toBeInTheDocument()
+  })
+
+  test('offers to create an organization when the user has none', async () => {
+    addAPIMock({
+      path: '/platform/oauth/authorizations/:id',
+      method: 'get',
+      response: () => HttpResponse.json<OAuthAppsAuthorizeRequestData>(createMockRequest()),
+    })
+    addAPIMock({
+      path: '/platform/organizations',
+      method: 'get',
+      response: () => HttpResponse.json<Organization[]>([]),
+    })
+    renderScreen()
+
+    expect(await screen.findByText('No organizations found')).toBeVisible()
+    const link = screen.getByRole('link', { name: 'Create an organization' })
+    expect(link).toHaveAttribute('href', expect.stringContaining('/new'))
   })
 
   test('sends users home with a toast, and never renders the consent, for an unsafe redirect URL', async () => {

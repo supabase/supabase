@@ -3,8 +3,8 @@ import { useNetworkRestrictionsApplyMutation } from '@/data/network-restrictions
 
 interface UseApplyCorrectedRestrictionsParams {
   projectRef: string
-  ipv4: string[]
-  ipv6: string[]
+  ipv4: readonly string[]
+  ipv6: readonly string[]
   onSuccess: () => void
 }
 

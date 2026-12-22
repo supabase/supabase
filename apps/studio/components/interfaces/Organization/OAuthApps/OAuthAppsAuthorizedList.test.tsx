@@ -9,10 +9,7 @@ import { beforeEach, describe, expect, test, vi } from 'vitest'
 
 import { OAuthAppsAuthorizedList } from '@/components/interfaces/Organization/OAuthApps/OAuthAppsAuthorizedList'
 import { OAuthApproval, OAuthApprovalsData } from '@/data/oauth-apps/oauth-apps-approvals-query'
-import {
-  OAuthAppMemberGrant,
-  OAuthAppMemberGrantsData,
-} from '@/data/oauth-apps/oauth-apps-member-grants-query'
+import { OAuthAppMemberGrantsData } from '@/data/oauth-apps/oauth-apps-member-grants-query'
 import { API_URL } from '@/lib/constants'
 import { customRender } from '@/tests/lib/custom-render'
 import { addAPIMock, type APIErrorBody, mswServer } from '@/tests/lib/msw'
@@ -81,6 +78,8 @@ const createMockApprovals = (
   data: approvals,
   links: { next: null, prev: null },
 })
+
+type OAuthAppMemberGrant = OAuthAppMemberGrantsData['data'][number]
 
 const createMockMemberGrant = (data: PartialDeep<OAuthAppMemberGrant> = {}): OAuthAppMemberGrant =>
   merge(
@@ -391,13 +390,22 @@ describe('OAuthAppsAuthorizedList', () => {
       method: 'get',
       response: () => HttpResponse.json<OAuthApprovalsData>(createMockApprovals()),
     })
-    const organizationGrant = createMockMemberGrant({
+    const baseOrganizationGrant = createMockMemberGrant({
       id: 'organization-grant',
       attributes: { kind: 'organization_bound', user: null, projects: null },
     })
-    organizationGrant.attributes.approved_scopes = ['database:read', 'database:write']
-    const memberGrant = createMockMemberGrant({ id: 'member-grant' })
-    memberGrant.attributes.approved_scopes = ['projects:read']
+    const organizationGrant: OAuthAppMemberGrant = {
+      ...baseOrganizationGrant,
+      attributes: {
+        ...baseOrganizationGrant.attributes,
+        approved_scopes: ['database:read', 'database:write'],
+      },
+    }
+    const baseMemberGrant = createMockMemberGrant({ id: 'member-grant' })
+    const memberGrant: OAuthAppMemberGrant = {
+      ...baseMemberGrant,
+      attributes: { ...baseMemberGrant.attributes, approved_scopes: ['projects:read'] },
+    }
     addAPIMock({
       path: '/platform/organizations/:slug/oauth/approvals/:app_id/grants',
       method: 'get',
@@ -426,9 +434,11 @@ describe('OAuthAppsAuthorizedList', () => {
       method: 'get',
       response: () => HttpResponse.json<OAuthApprovalsData>(createMockApprovals()),
     })
-    const grant = createMockMemberGrant()
-    grant.attributes.projects = []
-    grant.attributes.approved_scopes = []
+    const baseGrant = createMockMemberGrant()
+    const grant: OAuthAppMemberGrant = {
+      ...baseGrant,
+      attributes: { ...baseGrant.attributes, projects: [], approved_scopes: [] },
+    }
     addAPIMock({
       path: '/platform/organizations/:slug/oauth/approvals/:app_id/grants',
       method: 'get',

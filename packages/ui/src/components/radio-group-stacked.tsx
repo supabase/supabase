@@ -49,13 +49,13 @@ const RadioGroupStackedItem = React.forwardRef<
         // Disabled state
         'disabled:opacity-50 disabled:cursor-not-allowed',
         // Enabled/hover states
-        'enabled:cursor-pointer enabled:hover:bg-surface-300 enabled:hover:border-control-hover',
+        'enabled:cursor-pointer enabled:hover:bg-card dark:enabled:hover:bg-secondary enabled:hover:border-control-hover',
         // Focus state
         'focus-ring enabled:focus-visible:border-control-hover',
         // Z-index for interactions
         'hover:z-1 focus-visible:z-1 data-[state=checked]:z-1',
         // Checked state
-        'data-[state=checked]:bg-surface-300 data-[state=checked]:border-control-hover',
+        'data-[state=checked]:bg-card dark:data-[state=checked]:bg-secondary data-[state=checked]:border-control-hover',
         // Colors only — avoid bare `transition` so the focus ring does not animate
         'transition-colors group',
         props.className

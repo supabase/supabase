@@ -1,9 +1,9 @@
 import { useLocation } from '@tanstack/react-router'
 import { LOCAL_STORAGE_KEYS, useParams } from 'common'
 import dayjs from 'dayjs'
+import { Banner } from 'ui-patterns/Banners/Banner'
 import { TimestampInfo } from 'ui-patterns/TimestampInfo'
 
-import { HeaderBanner } from '@/components/interfaces/Organization/HeaderBanner'
 import { useLocalStorageQuery } from '@/hooks/misc/useLocalStorage'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 
@@ -63,7 +63,7 @@ export const NoticeBanner = () => {
   }
 
   return (
-    <HeaderBanner
+    <Banner
       variant="note"
       title="Upcoming maintenance"
       description={

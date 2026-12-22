@@ -16,7 +16,6 @@ import { SidebarSkeleton } from '~/layouts/MainSkeleton'
 import { PROD_URL } from '~/lib/constants'
 import { serializeJsonLd, techArticleSchema } from '~/lib/json-ld'
 import { notFound, redirect } from 'next/navigation'
-import { cn } from 'ui'
 
 export async function ApiReferencePage({ path }: { path: Array<string> }) {
   const operationSlug = path[0]
@@ -71,7 +70,7 @@ async function ApiOperationPage({ operationSlug }: { operationSlug: string }) {
         hasRightRail={isIntroduction}
         NavigationMenu={<ReferenceNavigation {...navigationProps} />}
       >
-        <LayoutMainContent className="layout-v2:mx-0 layout-v2:pt-6">
+        <LayoutMainContent className="mx-0 pt-6">
           <script
             type="application/ld+json"
             dangerouslySetInnerHTML={{ __html: techArticleJsonLd }}
@@ -81,26 +80,15 @@ async function ApiOperationPage({ operationSlug }: { operationSlug: string }) {
               <div className="grid grid-cols-12 relative gap-4">
                 <article
                   id="sb-docs-guide-main-article"
-                  className="@container/article col-span-12 md:col-span-8 layout-v2:md:col-span-12 min-w-0"
+                  className="@container/article col-span-12 min-w-0"
                 >
                   <GuideTocMenu />
                   <SectionSwitch libraryId="api" version="latest" section={section} />
                   {additionalLinks.length !== 0 && (
-                    <ReferenceLinks
-                      links={additionalLinks}
-                      className="mt-8 md:hidden layout-v2:md:block layout-v2:lg:hidden"
-                    />
+                    <ReferenceLinks links={additionalLinks} className="mt-8 lg:hidden" />
                   )}
                 </article>
-                <ReferenceSidebar
-                  links={additionalLinks}
-                  className={cn(
-                    'hidden md:flex md:col-span-3 md:col-start-10',
-                    'self-start sticky',
-                    'top-[calc(var(--header-height)+3rem)]',
-                    'max-h-[calc(100vh-var(--header-height)-4rem)]'
-                  )}
-                />
+                <ReferenceSidebar links={additionalLinks} />
               </div>
             </TocAnchorsProvider>
           ) : (

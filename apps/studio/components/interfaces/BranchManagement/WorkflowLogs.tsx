@@ -176,7 +176,7 @@ export const WorkflowLogs = ({ branch }: WorkflowLogsProps) => {
   )
 }
 
-function RunSteps({ steps }: { steps: Array<ActionRunStep> }) {
+function RunSteps({ steps }: { steps: ReadonlyArray<ActionRunStep> }) {
   const stepsByStatus = groupBy(steps, 'status') as Record<ActionStatus, Array<ActionRunStep>>
   const firstFailedStep = stepsByStatus.DEAD?.[0]
   const numberFailedSteps = stepsByStatus.DEAD?.length ?? 0

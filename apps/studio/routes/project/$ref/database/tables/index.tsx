@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { LOCAL_STORAGE_KEYS, useParams } from 'common'
+import { LOCAL_STORAGE_KEYS } from 'common'
 import { PageContainer } from 'ui-patterns/PageContainer'
 import {
   PageHeader,
@@ -15,7 +15,9 @@ import { DeleteConfirmationDialogs } from '@/components/interfaces/TableGridEdit
 import { SidePanelEditor } from '@/components/interfaces/TableGridEditor/SidePanelEditor/SidePanelEditor'
 import { useTableActions } from '@/components/interfaces/TableGridEditor/useTableActions'
 import { AutoEnableRLSNotice } from '@/components/ui/AutoEnableRLSNotice'
+import { DocsButton } from '@/components/ui/DocsButton'
 import { useLocalStorageQuery } from '@/hooks/misc/useLocalStorage'
+import { DOCS_URL } from '@/lib/constants'
 import { useTableEditorStateSnapshot } from '@/state/table-editor'
 
 export const Route = createFileRoute('/project/$ref/database/tables/')({
@@ -26,12 +28,12 @@ export const Route = createFileRoute('/project/$ref/database/tables/')({
 })
 
 function DatabaseTables() {
-  const { ref: projectRef } = useParams()
+  const { ref: projectRef } = Route.useParams()
   const snap = useTableEditorStateSnapshot()
   const { editTable, duplicateTable, deleteTable } = useTableActions()
 
   const [isAutoEnableRLSMinimized] = useLocalStorageQuery(
-    LOCAL_STORAGE_KEYS.RLS_EVENT_TRIGGER_BANNER_DISMISSED(projectRef ?? ''),
+    LOCAL_STORAGE_KEYS.RLS_EVENT_TRIGGER_BANNER_DISMISSED(projectRef),
     false
   )
 
@@ -42,11 +44,11 @@ function DatabaseTables() {
           <PageHeaderSummary>
             <PageHeaderTitle>Database Tables</PageHeaderTitle>
           </PageHeaderSummary>
-          {isAutoEnableRLSMinimized && (
-            <PageHeaderAside>
-              <AutoEnableRLSNotice iconOnly />
-            </PageHeaderAside>
-          )}
+
+          <PageHeaderAside>
+            <DocsButton href={`${DOCS_URL}/guides/database/tables`} />
+            {isAutoEnableRLSMinimized && <AutoEnableRLSNotice iconOnly />}
+          </PageHeaderAside>
         </PageHeaderMeta>
       </PageHeader>
       <PageContainer size="default">

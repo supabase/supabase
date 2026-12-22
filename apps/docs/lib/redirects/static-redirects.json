@@ -1761,7 +1761,7 @@
   },
   {
     "source": "/docs/guides/platform/high-availability",
-    "destination": "/docs/guides/platform/read-replicas",
+    "destination": "/docs/guides/database/replication/read-replicas",
     "permanent": true
   },
   {
@@ -2877,6 +2877,16 @@
   {
     "source": "/docs/guides/platform/token-access",
     "destination": "/docs/guides/platform/database-token-access",
+    "permanent": true
+  },
+  {
+    "source": "/docs/guides/platform/read-replicas",
+    "destination": "/docs/guides/database/replication/read-replicas",
+    "permanent": true
+  },
+  {
+    "source": "/docs/guides/platform/read-replicas/getting-started",
+    "destination": "/docs/guides/database/replication/read-replicas/getting-started",
     "permanent": true
   }
 ]

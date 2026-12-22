@@ -1,25 +1,25 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { useParams } from 'common'
-import { parseAsString, useQueryState } from 'nuqs'
 
 import { LogsTableName } from '@/components/interfaces/Settings/Logs/Logs.constants'
 import { LogsPreviewer } from '@/components/interfaces/Settings/Logs/LogsPreviewer'
 import { LogsTableEmptyState } from '@/components/interfaces/Settings/Logs/LogsTableEmptyState'
+import { legacyLogsReplicaSearchSchema } from '@/hooks/analytics/useLogsUrlState'
 
 export const Route = createFileRoute('/project/$ref/logs/postgrest-logs')({
   component: LogPage,
+  validateSearch: legacyLogsReplicaSearchSchema,
   staticData: { logsLayoutTitle: 'Postgrest Logs' },
 })
 
 function LogPage() {
-  const { ref } = useParams()
-  const [identifier] = useQueryState('db', parseAsString)
+  const { ref } = Route.useParams()
+  const identifier = Route.useSearch({ select: (search) => search.db })
 
   return (
     <LogsPreviewer
       condensedLayout
       queryType="postgrest"
-      projectRef={ref as string}
+      projectRef={ref}
       tableName={LogsTableName.POSTGREST}
       EmptyState={
         <LogsTableEmptyState
