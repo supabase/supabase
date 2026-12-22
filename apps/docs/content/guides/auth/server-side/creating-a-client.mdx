@@ -20,7 +20,7 @@ Refer to these reference sections to make better decisions about verifying users
 
 ## Install
 
-Install the `@supabase/supabase-js` and `@supabase/ssr` helper packages:
+Install the `@supabase/supabase-js` and `@supabase/ssr` packages:
 
 <Tabs size="small" type="underlined" queryGroup="package-manager" defaultActiveId="npm">
 
@@ -44,6 +44,38 @@ yarn add @supabase/supabase-js @supabase/ssr
 
 ```bash
 pnpm add @supabase/supabase-js @supabase/ssr
+```
+
+</TabPanel>
+
+</Tabs>
+
+The examples on this page need `@supabase/ssr` v0.10.0 or later. The Astro, Remix, Nuxt, React Router, and Hono examples call `parseCookieHeader`, and they need v0.12.2 or later to pass type checking. Each `@supabase/ssr` version needs a minimum `@supabase/supabase-js` version: v2.100.1 or later for v0.10.0, and v2.110.5 or later for v0.12.2.
+
+If your project already has these packages, upgrade both together. `@supabase/ssr` releases might include breaking changes, so first read the changes for each version between yours and the one you install, as [Server-Side Rendering](/docs/guides/auth/server-side#supabasessr) describes. Running the install command again might keep the version range in your `package.json`, so these commands add `@latest`:
+
+<Tabs size="small" type="underlined" queryGroup="package-manager" defaultActiveId="npm">
+
+<TabPanel id="npm" label="npm">
+
+```bash
+npm install @supabase/supabase-js@latest @supabase/ssr@latest
+```
+
+</TabPanel>
+
+<TabPanel id="yarn" label="yarn">
+
+```bash
+yarn add @supabase/supabase-js@latest @supabase/ssr@latest
+```
+
+</TabPanel>
+
+<TabPanel id="pnpm" label="pnpm">
+
+```bash
+pnpm add @supabase/supabase-js@latest @supabase/ssr@latest
 ```
 
 </TabPanel>
