@@ -22,6 +22,42 @@ export function parseCommaList(value: string) {
   return uniq(compact(value.split(',').map((item) => item.trim())))
 }
 
+const QUOTED_CLAIM = /^"((?:[^"]|"")*)"$/
+
+/** Splits on the commas that are not inside double quotes */
+function splitClaimList(value: string) {
+  return compact((value.match(/(?:"[^"]*"|[^,])+/g) ?? []).map((item) => item.trim()))
+}
+
+/**
+ * Writes claim names as a comma-separated list. Auth accepts any name that isn't blank and matches it
+ * exactly, so names with spaces, commas or quotes are put in double quotes, as in CSV.
+ */
+export function formatClaimList(claims: string[]) {
+  return claims
+    .map((claim) => (/[\s,"]/.test(claim) ? `"${claim.replaceAll('"', '""')}"` : claim))
+    .join(', ')
+}
+
+export function parseClaimList(value: string) {
+  const claims = splitClaimList(value).map(
+    (item) => item.match(QUOTED_CLAIM)?.[1].replaceAll('""', '"') ?? item
+  )
+  return uniq(claims.filter((claim) => claim.trim() !== ''))
+}
+
+export function getClaimListError(value: string) {
+  const unquoted = splitClaimList(value).filter((item) => !QUOTED_CLAIM.test(item))
+
+  const misquoted = unquoted.find((item) => item.includes('"'))
+  if (misquoted) return `Check the double quotes in ${misquoted}`
+
+  const spaced = unquoted.find((item) => /\s/.test(item))
+  if (spaced) {
+    return `"${spaced}" contains a space. Separate claim names with commas, or put double quotes around it if it is one name.`
+  }
+}
+
 export function filterCustomProviders({
   providers,
   searchString,

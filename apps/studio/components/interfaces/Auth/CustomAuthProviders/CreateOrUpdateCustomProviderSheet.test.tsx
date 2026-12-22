@@ -3,6 +3,7 @@ import { fireEvent, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { mockAnimationsApi } from 'jsdom-testing-mocks'
 import { http, HttpResponse, type HttpResponseResolver } from 'msw'
+import { Toaster } from 'sonner'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 
 import { CreateOrUpdateCustomProviderSheet } from './CreateOrUpdateCustomProviderSheet'
@@ -32,14 +33,22 @@ const oidcProvider: CustomOAuthProvider = {
   updated_at: '2026-01-01T00:00:00.000Z',
 }
 
+// What Auth returns for the provider being edited, which can be newer than what the sheet shows
+let savedProvider: CustomOAuthProvider | undefined
 const requests: { method: string; body: unknown }[] = []
 
 const renderSheet = async (providerToEdit?: CustomOAuthProvider) => {
   const user = userEvent.setup()
   const onClose = vi.fn()
-  customRender(
-    <CreateOrUpdateCustomProviderSheet visible providerToEdit={providerToEdit} onClose={onClose} />
+  savedProvider = providerToEdit
+  const getSheet = (provider = providerToEdit, visible = true) => (
+    <CreateOrUpdateCustomProviderSheet
+      visible={visible}
+      providerToEdit={provider}
+      onClose={onClose}
+    />
   )
+  const { rerender } = customRender(getSheet())
   // The project's API URL has to be loaded before the form can be saved
   await screen.findByDisplayValue('https://default.supabase.co/auth/v1/callback')
 
@@ -52,14 +61,20 @@ const renderSheet = async (providerToEdit?: CustomOAuthProvider) => {
     }
   }
 
-  const save = async () => {
+  const submit = () =>
     fireEvent.click(screen.getByRole('button', { name: /^(Create and enable|Update) provider$/ }))
+
+  const save = async () => {
+    submit()
     await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1))
     expect(requests).toHaveLength(1)
     return requests[0]
   }
 
-  return { user, onClose, setField, save }
+  const showSheet = (provider: CustomOAuthProvider, visible?: boolean) =>
+    rerender(getSheet(provider, visible))
+
+  return { user, onClose, setField, submit, save, showSheet }
 }
 
 const fillRequiredFields = async (setField: (label: string, value: string) => Promise<void>) => {
@@ -85,6 +100,9 @@ describe('CreateOrUpdateCustomProviderSheet', () => {
       return HttpResponse.json<CustomOAuthProvider>(oidcProvider)
     }
     mswServer.use(
+      http.get(`${PROVIDERS_URL}/:identifier`, () =>
+        HttpResponse.json<CustomOAuthProvider>(savedProvider)
+      ),
       http.post(PROVIDERS_URL, saveProvider),
       http.put(`${PROVIDERS_URL}/:identifier`, saveProvider)
     )
@@ -118,14 +136,12 @@ describe('CreateOrUpdateCustomProviderSheet', () => {
     })
 
     test('asks for commas when a claim name contains a space', async () => {
-      const { onClose, setField } = await renderSheet()
+      const { onClose, setField, submit } = await renderSheet()
       await fillRequiredFields(setField)
       await setField('Custom claims', 'country, my claim')
-      fireEvent.click(screen.getByRole('button', { name: 'Create and enable provider' }))
+      submit()
 
-      expect(
-        await screen.findByText('"my claim" contains a space. Separate claim names with commas.')
-      ).toBeInTheDocument()
+      expect(await screen.findByText(/^"my claim" contains a space\./)).toBeInTheDocument()
       expect(requests).toHaveLength(0)
       expect(onClose).not.toHaveBeenCalled()
     })
@@ -155,16 +171,82 @@ describe('CreateOrUpdateCustomProviderSheet', () => {
       expect(body).toMatchObject({ custom_claims_allowlist: [] })
     })
 
-    test('accepts a saved claim name with a space next to a new one', async () => {
+    test('keeps saved claim names that do not fit in a comma-separated list', async () => {
       const { setField, save } = await renderSheet({
         ...oidcProvider,
-        custom_claims_allowlist: ['my claim'],
+        custom_claims_allowlist: [' my claim ', 'a,b'],
       })
-      await setField('Custom claims', 'my claim, country')
+      expect(screen.getByLabelText('Custom claims')).toHaveValue('" my claim ", "a,b"')
+      await setField('Custom claims', '" my claim ", "a,b", country')
 
       const { body } = await save()
 
-      expect(body).toMatchObject({ custom_claims_allowlist: ['my claim', 'country'] })
+      expect(body).toMatchObject({ custom_claims_allowlist: [' my claim ', 'a,b', 'country'] })
+    })
+
+    test('saves other changes to a provider with such claim names', async () => {
+      const { setField, save } = await renderSheet({
+        ...oidcProvider,
+        custom_claims_allowlist: [' my claim ', 'a,b'],
+      })
+      await setField('Display Name', 'New bank')
+
+      const { body } = await save()
+
+      expect(body).toMatchObject({ name: 'New bank' })
+      expect(body).not.toHaveProperty('custom_claims_allowlist')
+    })
+
+    test('does not bring back a claim that was removed elsewhere', async () => {
+      const { setField, save } = await renderSheet({
+        ...oidcProvider,
+        custom_claims_allowlist: ['ssn', 'groups', 'org_id'],
+      })
+      savedProvider = { ...oidcProvider, custom_claims_allowlist: ['groups', 'org_id', 'team'] }
+      await setField('Custom claims', 'ssn, groups, country')
+
+      const { body } = await save()
+
+      expect(body).toMatchObject({ custom_claims_allowlist: ['groups', 'team', 'country'] })
+    })
+
+    test('does not save when the current claims cannot be loaded', async () => {
+      mswServer.use(
+        http.get(`${PROVIDERS_URL}/:identifier`, () =>
+          HttpResponse.json({ msg: 'Provider not found' }, { status: 404 })
+        )
+      )
+      customRender(<Toaster />)
+      const { onClose, setField, submit } = await renderSheet(oidcProvider)
+      await setField('Custom claims', 'ssn, country')
+      submit()
+
+      expect(
+        await screen.findByText('Failed to update custom OAuth provider: Provider not found')
+      ).toBeInTheDocument()
+      expect(requests).toHaveLength(0)
+      expect(onClose).not.toHaveBeenCalled()
+      expect(screen.getByLabelText('Custom claims')).toHaveValue('ssn, country')
+    })
+
+    test('blocks changes while the provider is being saved', async () => {
+      let finishSaving = () => {}
+      mswServer.use(
+        http.put(`${PROVIDERS_URL}/:identifier`, async () => {
+          await new Promise<void>((resolve) => (finishSaving = resolve))
+          return HttpResponse.json<CustomOAuthProvider>(oidcProvider)
+        })
+      )
+      const { onClose, setField, submit } = await renderSheet(oidcProvider)
+      const form = screen.getByLabelText('Custom claims').closest('form')
+      await setField('Custom claims', 'ssn, country')
+      expect(form).not.toHaveAttribute('inert')
+      submit()
+
+      await waitFor(() => expect(form).toHaveAttribute('inert'))
+
+      finishSaving()
+      await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1))
     })
 
     test.each([
@@ -194,6 +276,52 @@ describe('CreateOrUpdateCustomProviderSheet', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
 
       expect(onClose).toHaveBeenCalledTimes(1)
+    })
+  })
+
+  describe('when the provider is refreshed', () => {
+    const refreshedProvider = {
+      ...oidcProvider,
+      name: 'Bank 2',
+      custom_claims_allowlist: ['groups'],
+    }
+
+    test('keeps unsaved changes', async () => {
+      const { setField, save, showSheet } = await renderSheet(oidcProvider)
+      await setField('Custom claims', 'ssn, country')
+      savedProvider = refreshedProvider
+      showSheet(refreshedProvider)
+
+      expect(screen.getByLabelText('Custom claims')).toHaveValue('ssn, country')
+
+      const { body } = await save()
+
+      expect(body).toMatchObject({ custom_claims_allowlist: ['groups', 'country'] })
+    })
+
+    test('shows the new values when nothing was changed', async () => {
+      const { showSheet } = await renderSheet(oidcProvider)
+      showSheet(refreshedProvider)
+
+      expect(screen.getByLabelText('Display Name')).toHaveValue('Bank 2')
+      expect(screen.getByLabelText('Custom claims')).toHaveValue('groups')
+    })
+
+    test('starts from the saved values when it is opened again', async () => {
+      const { setField, showSheet } = await renderSheet(oidcProvider)
+      await setField('Custom claims', 'ssn, country')
+      showSheet(oidcProvider, false)
+      showSheet(refreshedProvider)
+
+      expect(await screen.findByLabelText('Custom claims')).toHaveValue('groups')
+    })
+
+    test('starts from the saved values when it switches to another provider', async () => {
+      const { setField, showSheet } = await renderSheet(oidcProvider)
+      await setField('Custom claims', 'ssn, country')
+      showSheet({ ...refreshedProvider, id: 'other-id' })
+
+      expect(screen.getByLabelText('Custom claims')).toHaveValue('groups')
     })
   })
 })

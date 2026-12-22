@@ -1,7 +1,13 @@
 import type { CustomOAuthProvider } from '@supabase/auth-js'
 import { describe, expect, test } from 'vitest'
 
-import { filterCustomProviders, parseCommaList } from './customProviders.utils'
+import {
+  filterCustomProviders,
+  formatClaimList,
+  getClaimListError,
+  parseClaimList,
+  parseCommaList,
+} from './customProviders.utils'
 
 describe('parseCommaList', () => {
   test.each([
@@ -10,11 +16,49 @@ describe('parseCommaList', () => {
     { value: 'a, b,c', expected: ['a', 'b', 'c'] },
     { value: '\ta ,  b\t', expected: ['a', 'b'] },
     { value: 'b, a, b', expected: ['b', 'a'] },
-    // claim names are case-sensitive and can be URLs
-    { value: 'Groups, groups', expected: ['Groups', 'groups'] },
-    { value: 'https://example.com/roles', expected: ['https://example.com/roles'] },
   ])('parses "$value"', ({ value, expected }) => {
     expect(parseCommaList(value)).toEqual(expected)
+  })
+})
+
+describe('formatClaimList', () => {
+  test.each([
+    { claims: [], expected: '' },
+    {
+      claims: ['groups', 'https://example.com/roles'],
+      expected: 'groups, https://example.com/roles',
+    },
+    { claims: [' my claim ', 'a,b'], expected: '" my claim ", "a,b"' },
+    { claims: ['say "hi"', '"', '",'], expected: '"say ""hi""", """", ""","' },
+  ])('formats $claims so that it parses to the same list', ({ claims, expected }) => {
+    expect(formatClaimList(claims)).toBe(expected)
+    expect(parseClaimList(expected)).toEqual(claims)
+    expect(getClaimListError(expected)).toBeUndefined()
+  })
+})
+
+describe('parseClaimList', () => {
+  test.each([
+    { value: ' , ,', expected: [] },
+    { value: ' groups,,org_id , groups', expected: ['groups', 'org_id'] },
+    { value: 'Groups, groups', expected: ['Groups', 'groups'] },
+    { value: '"groups", groups', expected: ['groups'] },
+    // Auth rejects blank names
+    { value: '"", " ", groups', expected: ['groups'] },
+  ])('parses "$value"', ({ value, expected }) => {
+    expect(parseClaimList(value)).toEqual(expected)
+  })
+})
+
+describe('getClaimListError', () => {
+  test.each([
+    { value: 'groups, my claim', error: '"my claim" contains a space' },
+    { value: 'groups org_id', error: '"groups org_id" contains a space' },
+    { value: '"a,b', error: 'Check the double quotes in "a' },
+    { value: 'a"b', error: 'Check the double quotes in a"b' },
+    { value: '"a" "b"', error: 'Check the double quotes in "a" "b"' },
+  ])('rejects "$value"', ({ value, error }) => {
+    expect(getClaimListError(value)).toContain(error)
   })
 })
 

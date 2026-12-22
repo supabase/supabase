@@ -1,8 +1,9 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import type { CustomOAuthProvider } from '@supabase/auth-js'
 import { useParams } from 'common'
+import { difference } from 'lodash'
 import { XIcon } from 'lucide-react'
-import { useEffect, useMemo } from 'react'
+import { useEffect, useRef } from 'react'
 import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 import {
@@ -33,7 +34,12 @@ import { Input as PasswordInput } from 'ui-patterns/DataInputs/Input'
 import { FormItemLayout } from 'ui-patterns/form/FormItemLayout/FormItemLayout'
 import * as z from 'zod'
 
-import { parseCommaList } from './customProviders.utils'
+import {
+  formatClaimList,
+  getClaimListError,
+  parseClaimList,
+  parseCommaList,
+} from './customProviders.utils'
 import { DiscardChangesConfirmationDialog } from '@/components/ui-patterns/Dialogs/DiscardChangesConfirmationDialog'
 import { FormSectionLabel } from '@/components/ui/Forms/FormSection'
 import { useProjectApiUrl } from '@/data/config/project-endpoint-query'
@@ -69,7 +75,13 @@ const SharedFormSchema = z.object({
   issuer: z.string().url('Please provide a valid URL').trim(),
   // comma-separated lists in the form, will be transformed to arrays when sending
   scopes: z.string().default(''),
-  custom_claims_allowlist: z.string().default(''),
+  custom_claims_allowlist: z
+    .string()
+    .superRefine((value, ctx) => {
+      const message = getClaimListError(value)
+      if (message) ctx.addIssue({ code: z.ZodIssueCode.custom, message })
+    })
+    .default(''),
 })
 
 const OidcSchema = SharedFormSchema.extend({
@@ -88,22 +100,6 @@ const OAuth2Schema = SharedFormSchema.extend({
 })
 
 const FormSchema = z.discriminatedUnion('provider_type', [OidcSchema, OAuth2Schema])
-
-// Auth accepts claim names with spaces, so names that are already saved have to stay valid. In a new
-// name, a space most likely means a missing comma.
-const createFormSchema = (savedClaims: string[]) =>
-  FormSchema.superRefine(({ custom_claims_allowlist }, ctx) => {
-    const invalidClaim = parseCommaList(custom_claims_allowlist).find(
-      (claim) => /\s/.test(claim) && !savedClaims.includes(claim)
-    )
-    if (invalidClaim) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ['custom_claims_allowlist'],
-        message: `"${invalidClaim}" contains a space. Separate claim names with commas.`,
-      })
-    }
-  })
 
 const FORM_ID = 'create-or-update-custom-provider-form'
 
@@ -134,15 +130,24 @@ export const CreateOrUpdateCustomProviderSheet = ({
   const isEditMode = !!providerToEdit
   const { ref: projectRef } = useParams()
   const { hostEndpoint: endpointData } = useProjectApiUrl({ projectRef })
-  const resolver = useMemo(
-    () => zodResolver(createFormSchema(providerToEdit?.custom_claims_allowlist ?? [])),
-    [providerToEdit]
-  )
-  const form = useForm<z.infer<typeof FormSchema>>({ resolver, defaultValues: initialValues })
-  const { isDirty, dirtyFields } = form.formState
+  const form = useForm<z.infer<typeof FormSchema>>({
+    resolver: zodResolver(FormSchema),
+    defaultValues: initialValues,
+  })
+  const { isDirty } = form.formState
+  // Which provider the open sheet was filled for, to tell opening it from a refresh of the data
+  const filledProviderRef = useRef<string | null>(null)
 
   useEffect(() => {
-    if (visible) {
+    if (!visible) {
+      filledProviderRef.current = null
+    } else {
+      const providerId = providerToEdit?.id ?? 'new'
+      const isRefresh = filledProviderRef.current === providerId
+      // Keep unsaved changes
+      if (isRefresh && form.formState.isDirty) return
+
+      filledProviderRef.current = providerId
       if (providerToEdit) {
         form.reset({
           name: providerToEdit.name,
@@ -158,7 +163,7 @@ export const CreateOrUpdateCustomProviderSheet = ({
           userinfo_url: providerToEdit.userinfo_url ?? '',
           jwks_uri: providerToEdit.jwks_uri ?? '',
           scopes: (providerToEdit.scopes ?? []).join(', '),
-          custom_claims_allowlist: (providerToEdit.custom_claims_allowlist ?? []).join(', '),
+          custom_claims_allowlist: formatClaimList(providerToEdit.custom_claims_allowlist ?? []),
         })
       } else {
         form.reset(initialValues)
@@ -186,7 +191,7 @@ export const CreateOrUpdateCustomProviderSheet = ({
     const identifier = identifierValue ? `custom:${identifierValue}` : ''
 
     const scopes = parseCommaList(values.scopes)
-    const customClaims = parseCommaList(values.custom_claims_allowlist)
+    const customClaims = parseClaimList(values.custom_claims_allowlist)
 
     let payload: Partial<OAuthCustomProviderUpdateVariables> = {}
     if (values.provider_type === 'oidc') {
@@ -211,9 +216,9 @@ export const CreateOrUpdateCustomProviderSheet = ({
       if (values.client_secret !== 'placeholder') {
         payload.client_secret = values.client_secret
       }
-      if (dirtyFields.custom_claims_allowlist) {
-        payload.custom_claims_allowlist = customClaims
-      }
+      const initialClaims = parseClaimList(
+        form.formState.defaultValues?.custom_claims_allowlist ?? ''
+      )
       // PKCE and the nonce check have no field in this form, so they are left out to keep what is saved
       updateCustomProvider({
         identifier,
@@ -224,6 +229,10 @@ export const CreateOrUpdateCustomProviderSheet = ({
         scopes,
         issuer: values.issuer,
         email_optional: values.email_optional,
+        customClaimsChange: {
+          added: difference(customClaims, initialClaims),
+          removed: difference(initialClaims, customClaims),
+        },
         ...payload,
       })
     } else {
@@ -288,7 +297,12 @@ export const CreateOrUpdateCustomProviderSheet = ({
           </div>
         </SheetHeader>
         <Form {...form}>
-          <form className="grow overflow-auto" onSubmit={form.handleSubmit(onSubmit)} id={FORM_ID}>
+          <form
+            className="grow overflow-auto"
+            onSubmit={form.handleSubmit(onSubmit)}
+            id={FORM_ID}
+            inert={isCreating || isUpdating}
+          >
             <SheetSection className="grow px-5 space-y-4">
               <FormField
                 control={form.control}
