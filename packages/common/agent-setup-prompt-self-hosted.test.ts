@@ -76,7 +76,7 @@ describe('buildSelfHostedAgentSetupPrompt', () => {
     )
     // the CLI pushes by connection string, which carries the password, so the person runs it
     expect(prompt).toContain(
-      'that is `npx supabase db push --remote=<postgres-url>` (`--db-url <postgres-url>` on CLI v2) with the session pooler string'
+      'that is `npx supabase db push --remote=<postgres-url>` with the session pooler string'
     )
     // without the pooler there is no session string, so an exposed Postgres has to be allowed
     expect(prompt).toContain("or the direct one if I've confirmed that Postgres is exposed")
