@@ -223,6 +223,19 @@ Use the browser client in code that runs on the browser, and the server client i
 
 Before you write code that checks who the user is, see [Choosing an auth method](#choosing-an-auth-method).
 
+<details>
+<summary>Why is `createServerClient` marked as deprecated?</summary>
+
+`createServerClient` isn't deprecated. It has two signatures, and only the one whose `cookies` object uses the `get`, `set`, and `remove` methods is deprecated. The other signature's `cookies` object uses `getAll` and `setAll`.
+
+When the `getAll` or `setAll` method of your `cookies` object doesn't match its type, TypeScript can't match your call to the `getAll` and `setAll` signature. It reports a type error, such as `No overload matches this call`, and marks `createServerClient` as deprecated.
+
+On this page, that happens with `@supabase/ssr` earlier than v0.10.0, because the examples' `setAll` takes the cache headers as a second argument. It also happens with versions earlier than v0.12.2 in the TypeScript examples whose `getAll` returns the `parseCookieHeader` result.
+
+To clear the error and the deprecation mark, upgrade both packages with the upgrade command in [Install](#install). If your `cookies` object uses `get`, `set`, and `remove`, replace them with `getAll` and `setAll`, as in the examples on this page. If your editor still shows them after the upgrade, restart its TypeScript server.
+
+</details>
+
 <Tabs
   scrollable
   size="small"
@@ -282,17 +295,6 @@ A refresh token can generally be used only once, with two exceptions. Supabase a
 This is hard to trace, because it looks like users being signed out at random rather than an error in your code.
 
 See [refresh token reuse detection](/docs/guides/auth/sessions#what-is-refresh-token-reuse-detection-and-what-does-it-protect-from).
-
-</details>
-
-<details>
-<summary>Why is `createServerClient` marked as deprecated?</summary>
-
-`createServerClient` isn't deprecated. It has two signatures, and only the one whose `cookies` object uses the `get`, `set`, and `remove` methods is deprecated. The other signature's `cookies` object uses `getAll` and `setAll`.
-
-When the `getAll` or `setAll` method of your `cookies` object doesn't match its type, TypeScript can't match your call to the other signature. It reports a type error, such as `No overload matches this call`, and marks `createServerClient` as deprecated. With `@supabase/ssr` earlier than v0.10.0, the examples on this page don't match, because their `setAll` takes the cache headers as a second argument. With versions earlier than v0.12.2, the return type of `parseCookieHeader` marks `value` as optional. The examples whose `getAll` returns the `parseCookieHeader` result then don't match either.
-
-To clear the warning, upgrade both packages with the upgrade command in [Install](#install). If your `cookies` object uses `get`, `set`, and `remove`, replace them with `getAll` and `setAll`, as in the examples on this page. If your editor still shows the warning after the upgrade, restart its TypeScript server.
 
 </details>
 
