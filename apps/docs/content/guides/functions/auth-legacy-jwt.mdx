@@ -39,8 +39,6 @@ This context setting happens in the `Deno.serve()` callback argument, so that th
 
 </Admonition>
 
----
-
 ## Fetching the user
 
 By getting the JWT from the `Authorization` header, you can provide the token to `getUser()` to fetch the user object to obtain metadata for the signed-in user.
@@ -54,8 +52,6 @@ Deno.serve(async (req: Request) => {
   // ...
 })
 ```
-
----
 
 ## Row Level Security
 
@@ -77,8 +73,6 @@ Deno.serve(async (req: Request) => {
 })
 ```
 
----
-
 ## Example
 
 See the full [example on GitHub](https://github.com/supabase/supabase/blob/master/examples/edge-functions/supabase/functions/select-from-table-with-auth-rls/index.ts).
@@ -88,8 +82,6 @@ path="/edge-functions/supabase/functions/select-from-table-with-auth-rls/index.t
 title="Select from table with auth RLS"
 language="typescript"
 />
-
----
 
 ## Switch to an asymmetric signing key
 
