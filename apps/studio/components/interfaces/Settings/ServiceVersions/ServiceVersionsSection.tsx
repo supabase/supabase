@@ -1,20 +1,9 @@
 import { useParams } from 'common'
-import {
-  Badge,
-  Card,
-  CardContent,
-  Input,
-  InputGroup,
-  InputGroupAddon,
-  InputGroupInput,
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from 'ui'
+import type { ReactNode } from 'react'
+import { Badge, Card, CardContent, Tooltip, TooltipContent, TooltipTrigger } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
-import { FormItemLayout } from 'ui-patterns/form/FormItemLayout/FormItemLayout'
 import { PageSection, PageSectionTitle } from 'ui-patterns/PageSection'
-import { GenericSkeletonLoader } from 'ui-patterns/ShimmeringLoader'
+import { GenericSkeletonLoader, ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
 
 import { ReadReplicasWarning, ValidationErrorsWarning } from '../Infrastructure/UpgradeWarnings'
 import { ProjectUpgradeAlert } from './ProjectUpgradeAlert'
@@ -154,99 +143,68 @@ export const ServiceVersionsSection = () => {
                 )}
                 {isSuccessUpgradeEligibility && (
                   <>
-                    {isLoadingServiceVersions && <GenericSkeletonLoader />}
                     {isErrorServiceVersions && (
                       <AlertError
                         error={serviceVersionsError}
                         subject="Failed to retrieve versions"
                       />
                     )}
-                    {isSuccessServiceVersions && (
+                    {(isLoadingServiceVersions || isSuccessServiceVersions) && (
                       <>
-                        {authEnabled && (
-                          <FormItemLayout
-                            label="Auth version"
-                            layout="vertical"
-                            isReactForm={false}
-                          >
-                            <Input readOnly disabled value={serviceVersions?.gotrue ?? ''} />
-                          </FormItemLayout>
-                        )}
-                        <FormItemLayout
-                          label="PostgREST version"
-                          layout="vertical"
-                          isReactForm={false}
+                        <dl
+                          aria-busy={isLoadingServiceVersions}
+                          className="flex flex-col divide-y divide-border"
                         >
-                          <Input readOnly disabled value={serviceVersions?.postgrest ?? ''} />
-                        </FormItemLayout>
-                        <FormItemLayout
-                          label="Postgres version"
-                          layout="vertical"
-                          isReactForm={false}
-                          description={
-                            canShowLatestVersionHint ? (
-                              <>
-                                This project is already on the latest version of Postgres that
-                                Supabase supports. Updates will appear here when available.{' '}
-                                <InlineLink href={`${DOCS_URL}/guides/platform/upgrading`}>
-                                  Learn more
-                                </InlineLink>
-                              </>
-                            ) : undefined
-                          }
-                        >
-                          <InputGroup>
-                            <InputGroupInput
-                              readOnly
-                              disabled
-                              value={
-                                currentPgVersion || serviceVersions?.['supabase-postgres'] || ''
-                              }
+                          {authEnabled && (
+                            <VersionRow
+                              label="Auth"
+                              version={serviceVersions?.gotrue}
+                              isLoading={isLoadingServiceVersions}
                             />
-                            <InputGroupAddon align="inline-end">
-                              {[
-                                isVisibleReleaseChannel && (
-                                  <Tooltip key="release-channel">
-                                    <TooltipTrigger>
-                                      <Badge variant="warning" className="mr-1">
-                                        {isVisibleReleaseChannel}
-                                      </Badge>
-                                    </TooltipTrigger>
-                                    <TooltipContent side="bottom" className="w-44 text-center">
-                                      This project uses a {isVisibleReleaseChannel} database version
-                                      release
-                                    </TooltipContent>
-                                  </Tooltip>
-                                ),
-                                isOrioleDb && (
-                                  <Tooltip key="orioledb">
-                                    <TooltipTrigger>
-                                      <Badge variant="default" className="mr-1">
-                                        OrioleDB
-                                      </Badge>
-                                    </TooltipTrigger>
-                                    <TooltipContent side="bottom" className="w-44 text-center">
-                                      This project uses OrioleDB
-                                    </TooltipContent>
-                                  </Tooltip>
-                                ),
-                                isOnLatestVersion && (
-                                  <Tooltip key="latest-version">
-                                    <TooltipTrigger>
-                                      <Badge variant="success" className="mr-1">
-                                        Latest
-                                      </Badge>
-                                    </TooltipTrigger>
-                                    <TooltipContent side="bottom" className="w-52 text-center">
-                                      Project is on the latest version of Postgres that Supabase
-                                      supports
-                                    </TooltipContent>
-                                  </Tooltip>
-                                ),
-                              ]}
-                            </InputGroupAddon>
-                          </InputGroup>
-                        </FormItemLayout>
+                          )}
+                          <VersionRow
+                            label="PostgREST"
+                            version={serviceVersions?.postgrest}
+                            isLoading={isLoadingServiceVersions}
+                          />
+                          <VersionRow
+                            label="Postgres"
+                            version={currentPgVersion || serviceVersions?.['supabase-postgres']}
+                            isLoading={isLoadingServiceVersions}
+                          >
+                            {isVisibleReleaseChannel && (
+                              <Tooltip>
+                                <TooltipTrigger>
+                                  <Badge variant="warning">{isVisibleReleaseChannel}</Badge>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                  This project uses a {isVisibleReleaseChannel} database version
+                                  release
+                                </TooltipContent>
+                              </Tooltip>
+                            )}
+                            {isOrioleDb && <Badge variant="default">OrioleDB</Badge>}
+                            {isOnLatestVersion && (
+                              <Tooltip>
+                                <TooltipTrigger>
+                                  <Badge variant="success">Latest</Badge>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                  This project is already on the latest version of Postgres that
+                                  Supabase supports
+                                </TooltipContent>
+                              </Tooltip>
+                            )}
+                          </VersionRow>
+                        </dl>
+                        {isSuccessServiceVersions && canShowLatestVersionHint && (
+                          <p className="mt-3 text-sm text-foreground-light">
+                            Updates will appear here when available.{' '}
+                            <InlineLink href={`${DOCS_URL}/guides/platform/upgrading`}>
+                              Learn more
+                            </InlineLink>
+                          </p>
+                        )}
                       </>
                     )}
                   </>
@@ -256,6 +214,34 @@ export const ServiceVersionsSection = () => {
           </CardContent>
         </Card>
       </PageSection>
+    </div>
+  )
+}
+
+function VersionRow({
+  label,
+  version,
+  isLoading,
+  children,
+}: {
+  label: string
+  version?: string | null
+  isLoading: boolean
+  children?: ReactNode
+}) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-2 py-3 first:pt-0 last:pb-0">
+      <dt className="text-sm">{label}</dt>
+      <dd className="flex flex-wrap items-center gap-2 text-sm text-foreground-light">
+        {isLoading ? (
+          <ShimmeringLoader className="h-4 w-16 py-0" />
+        ) : (
+          <>
+            <span>{version || 'Unavailable'}</span>
+            {children}
+          </>
+        )}
+      </dd>
     </div>
   )
 }

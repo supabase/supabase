@@ -1,5 +1,5 @@
 import { render, screen } from '@testing-library/react'
-import type { InputHTMLAttributes, ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ServiceVersionsSection } from './ServiceVersionsSection'
@@ -30,10 +30,6 @@ vi.mock('ui', () => ({
   Badge: ({ children }: { children: ReactNode }) => <span>{children}</span>,
   Card: ({ children }: { children: ReactNode }) => <div>{children}</div>,
   CardContent: ({ children }: { children: ReactNode }) => <div>{children}</div>,
-  Input: (props: InputHTMLAttributes<HTMLInputElement>) => <input {...props} />,
-  InputGroup: ({ children }: { children: ReactNode }) => <div>{children}</div>,
-  InputGroupAddon: ({ children }: { children: ReactNode }) => <div>{children}</div>,
-  InputGroupInput: (props: InputHTMLAttributes<HTMLInputElement>) => <input {...props} />,
   Tooltip: ({ children }: { children: ReactNode }) => <>{children}</>,
   TooltipContent: ({ children }: { children: ReactNode }) => <div>{children}</div>,
   TooltipTrigger: ({ children }: { children: ReactNode }) => <>{children}</>,
@@ -57,24 +53,6 @@ vi.mock('ui-patterns/Admonition', () => ({
   ),
 }))
 
-vi.mock('ui-patterns/form/FormItemLayout/FormItemLayout', () => ({
-  FormItemLayout: ({
-    label,
-    description,
-    children,
-  }: {
-    label: ReactNode
-    description?: ReactNode
-    children: ReactNode
-  }) => (
-    <label>
-      {label}
-      {children}
-      {description && <div>{description}</div>}
-    </label>
-  ),
-}))
-
 vi.mock('ui-patterns/PageSection', () => ({
   PageSection: ({ children, id }: { children: ReactNode; id?: string }) => (
     <section id={id}>{children}</section>
@@ -88,6 +66,7 @@ vi.mock('ui-patterns/PageSection', () => ({
 
 vi.mock('ui-patterns/ShimmeringLoader', () => ({
   GenericSkeletonLoader: () => <div>Loading service versions</div>,
+  ShimmeringLoader: () => <div />,
 }))
 
 vi.mock('../Infrastructure/UpgradeWarnings', () => ({
@@ -196,7 +175,7 @@ describe('ServiceVersionsSection', () => {
     expect(
       screen.getByText('Service versions cannot be retrieved while project is paused')
     ).toBeInTheDocument()
-    expect(screen.queryByDisplayValue('12.2.8')).not.toBeInTheDocument()
+    expect(screen.queryByText('12.2.8')).not.toBeInTheDocument()
     expect(container.querySelector('#service-versions')).toBeInTheDocument()
   })
 
@@ -219,9 +198,9 @@ describe('ServiceVersionsSection', () => {
 
     render(<ServiceVersionsSection />)
 
-    expect(screen.getByDisplayValue('2.180.0')).toBeInTheDocument()
-    expect(screen.getByDisplayValue('12.2.8')).toBeInTheDocument()
-    expect(screen.getByDisplayValue('17.4.1.060')).toBeInTheDocument()
+    expect(screen.getByText('2.180.0')).toBeInTheDocument()
+    expect(screen.getByText('12.2.8')).toBeInTheDocument()
+    expect(screen.getByText('17.4.1.060')).toBeInTheDocument()
     expect(screen.getAllByText('beta').length).toBeGreaterThan(0)
     expect(screen.getAllByText('OrioleDB').length).toBeGreaterThan(0)
     expect(screen.getAllByText('Latest').length).toBeGreaterThan(0)
