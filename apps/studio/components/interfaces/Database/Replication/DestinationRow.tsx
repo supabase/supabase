@@ -190,7 +190,7 @@ export const DestinationRow = ({
     if (typeof lagBytes !== 'number' || !Number.isFinite(lagBytes))
       return (
         <>
-          <span className="text-foreground-muted" aria-hidden>
+          <span className="text-foreground-muted/50" aria-hidden>
             &mdash;
           </span>
           <span className="sr-only">Lag unavailable</span>
