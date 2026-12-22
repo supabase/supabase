@@ -11,7 +11,7 @@ For a PKCE flow, for example in Server-Side Auth, you need an extra step to hand
 
 In the browser, `signInWithOAuth` automatically redirects to the OAuth provider's authentication endpoint, which then redirects to your endpoint.
 
-In a server-side rendering (SSR) app, call `signInWithOAuth` with the browser client from `@supabase/ssr`, which you create in [Creating a Supabase client for SSR](/docs/guides/auth/server-side/creating-a-client). This client always uses the PKCE flow. It stores the session and the PKCE code verifier in cookies. Your callback route on the server reads the verifier from them to exchange the code.
+In a server-side rendering (SSR) app, call `signInWithOAuth` with the browser client from `@supabase/ssr`, which you create in [Create a Supabase client for SSR](/docs/guides/auth/server-side/creating-a-client). This client always uses the PKCE flow. It stores the session and the PKCE code verifier in cookies. Your callback route on the server reads the verifier from them to exchange the code.
 
 <Admonition type="caution">
 
@@ -96,7 +96,7 @@ When your framework sets cookies on the response for you, such as `cookies()` in
 
 </Tabs>
 
-At the callback endpoint, handle the code exchange to save the user session. Before you use the Next.js or SvelteKit example, create the server client in [Creating a Supabase client for SSR](/docs/guides/auth/server-side/creating-a-client#create-a-client).
+At the callback endpoint, handle the code exchange to save the user session. Before you use the Next.js or SvelteKit example, create the server client in [Create a Supabase client for SSR](/docs/guides/auth/server-side/creating-a-client#create-a-client).
 
 <Tabs
   scrollable

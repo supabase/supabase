@@ -53,7 +53,7 @@ export const auth: NavMenuConstant = {
           enabled: authFlowsEnabled,
           items: [
             { name: 'Overview', url: '/guides/auth/server-side' },
-            { name: 'Creating a client', url: '/guides/auth/server-side/creating-a-client' },
+            { name: 'Create a client', url: '/guides/auth/server-side/creating-a-client' },
             {
               name: 'Migrating from Auth Helpers',
               url: '/guides/auth/server-side/migrating-to-ssr-from-auth-helpers',
