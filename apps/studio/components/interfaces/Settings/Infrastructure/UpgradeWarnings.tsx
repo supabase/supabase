@@ -134,7 +134,7 @@ const ValidationErrorItem = ({ error }: { error: ProjectUpgradeEligibilityValida
   const manageLink = getManageLink()
 
   return (
-    <div role="listitem" className="flex items-center justify-between gap-3">
+    <div role="listitem" className="flex items-center justify-between gap-3 py-3">
       <div className="flex flex-col gap-y-0.5 flex-1 min-w-0">
         <span className="truncate text-sm text-foreground">{title}</span>
         <span className="text-foreground-light text-sm">{description}</span>
@@ -162,7 +162,7 @@ const PipelinesValidationErrorItem = ({ pipelineCount }: { pipelineCount: number
       : 'Stop all active pipelines.'
 
   return (
-    <div role="listitem" className="flex items-center justify-between gap-3">
+    <div role="listitem" className="flex items-center justify-between gap-3 py-3">
       <div className="flex flex-col gap-y-0.5 flex-1 min-w-0">
         <span className="text-sm text-foreground">Pipelines</span>
         <span className="text-foreground-light text-sm">{description}</span>
@@ -200,7 +200,10 @@ export const ValidationErrorsWarning = ({
         </>
       }
     >
-      <div role="list" className="mt-3 flex flex-col gap-3 border-t border-border-muted pt-3">
+      <div
+        role="list"
+        className="mt-3 flex flex-col divide-y divide-border-muted border-t border-border-muted"
+      >
         {otherErrors.map((error, idx) => (
           <ValidationErrorItem key={`${error.type}-${idx}`} error={error} />
         ))}
