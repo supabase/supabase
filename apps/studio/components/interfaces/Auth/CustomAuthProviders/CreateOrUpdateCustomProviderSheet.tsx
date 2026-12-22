@@ -1,7 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import type { CustomOAuthProvider } from '@supabase/auth-js'
 import { useParams } from 'common'
-import { difference } from 'lodash'
 import { XIcon } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import { useForm } from 'react-hook-form'
@@ -36,6 +35,7 @@ import * as z from 'zod'
 
 import {
   formatClaimList,
+  getClaimListChange,
   getClaimListError,
   parseClaimList,
   parseCommaList,
@@ -136,35 +136,41 @@ export const CreateOrUpdateCustomProviderSheet = ({
   })
   const { isDirty } = form.formState
   // Which provider the open sheet was filled for, to tell opening it from a refresh of the data
-  const filledProviderRef = useRef<string | null>(null)
+  const filledProviderRef = useRef<string | undefined>(undefined)
 
   useEffect(() => {
-    if (!visible) {
-      filledProviderRef.current = null
-    } else {
-      const providerId = providerToEdit?.id ?? 'new'
-      const isRefresh = filledProviderRef.current === providerId
-      // Keep unsaved changes
-      if (isRefresh && form.formState.isDirty) return
+    const openProviderId = visible ? providerToEdit?.id : undefined
+    const isRefresh = openProviderId !== undefined && filledProviderRef.current === openProviderId
+    filledProviderRef.current = openProviderId
 
-      filledProviderRef.current = providerId
+    if (visible) {
       if (providerToEdit) {
-        form.reset({
-          name: providerToEdit.name,
-          identifier: providerToEdit.identifier.replace('custom:', ''),
-          provider_type: providerToEdit.provider_type,
-          client_id: providerToEdit.client_id,
-          client_secret: 'placeholder',
-          email_optional: providerToEdit.email_optional ?? false,
-          issuer: providerToEdit.issuer ?? '',
-          discovery_url: providerToEdit.discovery_url ?? '',
-          authorization_url: providerToEdit.authorization_url ?? '',
-          token_url: providerToEdit.token_url ?? '',
-          userinfo_url: providerToEdit.userinfo_url ?? '',
-          jwks_uri: providerToEdit.jwks_uri ?? '',
-          scopes: (providerToEdit.scopes ?? []).join(', '),
-          custom_claims_allowlist: formatClaimList(providerToEdit.custom_claims_allowlist ?? []),
-        })
+        const { defaultValues, dirtyFields } = form.formState
+        // The claims an edit started from are needed on save to tell what was added and removed
+        const editedClaimsBefore =
+          isRefresh && dirtyFields.custom_claims_allowlist
+            ? defaultValues?.custom_claims_allowlist
+            : undefined
+        form.reset(
+          {
+            name: providerToEdit.name,
+            identifier: providerToEdit.identifier.replace('custom:', ''),
+            provider_type: providerToEdit.provider_type,
+            client_id: providerToEdit.client_id,
+            client_secret: 'placeholder',
+            email_optional: providerToEdit.email_optional ?? false,
+            issuer: providerToEdit.issuer ?? '',
+            discovery_url: providerToEdit.discovery_url ?? '',
+            authorization_url: providerToEdit.authorization_url ?? '',
+            token_url: providerToEdit.token_url ?? '',
+            userinfo_url: providerToEdit.userinfo_url ?? '',
+            jwks_uri: providerToEdit.jwks_uri ?? '',
+            scopes: (providerToEdit.scopes ?? []).join(', '),
+            custom_claims_allowlist:
+              editedClaimsBefore ?? formatClaimList(providerToEdit.custom_claims_allowlist ?? []),
+          },
+          { keepDirtyValues: isRefresh }
+        )
       } else {
         form.reset(initialValues)
       }
@@ -216,9 +222,15 @@ export const CreateOrUpdateCustomProviderSheet = ({
       if (values.client_secret !== 'placeholder') {
         payload.client_secret = values.client_secret
       }
-      const initialClaims = parseClaimList(
-        form.formState.defaultValues?.custom_claims_allowlist ?? ''
-      )
+      const customClaimsBefore = form.formState.defaultValues?.custom_claims_allowlist ?? ''
+      if (customClaims.length === 0 && customClaimsBefore !== '') {
+        payload.custom_claims_allowlist = []
+      } else {
+        payload.customClaimsChange = getClaimListChange(
+          customClaimsBefore,
+          values.custom_claims_allowlist
+        )
+      }
       // PKCE and the nonce check have no field in this form, so they are left out to keep what is saved
       updateCustomProvider({
         identifier,
@@ -229,10 +241,6 @@ export const CreateOrUpdateCustomProviderSheet = ({
         scopes,
         issuer: values.issuer,
         email_optional: values.email_optional,
-        customClaimsChange: {
-          added: difference(customClaims, initialClaims),
-          removed: difference(initialClaims, customClaims),
-        },
         ...payload,
       })
     } else {

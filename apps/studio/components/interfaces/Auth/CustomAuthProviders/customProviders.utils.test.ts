@@ -4,6 +4,7 @@ import { describe, expect, test } from 'vitest'
 import {
   filterCustomProviders,
   formatClaimList,
+  getClaimListChange,
   getClaimListError,
   parseClaimList,
   parseCommaList,
@@ -47,6 +48,19 @@ describe('parseClaimList', () => {
     { value: '"", " ", groups', expected: ['groups'] },
   ])('parses "$value"', ({ value, expected }) => {
     expect(parseClaimList(value)).toEqual(expected)
+  })
+})
+
+describe('getClaimListChange', () => {
+  test.each([
+    { before: 'a, b', after: 'b, c', expected: { added: ['c'], removed: ['a'] } },
+    { before: 'a, b', after: ' b,a, ', expected: { added: [], removed: [] } },
+    { before: '', after: '"a,b"', expected: { added: ['a,b'], removed: [] } },
+    // text inputs drop line breaks
+    { before: '"a\nb", c', after: '"ab", c, d', expected: { added: ['d'], removed: [] } },
+    { before: '"a\nb", c', after: 'c', expected: { added: [], removed: ['a\nb'] } },
+  ])('compares $before with $after', ({ before, after, expected }) => {
+    expect(getClaimListChange(before, after)).toEqual(expected)
   })
 })
 

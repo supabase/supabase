@@ -1,5 +1,5 @@
 import type { CustomOAuthProvider } from '@supabase/auth-js'
-import { compact, uniq } from 'lodash'
+import { compact, differenceBy, uniq } from 'lodash'
 
 /** Next plan to upgrade to for more custom providers: Free → Pro, Pro → Team */
 export function getNextPlanForCustomProviders(planId: string | undefined): 'Pro' | 'Team' | null {
@@ -44,6 +44,18 @@ export function parseClaimList(value: string) {
     (item) => item.match(QUOTED_CLAIM)?.[1].replaceAll('""', '"') ?? item
   )
   return uniq(claims.filter((claim) => claim.trim() !== ''))
+}
+
+/** Which claims an edit added and removed. Text inputs drop line breaks, so those don't count as a change. */
+export function getClaimListChange(before: string, after: string) {
+  const claimsBefore = parseClaimList(before)
+  const claimsAfter = parseClaimList(after)
+  const withoutLineBreaks = (claim: string) => claim.replace(/[\r\n]/g, '')
+
+  return {
+    added: differenceBy(claimsAfter, claimsBefore, withoutLineBreaks),
+    removed: differenceBy(claimsBefore, claimsAfter, withoutLineBreaks),
+  }
 }
 
 export function getClaimListError(value: string) {

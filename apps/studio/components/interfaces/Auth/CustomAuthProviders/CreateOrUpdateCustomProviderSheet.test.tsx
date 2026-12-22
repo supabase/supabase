@@ -162,8 +162,20 @@ describe('CreateOrUpdateCustomProviderSheet', () => {
       expect(body).not.toHaveProperty('skip_nonce_check')
     })
 
+    test('keeps custom claims that were added elsewhere when the field stays empty', async () => {
+      const { setField, save } = await renderSheet({ ...oidcProvider, custom_claims_allowlist: [] })
+      savedProvider = oidcProvider
+      await setField('Display Name', 'Bank 2')
+
+      const { body } = await save()
+
+      expect(body).not.toHaveProperty('custom_claims_allowlist')
+    })
+
     test('sends an empty list when the custom claims are cleared', async () => {
       const { setField, save } = await renderSheet(oidcProvider)
+      // Claims that were added elsewhere are cleared too
+      savedProvider = { ...oidcProvider, custom_claims_allowlist: ['ssn', 'groups'] }
       await setField('Custom claims', '')
 
       const { body } = await save()
@@ -231,9 +243,10 @@ describe('CreateOrUpdateCustomProviderSheet', () => {
 
     test('blocks changes while the provider is being saved', async () => {
       let finishSaving = () => {}
+      const saving = new Promise<void>((resolve) => (finishSaving = resolve))
       mswServer.use(
         http.put(`${PROVIDERS_URL}/:identifier`, async () => {
-          await new Promise<void>((resolve) => (finishSaving = resolve))
+          await saving
           return HttpResponse.json<CustomOAuthProvider>(oidcProvider)
         })
       )
@@ -286,17 +299,46 @@ describe('CreateOrUpdateCustomProviderSheet', () => {
       custom_claims_allowlist: ['groups'],
     }
 
-    test('keeps unsaved changes', async () => {
+    test('keeps unsaved changes and updates the other fields', async () => {
       const { setField, save, showSheet } = await renderSheet(oidcProvider)
       await setField('Custom claims', 'ssn, country')
       savedProvider = refreshedProvider
       showSheet(refreshedProvider)
 
       expect(screen.getByLabelText('Custom claims')).toHaveValue('ssn, country')
+      expect(screen.getByLabelText('Display Name')).toHaveValue('Bank 2')
 
       const { body } = await save()
 
-      expect(body).toMatchObject({ custom_claims_allowlist: ['groups', 'country'] })
+      expect(body).toMatchObject({
+        name: 'Bank 2',
+        custom_claims_allowlist: ['groups', 'country'],
+      })
+    })
+
+    test('uses the refreshed custom claims when another field was changed', async () => {
+      const { setField, save, showSheet } = await renderSheet(oidcProvider)
+      await setField('Client ID', 'new-client-id')
+      savedProvider = refreshedProvider
+      showSheet(refreshedProvider)
+      expect(screen.getByLabelText('Custom claims')).toHaveValue('groups')
+      await setField('Custom claims', 'groups, country')
+
+      const { body } = await save()
+
+      expect(body).toMatchObject({
+        client_id: 'new-client-id',
+        custom_claims_allowlist: ['groups', 'country'],
+      })
+    })
+
+    test('still asks before discarding unsaved changes', async () => {
+      const { setField, showSheet } = await renderSheet(oidcProvider)
+      await setField('Custom claims', 'ssn, country')
+      showSheet(refreshedProvider)
+      fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+
+      expect(await screen.findByRole('alertdialog')).toBeInTheDocument()
     })
 
     test('shows the new values when nothing was changed', async () => {
