@@ -13,13 +13,7 @@ import {
 } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
 import { FormItemLayout } from 'ui-patterns/form/FormItemLayout/FormItemLayout'
-import {
-  PageSection,
-  PageSectionContent,
-  PageSectionMeta,
-  PageSectionSummary,
-  PageSectionTitle,
-} from 'ui-patterns/PageSection'
+import { PageSection, PageSectionContent, PageSectionTitle } from 'ui-patterns/PageSection'
 import { GenericSkeletonLoader } from 'ui-patterns/ShimmeringLoader'
 
 import { ProjectUpgradeAlert } from '../General/Infrastructure/ProjectUpgradeAlert'
@@ -94,16 +88,17 @@ export const ServiceVersionsSection = () => {
   const canShowLatestVersionHint =
     isOnLatestVersion && showDatabaseUpgrades && !isAwsK8s && !hasUpgradeAlertOrWarning
 
+  const hasAvailableUpgradeNotice = data?.eligible ? !isAwsK8s : hasNewerProjectImage(data)
+
   return (
     <PageSection id="service-versions">
-      <PageSectionMeta>
-        <PageSectionSummary>
-          <PageSectionTitle>Installed</PageSectionTitle>
-        </PageSectionSummary>
-      </PageSectionMeta>
-      <PageSectionContent>
+      <PageSectionContent className="flex flex-col gap-6">
         {showDatabaseUpgrades && !isInactive && isSuccessUpgradeEligibility && (
-          <div className="flex flex-col gap-3 mb-6 empty:hidden">
+          <section
+            aria-label={hasAvailableUpgradeNotice ? 'Available' : undefined}
+            className="flex flex-col gap-6 empty:hidden"
+          >
+            {hasAvailableUpgradeNotice && <PageSectionTitle>Available</PageSectionTitle>}
             {showDatabaseUpgrades && data && data.eligible && !isAwsK8s ? (
               hasReadReplicas ? (
                 <ReadReplicasWarning latestPgVersion={latestPgVersion} />
@@ -136,8 +131,9 @@ export const ServiceVersionsSection = () => {
                   }
                 />
               )}
-          </div>
+          </section>
         )}
+        <PageSectionTitle>Installed</PageSectionTitle>
         <Card>
           <CardContent className="flex flex-col gap-6">
             {isInactive ? (
