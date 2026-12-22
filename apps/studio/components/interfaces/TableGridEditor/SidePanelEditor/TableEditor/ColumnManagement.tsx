@@ -243,7 +243,7 @@ export const ColumnManagement = ({
             {/* Drag handle */}
             {isNewRecord && <div />}
             <div className="min-w-0 flex items-center space-x-2">
-              <span className="text-xs font-semibold text-foreground-lighter">Name</span>
+              <h5 className="text-xs text-foreground-lighter">Name</h5>
               <Tooltip>
                 <TooltipTrigger asChild>
                   <Button
@@ -266,10 +266,10 @@ export const ColumnManagement = ({
               </Tooltip>
             </div>
             <div className="min-w-0">
-              <span className="text-xs font-semibold text-foreground-lighter">Type</span>
+              <h5 className="text-xs text-foreground-lighter">Type</h5>
             </div>
             <div className="min-w-0 flex items-center space-x-2">
-              <span className="text-xs font-semibold text-foreground-lighter">Default value</span>
+              <h5 className="text-xs text-foreground-lighter">Default value</h5>
               <Tooltip>
                 <TooltipTrigger asChild>
                   <Button
@@ -292,7 +292,7 @@ export const ColumnManagement = ({
               </Tooltip>
             </div>
             <div className="min-w-0">
-              <span className="text-xs font-semibold text-foreground-lighter">Primary</span>
+              <h5 className="text-xs text-foreground-lighter">Primary</h5>
             </div>
             {/* Empty space */}
             {hasImportContent && <div />}

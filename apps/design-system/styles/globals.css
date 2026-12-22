@@ -106,18 +106,15 @@ h1:not(.font-mono),
 h2:not(.font-mono),
 h3:not(.font-mono),
 h4:not(.font-mono),
+h5:not(.font-mono),
+h6:not(.font-mono),
 .h1:not(.font-mono),
 .h2:not(.font-mono),
 .h3:not(.font-mono),
-.h4:not(.font-mono) {
-  @apply font-heading font-semibold;
-}
-
-h5:not(.font-mono),
-h6:not(.font-mono),
+.h4:not(.font-mono),
 .h5:not(.font-mono),
 .h6:not(.font-mono) {
-  @apply font-sans font-semibold;
+  @apply font-heading font-semibold;
 }
 
 .rdg-cell {
