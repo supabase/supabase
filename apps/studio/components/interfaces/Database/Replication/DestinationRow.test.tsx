@@ -521,7 +521,7 @@ describe('DestinationRow', () => {
     expect(screen.queryByText('Caught up')).not.toBeInTheDocument()
   })
 
-  test('labels saved zero lag as last reported while a ready source is moving across clusters', async () => {
+  test('shows unavailable lag while a ready source is moving across clusters', async () => {
     addAllMocks()
 
     const renderRow = (lifecycleState?: 'moving') => (
@@ -537,8 +537,11 @@ describe('DestinationRow', () => {
 
     rerender(renderRow('moving'))
 
-    expect(await screen.findByText('Last reported')).toBeVisible()
-    expect(screen.getByText('0 bytes')).toBeVisible()
+    expect(await screen.findByText('Moving')).toBeVisible()
+    expect(screen.getByText(/\u2014/)).toBeVisible()
+    expect(screen.getByText('Lag unavailable')).toBeInTheDocument()
+    expect(screen.queryByText('Last reported')).not.toBeInTheDocument()
+    expect(screen.queryByText('0 bytes')).not.toBeInTheDocument()
     expect(screen.queryByText('Caught up')).not.toBeInTheDocument()
   })
 

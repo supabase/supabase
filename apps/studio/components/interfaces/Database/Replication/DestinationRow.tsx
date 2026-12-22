@@ -122,7 +122,8 @@ export const DestinationRow = ({
   const isPipelineStopped = statusName === PipelineStatusName.STOPPED
   const isTransitioning = requestStatus !== PipelineStatusRequestStatus.None
   const hasTableErrors = errorCount > 0 && !isPipelineStopped && !isTransitioning
-  const isLagLoading = isPipelineStatusLoading || isReplicationStatusLoading
+  const isMoving = lifecycleState === 'moving'
+  const isLagLoading = !isMoving && (isPipelineStatusLoading || isReplicationStatusLoading)
   const isLagLive =
     (lifecycleState === undefined || lifecycleState === 'ready') &&
     statusName === PipelineStatusName.STARTED &&
@@ -187,7 +188,7 @@ export const DestinationRow = ({
     if (isLagLive && isInitialSyncRunning)
       return <span className="text-foreground-light whitespace-nowrap">Initial sync</span>
 
-    if (typeof lagBytes !== 'number' || !Number.isFinite(lagBytes))
+    if (isMoving || typeof lagBytes !== 'number' || !Number.isFinite(lagBytes))
       return (
         <>
           <span className="text-foreground-muted/50" aria-hidden>
