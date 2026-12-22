@@ -1,7 +1,6 @@
-import { PermissionAction } from '@supabase/shared-types/out/constants'
+import { useLocation, useNavigate } from '@tanstack/react-router'
 import { useParams } from 'common'
-import { Plus } from 'lucide-react'
-import { useRouter } from 'next/router'
+import { PlusIcon } from 'lucide-react'
 import { parseAsBoolean, useQueryState } from 'nuqs'
 import { useState } from 'react'
 import { toast } from 'sonner'
@@ -22,28 +21,26 @@ import { ProductMenu } from '@/components/ui/ProductMenu'
 import { ProductMenuShortcuts } from '@/components/ui/ProductMenu/ProductMenuShortcuts'
 import { useContentDeleteMutation } from '@/data/content/content-delete-mutation'
 import { ContentOfType } from '@/data/content/content-query'
-import { useAsyncCheckPermissions } from '@/hooks/misc/useCheckPermissions'
+import {
+  FGA_PERMISSIONS,
+  useAsyncCheckUserContentPermissions,
+} from '@/hooks/misc/useCheckPermissionsV2'
 import { IS_PLATFORM } from '@/lib/constants'
-import { useProfile } from '@/lib/profile'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 import { useShortcut } from '@/state/shortcuts/useShortcut'
 
 export const ObservabilityMenu = () => {
-  const router = useRouter()
-  const { profile } = useProfile()
+  const navigate = useNavigate()
+  const pathname = useLocation({ select: (location) => location.pathname })
   const { ref, id } = useParams()
-  const pageKey = (id || router.pathname.split('/')[4] || 'observability') as string
+  const pageKey = id || pathname.split('/')[4] || 'observability'
 
   const menuItems = useGenerateObservabilityMenu()
   const { data: customReportItems, isLoading } = useGenerateCustomReportsMenu()
 
-  const { can: canCreateCustomReport } = useAsyncCheckPermissions(
-    PermissionAction.CREATE,
-    'user_content',
-    {
-      resource: { type: 'report', owner_id: profile?.id },
-      subject: { id: profile?.id },
-    }
+  const { can: canCreateCustomReport } = useAsyncCheckUserContentPermissions(
+    FGA_PERMISSIONS.PROJECT.SNIPPETS_WRITE,
+    { mode: 'create', type: 'report' }
   )
 
   const { mutateAsync: deleteReport } = useContentDeleteMutation({
@@ -78,7 +75,8 @@ export const ObservabilityMenu = () => {
     // succeeds so a failed delete (which rolls the cache back) doesn't strand the route.
     deletion
       .then(() => {
-        if (isViewingDeletedReport) router.push(`/project/${ref}/observability`)
+        if (isViewingDeletedReport)
+          void navigate({ to: '/project/$ref/observability', params: { ref } })
       })
       .catch(() => {
         // Error is already surfaced by toast.promise; keep the user on the current route.
@@ -124,7 +122,7 @@ export const ObservabilityMenu = () => {
                         {customReportItems.length > 0 && (
                           <ButtonTooltip
                             size="tiny"
-                            icon={<Plus />}
+                            icon={<PlusIcon />}
                             disabled={!canCreateCustomReport}
                             className="flex items-center justify-center h-6 w-6 absolute top-0 -right-1"
                             onClick={() => {
@@ -166,7 +164,7 @@ export const ObservabilityMenu = () => {
                       description="Create and save custom reports to track your project metrics"
                       actions={
                         <ButtonTooltip
-                          icon={<Plus />}
+                          icon={<PlusIcon />}
                           disabled={!canCreateCustomReport}
                           onClick={() => {
                             setShowNewReportModal(true)

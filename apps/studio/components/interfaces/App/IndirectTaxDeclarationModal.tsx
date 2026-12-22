@@ -1,5 +1,3 @@
-import { PermissionAction } from '@supabase/shared-types/out/constants'
-import { parseAsBoolean, useQueryState } from 'nuqs'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import {
@@ -18,9 +16,12 @@ import {
 
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { useOrganizationCustomerProfileUpdateMutation } from '@/data/organizations/organization-customer-profile-update-mutation'
-import { useAsyncCheckPermissions } from '@/hooks/misc/useCheckPermissions'
+import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
+import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { IS_PLATFORM } from '@/lib/constants'
+
+const { useQueryState } = createQueryHooks('__root__')
 
 type IndirectTaxDeclaration = 'yes' | 'no'
 type DeclarationModal = 'declaration-form' | 'submission-confirmation' | null
@@ -31,18 +32,17 @@ export const IndirectTaxDeclarationModal = () => {
   const [response, setResponse] = useState<IndirectTaxDeclaration | ''>('')
   const [failedSubmissionSlug, setFailedSubmissionSlug] = useState<string>()
 
-  const [shouldShowDeclarationConfirmation, setShouldShowDeclarationConfirmation] = useQueryState(
-    'submit_indirect_tax_declaration',
-    parseAsBoolean.withDefault(false)
+  const [declarationConfirmation, setDeclarationConfirmation] = useQueryState(
+    'submit_indirect_tax_declaration'
   )
+  const shouldShowDeclarationConfirmation = declarationConfirmation === true
 
   useEffect(() => {
     setResponse('')
   }, [organization?.slug])
 
-  const { can: canUpdateBillingInfo, isSuccess: permissionsLoaded } = useAsyncCheckPermissions(
-    PermissionAction.BILLING_WRITE,
-    'stripe.customer'
+  const { can: canUpdateBillingInfo, isSuccess: permissionsLoaded } = useAsyncCheckPermissionsV2(
+    FGA_PERMISSIONS.ORGANIZATION.BILLING_WRITE
   )
 
   const { mutate: updateCustomerProfile, isPending } = useOrganizationCustomerProfileUpdateMutation(
@@ -86,7 +86,7 @@ export const IndirectTaxDeclarationModal = () => {
   }
 
   const closeSubmissionConfirmation = () => {
-    setShouldShowDeclarationConfirmation(null)
+    void setDeclarationConfirmation(null)
   }
 
   return (

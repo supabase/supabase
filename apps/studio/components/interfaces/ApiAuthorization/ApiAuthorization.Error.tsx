@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import { Link } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { Button } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
@@ -26,7 +26,7 @@ export function ApiAuthorizationErrorScreen({
           }
         />
         <Button block asChild>
-          <Link href="/">Back to dashboard</Link>
+          <Link to="/">Back to dashboard</Link>
         </Button>
       </div>
     </InterstitialLayout>

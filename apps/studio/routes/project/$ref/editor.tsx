@@ -1,16 +1,27 @@
 import { createFileRoute, Outlet } from '@tanstack/react-router'
+import { z } from 'zod'
 
 import { EditorBaseLayout } from '@/components/layouts/editors/EditorBaseLayout'
 import { TableEditorLayout } from '@/components/layouts/TableEditorLayout/TableEditorLayout'
 import { TableEditorMenu } from '@/components/layouts/TableEditorLayout/TableEditorMenu'
+import { SchemaFallbackProvider } from '@/hooks/misc/useSchemaQueryState'
+import { searchString } from '@/lib/search-params'
+
+// Keep `schema` optional without `stripSearchParams({ schema: 'public' })` so explicit
+// `?schema=public` URLs remain intact and `/editor?schema=auth` stays distinguishable from
+// the localStorage/default fallback.
+const EditorSearchSchema = z.object({
+  schema: searchString(),
+  create: searchString(),
+})
 
 export const Route = createFileRoute('/project/$ref/editor')({
+  validateSearch: EditorSearchSchema,
   component: TableEditorShell,
 })
 
 // All three editor leaves (index, $id, new) share identical layout
-// wrapping in the Next pages router (DefaultLayout > EditorBaseLayout >
-// TableEditorLayout). DefaultLayout is provided by the parent
+// wrapping (DefaultLayout > EditorBaseLayout > TableEditorLayout). DefaultLayout is provided by the parent
 // `routes/project/$ref.tsx` shell, so this file only adds the
 // editor-specific layers.
 //
@@ -21,14 +32,16 @@ export const Route = createFileRoute('/project/$ref/editor')({
 // normal use. Mirrors current Next behaviour exactly.
 function TableEditorShell() {
   return (
-    <EditorBaseLayout
-      productMenu={<TableEditorMenu />}
-      product="Table Editor"
-      productMenuClassName="overflow-y-hidden"
-    >
-      <TableEditorLayout>
-        <Outlet />
-      </TableEditorLayout>
-    </EditorBaseLayout>
+    <SchemaFallbackProvider>
+      <EditorBaseLayout
+        productMenu={<TableEditorMenu />}
+        product="Table Editor"
+        productMenuClassName="overflow-y-hidden"
+      >
+        <TableEditorLayout>
+          <Outlet />
+        </TableEditorLayout>
+      </EditorBaseLayout>
+    </SchemaFallbackProvider>
   )
 }

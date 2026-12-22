@@ -1,5 +1,5 @@
 import { useParams } from 'common'
-import { Check, Plus } from 'lucide-react'
+import { CheckIcon, PlusIcon } from 'lucide-react'
 import { useState } from 'react'
 import { ControllerRenderProps } from 'react-hook-form'
 import {
@@ -29,12 +29,14 @@ import { useReplicationPublicationNamesQuery } from '@/data/replication/publicat
 
 interface PublicationsComboBoxProps {
   sourceId?: number
+  clusterId?: string
   field: ControllerRenderProps<DestinationPanelSchemaType, 'publicationName'>
   onNewPublicationClick: () => void
 }
 
 export const PublicationsComboBox = ({
   sourceId,
+  clusterId,
   field,
   onNewPublicationClick,
 }: PublicationsComboBoxProps) => {
@@ -50,7 +52,7 @@ export const PublicationsComboBox = ({
     isFetching,
     isError,
     refetch: refetchPublications,
-  } = useReplicationPublicationNamesQuery({ projectRef, sourceId })
+  } = useReplicationPublicationNamesQuery({ projectRef, clusterId, sourceId })
   const isLoadingStateVisible = isMetadataListLoading(isPending || isFetching, publications.length)
   const isErrorStateVisible = isMetadataListErrorVisible(isError, publications.length)
   const { handleOpenChange: handleRefreshPublicationsOnOpen } = useRefreshOnOpen({
@@ -132,7 +134,7 @@ export const PublicationsComboBox = ({
                     >
                       <span>{pub.name}</span>
                       {selectedPublication === pub.name && (
-                        <Check className="text-primary" strokeWidth={2} size={13} />
+                        <CheckIcon className="text-primary" strokeWidth={2} size={13} />
                       )}
                     </CommandItem>
                   ))}
@@ -148,7 +150,7 @@ export const PublicationsComboBox = ({
                 onSelect={onNewPublicationClick}
                 onClick={onNewPublicationClick}
               >
-                <Plus size={14} strokeWidth={1.5} className="mr-2" />
+                <PlusIcon size={14} strokeWidth={1.5} className="mr-2" />
                 <p>New publication</p>
               </CommandItem>
             </CommandGroup>

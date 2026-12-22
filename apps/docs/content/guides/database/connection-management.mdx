@@ -7,35 +7,39 @@ subtitle: 'Using your connections resourcefully'
 
 ## Connections
 
-Every [Compute Add-On](/docs/guides/platform/compute-and-disk) has a pre-configured direct connection count and Supavisor pool size. This guide discusses ways to observe and manage them resourcefully.
+Every [Compute Add-On](/docs/guides/platform/compute-and-disk) has a pre-configured direct connection count and pool size. The pool size applies to both the shared pooler ([Supavisor](https://supabase.github.io/supavisor/)) and the dedicated pooler (PgBouncer). This guide discusses ways to observe and manage them resourcefully.
 
-### Configuring Supavisor's pool size
+### Configuring pool size [#configuring-supavisors-pool-size]
 
-You can change how many database connections the poolers open by altering the pool size in the "Connection pooling" section of the [Database Settings](/dashboard/project/_/database/settings):
+You can change how many database connections each pooler can open by altering the pool size in the "Connection pooling" section of the [Database Settings](/dashboard/project/_/database/settings):
 
-![The connection pooling configuration panel, showing Pool Mode fixed to Transaction, a Pool Size field set to 15, and a Max Client Connections field fixed at 200 for a Nano compute size.](/docs/img/database/pool-size.png)
+![Connection pooling settings, showing the Pool Size and Max Client Connections fields.](/docs/img/database/pool-size.png)
 
-The shared pooler (Supavisor) and the dedicated pooler (PgBouncer) read the same pool size and apply it independently, so raising it raises the number of database connections each one can open. **Max client connections** is a different limit. It caps how many clients can connect to a pooler at once, it's fixed by your compute size, and it doesn't consume database connections. For more information about the two limits, see [client connections and backend connections](/docs/guides/database/connecting-to-postgres/pooling-and-limits#client-connections-and-backend-connections).
+**Max client connections** is a different limit. It caps how many clients can connect to a pooler at once, it's fixed by your compute size, and it doesn't consume database connections. For more information about the two limits, see [client connections and backend connections](/docs/guides/database/connecting-to-postgres/pooling-and-limits#client-connections-and-backend-connections).
 
 The general rule is that if you are heavily using the PostgREST database API, you should be conscientious about raising your pool size past 40% of the Database Max Connections. Otherwise, you can commit 80% to the pool. This leaves adequate room for Auth, Realtime, and the other Supabase services that hold their own connections.
 
 These numbers are generalizations and depend on other Supabase products that you use and the extent of their usage. The actual values depend on your concurrent peak connection usage. For instance, if you were only using 80 connections in a week period and your database max connections is set to 500, then realistically you could allocate the difference of 420 (minus a reasonable buffer) to service more demand.
 
+This pool size applies per database user (role), not as a single total for the whole project. Each distinct role that connects through a [pooler](/docs/guides/database/connecting-to-postgres/pooling-and-limits) gets its own pool of up to this many direct Postgres connections, so the total connections poolers can open scale with the number of roles in use.
+
+The value defaults to a size based on your project's [Compute add-on](/docs/guides/platform/compute-and-disk#limits-and-constraints).
+
 ### Supabase services with their own connection pools
 
 Your database's `max_connections` covers more than the poolers. The Data API, Auth, and Realtime each keep their own connection pool, and every connection in those pools counts towards the same total.
 
-| Service              | Pools it holds                                                         | Where to set the size                                                                                                                          |
-| -------------------- | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| Data API (PostgREST) | One                                                                    | **Pool size** in [Data API settings](/dashboard/project/_/integrations/data_api/settings)                                                      |
-| Auth                 | One                                                                    | **Maximum connections** in [Auth performance settings](/dashboard/project/_/auth/performance)                                                  |
-| Realtime             | One for Realtime Authorization, one for Postgres Changes subscriptions | **Database connection pool size** and **Postgres Changes connection pool size** in [Realtime settings](/dashboard/project/_/realtime/settings) |
+| Service              | Pools it holds                                                                                                                  | Where to set the size                                                                                                                          |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| Data API (PostgREST) | One                                                                                                                             | **Pool size** in [Data API settings](/dashboard/project/_/integrations/data_api/settings)                                                      |
+| Auth                 | One                                                                                                                             | **Maximum connections** in [Auth performance settings](/dashboard/project/_/auth/performance)                                                  |
+| Realtime             | One for Realtime Authorization, one for Postgres Changes subscriptions, and a separate connection that streams Postgres Changes | **Database connection pool size** and **Postgres Changes connection pool size** in [Realtime settings](/dashboard/project/_/realtime/settings) |
 
 The Data API pool size is unset by default, and Supabase sizes it from your compute size. The Supabase Dashboard leaves the field empty rather than showing that value. Auth takes either a percent of `max_connections` or an absolute number of connections.
 
-Storage is the exception. It connects through the shared pooler instead of holding its own pool, so its connections come out of the pooler's pool size. For more information about which services use the pooler, see the [Supavisor FAQ](/docs/guides/troubleshooting/supavisor-faq-YyP5tI).
+Storage connects through the shared pooler instead of holding its own pool. It connects as its own database role, so it gets a separate pool of up to the pool size, in addition to your application's pool. For more information about how the pool size applies to each role, see the [Supavisor FAQ](/kb/troubleshooting/supavisor-faq-YyP5tI).
 
-Size these pools together with each pooler's pool size and your direct connections. Their total is what has to stay under `max_connections`.
+Add these pools to your direct connections and the connections your poolers open. Each pooler can open up to the pool size for every role that connects through it. The total has to stay under `max_connections`.
 
 ## Monitoring connections
 
@@ -59,8 +63,8 @@ For Teams and Enterprise plans, Supabase provides Advanced Telemetry charts dire
 - **Postgres**: Direct connections from your application
 - **PostgREST**: Connections from the PostgREST API layer
 - **Reserved**: Administrative connections for Supabase services
-- **Auth**: Connections from Supabase Auth service
-- **Storage**: Connections from Supabase Storage service
+- **Auth**: Connections from [Supabase Auth](/docs/guides/auth) service
+- **Storage**: Connections from [Supabase Storage](/docs/guides/storage) service
 - **Other roles**: Miscellaneous database connections
 
 This chart helps you monitor connection pool usage, identify connection leaks, and plan capacity. It also shows a reference line for your compute size's maximum connection limit.
@@ -71,7 +75,7 @@ For more details on using these monitoring charts, see the [Reports guide](/docs
 
 Supabase offers a Grafana Dashboard that records and visualizes over 200 project metrics, including connections. For setup instructions, check the [metrics docs](/docs/guides/observability/metrics).
 
-Its "Client Connections" graph displays connections for both Supavisor and Postgres
+Its "Client Connections" graph displays connections for both the shared pooler and Postgres
 ![client connection graph](/docs/img/database/grafana-connections.png)
 
 ### Observing live connections
@@ -188,7 +192,7 @@ Which one to use depends on the session's state:
 - For a session that's `idle in transaction`, cancelling does nothing - there's no running query to cancel, and the open transaction stays open regardless. Terminating the session is the only way to force the transaction closed and release its locks.
 - For a session that's `idle in transaction (aborted)`, its ordinary locks were already released when the transaction aborted. The correct fix is for the client to issue `rollback`, which closes the transaction cleanly. Reserve `pg_terminate_backend` for a client that's unresponsive or a connection that needs to close regardless - it won't release anything further in this case, aside from a session-level advisory lock, which persists until the session ends.
 
-Both functions require you to either be a superuser, hold the `pg_signal_backend` role, or be signalling your own session - and even `pg_signal_backend` can't be used to stop a session belonging to an actual superuser role. If you hit a permission error while terminating a session, see [this troubleshooting guide](/docs/guides/troubleshooting/high-cpu-and-slow-queries-with-error-must-be-a-superuser-to-terminate-superuser-process).
+Both functions require you to either be a superuser, hold the `pg_signal_backend` role, or be signalling your own session - and even `pg_signal_backend` can't be used to stop a session belonging to an actual superuser role. If you hit a permission error while terminating a session, see [this troubleshooting guide](/kb/troubleshooting/high-cpu-and-slow-queries-with-error-must-be-a-superuser-to-terminate-superuser-process).
 
 ---
 

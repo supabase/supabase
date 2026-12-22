@@ -6,6 +6,7 @@ import { ColumnFilterSchema, ColumnSchema } from '../UnifiedLogs.schema'
 import { getEventMessageDisplay } from '../UnifiedLogs.utils'
 import { HoverCardTimestamp } from './HoverCardTimestamp'
 import { LogLevelDot } from './LogLevelDot'
+import { LogsCellFilter } from './LogsCellFilter'
 import { LogTypeIcon } from './LogTypeIcon'
 import { DataTableColumnStatusCode } from '@/components/ui/DataTable/DataTableColumn/DataTableColumnStatusCode'
 import { useDataTable } from '@/components/ui/DataTable/providers/DataTableProvider'
@@ -31,25 +32,39 @@ function shouldHideColumn(data: ColumnSchema[], columnKey: keyof ColumnSchema): 
 }
 
 // Generate dynamic columns based on data
-export function generateDynamicColumns({ data }: { data: ColumnSchema[] }): {
+export function generateDynamicColumns({
+  data,
+  selectable = true,
+}: {
+  data: ColumnSchema[]
+  selectable?: boolean
+}): {
+  onlyPipelinesLogs: boolean
   columns: ColumnDef<ColumnSchema>[]
   columnVisibility: Record<string, boolean>
 } {
   const hideMethod = shouldHideColumn(data, 'method')
   const hidePathname = shouldHideColumn(data, 'pathname')
   const hideEventMessage = shouldHideColumn(data, 'event_message')
+  const hidePipelineId = shouldHideColumn(data, 'pipeline_id')
+  const onlyPipelinesLogs = data.length > 0 && data.every((row) => row.log_type === 'pipelines')
 
   const columns: ColumnDef<ColumnSchema>[] = [
     {
       accessorKey: 'level',
       header: '',
-      cell: ({ row }) => (
-        <LogSelectionIndicator
-          id={row.id}
-          level={row.original.level}
-          isSelected={row.getIsSelected()}
-        />
-      ),
+      cell: ({ row }) =>
+        selectable ? (
+          <LogSelectionIndicator
+            id={row.id}
+            level={row.original.level}
+            isSelected={row.getIsSelected()}
+          />
+        ) : (
+          <div className="flex h-4 w-4 items-center justify-center">
+            <LogLevelDot level={row.original.level} />
+          </div>
+        ),
       enableHiding: false,
       enableResizing: false,
       enableSorting: false,
@@ -111,7 +126,7 @@ export function generateDynamicColumns({ data }: { data: ColumnSchema[] }): {
     {
       accessorKey: 'status',
       header: '',
-      cell: ({ row }) => {
+      cell: ({ row, table }) => {
         const value = row.getValue<ColumnSchema['status']>('status')
         const label =
           value != null
@@ -119,32 +134,34 @@ export function generateDynamicColumns({ data }: { data: ColumnSchema[] }): {
               'Unknown status')
             : null
         return (
-          <div className="flex items-center gap-1">
-            {/* {row.original.auth_user && (
+          <LogsCellFilter table={table} fieldValue="status" value={value} label="status">
+            <div className="flex items-center gap-1">
+              {/* {row.original.auth_user && (
             // to do: add auth user hover card
               <div>
                 <AuthUserHoverCard authUser={row.original.auth_user} />
               </div>
             )} */}
-            {label ? (
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <span>
-                    <DataTableColumnStatusCode
-                      value={value ?? undefined}
-                      level={row.getValue<ColumnSchema['level']>('level') ?? undefined}
-                    />
-                  </span>
-                </TooltipTrigger>
-                <TooltipContent>{label}</TooltipContent>
-              </Tooltip>
-            ) : (
-              <DataTableColumnStatusCode
-                value={value ?? undefined}
-                level={row.getValue<ColumnSchema['level']>('level') ?? undefined}
-              />
-            )}
-          </div>
+              {label ? (
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <span>
+                      <DataTableColumnStatusCode
+                        value={value ?? undefined}
+                        level={row.getValue<ColumnSchema['level']>('level') ?? undefined}
+                      />
+                    </span>
+                  </TooltipTrigger>
+                  <TooltipContent>{label}</TooltipContent>
+                </Tooltip>
+              ) : (
+                <DataTableColumnStatusCode
+                  value={value ?? undefined}
+                  level={row.getValue<ColumnSchema['level']>('level') ?? undefined}
+                />
+              )}
+            </div>
+          </LogsCellFilter>
         )
       },
       filterFn: () => true,
@@ -198,9 +215,37 @@ export function generateDynamicColumns({ data }: { data: ColumnSchema[] }): {
         cellClassName: 'font-mono tracking-tight w-[250px] hidden md:table-cell',
         headerClassName: 'w-[250px] hidden md:table-cell',
       },
-      cell: ({ row }) => {
+      cell: ({ row, table }) => {
         const value = row.getValue<ColumnFilterSchema['pathname']>('pathname') ?? ''
-        return value
+        return (
+          <LogsCellFilter table={table} fieldValue="pathname" value={value} label="pathname">
+            {value}
+          </LogsCellFilter>
+        )
+      },
+    },
+    {
+      accessorKey: 'pipeline_id',
+      header: 'Pipeline ID',
+      filterFn: () => true,
+      enableSorting: false,
+      size: 105,
+      minSize: 105,
+      cell: ({ row, table }) => (
+        <LogsCellFilter
+          table={table}
+          fieldValue="pipeline_id"
+          value={row.original.pipeline_id}
+          label="pipeline ID"
+        >
+          <span className="font-mono text-xs" title={row.original.pipeline_id ?? undefined}>
+            {row.original.pipeline_id}
+          </span>
+        </LogsCellFilter>
+      ),
+      meta: {
+        cellClassName: 'w-[105px] hidden md:table-cell',
+        headerClassName: 'w-[105px] hidden md:table-cell',
       },
     },
     // Event message column - controlled by columnVisibility
@@ -231,7 +276,8 @@ export function generateDynamicColumns({ data }: { data: ColumnSchema[] }): {
                   </span>
                 </TooltipTrigger>
                 <TooltipContent>
-                  {logCount} {logCount === 1 ? 'log' : 'logs'} for this execution
+                  {logCount} {logCount === 1 ? <span>log</span> : <span>logs</span>}{' '}
+                  <span>for this execution</span>
                 </TooltipContent>
               </Tooltip>
             )}
@@ -251,10 +297,9 @@ export function generateDynamicColumns({ data }: { data: ColumnSchema[] }): {
       minSize: 200,
       maxSize: 400,
       meta: {
-        // Widest column — hidden until `lg`. No width class so it keeps flexing to
-        // fill remaining space once shown.
-        cellClassName: 'font-mono tracking-tight hidden lg:table-cell',
-        headerClassName: 'hidden lg:table-cell',
+        // Pipeline messages remain visible on narrow screens as the primary content.
+        cellClassName: cn('font-mono tracking-tight', !onlyPipelinesLogs && 'hidden lg:table-cell'),
+        headerClassName: cn(!onlyPipelinesLogs && 'hidden lg:table-cell'),
       },
     },
   ]
@@ -264,9 +309,11 @@ export function generateDynamicColumns({ data }: { data: ColumnSchema[] }): {
     method: !hideMethod,
     pathname: !hidePathname,
     event_message: !hideEventMessage,
+    pipeline_id: !hidePipelineId,
+    ...(onlyPipelinesLogs ? { status: false } : {}),
   }
 
-  return { columns, columnVisibility }
+  return { columns, columnVisibility, onlyPipelinesLogs }
 }
 
 // Static fallback columns

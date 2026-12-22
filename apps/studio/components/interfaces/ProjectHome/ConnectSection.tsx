@@ -1,23 +1,22 @@
-import { ChevronRight } from 'lucide-react'
-import { useRouter } from 'next/router'
-import { parseAsBoolean, parseAsString, useQueryState } from 'nuqs'
-import { useEffect, useRef } from 'react'
+import { useNavigate } from '@tanstack/react-router'
+import { ChevronRightIcon } from 'lucide-react'
 import { Card, CardContent, cn } from 'ui'
 
 import { useAvailableConnectModes } from '../ConnectSheet/useAvailableConnectModes'
 import { CONNECT_ACTIONS } from './ConnectSection.config'
+import { useOpenConnectSheet } from '@/components/interfaces/ConnectSheet/useOpenConnectSheet'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
-import { BASE_PATH, IS_PLATFORM, PROJECT_STATUS } from '@/lib/constants'
+import { BASE_PATH, PROJECT_STATUS } from '@/lib/constants'
+import { navigateToUrl } from '@/lib/navigation'
 import { useTrack } from '@/lib/telemetry/track'
 import { useAppStateSnapshot } from '@/state/app-state'
 
 export const ConnectSection = () => {
-  const router = useRouter()
+  const navigate = useNavigate()
   const { data: selectedProject } = useSelectedProjectQuery()
   const { setConnectSheetSource } = useAppStateSnapshot()
   const track = useTrack()
-  const [, setShowConnect] = useQueryState('showConnect', parseAsBoolean.withDefault(false))
-  const [, setConnectTab] = useQueryState('connectTab', parseAsString)
+  const openConnectSheet = useOpenConnectSheet()
 
   const isActiveHealthy = selectedProject?.status === PROJECT_STATUS.ACTIVE_HEALTHY
 
@@ -26,27 +25,17 @@ export const ConnectSection = () => {
     action.mode ? availableModeIds.includes(action.mode) : true
   )
 
-  const hasTrackedExposure = useRef(false)
-
-  useEffect(() => {
-    if (!IS_PLATFORM) return
-    if (hasTrackedExposure.current) return
-    hasTrackedExposure.current = true
-    track('home_connect_section_exposed')
-  }, [track])
-
   const handleActionClick = (action: (typeof CONNECT_ACTIONS)[number]) => {
     track('home_connect_action_clicked', { mode: action.id })
 
     if (action.mode) {
-      setConnectTab(action.mode)
       setConnectSheetSource('connect_section')
-      setShowConnect(true)
+      openConnectSheet({ connectTab: action.mode })
       return
     }
 
     if (action.href && selectedProject?.ref) {
-      router.push(action.href.replace('[ref]', selectedProject.ref))
+      navigateToUrl(navigate, action.href.replace('[ref]', selectedProject.ref))
     }
   }
 
@@ -106,7 +95,7 @@ export const ConnectSection = () => {
                   <p className="text-sm">{action.heading}</p>
                   <p className="text-sm text-foreground-lighter">{action.subheading}</p>
                 </div>
-                <ChevronRight
+                <ChevronRightIcon
                   size={16}
                   className="shrink-0 text-foreground-lighter group-hover:text-foreground xl:hidden"
                 />

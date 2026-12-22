@@ -1,10 +1,17 @@
-import { LOCAL_STORAGE_KEYS, useFlag, useIsMFAEnabled, useParams } from 'common'
-import { AnimatePresence, motion, MotionProps } from 'framer-motion'
+import { getRouteApi, useLocation, useNavigate } from '@tanstack/react-router'
+import { LOCAL_STORAGE_KEYS, useFlag, useIsMFAEnabled, useMountEffect, useParams } from 'common'
 import { Home } from 'icons'
 import { isUndefined } from 'lodash'
-import { Blocks, Boxes, ChartArea, PanelLeftDashed, Receipt, Settings, Users } from 'lucide-react'
-import Link from 'next/link'
-import { useRouter } from 'next/router'
+import {
+  BlocksIcon,
+  BoxesIcon,
+  ChartAreaIcon,
+  PanelLeftDashedIcon,
+  ReceiptIcon,
+  SettingsIcon,
+  UsersIcon,
+} from 'lucide-react'
+import { AnimatePresence, motion, MotionProps } from 'motion/react'
 import { ComponentProps, ComponentPropsWithoutRef, FC, ReactNode, useEffect } from 'react'
 import {
   Badge,
@@ -36,19 +43,25 @@ import {
   useGenerateOtherRoutes,
   useGenerateToolRoutes,
 } from '@/components/layouts/Navigation/NavigationBar/NavigationBar.utils'
+import { ORG_SETTINGS_ROUTES } from '@/components/layouts/OrganizationLayout/OrganizationLayout.utils'
+import { DynamicLink } from '@/components/ui/DynamicLink'
 import { ProjectIndexPageLink } from '@/data/prefetchers/project.$ref'
 import { useHideSidebar } from '@/hooks/misc/useHideSidebar'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { useLints } from '@/hooks/misc/useLints'
-import { useLocalStorageQuery } from '@/hooks/misc/useLocalStorage'
+import { useLocalStorage, useLocalStorageQuery } from '@/hooks/misc/useLocalStorage'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
+import { navigateToUrl } from '@/lib/navigation'
 import { useTrack } from '@/lib/telemetry/track'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 
 export const ICON_SIZE = 32
 export const ICON_STROKE_WIDTH = 1.5
-export type SidebarBehaviourType = 'expandable' | 'open' | 'closed'
+const SIDEBAR_BEHAVIORS = ['expandable', 'open', 'closed'] as const
+export type SidebarBehaviourType = (typeof SIDEBAR_BEHAVIORS)[number]
+export const isSidebarBehavior = (value: string): value is SidebarBehaviourType =>
+  SIDEBAR_BEHAVIORS.some((behavior) => behavior === value)
 export const DEFAULT_SIDEBAR_BEHAVIOR = 'expandable'
 
 const SidebarMotion = motion.create(SidebarPrimitive) as FC<
@@ -62,11 +75,28 @@ export interface SidebarProps extends ComponentPropsWithoutRef<typeof SidebarPri
 export const Sidebar = ({ className, ...props }: SidebarProps) => {
   const { setOpen } = useSidebar()
   const hideSideBar = useHideSidebar()
+  const track = useTrack()
 
-  const [sidebarBehaviour, setSidebarBehaviour] = useLocalStorageQuery(
+  // useLocalStorageQuery returns data after the first render, so seed it with the stored value
+  const [storedBehavior] = useLocalStorage(
     LOCAL_STORAGE_KEYS.SIDEBAR_BEHAVIOR,
     DEFAULT_SIDEBAR_BEHAVIOR
   )
+  const [sidebarBehaviour, setSidebarBehaviour] = useLocalStorageQuery(
+    LOCAL_STORAGE_KEYS.SIDEBAR_BEHAVIOR,
+    storedBehavior
+  )
+
+  const handleSidebarBehaviorChange = (value: string) => {
+    if (!isSidebarBehavior(value) || value === sidebarBehaviour) return
+    setSidebarBehaviour(value)
+    track('sidebar_behavior_updated', { behavior: value, source: 'sidebar' })
+  }
+
+  // account pages keep the provider but not this component, so a hover-expand choice made there must close it here
+  useMountEffect(() => {
+    if (sidebarBehaviour === 'expandable') setOpen(false)
+  })
 
   useEffect(() => {
     // logic to toggle sidebar open based on sidebarBehaviour state
@@ -97,15 +127,15 @@ export const Sidebar = ({ className, ...props }: SidebarProps) => {
                 <DropdownMenuTrigger asChild>
                   <Button
                     variant="text"
-                    className={`w-min px-1.5 mx-0.5 ${sidebarBehaviour === 'open' ? 'px-2!' : ''}`}
-                    icon={<PanelLeftDashed size={ICON_SIZE} strokeWidth={ICON_STROKE_WIDTH} />}
+                    className="w-min px-1.5 mx-0.5"
+                    icon={<PanelLeftDashedIcon size={ICON_SIZE} strokeWidth={ICON_STROKE_WIDTH} />}
                     aria-label="Sidebar control"
                   />
                 </DropdownMenuTrigger>
                 <DropdownMenuContent side="top" align="start" className="w-40">
                   <DropdownMenuRadioGroup
                     value={sidebarBehaviour}
-                    onValueChange={(value) => setSidebarBehaviour(value as SidebarBehaviourType)}
+                    onValueChange={handleSidebarBehaviorChange}
                   >
                     <DropdownMenuLabel>Sidebar control</DropdownMenuLabel>
                     <DropdownMenuSeparator />
@@ -167,13 +197,8 @@ export function SideBarNavLink({
   active?: boolean
   onClick?: () => void
 } & ComponentPropsWithoutRef<typeof SidebarMenuButton>) {
-  const router = useRouter()
+  const navigate = useNavigate()
   const { state: sidebarState } = useSidebar()
-
-  const [sidebarBehaviour] = useLocalStorageQuery(
-    LOCAL_STORAGE_KEYS.SIDEBAR_BEHAVIOR,
-    DEFAULT_SIDEBAR_BEHAVIOR
-  )
 
   const isActiveLink = !!(route.link && !route.disabled)
   const hasShortcut = !!(route.shortcutId && isActiveLink)
@@ -187,7 +212,7 @@ export function SideBarNavLink({
     disabled: route.disabled,
     isActive: active,
     isLoading,
-    className: cn('text-sm', sidebarBehaviour === 'open' ? 'px-2!' : ''),
+    className: 'text-sm',
     size: 'default' as const,
     onClick: onClick,
   }
@@ -211,7 +236,7 @@ export function SideBarNavLink({
 
   const button = isActiveLink ? (
     <SidebarMenuButton {...buttonProps} asChild>
-      <Link href={route.link!}>{content}</Link>
+      <DynamicLink href={route.link!}>{content}</DynamicLink>
     </SidebarMenuButton>
   ) : (
     <SidebarMenuButton {...buttonProps}>{content}</SidebarMenuButton>
@@ -221,11 +246,15 @@ export function SideBarNavLink({
     <SidebarMenuItem>
       {hasShortcut ? (
         <Shortcut
+          label={
+            route.shortcutId === SHORTCUT_IDS.NAV_ADVISORS || route.key === 'explorer'
+              ? `Go to ${route.label}`
+              : undefined
+          }
           id={route.shortcutId!}
-          onTrigger={() => router.push(route.link!)}
+          onTrigger={() => navigateToUrl(navigate, route.link!)}
           side="right"
           delayDuration={shortcutPopoverDelay}
-          label={route.key === 'explorer' ? 'Go to Explorer' : undefined}
         >
           {button}
         </Shortcut>
@@ -237,21 +266,10 @@ export function SideBarNavLink({
 }
 
 const ActiveDot = ({ hasErrors, hasWarnings }: { hasErrors: boolean; hasWarnings: boolean }) => {
-  const [sidebarBehaviour] = useLocalStorageQuery(
-    LOCAL_STORAGE_KEYS.SIDEBAR_BEHAVIOR,
-    DEFAULT_SIDEBAR_BEHAVIOR
-  )
-
-  // The nav icon only shifts right (pl-1.5 -> pl-2) when the sidebar is
-  // persistently open — not on hover-expand. Tie the dot to the same
-  // condition so it stays put while skimming the nav.
-  const isPersistentlyOpen = sidebarBehaviour === 'open'
-
   return (
     <div
       className={cn(
-        'absolute pointer-events-none flex h-2 w-2 top-2 z-10 rounded-full',
-        isPersistentlyOpen ? 'left-[20px]' : 'left-[18px]',
+        'absolute pointer-events-none flex h-2 w-2 top-2 left-4.5 z-10 rounded-full',
         hasErrors ? 'bg-destructive-600' : hasWarnings ? 'bg-warning-600' : 'bg-transparent'
       )}
     />
@@ -259,13 +277,13 @@ const ActiveDot = ({ hasErrors, hasWarnings }: { hasErrors: boolean; hasWarnings
 }
 
 const ProjectLinks = () => {
-  const router = useRouter()
+  const pathname = useLocation({ select: (location) => location.pathname })
   const track = useTrack()
   const { ref } = useParams()
   const { data: project, isPending: isProjectPending } = useSelectedProjectQuery()
   const { securityLints, errorLints } = useLints()
 
-  const activeRoute = router.pathname.split('/')[3]
+  const activeRoute = pathname.replace(/\/$/, '').split('/')[3]
 
   const {
     projectAuthAll: authEnabled,
@@ -300,7 +318,7 @@ const ProjectLinks = () => {
         <SidebarMenu>
           <SideBarNavLink
             key="home"
-            active={isUndefined(activeRoute) && !isUndefined(router.query.ref)}
+            active={isUndefined(activeRoute) && !isUndefined(ref)}
             route={{
               key: 'HOME',
               label: 'Project Overview',
@@ -342,12 +360,15 @@ const ProjectLinks = () => {
       <SidebarGroup className="gap-0.5">
         <SidebarMenu>
           {otherRoutes.map((route) => {
-            if (route.key === 'advisors') {
+            if (route.key === 'issues' || route.key === 'advisors') {
               return (
                 <SideBarNavLink
                   key={route.key}
                   route={route}
-                  active={activeRoute === route.key}
+                  active={
+                    activeRoute === route.key ||
+                    (route.key === 'issues' && activeRoute === 'advisors')
+                  }
                   isLoading={isProjectPending}
                 >
                   {route.icon}
@@ -391,11 +412,14 @@ const ProjectLinks = () => {
   )
 }
 
-const OrganizationLinks = () => {
-  const router = useRouter()
-  const { slug } = useParams()
+const rootRouteApi = getRouteApi('__root__')
 
-  const organizationSlug: string = slug ?? (router.query.orgSlug as string) ?? ''
+const OrganizationLinks = () => {
+  const pathname = useLocation({ select: (location) => location.pathname })
+  const { slug } = useParams()
+  const orgSlug = rootRouteApi.useSearch({ select: (s) => s.orgSlug })
+
+  const organizationSlug: string = slug ?? orgSlug ?? ''
 
   const { data: org } = useSelectedOrganizationQuery()
   const isUserMFAEnabled = useIsMFAEnabled()
@@ -403,43 +427,34 @@ const OrganizationLinks = () => {
 
   const showBilling = useIsFeatureEnabled('billing:all')
 
-  const activeRoute = router.pathname.split('/')[3]
-  const organizationSettingsRoutes = new Set([
-    'general',
-    'security',
-    'sso',
-    'apps',
-    'audit',
-    'documents',
-  ])
-
+  const activeRoute = pathname.replace(/\/$/, '').split('/')[3]
   const navMenuItems = [
     {
       label: 'Projects',
       href: `/org/${organizationSlug}`,
       key: 'projects',
-      icon: <Boxes size={ICON_SIZE} strokeWidth={ICON_STROKE_WIDTH} />,
+      icon: <BoxesIcon size={ICON_SIZE} strokeWidth={ICON_STROKE_WIDTH} />,
       shortcutId: SHORTCUT_IDS.NAV_ORG_PROJECTS,
     },
     {
       label: 'Team',
       href: `/org/${organizationSlug}/team`,
       key: 'team',
-      icon: <Users size={ICON_SIZE} strokeWidth={ICON_STROKE_WIDTH} />,
+      icon: <UsersIcon size={ICON_SIZE} strokeWidth={ICON_STROKE_WIDTH} />,
       shortcutId: SHORTCUT_IDS.NAV_ORG_TEAM,
     },
     {
       label: 'Integrations',
       href: `/org/${organizationSlug}/integrations`,
       key: 'integrations',
-      icon: <Blocks size={ICON_SIZE} strokeWidth={ICON_STROKE_WIDTH} />,
+      icon: <BlocksIcon size={ICON_SIZE} strokeWidth={ICON_STROKE_WIDTH} />,
       shortcutId: SHORTCUT_IDS.NAV_ORG_INTEGRATIONS,
     },
     {
       label: 'Usage',
       href: `/org/${organizationSlug}/usage`,
       key: 'usage',
-      icon: <ChartArea size={ICON_SIZE} strokeWidth={ICON_STROKE_WIDTH} />,
+      icon: <ChartAreaIcon size={ICON_SIZE} strokeWidth={ICON_STROKE_WIDTH} />,
       shortcutId: SHORTCUT_IDS.NAV_ORG_USAGE,
     },
     ...(showBilling
@@ -448,7 +463,7 @@ const OrganizationLinks = () => {
             label: 'Billing',
             href: `/org/${organizationSlug}/billing`,
             key: 'billing',
-            icon: <Receipt size={ICON_SIZE} strokeWidth={ICON_STROKE_WIDTH} />,
+            icon: <ReceiptIcon size={ICON_SIZE} strokeWidth={ICON_STROKE_WIDTH} />,
             shortcutId: SHORTCUT_IDS.NAV_ORG_BILLING,
           },
         ]
@@ -457,7 +472,7 @@ const OrganizationLinks = () => {
       label: 'Organization Settings',
       href: `/org/${organizationSlug}/general`,
       key: 'settings',
-      icon: <Settings size={ICON_SIZE} strokeWidth={ICON_STROKE_WIDTH} />,
+      icon: <SettingsIcon size={ICON_SIZE} strokeWidth={ICON_STROKE_WIDTH} />,
       shortcutId: SHORTCUT_IDS.NAV_ORG_SETTINGS,
     },
   ]
@@ -474,7 +489,7 @@ const OrganizationLinks = () => {
               i === 0
                 ? activeRoute === undefined
                 : item.key === 'settings'
-                  ? organizationSettingsRoutes.has(activeRoute ?? '')
+                  ? ORG_SETTINGS_ROUTES.includes(activeRoute ?? '')
                   : activeRoute === item.key
             }
             route={{

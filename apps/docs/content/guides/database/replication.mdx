@@ -16,7 +16,7 @@ Supabase supports three replication methods. Choose based on whether you need an
 
 Read replicas are additional Supabase Postgres databases kept in sync with your primary database. Use them when you want read-only query capacity, lower latency in another region, or to isolate analytical reads from application writes while staying inside Supabase Postgres.
 
-See [Set up read replicas](/docs/guides/platform/read-replicas).
+See [Set up read replicas](/docs/guides/database/replication/read-replicas).
 
 ### Pipelines
 
@@ -34,14 +34,12 @@ See [Set up manual replication](/docs/guides/database/replication/manual-replica
 
 ## Supported destinations
 
-| Destination                                                          | Status        |
-| -------------------------------------------------------------------- | ------------- |
-| [BigQuery](/docs/guides/database/replication/pipelines/bigquery)     | Public alpha  |
-| [ClickHouse](/docs/guides/database/replication/pipelines/clickhouse) | Private alpha |
-| [DuckLake](/docs/guides/database/replication/pipelines/ducklake)     | Private alpha |
-| [Snowflake](/docs/guides/database/replication/pipelines/snowflake)   | Private alpha |
-
-[Request access](/go/supabase-pipelines-new-destinations) to destinations in private alpha.
+| Destination                                                          | Status       |
+| -------------------------------------------------------------------- | ------------ |
+| [BigQuery](/docs/guides/database/replication/pipelines/bigquery)     | Public alpha |
+| [ClickHouse](/docs/guides/database/replication/pipelines/clickhouse) | Public alpha |
+| [DuckLake](/docs/guides/database/replication/pipelines/ducklake)     | Public alpha |
+| [Snowflake](/docs/guides/database/replication/pipelines/snowflake)   | Public alpha |
 
 ## Use cases
 
@@ -55,7 +53,7 @@ You might use database replication for:
 
 For realtime features and syncing data to browsers and mobile apps, see [Realtime](/docs/guides/realtime).
 
-Realtime also uses Postgres changes, but it is intended for broadcasting database updates to clients rather than maintaining a copy of your database in another system.
+Realtime also uses [Postgres changes](/docs/guides/realtime/postgres-changes), but it is intended for broadcasting database updates to clients rather than maintaining a copy of your database in another system.
 
 ## Concepts and terms
 

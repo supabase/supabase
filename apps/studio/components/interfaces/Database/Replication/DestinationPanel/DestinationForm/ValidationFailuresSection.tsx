@@ -7,8 +7,8 @@ import { InlineLink } from '@/components/ui/InlineLink'
 import type { ValidationFailure } from '@/data/replication/validate-destination-mutation'
 
 interface ValidationFailuresSectionProps {
-  destinationFailures: ValidationFailure[]
-  pipelineFailures: ValidationFailure[]
+  destinationFailures: readonly ValidationFailure[]
+  pipelineFailures: readonly ValidationFailure[]
 }
 
 export const ValidationFailuresSection = ({
@@ -49,9 +49,9 @@ export const ValidationFailuresSection = ({
             Database settings
           </InlineLink>
         ) : (
-          'Database settings'
+          <span>Database settings</span>
         )}
-        .
+        <span>.</span>
       </p>
       <Card>
         <Accordion type="multiple">

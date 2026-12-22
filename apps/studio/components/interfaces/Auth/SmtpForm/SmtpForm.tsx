@@ -1,5 +1,4 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { PermissionAction } from '@supabase/shared-types/out/constants'
 import { useParams } from 'common'
 import { useEffect, useState } from 'react'
 import { SubmitHandler, useForm, useWatch } from 'react-hook-form'
@@ -12,11 +11,7 @@ import {
   Form,
   FormControl,
   FormField,
-  FormInputGroupInput,
   Input,
-  InputGroup,
-  InputGroupAddon,
-  InputGroupText,
   Switch,
 } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
@@ -36,7 +31,7 @@ import { NoPermission } from '@/components/ui/NoPermission'
 import { useAuthConfigQuery } from '@/data/auth/auth-config-query'
 import { useAuthConfigUpdateMutation } from '@/data/auth/auth-config-update-mutation'
 import { useAuthTemplateResetMutation } from '@/data/auth/auth-template-reset-mutation'
-import { useAsyncCheckPermissions } from '@/hooks/misc/useCheckPermissions'
+import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { preprocessEmptyNumberInput } from '@/lib/forms/zod-number-input'
 
@@ -62,15 +57,6 @@ const smtpEnabledSchema = z.object({
       .min(1, 'Must be a valid port number more than 0')
       .max(65535, 'Must be a valid port number no more than 65535')
   ),
-  SMTP_MAX_FREQUENCY: preprocessEmptyNumberInput(
-    z.coerce
-      .number({
-        required_error: 'Rate limit is required',
-        invalid_type_error: 'Rate limit is required',
-      })
-      .min(1, 'Must be more than 0')
-      .max(32767, 'Must not be more than 32,767 an hour')
-  ),
   SMTP_USER: z.string().trim().min(1, 'SMTP Username is required'),
   SMTP_PASS: z.string().trim().optional(),
 })
@@ -81,7 +67,6 @@ const smtpDisabledSchema = z.object({
   SMTP_SENDER_NAME: z.string().optional(),
   SMTP_HOST: z.string().optional(),
   SMTP_PORT: preprocessEmptyNumberInput(z.coerce.number().optional()),
-  SMTP_MAX_FREQUENCY: preprocessEmptyNumberInput(z.coerce.number().optional()),
   SMTP_USER: z.string().optional(),
   SMTP_PASS: z.string().optional(),
 })
@@ -106,13 +91,12 @@ export const SmtpForm = () => {
   const [showDisableConfirmation, setShowDisableConfirmation] = useState(false)
   const [pendingValues, setPendingValues] = useState<SmtpFormValues | null>(null)
 
-  const { can: canReadConfig } = useAsyncCheckPermissions(
-    PermissionAction.READ,
-    'custom_config_gotrue'
+  const { can: canReadConfig } = useAsyncCheckPermissionsV2(
+    FGA_PERMISSIONS.PROJECT.AUTH_CONFIG_READ
   )
-  const { can: canUpdateConfig } = useAsyncCheckPermissions(
-    PermissionAction.UPDATE,
-    'custom_config_gotrue'
+
+  const { can: canUpdateConfig } = useAsyncCheckPermissionsV2(
+    FGA_PERMISSIONS.PROJECT.AUTH_CONFIG_WRITE
   )
 
   const blockEditingOnReset =
@@ -138,7 +122,6 @@ export const SmtpForm = () => {
       SMTP_SENDER_NAME: '',
       SMTP_HOST: '',
       SMTP_PORT: undefined,
-      SMTP_MAX_FREQUENCY: undefined,
       SMTP_USER: '',
       SMTP_PASS: '',
       ENABLE_SMTP: false,
@@ -146,6 +129,8 @@ export const SmtpForm = () => {
   })
 
   const { isDirty } = form.formState
+  // Edits made while a save is in flight would be overwritten by the reset on success
+  const controlsDisabled = !canUpdateConfig || isUpdatingConfig
   const smtpHost = useWatch({ control: form.control, name: 'SMTP_HOST' })
   const enableSmtp = useWatch({ control: form.control, name: 'ENABLE_SMTP' })
 
@@ -189,6 +174,15 @@ export const SmtpForm = () => {
         },
         onSuccess: () => {
           toast.success('Successfully updated settings')
+          // Treat what was just saved as the new baseline, otherwise the form stays dirty.
+          // The password is write-only, so it always resets to empty. The port input holds strings
+          // but the schema coerces it to a number, so convert it back or editing the port away
+          // and back to its saved value would stay dirty.
+          form.reset(
+            (ENABLE_SMTP
+              ? { ...values, SMTP_PASS: '', SMTP_PORT: String(values.SMTP_PORT) }
+              : { ...generateFormValues(), ENABLE_SMTP: false }) as SmtpFormValues
+          )
           onSuccess?.()
         },
       }
@@ -295,7 +289,7 @@ export const SmtpForm = () => {
                           aria-label="Toggle SMTP"
                           checked={field.value}
                           onCheckedChange={field.onChange}
-                          disabled={!canUpdateConfig}
+                          disabled={controlsDisabled}
                         />
                       </FormControl>
                     </FormItemLayout>
@@ -326,7 +320,7 @@ export const SmtpForm = () => {
                                 <Input
                                   {...field}
                                   placeholder="noreply@yourdomain.com"
-                                  disabled={!canUpdateConfig}
+                                  disabled={controlsDisabled}
                                 />
                               </FormControl>
                             </FormItemLayout>
@@ -345,7 +339,7 @@ export const SmtpForm = () => {
                                 <Input
                                   {...field}
                                   placeholder="Your Name"
-                                  disabled={!canUpdateConfig}
+                                  disabled={controlsDisabled}
                                 />
                               </FormControl>
                             </FormItemLayout>
@@ -376,7 +370,7 @@ export const SmtpForm = () => {
                                 <Input
                                   {...field}
                                   placeholder="your.smtp.host.com"
-                                  disabled={!canUpdateConfig}
+                                  disabled={controlsDisabled}
                                 />
                               </FormControl>
                             </FormItemLayout>
@@ -416,33 +410,8 @@ export const SmtpForm = () => {
                                   value={field.value}
                                   onChange={(e) => field.onChange(e.target.value)}
                                   placeholder="587"
-                                  disabled={!canUpdateConfig}
+                                  disabled={controlsDisabled}
                                 />
-                              </FormControl>
-                            </FormItemLayout>
-                          )}
-                        />
-
-                        <FormField
-                          control={form.control}
-                          name="SMTP_MAX_FREQUENCY"
-                          render={({ field }) => (
-                            <FormItemLayout
-                              label="Minimum interval per user"
-                              description="The minimum time in seconds between emails before another email can be sent to the same user."
-                            >
-                              <FormControl>
-                                <InputGroup>
-                                  <FormInputGroupInput
-                                    type="number"
-                                    value={field.value}
-                                    onChange={(e) => field.onChange(e.target.value)}
-                                    disabled={!canUpdateConfig}
-                                  />
-                                  <InputGroupAddon align="inline-end">
-                                    <InputGroupText>seconds</InputGroupText>
-                                  </InputGroupAddon>
-                                </InputGroup>
                               </FormControl>
                             </FormItemLayout>
                           )}
@@ -460,7 +429,7 @@ export const SmtpForm = () => {
                                 <Input
                                   {...field}
                                   placeholder="SMTP Username"
-                                  disabled={!canUpdateConfig}
+                                  disabled={controlsDisabled}
                                 />
                               </FormControl>
                             </FormItemLayout>
@@ -493,7 +462,7 @@ export const SmtpForm = () => {
                                       ? STORED_SECRET_PLACEHOLDER
                                       : undefined
                                   }
-                                  disabled={!canUpdateConfig}
+                                  disabled={controlsDisabled}
                                 />
                               </FormControl>
                             </FormItemLayout>
@@ -526,6 +495,7 @@ export const SmtpForm = () => {
                 <div className="flex items-center gap-x-2">
                   {isDirty && (
                     <Button
+                      disabled={isUpdatingConfig}
                       onClick={() => {
                         form.reset()
                       }}

@@ -3,25 +3,28 @@ import {
   NavSectionContent,
   NavSectionList,
 } from '~/components/Navigation/NavSection'
+import { listsPage } from '~/components/Navigation/NavigationMenu/navTree'
 import { useTheme } from 'next-themes'
 import Image from 'next/legacy/image'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { Accordion } from 'radix-ui'
-import React, { useEffect, useRef } from 'react'
+import React, { useState, type PropsWithChildren } from 'react'
+import { cn } from 'ui'
 
-import MenuIconPicker from './MenuIconPicker'
+import { SidebarGroupLabel } from './SidebarGroupLabel'
 
 type NavAccordionItem = {
+  name?: string
   url?: string
   enabled?: boolean
   items?: NavAccordionItem[]
 }
 
-function hasActiveDescendant(item: NavAccordionItem, pathname: string): boolean {
-  if (item.enabled === false) return false
-  if (item.url === pathname) return true
-  return item.items?.some((child) => hasActiveDescendant(child, pathname)) ?? false
+interface LinkContainerProps extends PropsWithChildren {
+  url: string
+  isCurrent: boolean
+  className: string
 }
 
 function isRenderable(item: NavAccordionItem): boolean {
@@ -31,25 +34,35 @@ function isRenderable(item: NavAccordionItem): boolean {
   return item.items?.some(isRenderable) ?? false
 }
 
-const HeaderLink = React.memo(function HeaderLink(props: {
-  title: string
-  id: string
-  url: string
-}) {
-  const pathname = usePathname()
+function groupLinks(item: NavAccordionItem): Array<{ name: string; url: string }> {
+  return (item.items ?? [])
+    .filter((child) => isRenderable(child))
+    .flatMap((child) => [
+      ...(child.url && child.name ? [{ name: child.name, url: child.url }] : []),
+      ...groupLinks(child),
+    ])
+}
+
+const scrollIntoViewRef = (node: HTMLElement | null) => {
+  node?.scrollIntoView({ block: 'nearest', behavior: 'instant' })
+}
+
+const LinkContainer = ({ url, isCurrent, className, children }: LinkContainerProps) => {
+  const isExternal = url.startsWith('https://')
 
   return (
-    <span
-      className={[
-        ' ',
-        !props.title && 'capitalize',
-        props.url === pathname ? 'text-primary' : 'hover:text-primary text-foreground',
-      ].join(' ')}
+    <Link
+      ref={isCurrent ? scrollIntoViewRef : undefined}
+      href={url}
+      aria-current={isCurrent ? 'page' : undefined}
+      className={className}
+      target={isExternal ? '_blank' : undefined}
+      rel={isExternal ? 'noopener noreferrer' : undefined}
     >
-      {props.title ?? props.id}
-    </span>
+      {children}
+    </Link>
   )
-})
+}
 
 const ContentAccordionLink = React.memo(function ContentAccordionLink(props: any) {
   const pathname = usePathname()
@@ -58,76 +71,60 @@ const ContentAccordionLink = React.memo(function ContentAccordionLink(props: any
   const activeItem =
     props.subItem.url === pathname &&
     !childItems.some((child: NavAccordionItem) => child.url === pathname)
-  const activeItemRef = useRef<HTMLLIElement>(null)
   const enabledChildren = childItems.filter(isRenderable)
   const hasChildren = enabledChildren.length > 0
 
   const isChildActive = enabledChildren.some((child: NavAccordionItem) =>
-    hasActiveDescendant(child, pathname)
+    listsPage(child, pathname)
   )
+  const [isOpen, setIsOpen] = useState(isChildActive)
+  const [openedPathname, setOpenedPathname] = useState(pathname)
 
-  const accordionValue = props.subItem.url || props.subItem.name
-
-  const LinkContainer = (props) => {
-    const isExternal = props.url.startsWith('https://')
-
-    return (
-      <Link
-        href={props.url}
-        className={props.className}
-        target={isExternal ? '_blank' : undefined}
-        rel={isExternal ? 'noopener noreferrer' : undefined}
-      >
-        {props.children}
-      </Link>
-    )
+  // a route change to a page in the group opens it, and the user can still close it after that
+  if (pathname !== openedPathname) {
+    setOpenedPathname(pathname)
+    if (isChildActive) setIsOpen(true)
   }
 
-  useEffect(() => {
-    // scroll to active item
-    if (activeItem && activeItemRef.current) {
-      // this is a hack, but seems a common one on Stackoverflow
-      setTimeout(() => {
-        activeItemRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
-      }, 0)
-    }
-  })
+  const accordionValue = props.subItem.url || props.subItem.name
+  const handleValueChange = (value: string) => setIsOpen(value === accordionValue)
 
   if (!hasChildren && !props.subItem.url) return null
 
   return (
-    <li ref={!hasChildren && activeItem ? activeItemRef : null}>
+    <li>
       {hasChildren ? (
         <Accordion.Root
           collapsible
           type="single"
           className="space-y-0.5"
-          defaultValue={isChildActive ? accordionValue : undefined}
+          value={isOpen ? accordionValue : ''}
+          onValueChange={handleValueChange}
         >
           <Accordion.Item key={accordionValue} value={accordionValue}>
             <Accordion.Trigger
+              ref={activeItem ? scrollIntoViewRef : undefined}
+              aria-current={activeItem ? 'page' : undefined}
               className={[
-                'flex items-center gap-2 w-full',
-                'cursor-pointer transition text-sm',
+                'flex items-center gap-2 w-full min-h-8 py-1.5',
+                'cursor-pointer text-sm text-left',
                 'focus-inset rounded-md',
-                activeItem
-                  ? 'text-primary font-medium'
-                  : 'hover:text-foreground text-foreground-lighter',
+                activeItem ? 'text-foreground' : 'text-foreground-light hover:text-foreground',
               ].join(' ')}
             >
               <span className="flex items-center justify-between w-full">
                 <div className="flex items-center gap-2">
                   {props.subItem.icon && (
                     <Image
-                      alt={props.subItem.name}
-                      src={`${props.subItem.icon}${!resolvedTheme?.includes('dark') ? '-light' : ''}.svg`}
+                      alt=""
+                      src={`${props.subItem.icon}${props.subItem.hasLightIcon && !resolvedTheme?.includes('dark') ? '-light' : ''}.svg`}
                       width={15}
                       height={15}
                     />
                   )}
                   {props.subItem.name}
                 </div>
-                <NavSectionCaret />
+                <NavSectionCaret className="h-lh self-start" />
               </span>
             </Accordion.Trigger>
             <Accordion.Content asChild>
@@ -141,19 +138,21 @@ const ContentAccordionLink = React.memo(function ContentAccordionLink(props: any
                     return (
                       <li key={`${props.subItem.name}-${child.url}`}>
                         <Link
+                          ref={child.url === pathname ? scrollIntoViewRef : undefined}
                           href={child.url}
+                          aria-current={child.url === pathname ? 'page' : undefined}
                           className={[
-                            'relative block py-1.25 pl-1 -ml-1 cursor-pointer transition text-sm',
-                            'focus-inset rounded-md',
+                            'relative block py-1.5 pl-3 -ml-3 -mr-0.5 pr-2.5 cursor-pointer text-sm',
+                            'focus-inset rounded-r-md',
                             child.url === pathname
-                              ? 'text-primary'
-                              : 'hover:text-primary text-foreground-lighter',
+                              ? 'text-foreground'
+                              : 'text-foreground-light hover:text-foreground',
                           ].join(' ')}
                         >
                           {child.url === pathname && (
                             <span
                               aria-hidden
-                              className="absolute left-[-13px] top-1/2 h-[1em] w-px -translate-y-1/2 bg-current"
+                              className="absolute -left-px top-1/2 h-4 w-px -translate-y-1/2 bg-brand"
                             />
                           )}
                           {child.name}
@@ -164,26 +163,34 @@ const ContentAccordionLink = React.memo(function ContentAccordionLink(props: any
                 </NavSectionList>
               </NavSectionContent>
             </Accordion.Content>
+            <ul hidden>
+              {groupLinks(props.subItem).map((child) => (
+                <li key={`${child.name}-${child.url}`}>
+                  <Link href={child.url}>{child.name}</Link>
+                </li>
+              ))}
+            </ul>
           </Accordion.Item>
         </Accordion.Root>
       ) : (
         <LinkContainer
           url={props.subItem.url}
+          isCurrent={activeItem}
           className={[
             'flex items-center gap-2',
-            'cursor-pointer transition text-sm',
+            'min-h-8 -ml-2.5 -mr-0.5 px-2.5 py-1.5',
+            'cursor-pointer text-sm',
             'focus-inset rounded-md',
             activeItem
-              ? 'text-primary font-medium'
-              : 'hover:text-foreground text-foreground-lighter',
+              ? 'bg-selection font-medium text-foreground'
+              : 'text-foreground-light hover:text-foreground',
           ].join(' ')}
-          parent={props.subItem.parent}
         >
           <div className="flex items-center gap-2">
             {props.subItem.icon && (
               <Image
-                alt={props.subItem.name}
-                src={`${props.subItem.icon}${!resolvedTheme?.includes('dark') ? '-light' : ''}.svg`}
+                alt=""
+                src={`${props.subItem.icon}${props.subItem.hasLightIcon && !resolvedTheme?.includes('dark') ? '-light' : ''}.svg`}
                 width={15}
                 height={15}
               />
@@ -200,13 +207,19 @@ const ContentLink = React.memo(function ContentLink(props: any) {
   const pathname = usePathname()
 
   return (
-    <li className="mb-1.5">
+    <li>
       <Link
+        ref={props.url === pathname ? scrollIntoViewRef : undefined}
         href={props.url}
+        aria-current={props.url === pathname ? 'page' : undefined}
         className={[
-          'cursor-pointer transition text-sm',
+          'flex min-h-8 items-center gap-2',
+          '-ml-2.5 -mr-0.5 px-2.5 py-1.5',
+          'cursor-pointer text-sm',
           'focus-inset rounded-md',
-          props.url === pathname ? 'text-primary' : 'hover:text-foreground text-foreground-lighter',
+          props.url === pathname
+            ? 'bg-selection font-medium text-foreground'
+            : 'text-foreground-light hover:text-foreground',
         ].join(' ')}
       >
         {props.icon && (
@@ -219,7 +232,7 @@ const ContentLink = React.memo(function ContentLink(props: any) {
 })
 
 const Content = (props) => {
-  const { menu, id } = props
+  const { menu } = props
 
   if (menu.enabled === false) {
     return null
@@ -227,13 +240,6 @@ const Content = (props) => {
 
   return (
     <div className="relative w-full flex flex-col gap-0 pb-5">
-      <Link href={menu.url ?? ''}>
-        <div className="flex items-center gap-3 my-3 text-primary">
-          <MenuIconPicker icon={menu.icon} />
-          <HeaderLink title={menu.title} url={menu.url} id={id} />
-        </div>
-      </Link>
-
       <ul data-testid="docs-guide-navigation-list" className="flex flex-col gap-0">
         {menu.items.map((entry) => {
           if (entry.enabled === false) return null
@@ -243,13 +249,18 @@ const Content = (props) => {
             if (enabledItems.length === 0) return null
 
             return (
-              <li key={entry.name}>
-                <div className="flex flex-col gap-2.5">
-                  <div className="h-px w-full bg-border my-3"></div>
-                  <span className="font-mono text-xs uppercase text-foreground font-medium tracking-wider">
-                    {entry.name}
-                  </span>
-                  <ul className="flex flex-col gap-2.5">
+              <li key={entry.name} className="group/entry">
+                <div className="flex flex-col gap-1">
+                  <SidebarGroupLabel
+                    className={cn(
+                      'flex pt-6 pb-1.5 group-first/entry:pt-2',
+                      // the docs sidebar nav sets data-has-overview when the getting started row is above the first section label
+                      'lg:in-data-has-overview:group-first/entry:pt-6'
+                    )}
+                  >
+                    {entry.shortName ?? entry.name}
+                  </SidebarGroupLabel>
+                  <ul className="flex flex-col">
                     {enabledItems.map((subItem) => (
                       <ContentAccordionLink key={subItem.name} subItem={subItem} />
                     ))}
@@ -268,4 +279,4 @@ const Content = (props) => {
   )
 }
 
-export default React.memo(Content)
+export const NavigationMenuGuideListItems = React.memo(Content)

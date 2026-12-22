@@ -113,7 +113,7 @@ Next.js runs Sentry across browser, server, and edge runtimes, and auth-aware se
 
 2. Add `Sentry.instrumentSupabaseClient` to each factory. For example, the server client with `@supabase/ssr`:
 
-```ts utils/supabase/server.ts
+```ts name=utils/supabase/server.ts
 import * as Sentry from '@sentry/nextjs'
 import { createServerClient } from '@supabase/ssr'
 

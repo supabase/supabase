@@ -1,6 +1,5 @@
 import { FeatureFlagContext, LOCAL_STORAGE_KEYS, safeLocalStorage, useFlag } from 'common'
 import { noop } from 'lodash'
-import { useQueryState } from 'nuqs'
 import {
   createContext,
   useCallback,
@@ -13,8 +12,13 @@ import {
 } from 'react'
 
 import { useFeaturePreviews } from './useFeaturePreviews'
+import { useProjectStorageConfigQuery } from '@/data/config/project-storage-config-query'
+import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { IS_PLATFORM } from '@/lib/constants'
 import { EMPTY_OBJ } from '@/lib/void'
+
+const { useQueryState } = createQueryHooks('__root__')
 
 type FeaturePreviewContextType = {
   flags: { [key: string]: boolean }
@@ -90,6 +94,18 @@ export const FeaturePreviewContextProvider = ({ children }: PropsWithChildren) =
 
 // Helpers
 
+export const usePipelineCreationPreview = () => {
+  const { flags, isInitialized } = useFeaturePreviewContext()
+  const isAvailable = useFlag('pipelineCreationWizard')
+  const isEnabled =
+    IS_PLATFORM &&
+    isInitialized &&
+    isAvailable &&
+    flags[LOCAL_STORAGE_KEYS.UI_PREVIEW_PIPELINE_CREATION] === true
+
+  return { isEnabled, isLoading: !isInitialized }
+}
+
 export const useIsColumnLevelPrivilegesEnabled = () => {
   const { flags } = useFeaturePreviewContext()
   return flags[LOCAL_STORAGE_KEYS.UI_PREVIEW_CLS]
@@ -142,22 +158,39 @@ export const useIsSqlEditorManualSaveEnabled = () => {
   return flags[LOCAL_STORAGE_KEYS.UI_PREVIEW_SQL_EDITOR_MANUAL_SAVE]
 }
 
-export const useIsMarketplaceEnabled = () => {
-  const { flags } = useFeaturePreviewContext()
-  const isMarketplaceEnabled = useFlag('marketplaceIntegrations')
-  return isMarketplaceEnabled && flags[LOCAL_STORAGE_KEYS.UI_PREVIEW_MARKETPLACE]
-}
-
 export const useIsExplorerEnabled = () => {
   const { flags } = useFeaturePreviewContext()
   const isExplorerEnabled = useFlag('explorer')
   return isExplorerEnabled && flags[LOCAL_STORAGE_KEYS.UI_PREVIEW_EXPLORER]
 }
 
+/** Three gates: the ConfigCat kill switch, the project's capability, and the user's opt-in. */
 export const useIsStorageVersioningEnabled = () => {
+  const ref = useProjectRef()
   const { flags } = useFeaturePreviewContext()
   const isStorageVersioningEnabled = useFlag('storageVersioningPrivateAlpha')
-  return isStorageVersioningEnabled && flags[LOCAL_STORAGE_KEYS.UI_PREVIEW_STORAGE_VERSIONING]
+  const { data } = useProjectStorageConfigQuery({ projectRef: ref })
+  const isObjectVersioningAvailable = !!data?.capabilities?.object_versioning
+
+  return (
+    isStorageVersioningEnabled &&
+    isObjectVersioningAvailable &&
+    flags[LOCAL_STORAGE_KEYS.UI_PREVIEW_STORAGE_VERSIONING]
+  )
+}
+
+/** Two gates: the ConfigCat kill switch and the user's opt-in. */
+export const useIsTracesEnabled = () => {
+  const { flags } = useFeaturePreviewContext()
+  const isTracesEnabled = useFlag('enableTracesWaterfall')
+  return isTracesEnabled && flags[LOCAL_STORAGE_KEYS.UI_PREVIEW_TRACES]
+}
+
+/** Two gates: the ConfigCat kill switch and the user's opt-in. */
+export const useIsLogVolumeControlEnabled = () => {
+  const { flags } = useFeaturePreviewContext()
+  const isLogVolumeControlsEnabled = useFlag('enableLogVolumeControls')
+  return isLogVolumeControlsEnabled && flags[LOCAL_STORAGE_KEYS.UI_PREVIEW_LOG_VOLUME_CONTROL]
 }
 
 export const useFeaturePreviewModal = () => {
@@ -173,7 +206,7 @@ export const useFeaturePreviewModal = () => {
 
   const selectFeaturePreview = useCallback(
     (featureKey: (typeof featurePreviews)[number]['key']) => {
-      setFeaturePreviewModal(featureKey)
+      void setFeaturePreviewModal(featureKey)
     },
     [setFeaturePreviewModal]
   )
@@ -181,7 +214,7 @@ export const useFeaturePreviewModal = () => {
   const toggleFeaturePreviewModal = useCallback(
     (value: boolean) => {
       if (!value) {
-        setFeaturePreviewModal(null)
+        void setFeaturePreviewModal(null)
       } else {
         selectFeaturePreview(selectedFeatureKey)
       }

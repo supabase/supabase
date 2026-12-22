@@ -1,19 +1,13 @@
-import dynamic from 'next/dynamic'
-import Link from 'next/link'
-import React, { isValidElement, memo, ReactNode, useMemo, type ReactElement } from 'react'
-import type { StreamdownProps } from 'streamdown'
-import {
-  Button,
-  cn,
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogSection,
-  DialogTitle,
-  DialogTrigger,
-} from 'ui'
+import React, {
+  isValidElement,
+  lazy,
+  memo,
+  ReactNode,
+  Suspense,
+  useMemo,
+  type ReactElement,
+} from 'react'
+import { cn } from 'ui'
 import { CodeBlock, type CodeBlockLang } from 'ui-patterns/CodeBlock'
 import { markdownComponents } from 'ui-patterns/Markdown'
 
@@ -21,12 +15,13 @@ import { EdgeFunctionBlock } from '../EdgeFunctionBlock/EdgeFunctionBlock'
 import { AssistantSnippetProps } from './AIAssistant.types'
 import { AssistantQueryCell } from './AssistantQueryCell'
 import { CollapsibleCodeBlock } from './CollapsibleCodeBlock'
-import { defaultUrlTransform, wrapPlaceholderUrls } from './Message.utils'
+import { Hyperlink, MarkdownImagePlaceholder, useStudioBaseUrl } from './MarkdownSafeComponents'
+import { wrapPlaceholderUrls } from './Message.utils'
+import { blockedHtmlComponents, remarkEscapeRawHtml } from './remarkEscapeRawHtml'
 
-const Streamdown = dynamic<StreamdownProps>(
-  () => import('streamdown').then((mod) => mod.Streamdown),
-  { ssr: false }
-)
+const Streamdown = lazy(() => import('streamdown').then((mod) => ({ default: mod.Streamdown })))
+
+const remarkPlugins = [remarkEscapeRawHtml]
 
 // Streamdown splits ordered lists with complex content (e.g. code blocks) into
 // separate <ol> elements. The `start` attribute preserves semantics for screen
@@ -61,71 +56,13 @@ export const InlineCode = memo(
 )
 InlineCode.displayName = 'InlineCode'
 
-export const Hyperlink = memo(({ href, children }: { href?: string; children?: ReactNode }) => {
-  const isExternalURL = !href?.startsWith('https://supabase.com/dashboard')
-  const safeUrl = defaultUrlTransform(href ?? '')
-  const isSafeUrl = safeUrl.length > 0
-
-  if (!isSafeUrl) {
-    return <span className="text-foreground">{children}</span>
-  }
-
-  return (
-    <Dialog>
-      <DialogTrigger asChild>
-        <span
-          className={cn(
-            'm-0! text-foreground cursor-pointer transition',
-            'underline underline-offset-2 decoration-foreground-muted hover:decoration-foreground-lighter'
-          )}
-        >
-          {children}
-        </span>
-      </DialogTrigger>
-      <DialogContent size="small">
-        <DialogHeader className="border-b">
-          <DialogTitle>Verify the link before navigating</DialogTitle>
-        </DialogHeader>
-
-        <DialogSection className="flex flex-col">
-          <p className="text-sm text-foreground-light">
-            This link will take you to the following URL:
-          </p>
-          <p className="text-sm text-foreground">{safeUrl}</p>
-          <p className="text-sm text-foreground-light mt-2">Are you sure you want to head there?</p>
-        </DialogSection>
-
-        <DialogFooter>
-          <DialogClose asChild>
-            <Button className="opacity-100">Cancel</Button>
-          </DialogClose>
-          <DialogClose asChild>
-            <Button asChild variant="primary" className="opacity-100">
-              {isExternalURL ? (
-                <a href={safeUrl} target="_blank" rel="noreferrer noopener">
-                  Head to link
-                </a>
-              ) : (
-                <Link href={safeUrl}>Head to link</Link>
-              )}
-            </Button>
-          </DialogClose>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  )
-})
-Hyperlink.displayName = 'Hyperlink'
-
 const baseMarkdownComponents = {
   ol: OrderedList,
   li: ListItem,
   h3: Heading3,
   code: InlineCode,
   a: Hyperlink,
-  img: ({ src }: React.JSX.IntrinsicElements['img']) => (
-    <span className="text-foreground-light font-mono">[Image: {src?.toString()}]</span>
-  ),
+  img: MarkdownImagePlaceholder,
 }
 
 export const MessageMarkdown = memo(function MessageMarkdown({
@@ -141,6 +78,7 @@ export const MessageMarkdown = memo(function MessageMarkdown({
   className?: string
   children: ReactNode
 }) {
+  const studioBaseUrl = useStudioBaseUrl()
   const markdownSource = useMemo(() => {
     if (typeof children === 'string') {
       return wrapPlaceholderUrls(children)
@@ -157,6 +95,7 @@ export const MessageMarkdown = memo(function MessageMarkdown({
     () => ({
       ...markdownComponents,
       ...baseMarkdownComponents,
+      ...blockedHtmlComponents,
       pre: (props: React.JSX.IntrinsicElements['pre']) => (
         <MarkdownPre id={id} isLoading={isLoading} readOnly={readOnly}>
           {props.children}
@@ -167,9 +106,17 @@ export const MessageMarkdown = memo(function MessageMarkdown({
   )
 
   return (
-    <Streamdown className={className} components={allMarkdownComponents}>
-      {markdownSource}
-    </Streamdown>
+    <Suspense fallback={null}>
+      <Streamdown
+        className={className}
+        components={allMarkdownComponents}
+        remarkPlugins={remarkPlugins}
+        // Without an origin, Streamdown replaces relative links with blocked text.
+        defaultOrigin={studioBaseUrl}
+      >
+        {markdownSource}
+      </Streamdown>
+    </Suspense>
   )
 })
 

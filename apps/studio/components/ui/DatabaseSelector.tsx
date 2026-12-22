@@ -1,7 +1,5 @@
-import { useParams } from 'common'
 import { noop } from 'lodash'
-import { Check, ChevronDown, Loader2, Plus } from 'lucide-react'
-import { parseAsBoolean, useQueryState } from 'nuqs'
+import { CheckIcon, ChevronDownIcon, Loader2Icon, PlusIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import {
   Button,
@@ -29,10 +27,14 @@ import { REPLICA_STATUS } from '@/components/interfaces/Settings/Infrastructure/
 import { CommandItemLink } from '@/components/ui/CommandItemLink'
 import { useReadReplicasQuery } from '@/data/read-replicas/replicas-query'
 import { formatDatabaseID, formatDatabaseRegion } from '@/data/read-replicas/replicas.utils'
+import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { useIsHighAvailability } from '@/hooks/misc/useSelectedProject'
 import { IS_PLATFORM } from '@/lib/constants'
 import { useDatabaseSelectorStateSnapshot } from '@/state/database-selector'
+
+const { useSetQueryState } = createQueryHooks('/project/$ref')
 
 interface DatabaseSelectorProps {
   selectedDatabaseId?: string // To override initial state
@@ -55,11 +57,11 @@ export const DatabaseSelector = ({
   className,
   isForm = false,
 }: DatabaseSelectorProps) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const isHighAvailability = useIsHighAvailability()
 
   const [open, setOpen] = useState(false)
-  const [, setShowConnect] = useQueryState('showConnect', parseAsBoolean.withDefault(false))
+  const setShowConnect = useSetQueryState('showConnect')
 
   const { infrastructureReadReplicas } = useIsFeatureEnabled(['infrastructure:read_replicas'])
 
@@ -68,9 +70,13 @@ export const DatabaseSelector = ({
 
   const { data, isPending: isLoading, isSuccess } = useReadReplicasQuery({ projectRef })
   const databases = data ?? []
-  const sortedDatabases = databases
-    .sort((a, b) => (a.inserted_at > b.inserted_at ? 1 : 0))
-    .sort((database) => (database.identifier === projectRef ? -1 : 0))
+  const sortedDatabases = [...databases].sort((a, b) => {
+    if (a.identifier !== b.identifier) {
+      if (a.identifier === projectRef) return -1
+      if (b.identifier === projectRef) return 1
+    }
+    return a.inserted_at.localeCompare(b.inserted_at)
+  })
 
   const selectedDatabase = databases.find((db) => db.identifier === selectedDatabaseId)
   const selectedDatabaseRegion = formatDatabaseRegion(selectedDatabase?.region ?? '')
@@ -95,8 +101,8 @@ export const DatabaseSelector = ({
             </span>
           )}
           <Button
-            icon={isLoading && <Loader2 className="animate-spin" />}
-            iconRight={<ChevronDown strokeWidth={1.5} size={12} />}
+            icon={isLoading && <Loader2Icon className="animate-spin" />}
+            iconRight={<ChevronDownIcon strokeWidth={1.5} size={12} />}
             {...buttonProps}
             className={cn(
               'justify-start',
@@ -149,7 +155,7 @@ export const DatabaseSelector = ({
                   >
                     <div className="w-full flex items-center justify-between">
                       <p>{option.name}</p>
-                      {option.id === selectedDatabaseId && <Check size={14} />}
+                      {option.id === selectedDatabaseId && <CheckIcon size={14} />}
                     </div>
                   </CommandItem>
                 ))}
@@ -179,10 +185,7 @@ export const DatabaseSelector = ({
                           </div>
                         </TooltipTrigger>
                         <TooltipContent side="right" className="w-80">
-                          <Markdown
-                            className="text-xs text-foreground"
-                            content={`Replica unable to accept requests as its ${status}. [View infrastructure settings](${getInfrastructurePath(projectRef)}) for more information.`}
-                          />
+                          <Markdown className="text-xs text-foreground">{`Replica unable to accept requests as its ${status}. [View infrastructure settings](${getInfrastructurePath(projectRef)}) for more information.`}</Markdown>
                         </TooltipContent>
                       </Tooltip>
                     )
@@ -210,7 +213,7 @@ export const DatabaseSelector = ({
                             ? 'Primary database'
                             : `Read replica (${region} - ${id})`}
                         </p>
-                        {database.identifier === selectedDatabaseId && <Check size={16} />}
+                        {database.identifier === selectedDatabaseId && <CheckIcon size={16} />}
                       </div>
                     </CommandItem>
                   )
@@ -225,10 +228,10 @@ export const DatabaseSelector = ({
                   className="cursor-pointer w-full gap-2"
                   onSelect={() => {
                     setOpen(false)
-                    setShowConnect(false)
+                    void setShowConnect(null)
                   }}
                 >
-                  <Plus size={14} strokeWidth={1.5} />
+                  <PlusIcon size={14} strokeWidth={1.5} />
                   <p>Create a new read replica</p>
                 </CommandItemLink>
               </CommandGroup>

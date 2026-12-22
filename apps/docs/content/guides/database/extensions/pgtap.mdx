@@ -11,7 +11,7 @@ description: 'Unit testing in Postgres.'
 This section covers basic concepts:
 
 - Unit tests: allow you to test small parts of a system (like a database table!).
-- TAP: stands for [Test Anything Protocol](http://testanything.org/). It is an framework which aims to simplify the error reporting during testing.
+- TAP: stands for [Test Anything Protocol](http://testanything.org/). It is a framework which aims to simplify the error reporting during testing.
 
 ## Enable the extension
 
@@ -133,7 +133,7 @@ API:
 ## Testing functions
 
 ```sql
-prepare hello_expr as select 'hello'
+prepare hello_expr as select 'hello';
 
 begin;
 select plan(3);
@@ -144,6 +144,8 @@ select results_eq('select * from hello_world()', 'hello_expr');          -- test
 
 select * from finish();
 rollback;
+
+deallocate hello_expr;
 ```
 
 API:

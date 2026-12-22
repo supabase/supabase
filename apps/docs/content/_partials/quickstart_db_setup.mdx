@@ -27,7 +27,7 @@ using (true);`
 
 ## 2. Set up your database
 
-When your Supabase project is up and running, create an `instruments` table with some sample data. Then set only the privileges each Postgres role needs, add [Row Level Security (RLS)](/docs/guides/database/postgres/row-level-security) for enhanced security for database data by default, and create an RLS policy to make the data in the table publicly readable.
+When your Supabase project is up and running, create an `instruments` table with some sample data. Then set only the privileges each [Postgres role](/docs/guides/database/postgres/roles) needs, add [Row Level Security (RLS)](/docs/guides/database/postgres/row-level-security) for enhanced security for database data by default, and create an RLS policy to make the data in the table publicly readable.
 
 Do these steps within your project's dashboard by copying and running the snippet in your project's [SQL Editor](/dashboard/project/_/sql/new).
 
@@ -37,7 +37,7 @@ Save some steps by <a href={`/dashboard/project/_/sql/new?content=${encodeURICom
 
 </Admonition>
 
-<Admonition type="note" title="Want to setup the database programmatically?">
+<Admonition type="note" title="Want to set up the database programmatically?">
 
 You can use [the Management API](/docs/reference/api/v1-run-a-query) or ask [the MCP server](/docs/guides/ai-tools/mcp#database) to execute SQL queries.
 

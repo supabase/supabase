@@ -3,11 +3,12 @@
 import { usePathname } from 'next/navigation'
 import { Accordion } from 'radix-ui'
 import { PropsWithChildren } from 'react'
+import { cn } from 'ui'
 
 import { type NavMenuSection } from '../Navigation.types'
 import { MenuId } from './NavigationMenu'
 import * as NavItems from './NavigationMenu.constants'
-import NavigationMenuGuideListItems from './NavigationMenuGuideListItems'
+import { NavigationMenuGuideListItems } from './NavigationMenuGuideListItems'
 
 const NavigationMenuGuideList = ({
   id,
@@ -18,8 +19,6 @@ const NavigationMenuGuideList = ({
 }) => {
   const pathname = usePathname()
   const firstLevelRoute = pathname?.split('/')?.slice(0, 4)?.join('/')
-
-  // eslint-disable-next-line import/namespace -- dynamic access, can't lint properly
   let menu = NavItems[id]
 
   if (id === MenuId.Integrations && additionalNavItems?.integrations) {
@@ -83,10 +82,12 @@ const NavigationMenuGuideList = ({
 export function NavigationMenuGuideListWrapper({
   id,
   firstLevelRoute,
+  className,
   children,
 }: PropsWithChildren<{
   id: string
   firstLevelRoute?: string
+  className?: string
 }>) {
   return (
     <Accordion.Root
@@ -94,7 +95,10 @@ export function NavigationMenuGuideListWrapper({
       key={id}
       type="single"
       value={firstLevelRoute}
-      className="transition-all duration-150 ease-out opacity-100 ml-0 delay-150 w-full"
+      className={cn(
+        'transition-all duration-150 ease-out opacity-100 ml-0 delay-150 w-full',
+        className
+      )}
     >
       {children}
     </Accordion.Root>

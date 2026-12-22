@@ -1,20 +1,14 @@
+import { useNavigate } from '@tanstack/react-router'
 import { useParams } from 'common'
-import { useRouter } from 'next/router'
 import { useEffect, useMemo } from 'react'
 
 import { useProjectOAuthIntegrationData } from './Landing.utils'
 import { useAvailableIntegrations } from './useAvailableIntegrations'
 import { useInstalledIntegrations } from './useInstalledIntegrations'
-import {
-  areRequiredExtensionsInstalledFor,
-  getFilteredNavItems,
-  getInstallActionType,
-  type InstallActionType,
-} from './useIntegrationDetail.utils'
-import { useIsMarketplaceEnabled } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
-import { useDatabaseExtensionsQuery } from '@/data/database-extensions/database-extensions-query'
+import { getInstallActionType, type InstallActionType } from './useIntegrationDetail.utils'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
+import { navigateToUrl } from '@/lib/navigation'
 
 export type IntegrationTab = {
   label: string
@@ -23,17 +17,12 @@ export type IntegrationTab = {
 }
 
 export const useIntegrationDetail = () => {
-  const router = useRouter()
+  const navigate = useNavigate()
   const { ref, id, pageId, childId } = useParams()
 
   const { integrationsWrappers } = useIsFeatureEnabled(['integrations:wrappers'])
-  const isMarketplaceEnabled = useIsMarketplaceEnabled()
 
   const { data: project } = useSelectedProjectQuery()
-  const { data: extensions } = useDatabaseExtensionsQuery({
-    projectRef: project?.ref,
-    connectionString: project?.connectionString,
-  })
 
   const { data: allIntegrations, isPending: isAvailableLoading } = useAvailableIntegrations()
   const { installedIntegrations, isLoading: isInstalledLoading } = useInstalledIntegrations()
@@ -55,21 +44,7 @@ export const useIntegrationDetail = () => {
 
   const isInstalled = !!integration && !!installation
 
-  const areRequiredExtensionsInstalled = useMemo(
-    () => areRequiredExtensionsInstalledFor(integration, extensions),
-    [integration, extensions]
-  )
-
-  const navItems = useMemo(
-    () =>
-      getFilteredNavItems({
-        integration,
-        isInstalled,
-        isMarketplaceEnabled,
-        areRequiredExtensionsInstalled,
-      }),
-    [integration, isInstalled, isMarketplaceEnabled, areRequiredExtensionsInstalled]
-  )
+  const navItems = useMemo(() => integration?.navigation ?? [], [integration])
 
   const activeRoute = pageId ?? 'overview'
 
@@ -102,17 +77,10 @@ export const useIntegrationDetail = () => {
   )
 
   const installActionType: InstallActionType = useMemo(
-    () =>
-      getInstallActionType({
-        integration,
-        isMarketplaceEnabled,
-        areRequiredExtensionsInstalled,
-        isInstalled,
-      }),
-    [integration, isMarketplaceEnabled, areRequiredExtensionsInstalled, isInstalled]
+    () => getInstallActionType({ integration, isInstalled }),
+    [integration, isInstalled]
   )
 
-  const isReady = !!router?.isReady
   const isWrapperBlocked = !integrationsWrappers && !!id?.endsWith('_wrapper')
 
   const pageTitle = integration?.name ?? 'Integration not found'
@@ -120,17 +88,10 @@ export const useIntegrationDetail = () => {
     integration?.description ?? 'If you think this is an error, please contact support'
 
   useEffect(() => {
-    if (
-      router?.isReady &&
-      !isAvailableLoading &&
-      !isInstalledLoading &&
-      !!integration &&
-      pageId &&
-      !isKnownRoute
-    ) {
-      router.replace(`/project/${ref}/integrations/${id}/overview`)
+    if (!isAvailableLoading && !isInstalledLoading && !!integration && pageId && !isKnownRoute) {
+      navigateToUrl(navigate, `/project/${ref}/integrations/${id}/overview`, { replace: true })
     }
-  }, [router, pageId, ref, id, integration, isKnownRoute, isAvailableLoading, isInstalledLoading])
+  }, [navigate, pageId, ref, id, integration, isKnownRoute, isAvailableLoading, isInstalledLoading])
 
   return {
     ref,
@@ -142,7 +103,6 @@ export const useIntegrationDetail = () => {
     isKnownRoute,
     layout,
     tabs,
-    isReady,
     isWrapperBlocked,
     pageTitle,
     pageSubTitle,
@@ -151,7 +111,6 @@ export const useIntegrationDetail = () => {
     installation,
     integrationStatus,
     isInstalled,
-    areRequiredExtensionsInstalled,
     installActionType,
     wrappersTabHref,
     isAvailableLoading,

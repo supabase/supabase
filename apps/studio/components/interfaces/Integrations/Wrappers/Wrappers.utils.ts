@@ -19,8 +19,8 @@ const tableSchema = z
 export const getWrapperCreationFormSchema = (wrapperMeta: WrapperMeta) => {
   let wrapperSchema = {
     // Common validation for all wrappers
-    wrapper_name: z.string().min(1, 'Please provide a name for your wrapper'),
-  } as Record<string, any>
+    server_name: z.string().min(1, 'Please provide a name for your server'),
+  } as Record<string, z.ZodTypeAny>
 
   // Add wrapper specific options
   wrapperMeta.server.options.forEach((option) => {
@@ -53,11 +53,11 @@ export const getWrapperCreationFormSchema = (wrapperMeta: WrapperMeta) => {
 export const getEditionFormSchema = (wrapperMeta: WrapperMeta) => {
   let wrapperSchema = {
     // Common validation for all wrappers
-    wrapper_name: z.string().min(1, 'Please provide a name for your wrapper'),
+    server_name: z.string().min(1, 'Please provide a name for your server'),
     tables: z
       .array(tableSchema, { required_error: 'Please provide at least one table' })
       .min(1, 'Please provide at least one table'),
-  } as Record<string, any>
+  } as Record<string, z.ZodTypeAny>
 
   // Add wrapper specific options
   wrapperMeta.server.options.forEach((option) => {
@@ -81,7 +81,7 @@ export const getTableFormSchema = (table: Table) => {
         type: z.string().min(1, 'Required'),
       })
     ),
-  } as Record<string, any>
+  } as Record<string, z.ZodTypeAny>
 
   table.options.forEach((option) => {
     if (option.required) {
@@ -108,54 +108,6 @@ export const getTableFormSchema = (table: Table) => {
   )
 }
 
-export const makeValidateRequired = (options: { name: string; required: boolean }[]) => {
-  const requiredOptionsSet = new Set(
-    options.filter((option) => option.required).map((option) => option.name)
-  )
-
-  const requiredArrayOptionsSet = new Set(
-    Array.from(requiredOptionsSet).filter((option) => option.includes('.'))
-  )
-  const requiredArrayOptions = Array.from(requiredArrayOptionsSet)
-
-  return (values: Record<string, any>) => {
-    const errors = Object.fromEntries(
-      Object.entries(values)
-        .flatMap(([key, value]) =>
-          Array.isArray(value)
-            ? [[key, value], ...value.map((v, i) => [`${key}.${i}`, v])]
-            : [[key, value]]
-        )
-        .filter(([_key, value]) => {
-          const [key, idx] = _key.split('.')
-
-          if (
-            idx !== undefined &&
-            requiredOptionsSet.has(key) &&
-            Object.keys(value).some((subKey) => requiredArrayOptionsSet.has(`${key}.${subKey}`))
-          ) {
-            const arrayOption = requiredArrayOptions.find((option) => option.startsWith(`${key}.`))
-            if (arrayOption) {
-              const subKey = arrayOption.split('.')[1]
-              return !value[subKey]
-            }
-
-            return false
-          }
-
-          return requiredOptionsSet.has(key) && (Array.isArray(value) ? value.length < 1 : !value)
-        })
-        .map(([key]) => {
-          if (key === 'table_name') return [key, 'Please provide a name for your table']
-          else if (key === 'columns') return [key, 'Please select at least one column']
-          else return [key, 'This field is required']
-        })
-    )
-
-    return errors
-  }
-}
-
 export const NewTable = {} as FormattedWrapperTable
 
 export interface FormattedWrapperTable {
@@ -166,7 +118,7 @@ export interface FormattedWrapperTable {
   schema_name: string
   table_name: string
   object?: string // From options object for Firebase/Stripe
-  [key: string]: any // For other dynamic options from table.options
+  [key: string]: unknown // For other dynamic options from table.options
 }
 
 export const formatWrapperTables = (

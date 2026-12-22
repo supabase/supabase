@@ -77,15 +77,33 @@
         "type": "operation"
       },
       {
+        "id": "v2-get-trace",
+        "title": "Get trace",
+        "slug": "v2-get-trace",
+        "type": "operation"
+      },
+      {
         "id": "v2-list-log-drains",
         "title": "List log drains",
         "slug": "v2-list-log-drains",
         "type": "operation"
       },
       {
+        "id": "v1-post-project-logs",
+        "title": "Post project logs",
+        "slug": "v1-post-project-logs",
+        "type": "operation"
+      },
+      {
         "id": "v1-scrape-project-metrics",
         "title": "Scrape project metrics",
         "slug": "v1-scrape-project-metrics",
+        "type": "operation"
+      },
+      {
+        "id": "v1-scrape-project-metrics-legacy",
+        "title": "Scrape project metrics legacy",
+        "slug": "v1-scrape-project-metrics-legacy",
         "type": "operation"
       },
       {
@@ -221,6 +239,12 @@
         "type": "operation"
       },
       {
+        "id": "v2-get-organization-billing-subscription",
+        "title": "Get organization billing subscription",
+        "slug": "v2-get-organization-billing-subscription",
+        "type": "operation"
+      },
+      {
         "id": "v1-list-project-addons",
         "title": "List project addons",
         "slug": "v1-list-project-addons",
@@ -230,6 +254,42 @@
         "id": "v1-remove-project-addon",
         "title": "Remove project addon",
         "slug": "v1-remove-project-addon",
+        "type": "operation"
+      }
+    ]
+  },
+  {
+    "type": "category",
+    "title": "Compute",
+    "items": [
+      {
+        "id": "v2-create-compute-instance-upload",
+        "title": "Create compute instance upload",
+        "slug": "v2-create-compute-instance-upload",
+        "type": "operation"
+      },
+      {
+        "id": "v2-delete-a-compute-instance",
+        "title": "Delete a compute instance",
+        "slug": "v2-delete-a-compute-instance",
+        "type": "operation"
+      },
+      {
+        "id": "v2-deploy-a-compute-instance",
+        "title": "Deploy a compute instance",
+        "slug": "v2-deploy-a-compute-instance",
+        "type": "operation"
+      },
+      {
+        "id": "v2-get-a-compute-instance",
+        "title": "Get a compute instance",
+        "slug": "v2-get-a-compute-instance",
+        "type": "operation"
+      },
+      {
+        "id": "v2-list-all-compute-instances",
+        "title": "List all compute instances",
+        "slug": "v2-list-all-compute-instances",
         "type": "operation"
       }
     ]
@@ -407,6 +467,12 @@
         "type": "operation"
       },
       {
+        "id": "v1-patch-postgres-config",
+        "title": "Patch postgres config",
+        "slug": "v1-patch-postgres-config",
+        "type": "operation"
+      },
+      {
         "id": "v1-read-only-query",
         "title": "Read only query",
         "slug": "v1-read-only-query",
@@ -569,6 +635,12 @@
         "type": "operation"
       },
       {
+        "id": "v1-delete-all-functions",
+        "title": "Delete all functions",
+        "slug": "v1-delete-all-functions",
+        "type": "operation"
+      },
+      {
         "id": "v1-deploy-a-function",
         "title": "Deploy a function",
         "slug": "v1-deploy-a-function",
@@ -629,6 +701,24 @@
         "type": "operation"
       },
       {
+        "id": "v2-delete-environment-secret",
+        "title": "Delete environment secret",
+        "slug": "v2-delete-environment-secret",
+        "type": "operation"
+      },
+      {
+        "id": "v2-delete-environment-variable",
+        "title": "Delete environment variable",
+        "slug": "v2-delete-environment-variable",
+        "type": "operation"
+      },
+      {
+        "id": "v2-deploy-environment",
+        "title": "Deploy environment",
+        "slug": "v2-deploy-environment",
+        "type": "operation"
+      },
+      {
         "id": "v1-diff-a-branch",
         "title": "Diff a branch",
         "slug": "v1-diff-a-branch",
@@ -677,6 +767,18 @@
         "type": "operation"
       },
       {
+        "id": "v2-list-environment-secrets",
+        "title": "List environment secrets",
+        "slug": "v2-list-environment-secrets",
+        "type": "operation"
+      },
+      {
+        "id": "v2-list-environment-variables",
+        "title": "List environment variables",
+        "slug": "v2-list-environment-variables",
+        "type": "operation"
+      },
+      {
         "id": "v1-merge-a-branch",
         "title": "Merge a branch",
         "slug": "v1-merge-a-branch",
@@ -698,6 +800,18 @@
         "id": "v1-restore-a-branch",
         "title": "Restore a branch",
         "slug": "v1-restore-a-branch",
+        "type": "operation"
+      },
+      {
+        "id": "v2-set-environment-secret",
+        "title": "Set environment secret",
+        "slug": "v2-set-environment-secret",
+        "type": "operation"
+      },
+      {
+        "id": "v2-set-environment-variable",
+        "title": "Set environment variable",
+        "slug": "v2-set-environment-variable",
         "type": "operation"
       },
       {
@@ -749,63 +863,63 @@
     "title": "Organization webhooks",
     "items": [
       {
-        "id": "v2-organizations-slug-webhooks-deliveries-id-get",
-        "title": "Organizations slug webhooks deliveries id get",
-        "slug": "v2-organizations-slug-webhooks-deliveries-id-get",
-        "type": "operation"
-      },
-      {
-        "id": "v2-organizations-slug-webhooks-deliveries-id-retry-post",
-        "title": "Organizations slug webhooks deliveries id retry post",
-        "slug": "v2-organizations-slug-webhooks-deliveries-id-retry-post",
+        "id": "v2-organizations-slug-webhooks-endpoints-post",
+        "title": "Create endpoint",
+        "slug": "v2-organizations-slug-webhooks-endpoints-post",
         "type": "operation"
       },
       {
         "id": "v2-organizations-slug-webhooks-endpoints-delete",
-        "title": "Organizations slug webhooks endpoints delete",
+        "title": "Delete all endpoints",
         "slug": "v2-organizations-slug-webhooks-endpoints-delete",
         "type": "operation"
       },
       {
-        "id": "v2-organizations-slug-webhooks-endpoints-get",
-        "title": "Organizations slug webhooks endpoints get",
-        "slug": "v2-organizations-slug-webhooks-endpoints-get",
-        "type": "operation"
-      },
-      {
         "id": "v2-organizations-slug-webhooks-endpoints-id-delete",
-        "title": "Organizations slug webhooks endpoints id delete",
+        "title": "Delete endpoint",
         "slug": "v2-organizations-slug-webhooks-endpoints-id-delete",
         "type": "operation"
       },
       {
-        "id": "v2-organizations-slug-webhooks-endpoints-id-deliveries-get",
-        "title": "Organizations slug webhooks endpoints id deliveries get",
-        "slug": "v2-organizations-slug-webhooks-endpoints-id-deliveries-get",
+        "id": "v2-organizations-slug-webhooks-deliveries-id-get",
+        "title": "Get delivery",
+        "slug": "v2-organizations-slug-webhooks-deliveries-id-get",
         "type": "operation"
       },
       {
         "id": "v2-organizations-slug-webhooks-endpoints-id-get",
-        "title": "Organizations slug webhooks endpoints id get",
+        "title": "Get endpoint",
         "slug": "v2-organizations-slug-webhooks-endpoints-id-get",
         "type": "operation"
       },
       {
-        "id": "v2-organizations-slug-webhooks-endpoints-id-patch",
-        "title": "Organizations slug webhooks endpoints id patch",
-        "slug": "v2-organizations-slug-webhooks-endpoints-id-patch",
+        "id": "v2-organizations-slug-webhooks-endpoints-id-deliveries-get",
+        "title": "List deliveries",
+        "slug": "v2-organizations-slug-webhooks-endpoints-id-deliveries-get",
+        "type": "operation"
+      },
+      {
+        "id": "v2-organizations-slug-webhooks-endpoints-get",
+        "title": "List endpoints",
+        "slug": "v2-organizations-slug-webhooks-endpoints-get",
+        "type": "operation"
+      },
+      {
+        "id": "v2-organizations-slug-webhooks-deliveries-id-retry-post",
+        "title": "Retry delivery",
+        "slug": "v2-organizations-slug-webhooks-deliveries-id-retry-post",
         "type": "operation"
       },
       {
         "id": "v2-organizations-slug-webhooks-endpoints-id-test-post",
-        "title": "Organizations slug webhooks endpoints id test post",
+        "title": "Send test event",
         "slug": "v2-organizations-slug-webhooks-endpoints-id-test-post",
         "type": "operation"
       },
       {
-        "id": "v2-organizations-slug-webhooks-endpoints-post",
-        "title": "Organizations slug webhooks endpoints post",
-        "slug": "v2-organizations-slug-webhooks-endpoints-post",
+        "id": "v2-organizations-slug-webhooks-endpoints-id-patch",
+        "title": "Update endpoint",
+        "slug": "v2-organizations-slug-webhooks-endpoints-id-patch",
         "type": "operation"
       }
     ]
@@ -873,6 +987,12 @@
         "title": "List organization roles",
         "slug": "v2-list-organization-roles",
         "type": "operation"
+      },
+      {
+        "id": "v2-remove-organization-members",
+        "title": "Remove organization members",
+        "slug": "v2-remove-organization-members",
+        "type": "operation"
       }
     ]
   },
@@ -890,6 +1010,12 @@
         "id": "v2-delete-organization-invitations",
         "title": "Delete organization invitations",
         "slug": "v2-delete-organization-invitations",
+        "type": "operation"
+      },
+      {
+        "id": "v2-list-organization-invitations",
+        "title": "List organization invitations",
+        "slug": "v2-list-organization-invitations",
         "type": "operation"
       }
     ]
@@ -911,63 +1037,63 @@
     "title": "Project webhooks",
     "items": [
       {
-        "id": "v2-projects-ref-webhooks-deliveries-id-get",
-        "title": "Projects ref webhooks deliveries id get",
-        "slug": "v2-projects-ref-webhooks-deliveries-id-get",
-        "type": "operation"
-      },
-      {
-        "id": "v2-projects-ref-webhooks-deliveries-id-retry-post",
-        "title": "Projects ref webhooks deliveries id retry post",
-        "slug": "v2-projects-ref-webhooks-deliveries-id-retry-post",
+        "id": "v2-projects-ref-webhooks-endpoints-post",
+        "title": "Create endpoint",
+        "slug": "v2-projects-ref-webhooks-endpoints-post",
         "type": "operation"
       },
       {
         "id": "v2-projects-ref-webhooks-endpoints-delete",
-        "title": "Projects ref webhooks endpoints delete",
+        "title": "Delete all endpoints",
         "slug": "v2-projects-ref-webhooks-endpoints-delete",
         "type": "operation"
       },
       {
-        "id": "v2-projects-ref-webhooks-endpoints-get",
-        "title": "Projects ref webhooks endpoints get",
-        "slug": "v2-projects-ref-webhooks-endpoints-get",
-        "type": "operation"
-      },
-      {
         "id": "v2-projects-ref-webhooks-endpoints-id-delete",
-        "title": "Projects ref webhooks endpoints id delete",
+        "title": "Delete endpoint",
         "slug": "v2-projects-ref-webhooks-endpoints-id-delete",
         "type": "operation"
       },
       {
-        "id": "v2-projects-ref-webhooks-endpoints-id-deliveries-get",
-        "title": "Projects ref webhooks endpoints id deliveries get",
-        "slug": "v2-projects-ref-webhooks-endpoints-id-deliveries-get",
+        "id": "v2-projects-ref-webhooks-deliveries-id-get",
+        "title": "Get delivery",
+        "slug": "v2-projects-ref-webhooks-deliveries-id-get",
         "type": "operation"
       },
       {
         "id": "v2-projects-ref-webhooks-endpoints-id-get",
-        "title": "Projects ref webhooks endpoints id get",
+        "title": "Get endpoint",
         "slug": "v2-projects-ref-webhooks-endpoints-id-get",
         "type": "operation"
       },
       {
-        "id": "v2-projects-ref-webhooks-endpoints-id-patch",
-        "title": "Projects ref webhooks endpoints id patch",
-        "slug": "v2-projects-ref-webhooks-endpoints-id-patch",
+        "id": "v2-projects-ref-webhooks-endpoints-id-deliveries-get",
+        "title": "List deliveries",
+        "slug": "v2-projects-ref-webhooks-endpoints-id-deliveries-get",
+        "type": "operation"
+      },
+      {
+        "id": "v2-projects-ref-webhooks-endpoints-get",
+        "title": "List endpoints",
+        "slug": "v2-projects-ref-webhooks-endpoints-get",
+        "type": "operation"
+      },
+      {
+        "id": "v2-projects-ref-webhooks-deliveries-id-retry-post",
+        "title": "Retry delivery",
+        "slug": "v2-projects-ref-webhooks-deliveries-id-retry-post",
         "type": "operation"
       },
       {
         "id": "v2-projects-ref-webhooks-endpoints-id-test-post",
-        "title": "Projects ref webhooks endpoints id test post",
+        "title": "Send test event",
         "slug": "v2-projects-ref-webhooks-endpoints-id-test-post",
         "type": "operation"
       },
       {
-        "id": "v2-projects-ref-webhooks-endpoints-post",
-        "title": "Projects ref webhooks endpoints post",
-        "slug": "v2-projects-ref-webhooks-endpoints-post",
+        "id": "v2-projects-ref-webhooks-endpoints-id-patch",
+        "title": "Update endpoint",
+        "slug": "v2-projects-ref-webhooks-endpoints-id-patch",
         "type": "operation"
       }
     ]
@@ -989,6 +1115,12 @@
         "type": "operation"
       },
       {
+        "id": "v2-create-notebook",
+        "title": "Create notebook",
+        "slug": "v2-create-notebook",
+        "type": "operation"
+      },
+      {
         "id": "v2-create-private-link-association",
         "title": "Create private link association",
         "slug": "v2-create-private-link-association",
@@ -1007,6 +1139,12 @@
         "type": "operation"
       },
       {
+        "id": "v2-delete-notebook",
+        "title": "Delete notebook",
+        "slug": "v2-delete-notebook",
+        "type": "operation"
+      },
+      {
         "id": "v2-delete-private-link-association",
         "title": "Delete private link association",
         "slug": "v2-delete-private-link-association",
@@ -1016,6 +1154,18 @@
         "id": "v2-delete-private-link-association-for-database",
         "title": "Delete private link association for database",
         "slug": "v2-delete-private-link-association-for-database",
+        "type": "operation"
+      },
+      {
+        "id": "v2-delete-project-function",
+        "title": "Delete project function",
+        "slug": "v2-delete-project-function",
+        "type": "operation"
+      },
+      {
+        "id": "v2-download-project-backup",
+        "title": "Download project backup",
+        "slug": "v2-download-project-backup",
         "type": "operation"
       },
       {
@@ -1046,6 +1196,12 @@
         "id": "v1-get-network-restrictions",
         "title": "Get network restrictions",
         "slug": "v1-get-network-restrictions",
+        "type": "operation"
+      },
+      {
+        "id": "v2-get-notebook",
+        "title": "Get notebook",
+        "slug": "v2-get-notebook",
         "type": "operation"
       },
       {
@@ -1109,6 +1265,12 @@
         "type": "operation"
       },
       {
+        "id": "v2-list-notebooks",
+        "title": "List notebooks",
+        "slug": "v2-list-notebooks",
+        "type": "operation"
+      },
+      {
         "id": "v2-list-private-link-associations",
         "title": "List private link associations",
         "slug": "v2-list-private-link-associations",
@@ -1139,6 +1301,24 @@
         "type": "operation"
       },
       {
+        "id": "v2-project-get-downloadable-backups",
+        "title": "Project get downloadable backups",
+        "slug": "v2-project-get-downloadable-backups",
+        "type": "operation"
+      },
+      {
+        "id": "v2-projects-database-clone-status",
+        "title": "Projects database clone status",
+        "slug": "v2-projects-database-clone-status",
+        "type": "operation"
+      },
+      {
+        "id": "v2-projects-database-cloneable-backups",
+        "title": "Projects database cloneable backups",
+        "slug": "v2-projects-database-cloneable-backups",
+        "type": "operation"
+      },
+      {
         "id": "v1-restart-a-project",
         "title": "Restart a project",
         "slug": "v1-restart-a-project",
@@ -1148,6 +1328,12 @@
         "id": "v1-restore-a-project",
         "title": "Restore a project",
         "slug": "v1-restore-a-project",
+        "type": "operation"
+      },
+      {
+        "id": "v1-review-network-restrictions",
+        "title": "Review network restrictions",
+        "slug": "v1-review-network-restrictions",
         "type": "operation"
       },
       {
@@ -1169,9 +1355,135 @@
         "type": "operation"
       },
       {
+        "id": "v2-update-notebook",
+        "title": "Update notebook",
+        "slug": "v2-update-notebook",
+        "type": "operation"
+      },
+      {
         "id": "v1-upgrade-postgres-version",
         "title": "Upgrade postgres version",
         "slug": "v1-upgrade-postgres-version",
+        "type": "operation"
+      }
+    ]
+  },
+  {
+    "type": "category",
+    "title": "Projects Warehouse",
+    "items": [
+      {
+        "id": "v2-add-warehouse-replication",
+        "title": "Add warehouse replication",
+        "slug": "v2-add-warehouse-replication",
+        "type": "operation"
+      },
+      {
+        "id": "v2-create-warehouse-setup",
+        "title": "Create warehouse setup",
+        "slug": "v2-create-warehouse-setup",
+        "type": "operation"
+      },
+      {
+        "id": "v2-disable-warehouse",
+        "title": "Disable warehouse",
+        "slug": "v2-disable-warehouse",
+        "type": "operation"
+      },
+      {
+        "id": "v2-enable-warehouse",
+        "title": "Enable warehouse",
+        "slug": "v2-enable-warehouse",
+        "type": "operation"
+      },
+      {
+        "id": "v2-get-warehouse-capacity",
+        "title": "Get warehouse capacity",
+        "slug": "v2-get-warehouse-capacity",
+        "type": "operation"
+      },
+      {
+        "id": "v2-get-warehouse-connection",
+        "title": "Get warehouse connection",
+        "slug": "v2-get-warehouse-connection",
+        "type": "operation"
+      },
+      {
+        "id": "v2-get-warehouse-ingestion-stats",
+        "title": "Get warehouse ingestion stats",
+        "slug": "v2-get-warehouse-ingestion-stats",
+        "type": "operation"
+      },
+      {
+        "id": "v2-get-warehouse-query-stats",
+        "title": "Get warehouse query stats",
+        "slug": "v2-get-warehouse-query-stats",
+        "type": "operation"
+      },
+      {
+        "id": "v2-get-warehouse-setup",
+        "title": "Get warehouse setup",
+        "slug": "v2-get-warehouse-setup",
+        "type": "operation"
+      },
+      {
+        "id": "v2-get-warehouse-status",
+        "title": "Get warehouse status",
+        "slug": "v2-get-warehouse-status",
+        "type": "operation"
+      },
+      {
+        "id": "v2-get-warehouse-storage-stats",
+        "title": "Get warehouse storage stats",
+        "slug": "v2-get-warehouse-storage-stats",
+        "type": "operation"
+      },
+      {
+        "id": "v2-get-warehouse-table",
+        "title": "Get warehouse table",
+        "slug": "v2-get-warehouse-table",
+        "type": "operation"
+      },
+      {
+        "id": "v2-get-warehouse-table-layout",
+        "title": "Get warehouse table layout",
+        "slug": "v2-get-warehouse-table-layout",
+        "type": "operation"
+      },
+      {
+        "id": "v2-get-warehouse-teardown",
+        "title": "Get warehouse teardown",
+        "slug": "v2-get-warehouse-teardown",
+        "type": "operation"
+      },
+      {
+        "id": "v2-list-warehouse-tables",
+        "title": "List warehouse tables",
+        "slug": "v2-list-warehouse-tables",
+        "type": "operation"
+      },
+      {
+        "id": "v2-remove-warehouse-replication",
+        "title": "Remove warehouse replication",
+        "slug": "v2-remove-warehouse-replication",
+        "type": "operation"
+      },
+      {
+        "id": "v2-restart-warehouse-replication",
+        "title": "Restart warehouse replication",
+        "slug": "v2-restart-warehouse-replication",
+        "type": "operation"
+      },
+      {
+        "id": "v2-resync-warehouse-replication",
+        "title": "Resync warehouse replication",
+        "slug": "v2-resync-warehouse-replication",
+        "type": "operation"
+      },
+      {
+        "id": "v2-update-warehouse-table-layout",
+        "title": "Update warehouse table layout",
+        "slug": "v2-update-warehouse-table-layout",
         "type": "operation"
       }
     ]
@@ -1322,36 +1634,24 @@
   },
   {
     "type": "category",
-    "title": "Workers",
+    "title": "Usage",
     "items": [
       {
-        "id": "v2-create-worker-upload",
-        "title": "Create worker upload",
-        "slug": "v2-create-worker-upload",
+        "id": "v2-get-organization-usage-meter",
+        "title": "Get organization usage meter",
+        "slug": "v2-get-organization-usage-meter",
         "type": "operation"
       },
       {
-        "id": "v2-delete-a-worker",
-        "title": "Delete a worker",
-        "slug": "v2-delete-a-worker",
+        "id": "v2-get-usage-meter-catalog",
+        "title": "Get usage meter catalog",
+        "slug": "v2-get-usage-meter-catalog",
         "type": "operation"
       },
       {
-        "id": "v2-deploy-a-worker",
-        "title": "Deploy a worker",
-        "slug": "v2-deploy-a-worker",
-        "type": "operation"
-      },
-      {
-        "id": "v2-get-a-worker",
-        "title": "Get a worker",
-        "slug": "v2-get-a-worker",
-        "type": "operation"
-      },
-      {
-        "id": "v2-list-all-workers",
-        "title": "List all workers",
-        "slug": "v2-list-all-workers",
+        "id": "v2-list-organization-usage-meter-top-projects",
+        "title": "List organization usage meter top projects",
+        "slug": "v2-list-organization-usage-meter-top-projects",
         "type": "operation"
       }
     ]
