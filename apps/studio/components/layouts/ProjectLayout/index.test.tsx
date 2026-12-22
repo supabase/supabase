@@ -112,7 +112,9 @@ vi.mock('../MainScrollContainerContext', () => ({
 }))
 
 vi.mock('./BuildingState', () => ({ default: () => null }))
-vi.mock('./ConnectingState', () => ({ default: () => null }))
+vi.mock('./ConnectingState', () => ({
+  default: () => <div>Connecting to project</div>,
+}))
 vi.mock('./LoadingState', () => ({ LoadingState: () => null }))
 vi.mock('./PausedState/ProjectPausedState', () => ({
   ProjectPausedState: () => <div>Project paused</div>,
@@ -277,6 +279,7 @@ const createProjectRouter = async () => {
     '/project/$ref',
     '/project/$ref/branches',
     '/project/$ref/observability/query-performance',
+    '/project/$ref/settings/updates',
   ].map((path) => createRoute({ getParentRoute: () => rootRoute, path }))
   const router = createTestRouter(mockRoute.url, rootRoute.addChildren(routes))
   await router.load()
@@ -288,11 +291,11 @@ const renderWithRouter = async (ui: ReactNode) => {
   return render(<RouterContextProvider router={router}>{ui}</RouterContextProvider>)
 }
 
-const renderLayout = () =>
+const renderLayout = (children: ReactNode = <div />) =>
   renderWithRouter(
     <MobileSheetProvider>
       <ProjectLayout product="Database" isBlocking={false}>
-        <div />
+        {children}
       </ProjectLayout>
     </MobileSheetProvider>
   )
@@ -447,6 +450,24 @@ describe('ProjectLayout title', () => {
     await renderLayout()
 
     expect(screen.queryByText('Project paused')).not.toBeInTheDocument()
+  })
+
+  it('renders Updates content when PostgREST is offline', async () => {
+    mockProjectState.current = { ...mockProjectState.current, postgrestStatus: 'OFFLINE' }
+    mockRoute.url = '/project/default/settings/updates'
+
+    await renderLayout(<div>Service versions</div>)
+
+    expect(screen.getByText('Service versions')).toBeInTheDocument()
+  })
+
+  it('renders the connecting state for a route that requires PostgREST when it is offline', async () => {
+    mockProjectState.current = { ...mockProjectState.current, postgrestStatus: 'OFFLINE' }
+
+    await renderLayout(<div>Query performance</div>)
+
+    expect(screen.getByText('Connecting to project')).toBeInTheDocument()
+    expect(screen.queryByText('Query performance')).not.toBeInTheDocument()
   })
 
   describe('main scroll reset', () => {

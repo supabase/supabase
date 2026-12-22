@@ -84,6 +84,7 @@ const routesToIgnoreDBConnection = [
 
 const routesToIgnorePostgrestConnection = [
   '/project/$ref/settings/general',
+  '/project/$ref/settings/updates',
   '/project/$ref/settings/infrastructure',
   '/project/$ref/settings/addons',
   '/project/$ref/database/settings',
