@@ -131,15 +131,15 @@ const DatabaseUsage = () => {
   const databaseSizeBytes = databaseSizeData ?? 0
   const currentDiskSize = project?.volumeSizeGb ?? 0
 
-  const { data: diskConfig } = useDiskAttributesQuery({ projectRef: project?.ref })
+  const { data: diskConfig } = useDiskAttributesQuery({ projectRef: ref })
   const { data: maxConnections } = useMaxConnectionsQuery({
     projectRef: project?.ref,
     connectionString: project?.connectionString,
   })
-  usePgbouncerConfigQuery({ projectRef: project?.ref })
+  usePgbouncerConfigQuery({ projectRef: ref })
 
   // PGBouncer connections
-  const { data: addons } = useProjectAddonsQuery({ projectRef: project?.ref })
+  const { data: addons } = useProjectAddonsQuery({ projectRef: ref })
   const computeInstance = addons?.selected_addons.find((addon) => addon.type === 'compute_instance')
   const poolingOptimizations =
     POOLING_OPTIMIZATIONS[
