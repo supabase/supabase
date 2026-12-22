@@ -1,6 +1,6 @@
 import * as NavItems from '~/components/Navigation/NavigationMenu/NavigationMenu.constants'
 import { REFERENCES } from '~/content/navigation.references'
-import { isEnabled, menuListsPage } from '~/features/IaNav/navTree'
+import { isEnabled, menuListsPage } from '~/components/Navigation/NavigationMenu/navTree'
 
 export interface BreadcrumbItem {
   name?: string
@@ -46,7 +46,7 @@ function getSectionMenu(pathname: string, navItems: typeof NavItems) {
   const top = trimmed.split('/')[0]
   const key = SECTION_PATH_TO_KEY[top] ?? 'gettingstarted'
   const prefixMenu = (navItems as Record<string, any>)[key]
-  // option-1 (layout v2) trees list some pages outside their url prefix, so the tree that lists the page wins
+  // some trees list pages outside their url prefix, so the tree that lists the page wins
   return (
     [prefixMenu, ...Object.values(navItems)].find((menu) => menuListsPage(menu, pathname)) ??
     prefixMenu

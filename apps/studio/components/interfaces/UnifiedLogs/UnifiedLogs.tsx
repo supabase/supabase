@@ -12,7 +12,14 @@ import {
   Table,
   useReactTable,
 } from '@tanstack/react-table'
-import { IS_PLATFORM, LOCAL_STORAGE_KEYS, useFeatureFlags, useFlag, useParams } from 'common'
+import {
+  IS_PLATFORM,
+  LOCAL_STORAGE_KEYS,
+  useBreakpoint,
+  useFeatureFlags,
+  useFlag,
+  useParams,
+} from 'common'
 import {
   Layers2Icon,
   Loader2Icon,
@@ -45,6 +52,7 @@ import {
 import { RefreshButton } from '../../ui/DataTable/RefreshButton'
 import { generateDynamicColumns, UNIFIED_LOGS_COLUMNS } from './components/Columns'
 import { DownloadLogsButton } from './components/DownloadLogsButton'
+import { LogRefreshMarker } from './components/LogRefreshMarker'
 import { LogsFilterBar } from './components/LogsFilterBar'
 import { getLogAttributeSources } from './components/LogsFilterBar.utils'
 import { LogsListPanel } from './components/LogsListPanel'
@@ -117,6 +125,7 @@ import { useLocalStorageQuery } from '@/hooks/misc/useLocalStorage'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { useShowMultigresLogs } from '@/hooks/misc/useShowMultigresLogs'
 import { useShowPipelinesLogs } from '@/hooks/misc/useShowPipelinesLogs'
+import { pluralize } from '@/lib/helpers'
 import { useTrack } from '@/lib/telemetry/track'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 import { useShortcut } from '@/state/shortcuts/useShortcut'
@@ -179,6 +188,9 @@ export const UnifiedLogs = ({
     canDelete: canDeleteView,
     retry: retrySavedViews,
   } = useLogsViews()
+  const belowSm = useBreakpoint('sm')
+  const belowMd = useBreakpoint('md')
+  const belowLg = useBreakpoint('lg')
   const isMobile = useIsMobile()
   const [isFilterBarOpen, setIsFilterBarOpen] = useState(!isMobile)
   const [activeViewId, setActiveViewId] = useState<string | null>(null)
@@ -351,18 +363,34 @@ export const UnifiedLogs = ({
   })
 
   const refetchAllData = () => {
-    refetchLogs()
-    refetchCounts()
+    refreshLogs()
     refetchCharts()
     if (missingSelectedId) selectedLogQuery.refetch()
   }
 
   const isRefetchingData = isFetching || isFetchingCounts || isFetchingCharts
 
-  const flatData: ColumnSchema[] = useMemo(
+  const uniqueRows = useMemo(
     () => getUniqueLogRows(unifiedLogsData?.pages),
     [unifiedLogsData?.pages]
   )
+  const {
+    rows: flatData,
+    olderBatches,
+    loadOlderLogs,
+    batches,
+    fetchLiveLogs,
+    refreshLogs,
+  } = useLiveLogBatches({
+    scope: JSON.stringify([projectRef, useOtel, searchParameters, columnFilters, sorting]),
+    rows: uniqueRows,
+    firstPage: unifiedLogsData?.pages[0],
+    isPlaceholderData,
+    fetchPreviousPage,
+    fetchNextPage,
+    refetchLogs,
+    refetchCounts,
+  })
   const missingSelectedId =
     scope && selection.activeId && !flatData.some((row) => row.id === selection.activeId)
       ? selection.activeId
@@ -380,12 +408,6 @@ export const UnifiedLogs = ({
         : flatData,
     [flatData, missingSelectedId, selectedLogQuery.data]
   )
-  const { fetchLiveLogs } = useLiveLogBatches({
-    scope: JSON.stringify([projectRef, useOtel, searchParameters, columnFilters, sorting]),
-    isPlaceholderData,
-    fetchPreviousPage,
-    refetchCounts,
-  })
   const liveMode = useLiveMode(flatData)
 
   const totalDBRowCount = counts?.totalRowCount
@@ -414,7 +436,11 @@ export const UnifiedLogs = ({
   const getRowClassName = (row: Row<ColumnSchema>) =>
     getLogRowClassName(row.original, liveMode.timestamp)
 
-  const { columns: dynamicColumns, columnVisibility: dynamicColumnVisibility } = useMemo(() => {
+  const {
+    columns: dynamicColumns,
+    columnVisibility: dynamicColumnVisibility,
+    onlyPipelinesLogs,
+  } = useMemo(() => {
     return generateDynamicColumns({ data: tableData })
   }, [tableData])
 
@@ -449,6 +475,54 @@ export const UnifiedLogs = ({
   })
 
   const selectedRows = table.getSelectedRowModel().rows
+  const visibleBatches = sorting.length === 0 ? batches : []
+  const latestOlderBatch = olderBatches.at(-1)
+  const visibleRowIds = new Set(
+    sorting.length === 0 && (visibleBatches.length || olderBatches.length)
+      ? table.getRowModel().rows.map((row) => row.id)
+      : []
+  )
+  const visibleColumnIds = table
+    .getVisibleLeafColumns()
+    .map((column) => column.id)
+    .filter((id) => {
+      if (id === 'method') return !belowSm
+      if (id === 'pathname' || id === 'pipeline_id') return !belowMd
+      return id !== 'event_message' || onlyPipelinesLogs || !belowLg
+    })
+  const rowDecorations = new Map(
+    visibleBatches.flatMap((batch) => {
+      const lastVisibleId = batch.ids.findLast((id) => visibleRowIds.has(id))
+      if (lastVisibleId === undefined) return []
+      return [
+        [
+          lastVisibleId,
+          <LogRefreshMarker
+            key={lastVisibleId}
+            refreshedAt={batch.refreshedAt}
+            columnIds={visibleColumnIds}
+          />,
+        ] as const,
+      ]
+    })
+  )
+  const beforeRowDecorations = new Map(
+    olderBatches.flatMap((batch) => {
+      const firstVisibleId = batch.ids.find((id) => visibleRowIds.has(id))
+      if (firstVisibleId === undefined) return []
+      return [
+        [
+          firstVisibleId,
+          <LogRefreshMarker
+            key={firstVisibleId}
+            label="Load more"
+            refreshedAt={batch.refreshedAt}
+            columnIds={visibleColumnIds}
+          />,
+        ] as const,
+      ]
+    })
+  )
   const selectedRow =
     selectedRows.find((row) => row.id === selection.activeId) ?? selectedRows.at(-1)
   const openRowId = selectedRow?.id
@@ -685,7 +759,7 @@ export const UnifiedLogs = ({
 
   useEffect(() => {
     setSearch({ sort: sorting?.[0] || null })
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
   }, [sorting])
 
   useEffect(() => {
@@ -703,7 +777,7 @@ export const UnifiedLogs = ({
       setSearch({ id: null })
       if (missingSelectedId) clearSelection()
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
   }, [
     openRowId,
     selectedRow,
@@ -1012,12 +1086,22 @@ export const UnifiedLogs = ({
                 orientation={dock === 'bottom' ? 'vertical' : 'horizontal'}
               >
                 <ResizablePanel defaultSize="100" minSize="10" className="bg">
+                  <span className="sr-only" role="status" aria-label="Refresh updates">
+                    {visibleBatches[0] &&
+                      `Refresh ${visibleBatches.length} added ${visibleBatches[0].ids.length} new ${pluralize(visibleBatches[0].ids.length, 'log')}`}
+                  </span>
+                  <span className="sr-only" role="status" aria-label="Older log updates">
+                    {latestOlderBatch &&
+                      `Loaded ${latestOlderBatch.ids.length} older ${pluralize(latestOlderBatch.ids.length, 'log')} (batch ${olderBatches.length})`}
+                  </span>
                   <LogsTable
+                    beforeRowDecorations={beforeRowDecorations}
+                    rowDecorations={rowDecorations}
                     columns={UNIFIED_LOGS_COLUMNS}
                     totalRows={totalDBRowCount}
                     filterRows={filterDBRowCount}
                     totalRowsFetched={totalFetched}
-                    fetchNextPage={fetchNextPage}
+                    fetchNextPage={loadOlderLogs}
                     hasNextPage={hasNextPage}
                     setColumnOrder={setColumnOrder}
                     setColumnVisibility={setColumnVisibility}

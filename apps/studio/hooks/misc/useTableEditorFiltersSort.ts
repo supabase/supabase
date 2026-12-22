@@ -1,4 +1,4 @@
-import { useLocation, useRouter, type AnyRouter } from '@tanstack/react-router'
+import { useLocation, useRouter } from '@tanstack/react-router'
 import { isEqual } from 'lodash'
 import { useCallback, useEffect, useMemo } from 'react'
 
@@ -81,9 +81,8 @@ export const useTableEditorFiltersSort = () => {
       const push = { fromHref: currentLocation.href, search: nextSearch }
       inFlightPush = push
       void router
-        .navigate<AnyRouter, string>({
-          to: currentLocation.pathname,
-          search: nextSearch,
+        .navigate({
+          search: nextSearch as never,
           hash: currentLocation.hash,
         })
         .finally(() => {

@@ -1,12 +1,22 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { useEffect } from 'react'
+import { z } from 'zod'
 
 import { TableGridEditor } from '@/components/interfaces/TableGridEditor/TableGridEditor'
 import { useTableEditorQuery } from '@/data/table-editor/table-editor-query'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
+import { searchBoolean, searchEnum, searchStringArray } from '@/lib/search-params'
 import { createTabId, useTabsStateSnapshot } from '@/state/tabs'
 
+const TableEditorEntitySearchSchema = z.object({
+  view: searchEnum(['data', 'definition']),
+  showWarning: searchBoolean(),
+  filter: searchStringArray(),
+  sort: searchStringArray(),
+})
+
 export const Route = createFileRoute('/project/$ref/editor/$id')({
+  validateSearch: TableEditorEntitySearchSchema,
   component: TableEditorPage,
 })
 

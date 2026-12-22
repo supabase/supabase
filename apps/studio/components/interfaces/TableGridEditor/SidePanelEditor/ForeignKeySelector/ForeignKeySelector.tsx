@@ -54,6 +54,7 @@ interface ForeignKeySelectorProps {
   table: {
     id: number
     name: string
+    schema?: string
     columns: {
       id: string
       name: string
@@ -79,6 +80,7 @@ export const ForeignKeySelector = ({
 }: ForeignKeySelectorProps) => {
   const { data: project } = useSelectedProjectQuery()
   const { selectedSchema } = useQuerySchemaState()
+  const sourceSchema = table.schema ?? selectedSchema
 
   const [fk, setFk] = useState(EMPTY_STATE)
   const [errors, setErrors] = useState<SelectorErrors>({})
@@ -288,12 +290,12 @@ export const ForeignKeySelector = ({
       setFk(initialFk)
       setInitialSnapshot(normalizeForeignKeyForDirtyCheck(initialFk))
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
   }, [visible])
 
   useEffect(() => {
     if (visible) validateType()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
   }, [fk, visible])
 
   return (
@@ -394,7 +396,7 @@ export const ForeignKeySelector = ({
                     </label>
                     <div className="grid grid-cols-10 gap-y-2">
                       <div className="col-span-5 text-xs">
-                        {selectedSchema}.
+                        {sourceSchema}.
                         {table.name.length > 0 ? (
                           <span>{table.name}</span>
                         ) : (
@@ -419,7 +421,7 @@ export const ForeignKeySelector = ({
                               onValueChange={(value) => updateSelectedColumn(idx, 'source', value)}
                             >
                               <SelectTrigger
-                                aria-label={`Column from ${selectedSchema}.${table.name.length > 0 ? table.name : '[unnamed table]'}`}
+                                aria-label={`Column from ${sourceSchema}.${table.name.length > 0 ? table.name : '[unnamed table]'}`}
                               >
                                 <SelectValue />
                               </SelectTrigger>

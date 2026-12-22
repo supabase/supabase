@@ -53,14 +53,12 @@
     "api:codegen": "cd packages/api-types && pnpm run codegen",
     "api:codegen:prod": "pnpm --filter=api-types run codegen:prod",
     "api:verify-types": "pnpm --filter=api-types run verify-production-types",
-    "knip": "knip",
-    "authorize-vercel-deploys": "tsx scripts/authorizeVercelDeploys.ts"
+    "knip": "knip"
   },
   "devDependencies": {
     "@aws-sdk/client-secrets-manager": "^3.1041.0",
     "@types/node": "catalog:",
     "cn": "catalog:",
-    "eslint": "^9.0.0",
     "jsdom": "^28.1.0",
     "knip": "6.54.0",
     "oxfmt": "catalog:",

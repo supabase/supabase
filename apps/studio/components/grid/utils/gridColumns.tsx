@@ -124,12 +124,10 @@ function getCellEditor(
 ) {
   if (!isEditable) {
     if (['array', 'json'].includes(columnType)) {
-      // eslint-disable-next-line react/display-name
       return (p: any) => (
         <JsonEditor {...p} isEditable={isEditable} onExpandEditor={onExpandJSONEditor} />
       )
     } else if (!['number', 'boolean'].includes(columnType)) {
-      // eslint-disable-next-line react/display-name
       return (p: any) => (
         <TextEditor {...p} isEditable={isEditable} onExpandEditor={onExpandTextEditor} />
       )
@@ -143,7 +141,6 @@ function getCellEditor(
 
   switch (columnType) {
     case 'boolean': {
-      // eslint-disable-next-line react/display-name
       return (p: any) => <BooleanEditor {...p} isNullable={columnDefinition.isNullable} />
     }
     case 'date': {
@@ -161,14 +158,12 @@ function getCellEditor(
       const options = columnDefinition.enum!.map((x) => {
         return { label: x, value: x }
       })
-      // eslint-disable-next-line react/display-name
       return (p: any) => (
         <SelectEditor {...p} options={options} isNullable={columnDefinition.isNullable} />
       )
     }
     case 'array':
     case 'json': {
-      // eslint-disable-next-line react/display-name
       return (p: any) => <JsonEditor {...p} onExpandEditor={onExpandJSONEditor} />
     }
     case 'number': {
@@ -176,7 +171,6 @@ function getCellEditor(
     }
     case 'citext':
     case 'text': {
-      // eslint-disable-next-line react/display-name
       return (p: any) => (
         <TextEditor
           {...p}

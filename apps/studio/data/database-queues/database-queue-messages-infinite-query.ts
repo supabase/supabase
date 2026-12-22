@@ -12,7 +12,6 @@ import {
 import { QUEUE_MESSAGE_TYPE } from '@/components/interfaces/Integrations/Queues/SingleQueue/Queue.utils'
 import { unguarded } from '@/data/fetchers'
 import { executeSql } from '@/data/sql/execute-sql-mutation'
-import { DATE_FORMAT } from '@/lib/constants'
 import type { StudioError } from '@/lib/errors/studio-errors'
 import type { UseCustomInfiniteQueryOptions } from '@/types'
 
@@ -57,7 +56,7 @@ export async function getDatabaseQueue({
   // handles when scheduled and available are deselected
   const queueTable = safeSql`${ident('pgmq')}.${ident(pgmqQueueTable(queueName))}`
   const archivedTable = safeSql`${ident('pgmq')}.${ident(pgmqArchiveTable(queueName))}`
-  const nowLiteral = literal(dayjs(new Date()).format(DATE_FORMAT))
+  const nowLiteral = literal(dayjs(new Date()).format())
 
   let queueQuery: SafeSqlFragment | null = null
   if (status.includes('available') && status.includes('scheduled')) {

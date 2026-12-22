@@ -21,7 +21,7 @@ import { BanUserModal } from './BanUserModal'
 import { DeleteUserModal } from './DeleteUserModal'
 import { UserFields } from './UserFields'
 import { PANEL_PADDING } from './Users.constants'
-import { providerIconMap } from './Users.utils'
+import { isUserBanned, providerIconMap } from './Users.utils'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import CopyButton from '@/components/ui/CopyButton'
 import { useAuthConfigQuery } from '@/data/auth/auth-config-query'
@@ -51,7 +51,7 @@ export const UserOverview = ({ user, onDeleteSuccess }: UserOverviewProps) => {
   const { ref: projectRef } = useParams()
   const isEmailAuth = user.email !== null
   const isPhoneAuth = user.phone !== null
-  const isBanned = user.banned_until !== null
+  const isBanned = isUserBanned(user)
   const isVerified = user.confirmed_at != null
 
   const { authenticationSignInProviders } = useIsFeatureEnabled([

@@ -212,15 +212,18 @@ print('All indexes:', indexes)
 <TabPanel id="javascript" label="JavaScript">
 
 ```typescript
+import { createClient } from '@supabase/supabase-js'
+
+const supabase = createClient('https://example.supabase.co', 'publishable-key')
+
+// ---cut---
 const bucket = supabase.storage.vectors.from('embeddings')
 
-const { data: indexes, error } = await bucket.listIndexes()
+const { data, error } = await bucket.listIndexes()
 
 if (!error) {
-  indexes?.forEach((index) => {
-    console.log(`Index: ${index.name}`)
-    console.log(`  Dimension: ${index.dimension}`)
-    console.log(`  Distance: ${index.distanceMetric}`)
+  data.indexes.forEach((index) => {
+    console.log(`Index: ${index.indexName}`)
   })
 }
 ```
@@ -255,13 +258,18 @@ if indexes:
 <TabPanel id="javascript" label="JavaScript">
 
 ```typescript
-const { data: indexDetails, error } = await bucket.getIndex('documents-openai')
+import { createClient } from '@supabase/supabase-js'
 
-if (!error && indexDetails) {
-  console.log(`Index: ${indexDetails.name}`)
-  console.log(`Created at: ${indexDetails.createdAt}`)
-  console.log(`Dimension: ${indexDetails.dimension}`)
-  console.log(`Distance metric: ${indexDetails.distanceMetric}`)
+const supabase = createClient('https://example.supabase.co', 'publishable-key')
+const bucket = supabase.storage.vectors.from('embeddings')
+
+// ---cut---
+const { data, error } = await bucket.getIndex('documents-openai')
+
+if (!error && data) {
+  console.log(`Index: ${data.index.indexName}`)
+  console.log(`Dimension: ${data.index.dimension}`)
+  console.log(`Distance metric: ${data.index.distanceMetric}`)
 }
 ```
 

@@ -93,7 +93,7 @@ const mockOrgProjectEndpoints = () => {
 }
 
 const { mockUseFlag } = vi.hoisted(() => ({
-  mockUseFlag: vi.fn().mockReturnValue(false),
+  mockUseFlag: vi.fn(),
 }))
 
 vi.mock(import('common'), async (importOriginal) => {
@@ -108,6 +108,7 @@ vi.mock(import('@/lib/constants'), async (importOriginal) => {
 
 describe('StatusBanner', () => {
   beforeEach(() => {
+    mockUseFlag.mockReturnValue(false)
     window.localStorage.clear()
   })
 

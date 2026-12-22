@@ -28,15 +28,16 @@ catalog:
   '@types/react': ^19.2.14
   '@types/react-dom': ^19.2.3
   # TypeScript 7 has no programmatic API until 7.1, so `typescript` stays aliased
-  # to the 6.0-API compat package for tools that import it (typescript-eslint,
-  # Next.js build typechecking), while `@typescript/native` provides the native
-  # TS 7 `tsc` binary used by typecheck scripts.
+  # to the 6.0-API compat package for tools that import it (Studio's type-aware
+  # lint check, Next.js build typechecking), while `@typescript/native` provides
+  # the native TS 7 `tsc` binary used by typecheck scripts.
   # https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/
   '@typescript/native': npm:typescript@~7.0.2
   '@vitejs/plugin-react': ^6.0.1
   '@vitest/coverage-v8': ^5.1.1
   '@vitest/ui': ^5.1.1
   cn: ^0.4.0
+  effect: ^4.2.0
   github-slugger: ^2.0.0
   lodash: ^4.18.1
   lodash-es: ^4.18.1
