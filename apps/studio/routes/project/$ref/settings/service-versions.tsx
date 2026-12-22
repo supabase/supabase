@@ -29,7 +29,7 @@ function ProjectServiceVersions() {
         <PageHeaderMeta>
           <PageHeaderSummary>
             <PageHeaderTitle>Service Versions</PageHeaderTitle>
-            <PageHeaderDescription>Versions and upgrades</PageHeaderDescription>
+            <PageHeaderDescription>Versions and upgrade status</PageHeaderDescription>
           </PageHeaderSummary>
           <PageHeaderAside>
             <DocsButton href={`${DOCS_URL}/guides/platform/upgrading`} />

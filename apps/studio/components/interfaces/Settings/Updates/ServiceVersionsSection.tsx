@@ -16,7 +16,6 @@ import { FormItemLayout } from 'ui-patterns/form/FormItemLayout/FormItemLayout'
 import {
   PageSection,
   PageSectionContent,
-  PageSectionDescription,
   PageSectionMeta,
   PageSectionSummary,
   PageSectionTitle,
@@ -102,10 +101,7 @@ export const ServiceVersionsSection = () => {
     <PageSection id="service-versions">
       <PageSectionMeta>
         <PageSectionSummary>
-          <PageSectionTitle>Service versions</PageSectionTitle>
-          <PageSectionDescription>
-            Service versions and upgrade eligibility for your provisioned instance.
-          </PageSectionDescription>
+          <PageSectionTitle>Installed</PageSectionTitle>
         </PageSectionSummary>
       </PageSectionMeta>
       <PageSectionContent>
