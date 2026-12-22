@@ -209,6 +209,7 @@
     "tsx": "catalog:",
     "type-fest": "5.6.0",
     "typescript": "catalog:",
+    "ultracite": "8.3.2",
     "vite": "catalog:",
     "vitest": "catalog:"
   }
