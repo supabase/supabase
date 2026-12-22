@@ -228,7 +228,7 @@ function buildSteps(context: Context): string[] {
     `If we're working locally, run ${code(AGENT_SETUP_COMMANDS.start)} (help me install Docker if it's missing) and use the values from ${code(AGENT_SETUP_COMMANDS.status)}. Otherwise, use ${hostedValues}.`,
     `Connect my app. Follow the quickstart for its framework from ${guideUrl('/guides/getting-started')}. Add the values to my env file, such as .env.local, with the names my framework expects, and make sure git ignores it. Don't read the file, since it may hold secrets, and leave secret values empty for me to fill in.`,
     featureStep,
-    "Check the connection. If the database has no tables yet, create a `todos` table with a `title` column and one row, enable Row Level Security with a policy that lets anyone read it, and grant `select` on it to the `anon` role. Read the row from my app, then ask whether to keep or drop the table. If it already has tables, read a few rows from one in my app instead, and don't change anything.",
+    "Check the connection. If the database has no tables yet, create a `todos` table with a `title` column and one row, and enable Row Level Security with a policy that lets anyone read it. Read the row from my app, then ask whether to keep or drop the table. If it already has tables, read a few rows from one in my app instead, and don't change anything.",
     'Finish by telling me what you changed and how to run my app.',
   ].filter(isPresent)
 }
@@ -238,7 +238,8 @@ function buildChangesSection({ isPlatform }: Context): string[] {
     '',
     'As we build, keep every change in my codebase:',
     `- Database: when working locally, edit the schema files in supabase/schemas and run ${code(AGENT_SETUP_COMMANDS.syncSchema)}.${isPlatform ? ` If my hosted project already has tables, bring them in first. ${code(AGENT_SETUP_COMMANDS.pull)} writes a baseline migration and records it in my project's migration history, so wait for my OK before you run it. Then run ${code(AGENT_SETUP_COMMANDS.generateSchema)} and ${code(AGENT_SETUP_COMMANDS.applyMigrations)}, so my schema files and local database both match my project.` : ''} When working directly, write migrations with ${code(AGENT_SETUP_COMMANDS.newMigration)}.`,
-    '- Settings such as auth providers, redirect URLs and storage buckets go in supabase/config.toml, and Edge Functions in supabase/functions.',
+    // `supabase init` writes config.jsonc since CLI 3.4.0, and the CLI reads it in preference to a config.toml
+    '- Settings such as auth providers, redirect URLs and storage buckets go in the config file in supabase/ (config.jsonc, or config.toml in an older project), and Edge Functions in supabase/functions.',
     isPlatform
       ? `- Before anything reaches my hosted project, tell me in plain terms what will change and wait for my OK. Then run ${code(AGENT_SETUP_COMMANDS.push)} (preview with ${code('--dry-run')} first), ${code(AGENT_SETUP_COMMANDS.configPush)} and ${code(AGENT_SETUP_COMMANDS.deployFunctions)}.`
       : // a database URL carries the password, so the person runs the push

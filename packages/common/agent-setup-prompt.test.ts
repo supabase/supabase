@@ -104,12 +104,6 @@ describe('buildAgentSetupPrompt with a project', () => {
     expect(prompt).toContain('get my publishable key from the MCP server')
   })
 
-  test('grants the API role read access in the connection check, since a new table can be closed to it', () => {
-    const prompt = buildAgentSetupPrompt(PLATFORM_CONTEXT)
-
-    expect(prompt).toContain('grant `select` on it to the `anon` role')
-  })
-
   test('skips the steps that need a linked hosted project on a local CLI stack', () => {
     const prompt = buildAgentSetupPrompt(CLI_STACK_CONTEXT)
 
@@ -119,6 +113,14 @@ describe('buildAgentSetupPrompt with a project', () => {
     expect(prompt).not.toContain('Project ref:')
     expect(prompt).not.toContain('config push')
     expect(prompt).toContain('`npx skills add supabase/agent-skills`')
+  })
+
+  test('names the config file that init creates, so settings are not written to one the CLI ignores', () => {
+    for (const context of [PLATFORM_CONTEXT, CLI_STACK_CONTEXT]) {
+      expect(buildAgentSetupPrompt(context)).toContain(
+        'the config file in supabase/ (config.jsonc, or config.toml in an older project)'
+      )
+    }
   })
 
   test('treats a local CLI stack as local, with a remote project as where changes go next', () => {
