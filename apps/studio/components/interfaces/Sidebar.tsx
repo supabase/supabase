@@ -190,7 +190,6 @@ export function SideBarNavLink({
   route,
   active,
   onClick,
-  isLoading,
   ...props
 }: {
   route: Route
@@ -211,7 +210,6 @@ export function SideBarNavLink({
   const buttonProps = {
     disabled: route.disabled,
     isActive: active,
-    isLoading,
     className: 'text-sm',
     size: 'default' as const,
     onClick: onClick,
@@ -280,7 +278,7 @@ const ProjectLinks = () => {
   const pathname = useLocation({ select: (location) => location.pathname })
   const track = useTrack()
   const { ref } = useParams()
-  const { data: project, isPending: isProjectPending } = useSelectedProjectQuery()
+  const { data: project } = useSelectedProjectQuery()
   const { securityLints, errorLints } = useLints()
 
   const activeRoute = pathname.replace(/\/$/, '').split('/')[3]
@@ -333,7 +331,6 @@ const ProjectLinks = () => {
               key={`tools-routes-${i}`}
               route={route}
               active={activeRoute === route.key}
-              isLoading={isProjectPending}
               onClick={
                 route.key === 'explorer' && activeRoute === 'sql'
                   ? () => track('sql_editor_back_explorer_clicked')
@@ -351,7 +348,6 @@ const ProjectLinks = () => {
               key={`product-routes-${i}`}
               route={route}
               active={activeRoute === route.key}
-              isLoading={isProjectPending}
             />
           ))}
         </SidebarMenu>
@@ -369,7 +365,6 @@ const ProjectLinks = () => {
                     activeRoute === route.key ||
                     (route.key === 'issues' && activeRoute === 'advisors')
                   }
-                  isLoading={isProjectPending}
                 >
                   {route.icon}
                   <span>{route.label}</span>
@@ -383,12 +378,7 @@ const ProjectLinks = () => {
               )
             } else {
               return (
-                <SideBarNavLink
-                  key={route.key}
-                  route={route}
-                  active={activeRoute === route.key}
-                  isLoading={isProjectPending}
-                />
+                <SideBarNavLink key={route.key} route={route} active={activeRoute === route.key} />
               )
             }
           })}
@@ -403,7 +393,6 @@ const ProjectLinks = () => {
               key={`settings-routes-${i}`}
               route={route}
               active={activeRoute === route.key}
-              isLoading={isProjectPending}
             />
           ))}
         </SidebarMenu>
