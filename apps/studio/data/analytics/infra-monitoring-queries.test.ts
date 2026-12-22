@@ -2,7 +2,7 @@
 import { waitFor } from '@testing-library/react'
 import dayjs from 'dayjs'
 import { HttpResponse } from 'msw'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import {
   aggregate1MinTo2Min,
@@ -16,6 +16,23 @@ import type {
 } from './infra-monitoring-query'
 import { customRenderHook } from '@/tests/lib/custom-render'
 import { addAPIMock } from '@/tests/lib/msw'
+
+it('aligns two-minute metric buckets with UTC in timezones with odd minute offsets', () => {
+  vi.stubEnv('TZ', 'Asia/Kathmandu')
+  try {
+    const result = aggregate1MinTo2Min([
+      { period_start: '2026-12-11T00:00:00.000Z', connections: 2 },
+      { period_start: '2026-12-11T00:01:00.000Z', connections: 4 },
+      { period_start: '2026-12-11T00:02:00.000Z', connections: 6 },
+    ])
+    expect(result.map(({ period_start, connections }) => ({ period_start, connections }))).toEqual([
+      { period_start: '2026-12-11T00:00:00.000Z', connections: 3 },
+      { period_start: '2026-12-11T00:02:00.000Z', connections: 6 },
+    ])
+  } finally {
+    vi.unstubAllEnvs()
+  }
+})
 
 const mockMultiResponse: InfraMonitoringMultiResponse = {
   data: [
@@ -206,6 +223,7 @@ describe('2m interval aggregation', () => {
     const result = mapResponseToAnalyticsData(responseWith2m, ['max_cpu_usage', 'ram_usage'])
 
     expect(result.max_cpu_usage?.data).toHaveLength(2)
+    expect(result.max_cpu_usage.data[0]).not.toHaveProperty('ram_usage')
     // Check that values are correctly averaged
     expect(result.max_cpu_usage?.data[0].max_cpu_usage).toBe(15) // (10 + 20) / 2
     expect(result.max_cpu_usage?.data[1].max_cpu_usage).toBe(20) // (15 + 25) / 2
@@ -453,7 +471,7 @@ describe('useInfraMonitoringQueries partial failures', () => {
           errors: { max_cpu_usage: { message: 'CPU unavailable' } },
         }),
     })
-    const { result } = customRenderHook(() =>
+    const { result, rerender } = customRenderHook(() =>
       useInfraMonitoringQueries(
         ['max_cpu_usage', 'ram_usage'],
         'default',
@@ -467,6 +485,10 @@ describe('useInfraMonitoringQueries partial failures', () => {
     )
 
     await waitFor(() => expect(result.current[1].status).toBe('success'))
+    const series = result.current[1].data
+    expect(series?.data[0]).toStrictEqual({ period_start: '2024-01-02 03:04:00', ram_usage: 0 })
+    rerender()
+    expect(result.current[1].data).toBe(series)
     expect(result.current[0]).toMatchObject({
       data: undefined,
       error: { message: 'CPU unavailable' },

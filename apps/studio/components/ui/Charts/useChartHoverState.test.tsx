@@ -1,33 +1,12 @@
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-// Mock localStorage
-const localStorageMock = (() => {
-  let store: Record<string, string> = {}
-
-  return {
-    getItem: vi.fn((key: string) => store[key] || null),
-    setItem: vi.fn((key: string, value: string) => {
-      store[key] = value
-    }),
-    clear: vi.fn(() => {
-      store = {}
-    }),
-  }
-})()
-
-Object.defineProperty(window, 'localStorage', {
-  value: localStorageMock,
-})
-
-const consoleWarnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
-
 describe('useChartHoverState', () => {
-  let useChartHoverState: any
+  let useChartHoverState: typeof import('./useChartHoverState').useChartHoverState
 
   beforeEach(async () => {
-    localStorageMock.clear()
-    consoleWarnSpy.mockClear()
+    localStorage.clear()
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
 
     vi.resetModules()
     const { useChartHoverState: importedHook } = await import('./useChartHoverState')
@@ -35,7 +14,8 @@ describe('useChartHoverState', () => {
   })
 
   afterEach(() => {
-    localStorageMock.clear()
+    localStorage.clear()
+    vi.restoreAllMocks()
   })
 
   describe('initialization', () => {
@@ -52,8 +32,8 @@ describe('useChartHoverState', () => {
 
     it('should load sync settings from localStorage on initialization', async () => {
       // Defaults are true, so persist false to prove the stored values are read
-      localStorageMock.setItem('supabase-chart-hover-sync-enabled', 'false')
-      localStorageMock.setItem('supabase-chart-tooltip-sync-enabled', 'false')
+      localStorage.setItem('supabase-chart-hover-sync-enabled', 'false')
+      localStorage.setItem('supabase-chart-tooltip-sync-enabled', 'false')
 
       vi.resetModules()
       const { useChartHoverState: useChartHoverStateWithStorage } =
@@ -66,8 +46,8 @@ describe('useChartHoverState', () => {
     })
 
     it('should handle corrupted localStorage data gracefully', async () => {
-      localStorageMock.setItem('supabase-chart-hover-sync-enabled', 'invalid-json')
-      localStorageMock.setItem('supabase-chart-tooltip-sync-enabled', 'invalid-json')
+      localStorage.setItem('supabase-chart-hover-sync-enabled', 'invalid-json')
+      localStorage.setItem('supabase-chart-tooltip-sync-enabled', 'invalid-json')
 
       vi.resetModules()
       const { useChartHoverState: useChartHoverStateWithCorrupted } =
@@ -77,206 +57,100 @@ describe('useChartHoverState', () => {
 
       expect(result.current.syncHover).toBe(true)
       expect(result.current.syncTooltip).toBe(true)
-      expect(consoleWarnSpy).toHaveBeenCalled()
+      expect(console.warn).toHaveBeenCalled()
     })
   })
 
-  describe('hover functionality', () => {
-    it('should set hover state for the current chart', () => {
-      const { result } = renderHook(() => useChartHoverState('chart1'))
-
-      act(() => {
-        result.current.setHover(5)
-      })
-
-      expect(result.current.hoveredIndex).toBe(5)
-      expect(result.current.hoveredChart).toBe('chart1')
-      expect(result.current.isHovered).toBe(true)
-      expect(result.current.isCurrentChart).toBe(true)
+  it.each([true, false])('shares and clears hover only when sync is enabled (sync=%s)', (sync) => {
+    const { result: first } = renderHook(() => useChartHoverState('first'))
+    const { result: second } = renderHook(() => useChartHoverState('second'))
+    act(() => first.current.setSyncHover(sync))
+    act(() => first.current.setHover(0))
+    expect(first.current).toMatchObject({ hoveredIndex: 0, isCurrentChart: true, isHovered: true })
+    expect(second.current).toMatchObject({
+      hoveredIndex: sync ? 0 : null,
+      hoveredChart: sync ? 'first' : null,
+      isCurrentChart: false,
+      isHovered: sync,
     })
 
-    it('should clear hover state for the current chart', () => {
-      const { result } = renderHook(() => useChartHoverState('chart1'))
-
-      act(() => {
-        result.current.setHover(5)
+    act(() => second.current.clearHover())
+    expect(first.current.isHovered).toBe(!sync)
+    if (!sync) act(() => first.current.clearHover())
+    for (const chart of [first, second]) {
+      expect(chart.current).toMatchObject({
+        hoveredIndex: null,
+        hoveredChart: null,
+        isHovered: false,
+        isCurrentChart: false,
       })
-
-      act(() => {
-        result.current.clearHover()
-      })
-
-      expect(result.current.hoveredIndex).toBe(null)
-      expect(result.current.hoveredChart).toBe(null)
-      expect(result.current.isHovered).toBe(false)
-      expect(result.current.isCurrentChart).toBe(false)
-    })
-
-    it('should sync hover state globally when sync is enabled', () => {
-      const { result: result1 } = renderHook(() => useChartHoverState('chart1'))
-      const { result: result2 } = renderHook(() => useChartHoverState('chart2'))
-
-      act(() => {
-        result1.current.setSyncHover(true)
-      })
-      act(() => {
-        result1.current.setHover(3)
-      })
-
-      expect(result1.current.hoveredIndex).toBe(3)
-      expect(result1.current.hoveredChart).toBe('chart1')
-      expect(result1.current.isCurrentChart).toBe(true)
-
-      expect(result2.current.hoveredIndex).toBe(3)
-      expect(result2.current.hoveredChart).toBe('chart1')
-      expect(result2.current.isCurrentChart).toBe(false)
-      expect(result2.current.isHovered).toBe(true)
-    })
-
-    it('should clear synced hover state globally', () => {
-      const { result: result1 } = renderHook(() => useChartHoverState('chart1'))
-      const { result: result2 } = renderHook(() => useChartHoverState('chart2'))
-
-      act(() => {
-        result1.current.setSyncHover(true)
-        result1.current.setHover(3)
-      })
-      act(() => {
-        result2.current.clearHover()
-      })
-
-      expect(result1.current.hoveredIndex).toBe(null)
-      expect(result1.current.hoveredChart).toBe(null)
-      expect(result2.current.hoveredIndex).toBe(null)
-      expect(result2.current.hoveredChart).toBe(null)
-    })
+    }
   })
 
   describe('sync settings', () => {
-    it('should enable hover sync and save to localStorage', () => {
-      const { result } = renderHook(() => useChartHoverState('chart1'))
+    it('clears active shared hover when header sync is disabled', () => {
+      const { result: first } = renderHook(() => useChartHoverState('first'))
+      const { result: second } = renderHook(() => useChartHoverState('second'))
+      act(() => first.current.setHover(3))
+      expect(second.current.hoveredIndex).toBe(3)
 
-      act(() => {
-        result.current.setSyncHover(true)
-      })
-
-      expect(result.current.syncHover).toBe(true)
-      expect(localStorageMock.setItem).toHaveBeenCalledWith(
-        'supabase-chart-hover-sync-enabled',
-        'true'
-      )
+      act(() => first.current.setSyncHover(false))
+      expect(first.current.hoveredIndex).toBeNull()
+      expect(second.current.hoveredIndex).toBeNull()
+      expect(first.current.isHovered).toBe(false)
+      expect(second.current.isHovered).toBe(false)
     })
 
-    it('should disable hover sync and automatically disable tooltip sync', () => {
-      const { result } = renderHook(() => useChartHoverState('chart1'))
+    it.each([
+      ['setSyncHover', true, true, false],
+      ['setSyncHover', false, false, false],
+      ['setSyncTooltip', true, true, true],
+      ['setSyncTooltip', false, true, false],
+    ] as const)(
+      '%s(%s) updates and persists both preferences',
+      (action, enabled, hover, tooltip) => {
+        const { result } = renderHook(() => useChartHoverState('chart1'))
+        act(() => result.current.setSyncHover(!enabled))
+        if (!enabled) act(() => result.current.setSyncTooltip(true))
+        act(() => result.current[action](enabled))
 
-      act(() => {
-        result.current.setSyncTooltip(true)
-      })
-
-      expect(result.current.syncHover).toBe(true)
-      expect(result.current.syncTooltip).toBe(true)
-      act(() => {
-        result.current.setSyncHover(false)
-      })
-
-      expect(result.current.syncHover).toBe(false)
-      expect(result.current.syncTooltip).toBe(false)
-    })
-
-    it('should enable tooltip sync and automatically enable hover sync', () => {
-      const { result } = renderHook(() => useChartHoverState('chart1'))
-
-      act(() => {
-        result.current.setSyncTooltip(true)
-      })
-
-      expect(result.current.syncHover).toBe(true)
-      expect(result.current.syncTooltip).toBe(true)
-      expect(localStorageMock.setItem).toHaveBeenCalledWith(
-        'supabase-chart-hover-sync-enabled',
-        'true'
-      )
-      expect(localStorageMock.setItem).toHaveBeenCalledWith(
-        'supabase-chart-tooltip-sync-enabled',
-        'true'
-      )
-    })
+        expect(result.current.syncHover).toBe(hover)
+        expect(result.current.syncTooltip).toBe(tooltip)
+        expect(localStorage.getItem('supabase-chart-hover-sync-enabled')).toBe(String(hover))
+        expect(localStorage.getItem('supabase-chart-tooltip-sync-enabled')).toBe(String(tooltip))
+      }
+    )
 
     it('should handle localStorage errors gracefully when saving sync settings', () => {
       const { result } = renderHook(() => useChartHoverState('chart1'))
 
-      localStorageMock.setItem.mockImplementationOnce(() => {
+      vi.spyOn(Storage.prototype, 'setItem').mockImplementationOnce(() => {
         throw new Error('Storage quota exceeded')
       })
 
       act(() => {
-        result.current.setSyncHover(true)
+        result.current.setSyncHover(false)
       })
 
       // State still updates even though persistence failed. The storage error is
       // swallowed and warned about by safeLocalStorage (covered by its own tests).
-      expect(result.current.syncHover).toBe(true)
-      expect(consoleWarnSpy).toHaveBeenCalled()
+      expect(result.current.syncHover).toBe(false)
+      expect(console.warn).toHaveBeenCalled()
     })
   })
 
-  describe('state synchronization between multiple hooks', () => {
-    it('should synchronize state changes between multiple hook instances', () => {
-      const { result: result1 } = renderHook(() => useChartHoverState('chart1'))
-      const { result: result2 } = renderHook(() => useChartHoverState('chart2'))
-      const { result: result3 } = renderHook(() => useChartHoverState('chart3'))
+  it('should handle setting hover to null', () => {
+    const { result } = renderHook(() => useChartHoverState('chart1'))
 
-      act(() => {
-        result1.current.setSyncHover(true)
-      })
-
-      expect(result1.current.syncHover).toBe(true)
-      expect(result2.current.syncHover).toBe(true)
-      expect(result3.current.syncHover).toBe(true)
-
-      act(() => {
-        result2.current.setHover(7)
-      })
-      expect(result1.current.hoveredIndex).toBe(7)
-      expect(result1.current.hoveredChart).toBe('chart2')
-      expect(result2.current.hoveredIndex).toBe(7)
-      expect(result2.current.hoveredChart).toBe('chart2')
-      expect(result3.current.hoveredIndex).toBe(7)
-      expect(result3.current.hoveredChart).toBe('chart2')
-    })
-  })
-
-  describe('edge cases', () => {
-    it('should handle setting hover to null', () => {
-      const { result } = renderHook(() => useChartHoverState('chart1'))
-
-      act(() => {
-        result.current.setHover(5)
-      })
-
-      act(() => {
-        result.current.setHover(null)
-      })
-
-      expect(result.current.hoveredIndex).toBe(null)
-      expect(result.current.hoveredChart).toBe(null)
+    act(() => {
+      result.current.setHover(5)
     })
 
-    it('should handle rapid state changes', () => {
-      const { result } = renderHook(() => useChartHoverState('chart1'))
-
-      act(() => {
-        result.current.setSyncHover(true)
-        result.current.setHover(1)
-        result.current.setHover(2)
-        result.current.setHover(3)
-        result.current.clearHover()
-        result.current.setHover(4)
-      })
-
-      expect(result.current.hoveredIndex).toBe(4)
-      expect(result.current.hoveredChart).toBe('chart1')
+    act(() => {
+      result.current.setHover(null)
     })
+
+    expect(result.current.hoveredIndex).toBe(null)
+    expect(result.current.hoveredChart).toBe(null)
   })
 })
