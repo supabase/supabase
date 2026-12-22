@@ -20,7 +20,7 @@ These steps are for Prisma ORM 8, which `prisma@latest` installs, and don't work
 
     <StepHikeCompact.Details title="Create a custom role for Prisma">
 
-    The `prisma` role can't use Supabase Auth's tables. A foreign key to `auth.users`, or a row-level security policy that calls `auth.uid()`, needs privileges that only the `postgres` role has and can't grant. If your tables use Supabase Auth, skip this step and connect as `postgres`. In the steps that follow, use `postgres` and your database password wherever they say `prisma` and its password, and skip giving tables to `prisma`. [Use Supabase Auth and row-level security](#use-supabase-auth-and-row-level-security) covers the rest.
+    The `prisma` role can't use Supabase Auth's tables. A foreign key to `auth.users`, or a row-level security policy that calls `auth.uid()`, needs privileges on the `auth` schema that the `postgres` role has but can't grant to `prisma`. If your tables use Supabase Auth, skip this step and connect as `postgres`. In the steps that follow, use `postgres` and your database password wherever they say `prisma` and its password, and skip giving tables to `prisma`. [Use Supabase Auth and row-level security](#use-supabase-auth-and-row-level-security) covers the rest.
 
     - In the [SQL Editor](/dashboard/project/_/sql/new), create a Prisma database role with full privileges on the `public` schema.
     - This gives you better control over Prisma's access and makes it easier to monitor using Supabase tools like the [Query Performance Dashboard](/dashboard/project/_/advisors/query-performance) and [Logs](/dashboard/project/_/logs).
@@ -549,11 +549,11 @@ These steps are for Prisma ORM 8, which `prisma@latest` installs, and don't work
 
 ## Use Supabase Auth and row-level security
 
-This section is optional. Prisma's [Supabase extension](https://www.prisma.io/extensions/supabase) lets your contract reference Supabase Auth's `auth.users` table and declare [row-level security](/docs/guides/database/postgres/row-level-security) policies, which `prisma db init` and `prisma db migrate` create. Its client runs each query under the Postgres role for the signed-in user, so Postgres applies those policies. The extension is in Early Access.
+This section is optional. Prisma's [Supabase extension](https://www.prisma.io/extensions/supabase) lets your contract reference Supabase Auth's `auth.users` table and declare [row-level security](/docs/guides/database/postgres/row-level-security) policies, which `prisma db init` and `prisma db migrate` create. The extension's client runs each query under the Postgres role for the signed-in user, so Postgres applies those policies. The extension is in Early Access.
 
-Connect the `prisma` commands and the client as the `postgres` role, not the `prisma` role, in every project, including in CI. A foreign key to `auth.users` needs privileges on the `auth` schema that only `postgres` has and can't grant. The client also switches to the `anon`, `authenticated` and `service_role` roles, which `postgres` is a member of. Because the client logs in as `postgres`, a raw SQL statement that resets the role runs with `postgres`'s privileges, so pass user input to raw SQL only as parameters.
+Connect the `prisma` commands and the extension's client as the `postgres` role, not the `prisma` role, in every project, including in CI. A foreign key to `auth.users` needs privileges on the `auth` schema that `postgres` has but can't grant to `prisma`. The extension's client also switches to the `anon`, `authenticated` and `service_role` roles, which `postgres` is a member of. Because it logs in as `postgres`, a raw SQL statement that resets the role runs with `postgres`'s privileges, so pass user input to raw SQL only as parameters.
 
-The client sets the role and the user's token claims on the database connection. Through the Transaction pooler, that connection can serve another request next, which could then run as the wrong user. So use the Session pooler or the direct connection, even in serverless deployments.
+The extension's client sets the role and the user's token claims on the database connection. Through the Transaction pooler, that connection can serve another request next, which could then run as the wrong user. So use the Session pooler or the direct connection, even in serverless deployments.
 
 The steps use npm. With pnpm or Bun, use their commands as in the steps above.
 
@@ -625,7 +625,7 @@ The steps use npm. With pnpm or Bun, use their commands as in the steps above.
    grant select, insert, update, delete on table public."Profile" to service_role;
    ```
 
-6. Replace the client in `src/prisma/db.ts` with one from the extension's `supabase()` function. Set `SUPABASE_JWKS_URL` in `.env` to `https://[PROJECT-REF].supabase.co/auth/v1/.well-known/jwks.json`, which the client uses to verify users' access tokens. If your project still uses the [legacy JWT secret](/docs/guides/auth/signing-keys), pass `jwtSecret` with that secret instead of `jwksUrl`.
+6. Replace the client in `src/prisma/db.ts` with one from the extension's `supabase()` function. `script.ts` stops working until step 8 gives it a client of its own. Set `SUPABASE_JWKS_URL` in `.env` to `https://[PROJECT-REF].supabase.co/auth/v1/.well-known/jwks.json`, which the client uses to verify users' access tokens. If your project still uses the [legacy JWT secret](/docs/guides/auth/signing-keys), pass `jwtSecret` with that secret instead of `jwksUrl`.
 
    ```ts name=src/prisma/db.ts
    import 'dotenv/config'
@@ -654,11 +654,33 @@ The steps use npm. With pnpm or Bun, use their commands as in the steps above.
    }
    ```
 
-   This client has no `db.orm`: every query runs as a role. `db.asAnon()` runs as the `anon` role, and `db.asServiceRole()` as `service_role`, which bypasses row-level security. Each role needs grants on the tables it queries, as in step 5. For example, to keep `script.ts` working, change `db.orm.public.User` to `db.asServiceRole().orm.public.User`, and grant `service_role` access to the `User` table and the sequence that numbers its rows:
+   This client has no `db.orm`: every query runs as a role. `db.asAnon()` runs as the `anon` role, and `db.asServiceRole()` as `service_role`, which bypasses row-level security. Each role needs grants on the tables it queries, as in step 5. To insert into a table whose id uses `autoincrement()`, a role also needs `usage` on the table's sequence, such as `grant usage on sequence public."User_id_seq" to service_role;`.
 
-   ```sql
-   grant select, insert, update, delete on table public."User" to service_role;
-   grant usage on sequence public."User_id_seq" to service_role;
+8. Create a second client for scripts and jobs that don't act for a user, such as `script.ts`. It's the client that `orm init` wrote, with the extension's runtime added. The name `adminDb` keeps it apart from `db`:
+
+   ```ts name=src/prisma/admin-db.ts
+   import 'dotenv/config'
+   import supabaseRuntime from '@prisma/orm-extension-supabase/runtime'
+   import postgres from '@prisma/orm-postgres/runtime'
+   import { contractFromJson } from '@prisma/orm-postgres/static'
+   import type { Contract } from './contract.d.js'
+   import contractJson from './contract.json' with { type: 'json' }
+
+   export const contract = contractFromJson<Contract>(contractJson)
+
+   export const adminDb = postgres({
+     contract,
+     url: process.env['DATABASE_URL']!,
+     extensions: [supabaseRuntime],
+   })
    ```
+
+   In `script.ts`, change the import:
+
+   ```ts name=script.ts
+   import { adminDb as db } from './src/prisma/admin-db.js'
+   ```
+
+   This client queries as the `postgres` role. Row-level security and the grants from step 5 don't limit it, so never import it in code that handles a user's request, and pass user input to raw SQL only as parameters. To bypass row-level security in a request, use `db.asServiceRole()`, which can use only the tables you grant to `service_role`.
 
 For the full API, see the [Supabase extension's documentation](https://www.prisma.io/extensions/supabase).
