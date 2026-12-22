@@ -131,6 +131,7 @@ async def main():
     supabase = await acreate_client(SUPABASE_URL, SUPABASE_KEY)
 
     # Add the examples below here
+    # Use one subscribe example at a time. A channel can only subscribe once.
 
     # Keep the program running to receive presence events
     await asyncio.Event().wait()
