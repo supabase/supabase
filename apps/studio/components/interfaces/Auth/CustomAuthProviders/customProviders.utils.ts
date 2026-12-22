@@ -1,4 +1,5 @@
 import type { CustomOAuthProvider } from '@supabase/auth-js'
+import { compact, uniq } from 'lodash'
 
 /** Next plan to upgrade to for more custom providers: Free → Pro, Pro → Team */
 export function getNextPlanForCustomProviders(planId: string | undefined): 'Pro' | 'Team' | null {
@@ -16,6 +17,10 @@ export const CUSTOM_PROVIDER_ENABLED_OPTIONS = [
   { name: 'Enabled', value: 'true', icon: null },
   { name: 'Disabled', value: 'false', icon: null },
 ]
+
+export function parseCommaList(value: string) {
+  return uniq(compact(value.split(',').map((item) => item.trim())))
+}
 
 export function filterCustomProviders({
   providers,

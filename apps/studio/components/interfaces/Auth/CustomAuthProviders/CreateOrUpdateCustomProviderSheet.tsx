@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import type { CustomOAuthProvider } from '@supabase/auth-js'
 import { useParams } from 'common'
 import { XIcon } from 'lucide-react'
-import { useEffect } from 'react'
+import { useEffect, useMemo } from 'react'
 import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 import {
@@ -33,6 +33,7 @@ import { Input as PasswordInput } from 'ui-patterns/DataInputs/Input'
 import { FormItemLayout } from 'ui-patterns/form/FormItemLayout/FormItemLayout'
 import * as z from 'zod'
 
+import { parseCommaList } from './customProviders.utils'
 import { DiscardChangesConfirmationDialog } from '@/components/ui-patterns/Dialogs/DiscardChangesConfirmationDialog'
 import { FormSectionLabel } from '@/components/ui/Forms/FormSection'
 import { useProjectApiUrl } from '@/data/config/project-endpoint-query'
@@ -66,8 +67,9 @@ const SharedFormSchema = z.object({
   client_secret: z.string().min(1, 'Please provide a client secret').trim(),
   email_optional: z.boolean().default(false),
   issuer: z.string().url('Please provide a valid URL').trim(),
-  // comma-separated scopes in the form, will be transformed to array when sending
+  // comma-separated lists in the form, will be transformed to arrays when sending
   scopes: z.string().default(''),
+  custom_claims_allowlist: z.string().default(''),
 })
 
 const OidcSchema = SharedFormSchema.extend({
@@ -87,6 +89,22 @@ const OAuth2Schema = SharedFormSchema.extend({
 
 const FormSchema = z.discriminatedUnion('provider_type', [OidcSchema, OAuth2Schema])
 
+// Auth accepts claim names with spaces, so names that are already saved have to stay valid. In a new
+// name, a space most likely means a missing comma.
+const createFormSchema = (savedClaims: string[]) =>
+  FormSchema.superRefine(({ custom_claims_allowlist }, ctx) => {
+    const invalidClaim = parseCommaList(custom_claims_allowlist).find(
+      (claim) => /\s/.test(claim) && !savedClaims.includes(claim)
+    )
+    if (invalidClaim) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['custom_claims_allowlist'],
+        message: `"${invalidClaim}" contains a space. Separate claim names with commas.`,
+      })
+    }
+  })
+
 const FORM_ID = 'create-or-update-custom-provider-form'
 
 const initialValues = {
@@ -100,6 +118,7 @@ const initialValues = {
   jwks_uri: '',
   discovery_url: '',
   scopes: '',
+  custom_claims_allowlist: '',
   client_id: '',
   client_secret: '',
   email_optional: false,
@@ -115,42 +134,32 @@ export const CreateOrUpdateCustomProviderSheet = ({
   const isEditMode = !!providerToEdit
   const { ref: projectRef } = useParams()
   const { hostEndpoint: endpointData } = useProjectApiUrl({ projectRef })
-  const form = useForm<z.infer<typeof FormSchema>>({
-    resolver: zodResolver(FormSchema),
-    defaultValues: initialValues,
-  })
+  const resolver = useMemo(
+    () => zodResolver(createFormSchema(providerToEdit?.custom_claims_allowlist ?? [])),
+    [providerToEdit]
+  )
+  const form = useForm<z.infer<typeof FormSchema>>({ resolver, defaultValues: initialValues })
+  const { isDirty, dirtyFields } = form.formState
 
   useEffect(() => {
     if (visible) {
       if (providerToEdit) {
-        if (providerToEdit.provider_type === 'oidc') {
-          form.reset({
-            name: providerToEdit.name,
-            identifier: providerToEdit.identifier.replace('custom:', ''),
-            provider_type: providerToEdit.provider_type,
-            client_id: providerToEdit.client_id,
-            client_secret: 'placeholder',
-            email_optional: providerToEdit.email_optional,
-            issuer: providerToEdit.issuer,
-            discovery_url: providerToEdit.discovery_url,
-            scopes: (providerToEdit.scopes || []).join(', '),
-          })
-        } else {
-          form.reset({
-            name: providerToEdit.name,
-            identifier: providerToEdit.identifier.replace('custom:', ''),
-            provider_type: providerToEdit.provider_type,
-            client_id: providerToEdit.client_id,
-            client_secret: 'placeholder',
-            email_optional: providerToEdit.email_optional,
-            issuer: providerToEdit.issuer,
-            authorization_url: providerToEdit.authorization_url,
-            token_url: providerToEdit.token_url,
-            userinfo_url: providerToEdit.userinfo_url,
-            jwks_uri: providerToEdit.jwks_uri,
-            scopes: (providerToEdit.scopes || []).join(', '),
-          })
-        }
+        form.reset({
+          name: providerToEdit.name,
+          identifier: providerToEdit.identifier.replace('custom:', ''),
+          provider_type: providerToEdit.provider_type,
+          client_id: providerToEdit.client_id,
+          client_secret: 'placeholder',
+          email_optional: providerToEdit.email_optional ?? false,
+          issuer: providerToEdit.issuer ?? '',
+          discovery_url: providerToEdit.discovery_url ?? '',
+          authorization_url: providerToEdit.authorization_url ?? '',
+          token_url: providerToEdit.token_url ?? '',
+          userinfo_url: providerToEdit.userinfo_url ?? '',
+          jwks_uri: providerToEdit.jwks_uri ?? '',
+          scopes: (providerToEdit.scopes ?? []).join(', '),
+          custom_claims_allowlist: (providerToEdit.custom_claims_allowlist ?? []).join(', '),
+        })
       } else {
         form.reset(initialValues)
       }
@@ -176,10 +185,12 @@ export const CreateOrUpdateCustomProviderSheet = ({
     const identifierValue = (values.identifier || '').replace(/^custom:/i, '').trim()
     const identifier = identifierValue ? `custom:${identifierValue}` : ''
 
+    const scopes = parseCommaList(values.scopes)
+    const customClaims = parseCommaList(values.custom_claims_allowlist)
+
     let payload: Partial<OAuthCustomProviderUpdateVariables> = {}
     if (values.provider_type === 'oidc') {
       payload = {
-        skip_nonce_check: false,
         discovery_url:
           values.discovery_url ||
           `${values.issuer.replace(/\/$/, '')}/.well-known/openid-configuration`,
@@ -200,19 +211,28 @@ export const CreateOrUpdateCustomProviderSheet = ({
       if (values.client_secret !== 'placeholder') {
         payload.client_secret = values.client_secret
       }
+      if (dirtyFields.custom_claims_allowlist) {
+        payload.custom_claims_allowlist = customClaims
+      }
+      // PKCE and the nonce check have no field in this form, so they are left out to keep what is saved
       updateCustomProvider({
         identifier,
         projectRef,
         clientEndpoint: endpointData,
         name: values.name,
         client_id: values.client_id,
-        scopes: values.scopes.split(',').map((s) => s.trim()),
+        scopes,
         issuer: values.issuer,
-        pkce_enabled: true,
         email_optional: values.email_optional,
         ...payload,
       })
     } else {
+      if (values.provider_type === 'oidc') {
+        payload.skip_nonce_check = false
+      }
+      if (customClaims.length > 0) {
+        payload.custom_claims_allowlist = customClaims
+      }
       createCustomProvider({
         identifier,
         projectRef,
@@ -221,7 +241,7 @@ export const CreateOrUpdateCustomProviderSheet = ({
         name: values.name,
         client_id: values.client_id,
         client_secret: values.client_secret,
-        scopes: values.scopes.split(',').map((s) => s.trim()),
+        scopes,
         issuer: values.issuer,
         pkce_enabled: true,
         enabled: true,
@@ -239,7 +259,7 @@ export const CreateOrUpdateCustomProviderSheet = ({
     handleOpenChange,
     modalProps: closeConfirmationModalProps,
   } = useConfirmOnClose({
-    checkIsDirty: () => form.formState.isDirty,
+    checkIsDirty: () => isDirty,
     onClose: () => {
       form.reset(initialValues)
       onClose()
@@ -472,6 +492,21 @@ export const CreateOrUpdateCustomProviderSheet = ({
                   >
                     <FormControl>
                       <Input {...field} placeholder="openid, email, profile" />
+                    </FormControl>
+                  </FormItemLayout>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="custom_claims_allowlist"
+                render={({ field }) => (
+                  <FormItemLayout
+                    layout="horizontal"
+                    label="Custom claims"
+                    description="Comma-separated claim names to keep from the provider's ID token or userinfo response. Case-sensitive. Saved under custom_claims in the user's identity data. Leave empty to keep only standard claims."
+                  >
+                    <FormControl>
+                      <Input {...field} placeholder="groups, org_id" />
                     </FormControl>
                   </FormItemLayout>
                 )}
