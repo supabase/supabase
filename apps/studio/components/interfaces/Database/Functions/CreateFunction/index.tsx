@@ -424,7 +424,7 @@ export const CreateFunction = ({
                         </SheetSection>
                         <Separator className={focusedEditor ? 'hidden' : ''} />
                         <SheetSection className={focusedEditor ? 'hidden' : ''}>
-                          <h5 className="text-base text-foreground mb-4">Type of Security</h5>
+                          <h3 className="text-base text-foreground mb-4">Type of Security</h3>
                           <FormField
                             control={form.control}
                             name="security_definer"
@@ -516,7 +516,7 @@ const FormFieldArgs = ({ readonly }: FormFieldConfigParamsProps) => {
   return (
     <div className="flex flex-col gap-y-4">
       <div>
-        <h5 className="text-base text-foreground">Arguments</h5>
+        <h3 className="text-base text-foreground">Arguments</h3>
         <p className="text-sm text-foreground-light">
           Arguments can be referenced in the function body using either names or numbers.
         </p>
