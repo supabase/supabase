@@ -7,8 +7,8 @@ sidebar_label: 'Limits'
 
 Look up Realtime limits by plan and the errors Realtime returns when you exceed one. Check this page when you see any of the following:
 
-- A Channel join refused with `too_many_channels`, `too_many_connections`, or `too_many_joins`, or a disconnect for `tenant_events`
-- A join error whose `reason` starts with `ChannelRateLimitReached`, `ConnectionRateLimitReached`, `ClientJoinRateLimitReached`, or `PresenceKeyTooLarge`
+- A Channel join refused with `too_many_channels` or `too_many_connections`, or a disconnect for `tenant_events`
+- A join error whose `reason` starts with `ChannelRateLimitReached`, `ConnectionRateLimitReached`, `JoinsRateLimitReached`, `SocketJoinRateLimitReached`, or `PresenceKeyTooLarge`
 - The **Realtime Messages** or **Realtime Concurrent Peak Connections** section of your organization's [**Usage**](/dashboard/org/_/usage) page
 
 To increase a limit in the [Limits table](#limits-by-plan), upgrade from the Free plan or [contact support](/dashboard/support/new).
@@ -21,7 +21,6 @@ The following table compares the Realtime limits on each plan.
 | ------------------------------------------------------------------------------------------- | -------- | -------- | -------- | ---------- |
 | **Concurrent connections**                                                                  | 200      | 10,000   | 10,000   | 10,000+    |
 | **Messages per second**                                                                     | 100      | 2,500    | 2,500    | 2,500+     |
-| **Channel joins per second**                                                                | 100      | 2,500    | 2,500    | 2,500+     |
 | **Channels per connection**                                                                 | 100      | 100      | 100      | 100+       |
 | **Presence keys per object**                                                                | 10       | 10       | 10       | 10+        |
 | **Presence messages per second**                                                            | 20       | 1,000    | 1,000    | 1,000+     |
@@ -49,6 +48,22 @@ When the key is larger than the limit, Realtime refuses the Channel join and the
 
 To recover, shorten the presence key or use a different key. Then join the Channel again.
 
+## Channel join limits
+
+Realtime limits how fast clients join Channels. A client is one WebSocket connection.
+
+### `JoinsRateLimitReached`
+
+Your project can join Channels at about 1 join per second for each connected client, with a minimum of 10 joins per second. For example, 50 connected clients can make about 50 joins per second. The limit does not depend on your plan. Realtime allows short bursts over the limit, such as clients that reconnect after a network drop.
+
+When your project goes over the limit, Realtime refuses the new connection or the Channel join. The reply has a `reason` that starts with `JoinsRateLimitReached`. When Realtime refuses a Channel join, the WebSocket connection stays open.
+
+If you see this error often, look for clients that leave and join Channels in a loop.
+
+### `SocketJoinRateLimitReached`
+
+A single WebSocket connection can join Channels up to its [channels per connection](#limits-by-plan) limit at once. After that, it can join 1 more Channel per second. Realtime refuses each join over the limit, and the connection stays open. The reply has a `reason` that starts with `SocketJoinRateLimitReached`.
+
 ## Limit errors
 
 When you exceed a limit, errors appear in the following places:
@@ -65,10 +80,6 @@ Some limits can cause a Channel join to be refused. Realtime will reply with one
 ### `too_many_connections`
 
 [Too many total concurrent connections](/kb/troubleshooting/realtime-concurrent-peak-connections-quota-jdDqcp) for a project.
-
-### `too_many_joins`
-
-Too many Channel joins per second.
 
 ### `tenant_events`
 

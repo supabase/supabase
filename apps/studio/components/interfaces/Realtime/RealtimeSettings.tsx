@@ -175,7 +175,6 @@ export const RealtimeSettings = () => {
       // [Joshen] These fields are temporarily hidden from the UI
       // max_bytes_per_second: z.coerce.number().min(1).max(10000000).optional(),
       // max_channels_per_client: z.coerce.number().min(1).max(10000).optional(),
-      // max_joins_per_second: z.coerce.number().min(1).max(5000).optional(),
 
       allow_public: z.boolean().optional(),
     }),
@@ -217,7 +216,6 @@ export const RealtimeSettings = () => {
       // [Joshen] These fields are temporarily hidden from the UI
       // max_bytes_per_second: z.coerce.number().min(1).max(10000000),
       // max_channels_per_client: z.coerce.number().min(1).max(10000),
-      // max_joins_per_second: z.coerce.number().min(1).max(5000),
 
       allow_public: z.boolean(),
     }),
