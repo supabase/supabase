@@ -193,108 +193,91 @@ export const ServiceVersionsSection = ({ projectRef }: { projectRef: string }) =
               />
             ) : (
               <>
+                {isLoadingServiceVersions && <GenericSkeletonLoader />}
+                {isErrorServiceVersions && (
+                  <AlertError error={serviceVersionsError} subject="Failed to retrieve versions" />
+                )}
+                {isSuccessServiceVersions && (
+                  <>
+                    {authEnabled && (
+                      <FormItemLayout label="Auth version" layout="vertical" isReactForm={false}>
+                        <Input readOnly disabled value={serviceVersions?.gotrue ?? ''} />
+                      </FormItemLayout>
+                    )}
+                    <FormItemLayout label="PostgREST version" layout="vertical" isReactForm={false}>
+                      <Input readOnly disabled value={serviceVersions?.postgrest ?? ''} />
+                    </FormItemLayout>
+                    <FormItemLayout
+                      label="Postgres version"
+                      layout="vertical"
+                      isReactForm={false}
+                      description={
+                        canShowLatestVersionHint ? (
+                          <>
+                            This project is already on the latest version of Postgres that Supabase
+                            supports. Updates will appear here when available.{' '}
+                            <InlineLink href={`${DOCS_URL}/guides/platform/upgrading`}>
+                              Learn more
+                            </InlineLink>
+                          </>
+                        ) : undefined
+                      }
+                    >
+                      <InputGroup>
+                        <InputGroupInput
+                          readOnly
+                          disabled
+                          value={currentPgVersion || serviceVersions?.['supabase-postgres'] || ''}
+                        />
+                        <InputGroupAddon align="inline-end">
+                          {[
+                            isVisibleReleaseChannel && (
+                              <Tooltip key="release-channel">
+                                <TooltipTrigger>
+                                  <Badge variant="warning" className="mr-1">
+                                    {isVisibleReleaseChannel}
+                                  </Badge>
+                                </TooltipTrigger>
+                                <TooltipContent side="bottom" className="w-44 text-center">
+                                  This project uses a {isVisibleReleaseChannel} database version
+                                  release
+                                </TooltipContent>
+                              </Tooltip>
+                            ),
+                            isOrioleDb && (
+                              <Tooltip key="orioledb">
+                                <TooltipTrigger>
+                                  <Badge variant="default" className="mr-1">
+                                    OrioleDB
+                                  </Badge>
+                                </TooltipTrigger>
+                                <TooltipContent side="bottom" className="w-44 text-center">
+                                  This project uses OrioleDB
+                                </TooltipContent>
+                              </Tooltip>
+                            ),
+                            isOnLatestVersion && showDatabaseUpgrades && (
+                              <Tooltip key="latest-version">
+                                <TooltipTrigger>
+                                  <Badge variant="success" className="mr-1">
+                                    Latest
+                                  </Badge>
+                                </TooltipTrigger>
+                                <TooltipContent side="bottom" className="w-52 text-center">
+                                  Project is on the latest version of Postgres that Supabase
+                                  supports
+                                </TooltipContent>
+                              </Tooltip>
+                            ),
+                          ]}
+                        </InputGroupAddon>
+                      </InputGroup>
+                    </FormItemLayout>
+                  </>
+                )}
                 {isLoadingUpgradeEligibility && <GenericSkeletonLoader />}
                 {isErrorUpgradeEligibility && (
                   <AlertError error={error} subject="Failed to retrieve Postgres version" />
-                )}
-                {isSuccessUpgradeEligibility && (
-                  <>
-                    {isLoadingServiceVersions && <GenericSkeletonLoader />}
-                    {isErrorServiceVersions && (
-                      <AlertError
-                        error={serviceVersionsError}
-                        subject="Failed to retrieve versions"
-                      />
-                    )}
-                    {isSuccessServiceVersions && (
-                      <>
-                        {authEnabled && (
-                          <FormItemLayout
-                            label="Auth version"
-                            layout="vertical"
-                            isReactForm={false}
-                          >
-                            <Input readOnly disabled value={serviceVersions?.gotrue ?? ''} />
-                          </FormItemLayout>
-                        )}
-                        <FormItemLayout
-                          label="PostgREST version"
-                          layout="vertical"
-                          isReactForm={false}
-                        >
-                          <Input readOnly disabled value={serviceVersions?.postgrest ?? ''} />
-                        </FormItemLayout>
-                        <FormItemLayout
-                          label="Postgres version"
-                          layout="vertical"
-                          isReactForm={false}
-                          description={
-                            canShowLatestVersionHint ? (
-                              <>
-                                This project is already on the latest version of Postgres that
-                                Supabase supports. Updates will appear here when available.{' '}
-                                <InlineLink href={`${DOCS_URL}/guides/platform/upgrading`}>
-                                  Learn more
-                                </InlineLink>
-                              </>
-                            ) : undefined
-                          }
-                        >
-                          <InputGroup>
-                            <InputGroupInput
-                              readOnly
-                              disabled
-                              value={
-                                currentPgVersion || serviceVersions?.['supabase-postgres'] || ''
-                              }
-                            />
-                            <InputGroupAddon align="inline-end">
-                              {[
-                                isVisibleReleaseChannel && (
-                                  <Tooltip key="release-channel">
-                                    <TooltipTrigger>
-                                      <Badge variant="warning" className="mr-1">
-                                        {isVisibleReleaseChannel}
-                                      </Badge>
-                                    </TooltipTrigger>
-                                    <TooltipContent side="bottom" className="w-44 text-center">
-                                      This project uses a {isVisibleReleaseChannel} database version
-                                      release
-                                    </TooltipContent>
-                                  </Tooltip>
-                                ),
-                                isOrioleDb && (
-                                  <Tooltip key="orioledb">
-                                    <TooltipTrigger>
-                                      <Badge variant="default" className="mr-1">
-                                        OrioleDB
-                                      </Badge>
-                                    </TooltipTrigger>
-                                    <TooltipContent side="bottom" className="w-44 text-center">
-                                      This project uses OrioleDB
-                                    </TooltipContent>
-                                  </Tooltip>
-                                ),
-                                isOnLatestVersion && showDatabaseUpgrades && (
-                                  <Tooltip key="latest-version">
-                                    <TooltipTrigger>
-                                      <Badge variant="success" className="mr-1">
-                                        Latest
-                                      </Badge>
-                                    </TooltipTrigger>
-                                    <TooltipContent side="bottom" className="w-52 text-center">
-                                      Project is on the latest version of Postgres that Supabase
-                                      supports
-                                    </TooltipContent>
-                                  </Tooltip>
-                                ),
-                              ]}
-                            </InputGroupAddon>
-                          </InputGroup>
-                        </FormItemLayout>
-                      </>
-                    )}
-                  </>
                 )}
               </>
             )}
