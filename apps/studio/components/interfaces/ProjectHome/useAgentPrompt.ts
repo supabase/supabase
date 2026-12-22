@@ -61,35 +61,41 @@ export function useAgentPrompt() {
     isLoadingApiKeys ||
     isLoadingConnectionStrings
 
-  const jwksUrl = apiUrl ? new URL(JWKS_DISCOVERY_PATH, apiUrl).href : undefined
-  const connectionStrings =
-    primaryConnectionStrings && getCopyableConnectionStrings(primaryConnectionStrings)
+  const prompt = buildAgentSetupPrompt({
+    project: {
+      name: project?.name,
+      ref: projectRef,
+      apiUrl,
+      publishableKey,
+      jwksUrl: apiUrl ? new URL(JWKS_DISCOVERY_PATH, apiUrl).href : undefined,
+      mcpUrl,
+      connectionStrings:
+        primaryConnectionStrings && getCopyableConnectionStrings(primaryConnectionStrings),
+      hasIpv4Addon: primaryConnectionStrings?.ipv4SupportedForDedicatedPooler,
+      secretKeyUrl:
+        IS_PLATFORM && projectRef
+          ? getDashboardUrl(`/project/${projectRef}/settings/api-keys`)
+          : undefined,
+      databasePasswordUrl:
+        IS_PLATFORM && projectRef
+          ? getDashboardUrl(`/project/${projectRef}/database/settings`)
+          : undefined,
+    },
+    isPlatform: IS_PLATFORM,
+  })
 
-  const prompt = deploymentMode.isSelfHosted
-    ? buildSelfHostedAgentSetupPrompt({
-        project: { apiUrl, publishableKey, jwksUrl, mcpUrl, connectionStrings },
-      })
-    : buildAgentSetupPrompt({
-        project: {
-          name: project?.name,
-          ref: projectRef,
-          apiUrl,
-          publishableKey,
-          jwksUrl,
-          mcpUrl,
-          connectionStrings,
-          hasIpv4Addon: primaryConnectionStrings?.ipv4SupportedForDedicatedPooler,
-          secretKeyUrl:
-            IS_PLATFORM && projectRef
-              ? getDashboardUrl(`/project/${projectRef}/settings/api-keys`)
-              : undefined,
-          databasePasswordUrl:
-            IS_PLATFORM && projectRef
-              ? getDashboardUrl(`/project/${projectRef}/database/settings`)
-              : undefined,
-        },
-        isPlatform: IS_PLATFORM,
-      })
+  // a self-hosted project gets its own prompt, built from the same connection details
+  const selfHostedPrompt = buildSelfHostedAgentSetupPrompt({
+    project: {
+      apiUrl,
+      publishableKey,
+      jwksUrl: apiUrl ? new URL(JWKS_DISCOVERY_PATH, apiUrl).href : undefined,
+      mcpUrl,
+      connectionStrings:
+        primaryConnectionStrings && getCopyableConnectionStrings(primaryConnectionStrings),
+    },
+  })
+  const promptForMode = deploymentMode.isSelfHosted ? selfHostedPrompt : prompt
 
-  return useMemo(() => ({ prompt, isLoading }), [prompt, isLoading])
+  return useMemo(() => ({ prompt: promptForMode, isLoading }), [promptForMode, isLoading])
 }
