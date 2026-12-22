@@ -326,7 +326,7 @@ describe('ServiceVersionsSection', () => {
 
     expect(screen.queryByRole('heading', { name: 'Available' })).not.toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Installed' })).toBeInTheDocument()
-    expect(screen.getByText(LATEST_VERSION_HINT, { exact: false })).toBeInTheDocument()
+    expect(screen.getByText('Updates will appear here when available.')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Learn more' })).toHaveAttribute(
       'href',
       expect.stringContaining('/guides/platform/upgrading')
