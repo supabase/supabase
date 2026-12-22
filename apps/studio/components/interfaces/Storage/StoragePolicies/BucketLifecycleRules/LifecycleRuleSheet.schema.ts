@@ -17,8 +17,8 @@ const MIN_DAYS_AFTER_INITIATION = 1
 const numberField = z.union([z.literal(''), z.number().int()])
 
 /**
- * An action's fields keep their values while it is switched off, so turning it back on
- * restores them. They are only checked while the action is on.
+ * An action's fields keep their values while it is switched off,
+ * so turning it back on restores them. They are only checked while the action is on.
  */
 export const createRuleSchema = (otherRuleIds: string[]) =>
   z
