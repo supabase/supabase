@@ -1,8 +1,7 @@
 ---
 id: 'auth-legacy-jwt'
-title: 'Integrating With Supabase Auth'
-description: 'Supabase Edge Functions and Auth.'
-subtitle: 'Integrate Supabase Auth with Edge Functions'
+title: 'Legacy JWT secret in Edge Functions'
+description: 'Verify signed-in users in Supabase Edge Functions when your project signs user JWTs with the legacy JWT secret, and switch to an asymmetric JWT signing key.'
 ---
 
 If your project signs user JWTs with the legacy JWT secret (HS256), use the patterns on this page to verify callers in Edge Functions. If you're using the `auth: 'user'` mode as shown in [Securing Edge Functions](/docs/guides/functions/auth), `withSupabase` rejects those JWTs on the Supabase Platform. It verifies JWTs against your project's JSON Web Key Set, which holds only asymmetric signing keys.
