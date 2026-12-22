@@ -13,7 +13,7 @@ import {
   reservedSuffixes,
   validBucketNameRegex,
 } from './CreateAnalyticsBucketForm.utils'
-import { getServiceVersionsPath } from '@/components/interfaces/Settings/Updates/ServiceVersions.utils'
+import { getServiceVersionsPath } from '@/components/interfaces/Settings/ServiceVersions/ServiceVersions.utils'
 import { ApiKeysAccessNote } from '@/components/ui/ApiKeysAccessNote'
 import { InlineLink } from '@/components/ui/InlineLink'
 import { useDatabaseExtensionEnableMutation } from '@/data/database-extensions/database-extension-enable-mutation'

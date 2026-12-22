@@ -10,7 +10,7 @@ import {
   PageHeaderTitle,
 } from 'ui-patterns/PageHeader'
 
-import { ServiceVersionsSection } from '@/components/interfaces/Settings/Updates/ServiceVersionsSection'
+import { ServiceVersionsSection } from '@/components/interfaces/Settings/ServiceVersions/ServiceVersionsSection'
 import { DocsButton } from '@/components/ui/DocsButton'
 import { DOCS_URL } from '@/lib/constants'
 

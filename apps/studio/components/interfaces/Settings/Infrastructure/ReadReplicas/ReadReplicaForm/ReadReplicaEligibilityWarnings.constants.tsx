@@ -8,7 +8,7 @@ import {
   type RecommendedComputeForReadReplicas,
 } from '../recommendCompute'
 import type { EligibilityBlockerKey } from './ReadReplicaEligibilityWarnings.utils'
-import { getServiceVersionsPath } from '@/components/interfaces/Settings/Updates/ServiceVersions.utils'
+import { getServiceVersionsPath } from '@/components/interfaces/Settings/ServiceVersions/ServiceVersions.utils'
 import { SupportLink } from '@/components/interfaces/Support/SupportLink'
 import { DocsButton } from '@/components/ui/DocsButton'
 import { DynamicLink } from '@/components/ui/DynamicLink'
