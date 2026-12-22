@@ -205,7 +205,7 @@ import { Route as ProjectRefSettingsDashboardRouteImport } from './routes/projec
 import { Route as ProjectRefSettingsGeneralRouteImport } from './routes/project/$ref/settings/general'
 import { Route as ProjectRefSettingsIntegrationsRouteImport } from './routes/project/$ref/settings/integrations'
 import { Route as ProjectRefSettingsLogDrainsRouteImport } from './routes/project/$ref/settings/log-drains'
-import { Route as ProjectRefSettingsUpdatesRouteImport } from './routes/project/$ref/settings/updates'
+import { Route as ProjectRefSettingsServiceVersionsRouteImport } from './routes/project/$ref/settings/service-versions'
 import { Route as ProjectRefSqlIndexRouteImport } from './routes/project/$ref/sql/index'
 import { Route as ProjectRefSqlIdRouteImport } from './routes/project/$ref/sql/$id'
 import { Route as ProjectRefSqlExamplesRouteImport } from './routes/project/$ref/sql/examples'
@@ -1371,10 +1371,10 @@ const ProjectRefSettingsLogDrainsRoute =
     path: '/log-drains',
     getParentRoute: () => ProjectRefSettingsRoute,
   } as any)
-const ProjectRefSettingsUpdatesRoute =
-  ProjectRefSettingsUpdatesRouteImport.update({
-    id: '/updates',
-    path: '/updates',
+const ProjectRefSettingsServiceVersionsRoute =
+  ProjectRefSettingsServiceVersionsRouteImport.update({
+    id: '/service-versions',
+    path: '/service-versions',
     getParentRoute: () => ProjectRefSettingsRoute,
   } as any)
 const ProjectRefSqlIndexRoute = ProjectRefSqlIndexRouteImport.update({
@@ -2228,7 +2228,7 @@ export interface FileRoutesByFullPath {
   '/project/$ref/settings/general': typeof ProjectRefSettingsGeneralRoute
   '/project/$ref/settings/integrations': typeof ProjectRefSettingsIntegrationsRoute
   '/project/$ref/settings/log-drains': typeof ProjectRefSettingsLogDrainsRoute
-  '/project/$ref/settings/updates': typeof ProjectRefSettingsUpdatesRoute
+  '/project/$ref/settings/service-versions': typeof ProjectRefSettingsServiceVersionsRoute
   '/project/$ref/sql/$id': typeof ProjectRefSqlIdRoute
   '/project/$ref/sql/examples': typeof ProjectRefSqlExamplesRoute
   '/project/$ref/sql/templates': typeof ProjectRefSqlTemplatesRoute
@@ -2521,7 +2521,7 @@ export interface FileRoutesByTo {
   '/project/$ref/settings/general': typeof ProjectRefSettingsGeneralRoute
   '/project/$ref/settings/integrations': typeof ProjectRefSettingsIntegrationsRoute
   '/project/$ref/settings/log-drains': typeof ProjectRefSettingsLogDrainsRoute
-  '/project/$ref/settings/updates': typeof ProjectRefSettingsUpdatesRoute
+  '/project/$ref/settings/service-versions': typeof ProjectRefSettingsServiceVersionsRoute
   '/project/$ref/sql/$id': typeof ProjectRefSqlIdRoute
   '/project/$ref/sql/examples': typeof ProjectRefSqlExamplesRoute
   '/project/$ref/sql/templates': typeof ProjectRefSqlTemplatesRoute
@@ -2834,7 +2834,7 @@ export interface FileRoutesById {
   '/project/$ref/settings/general': typeof ProjectRefSettingsGeneralRoute
   '/project/$ref/settings/integrations': typeof ProjectRefSettingsIntegrationsRoute
   '/project/$ref/settings/log-drains': typeof ProjectRefSettingsLogDrainsRoute
-  '/project/$ref/settings/updates': typeof ProjectRefSettingsUpdatesRoute
+  '/project/$ref/settings/service-versions': typeof ProjectRefSettingsServiceVersionsRoute
   '/project/$ref/sql/$id': typeof ProjectRefSqlIdRoute
   '/project/$ref/sql/examples': typeof ProjectRefSqlExamplesRoute
   '/project/$ref/sql/templates': typeof ProjectRefSqlTemplatesRoute
@@ -3146,7 +3146,7 @@ export interface FileRouteTypes {
     | '/project/$ref/settings/general'
     | '/project/$ref/settings/integrations'
     | '/project/$ref/settings/log-drains'
-    | '/project/$ref/settings/updates'
+    | '/project/$ref/settings/service-versions'
     | '/project/$ref/sql/$id'
     | '/project/$ref/sql/examples'
     | '/project/$ref/sql/templates'
@@ -3439,7 +3439,7 @@ export interface FileRouteTypes {
     | '/project/$ref/settings/general'
     | '/project/$ref/settings/integrations'
     | '/project/$ref/settings/log-drains'
-    | '/project/$ref/settings/updates'
+    | '/project/$ref/settings/service-versions'
     | '/project/$ref/sql/$id'
     | '/project/$ref/sql/examples'
     | '/project/$ref/sql/templates'
@@ -3751,7 +3751,7 @@ export interface FileRouteTypes {
     | '/project/$ref/settings/general'
     | '/project/$ref/settings/integrations'
     | '/project/$ref/settings/log-drains'
-    | '/project/$ref/settings/updates'
+    | '/project/$ref/settings/service-versions'
     | '/project/$ref/sql/$id'
     | '/project/$ref/sql/examples'
     | '/project/$ref/sql/templates'
@@ -5361,11 +5361,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProjectRefSettingsLogDrainsRouteImport
       parentRoute: typeof ProjectRefSettingsRoute
     }
-    '/project/$ref/settings/updates': {
-      id: '/project/$ref/settings/updates'
-      path: '/updates'
-      fullPath: '/project/$ref/settings/updates'
-      preLoaderRoute: typeof ProjectRefSettingsUpdatesRouteImport
+    '/project/$ref/settings/service-versions': {
+      id: '/project/$ref/settings/service-versions'
+      path: '/service-versions'
+      fullPath: '/project/$ref/settings/service-versions'
+      preLoaderRoute: typeof ProjectRefSettingsServiceVersionsRouteImport
       parentRoute: typeof ProjectRefSettingsRoute
     }
     '/project/$ref/sql/': {
@@ -6755,7 +6755,7 @@ interface ProjectRefSettingsRouteChildren {
   ProjectRefSettingsGeneralRoute: typeof ProjectRefSettingsGeneralRoute
   ProjectRefSettingsIntegrationsRoute: typeof ProjectRefSettingsIntegrationsRoute
   ProjectRefSettingsLogDrainsRoute: typeof ProjectRefSettingsLogDrainsRoute
-  ProjectRefSettingsUpdatesRoute: typeof ProjectRefSettingsUpdatesRoute
+  ProjectRefSettingsServiceVersionsRoute: typeof ProjectRefSettingsServiceVersionsRoute
   ProjectRefSettingsBillingUsageRoute: typeof ProjectRefSettingsBillingUsageRoute
   ProjectRefSettingsJwtLegacyRoute: typeof ProjectRefSettingsJwtLegacyRoute
   ProjectRefSettingsWebhooksEndpointIdRoute: typeof ProjectRefSettingsWebhooksEndpointIdRoute
@@ -6775,7 +6775,8 @@ const ProjectRefSettingsRouteChildren: ProjectRefSettingsRouteChildren = {
   ProjectRefSettingsGeneralRoute: ProjectRefSettingsGeneralRoute,
   ProjectRefSettingsIntegrationsRoute: ProjectRefSettingsIntegrationsRoute,
   ProjectRefSettingsLogDrainsRoute: ProjectRefSettingsLogDrainsRoute,
-  ProjectRefSettingsUpdatesRoute: ProjectRefSettingsUpdatesRoute,
+  ProjectRefSettingsServiceVersionsRoute:
+    ProjectRefSettingsServiceVersionsRoute,
   ProjectRefSettingsBillingUsageRoute: ProjectRefSettingsBillingUsageRoute,
   ProjectRefSettingsJwtLegacyRoute: ProjectRefSettingsJwtLegacyRoute,
   ProjectRefSettingsWebhooksEndpointIdRoute:

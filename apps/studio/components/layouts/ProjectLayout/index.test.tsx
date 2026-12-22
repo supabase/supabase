@@ -279,7 +279,7 @@ const createProjectRouter = async () => {
     '/project/$ref',
     '/project/$ref/branches',
     '/project/$ref/observability/query-performance',
-    '/project/$ref/settings/updates',
+    '/project/$ref/settings/service-versions',
   ].map((path) => createRoute({ getParentRoute: () => rootRoute, path }))
   const router = createTestRouter(mockRoute.url, rootRoute.addChildren(routes))
   await router.load()
@@ -452,9 +452,9 @@ describe('ProjectLayout title', () => {
     expect(screen.queryByText('Project paused')).not.toBeInTheDocument()
   })
 
-  it('renders Updates content when PostgREST is offline', async () => {
+  it('renders Service versions content when PostgREST is offline', async () => {
     mockProjectState.current = { ...mockProjectState.current, postgrestStatus: 'OFFLINE' }
-    mockRoute.url = '/project/default/settings/updates'
+    mockRoute.url = '/project/default/settings/service-versions'
 
     await renderLayout(<div>Service versions</div>)
 

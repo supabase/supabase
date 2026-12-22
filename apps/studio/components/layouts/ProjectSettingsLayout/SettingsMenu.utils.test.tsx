@@ -94,7 +94,7 @@ describe('useGenerateSettingsMenu (self-hosted)', () => {
       ?.items.map((item) => item.key)
 
     expect(configKeys).toEqual(expect.arrayContaining(['general', 'api-keys', 'jwt', 'log-drains']))
-    expect(configKeys).not.toContain('updates')
+    expect(configKeys).not.toContain('service-versions')
     expect(configKeys).not.toContain('dashboard')
     expect(configKeys).not.toContain('infrastructure')
     expect(configKeys).not.toContain('addons')
@@ -118,8 +118,8 @@ describe('useGenerateSettingsMenu', () => {
     } as any)
   })
 
-  it('puts Updates next to General in hosted project settings', () => {
-    expect(getConfigurationKeys()?.slice(0, 2)).toEqual(['general', 'updates'])
+  it('puts Service versions next to General in hosted project settings', () => {
+    expect(getConfigurationKeys()?.slice(0, 2)).toEqual(['general', 'service-versions'])
   })
 
   it('includes webhooks when platformWebhooks feature is enabled', () => {

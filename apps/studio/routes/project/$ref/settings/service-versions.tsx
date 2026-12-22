@@ -14,21 +14,21 @@ import { ServiceVersionsSection } from '@/components/interfaces/Settings/Updates
 import { DocsButton } from '@/components/ui/DocsButton'
 import { DOCS_URL } from '@/lib/constants'
 
-export const Route = createFileRoute('/project/$ref/settings/updates')({
+export const Route = createFileRoute('/project/$ref/settings/service-versions')({
   beforeLoad: () => {
     if (!IS_PLATFORM) throw notFound()
   },
-  component: ProjectUpdates,
-  staticData: { settingsLayoutTitle: 'Updates' },
+  component: ProjectServiceVersions,
+  staticData: { settingsLayoutTitle: 'Service versions' },
 })
 
-function ProjectUpdates() {
+function ProjectServiceVersions() {
   return (
     <>
       <PageHeader size="small">
         <PageHeaderMeta>
           <PageHeaderSummary>
-            <PageHeaderTitle>Updates</PageHeaderTitle>
+            <PageHeaderTitle>Service versions</PageHeaderTitle>
             <PageHeaderDescription>Versions and upgrades</PageHeaderDescription>
           </PageHeaderSummary>
           <PageHeaderAside>

@@ -15,6 +15,11 @@ export interface StudioRedirect {
 
 export const PLATFORM_REDIRECTS: StudioRedirect[] = [
   {
+    source: '/project/:ref/settings/updates',
+    destination: '/project/:ref/settings/service-versions',
+    permanent: true,
+  },
+  {
     source: '/',
     has: [{ type: 'query', key: 'next', value: 'new-project' }],
     destination: '/new/new-project',
