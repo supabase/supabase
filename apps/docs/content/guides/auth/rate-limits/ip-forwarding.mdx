@@ -48,6 +48,14 @@ const supabase = createServerClient(
   'https://<your-project-id>.supabase.co',
   '<your-secret-key>', // Key should start with sb_secret
   {
+    cookies: {
+      getAll() {
+        // return the request's cookies
+      },
+      setAll(cookiesToSet) {
+        // write cookies back on the response
+      },
+    },
     global: {
       headers: {
         'sb-forwarded-for': request.headers.get('x-forwarded-for'),
