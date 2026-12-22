@@ -122,14 +122,15 @@ export const DestinationRow = ({
   const isPipelineStopped = statusName === PipelineStatusName.STOPPED
   const isTransitioning = requestStatus !== PipelineStatusRequestStatus.None
   const hasTableErrors = errorCount > 0 && !isPipelineStopped && !isTransitioning
-  const isMoving = lifecycleState === 'moving'
-  const isLagLoading = !isMoving && (isPipelineStatusLoading || isReplicationStatusLoading)
   const isLagLive =
     (lifecycleState === undefined || lifecycleState === 'ready') &&
     statusName === PipelineStatusName.STARTED &&
     isPipelineStatusSuccess &&
     !isTransitioning &&
     !isReplicationStatusError
+  const isLagLoading =
+    (lifecycleState !== 'moving' && isPipelineStatusLoading && !isReplicationStatusError) ||
+    (isLagLive && isReplicationStatusLoading)
 
   // Check if a newer pipeline version is available (one-time check cached for session)
   const { data: versionData } = useReplicationPipelineVersionQuery({
@@ -188,7 +189,7 @@ export const DestinationRow = ({
     if (isLagLive && isInitialSyncRunning)
       return <span className="text-foreground-light whitespace-nowrap">Initial sync</span>
 
-    if (isMoving || typeof lagBytes !== 'number' || !Number.isFinite(lagBytes))
+    if (!isLagLive || typeof lagBytes !== 'number' || !Number.isFinite(lagBytes))
       return (
         <>
           <span className="text-foreground-muted/50" aria-hidden>
@@ -196,14 +197,6 @@ export const DestinationRow = ({
           </span>
           <span className="sr-only">Lag unavailable</span>
         </>
-      )
-
-    if (!isLagLive)
-      return (
-        <span className="flex flex-col gap-0.5 whitespace-nowrap">
-          <span className="text-foreground-light">{lag.display}</span>
-          <span className="text-xs text-foreground-lighter">Last reported</span>
-        </span>
       )
 
     return (

@@ -495,7 +495,7 @@ describe('DestinationRow', () => {
     expect(lag.closest('[aria-live="polite"]')).toHaveAttribute('aria-atomic', 'true')
   })
 
-  test('labels the saved zero lag as last reported when the pipeline stops', async () => {
+  test('shows unavailable lag when a pipeline with a zero reading stops', async () => {
     addAllMocks()
     const queryClient = new QueryClient()
     customRender(
@@ -516,8 +516,10 @@ describe('DestinationRow', () => {
       })
     )
 
-    expect(await screen.findByText('Last reported')).toBeVisible()
-    expect(screen.getByText('0 bytes')).toBeVisible()
+    expect(await screen.findByText('Stopped')).toBeVisible()
+    expect(screen.getByText('Lag unavailable')).toBeInTheDocument()
+    expect(screen.getByText(/\u2014/)).toBeVisible()
+    expect(screen.queryByText('0 bytes')).not.toBeInTheDocument()
     expect(screen.queryByText('Caught up')).not.toBeInTheDocument()
   })
 
@@ -540,7 +542,6 @@ describe('DestinationRow', () => {
     expect(await screen.findByText('Moving')).toBeVisible()
     expect(screen.getByText(/\u2014/)).toBeVisible()
     expect(screen.getByText('Lag unavailable')).toBeInTheDocument()
-    expect(screen.queryByText('Last reported')).not.toBeInTheDocument()
     expect(screen.queryByText('0 bytes')).not.toBeInTheDocument()
     expect(screen.queryByText('Caught up')).not.toBeInTheDocument()
   })
@@ -555,7 +556,7 @@ describe('DestinationRow', () => {
       queryKey: replicationKeys.pipelinesReplicationStatus('default', PIPELINE_ID),
     },
   ] as const)(
-    'shows the last measured lag instead of cached initial sync after $endpoint polling fails',
+    'shows unavailable lag instead of cached initial sync after $endpoint polling fails',
     async ({ endpoint, queryKey }) => {
       addAllMocks()
       addReplicationStatusMock(2048, [
@@ -592,8 +593,9 @@ describe('DestinationRow', () => {
         })
       )
 
-      expect(await screen.findByText('Last reported')).toBeVisible()
-      expect(screen.getByText('2 KB')).toBeVisible()
+      expect(await screen.findByText('Lag unavailable')).toBeInTheDocument()
+      expect(screen.getByText(/\u2014/)).toBeVisible()
+      expect(screen.queryByText('2 KB')).not.toBeInTheDocument()
       expect(screen.queryByText('Initial sync')).not.toBeInTheDocument()
     }
   )
@@ -705,7 +707,6 @@ describe('DestinationRow', () => {
 
       expect(await screen.findByText(expected)).toBeInTheDocument()
       expect(screen.queryByText(absent)).not.toBeInTheDocument()
-      expect(screen.queryByText('Last reported')).not.toBeInTheDocument()
       if (status === 'stopped') expect(screen.getByText(/\u2014/)).toBeVisible()
     }
   )
