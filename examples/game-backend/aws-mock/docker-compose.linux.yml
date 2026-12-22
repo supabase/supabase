@@ -6,8 +6,8 @@
 #   export AWS_MOCK_GATEWAY=$(docker network inspect supabase_network_game_backend -f '{{(index .IPAM.Config 0).Gateway}}')
 #   docker compose -f docker-compose.yml -f docker-compose.linux.yml up -d --build
 #
-# The gateway is the host's address on that network, so only containers on it and the host itself
-# can reach the mock there.
+# This doesn't isolate the mock. The gateway is a host address, so every process on the host and
+# every container on any Docker network on the host can reach the mock there, and reset its state.
 
 services:
   aws-mock:

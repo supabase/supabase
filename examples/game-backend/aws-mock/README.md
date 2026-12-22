@@ -17,17 +17,21 @@ docker compose up -d --build       # 127.0.0.1:4566
 npm install && npm start           # 127.0.0.1:4566
 ```
 
-The mock has no authentication, and `POST /_mock/reset` clears all its state, so it only listens on
-loopback. Don't publish it on other interfaces. On Linux, a UFW deny rule doesn't protect a port
-that Docker publishes, because Docker's own firewall rules are applied first.
+The mock has no authentication, and `POST /_mock/reset` clears all its state, so by default it only
+listens on loopback. The Linux override below is the only exception, and it allows wider access. On
+Linux, a UFW deny rule doesn't protect a port that Docker publishes, because Docker's own firewall
+rules are applied first.
 
 ### Native Linux
 
 Native Docker Engine doesn't provide `host.docker.internal`, and an edge function container can't
 reach the host's loopback. Add `docker-compose.linux.yml`, which also publishes the mock on the
-gateway of the Supabase stack's network. That address is the host's own address on that network, so
-only the host and containers on that network can reach it. Run `supabase start` first, because the
-network must exist:
+gateway of the Supabase stack's network.
+
+This doesn't isolate the mock. The gateway is a host address, so every process on the host and
+every container on any Docker network on the host can reach the mock there, and reset its state.
+Use the override only on a machine where you trust every container, and stop the mock when you
+aren't using it. Run `supabase start` first, because the network must exist:
 
 ```bash
 export AWS_MOCK_GATEWAY=$(docker network inspect supabase_network_game_backend -f '{{(index .IPAM.Config 0).Gateway}}')

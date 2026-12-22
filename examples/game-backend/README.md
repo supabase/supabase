@@ -137,7 +137,7 @@ docker compose -f docker-compose.yml -f docker-compose.linux.yml up -d --build
 cd ..
 ```
 
-Set `AWS_ENDPOINT_URL=http://<gateway>:4566`, with the address in `$AWS_MOCK_GATEWAY`. See [aws-mock/README.md](aws-mock/README.md#native-linux).
+Set `AWS_ENDPOINT_URL=http://<gateway>:4566`, with the address in `$AWS_MOCK_GATEWAY`. Every container on the host can then reach the mock and reset it; see [aws-mock/README.md](aws-mock/README.md#native-linux).
 
 Serve the functions with that file:
 
