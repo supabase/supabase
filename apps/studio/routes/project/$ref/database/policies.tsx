@@ -116,7 +116,7 @@ function DatabasePoliciesPage() {
   const { ref: projectRef } = Route.useParams()
   const { data: project } = useSelectedProjectQuery()
   const { data: dbSchema } = useProjectPostgrestConfigQuery(
-    { projectRef: project?.ref },
+    { projectRef },
     { select: ({ db_schema }) => db_schema }
   )
 
