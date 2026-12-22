@@ -108,6 +108,12 @@ export const useGenerateSettingsMenu = () => {
           items: [],
           shortcutId: SHORTCUT_IDS.NAV_PROJECT_SETTINGS_GENERAL,
         },
+        {
+          name: 'Updates',
+          key: 'updates',
+          url: `/project/${ref}/settings/updates`,
+          items: [],
+        },
         ...(showConfigDrift
           ? [
               {

@@ -104,6 +104,17 @@ export function useProjectSettingsGotoCommands(options?: CommandOptions) {
         route: `/project/${ref}/settings/general`,
         defaultHidden: true,
       },
+      ...(IS_PLATFORM
+        ? [
+            {
+              id: 'nav-project-settings-updates',
+              name: 'Updates',
+              keywords: ['service versions', 'upgrade project', 'Postgres'],
+              route: `/project/${ref}/settings/updates`,
+              defaultHidden: true,
+            } as IRouteCommand,
+          ]
+        : []),
       ...(IS_PLATFORM && showConfigDrift
         ? [
             {

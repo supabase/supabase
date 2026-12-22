@@ -4,7 +4,7 @@ import { Alert, AlertDescription, AlertTitle, Button } from 'ui'
 
 import { Markdown } from '../../Markdown'
 import { getIndexAdvisorExtensions } from './index-advisor.utils'
-import { getServiceVersionsPath } from '@/components/interfaces/Settings/General/ServiceVersions/ServiceVersions.utils'
+import { getServiceVersionsPath } from '@/components/interfaces/Settings/Updates/ServiceVersions.utils'
 import { DocsButton } from '@/components/ui/DocsButton'
 import { DynamicLink } from '@/components/ui/DynamicLink'
 import { useDatabaseExtensionEnableMutation } from '@/data/database-extensions/database-extension-enable-mutation'

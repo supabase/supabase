@@ -1,5 +1,7 @@
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, Link } from '@tanstack/react-router'
 import { IS_PLATFORM } from 'common'
+import { Button } from 'ui'
+import { Admonition } from 'ui-patterns/Admonition'
 import { PageContainer } from 'ui-patterns/PageContainer'
 import {
   PageHeader,
@@ -8,6 +10,13 @@ import {
   PageHeaderSummary,
   PageHeaderTitle,
 } from 'ui-patterns/PageHeader'
+import {
+  PageSection,
+  PageSectionContent,
+  PageSectionMeta,
+  PageSectionSummary,
+  PageSectionTitle,
+} from 'ui-patterns/PageSection'
 
 import { useIsLogVolumeControlEnabled } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
 import { subscriptionHasHipaaAddon } from '@/components/interfaces/Billing/Subscription/Subscription.utils'
@@ -19,7 +28,6 @@ import { DeleteProjectPanel } from '@/components/interfaces/Settings/General/Del
 import { General } from '@/components/interfaces/Settings/General/General'
 import { LogVolumeControlSettings } from '@/components/interfaces/Settings/General/LogVolumeControlSettings'
 import { Project } from '@/components/interfaces/Settings/General/Project'
-import { ServiceVersionsSection } from '@/components/interfaces/Settings/General/ServiceVersions/ServiceVersionsSection'
 import { TransferProjectPanel } from '@/components/interfaces/Settings/General/TransferProjectPanel/TransferProjectPanel'
 import { useOrgSubscriptionQuery } from '@/data/subscriptions/org-subscription-query'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
@@ -32,6 +40,7 @@ export const Route = createFileRoute('/project/$ref/settings/general')({
 })
 
 function ProjectSettings() {
+  const { ref } = Route.useParams()
   const { data: project } = useSelectedProjectQuery()
   const { data: selectedOrganization } = useSelectedOrganizationQuery()
 
@@ -63,7 +72,28 @@ function ProjectSettings() {
         {IS_PLATFORM && (
           <>
             <Project />
-            <ServiceVersionsSection />
+            <PageSection id="service-versions">
+              <PageSectionMeta>
+                <PageSectionSummary>
+                  <PageSectionTitle>Service versions</PageSectionTitle>
+                </PageSectionSummary>
+              </PageSectionMeta>
+              <PageSectionContent>
+                <Admonition
+                  type="default"
+                  layout="responsive"
+                  title="Service versions have moved"
+                  description="View installed versions and available upgrades on the Updates page."
+                  actions={
+                    <Button asChild>
+                      <Link to="/project/$ref/settings/updates" params={{ ref }}>
+                        Go to Updates
+                      </Link>
+                    </Button>
+                  }
+                />
+              </PageSectionContent>
+            </PageSection>
             <CollationSection />
             {isLogVolumeControlsEnabled && <LogVolumeControlSettings />}
             {/* this is only settable on compliance orgs, currently that means HIPAA orgs */}

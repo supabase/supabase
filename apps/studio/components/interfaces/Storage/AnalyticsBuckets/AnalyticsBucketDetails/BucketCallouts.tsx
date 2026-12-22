@@ -4,7 +4,7 @@ import { PageSection } from 'ui-patterns/PageSection'
 
 import { SimpleConfigurationDetails } from './SimpleConfigurationDetails'
 import { WrapperMeta } from '@/components/interfaces/Integrations/Wrappers/Wrappers.types'
-import { getServiceVersionsPath } from '@/components/interfaces/Settings/General/ServiceVersions/ServiceVersions.utils'
+import { getServiceVersionsPath } from '@/components/interfaces/Settings/Updates/ServiceVersions.utils'
 import { ApiKeysAccessNote } from '@/components/ui/ApiKeysAccessNote'
 import { DynamicLink } from '@/components/ui/DynamicLink'
 import { InlineLink } from '@/components/ui/InlineLink'

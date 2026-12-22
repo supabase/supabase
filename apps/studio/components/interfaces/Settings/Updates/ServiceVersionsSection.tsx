@@ -23,12 +23,12 @@ import {
 } from 'ui-patterns/PageSection'
 import { GenericSkeletonLoader } from 'ui-patterns/ShimmeringLoader'
 
+import { ProjectUpgradeAlert } from '../General/Infrastructure/ProjectUpgradeAlert'
 import {
   ReadReplicasWarning,
   ValidationErrorsWarning,
   ValidationWarningsAdmonition,
-} from '../../Infrastructure/UpgradeWarnings'
-import { ProjectUpgradeAlert } from '../Infrastructure/ProjectUpgradeAlert'
+} from '../Infrastructure/UpgradeWarnings'
 import { AlertError } from '@/components/ui/AlertError'
 import { InlineLink } from '@/components/ui/InlineLink'
 import { useProjectUpgradeEligibilityQuery } from '@/data/config/project-upgrade-eligibility-query'
