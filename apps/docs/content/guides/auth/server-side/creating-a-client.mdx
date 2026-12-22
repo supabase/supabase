@@ -275,8 +275,6 @@ In the Proxy, apply these cache headers to the response. Without them, a CDN can
 
 Server Components can't write cookies or headers. The server client's `setAll` skips the headers and wraps its cookie writes in a try/catch that discards the error. The Proxy runs on every request that its matcher covers, and writes the cookies and headers when the session changes.
 
-The cookie is named `sb-<project_ref>-auth-token` by default.
-
 </details>
 
 <details>
@@ -1047,9 +1045,7 @@ You can now use any Supabase feature from your client or server code.
 
 ## Caching considerations
 
-If your app uses Incremental Static Regeneration (ISR) or is deployed behind a CDN, a cached HTTP response can give one user another user's session. When a session is refreshed, the new token is written to the response in a `Set-Cookie` header. If that response is cached and served to a different user, that user is signed in as the wrong person.
-
-See the [advanced Auth server-side rendering guide](/docs/guides/auth/server-side/advanced-guide#can-i-use-server-side-rendering-with-a-cdn-or-cache) for details and framework-specific examples.
+If your app uses Incremental Static Regeneration (ISR) or is deployed behind a CDN, a cached HTTP response can give one user another user's session. To keep these responses out of shared caches, see [Can I use server-side rendering with a CDN or cache?](/docs/guides/auth/server-side/advanced-guide#can-i-use-server-side-rendering-with-a-cdn-or-cache) in the Advanced guide.
 
 ## Next steps
 
