@@ -54,6 +54,10 @@ describe('/api/platform/auth/$ref/users/$id', () => {
   it('deletes the user on DELETE', async () => {
     const deletedUserIds: string[] = []
     mswServer.use(
+      // auth-js fetches the user first because the Auth DELETE response is empty.
+      http.get(`${SUPABASE_URL}/auth/v1/admin/users/${USER_ID}`, () =>
+        HttpResponse.json<User>(mockUser)
+      ),
       http.delete(`${SUPABASE_URL}/auth/v1/admin/users/:id`, ({ params }) => {
         deletedUserIds.push(String(params.id))
         return HttpResponse.json<Record<string, never>>({})

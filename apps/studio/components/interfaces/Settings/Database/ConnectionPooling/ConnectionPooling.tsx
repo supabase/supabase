@@ -271,7 +271,7 @@ export const ConnectionPooling = () => {
               <>
                 <div className="flex flex-row gap-2 justify-between w-full">
                   <div className="flex flex-col text-sm">
-                    <h5 className="text-foreground font-normal">Connection poolers</h5>
+                    <h3 className="text-sm text-foreground font-normal">Connection poolers</h3>
                     <p className="text-foreground-lighter">
                       {isHighAvailability
                         ? 'One pooler runs for each Postgres pod in the cluster.'

@@ -60,7 +60,6 @@ export async function getExposedTables(
   return result[0] as ExposedTablesResponse
 }
 
-export type ExposedTablesData = Awaited<ReturnType<typeof getExposedTables>>
 export type ExposedTablesError = StudioError
 
 export const exposedTablesInfiniteQueryOptions = (

@@ -47,7 +47,7 @@ Create an Edge Function that sends a prompt to a Fireworks chat model and return
 
 2. Replace the contents of `supabase/functions/fireworks-chat/index.ts` with the following code. It points the OpenAI SDK at the Fireworks base URL and calls the `glm-5p3-flash` model:
 
-   ```ts supabase/functions/fireworks-chat/index.ts
+   ```ts name=supabase/functions/fireworks-chat/index.ts
    import { withSupabase } from 'npm:@supabase/server@^1'
    import OpenAI from 'npm:openai@^6'
 
@@ -147,14 +147,14 @@ Create an [Edge Function](/docs/guides/functions) that embeds text and inserts i
 
 2. In your config file (`supabase/config.toml` or `supabase/config.jsonc`), turn off the platform JWT check for the function:
 
-   ```toml supabase/config.toml
+   ```toml name=supabase/config.toml
    [functions.fireworks-embed]
    verify_jwt = false
    ```
 
 3. Replace the contents of `supabase/functions/fireworks-embed/index.ts` with the following code:
 
-   ```ts supabase/functions/fireworks-embed/index.ts
+   ```ts name=supabase/functions/fireworks-embed/index.ts
    import { withSupabase } from 'npm:@supabase/server@^1'
    import OpenAI from 'npm:openai@^6'
 
@@ -205,7 +205,7 @@ Create an Edge Function that embeds a search query with the same model and dimen
 
 2. Replace the contents of `supabase/functions/fireworks-search/index.ts` with the following code:
 
-   ```ts supabase/functions/fireworks-search/index.ts
+   ```ts name=supabase/functions/fireworks-search/index.ts
    import { withSupabase } from 'npm:@supabase/server@^1'
    import OpenAI from 'npm:openai@^6'
 
@@ -267,14 +267,14 @@ The function composes the authenticated pipeline from [Deploy MCP servers](/docs
 
 2. In your config file, turn off the platform JWT check for the function. The function verifies tokens itself, and the gateway would otherwise reject the unauthenticated discovery request:
 
-   ```toml supabase/config.toml
+   ```toml name=supabase/config.toml
    [functions.mcp]
    verify_jwt = false
    ```
 
 3. Replace the contents of `supabase/functions/mcp/index.ts` with the following code. It reads the `FIREWORKS_API_KEY` secret from [Store your API key](#store-your-api-key) and registers one tool to search the table and one to read a single row:
 
-   ```ts supabase/functions/mcp/index.ts
+   ```ts name=supabase/functions/mcp/index.ts
    import { createMcpHandler, McpServer } from 'npm:@modelcontextprotocol/server@^2.0.0'
    import { pipeline } from 'npm:@supabase/middleware@1'
    import { withOAuthProtectedResource, withSupabase } from 'npm:@supabase/server@1'

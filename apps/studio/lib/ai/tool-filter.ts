@@ -11,15 +11,6 @@ import {
 } from './tools/registry'
 import type { AiOptInLevel } from '@/hooks/misc/useOrgOptedIntoAi'
 
-// Add the DatabaseExtension type import
-export type DatabaseExtension = {
-  comment: string | null
-  default_version: string
-  installed_version: string | null
-  name: string
-  schema: string | null
-}
-
 const basicToolSchema = z.custom<Tool>((value) => typeof value === 'object')
 
 const TOOL_NAMES: ReadonlySet<string> = new Set([

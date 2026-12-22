@@ -45,6 +45,15 @@ export const OrganizationInviteError = ({
     )
   }
 
+  if (data?.expired_token) {
+    return (
+      <Admonition
+        type="warning"
+        description="Invites expire after 24 hours. Ask the organization owner to send you a new invite."
+      />
+    )
+  }
+
   if (!data?.email_match) {
     return (
       <div className="flex flex-col gap-3">
@@ -66,15 +75,6 @@ export const OrganizationInviteError = ({
           Sign out
         </Button>
       </div>
-    )
-  }
-
-  if (data.expired_token) {
-    return (
-      <Admonition
-        type="warning"
-        description="Ask the organization owner to send you a new invite."
-      />
     )
   }
 

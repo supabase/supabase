@@ -71,5 +71,14 @@
     "requires": [
       "With the logs override (docker-compose.logs.yml), Analytics (Logflare) database migrations in this release are one-way: its job tables are now created in the _analytics schema (the old ones in public are left in place), and going back to an older Logflare image isn't tested. Back up your database before running 'docker compose up'."
     ]
+  },
+  "0.8.7": {
+    "breaking": false,
+    "gate": null,
+    "migration_guide_url": null,
+    "requires": [
+      "Edge Runtime v1.82.0 removes the built-in ONNX backend that transformers.js (@huggingface/transformers) used, and the 'caches' global. Edge Functions that use either fail after the update. Supabase.ai.Session is not affected.",
+      "Storage turns row level security back on for its own tables if it was disabled. If you disabled it on purpose, requests as anon or authenticated are denied after the update until policies allow them. To check before updating: select tablename from pg_tables where schemaname = 'storage' and not rowsecurity;"
+    ]
   }
 }

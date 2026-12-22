@@ -343,7 +343,7 @@ async function main() {
     return
   }
 
-  // eslint-disable-next-line turbo/no-undeclared-env-vars
+  // oxlint-disable-next-line turbo/no-undeclared-env-vars
   const bypassed = hasBypassLabel(process.env.PR_LABELS)
   if (process.env.GITHUB_ACTIONS) {
     const level = bypassed ? 'warning' : 'error'

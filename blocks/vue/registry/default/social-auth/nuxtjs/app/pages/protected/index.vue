@@ -23,7 +23,7 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="flex h-screen w-full items-center justify-center">
+  <div class="flex min-h-dvh w-full items-center justify-center">
     <div v-if="loading" class="text-muted-foreground">Checking authentication...</div>
 
     <div v-else class="flex items-center gap-2">

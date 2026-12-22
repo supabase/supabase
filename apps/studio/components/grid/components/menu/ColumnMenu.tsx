@@ -28,6 +28,7 @@ import {
 
 import { useTableSort } from '@/components/grid/hooks/useTableSort'
 import type { Sort } from '@/components/grid/types'
+import { useTrack } from '@/lib/telemetry/track'
 import { useTableEditorStateSnapshot } from '@/state/table-editor'
 import {
   TableEditorTableStateContext,
@@ -44,6 +45,7 @@ export const ColumnMenu = ({ column, isEncrypted }: ColumnMenuProps) => {
   const snap = useTableEditorTableStateSnapshot()
   const state = useContext(TableEditorTableStateContext)
   const { sorts, addOrUpdateSort, removeSort } = useTableSort()
+  const track = useTrack()
   const [tempRevealTimeouts, setTempRevealTimeouts] = useState<Map<string, NodeJS.Timeout>>(
     new Map()
   )
@@ -124,9 +126,14 @@ export const ColumnMenu = ({ column, isEncrypted }: ColumnMenuProps) => {
     if (currentSort && currentSort.ascending === ascending) {
       // Clicked the currently active sort: Remove it
       removeSort(columnKey)
+      track('table_editor_sort_applied', { sortCount: sorts.length - 1, trigger: 'column_menu' })
     } else {
       // Clicked the inactive sort or column wasn't sorted: Add or update it
       addOrUpdateSort(columnKey, ascending)
+      track('table_editor_sort_applied', {
+        sortCount: currentSort ? sorts.length : sorts.length + 1,
+        trigger: 'column_menu',
+      })
     }
   }
 

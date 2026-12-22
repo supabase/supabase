@@ -6,7 +6,7 @@ description: 'Choose which Postgres roles each team member can assume with datab
 
 A member access rule lets a team member connect to your project database as a [Postgres role](/docs/guides/database/postgres/roles) with their own [access token](/docs/guides/platform/personal-access-tokens) instead of the database password. You can limit each role by expiry, network, and branch and remove one person's access without changing the database password. For how it works and how to connect, see [Database token access](/docs/guides/platform/database-token-access).
 
-A rule doesn't create a role or user in the database. It lets the team member assume roles that already exist. Because those roles keep their own passwords, service connections that use them don't change. Rules live on your main project and apply to its [read replicas](/docs/guides/platform/read-replicas) and [preview branches](/docs/guides/deployment/branching).
+A rule doesn't create a role or user in the database. It lets the team member assume roles that already exist. Because those roles keep their own passwords, service connections that use them don't change. Rules live on your main project and apply to its [read replicas](/docs/guides/database/replication/read-replicas) and [preview branches](/docs/guides/deployment/branching).
 
 ## Prerequisites
 
@@ -132,5 +132,5 @@ The response lists each role you can assume along with its expiry, allowed netwo
 After you add or change a rule, refer to these docs:
 
 - [Connect with database token access](/docs/guides/platform/database-token-access#connect-with-database-token-access): build the connection string with the token as the password, directly or through the shared pooler.
-- [Troubleshooting](/docs/guides/platform/database-token-access#troubleshooting): fix a token connection the database rejects.
+- [Connection errors](/docs/guides/platform/database-token-access/connection-errors): fix a token connection the database rejects.
 - [End access that's already in use](/docs/guides/platform/database-token-access#end-access-thats-already-in-use): close open connections after you remove or restrict a rule.

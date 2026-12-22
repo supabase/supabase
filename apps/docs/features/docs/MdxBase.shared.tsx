@@ -16,11 +16,11 @@ import { MetricsStackCards } from '~/components/MetricsStackCards'
 import { NavData } from '~/components/NavData'
 import { Price } from '~/components/Price'
 import { ProjectConfigVariables } from '~/components/ProjectConfigVariables'
+import { QueryParamAnchor } from '~/components/QueryParamAnchor'
 import { RealtimeLimitsEstimator } from '~/components/RealtimeLimitsEstimator'
 import { RegionsList, SmartRegionsList } from '~/components/RegionsList'
 import { SharedData } from '~/components/SharedData'
 import { StepHikeCompact } from '~/components/StepHikeCompact'
-import { TerraformProviderSchema } from '~/components/TerraformProviderSchema'
 import { WrapperDashboardIntegration } from '~/components/WrapperDashboardIntegration'
 import { CodeSampleDummy, CodeSampleWrapper } from '~/features/directives/CodeSample.client'
 import { CodeTabs, NamedCodeBlock } from '~/features/directives/CodeTabs.components'
@@ -105,6 +105,7 @@ const components = {
   NamedCodeBlock,
   NavData,
   ProjectConfigVariables,
+  QueryParamAnchor,
   RealtimeLimitsEstimator,
   RegionsList,
   SmartRegionsList,
@@ -115,7 +116,6 @@ const components = {
   Table,
   Tabs,
   TabPanel,
-  TerraformProviderSchema,
   WrapperDashboardIntegration,
   YouTube,
   a: MdxAnchor,

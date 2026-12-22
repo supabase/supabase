@@ -1,5 +1,6 @@
 import { QueryClient } from '@tanstack/react-query'
 import { act, renderHook, waitFor } from '@testing-library/react'
+import type { components } from 'api-types'
 import { HttpResponse } from 'msw'
 import { describe, expect, test } from 'vitest'
 
@@ -8,22 +9,21 @@ import {
   PipelineStatusRequestStatus as Status,
   usePipelineRequestStatus,
 } from './replication-pipeline-request-status'
-import {
-  replicationPipelineStatusQueryOptions,
-  type ReplicationPipelineStatusResponse,
-} from '@/data/replication/pipeline-status-query'
+import { replicationPipelineStatusQueryOptions } from '@/data/replication/pipeline-status-query'
 import { CustomWrapper } from '@/tests/lib/custom-render'
 import { addAPIMock, type APIErrorBody } from '@/tests/lib/msw'
 
+type PipelineStatusResponse = components['schemas']['PipelineStatusResponse_Output']
+
 const setup = (
-  initialStatus: ReplicationPipelineStatusResponse['status']['name'] = 'started',
+  initialStatus: PipelineStatusResponse['status']['name'] = 'started',
   pipelineId: string = '1'
 ) => {
   addAPIMock({
     method: 'get',
     path: '/platform/replication/:ref/pipelines/:pipeline_id/status',
     response: () =>
-      HttpResponse.json<ReplicationPipelineStatusResponse>({
+      HttpResponse.json<PipelineStatusResponse>({
         pipeline_id: pipelineId,
         status: { name: initialStatus },
       }),
@@ -41,12 +41,12 @@ const setup = (
       </CustomWrapper>
     ),
   })
-  const refresh = async (name: ReplicationPipelineStatusResponse['status']['name']) => {
+  const refresh = async (name: PipelineStatusResponse['status']['name']) => {
     addAPIMock({
       method: 'get',
       path: '/platform/replication/:ref/pipelines/:pipeline_id/status',
       response: () =>
-        HttpResponse.json<ReplicationPipelineStatusResponse>({
+        HttpResponse.json<PipelineStatusResponse>({
           pipeline_id: pipelineId,
           status: { name },
         }),
@@ -136,7 +136,7 @@ describe('pipeline request state', () => {
         const isOldRead = reads === 1
         await (isOldRead ? oldRead.promise : freshRead.promise)
         activeReads -= 1
-        return HttpResponse.json<ReplicationPipelineStatusResponse>({
+        return HttpResponse.json<PipelineStatusResponse>({
           pipeline_id: '1',
           status: { name: isOldRead ? 'started' : 'starting' },
         })

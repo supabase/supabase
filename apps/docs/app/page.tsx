@@ -19,10 +19,7 @@ const { sdkCsharp, sdkDart, sdkKotlin, sdkPython, sdkSwift } = isFeatureEnabled(
   'sdk:swift',
 ])
 
-const SECTION_CLASS_NAME = cn(
-  'flex flex-col gap-6 py-12 lg:grid lg:grid-cols-12 lg:gap-x-16',
-  'layout-v2:lg:flex layout-v2:@3xl:grid layout-v2:@3xl:grid-cols-12 layout-v2:@3xl:gap-x-16'
-)
+const SECTION_CLASS_NAME = cn('flex flex-col gap-6 py-12 @3xl:grid @3xl:grid-cols-12 @3xl:gap-x-16')
 
 const generateMetadata = async (_, parent: ResolvingMetadata): Promise<Metadata> => {
   const parentAlternates = (await parent).alternates
@@ -199,6 +196,12 @@ const additionalResources = [
     href: '/reference/api/introduction',
   },
   {
+    title: 'Infrastructure-as-code',
+    description: 'Use tools like Terraform to manage your infrastructure.',
+    icon: 'deployment',
+    href: '/guides/iac',
+  },
+  {
     title: 'Integrations',
     description: 'Explore a variety of integrations from Supabase partners.',
     icon: 'integrations',
@@ -268,13 +271,7 @@ const HomePage = () => (
         >
           {products.map((product) => {
             return (
-              <li
-                key={product.title}
-                className={cn(
-                  product.span ??
-                    'col-span-12 md:col-span-6 layout-v2:md:col-span-12 layout-v2:@xl:col-span-6'
-                )}
-              >
+              <li key={product.title} className={cn(product.span ?? 'col-span-12 @xl:col-span-6')}>
                 <Link href={product.href} passHref>
                   <GlassPanelWithIconPicker {...product}>
                     {product.description}
@@ -368,10 +365,7 @@ const HomePage = () => (
         >
           {additionalResources.map((resource) => {
             return (
-              <li
-                key={resource.title}
-                className="col-span-12 md:col-span-6 layout-v2:md:col-span-12 layout-v2:@xl:col-span-6"
-              >
+              <li key={resource.title} className="col-span-12 @xl:col-span-6">
                 <Link
                   href={resource.href}
                   passHref
