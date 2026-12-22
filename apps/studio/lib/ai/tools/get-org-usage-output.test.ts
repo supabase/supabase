@@ -119,6 +119,25 @@ describe('summarizeOrgUsage', () => {
       ])
     })
 
+    it('scales allocations to add up to the billed usage when there is no raw total', () => {
+      const noRawTotal = entry({
+        metric: 'EGRESS',
+        usage: 8,
+        usage_original: 0,
+        project_allocations: [
+          { ref: 'abcdefghijklmnopqrst', name: 'billing-prod', usage: 3 },
+          { ref: 'tsrqponmlkjihgfedcba', name: 'internal-tools', usage: 1 },
+        ],
+      })
+
+      const [metric] = summarizeOrgUsage(response([noRawTotal]), {}, 'schema_and_log').metrics
+
+      expect(metric.projects).toMatchObject([
+        { name: 'billing-prod', usage: 6, share: 0.75 },
+        { name: 'internal-tools', usage: 2, share: 0.25 },
+      ])
+    })
+
     it('caps the list and counts the projects left out', () => {
       const many = entry({
         metric: 'EGRESS',
