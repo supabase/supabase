@@ -167,7 +167,7 @@ export const selfHostingServiceReference: ContentListingGroup = {
   id: 'self-hosting-service-reference',
   labelledBy: 'configuring-supabase-services',
   type: 'grid',
-  columns: 3,
+  columns: 2,
   items: [
     {
       title: 'Auth Server reference',
