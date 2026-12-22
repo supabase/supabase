@@ -4,9 +4,11 @@ import { createFileRoute } from '@tanstack/react-router'
 
 import { LogsTableName } from '@/components/interfaces/Settings/Logs/Logs.constants'
 import { LogsPreviewer } from '@/components/interfaces/Settings/Logs/LogsPreviewer'
+import { legacyLogsSearchSchema } from '@/hooks/analytics/useLogsUrlState'
 
 export const Route = createFileRoute('/project/$ref/logs/cron-logs')({
   component: LogPage,
+  validateSearch: legacyLogsSearchSchema,
   staticData: { logsLayoutTitle: 'Cron Logs' },
 })
 
