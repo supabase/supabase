@@ -23,53 +23,52 @@ describe('ValidationWarningsAdmonition', () => {
     expect(
       screen.getByText('ltree indexes must be reindexed after this upgrade')
     ).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Read upgrade notes' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Learn more' })).toHaveAttribute(
       'href',
       expect.stringContaining('#ltree-indexes-require-reindexing-after-upgrade')
     )
   })
 
-  // The API can ship new warning types before Studio knows about them, and old
-  // browser tabs keep running old bundles, so an unknown type must not crash the page.
-  it('renders fallback copy and a link for a warning type Studio does not know about', () => {
-    const unknownWarning = {
-      type: 'some_future_warning',
-    } as unknown as ProjectUpgradeEligibilityWarning
+  it('keeps known warnings and provides one upgrade-notes link for unknown warning types', () => {
+    const warnings = [
+      { type: 'some_future_warning' },
+      { type: 'another_future_warning' },
+      { type: 'ltree_reindex_required' },
+    ] as unknown as ProjectUpgradeEligibilityWarning[]
 
-    customRender(<ValidationWarningsAdmonition warnings={[unknownWarning]} />)
+    customRender(<ValidationWarningsAdmonition warnings={warnings} />)
 
-    expect(screen.getByText('Review the upgrade notes before upgrading')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Read upgrade notes' })).toHaveAttribute(
-      'href',
-      expect.stringContaining('/guides/platform/upgrading#specific-upgrade-notes')
-    )
+    expect(screen.getByText(FALLBACK_TITLE)).toBeInTheDocument()
+    expect(
+      screen.getByText('ltree indexes must be reindexed after this upgrade')
+    ).toBeInTheDocument()
+    expect(
+      screen.getAllByRole('link', { name: 'Learn more' }).map((link) => link.getAttribute('href'))
+    ).toEqual([
+      expect.stringContaining('#specific-upgrade-notes'),
+      expect.stringContaining('#ltree-indexes-require-reindexing-after-upgrade'),
+    ])
   })
 
   describe('collation_reindex_required', () => {
     it('renders its own copy and docs link when the flag is on', () => {
       renderCollationWarning(true)
 
-      expect(
-        screen.getByText("Your database's collation will change with this upgrade")
-      ).toBeInTheDocument()
-      expect(screen.getByText(/Supabase will try to fix affected indexes/)).toBeInTheDocument()
+      expect(screen.getByText('Text sorting rules will change')).toBeInTheDocument()
+      expect(screen.getByText(/Supabase will try to rebuild affected indexes/)).toBeInTheDocument()
       expect(screen.queryByText(FALLBACK_TITLE)).not.toBeInTheDocument()
-      expect(screen.getByRole('link', { name: 'Read upgrade notes' })).toHaveAttribute(
+      expect(screen.getByRole('link', { name: 'Learn more' })).toHaveAttribute(
         'href',
         COLLATION_DOCS_URL
       )
     })
 
-    it('keeps the generic fallback when the flag is off', () => {
+    it('omits the notice when the flag is off', () => {
       renderCollationWarning(false)
 
-      expect(screen.getByText(FALLBACK_TITLE)).toBeInTheDocument()
-      expect(screen.getByText('This upgrade may affect your project.')).toBeInTheDocument()
+      expect(screen.queryByText(FALLBACK_TITLE)).not.toBeInTheDocument()
       expect(screen.queryByText(/collation will change/)).not.toBeInTheDocument()
-      expect(screen.getByRole('link', { name: 'Read upgrade notes' })).toHaveAttribute(
-        'href',
-        expect.stringContaining('#specific-upgrade-notes')
-      )
+      expect(screen.queryByRole('link', { name: 'Learn more' })).not.toBeInTheDocument()
     })
   })
 })
