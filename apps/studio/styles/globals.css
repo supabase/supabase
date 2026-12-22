@@ -191,10 +191,6 @@ body,
   h6 {
     @apply font-sans;
   }
-
-  [data-slot='alert'] h4 {
-    @apply font-sans;
-  }
 }
 
 h1,
