@@ -1,5 +1,5 @@
 import { clientSdkIds, REFERENCES } from '~/content/navigation.references'
-import { legacyReferenceSlug } from '~/features/docs/Reference.legacySlug'
+import { resolveReferenceSectionSlug } from '~/features/docs/Reference.legacySlug'
 import { BASE_PATH, PROD_URL } from '~/lib/constants'
 import { MARKDOWN_CONTENT_TYPE } from '~/lib/md-alternates'
 import MARKDOWN_SLUGS from '~/public/markdown/manifest.json'
@@ -18,15 +18,16 @@ const REFERENCE_SECTIONS_BY_KEY = new Map(
   Object.entries(REFERENCE_SECTIONS).map(([key, slugs]) => [key, new Set(slugs)])
 )
 
-function isValidReferenceSection(key: string, section: string | undefined) {
+function isValidReferenceSection(
+  key: string,
+  lib: string,
+  version: string,
+  section: string | undefined
+) {
   const slugs = REFERENCE_SECTIONS_BY_KEY.get(key)
   if (!slugs) return false
-  return !section || slugs.has(section)
-}
-
-function normalizeReferenceSection(lib: string, version: string, section: string | undefined) {
-  if (!section) return undefined
-  return legacyReferenceSlug(lib, version, section) ?? section
+  if (!section) return true
+  return resolveReferenceSectionSlug(lib, version, slugs, section) !== undefined
 }
 
 function markdownUrl(section: string, lib: string | undefined) {
@@ -116,8 +117,7 @@ export function proxy(request: NextRequest) {
   if (lib === 'cli') {
     // Unknown sections fall through to the catch-all route, which 404s because
     // `dynamicParams = false` only pre-renders known reference roots.
-    const section = normalizeReferenceSection('cli', 'latest', maybeVersion)
-    if (!isValidReferenceSection('cli', section)) {
+    if (!isValidReferenceSection('cli', 'cli', 'latest', maybeVersion)) {
       return NextResponse.next()
     }
     const rewritePath = [REFERENCE_PATH, 'cli'].join('/')
@@ -133,8 +133,7 @@ export function proxy(request: NextRequest) {
   }
 
   if (lib?.startsWith('self-hosting-')) {
-    const section = normalizeReferenceSection(lib, 'latest', maybeVersion)
-    if (!isValidReferenceSection(lib, section)) {
+    if (!isValidReferenceSection(lib, lib, 'latest', maybeVersion)) {
       return NextResponse.next()
     }
     const rewritePath = [REFERENCE_PATH, lib].join('/')
@@ -152,8 +151,7 @@ export function proxy(request: NextRequest) {
         ? slug[0]
         : maybeVersion
 
-    const normalizedSection = normalizeReferenceSection(lib, version, section)
-    if (!isValidReferenceSection(`${lib}-${version}`, normalizedSection)) {
+    if (!isValidReferenceSection(`${lib}-${version}`, lib, version, section)) {
       return NextResponse.next()
     }
 

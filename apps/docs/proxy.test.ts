@@ -15,10 +15,13 @@ vi.mock('~/public/reference-sections.json', () => ({
       'introduction',
       'select',
       'auth-getuser',
+      'auth-passkey-list',
       'file-buckets-list',
       'file-buckets-listv2',
+      'using-modifiers-order',
     ],
     'javascript-v1': ['introduction', 'select'],
+    'dart-v2': ['introduction', 'using-modifiers-order'],
     'swift-v2': ['introduction', 'auth-getuser'],
     cli: ['introduction', 'supabase-init'],
     'self-hosting-auth': ['introduction'],
@@ -306,6 +309,38 @@ describe('docs proxy — reference paths', () => {
       '/docs/reference/cli/start-unknown',
       '/docs/reference/javascript/v1/get-user',
       '/docs/reference/javascript/storage-from-unknown',
+    ]) {
+      expect(proxy(makeRequest(path)).headers.get(REWRITE_HEADER)).toBeNull()
+    }
+  })
+
+  it('resolves a unique suffix alias for bare JavaScript and Dart v2 slugs', () => {
+    for (const [path, expected] of [
+      ['/docs/reference/javascript/order', 'https://supabase.com/docs/reference/javascript'],
+      ['/docs/reference/javascript/v2/order', 'https://supabase.com/docs/reference/javascript/v2'],
+      ['/docs/reference/dart/order', 'https://supabase.com/docs/reference/dart'],
+    ] as const) {
+      expect(proxy(makeRequest(path)).headers.get(REWRITE_HEADER)).toBe(expected)
+    }
+  })
+
+  it('keeps exact canonical slugs ahead of suffix aliases', () => {
+    for (const [path, expected] of [
+      ['/docs/reference/javascript/select', 'https://supabase.com/docs/reference/javascript'],
+      [
+        '/docs/reference/javascript/using-modifiers-order',
+        'https://supabase.com/docs/reference/javascript',
+      ],
+    ] as const) {
+      expect(proxy(makeRequest(path)).headers.get(REWRITE_HEADER)).toBe(expected)
+    }
+  })
+
+  it('falls through for ambiguous or unknown bare suffix aliases', () => {
+    for (const path of [
+      '/docs/reference/javascript/list',
+      '/docs/reference/javascript/v1/order',
+      '/docs/reference/javascript/does-not-exist-xyz',
     ]) {
       expect(proxy(makeRequest(path)).headers.get(REWRITE_HEADER)).toBeNull()
     }
