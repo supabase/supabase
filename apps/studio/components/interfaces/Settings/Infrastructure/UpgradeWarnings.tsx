@@ -20,11 +20,11 @@ export const ReadReplicasWarning = ({ latestPgVersion }: { latestPgVersion: stri
   return (
     <Admonition
       type="note"
-      showIcon={false}
-      title="A newer version of Postgres is available"
-      description={`You will need to remove all read replicas prior to upgrading your Postgres version to the latest available (${latestPgVersion}).`}
+      layout="responsive"
+      title="Postgres upgrade available"
+      description={`Remove all read replicas before upgrading to Postgres ${latestPgVersion}.`}
       actions={
-        <Button asChild>
+        <Button asChild variant="primary">
           <Link to="/project/$ref/settings/infrastructure" params={{ ref: ref ?? '_' }}>
             Manage read replicas
           </Link>
@@ -65,28 +65,28 @@ const getValidationErrorTitle = (error: ProjectUpgradeEligibilityValidationError
 const getValidationErrorDescription = (error: ProjectUpgradeEligibilityValidationError): string => {
   switch (error.type) {
     case 'objects_depending_on_pg_cron':
-      return 'Remove objects that depend on pg_cron'
+      return 'Remove objects that depend on pg_cron.'
     case 'indexes_referencing_ll_to_earth':
-      return `Drop or recreate the index on table ${error.schema_name}.${error.table_name} that references ll_to_earth()`
+      return `Drop or recreate the index on table ${error.schema_name}.${error.table_name} that references ll_to_earth().`
     case 'function_using_obsolete_lang':
-      return `Update the function to use a supported language instead of ${error.lang_name}`
+      return `Update the function to use a supported language instead of ${error.lang_name}.`
     case 'unsupported_extension':
-      return 'Remove the unsupported extension'
+      return 'Remove the unsupported extension.'
     case 'unsupported_fdw_handler':
-      return `Update or remove the FDW using the obsolete handler ${error.fdw_handler_name}`
+      return `Update or remove the FDW using the obsolete handler ${error.fdw_handler_name}.`
     case 'unlogged_table_with_persistent_sequence':
-      return `Convert the sequence ${error.sequence_name} to unlogged or convert the table to logged`
+      return `Convert the sequence ${error.sequence_name} to unlogged or convert the table to logged.`
     case 'user_defined_objects_in_internal_schemas':
-      return `Move the ${error.obj_type} to your own schema`
+      return `Move the ${error.obj_type} to your own schema.`
     case 'active_replication_slot':
-      return 'Drop the active replication slot'
+      return 'Drop the active replication slot.'
     case 'table_using_reg_type':
     case 'table_using_aclitem_type':
-      return `Change the type of column ${error.column_name}, which uses the unsupported type ${error.type_name}`
+      return `Change the type of column ${error.column_name}, which uses the unsupported type ${error.type_name}.`
     case 'project_hibernating':
-      return 'The project is currently hibernating and will wake on next supported request'
+      return 'The project is currently hibernating and will wake on next supported request.'
     case 'x86_architecture':
-      return 'The project is running on x86 architecture and cannot be upgraded'
+      return 'The project is running on x86 architecture and cannot be upgraded.'
   }
 }
 
@@ -130,19 +130,17 @@ const ValidationErrorItem = ({ error }: { error: ProjectUpgradeEligibilityValida
   const manageLink = getManageLink()
 
   return (
-    <li className="py-3 last:pb-0 flex flex-row gap-x-3 justify-between items-center">
+    <div role="listitem" className="flex items-center justify-between gap-3">
       <div className="flex flex-col gap-y-0.5 flex-1 min-w-0">
-        <h6 className="overflow-hidden text-ellipsis whitespace-nowrap min-w-0 text-sm font-normal text-foreground">
-          {title}
-        </h6>
-        <p className="text-foreground-lighter text-xs">{description}</p>
+        <span className="truncate text-sm text-foreground">{title}</span>
+        <span className="text-foreground-light text-sm">{description}</span>
       </div>
       {manageLink && (
         <Button size="tiny" asChild>
           <DynamicLink href={manageLink}>Manage</DynamicLink>
         </Button>
       )}
-    </li>
+    </div>
   )
 }
 
@@ -156,27 +154,26 @@ const PipelinesValidationErrorItem = ({ pipelineCount }: { pipelineCount: number
   const { ref: projectRef } = useParams()
   const description =
     pipelineCount > 0
-      ? `Stop all pipelines before upgrading (${pipelineCount} active ${pluralize(pipelineCount, 'pipeline')})`
-      : 'Stop all pipelines before upgrading'
+      ? `Stop ${pipelineCount} active ${pluralize(pipelineCount, 'pipeline')} before upgrading.`
+      : 'Stop all active pipelines before upgrading.'
 
   return (
-    <li className="py-3 last:pb-0 flex flex-row gap-x-3 justify-between items-center">
-      <div className="flex flex-col gap-y-0.5 flex-1 min-w-0">
-        <h6 className="text-sm font-normal text-foreground">Active pipelines must be stopped</h6>
-        <p className="text-foreground-lighter text-xs">{description}</p>
-      </div>
-      <Button size="tiny" asChild>
+    <div role="listitem" className="flex items-center justify-between gap-3">
+      <span className="text-sm text-foreground-light">{description}</span>
+      <Button size="tiny" className="shrink-0" asChild>
         <Link to="/project/$ref/database/pipelines" params={{ ref: projectRef ?? '_' }}>
-          Manage
+          View pipelines
         </Link>
       </Button>
-    </li>
+    </div>
   )
 }
 
 export const ValidationErrorsWarning = ({
   validationErrors,
+  targetPgVersion,
 }: {
+  targetPgVersion?: string
   validationErrors: readonly ProjectUpgradeEligibilityValidationError[]
 }) => {
   if (validationErrors.length === 0) return null
@@ -188,18 +185,23 @@ export const ValidationErrorsWarning = ({
   const otherErrors = validationErrors.filter((error) => !isEtlReplicationSlot(error))
 
   return (
-    <Admonition type="note" showIcon={false} title="A newer version of Postgres is available">
-      <div className="flex flex-col">
-        <p>
-          The following issues must be resolved before upgrading.{' '}
+    <Admonition
+      type="warning"
+      title={targetPgVersion ? 'Postgres upgrade available' : 'Project upgrade blocked'}
+      description={
+        <>
+          {targetPgVersion
+            ? `Resolve these issues before upgrading to Postgres ${targetPgVersion}.`
+            : 'Resolve these issues before upgrading.'}{' '}
           <InlineLink href={`${DOCS_URL}/guides/platform/upgrading`}>Learn more</InlineLink>
-        </p>
-        <ul className="border-t border-border-muted flex flex-col divide-y divide-border-muted [&>li]:before:hidden pl-0!">
-          {otherErrors.map((error, idx) => (
-            <ValidationErrorItem key={`${error.type}-${idx}`} error={error} />
-          ))}
-          {hasEtlSlots && <PipelinesValidationErrorItem pipelineCount={pipelineCount} />}
-        </ul>
+        </>
+      }
+    >
+      <div role="list" className="mt-3 flex flex-col gap-3 border-t border-border-muted pt-3">
+        {otherErrors.map((error, idx) => (
+          <ValidationErrorItem key={`${error.type}-${idx}`} error={error} />
+        ))}
+        {hasEtlSlots && <PipelinesValidationErrorItem pipelineCount={pipelineCount} />}
       </div>
     </Admonition>
   )
