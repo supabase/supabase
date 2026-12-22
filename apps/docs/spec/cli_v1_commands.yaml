@@ -1,7 +1,7 @@
 clispec: '001'
 info:
   id: cli
-  version: 3.7.0
+  version: 3.8.0
   title: Supabase CLI
   language: sh
   source: https://github.com/supabase/cli
@@ -87,7 +87,7 @@ flags:
         type: '[ text | json | stream-json ]'
   - id: profile
     name: --profile <string>
-    description: use a specific profile for connecting to Supabase API
+    description: 'Supabase connection profile to use: a built-in profile name or a profile file path'
     default_value: supabase
   - id: workdir
     name: --workdir <string>
@@ -421,26 +421,6 @@ commands:
         name: --remote[=<ref>]
         description: 'Target another project: `--remote=<ref>`. Defaults to the linked project.'
         default_value: 'false'
-      - id: status
-        name: --status <string>
-        description: Override the current branch status.
-        default_value: ''
-        accepted_values:
-          - id: RUNNING_MIGRATIONS
-            name: RUNNING_MIGRATIONS
-            type: string
-          - id: MIGRATIONS_PASSED
-            name: MIGRATIONS_PASSED
-            type: string
-          - id: MIGRATIONS_FAILED
-            name: MIGRATIONS_FAILED
-            type: string
-          - id: FUNCTIONS_DEPLOYED
-            name: FUNCTIONS_DEPLOYED
-            type: string
-          - id: FUNCTIONS_FAILED
-            name: FUNCTIONS_FAILED
-            type: string
   - id: supabase-completion
     title: supabase completion
     summary: Generate the autocompletion script for the specified shell
@@ -882,12 +862,14 @@ commands:
 
       ## Example
 
+      The text report and the JSON `message` name the config file by its absolute path, so a file found in a parent directory is easy to spot. JSON `file` stays relative to the project directory.
+
       ```text
         ✗ db.major_version  unsupported Postgres version
-          supabase/config.toml:9:17
+          /home/me/my-app/supabase/config.toml:9:17
           help: use one of 15, 17
 
-      ✗ 1 error in supabase/config.toml
+      ✗ 1 error in /home/me/my-app/supabase/config.toml
       ```
 
       ```json
@@ -915,7 +897,7 @@ commands:
           }
         ],
         "warnings": [],
-        "message": "supabase/config.toml has 1 problem"
+        "message": "/home/me/my-app/supabase/config.toml has 1 problem"
       }
       ```
 
@@ -2925,6 +2907,40 @@ commands:
         name: --expected-behavior <string>
         description: Expected behavior.
         default_value: ''
+      - id: found-how
+        name: --found-how <string>
+        description: How you found the bug.
+        default_value: ''
+        accepted_values:
+          - id: using-cli
+            name: using-cli
+            type: string
+          - id: agent
+            name: agent
+            type: string
+          - id: reading-code
+            name: reading-code
+            type: string
+          - id: other
+            name: other
+            type: string
+      - id: impact
+        name: --impact <[ blocker | workaround | slow | minor ]>
+        description: How much the bug affects your work.
+        default_value: ''
+        accepted_values:
+          - id: blocker
+            name: blocker
+            type: '[ blocker | workaround | slow | minor ]'
+          - id: workaround
+            name: workaround
+            type: '[ blocker | workaround | slow | minor ]'
+          - id: slow
+            name: slow
+            type: '[ blocker | workaround | slow | minor ]'
+          - id: minor
+            name: minor
+            type: '[ blocker | workaround | slow | minor ]'
       - id: no-browser
         name: --no-browser
         description: Print the issue form URL without opening a browser.
