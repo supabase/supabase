@@ -1,6 +1,4 @@
-export type ProviderName = 'bedrock' | 'openai'
-
-export type BedrockModel = 'anthropic.claude-3-7-sonnet-20250219-v1:0' | 'openai.gpt-oss-120b-1:0'
+export type ProviderName = 'openai'
 
 export type OpenAIModelId = 'gpt-6-luna'
 
@@ -25,7 +23,7 @@ export const ASSISTANT_CHAT_MODEL: OpenAIModelEntry = {
   reasoningEffort: 'medium',
 }
 
-export type Model = BedrockModel | OpenAIModelId
+export type Model = OpenAIModelId
 
 export type ProviderModelConfig = {
   /** Optional providerOptions to attach to the system message for this model */
@@ -35,10 +33,6 @@ export type ProviderModelConfig = {
 }
 
 export type ProviderRegistry = {
-  bedrock: {
-    models: Record<BedrockModel, ProviderModelConfig>
-    providerOptions?: Record<string, any>
-  }
   openai: {
     models: Record<OpenAIModelId, ProviderModelConfig>
     providerOptions?: Record<string, any>
@@ -46,22 +40,6 @@ export type ProviderRegistry = {
 }
 
 export const PROVIDERS: ProviderRegistry = {
-  bedrock: {
-    models: {
-      'anthropic.claude-3-7-sonnet-20250219-v1:0': {
-        systemProviderOptions: {
-          bedrock: {
-            // Always cache the system prompt (must not contain dynamic content)
-            cachePoint: { type: 'default' },
-          },
-        },
-        default: false,
-      },
-      'openai.gpt-oss-120b-1:0': {
-        default: true,
-      },
-    },
-  },
   openai: {
     models: {
       'gpt-6-luna': { default: true },
