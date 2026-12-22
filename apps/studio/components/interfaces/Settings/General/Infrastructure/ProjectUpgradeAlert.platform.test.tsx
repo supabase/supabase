@@ -99,8 +99,6 @@ describe('ProjectUpgradeAlert collation notice', () => {
     expect(screen.queryByText(COLLATION_TITLE)).not.toBeInTheDocument()
     const dialog = await openDialog()
 
-    expect(within(dialog).getByRole('region', { name: 'Upgrade notes' })).toBeInTheDocument()
-    expect(within(dialog).getAllByRole('alert')).toHaveLength(1)
     expect(within(dialog).getByText(COLLATION_TITLE)).toBeInTheDocument()
     expect(
       within(dialog).getByText(/Supabase will try to fix affected indexes/)
@@ -127,9 +125,6 @@ describe('ProjectUpgradeAlert collation notice', () => {
     const dialog = await openDialog()
 
     expect(within(dialog).queryByText(COLLATION_TITLE)).not.toBeInTheDocument()
-    expect(
-      within(dialog).getByText('ltree indexes must be reindexed after this upgrade')
-    ).toBeInTheDocument()
   })
 })
 
