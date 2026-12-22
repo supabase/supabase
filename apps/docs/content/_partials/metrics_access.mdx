@@ -6,7 +6,9 @@ In the examples, replace `YOUR_PROJECT_REF` with the **Project ID** from [**Proj
 
 ### Scrape metrics through the Management API
 
-The Management API metrics endpoint for your project is `https://api.supabase.com/v1/projects/YOUR_PROJECT_REF/analytics/endpoints/metrics`. By default, it accepts up to 10 requests per minute for each user and project. All the scrape jobs that use your tokens for the same project share this limit, so keep all the scrapes of one project at 10 requests per minute or fewer.
+The Management API metrics endpoint for your project is `https://api.supabase.com/v1/projects/YOUR_PROJECT_REF/analytics/metrics`. By default, it accepts up to 10 requests per minute for each user and project. All the scrape jobs that use your tokens for the same project share this limit, so keep all the scrapes of one project at 10 requests per minute or fewer.
+
+The earlier path, `/v1/projects/YOUR_PROJECT_REF/analytics/endpoints/metrics`, is deprecated but continues to work. It returns the same metrics and shares the same limit. Change your scrape configurations to the new path.
 
 1. Go to [**Account Settings > Access Tokens**](/dashboard/account/tokens) and click **Generate new token**.
 2. Enter a **Name** and set **Expires in**. The default is **7 days**, so choose a longer expiry or plan to rotate the token before it expires.
@@ -18,7 +20,7 @@ The Management API metrics endpoint for your project is `https://api.supabase.co
 To test locally, run `curl` with your token:
 
 ```bash
-curl "https://api.supabase.com/v1/projects/YOUR_PROJECT_REF/analytics/endpoints/metrics" \
+curl "https://api.supabase.com/v1/projects/YOUR_PROJECT_REF/analytics/metrics" \
 --header "Authorization: Bearer YOUR_ACCESS_TOKEN"
 ```
 
