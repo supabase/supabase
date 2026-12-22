@@ -6,6 +6,8 @@ export type UsageAssistantSelection = {
   currentBillingCycleSelected: boolean
   /** Name of the project the page is filtered to. Absent when it shows the whole organization. */
   projectName?: string
+  /** Name of the preview branch shown instead of the project's main branch, when one is chosen. */
+  branchName?: string
 }
 
 const formatDay = (value: string) => dayjs.utc(value).format('D MMM YYYY')
@@ -19,12 +21,16 @@ function describeSelection({
   endDate,
   currentBillingCycleSelected,
   projectName,
+  branchName,
 }: UsageAssistantSelection) {
   const range =
     !currentBillingCycleSelected && startDate && endDate
       ? `${formatDay(startDate)} to ${formatDay(endDate)}`
       : 'the current billing cycle'
-  const scope = projectName ? `for the project ${projectName}` : 'across all projects'
+  const project = branchName
+    ? `the branch ${branchName} of the project ${projectName}`
+    : `the project ${projectName}`
+  const scope = projectName ? `for ${project}` : 'across all projects'
   return `${range}, ${scope}`
 }
 

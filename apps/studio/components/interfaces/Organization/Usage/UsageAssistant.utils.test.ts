@@ -50,3 +50,14 @@ describe('buildUsageQuestion', () => {
     expect(buildUsageChatName('Egress')).toBe('Usage: Egress')
   })
 })
+
+describe('buildUsageQuestion with a preview branch', () => {
+  it('names the branch and its project', () => {
+    const question = buildUsageQuestion(
+      { currentBillingCycleSelected: true, projectName: 'Acme API', branchName: 'feature-x' },
+      'Egress'
+    )
+
+    expect(question).toContain('for the branch feature-x of the project Acme API')
+  })
+})

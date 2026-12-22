@@ -9,7 +9,6 @@ import { Admonition } from 'ui-patterns/Admonition'
 import { PageContainer } from 'ui-patterns/PageContainer'
 import {
   PageHeader,
-  PageHeaderAside,
   PageHeaderMeta,
   PageHeaderSummary,
   PageHeaderTitle,
@@ -27,7 +26,7 @@ import { Pipelines } from './Pipelines'
 import SizeAndCounts from './SizeAndCounts'
 import { TotalUsage } from './TotalUsage'
 import { getUsageBranchOptions, resolveUsageProjectRef, usageFilterParsers } from './Usage.utils'
-import { AskAssistantButton, UsageAssistantProvider } from './UsageAssistant'
+import { UsageAssistantHeaderAside, UsageAssistantProvider } from './UsageAssistant'
 import { UsageBranchFilter } from './UsageBranchFilter'
 import { UsageFilterNotice } from './UsageFilterNotice'
 import { useShareUsageWithAssistant } from './useShareUsageWithAssistant'
@@ -229,15 +228,15 @@ export const Usage = () => {
       endDate={endDate}
       currentBillingCycleSelected={currentBillingCycleSelected}
       projectName={selectedProject?.name}
+      branchName={selectedBranch?.name}
+      isSelectionReady={canLoadUsage}
     >
       <PageHeader>
         <PageHeaderMeta>
           <PageHeaderSummary>
             <PageHeaderTitle>Usage</PageHeaderTitle>
           </PageHeaderSummary>
-          <PageHeaderAside>
-            <AskAssistantButton />
-          </PageHeaderAside>
+          <UsageAssistantHeaderAside />
         </PageHeaderMeta>
       </PageHeader>
       <div className="sticky top-0 border-b bg-sidebar z-1">

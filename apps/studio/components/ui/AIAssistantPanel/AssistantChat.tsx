@@ -65,6 +65,8 @@ export interface AssistantChatHeaderProps {
 
 export interface AssistantChatComposerContext {
   initialInput?: string
+  /** Changes when a new chat is started with a prefilled question, even an unchanged one. */
+  initialInputRevision?: number
   sqlSnippets?: SqlSnippet[]
   suggestions?: { title?: string; prompts?: { label: string; description: string }[] }
   onSetSqlSnippets?: (snippets: SqlSnippet[]) => void
@@ -510,7 +512,7 @@ export const AssistantChat = ({
         composerContext.initialInput.length
       )
     }
-  }, [composerContext?.initialInput])
+  }, [composerContext?.initialInput, composerContext?.initialInputRevision])
 
   let placeholder: string
   if (hasMessages && isSupportChat) {
