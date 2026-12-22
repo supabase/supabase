@@ -2,10 +2,10 @@
 
 These limits apply to all requests in the project, regardless of IP address or user.
 
-| Operation                                                                 | Limit                                                                                                                                                                                       | Config variable         |
-| ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------- |
-| **Emails sent by Supabase Auth**<br/>All email-sending Auth endpoints     | <SharedData data="config">auth.rate_limits.email.inbuilt_smtp_per_hour</SharedData> emails per hour with the built-in email provider. Configurable with custom SMTP or the Send Email hook. | `rate_limit_email_sent` |
-| **SMS messages sent by Supabase Auth**<br/>All SMS-sending Auth endpoints | Defaults to <SharedData data="config">auth.rate_limits.sms.requests_per_hour</SharedData> SMS messages per hour.                                                                            | `rate_limit_sms_sent`   |
+| Operation                                                                 | Limit                                                                                                                                                                                                       | Config variable         |
+| ------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------- |
+| **Emails sent by Supabase Auth**<br/>All email-sending Auth endpoints     | <SharedData data="config">auth.rate_limits.email.inbuilt_smtp_per_hour</SharedData> emails per hour with the built-in email provider, on every plan.. Configurable with custom SMTP or the Send Email hook. | `rate_limit_email_sent` |
+| **SMS messages sent by Supabase Auth**<br/>All SMS-sending Auth endpoints | Defaults to <SharedData data="config">auth.rate_limits.sms.requests_per_hour</SharedData> SMS messages per hour.                                                                                            | `rate_limit_sms_sent`   |
 
 ### Per IP address
 
