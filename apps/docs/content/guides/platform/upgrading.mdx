@@ -405,3 +405,16 @@ WHERE n.nspname NOT IN ('pg_catalog', 'information_schema')
 ```
 
 If this returns no rows, your project is unaffected.
+
+### Automatic collation drift remediation
+
+Text indexes are stored in sort order. If that order changes underneath them, for example after a glibc upgrade (such as the 2.28 release), an ICU version bump, or a move to a machine with a different C library, the indexes are ordered by rules that no longer apply. When this happens, your logs show errors like:
+
+```
+database "postgres" has a collation version mismatch
+The database was created using collation version 2.39, but the operating system provides version 2.40
+```
+
+Upgrading your project can change the collation version, in which case you see a collation version mismatch warning. An automated process then tries to remediate the affected objects just after the upgrade. It rebuilds the affected indexes concurrently and, once that succeeds, refreshes the collation version.
+
+If the automation fails to run, the collation version mismatch errors continue. In that case, [open a support ticket](/dashboard/support/new).
