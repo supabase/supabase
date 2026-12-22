@@ -320,6 +320,10 @@ describe('schedule patterns', () => {
     '0 0 1 1 0',
     '59 23 31 12 7',
     '05 09 01 02 *',
+    // extra leading zeros
+    '000 */2 * * *',
+    '0059 0023 0031 0012 0007',
+    '000-0030/010 * * * *',
   ])('cronPattern matches "%s"', (command) => {
     expect(command).toMatch(cronPattern)
   })
@@ -342,6 +346,15 @@ describe('schedule patterns', () => {
     '* * * 0 *',
     '* * * 13 *',
     '* * * * 8',
+    // the same limits after leading zeros
+    '0060 * * * *',
+    '0 0024 * * *',
+    '0 0 000 * *',
+    '0 0 0032 * *',
+    '* * * 000 *',
+    '* * * 0013 *',
+    '* * * * 0008',
+    '* * * * 0MON',
     // names that are unknown, unabbreviated or in the wrong field
     '* * * * FOO',
     '* * * * MONDAY',
@@ -362,6 +375,8 @@ describe('schedule patterns', () => {
     '1,,2 * * * *',
     // wrong number of fields
     '* * * *',
+    // hangs if the pattern has more than one way to match a leading zero
+    `${'00-00,'.repeat(15)}x * * * *`,
   ])('cronPattern rejects "%s"', (command) => {
     expect(command).not.toMatch(cronPattern)
   })

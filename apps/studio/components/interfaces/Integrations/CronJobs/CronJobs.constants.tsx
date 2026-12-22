@@ -20,19 +20,21 @@ const CRON_MONTHS = [
 /**
  * One schedule field, following pg_cron's parser: a comma-separated list where each item is `*`, a
  * value or a range. Only `*` and ranges can have a step, so pg_cron accepts `0-30/10` but not `5/10`.
+ * Numbers can have any number of leading zeros, which only the `0*` in each field may match. A second
+ * place for them would make the pattern hang on a long list of them.
  */
 const cronField = (value: string) => {
   const item = `(?:(?:\\*|${value}-${value})(?:/0*[1-9]\\d*)?|${value})`
   return `${item}(?:,${item})*`
 }
 
-const minute = cronField('[0-5]?\\d')
-const hour = cronField('(?:[01]?\\d|2[0-3])')
+const minute = cronField('0*[1-5]?\\d')
+const hour = cronField('0*(?:1?\\d|2[0-3])')
 // `$` is pg_cron's last day of the month, and can't be combined with other days
-const dayOfMonth = `(?:\\$|${cronField('(?:0?[1-9]|[12]\\d|3[01])')})`
-const month = cronField(`(?:0?[1-9]|1[0-2]|${CRON_MONTHS.join('|')})`)
+const dayOfMonth = `(?:\\$|${cronField('0*(?:[1-9]|[12]\\d|3[01])')})`
+const month = cronField(`(?:0*(?:[1-9]|1[0-2])|${CRON_MONTHS.join('|')})`)
 // Both 0 and 7 are Sunday
-const dayOfWeek = cronField(`(?:0?[0-7]|${CRON_DAYS.join('|')})`)
+const dayOfWeek = cronField(`(?:0*[0-7]|${CRON_DAYS.join('|')})`)
 
 export const cronPattern = new RegExp(
   `^${[minute, hour, dayOfMonth, month, dayOfWeek].join('\\s+')}$`,
@@ -51,7 +53,7 @@ export function hasWrappingRange(schedule: string) {
     return Number(value)
   }
 
-  return [...schedule.matchAll(/(\w+)-(\w+)/g)].some(
+  return [...schedule.matchAll(/\b(\w+)-(\w+)/g)].some(
     ([, start, end]) => toNumber(start) > toNumber(end)
   )
 }

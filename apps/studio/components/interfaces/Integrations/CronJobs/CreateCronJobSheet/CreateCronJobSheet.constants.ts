@@ -125,7 +125,8 @@ export const FormSchema = z
         return false
       }, 'Invalid Cron format')
       .refine(
-        (value) => !hasWrappingRange(value),
+        // Refinements also run after the format check above fails
+        (value) => !cronPattern.test(value) || !hasWrappingRange(value),
         "Ranges can't wrap around, like SAT-SUN or 22-6. Split them up instead, like SAT,SUN or 22-23,0-6."
       ),
     values: z.discriminatedUnion('type', [
