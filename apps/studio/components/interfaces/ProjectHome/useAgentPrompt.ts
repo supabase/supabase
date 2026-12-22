@@ -36,8 +36,10 @@ export function useAgentPrompt() {
   const { data: project, isLoading: isLoadingProject } = useSelectedProjectQuery()
   const projectRef = project?.ref
   const deploymentMode = useDeploymentMode()
-  // until this resolves a self-hosted project reads as the CLI stack, which gets a different prompt
-  const { isLoading: isLoadingDeploymentMode } = useDeploymentModeQuery()
+  // Off the platform an unresolved mode reads as the CLI stack, which gets a different prompt.
+  // That covers a failed request too, so the prompt waits for a mode that was actually resolved.
+  const { isSuccess: isDeploymentModeResolved } = useDeploymentModeQuery()
+  const isDeploymentModeUnresolved = !IS_PLATFORM && !isDeploymentModeResolved
 
   const { data: apiUrl, isPending: isPendingApiUrl } = useProjectApiUrl({ projectRef })
   const apiKeysGrant = useGrant('GET /v1/projects/{ref}/api-keys', { projectRef })
@@ -54,7 +56,7 @@ export function useAgentPrompt() {
 
   const isLoading =
     isLoadingProject ||
-    isLoadingDeploymentMode ||
+    isDeploymentModeUnresolved ||
     // without a project ref the API URL queries are disabled, and a disabled query reports pending
     (!!projectRef && isPendingApiUrl) ||
     apiKeysGrant.status === 'loading' ||
@@ -90,7 +92,8 @@ export function useAgentPrompt() {
       apiUrl,
       publishableKey,
       jwksUrl: apiUrl ? new URL(JWKS_DISCOVERY_PATH, apiUrl).href : undefined,
-      mcpUrl,
+      // without the API URL, getMcpUrl falls back to the address of a local CLI stack
+      mcpUrl: apiUrl ? mcpUrl : undefined,
       connectionStrings:
         primaryConnectionStrings && getCopyableConnectionStrings(primaryConnectionStrings),
     },

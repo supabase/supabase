@@ -38,7 +38,7 @@ export type SelfHostedAgentSetupProject = {
   publishableKey?: string | null
   jwksUrl?: string
   mcpUrl?: string
-  /** Only the pooler strings are used, since the default setup doesn't publish Postgres itself */
+  /** The dedicated pooler string is not used: self-hosted has no dedicated pooler */
   connectionStrings?: AgentSetupConnectionStrings
 }
 
@@ -54,10 +54,10 @@ const code = (value: string) => `\`${value}\``
 const isPresent = (line: string | null): line is string => line !== null
 
 function buildConnectionStrings(
-  { sessionPooler, transactionPooler }: AgentSetupConnectionStrings,
+  { sessionPooler, transactionPooler, direct }: AgentSetupConnectionStrings,
   guideUrl: GuideUrl
 ): string | null {
-  const strings = [
+  const poolerStrings = [
     sessionPooler
       ? `   - Session pooler, for long-running servers and migrations: ${code(sessionPooler)}`
       : null,
@@ -65,12 +65,19 @@ function buildConnectionStrings(
       ? `   - Transaction pooler, for serverless functions (no prepared statements): ${code(transactionPooler)}`
       : null,
   ].filter(isPresent)
-  if (strings.length === 0) return null
+  if (poolerStrings.length === 0) return null
 
+  // Studio can't tell whether Postgres is exposed, so the direct string comes last and needs the person's word
+  const strings = direct
+    ? [
+        ...poolerStrings,
+        `   - Direct, only after I confirm that I've exposed Postgres (${guideUrl(GUIDES.postgres)}): ${code(direct)}`,
+      ]
+    : poolerStrings
   const hasPlaceholder = (placeholder: string) => strings.some((line) => line.includes(placeholder))
 
   return [
-    '- Postgres connection strings, through the connection pooler:',
+    '- Postgres connection strings. The default setup only publishes the connection pooler:',
     ...strings,
     hasPlaceholder(POOLER_TENANT_PLACEHOLDER)
       ? `   ${code(POOLER_TENANT_PLACEHOLDER)} is the ${code('POOLER_TENANT_ID')} value from my self-hosted configuration. It isn't a secret, so ask me for it.`
@@ -78,7 +85,9 @@ function buildConnectionStrings(
     hasPlaceholder(DATABASE_PASSWORD_PLACEHOLDER)
       ? `   ${code(DATABASE_PASSWORD_PLACEHOLDER)} is the ${code('POSTGRES_PASSWORD')} value from my self-hosted configuration. It is a secret, so I add it to my app's env file myself.`
       : null,
-    `   Postgres has no direct connection unless I expose it (${guideUrl(GUIDES.postgres)}).`,
+    direct
+      ? null
+      : `   Postgres has no direct connection unless I expose it (${guideUrl(GUIDES.postgres)}).`,
   ]
     .filter(isPresent)
     .join('\n')
@@ -165,8 +174,8 @@ export function buildSelfHostedAgentSetupPrompt({
     ...steps.map((step, index) => `${index + 1}. ${step}`),
     '',
     'As we build, keep every change in my codebase:',
-    `- Database: write each schema change as a SQL migration file, with my app's migration tool if it has one. Grant the ${code('anon')}, ${code('authenticated')} and ${code('service_role')} roles only the privileges each table needs, since a new table may not be reachable through the Data API without them (${guideUrl('/guides/api/securing-your-api')}).`,
+    `- Database: if my app has a migration tool, write and apply every schema change with it, so its migration history stays complete. Otherwise write each change as a SQL migration file. Grant the ${code('anon')}, ${code('authenticated')} and ${code('service_role')} roles only the privileges each table needs, since a new table may not be reachable through the Data API without them (${guideUrl('/guides/api/securing-your-api')}).`,
     '- Settings such as auth providers and redirect URLs, and the Edge Functions my project serves, are part of my self-hosted configuration. Keep function code in my codebase and tell me what to set or deploy. I apply it there myself.',
-    '- Before anything reaches my self-hosted project, tell me in plain terms what will change and wait for my OK. Then apply database changes through the MCP server or a connection string, or give me the SQL to run in the SQL Editor.',
+    "- Before anything reaches my self-hosted project, tell me in plain terms what will change and wait for my OK. Then apply database changes with my app's migration tool if it has one. Otherwise use the MCP server or a connection string, or give me the SQL to run in the SQL Editor.",
   ].join('\n')
 }

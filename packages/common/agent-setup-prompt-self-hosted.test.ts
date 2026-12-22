@@ -44,13 +44,34 @@ describe('buildSelfHostedAgentSetupPrompt', () => {
     expect(prompt).toContain('`npx skills add supabase/agent-skills`')
   })
 
-  test('lists only the pooler strings, since Postgres is not published by default', () => {
+  test('lists the pooler strings first, and the direct string only for a person who exposed Postgres', () => {
     const prompt = buildSelfHostedAgentSetupPrompt({ project: PROJECT })
 
     expect(prompt).toContain(`\`${SESSION}\``)
     expect(prompt).toContain(`\`${TRANSACTION}\``)
-    expect(prompt).not.toContain(DIRECT)
-    expect(prompt).toContain('https://supabase.com/docs/guides/self-hosting/accessing-postgres.md')
+    expect(prompt).toContain(
+      `Direct, only after I confirm that I've exposed Postgres (https://supabase.com/docs/guides/self-hosting/accessing-postgres.md): \`${DIRECT}\``
+    )
+    expect(prompt.indexOf(SESSION)).toBeLessThan(prompt.indexOf(DIRECT))
+    expect(prompt.indexOf(TRANSACTION)).toBeLessThan(prompt.indexOf(DIRECT))
+  })
+
+  test('says Postgres has no direct connection when Studio gives no direct string', () => {
+    const prompt = buildSelfHostedAgentSetupPrompt({
+      project: { ...PROJECT, connectionStrings: { sessionPooler: SESSION } },
+    })
+
+    expect(prompt).toContain('Postgres has no direct connection unless I expose it')
+  })
+
+  test('applies schema changes with the migration tool the app already has', () => {
+    const prompt = buildSelfHostedAgentSetupPrompt({ project: PROJECT })
+
+    // applying the SQL another way would leave that tool with a migration it still sees as pending
+    expect(prompt).toContain('write and apply every schema change with it')
+    expect(prompt).toContain(
+      "with my app's migration tool if it has one. Otherwise use the MCP server"
+    )
   })
 
   test('says where the pooler tenant ID comes from while the strings carry its placeholder', () => {
