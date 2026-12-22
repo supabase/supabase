@@ -190,8 +190,8 @@ export const ServiceVersionsSection = () => {
                                   <Badge variant="success">Latest</Badge>
                                 </TooltipTrigger>
                                 <TooltipContent>
-                                  This project is already on the latest version of Postgres that
-                                  Supabase supports
+                                  Project is on the latest version of Postgres that Supabase
+                                  supports
                                 </TooltipContent>
                               </Tooltip>
                             )}
