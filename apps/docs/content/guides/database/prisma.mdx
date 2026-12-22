@@ -6,11 +6,11 @@ breadcrumb: 'ORM Quickstarts'
 hideToc: true
 ---
 
-This guide shows how to connect a Prisma ORM application to Supabase Postgres, create tables with Prisma's migrations, and query them. If you plan to solely use Prisma instead of the Supabase Data API (PostgREST), turn it off in the [API Settings](/dashboard/project/_/settings/api).
+This guide shows how to connect a Prisma ORM application to Supabase Postgres, create tables with Prisma's migrations, and query them. If you plan to use only Prisma, turn off the Supabase Data API (PostgREST) in the [API Settings](/dashboard/project/_/settings/api).
 
 <Admonition type="note" title="Prisma ORM 8">
 
-These steps are for Prisma ORM 8, which `prisma@latest` installs, and don't work with Prisma ORM 7. To move a Prisma ORM 7 project, follow Prisma's [upgrade guide](https://www.prisma.io/docs/guides/upgrade-prisma-orm). Prisma's [release status](https://www.prisma.io/docs/orm/release-status) page says how to stay on version 7. The [Prisma troubleshooting](/docs/guides/database/prisma/prisma-troubleshooting) and [Prisma migration errors](/docs/guides/database/prisma/prisma-migration-errors) pages cover Prisma ORM 7.
+These steps are for Prisma ORM 8, which `prisma@latest` installs. If your project uses Prisma ORM 7, [upgrade it](https://www.prisma.io/docs/guides/upgrade-prisma-orm) or [stay on version 7](https://www.prisma.io/docs/orm/release-status). The [troubleshooting](/docs/guides/database/prisma/prisma-troubleshooting) and [migration errors](/docs/guides/database/prisma/prisma-migration-errors) pages are for Prisma ORM 7.
 
 </Admonition>
 
@@ -20,26 +20,25 @@ These steps are for Prisma ORM 8, which `prisma@latest` installs, and don't work
 
     <StepHikeCompact.Details title="Create a custom role for Prisma">
 
-    The `prisma` role can't use Supabase Auth's tables. A foreign key to `auth.users`, or a row-level security policy that calls `auth.uid()`, needs privileges on the `auth` schema that the `postgres` role has but can't grant to `prisma`. If your tables use Supabase Auth, skip this step and connect as `postgres`. In the steps that follow, use `postgres` and your database password wherever they say `prisma` and its password, and skip giving tables to `prisma`. [Use Supabase Auth and row-level security](#use-supabase-auth-and-row-level-security) covers the rest.
+    <Admonition type="caution" title="If your tables use Supabase Auth">
 
-    - In the [SQL Editor](/dashboard/project/_/sql/new), create a Prisma database role with full privileges on the `public` schema.
-    - This gives you better control over Prisma's access and makes it easier to monitor using Supabase tools like the [Query Performance Dashboard](/dashboard/project/_/advisors/query-performance) and [Logs](/dashboard/project/_/logs).
-    - Prisma keeps a record of the migrations it applies in a Postgres schema of its own, named `prisma`, and creates it the first time it connects. The first migration Prisma plans also creates the `public` schema if it's missing, and Postgres checks the privilege for that even when `public` exists. The `create` privilege on the database allows both.
-    - Postgres extensions such as `vector` live in the `extensions` schema, and the `usage` privilege on it lets Prisma's migrations use their types.
-    - The `search_path` setting keeps names that your SQL writes without a schema, such as `todos`, resolving to the `public` schema. Without it, Postgres looks first in the schema named after the role, which for this role is Prisma's own schema.
+    Skip this step if a table has a foreign key to `auth.users` or a policy that calls `auth.uid()`, or if you plan to add one. The `prisma` role can't use the `auth` schema. Instead:
 
-    <Admonition type="note" title="Password manager">
-
-    For security, consider using a [password generator](https://bitwarden.com/password-generator/) for the Prisma role.
+    - Connect as the `postgres` role, and choose the server-based tabs in steps 3 and 4, even for a serverless app.
+    - Before you create tables in step 5, add the line `@@rls` to every model, to turn on [row-level security](/docs/guides/database/postgres/row-level-security). Without it, your tables can be public.
 
     </Admonition>
+
+    In the [SQL Editor](/dashboard/project/_/sql/new), run this SQL to create a Postgres role for Prisma. Replace `custom_password` with a strong password, for example from a [password generator](https://bitwarden.com/password-generator/).
+
+    A separate role gives you better control over Prisma's access, and makes its queries easier to find in the [Query Performance Dashboard](/dashboard/project/_/advisors/query-performance) and [Logs](/dashboard/project/_/logs).
 
     </StepHikeCompact.Details>
 
     <StepHikeCompact.Code>
 
     ```sql
-    -- Create custom user
+    -- Create the role
     create user "prisma" with password 'custom_password' bypassrls;
 
     -- extend prisma's privileges to postgres (necessary to view changes in Dashboard)
@@ -55,13 +54,14 @@ These steps are for Prisma ORM 8, which `prisma@latest` installs, and don't work
     alter default privileges for role postgres in schema public grant all on routines to prisma;
     alter default privileges for role postgres in schema public grant all on sequences to prisma;
 
-    -- Let Prisma create its own schema, and the public schema in its first migration
+    -- Let Prisma create its own schema, named prisma, where it records migrations.
+    -- Its first migration also needs this, to make sure the public schema exists.
     grant create on database postgres to prisma;
 
     -- Let Prisma's migrations use extensions' types, such as vector
     grant usage on schema extensions to prisma;
 
-    -- Resolve names written without a schema in public, not in Prisma's schema
+    -- Look for tables in public first, not in Prisma's own schema
     alter role prisma set search_path = public, extensions;
     ```
 
@@ -78,7 +78,7 @@ These steps are for Prisma ORM 8, which `prisma@latest` installs, and don't work
 
     <StepHikeCompact.Details title="Create a Prisma project">
 
-    Create a directory with a `package.json` file, then run Prisma's `orm init` command in it. Prisma ORM 8 needs Node.js 22.18 or later on the 22 line, 24.11 or later on the 24 line, or 26 or later. Prisma's [supported versions](https://www.prisma.io/docs/orm/supported-versions) page lists every requirement.
+    Create a directory with a `package.json` file, then run Prisma's `orm init` command in it. Prisma ORM 8 needs [Node.js](https://www.prisma.io/docs/orm/supported-versions) 22.18+ (22.x), 24.11+ (24.x) or 26+, and doesn't run in Yarn 4 projects yet.
 
     `orm init` installs Prisma ORM 8 and writes these files:
 
@@ -88,10 +88,6 @@ These steps are for Prisma ORM 8, which `prisma@latest` installs, and don't work
     - `.env`, with a placeholder `DATABASE_URL`.
 
     The `package.json` sets `"type": "module"`, because the client that `orm init` writes uses ES modules.
-
-    The steps show npm, pnpm and Bun. Yarn isn't covered, because Prisma ORM 8 doesn't run in Yarn 4 projects yet.
-
-    Each `prisma` command ends with a notice that Prisma's agent skills are out of date. It isn't an error, and `prisma skills sync --disable` turns it off.
 
     </StepHikeCompact.Details>
 
@@ -144,7 +140,7 @@ These steps are for Prisma ORM 8, which `prisma@latest` installs, and don't work
 
     <Admonition type="note">
 
-    If you're in an [IPv6 environment](https://github.com/orgs/supabase/discussions/27034) or have the IPv4 Add-On, you can use the direct connection string instead of the Session pooler. Its user name is the role name, `prisma`, without the project reference.
+    If you're in an [IPv6 environment](https://github.com/orgs/supabase/discussions/27034) or have the IPv4 Add-On, you can use the direct connection string instead of the Session pooler. Its user name has no project reference: `prisma`, not `prisma.[PROJECT-REF]`.
 
     </Admonition>
 
@@ -157,7 +153,7 @@ These steps are for Prisma ORM 8, which `prisma@latest` installs, and don't work
     <Tabs type="underlined" size="small">
       <TabPanel id="serverful" label="server-based deployments">
 
-      In your `.env` file, set `DATABASE_URL` to your Session pooler string. Use the `prisma` role in place of `postgres`, with the password you created in step 1.
+      In your `.env` file, set `DATABASE_URL` to your Session pooler string. Change the user name from `postgres` to `prisma`, and use the password from step 1. If you skipped step 1, keep the user name and use your database password.
 
       ```dotenv name=.env
       # Used by the prisma commands and by your app
@@ -169,7 +165,7 @@ These steps are for Prisma ORM 8, which `prisma@latest` installs, and don't work
 
       Set `DATABASE_URL` to your Transaction pooler string, which your app uses for queries. Prisma ORM 8 doesn't need the `pgbouncer=true` parameter that Prisma ORM 7 used.
 
-      Add `DIRECT_URL` with your Session pooler string, which the `prisma` commands use. In both, use the `prisma` role in place of `postgres`, with the password you created in step 1.
+      Add `DIRECT_URL` with your Session pooler string, which the `prisma` commands use. In both, change the user name from `postgres` to `prisma`, and use the password from step 1.
 
       ```dotenv name=.env
       # Used by your app (transaction mode)
@@ -190,7 +186,7 @@ These steps are for Prisma ORM 8, which `prisma@latest` installs, and don't work
 
     <StepHikeCompact.Details title="Configure prisma.config.ts">
 
-    `orm init` wrote `prisma.config.ts`. It loads `.env` and connects the `prisma` commands to `DATABASE_URL`. For server-based deployments, keep it as it is. For serverless deployments, change it to `DIRECT_URL`, so that migrations run through the Session pooler.
+    `prisma.config.ts` sets the database that the `prisma` commands connect to. For server-based deployments, keep the file that `orm init` wrote. For serverless deployments, change `DATABASE_URL` to `DIRECT_URL`, so that migrations run through the Session pooler.
 
     </StepHikeCompact.Details>
 
@@ -243,11 +239,13 @@ These steps are for Prisma ORM 8, which `prisma@latest` installs, and don't work
 
     <StepHikeCompact.Details title="Create your tables">
 
-    If your database has no tables yet, define them in the contract and create them. If you already created tables in Supabase, write the contract from them instead.
+    Define your tables in the contract, then create them in the database. If you already have tables in Supabase, use the **Populated Projects** tab, which writes the contract from them.
 
-    After every change to the contract, run `prisma contract emit`. It writes `contract.json` and `contract.d.ts` next to the contract, which `db.ts` imports. It takes the place of `prisma generate`.
+    In the `capabilities` block, `17` is the Postgres version. If `select version();` shows another version, change it, for example to `+postgres15`.
 
-    The `capabilities` block names the Postgres major version your project runs, which `select version();` shows. The examples use `+postgres17`. For another version, use its number, such as `+postgres15`.
+    Run `prisma contract emit` after every change to the contract. It writes the two files that `db.ts` imports, `contract.json` and `contract.d.ts`.
+
+    You can ignore the notice about agent skills that each `prisma` command prints.
 
     </StepHikeCompact.Details>
 
@@ -315,7 +313,7 @@ These steps are for Prisma ORM 8, which `prisma@latest` installs, and don't work
       </TabPanel>
       <TabPanel id="established-projects" label="Populated Projects">
 
-      If your tables reference `auth.users` or have policies that call `auth.uid()`, connect as `postgres`, and first follow steps 1 to 3 of [Use Supabase Auth and row-level security](#use-supabase-auth-and-row-level-security) to set up the Supabase extension. Then come back here. The contract then keeps those references.
+      If your tables use Supabase Auth, first follow steps 1 to 3 of [Use Supabase Auth and row-level security](#use-supabase-auth-and-row-level-security). They add an extension that lets the contract keep your foreign keys to `auth.users`. Your row-level security policies are kept too. Then continue here. To query as the signed-in user, follow steps 5 to 8 of that section after step 7.
 
       Write the contract from your tables:
 
@@ -354,7 +352,7 @@ These steps are for Prisma ORM 8, which `prisma@latest` installs, and don't work
       }
       ```
 
-      Write the contract files, then record in the database which contract it matches. `prisma db sign` doesn't change any table.
+      Write the contract files, then record the contract in the database. `prisma db sign` doesn't change any table.
 
       <Tabs scrollable size="small" type="underlined" defaultActiveId="npm" queryGroup="packagemanager">
         <TabPanel id="npm" label="npm">
@@ -383,7 +381,7 @@ These steps are for Prisma ORM 8, which `prisma@latest` installs, and don't work
         </TabPanel>
       </Tabs>
 
-      Tables you created in the Dashboard belong to the `postgres` role, and Prisma's migrations can only change tables that the `prisma` role owns. In the [SQL Editor](/dashboard/project/_/sql/new), give each of your tables to the `prisma` role. Replace `YOUR_TABLE` with the table's name:
+      If you created the `prisma` role, make it the owner of your tables, so that its migrations can change them. Run this in the [SQL Editor](/dashboard/project/_/sql/new) for each table, with the table's name in place of `YOUR_TABLE`:
 
       ```sql
       alter table public.YOUR_TABLE owner to prisma;
@@ -401,6 +399,8 @@ These steps are for Prisma ORM 8, which `prisma@latest` installs, and don't work
     <StepHikeCompact.Details title="Query your tables">
 
     Create a `script.ts` file and run it to test your connection. `db.orm` queries your models. `public` in `db.orm.public.User` is the Postgres schema that holds the table.
+
+    If you used the **Populated Projects** tab, replace `User` and its fields with one of your own models.
 
     </StepHikeCompact.Details>
 
@@ -460,14 +460,12 @@ These steps are for Prisma ORM 8, which `prisma@latest` installs, and don't work
 
     <StepHikeCompact.Details title="Change your tables with a migration">
 
-    To change a table, edit the contract, then plan a migration and apply it:
+    Edit the contract, then plan a migration and apply it. The example adds a `phone` field to the `User` model. If you used the **Populated Projects** tab, change one of your own models.
 
-    - `prisma migration plan` writes the change to a new directory under `migrations/app/`. The first time, it also writes a directory that creates the tables you already have, which a new database needs.
-    - `prisma db migrate` applies the migrations your database doesn't have yet.
+    - `prisma migration plan` writes the change to a new directory under `migrations/app/`. The first time, it also writes a migration for your existing tables. On a database that already has them, `prisma db migrate` leaves those tables and their rows as they are.
+    - `prisma db migrate` applies the migrations that your database doesn't have yet.
 
-    Review the new directories, and commit the `migrations` and `src/prisma` directories with your code.
-
-    To deploy, run `prisma db migrate` with your production project's Session pooler string, for example in CI. In that project, first create the `prisma` role with step 1, and give it any tables created in the Dashboard, as in step 5. If your contract lists Postgres extensions, enable them in that project's [Extensions](/dashboard/project/_/database/extensions) page first, because the `prisma` role can't create some of them. To deploy before your first change, run `prisma migration plan --name init` once, which writes only the directory for your existing tables.
+    Review the new migrations, then commit the `migrations` and `src/prisma` directories.
 
     </StepHikeCompact.Details>
 
@@ -515,7 +513,28 @@ These steps are for Prisma ORM 8, which `prisma@latest` installs, and don't work
       </TabPanel>
     </Tabs>
 
-    Deploy to production. `--db` leaves the record of your development database's state, in `migrations/app/refs/`, as it is:
+    </StepHikeCompact.Code>
+
+  </StepHikeCompact.Step>
+
+  <StepHikeCompact.Step step={8}>
+
+    <StepHikeCompact.Details title="Deploy your migrations">
+
+    If you haven't planned a migration yet, first run `prisma migration plan --name init` and commit the result. It writes the migration that creates your tables.
+
+    If you use the `prisma` role, prepare your production project once:
+
+    - Create the role there with step 1.
+    - Give it any tables you created there in the Dashboard. The SQL is in the **Populated Projects** tab of step 5.
+
+    If your contract lists Postgres extensions, enable them in production before you deploy, on the [Extensions](/dashboard/project/_/database/extensions) page.
+
+    For each deploy, run `prisma db migrate` from your machine or from CI. Set `PRODUCTION_DATABASE_URL` to the production project's Session pooler string, with the same role as in step 3.
+
+    </StepHikeCompact.Details>
+
+    <StepHikeCompact.Code>
 
     <Tabs scrollable size="small" type="underlined" defaultActiveId="npm" queryGroup="packagemanager">
       <TabPanel id="npm" label="npm">
@@ -549,13 +568,14 @@ These steps are for Prisma ORM 8, which `prisma@latest` installs, and don't work
 
 ## Use Supabase Auth and row-level security
 
-This section is optional. Prisma's [Supabase extension](https://www.prisma.io/extensions/supabase) lets your contract reference Supabase Auth's `auth.users` table and declare [row-level security](/docs/guides/database/postgres/row-level-security) policies, which `prisma db init` and `prisma db migrate` create. The extension's client runs each query under the Postgres role for the signed-in user, so Postgres applies those policies. The extension is in Early Access.
+This section is optional. With Prisma's [Supabase extension](https://www.prisma.io/extensions/supabase), your contract can reference `auth.users` and declare [row-level security](/docs/guides/database/postgres/row-level-security) policies. The extension also has a client that runs each query as the signed-in user, so Postgres applies those policies. The extension is in Early Access.
 
-Connect the `prisma` commands and the extension's client as the `postgres` role, not the `prisma` role, in every project, including in CI. A foreign key to `auth.users` needs privileges on the `auth` schema that `postgres` has but can't grant to `prisma`. The extension's client also switches to the `anon`, `authenticated` and `service_role` roles, which `postgres` is a member of. Because it logs in as `postgres`, a raw SQL statement that resets the role runs with `postgres`'s privileges, so pass user input to raw SQL only as parameters.
+Two things differ from the main steps:
 
-The extension's client sets the role and the user's token claims on the database connection. Through the Transaction pooler, that connection can serve another request next, which could then run as the wrong user. So use the Session pooler or the direct connection, even in serverless deployments.
+- Connect as the `postgres` role in every project, including from CI. The `prisma` role can't use the `auth` schema.
+- Use the Session pooler or the direct connection, even in serverless deployments. The extension's client sets the user's role on the connection. The Transaction pooler can pass that connection to another request, which could then run as the wrong user. In a serverless deployment, each running instance then holds its own database connection.
 
-The steps use npm. With pnpm or Bun, use their commands as in the steps above.
+The commands below use npm. With pnpm or Bun, change them as in the main steps.
 
 1. In `.env`, set `DATABASE_URL` to your Session pooler string, with the `postgres` role and your database password:
 
@@ -569,7 +589,7 @@ The steps use npm. With pnpm or Bun, use their commands as in the steps above.
    npm install @prisma/orm-extension-supabase
    ```
 
-3. Add it to `prisma.config.ts`:
+3. Add it to `prisma.config.ts`, for the `prisma` commands:
 
    ```ts name=prisma.config.ts
    import 'dotenv/config'
@@ -585,6 +605,25 @@ The steps use npm. With pnpm or Bun, use their commands as in the steps above.
          connection: process.env['DATABASE_URL']!,
        },
      }),
+   })
+   ```
+
+   Then add it to `src/prisma/db.ts`, for your app:
+
+   ```ts name=src/prisma/db.ts
+   import 'dotenv/config'
+   import supabaseRuntime from '@prisma/orm-extension-supabase/runtime'
+   import postgres from '@prisma/orm-postgres/runtime'
+   import { contractFromJson } from '@prisma/orm-postgres/static'
+   import type { Contract } from './contract.d.js'
+   import contractJson from './contract.json' with { type: 'json' }
+
+   export const contract = contractFromJson<Contract>(contractJson)
+
+   export const db = postgres({
+     contract,
+     url: process.env['DATABASE_URL']!,
+     extensions: [supabaseRuntime],
    })
    ```
 
@@ -614,18 +653,28 @@ The steps use npm. With pnpm or Bun, use their commands as in the steps above.
    }
    ```
 
-   Add `@@rls` to every other model in the `public` schema too, such as `User` and `Post`. In projects that still [expose new tables to the Data API](https://supabase.com/changelog/45329-breaking-change-tables-not-exposed-to-data-and-graphql-api-automatically), tables that `postgres` creates get grants for the `anon` role, and the Data API serves them to anyone with your project's publishable key. With row-level security on and no policy, those roles see no rows.
+   Add `@@rls` to every other model in the `public` schema too, such as `User` and `Post`. It turns on row-level security, and with no policy, the `anon` and `authenticated` roles see no rows. Without it, anyone with your publishable key could read and change every row through the Data API, in projects that [give those roles access to new tables](https://supabase.com/changelog/45329-breaking-change-tables-not-exposed-to-data-and-graphql-api-automatically).
 
-   Run `npx prisma contract emit`, then `npx prisma db init` for a new database, or `npx prisma migration plan` and `npx prisma db migrate` for a database you already created tables in.
+   Then update your database:
 
-5. Grant the roles access to the table. Policies decide which rows a role sees, and grants decide whether it can use the table at all. Prisma's migrations don't create grants, so run this in the [SQL Editor](/dashboard/project/_/sql/new) of each project:
+   ```bash
+   npx prisma contract emit
+   npx prisma migration plan --name add_profile
+   npx prisma db migrate
+   ```
+
+   If your database has no tables yet, run `npx prisma db init` in place of the last two commands.
+
+5. Grant the roles access to `Profile`, or to your own tables. Policies decide which rows a role sees, and grants decide whether it can use the table at all. Prisma's migrations don't create grants, so run this in the [SQL Editor](/dashboard/project/_/sql/new) of each project:
 
    ```sql
    grant select, update on table public."Profile" to authenticated;
    grant select, insert, update, delete on table public."Profile" to service_role;
    ```
 
-6. Replace the client in `src/prisma/db.ts` with one from the extension's `supabase()` function. `script.ts` stops working until step 8 gives it a client of its own. Set `SUPABASE_JWKS_URL` in `.env` to `https://[PROJECT-REF].supabase.co/auth/v1/.well-known/jwks.json`, which the client uses to verify users' access tokens. If your project still uses the [legacy JWT secret](/docs/guides/auth/signing-keys), pass `jwtSecret` with that secret instead of `jwksUrl`.
+   Do the same for any other table these roles query. A role that inserts into a table with an `autoincrement()` id also needs a grant on the table's sequence, for example `grant usage on sequence public."User_id_seq" to service_role;`.
+
+6. Replace `db` with a client that queries as the signed-in user. In `.env`, set `SUPABASE_JWKS_URL` to `https://[PROJECT-REF].supabase.co/auth/v1/.well-known/jwks.json`. The client uses it to verify users' access tokens. Then change `src/prisma/db.ts`:
 
    ```ts name=src/prisma/db.ts
    import 'dotenv/config'
@@ -643,6 +692,8 @@ The steps use npm. With pnpm or Bun, use their commands as in the steps above.
    })
    ```
 
+   If your project still uses the [legacy JWT secret](/docs/guides/auth/signing-keys), pass `jwtSecret` with that secret instead of `jwksUrl`.
+
 7. Query as the signed-in user. Pass the user's access token to `asUser`. Your app gets it from the user's [session](/docs/guides/auth/sessions), for example from the `Authorization` header that your frontend sends with the token from `supabase.auth.getSession()`:
 
    ```ts
@@ -654,9 +705,14 @@ The steps use npm. With pnpm or Bun, use their commands as in the steps above.
    }
    ```
 
-   This client has no `db.orm`: every query runs as a role. `db.asAnon()` runs as the `anon` role, and `db.asServiceRole()` as `service_role`, which bypasses row-level security. Each role needs grants on the tables it queries, as in step 5. To insert into a table whose id uses `autoincrement()`, a role also needs `usage` on the table's sequence, such as `grant usage on sequence public."User_id_seq" to service_role;`.
+   Every query on this client runs as a role, so `db.orm` no longer exists. The other two roles are:
 
-8. Create a second client for scripts and jobs that don't act for a user, such as `script.ts`. It's the client that `orm init` wrote, with the extension's runtime added. The name `adminDb` keeps it apart from `db`:
+   - `db.asAnon()`, for the `anon` role.
+   - `db.asServiceRole()`, for the `service_role` role, which bypasses row-level security.
+
+   Pass user input to raw SQL only as parameters. The client logs in as `postgres`, so injected SQL could switch back to that role.
+
+8. For scripts and jobs that don't act for a user, such as `script.ts`, keep the client from step 3 under another name, `adminDb`:
 
    ```ts name=src/prisma/admin-db.ts
    import 'dotenv/config'
@@ -681,6 +737,6 @@ The steps use npm. With pnpm or Bun, use their commands as in the steps above.
    import { adminDb as db } from './src/prisma/admin-db.js'
    ```
 
-   This client queries as the `postgres` role. Row-level security and the grants from step 5 don't limit it, so never import it in code that handles a user's request, and pass user input to raw SQL only as parameters. To bypass row-level security in a request, use `db.asServiceRole()`, which can use only the tables you grant to `service_role`.
+   `adminDb` queries as `postgres`, so neither row-level security nor grants limit it. Never import it in code that handles a user's request, and pass user input to raw SQL only as parameters. If a request must bypass row-level security, use `db.asServiceRole()`, which can use only the tables you grant to `service_role`.
 
 For the full API, see the [Supabase extension's documentation](https://www.prisma.io/extensions/supabase).
