@@ -18,6 +18,33 @@ const personalEmailDomains = [
   '@example.com',
 ]
 
+// Submissions faster than this after the form mounted are treated as bots.
+const MIN_FORM_FILL_MS = 3000
+
+const jsonResponse = (body: Record<string, string>, status: number) =>
+  new Response(JSON.stringify(body), {
+    headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    status,
+  })
+
+const verifyCaptcha = async (token: string): Promise<boolean> => {
+  try {
+    const response = await fetch('https://api.hcaptcha.com/siteverify', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({
+        secret: process.env.HCAPTCHA_SECRET_KEY ?? '',
+        response: token,
+      }),
+    })
+    const data = await response.json()
+    return data.success === true
+  } catch (error) {
+    Sentry.captureException(error)
+    return false
+  }
+}
+
 const isValidEmail = (email: string): boolean => {
   const emailPattern = /^[\w-\.+]+@([\w-]+\.)+[\w-]{2,8}$/
   return emailPattern.test(email)
@@ -38,7 +65,28 @@ export async function POST(req: Request) {
   const HUBSPOT_FORM_GUID = process.env.HUBSPOT_ENTERPRISE_FORM_GUID
 
   const body = await req.json()
-  const { firstName, secondName, companyEmail, message } = body
+  const { firstName, secondName, companyEmail, message, honeypot, formMountedAt, captchaToken } =
+    body
+
+  // Bots that fill the hidden field or submit instantly get a fake success, so
+  // they don't retry with variations. Nothing is sent to HubSpot.
+  if (typeof honeypot === 'string' && honeypot.trim() !== '') {
+    return jsonResponse({ message: 'Submission successful' }, 200)
+  }
+  if (
+    typeof formMountedAt !== 'number' ||
+    !Number.isFinite(formMountedAt) ||
+    Date.now() - formMountedAt < MIN_FORM_FILL_MS
+  ) {
+    return jsonResponse({ message: 'Submission successful' }, 200)
+  }
+
+  if (typeof captchaToken !== 'string' || captchaToken === '') {
+    return jsonResponse({ message: 'Missing captcha verification' }, 400)
+  }
+  if (!(await verifyCaptcha(captchaToken))) {
+    return jsonResponse({ message: 'Captcha verification failed' }, 400)
+  }
 
   if (!firstName || !secondName || !companyEmail || !message) {
     return new Response(JSON.stringify({ message: 'All fields are required' }), {
