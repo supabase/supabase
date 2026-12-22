@@ -34,9 +34,7 @@ When a signed-in user calls a function, the request carries the user's session J
 
 <Admonition type="caution">
 
-On the Supabase Platform, `auth: 'user'` rejects every user JWT signed with the legacy JWT secret. It returns a 401 with the code `INVALID_JWT`. The wrapper verifies JWTs against your project's JSON Web Key Set, which holds only asymmetric signing keys, such as ES256 or RS256. To see which key signs your users' JWTs, open the [JWT signing keys](/dashboard/project/_/settings/jwt) page in the Supabase Dashboard.
-
-To use `auth: 'user'`, [rotate to an asymmetric JWT signing key](/docs/guides/auth/signing-keys#getting-started). Switch your function to `auth: 'user'` after the access tokens signed with the legacy JWT secret expire, so that signed-in users don't get a 401. Until then, follow [Legacy JWT secret](/docs/guides/functions/auth-legacy-jwt).
+On the Supabase Platform, `auth: 'user'` rejects every user JWT signed with the legacy JWT secret (HS256). Each call returns a 401 with the code `INVALID_JWT`. To check your project's signing key, see [Legacy JWT secret](/docs/guides/functions/auth-legacy-jwt).
 
 </Admonition>
 

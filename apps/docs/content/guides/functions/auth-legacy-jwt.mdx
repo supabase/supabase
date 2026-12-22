@@ -5,13 +5,9 @@ description: 'Supabase Edge Functions and Auth.'
 subtitle: 'Integrate Supabase Auth with Edge Functions'
 ---
 
-Edge Functions work with [Supabase Auth](/docs/guides/auth).
+If your project signs user JWTs with the legacy JWT secret (HS256), use the patterns on this page to verify callers in Edge Functions. If you're using the `auth: 'user'` mode as shown in [Securing Edge Functions](/docs/guides/functions/auth), `withSupabase` rejects those JWTs on the Supabase Platform. It verifies JWTs against your project's JSON Web Key Set, which holds only asymmetric signing keys.
 
-This allows you to:
-
-- Automatically identify users through Legacy JWT tokens
-- Enforce Row Level Security policies
-- Integrate with your existing auth flow
+To check which key signs your JWTs, open [**Settings > JWT Keys**](/dashboard/project/_/settings/jwt) in the Supabase Dashboard. If the page shows **Start using JWT signing keys**, or the key marked **Current** uses HS256, `auth: 'user'` rejects your users' JWTs. Otherwise, your project signs with an asymmetric key, and `auth: 'user'` accepts its JWTs. To switch, see [Switch to an asymmetric signing key](#switch-to-an-asymmetric-signing-key).
 
 ## Setting up auth context
 
@@ -92,3 +88,13 @@ path="/edge-functions/supabase/functions/select-from-table-with-auth-rls/index.t
 title="Select from table with auth RLS"
 language="typescript"
 />
+
+---
+
+## Switch to an asymmetric signing key
+
+To use `auth: 'user'`, follow these steps:
+
+1. [Rotate to an asymmetric JWT signing key](/docs/guides/auth/signing-keys#getting-started).
+1. Wait for the access tokens signed with the legacy JWT secret to expire. Access tokens last 1 hour by default. Until they expire, keep verifying callers with the patterns on this page.
+1. Change your function to `withSupabase({ auth: 'user' })`.
