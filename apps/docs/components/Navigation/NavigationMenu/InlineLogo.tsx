@@ -40,13 +40,13 @@ export const InlineLogo = ({ className }: InlineLogoProps) => {
       <LogoVariant
         svg={lightLogo}
         idPrefix={`${id}-light`}
-        className={cn('block h-[18px] w-24 dark:hidden', className)}
+        className={cn('block h-[19px] w-24 dark:hidden', className)}
         isLabelled
       />
       <LogoVariant
         svg={darkLogo}
         idPrefix={`${id}-dark`}
-        className={cn('hidden h-[18px] w-24 dark:block', className)}
+        className={cn('hidden h-[19px] w-24 dark:block', className)}
       />
     </>
   )
