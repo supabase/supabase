@@ -17,19 +17,21 @@ const round = (value: number) => Number(value.toPrecision(3))
 
 /**
  * The projects that used the most of a metric. Allocations are in the platform's raw unit while
- * `usage` is in the billed unit, so each project's part is its share of the total, scaled to
- * `usage`. Projects with no usage are left out.
+ * `usage` is in the billed unit. The conversion comes from the metric's own raw and billed totals,
+ * so it holds when the total is a maximum rather than a sum of the projects. Without a raw total
+ * the allocations are scaled to add up to `usage`. Projects with no usage are left out.
  */
-function topProjects(allocations: readonly Allocation[], usage: number) {
+function topProjects(allocations: readonly Allocation[], usage: number, usageOriginal: number) {
   const used = allocations.filter((allocation) => allocation.usage > 0)
   const total = used.reduce((sum, allocation) => sum + allocation.usage, 0)
   const ranked = [...used].sort((a, b) => b.usage - a.usage)
+  const billedPerRawUnit = usageOriginal > 0 ? usage / usageOriginal : usage / total
 
   return {
     projects: ranked.slice(0, TOP_PROJECTS_PER_METRIC).map((allocation) => ({
       ref: allocation.ref,
       name: allocation.name,
-      usage: round((allocation.usage / total) * usage),
+      usage: round(allocation.usage * billedPerRawUnit),
       share: round(allocation.usage / total),
     })),
     otherProjectCount: Math.max(0, ranked.length - TOP_PROJECTS_PER_METRIC),
@@ -75,7 +77,7 @@ export function summarizeOrgUsage(
       isAvailableInPlan: usage.available_in_plan,
       projectCount: usage.project_allocations.length,
       ...(projectBreakdown === 'included'
-        ? topProjects(usage.project_allocations, usage.usage)
+        ? topProjects(usage.project_allocations, usage.usage, usage.usage_original)
         : { projects: [], otherProjectCount: 0 }),
     })
   }

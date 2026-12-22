@@ -99,6 +99,26 @@ describe('summarizeOrgUsage', () => {
       })
     })
 
+    it("converts allocations with the metric's own unit when the total is not their sum", () => {
+      const maxAggregate = entry({
+        metric: 'DATABASE_SIZE',
+        // The total is the largest project, not the sum.
+        usage: 0.4,
+        usage_original: 0.4e9,
+        project_allocations: [
+          { ref: 'abcdefghijklmnopqrst', name: 'billing-prod', usage: 0.4e9 },
+          { ref: 'tsrqponmlkjihgfedcba', name: 'internal-tools', usage: 0.2e9 },
+        ],
+      })
+
+      const [metric] = summarizeOrgUsage(response([maxAggregate]), {}, 'schema_and_log').metrics
+
+      expect(metric.projects.map(({ name, usage }) => ({ name, usage }))).toEqual([
+        { name: 'billing-prod', usage: 0.4 },
+        { name: 'internal-tools', usage: 0.2 },
+      ])
+    })
+
     it('caps the list and counts the projects left out', () => {
       const many = entry({
         metric: 'EGRESS',
