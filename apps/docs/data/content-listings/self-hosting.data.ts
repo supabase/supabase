@@ -22,7 +22,8 @@ export const selfHostingKeysHttpsPostgres: ContentListingGroup = {
   id: 'self-hosting-keys-https-postgres',
   heading: 'Keys, HTTPS and Postgres',
   headingLevel: 'h3',
-  type: 'list',
+  type: 'grid',
+  columns: 3,
   items: [
     {
       title: 'Accessing Postgres',
@@ -56,7 +57,8 @@ export const selfHostingUpdateUpgrade: ContentListingGroup = {
   id: 'self-hosting-update-upgrade',
   heading: 'Update and upgrade',
   headingLevel: 'h3',
-  type: 'list',
+  type: 'grid',
+  columns: 3,
   items: [
     {
       title: 'Update your deployment',
@@ -75,7 +77,8 @@ export const selfHostingConfigureAuth: ContentListingGroup = {
   id: 'self-hosting-configure-auth',
   heading: 'Configure Auth',
   headingLevel: 'h3',
-  type: 'list',
+  type: 'grid',
+  columns: 3,
   items: [
     {
       title: 'Social sign-in (OAuth)',
@@ -124,7 +127,8 @@ export const selfHostingServicesExtensions: ContentListingGroup = {
   id: 'self-hosting-services-extensions',
   heading: 'Services and extensions',
   headingLevel: 'h3',
-  type: 'list',
+  type: 'grid',
+  columns: 3,
   items: [
     {
       title: 'Run Edge Functions',
@@ -153,7 +157,8 @@ export const selfHostingMoveFromCloud: ContentListingGroup = {
   id: 'self-hosting-move-from-cloud',
   heading: 'Move from Supabase Cloud',
   headingLevel: 'h3',
-  type: 'list',
+  type: 'grid',
+  columns: 3,
   items: [
     {
       title: 'Restore a Cloud project',
@@ -170,8 +175,7 @@ export const selfHostingMoveFromCloud: ContentListingGroup = {
 
 export const selfHostingServiceReference: ContentListingGroup = {
   id: 'self-hosting-service-reference',
-  heading: 'Service reference',
-  headingLevel: 'h3',
+  labelledBy: 'configuring-supabase-services',
   type: 'list',
   items: [
     {
