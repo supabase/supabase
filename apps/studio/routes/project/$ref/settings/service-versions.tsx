@@ -23,6 +23,8 @@ export const Route = createFileRoute('/project/$ref/settings/service-versions')(
 })
 
 function ProjectServiceVersions() {
+  const { ref } = Route.useParams()
+
   return (
     <>
       <PageHeader size="small">
@@ -37,7 +39,7 @@ function ProjectServiceVersions() {
         </PageHeaderMeta>
       </PageHeader>
       <PageContainer size="small">
-        <ServiceVersionsSection />
+        <ServiceVersionsSection projectRef={ref} />
       </PageContainer>
     </>
   )

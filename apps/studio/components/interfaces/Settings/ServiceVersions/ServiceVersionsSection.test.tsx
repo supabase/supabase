@@ -160,7 +160,11 @@ describe('ServiceVersionsSection', () => {
     mockUseIsOrioleDb.mockReturnValue(false)
     mockUseProject.mockReturnValue({ data: { status: 'ACTIVE_HEALTHY' } })
     mockIsAwsK8sCloudProvider.mockReturnValue(false)
-    mockUseReadReplicas.mockReturnValue({ data: [{ identifier: 'project-ref' }] })
+    mockUseReadReplicas.mockReturnValue({
+      data: [{ identifier: 'project-ref' }],
+      isSuccess: true,
+      isFetching: false,
+    })
     mockUseUpgradeEligibility.mockReturnValue({
       data: {
         current_app_version: 'supabase-postgres-15.8.1.060',
@@ -191,7 +195,7 @@ describe('ServiceVersionsSection', () => {
   it('preserves the paused-project state without showing stale version values', () => {
     mockUseProject.mockReturnValue({ data: { status: 'INACTIVE' } })
 
-    const { container } = render(<ServiceVersionsSection />)
+    const { container } = render(<ServiceVersionsSection projectRef="project-ref" />)
 
     expect(
       screen.getByText('Service versions cannot be retrieved while project is paused')
@@ -207,7 +211,7 @@ describe('ServiceVersionsSection', () => {
         current_app_version: 'supabase-postgres-17.4.1.060-orioledb',
         current_app_version_release_channel: 'beta',
         latest_app_version: 'supabase-postgres-17.4.1.060-orioledb',
-        eligible: true,
+        eligible: false,
         validation_errors: [],
         warnings: [],
       },
@@ -217,7 +221,7 @@ describe('ServiceVersionsSection', () => {
       isSuccess: true,
     })
 
-    render(<ServiceVersionsSection />)
+    render(<ServiceVersionsSection projectRef="project-ref" />)
 
     expect(screen.getByDisplayValue('2.180.0')).toBeInTheDocument()
     expect(screen.getByDisplayValue('12.2.8')).toBeInTheDocument()
@@ -225,7 +229,6 @@ describe('ServiceVersionsSection', () => {
     expect(screen.getAllByText('beta').length).toBeGreaterThan(0)
     expect(screen.getAllByText('OrioleDB').length).toBeGreaterThan(0)
     expect(screen.getAllByText('Latest').length).toBeGreaterThan(0)
-    expect(screen.getByText('Project upgrade available')).toBeInTheDocument()
   })
 
   it('offers upgrade guidance when a newer image has no reported blockers or dashboard action', () => {
@@ -236,7 +239,7 @@ describe('ServiceVersionsSection', () => {
         latest_app_version: 'supabase-postgres-17.12.0.012',
       },
     })
-    render(<ServiceVersionsSection />)
+    render(<ServiceVersionsSection projectRef="project-ref" />)
     expect(screen.getByRole('heading', { name: 'Available' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Installed' })).toBeInTheDocument()
     expect(screen.getByText('A newer version of Postgres is available')).toBeInTheDocument()
@@ -260,9 +263,11 @@ describe('ServiceVersionsSection', () => {
   it('shows the read-replica upgrade block instead of the upgrade action', () => {
     mockUseReadReplicas.mockReturnValue({
       data: [{ identifier: 'project-ref' }, { identifier: 'replica-1' }],
+      isSuccess: true,
+      isFetching: false,
     })
 
-    render(<ServiceVersionsSection />)
+    render(<ServiceVersionsSection projectRef="project-ref" />)
 
     expect(screen.getByText('Read replicas block upgrade to 17.4.1.060')).toBeInTheDocument()
     expect(screen.queryByText('Project upgrade available')).not.toBeInTheDocument()
@@ -284,7 +289,7 @@ describe('ServiceVersionsSection', () => {
       isSuccess: true,
     })
 
-    render(<ServiceVersionsSection />)
+    render(<ServiceVersionsSection projectRef="project-ref" />)
 
     expect(screen.getByText('Validation errors: Remove read replicas')).toBeInTheDocument()
     expect(
@@ -311,10 +316,10 @@ describe('ServiceVersionsSection', () => {
         isSuccess: false,
       })
 
-    const { rerender } = render(<ServiceVersionsSection />)
+    const { rerender } = render(<ServiceVersionsSection projectRef="project-ref" />)
     expect(screen.getByText('Loading service versions')).toBeInTheDocument()
 
-    rerender(<ServiceVersionsSection />)
+    rerender(<ServiceVersionsSection projectRef="project-ref" />)
     expect(screen.getByText('Failed to retrieve Postgres version')).toBeInTheDocument()
 
     mockUseUpgradeEligibility.mockReturnValue({
@@ -336,14 +341,14 @@ describe('ServiceVersionsSection', () => {
       isSuccess: false,
     })
 
-    rerender(<ServiceVersionsSection />)
+    rerender(<ServiceVersionsSection projectRef="project-ref" />)
     expect(screen.getByText('Failed to retrieve versions')).toBeInTheDocument()
   })
 
   it('shows the latest-version description with a docs link when on the latest version', () => {
     mockUseUpgradeEligibility.mockReturnValue(latestVersionEligibility)
 
-    render(<ServiceVersionsSection />)
+    render(<ServiceVersionsSection projectRef="project-ref" />)
 
     expect(screen.queryByRole('heading', { name: 'Available' })).not.toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Installed' })).toBeInTheDocument()
@@ -361,7 +366,7 @@ describe('ServiceVersionsSection', () => {
     })
     mockUseUpgradeEligibility.mockReturnValue(latestVersionEligibility)
 
-    render(<ServiceVersionsSection />)
+    render(<ServiceVersionsSection projectRef="project-ref" />)
 
     expect(screen.queryByText(LATEST_VERSION_HINT, { exact: false })).not.toBeInTheDocument()
   })
@@ -376,7 +381,7 @@ describe('ServiceVersionsSection', () => {
       data: { ...latestVersionEligibility.data, ...overrides },
     })
 
-    render(<ServiceVersionsSection />)
+    render(<ServiceVersionsSection projectRef="project-ref" />)
 
     expect(screen.queryByText(LATEST_VERSION_HINT, { exact: false })).not.toBeInTheDocument()
   })
@@ -385,7 +390,7 @@ describe('ServiceVersionsSection', () => {
     mockIsAwsK8sCloudProvider.mockReturnValue(true)
     mockUseUpgradeEligibility.mockReturnValue(latestVersionEligibility)
 
-    render(<ServiceVersionsSection />)
+    render(<ServiceVersionsSection projectRef="project-ref" />)
 
     expect(screen.queryByText('Project upgrade available')).not.toBeInTheDocument()
     expect(screen.queryByText(LATEST_VERSION_HINT, { exact: false })).not.toBeInTheDocument()

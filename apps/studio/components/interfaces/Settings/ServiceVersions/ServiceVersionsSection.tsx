@@ -1,4 +1,3 @@
-import { useParams } from 'common'
 import {
   Badge,
   Card,
@@ -30,12 +29,13 @@ import {
   useIsOrioleDb,
   useSelectedProjectQuery,
 } from '@/hooks/misc/useSelectedProject'
-import { DOCS_URL } from '@/lib/constants'
+import { DOCS_URL, PROJECT_STATUS } from '@/lib/constants'
 
-export const ServiceVersionsSection = () => {
-  const { ref } = useParams()
+export const ServiceVersionsSection = ({ projectRef }: { projectRef: string }) => {
   const { data: project } = useSelectedProjectQuery()
   const isAwsK8s = useIsAwsK8sCloudProvider()
+  const isActive = project?.status === PROJECT_STATUS.ACTIVE_HEALTHY
+  const isInactive = project?.status === PROJECT_STATUS.INACTIVE
 
   const { projectAuthAll: authEnabled, projectSettingsDatabaseUpgrades: showDatabaseUpgrades } =
     useIsFeatureEnabled([
@@ -51,7 +51,7 @@ export const ServiceVersionsSection = () => {
     isError: isErrorUpgradeEligibility,
     isSuccess: isSuccessUpgradeEligibility,
   } = useProjectUpgradeEligibilityQuery({
-    projectRef: ref,
+    projectRef,
   })
 
   const {
@@ -60,13 +60,29 @@ export const ServiceVersionsSection = () => {
     isPending: isLoadingServiceVersions,
     isError: isErrorServiceVersions,
     isSuccess: isSuccessServiceVersions,
-  } = useProjectServiceVersionsQuery({ projectRef: ref })
+  } = useProjectServiceVersionsQuery({ projectRef }, { enabled: !!project && !isInactive })
 
-  const { data: databases } = useReadReplicasQuery({ projectRef: ref })
+  const {
+    data: databases,
+    isSuccess: isSuccessReplicas,
+    isFetching: isFetchingReplicas,
+    isError: isReplicaCheckError,
+    error: replicaCheckError,
+  } = useReadReplicasQuery(
+    { projectRef },
+    { enabled: showDatabaseUpgrades && isActive && !!data?.eligible && !isAwsK8s }
+  )
   const { current_app_version, current_app_version_release_channel, latest_app_version } =
     data || {}
 
-  const isOnLatestVersion = current_app_version === latest_app_version
+  const isOnLatestVersion =
+    isActive &&
+    isSuccessUpgradeEligibility &&
+    !!current_app_version &&
+    current_app_version === latest_app_version &&
+    !data?.eligible &&
+    (data?.validation_errors ?? []).length === 0 &&
+    (data?.warnings ?? []).length === 0
   const currentPgVersion = (current_app_version ?? '')
     .split('supabase-postgres-')[1]
     ?.replace('-orioledb', '')
@@ -78,7 +94,6 @@ export const ServiceVersionsSection = () => {
   const isOrioleDb = useIsOrioleDb()
   const latestPgVersion = (latest_app_version ?? '').split('supabase-postgres-')[1]
 
-  const isInactive = project?.status === 'INACTIVE'
   const hasReadReplicas = (databases ?? []).length > 1
 
   const hasUpgradeAlertOrWarning =
@@ -89,25 +104,49 @@ export const ServiceVersionsSection = () => {
     isOnLatestVersion && showDatabaseUpgrades && !isAwsK8s && !hasUpgradeAlertOrWarning
 
   const hasAvailableUpgradeNotice = data?.eligible
-    ? !isAwsK8s
+    ? !isAwsK8s && isSuccessReplicas && !isFetchingReplicas
     : hasNewerProjectImage(data) || (data?.validation_errors ?? []).length > 0
 
   return (
     <div id="service-versions">
-      {showDatabaseUpgrades && !isInactive && isSuccessUpgradeEligibility && (
+      {showDatabaseUpgrades && isActive && isSuccessUpgradeEligibility && (
         <PageSection
           role={hasAvailableUpgradeNotice ? 'region' : undefined}
           aria-label={hasAvailableUpgradeNotice ? 'Available' : undefined}
           className="empty:hidden"
         >
           {hasAvailableUpgradeNotice && <PageSectionTitle>Available</PageSectionTitle>}
-          {showDatabaseUpgrades && data && data.eligible && !isAwsK8s ? (
+          {showDatabaseUpgrades &&
+          data &&
+          data.eligible &&
+          !isAwsK8s &&
+          isSuccessReplicas &&
+          !isFetchingReplicas ? (
             hasReadReplicas ? (
               <ReadReplicasWarning latestPgVersion={latestPgVersion} />
             ) : (
               <ProjectUpgradeAlert />
             )
           ) : null}
+
+          {data?.eligible && !isAwsK8s && isReplicaCheckError && (
+            <AlertError
+              error={replicaCheckError}
+              projectRef={projectRef}
+              subject="Failed to check read replicas"
+              showInstructions={false}
+              showErrorPrefix={false}
+            />
+          )}
+          {!data?.eligible &&
+            data?.validation_errors.length === 0 &&
+            (!current_app_version || !latest_app_version) && (
+              <Admonition
+                type="note"
+                title="Unable to check for project upgrades"
+                description="Refresh the page to check again."
+              />
+            )}
 
           {showDatabaseUpgrades && data && !data.eligible && (
             <ValidationErrorsWarning
@@ -230,7 +269,7 @@ export const ServiceVersionsSection = () => {
                                     </TooltipContent>
                                   </Tooltip>
                                 ),
-                                isOnLatestVersion && (
+                                canShowLatestVersionHint && (
                                   <Tooltip key="latest-version">
                                     <TooltipTrigger>
                                       <Badge variant="success" className="mr-1">
