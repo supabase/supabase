@@ -281,21 +281,30 @@ export function useRefreshHandler(
   datePickerValue: DatePickerValue,
   datePickerHelpers: ReportsDatetimeHelper[],
   handleDatePickerChange: (value: DatePickerValue) => boolean | void,
-  refresh: () => void | Promise<void>
+  refresh: () => void | Promise<void>,
+  { rangeInQueryKey = false }: { rangeInQueryKey?: boolean } = {}
 ): () => void | Promise<void> {
   return useCallback(async () => {
     if (datePickerValue.isHelper && datePickerValue.text) {
       const selectedHelper = datePickerHelpers.find((h) => h.text === datePickerValue.text)
       if (selectedHelper) {
-        handleDatePickerChange({
-          from: selectedHelper.calcFrom(),
-          to: selectedHelper.calcTo(),
+        const from = selectedHelper.calcFrom()
+        const to = selectedHelper.calcTo()
+        const blocked = handleDatePickerChange({
+          from,
+          to,
           isHelper: true,
           text: selectedHelper.text,
         })
+        // Changing the query key already loads the new window. A refetch here requests the old one too.
+        if (
+          rangeInQueryKey &&
+          (blocked || from !== datePickerValue.from || to !== datePickerValue.to)
+        )
+          return
       }
     }
 
     await refresh()
-  }, [datePickerValue, datePickerHelpers, handleDatePickerChange, refresh])
+  }, [datePickerValue, datePickerHelpers, handleDatePickerChange, refresh, rangeInQueryKey])
 }

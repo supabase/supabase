@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useFlag } from 'common'
-import { ArrowRightIcon, LogsIcon, RefreshCwIcon } from 'lucide-react'
+import { LogsIcon, RefreshCwIcon } from 'lucide-react'
 import { parseAsJson, useQueryState } from 'nuqs'
 import { useState } from 'react'
 import { Button } from 'ui'
@@ -38,7 +38,6 @@ import {
   createUsageReportConfig,
 } from '@/data/reports/v2/auth.config'
 import { useRefreshHandler, useReportDateRange } from '@/hooks/misc/useReportDateRange'
-import { useFormatDateTime } from '@/lib/datetime'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 import { useShortcut } from '@/state/shortcuts/useShortcut'
 
@@ -75,7 +74,6 @@ const AuthUsage = () => {
     setShowUpgradePrompt,
     handleDatePickerChange,
   } = useReportDateRange(REPORT_DATERANGE_HELPER_LABELS.LAST_60_MINUTES)
-  const formatDateTime = useFormatDateTime()
 
   const {
     data,
@@ -238,6 +236,7 @@ const AuthUsage = () => {
               >
                 <Button
                   disabled={isRefreshing}
+                  aria-label="Refresh report"
                   icon={<RefreshCwIcon className={isRefreshing ? 'animate-spin' : ''} />}
                   className="w-7"
                   onClick={onRefreshReport}
@@ -245,6 +244,7 @@ const AuthUsage = () => {
               </ShortcutTooltip>
               <ReportSettings chartId={chartSyncId} />
               <LogsDatePicker
+                variant="report"
                 onSubmit={handleDatePickerChange}
                 value={datePickerValue}
                 helpers={datePickerHelpers}
@@ -259,19 +259,6 @@ const AuthUsage = () => {
                 description="Report data can be stored for a maximum of 3 months depending on the plan that your project is on."
                 source="authReportDateRange"
               />
-              {selectedDateRange && (
-                <div className="order-last flex w-full flex-wrap items-center gap-x-2 text-xs xl:order-none xl:w-auto">
-                  <p className="text-foreground-light">
-                    {formatDateTime(selectedDateRange.period_start.date, 'MMM D, h:mma')}
-                  </p>
-                  <p className="text-foreground-light">
-                    <ArrowRightIcon size={12} />
-                  </p>
-                  <p className="text-foreground-light">
-                    {formatDateTime(selectedDateRange.period_end.date, 'MMM D, h:mma')}
-                  </p>
-                </div>
-              )}
               <DocsButton
                 href={OBSERVABILITY_DOCS_HREFS.auth}
                 topic={REPORT_TITLE}

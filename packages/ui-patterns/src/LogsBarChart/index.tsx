@@ -31,6 +31,7 @@ export const LogsBarChart = ({
   EmptyState,
   ErrorState,
   DateTimeFormat = 'MMM D, YYYY, hh:mma',
+  formatTimestamp = (value) => dayjs(value).format(DateTimeFormat),
   isFullHeight = false,
   chartConfig,
   hideZeroValues = false,
@@ -43,6 +44,7 @@ export const LogsBarChart = ({
   EmptyState?: ReactNode
   ErrorState?: ReactNode
   DateTimeFormat?: string
+  formatTimestamp?: (timestamp: string) => string
   isFullHeight?: boolean
   chartConfig?: ChartConfig
   hideZeroValues?: boolean
@@ -61,8 +63,8 @@ export const LogsBarChart = ({
     return null
   }
 
-  const startDate = dayjs(data[0]['timestamp']).format(DateTimeFormat)
-  const endDate = dayjs(data[data?.length - 1]?.['timestamp']).format(DateTimeFormat)
+  const startDate = formatTimestamp(data[0].timestamp)
+  const endDate = formatTimestamp(data[data.length - 1].timestamp)
 
   const defaultChartConfig = {
     error_count: {
@@ -133,7 +135,7 @@ export const LogsBarChart = ({
                   payload={filteredPayload}
                   label={props.label}
                   className="text-foreground-light -mt-5 transition-none!"
-                  labelFormatter={(v: string) => dayjs(v).format(DateTimeFormat)}
+                  labelFormatter={formatTimestamp}
                 />
               )
             }}

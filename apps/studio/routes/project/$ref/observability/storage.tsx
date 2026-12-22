@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { ArrowRightIcon, ExternalLinkIcon, RefreshCwIcon } from 'lucide-react'
+import { ExternalLinkIcon, RefreshCwIcon } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from 'ui'
 
@@ -22,13 +22,13 @@ import ReportStickyNav from '@/components/interfaces/Reports/ReportStickyNav'
 import ReportWidget from '@/components/interfaces/Reports/ReportWidget'
 import { LogsDatePicker } from '@/components/interfaces/Settings/Logs/Logs.DatePickers'
 import UpgradePrompt from '@/components/interfaces/Settings/Logs/UpgradePrompt'
+import { ReportSettings } from '@/components/ui/Charts/ReportSettings'
 import { DocsButton } from '@/components/ui/DocsButton'
 import { ObservabilityLink } from '@/components/ui/ObservabilityLink'
 import { ShortcutTooltip } from '@/components/ui/ShortcutTooltip'
 import { useStorageReport } from '@/data/reports/storage-report-query'
 import { useRefreshHandler, useReportDateRange } from '@/hooks/misc/useReportDateRange'
 import { DOCS_URL } from '@/lib/constants'
-import { useFormatDateTime } from '@/lib/datetime'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 import { useShortcut } from '@/state/shortcuts/useShortcut'
 
@@ -39,6 +39,7 @@ export const Route = createFileRoute('/project/$ref/observability/storage')({
   },
 })
 
+const CHART_SYNC_ID = 'storage-charts'
 const REPORT_TITLE = 'Storage'
 
 function StorageReport() {
@@ -51,7 +52,6 @@ function StorageReport() {
     selectedDateRange,
     updateDateRange,
   } = useReportDateRange(REPORT_DATERANGE_HELPER_LABELS.LAST_60_MINUTES)
-  const formatDateTime = useFormatDateTime()
 
   const report = useStorageReport(selectedDateRange)
 
@@ -61,7 +61,8 @@ function StorageReport() {
     datePickerValue,
     datePickerHelpers,
     handleDatePickerChange,
-    refresh
+    refresh,
+    { rangeInQueryKey: true }
   )
 
   const [showDatePicker, setShowDatePicker] = useState(false)
@@ -86,13 +87,16 @@ function StorageReport() {
                 side="bottom"
               >
                 <Button
+                  aria-label="Refresh report"
                   disabled={report.isLoading}
                   icon={<RefreshCwIcon className={report.isLoading ? 'animate-spin' : ''} />}
                   className="w-7"
                   onClick={onRefreshReport}
                 />
               </ShortcutTooltip>
+              <ReportSettings chartId={CHART_SYNC_ID} />
               <LogsDatePicker
+                variant="report"
                 onSubmit={handleDatePickerChange}
                 value={datePickerValue}
                 helpers={datePickerHelpers}
@@ -100,19 +104,6 @@ function StorageReport() {
                 onOpenChange={setShowDatePicker}
                 shortcutId={SHORTCUT_IDS.OBSERVABILITY_TOGGLE_DATE_PICKER}
               />
-              {selectedDateRange && (
-                <div className="order-last flex w-full flex-wrap items-center gap-x-2 text-xs xl:order-none xl:w-auto">
-                  <p className="text-foreground-light">
-                    {formatDateTime(selectedDateRange.period_start.date, 'MMM D, h:mma')}
-                  </p>
-                  <p className="text-foreground-light">
-                    <ArrowRightIcon size={12} />
-                  </p>
-                  <p className="text-foreground-light">
-                    {formatDateTime(selectedDateRange.period_end.date, 'MMM D, h:mma')}
-                  </p>
-                </div>
-              )}
               <UpgradePrompt
                 show={showUpgradePrompt}
                 setShowUpgradePrompt={setShowUpgradePrompt}
@@ -146,7 +137,7 @@ function StorageReport() {
       >
         <div className="mt-8 grid @4xl:grid-cols-2 gap-4">
           <ReportWidget
-            syncId="storage-charts"
+            syncId={CHART_SYNC_ID}
             updateDateRange={updateDateRange}
             interval="1h"
             isLoading={isLoading}
@@ -159,7 +150,7 @@ function StorageReport() {
             appendProps={{ data: data.topRoutes || [], params: params.topRoutes }}
           />
           <ReportWidget
-            syncId="storage-charts"
+            syncId={CHART_SYNC_ID}
             updateDateRange={updateDateRange}
             interval="1h"
             isLoading={isLoading}
@@ -173,7 +164,7 @@ function StorageReport() {
             append={TopApiRoutesRenderer}
           />
           <ReportWidget
-            syncId="storage-charts"
+            syncId={CHART_SYNC_ID}
             updateDateRange={updateDateRange}
             interval="1h"
             isLoading={isLoading}
@@ -186,7 +177,7 @@ function StorageReport() {
           />
 
           <ReportWidget
-            syncId="storage-charts"
+            syncId={CHART_SYNC_ID}
             updateDateRange={updateDateRange}
             interval="1h"
             isLoading={isLoading}

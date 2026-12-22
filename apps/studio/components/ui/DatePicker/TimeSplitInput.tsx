@@ -1,8 +1,8 @@
-import { format } from 'date-fns'
 import { useEffect, useState } from 'react'
+import { TZDate } from 'react-day-picker'
 import { cn } from 'ui'
 
-import type { TimeSplitInputProps, TimeType } from './DatePicker.types'
+import type { Time, TimeSplitInputProps, TimeType } from './DatePicker.types'
 import {
   isUnixMicro,
   unixMicroToIsoTimestamp,
@@ -13,10 +13,31 @@ const inputStyle = cn(
   'ring-0 focus:ring-0 ring-none border-none bg-transparent'
 )
 
+// Prefer the original UTC offset when both occurrences of a wall time exist.
+export function withPickerTime(date: Date, time: Time) {
+  const clone = (ms: number) =>
+    date instanceof TZDate ? new TZDate(ms, date.timeZone) : new Date(ms)
+  const seconds =
+    (+time.HH - date.getHours()) * 3600 +
+    (+time.mm - date.getMinutes()) * 60 +
+    (+time.ss - date.getSeconds())
+  const candidate = clone(date.getTime() + seconds * 1000)
+  if (
+    candidate.getHours() === +time.HH &&
+    candidate.getMinutes() === +time.mm &&
+    candidate.getSeconds() === +time.ss
+  )
+    return candidate
+  const result = clone(date.getTime())
+  result.setHours(+time.HH, +time.mm, +time.ss)
+  return result
+}
+
 export const TimeSplitInput = ({
   type,
   time,
   setTime,
+  onPasteTimestamp,
   setStartTime,
   setEndTime,
   startTime,
@@ -46,7 +67,14 @@ export const TimeSplitInput = ({
     // Only run time conflicts if
     // startDate and endDate are the same date
 
-    if (format(new Date(startDate), 'dd/mm/yyyy') == format(new Date(endDate), 'dd/mm/yyyy')) {
+    if (
+      startDate &&
+      endDate &&
+      startDate.getFullYear() === endDate.getFullYear() &&
+      startDate.getMonth() === endDate.getMonth() &&
+      startDate.getDate() === endDate.getDate() &&
+      withPickerTime(startDate, startTime) > withPickerTime(endDate, endTime)
+    ) {
       // checks if start time is ahead of end time
 
       if (type === 'start') {
@@ -203,13 +231,14 @@ export const TimeSplitInput = ({
       }
 
       if (date) {
-        // Offset the date by 1s to make sure it will find the logs in that second
-        if (type === 'start') {
-          date.setSeconds(date.getSeconds() - 1)
+        const selected = type === 'start' ? startDate : endDate
+        // Pad by one elapsed second. Local setters can jump to the other repeated hour.
+        const ms = date.getTime() + (type === 'start' ? -1000 : 1000)
+        if (onPasteTimestamp) {
+          onPasteTimestamp(ms)
+          return
         }
-        if (type === 'end') {
-          date.setSeconds(date.getSeconds() + 1)
-        }
+        date = selected instanceof TZDate ? new TZDate(ms, selected.timeZone) : new Date(ms)
 
         setTime({
           HH: date.getHours().toString().padStart(2, '0'),
@@ -223,7 +252,7 @@ export const TimeSplitInput = ({
   useEffect(() => {
     document.addEventListener('paste', handlePaste)
     return () => document.removeEventListener('paste', handlePaste)
-  }, [startDate, endDate])
+  }, [startDate, endDate, onPasteTimestamp])
 
   return (
     <div

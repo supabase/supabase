@@ -347,7 +347,7 @@ export const useSharedAPIReport = ({
     error,
     isLoading,
     isLoadingData,
-    isRefetching: queryClient.isFetching({ queryKey: reportKeys.allSharedApi }) > 0 || false,
+    isRefetching: queries.some((query) => query.isRefetching),
     refetch: () => queryClient.invalidateQueries({ queryKey: reportKeys.allSharedApi }),
     filters,
     addFilter,

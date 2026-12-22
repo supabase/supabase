@@ -1,7 +1,7 @@
-import { useQueryClient } from '@tanstack/react-query'
+import { useIsFetching, useQueryClient } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
 import { useFlag } from 'common'
-import { ArrowRightIcon, RefreshCwIcon } from 'lucide-react'
+import { RefreshCwIcon } from 'lucide-react'
 import { parseAsJson, useQueryState } from 'nuqs'
 import { useMemo, useState } from 'react'
 import { Button } from 'ui'
@@ -26,15 +26,14 @@ import {
 import { LogsDatePicker } from '@/components/interfaces/Settings/Logs/Logs.DatePickers'
 import UpgradePrompt from '@/components/interfaces/Settings/Logs/UpgradePrompt'
 import { ReportSettings } from '@/components/ui/Charts/ReportSettings'
-import { useChartHoverState } from '@/components/ui/Charts/useChartHoverState'
 import { DocsButton } from '@/components/ui/DocsButton'
 import { ObservabilityLink } from '@/components/ui/ObservabilityLink'
 import { RegionFlag } from '@/components/ui/RegionFlag'
 import { ShortcutTooltip } from '@/components/ui/ShortcutTooltip'
 import { useEdgeFunctionsQuery } from '@/data/edge-functions/edge-functions-query'
+import { reportKeys } from '@/data/reports/keys'
 import { edgeFunctionReports } from '@/data/reports/v2/edge-functions.config'
 import { useRefreshHandler, useReportDateRange } from '@/hooks/misc/useReportDateRange'
-import { useFormatDateTime } from '@/lib/datetime'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 import { useShortcut } from '@/state/shortcuts/useShortcut'
 
@@ -63,7 +62,6 @@ const EdgeFunctionsUsage = () => {
   })
 
   const chartSyncId = `edge-functions-${ref}`
-  useChartHoverState(chartSyncId)
 
   // Filters
   const [statusCodeFilter, setStatusCodeFilter] = useQueryState(
@@ -94,10 +92,8 @@ const EdgeFunctionsUsage = () => {
     setShowUpgradePrompt,
     handleDatePickerChange,
   } = useReportDateRange(REPORT_DATERANGE_HELPER_LABELS.LAST_60_MINUTES)
-  const formatDateTime = useFormatDateTime()
 
   const queryClient = useQueryClient()
-  const [isRefreshing, setIsRefreshing] = useState(false)
   const [showDatePicker, setShowDatePicker] = useState(false)
 
   const reportConfig = useMemo(() => {
@@ -126,17 +122,23 @@ const EdgeFunctionsUsage = () => {
     useOtel,
   ])
 
+  const chartKey = [
+    ...reportKeys.charts(ref),
+    {
+      queryGroup: useOtel ? 'edge-otel' : 'edge-bigquery',
+      startDate: selectedDateRange.period_start.date,
+      endDate: selectedDateRange.period_end.date,
+    },
+  ]
+  const activeRequests = useIsFetching({ queryKey: chartKey, type: 'active' })
+  const isRefreshing = activeRequests > 0
+
   const onRefreshReport = useRefreshHandler(
     datePickerValue,
     datePickerHelpers,
     handleDatePickerChange,
-    async () => {
-      if (!selectedDateRange) return
-
-      setIsRefreshing(true)
-      queryClient.invalidateQueries({ queryKey: ['projects', ref, 'report-v2'] })
-      setTimeout(() => setIsRefreshing(false), 1000)
-    }
+    () => queryClient.invalidateQueries({ queryKey: chartKey }),
+    { rangeInQueryKey: true }
   )
 
   useShortcut(SHORTCUT_IDS.OBSERVABILITY_REFRESH, onRefreshReport, {
@@ -160,15 +162,17 @@ const EdgeFunctionsUsage = () => {
               >
                 <Button
                   disabled={isRefreshing}
+                  aria-label="Refresh report"
                   icon={<RefreshCwIcon className={isRefreshing ? 'animate-spin' : ''} />}
                   className="w-7"
                   onClick={onRefreshReport}
                 />
               </ShortcutTooltip>
 
-              <ReportSettings chartId="edge-functions-charts" />
+              <ReportSettings chartId={chartSyncId} />
 
               <LogsDatePicker
+                variant="report"
                 value={datePickerValue}
                 helpers={datePickerHelpers}
                 onSubmit={handleDatePickerChange}
@@ -184,19 +188,6 @@ const EdgeFunctionsUsage = () => {
                 source="edgeFunctionsReportDateRange"
               />
 
-              {selectedDateRange && (
-                <div className="order-last flex w-full flex-wrap items-center gap-x-2 text-xs xl:order-none xl:w-auto">
-                  <p className="text-foreground-light">
-                    {formatDateTime(selectedDateRange.period_start.date, 'MMM D, h:mma')}
-                  </p>
-                  <p className="text-foreground-light">
-                    <ArrowRightIcon size={12} />
-                  </p>
-                  <p className="text-foreground-light">
-                    {formatDateTime(selectedDateRange.period_end.date, 'MMM D, h:mma')}
-                  </p>
-                </div>
-              )}
               <DocsButton
                 href={OBSERVABILITY_DOCS_HREFS.edgeFunctions}
                 topic={REPORT_TITLE}
@@ -267,6 +258,7 @@ const EdgeFunctionsUsage = () => {
                 <ReportChartV2
                   key={`${report.id}`}
                   report={report}
+                  queryGroup={useOtel ? 'edge-otel' : 'edge-bigquery'}
                   projectRef={ref}
                   interval={selectedDateRange.interval}
                   startDate={selectedDateRange?.period_start?.date}

@@ -16,7 +16,7 @@ interface ShortcutTooltipProps {
    * Override the label from the registry. Use when the wrapped element's
    * action is a narrower/contextual variant of the registered shortcut.
    */
-  label?: string
+  label?: ReactNode
   /**
    * Override the tooltip's open state. Pass `false` to force the tooltip closed
    * (e.g. while a popover or dialog opened by the wrapped element is visible).

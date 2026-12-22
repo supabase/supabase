@@ -115,7 +115,7 @@ describe('inline and popover date-picker state', () => {
       if (variant === 'popover') {
         await waitFor(() => {
           expect(screen.getAllByLabelText('Hours')[0]).toHaveValue(
-            new Date(selectedRange.from).getHours().toString()
+            dayjs(selectedRange.from).format('HH')
           )
         })
       }
