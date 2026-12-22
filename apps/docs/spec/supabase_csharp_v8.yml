@@ -103,6 +103,7 @@ functions:
       - `AddSupabase()` sets `SupabaseOptions.HttpClient` and the three `StorageClientOptions` HTTP clients: `HttpRequestClient`, `HttpUploadClient`, and `HttpDownloadClient`. It replaces the values you set for those in `configureOptions`. Everything else you set stays, such as `Proxy`, `StorageClientOptions.Proxy`, the Storage timeouts, and the retry options.
       - `AddSupabase()` does not call `InitializeAsync()`. `AutoConnectRealtime` and restoring a persisted session only happen in `InitializeAsync()`, so call it yourself if you rely on either. `Subscribe()` on a Realtime channel connects the socket on its own.
       - If the service provider has an `ILoggerFactory` and you did not set `SupabaseOptions.LoggerFactory`, the client uses it.
+      - The registered client calls Supabase with the key you pass, or with the session of a user who signs in on it. In an API, to validate the access tokens of signed-in users and call Supabase as the user of each request, so RLS applies, see [Secure an ASP.NET Core API](/docs/guides/auth/aspnet-core).
       - To build the options from registered services, pass a `configure` delegate that takes the `IServiceProvider` and the options. It runs for each scope with that scope's services, so a service you resolve there lives as long as the scope. It also runs, in a scope of its own, when an HTTP handler is built, so keep it free of side effects.
     examples:
       - id: csharp-init-aspnetcore
