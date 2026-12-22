@@ -10,6 +10,7 @@ import {
 } from '@/components/interfaces/ConnectSheet/useConnectionStringDatabases'
 import { JWKS_DISCOVERY_PATH } from '@/components/interfaces/ConnectSheet/useConnectServerEnv'
 import { apiKeysQueryOptions, getKeys } from '@/data/api-keys/api-keys-query'
+import { useDeploymentModeQuery } from '@/data/config/deployment-mode-query'
 import { useProjectApiUrl } from '@/data/config/project-endpoint-query'
 import { useDeploymentMode } from '@/hooks/misc/useDeploymentMode'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
@@ -34,6 +35,8 @@ export function useAgentPrompt() {
   const { data: project, isLoading: isLoadingProject } = useSelectedProjectQuery()
   const projectRef = project?.ref
   const deploymentMode = useDeploymentMode()
+  // until this resolves a self-hosted project reads as the CLI stack, which gets a different prompt
+  const { isLoading: isLoadingDeploymentMode } = useDeploymentModeQuery()
 
   const { data: apiUrl, isPending: isPendingApiUrl } = useProjectApiUrl({ projectRef })
   const apiKeysGrant = useGrant('GET /v1/projects/{ref}/api-keys', { projectRef })
@@ -50,6 +53,7 @@ export function useAgentPrompt() {
 
   const isLoading =
     isLoadingProject ||
+    isLoadingDeploymentMode ||
     // without a project ref the API URL queries are disabled, and a disabled query reports pending
     (!!projectRef && isPendingApiUrl) ||
     apiKeysGrant.status === 'loading' ||
@@ -77,6 +81,7 @@ export function useAgentPrompt() {
           : undefined,
     },
     isPlatform: IS_PLATFORM,
+    isSelfHosted: deploymentMode.isSelfHosted,
   })
 
   return useMemo(() => ({ prompt, isLoading }), [prompt, isLoading])
