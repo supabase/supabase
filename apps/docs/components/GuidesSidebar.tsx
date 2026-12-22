@@ -48,14 +48,15 @@ interface GuideTocLinkProps {
   className?: string
 }
 
-const GuidesSidebar = ({ video, videoTitle, hideToc, editHref }: GuidesSidebarProps) => {
+// the rail content, shared by the portaled sidebar and the rail the guide page renders itself
+const GuideRailContent = ({ video, videoTitle, hideToc, editHref }: GuidesSidebarProps) => {
   const pathname = usePathname()
   const { toc } = useTocAnchors()
   const activeIndex = Math.max(TocPrimitive.useTopActiveIndex(toc), 0)
   const tocVideoPreview = `https://img.youtube.com/vi/${video}/0.jpg`
 
   return (
-    <RightRailPortal>
+    <>
       <div className="flex min-h-0 flex-1 flex-col gap-8 px-6 pt-6">
         {video ? (
           <ExpandableVideo
@@ -74,9 +75,29 @@ const GuidesSidebar = ({ video, videoTitle, hideToc, editHref }: GuidesSidebarPr
         <GuidePageLinks editHref={editHref} />
       </footer>
       <HeadingSlotCrumb key={pathname} heading={toc[activeIndex]} index={activeIndex} />
-    </RightRailPortal>
+    </>
   )
 }
+
+// for pages whose layout has a rail slot and render into it from inside the page
+const GuidesSidebar = (props: GuidesSidebarProps) => (
+  <RightRailPortal>
+    <GuideRailContent {...props} />
+  </RightRailPortal>
+)
+
+// the rail in the page's own markup, so the server renders it. `data-docs-right-rail` tells the top bar
+// to draw its divider above the rail
+const GuideRail = (props: GuidesSidebarProps) => (
+  <aside
+    data-docs-right-rail
+    className="hidden lg:block w-(--docs-side-column-width) shrink-0 border-l"
+  >
+    <div className="sticky top-(--header-height) flex h-[calc(100vh-var(--header-height))] flex-col">
+      <GuideRailContent {...props} />
+    </div>
+  </aside>
+)
 
 const GuidePageLinks = ({ editHref, className }: GuidePageLinksProps) => {
   const pathname = usePathname()
@@ -166,5 +187,5 @@ const GuideTocLink = ({ item, isActive, hasActiveBar = false, className }: Guide
   </TocPrimitive.TOCItem>
 )
 
-export { GuidePageLinks, GuidesSidebar, GuideToc }
+export { GuidePageLinks, GuideRail, GuidesSidebar, GuideToc }
 export type { TOCHeader }
