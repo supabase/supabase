@@ -1,6 +1,7 @@
 import { USER_SEARCH_INDEXES } from '@supabase/pg-meta'
 import { QueryClient } from '@tanstack/react-query'
-import { waitFor } from '@testing-library/react'
+import { screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { FeatureFlagContext } from 'common'
 import { HttpResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
@@ -91,7 +92,11 @@ const renderUsers = (improvedUserSearch: boolean, searchParams?: string) => {
     >
       <UsersV2 />
     </FeatureFlagContext.Provider>,
-    { queryClient, initialUrl: '/project/default/auth/users', nuqs: { searchParams } }
+    {
+      queryClient,
+      initialUrl: '/project/default/auth/users',
+      nuqs: { searchParams, hasMemory: true },
+    }
   )
   return { ...rendered, queryClient }
 }
@@ -127,6 +132,23 @@ describe('UsersV2 list query', () => {
       await waitFor(() => expect(statements.some(isUsersList)).toBe(true))
     }
   )
+
+  it('shows no result for a search that is still waiting on the index statuses', async () => {
+    const statements: string[] = []
+    mockAuthConfig(false)
+    mockPgMeta(statements, [])
+    renderUsers(false)
+    expect(await screen.findByText('No users in your project')).toBeInTheDocument()
+
+    await userEvent.type(screen.getByPlaceholderText(/search/i), 'jane{Enter}')
+
+    // The held search has no results yet, so the default list's answer must not stand in for them
+    await waitFor(() =>
+      expect(screen.queryByText('No users in your project')).not.toBeInTheDocument()
+    )
+    expect(screen.queryByText('No users found')).not.toBeInTheDocument()
+    expect(statements.filter(isUsersList)).toHaveLength(1)
+  })
 
   it('requests the improved list only after the index statuses resolve once opted in', async () => {
     const statements: string[] = []

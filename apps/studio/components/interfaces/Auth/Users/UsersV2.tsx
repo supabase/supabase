@@ -333,6 +333,7 @@ export const UsersV2 = () => {
     selectedProviders.length === 0 &&
     sortByValue === 'created_at:desc'
   const shouldWaitForIndexStatuses = hasOptedInToImprovedSearch || !isDefaultList
+  const isAwaitingIndexStatuses = shouldWaitForIndexStatuses && isUserSearchIndexesLoading
 
   // Avoids refetching an identical query when only the filter column changes (column is part of the query key).
   const shouldUseColumnSearch =
@@ -370,13 +371,16 @@ export const UsersV2 = () => {
       improvedSearchEnabled: improvedSearchEnabled,
     },
     {
-      placeholderData: Boolean(filterKeywords) ? keepPreviousData : undefined,
+      // A held search has no request in flight, so keeping the previous rows would pass them off
+      // as its results with nothing to show that it is still waiting.
+      placeholderData:
+        Boolean(filterKeywords) && !isAwaitingIndexStatuses ? keepPreviousData : undefined,
       // [Joshen] This is to prevent the dashboard from invalidating when refocusing as it may create
       // a barrage of requests to invalidate each page esp when the project has many many users.
       staleTime: Infinity,
       // The list SQL and pagination differ between improved and legacy search, so the variant has
       // to be settled first. The index worker status never affects it.
-      enabled: !isAuthConfigLoading && (!shouldWaitForIndexStatuses || !isUserSearchIndexesLoading),
+      enabled: !isAuthConfigLoading && !isAwaitingIndexStatuses,
     }
   )
 
