@@ -6,6 +6,7 @@ import { HttpResponse } from 'msw'
 import { beforeEach, describe, expect, it } from 'vitest'
 
 import { ServiceVersionsSection } from './ServiceVersionsSection'
+import { configKeys } from '@/data/config/keys'
 import { replicaKeys } from '@/data/read-replicas/keys'
 import { createMockAuthContext } from '@/tests/lib/auth-helpers'
 import { customRender } from '@/tests/lib/custom-render'
@@ -95,6 +96,92 @@ describe('project upgrade discovery', () => {
           'supabase-postgres': '15.8.1.060',
         }),
     })
+  })
+
+  it('keeps installed versions visible with one concise upgrade-check error', async () => {
+    const message = 'Unable to reach the server. Please check your network or try again later.'
+    addAPIMock({
+      method: 'get',
+      path: '/v1/projects/:ref/upgrade/eligibility',
+      response: () => HttpResponse.json<APIErrorBody>({ message }, { status: 500 }),
+    })
+    renderUpdates()
+
+    expect(await screen.findByText('Failed to check for Postgres upgrades')).toBeInTheDocument()
+    expect(screen.getByDisplayValue('2.0.0')).toBeInTheDocument()
+    expect(screen.getByDisplayValue('12.2.8')).toBeInTheDocument()
+    expect(screen.getByDisplayValue('15.8.1.060')).toBeInTheDocument()
+    expect(screen.getByText(message, { exact: false })).toBeInTheDocument()
+    expect(screen.queryByText(/Try refreshing your browser/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/^Error:/)).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'contact support' })).toHaveAttribute(
+      'href',
+      expect.stringContaining('projectRef=default')
+    )
+  })
+
+  it('shows one concise service-version error without an upgrade-check error', async () => {
+    mockEligibility({ eligible: false })
+    const message = 'Unable to reach the server. Please check your network or try again later.'
+    addAPIMock({
+      method: 'get',
+      path: '/platform/projects/:ref/service-versions',
+      response: () => HttpResponse.json<APIErrorBody>({ message }, { status: 500 }),
+    })
+    renderUpdates()
+
+    expect(await screen.findByText('Failed to retrieve versions')).toBeInTheDocument()
+    expect(screen.getByText(message, { exact: false })).toBeInTheDocument()
+    expect(screen.queryByText(/Try refreshing your browser/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/^Error:/)).not.toBeInTheDocument()
+    expect(screen.queryByText('Failed to check for Postgres upgrades')).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'contact support' })).toHaveAttribute(
+      'href',
+      expect.stringContaining('projectRef=default')
+    )
+  })
+
+  it('uses current service versions after a failed eligibility refresh', async () => {
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    queryClient.setQueryData<EligibilityResponse>(configKeys.upgradeEligibility('default'), {
+      current_app_version: 'supabase-postgres-14.1.0.001',
+      latest_app_version: 'supabase-postgres-14.1.0.001',
+      current_app_version_release_channel: 'beta',
+      eligible: false,
+      duration_estimate_hours: 1,
+      target_upgrade_versions: [],
+      legacy_auth_custom_roles: [],
+      objects_to_be_dropped: [],
+      unsupported_extensions: [],
+      user_defined_objects_in_internal_schemas: [],
+      validation_errors: [],
+      warnings: [],
+    })
+    addAPIMock({
+      method: 'get',
+      path: '/v1/projects/:ref/upgrade/eligibility',
+      response: () => HttpResponse.json<APIErrorBody>({ message: 'Check failed' }, { status: 500 }),
+    })
+    renderUpdates(false, queryClient)
+    await screen.findByText('Failed to check for Postgres upgrades')
+    expect(screen.getByDisplayValue('15.8.1.060')).toBeInTheDocument()
+    expect(screen.queryByDisplayValue('14.1.0.001')).not.toBeInTheDocument()
+    expect(screen.queryByText('beta')).not.toBeInTheDocument()
+    expect(screen.queryByText('Latest')).not.toBeInTheDocument()
+  })
+
+  it('shows the project error instead of loading versions indefinitely', async () => {
+    addAPIMock({
+      method: 'get',
+      path: '/platform/projects/:ref',
+      response: () =>
+        HttpResponse.json<APIErrorBody>({ message: 'Project check failed' }, { status: 500 }),
+    })
+    renderUpdates()
+    expect(await screen.findByText('Failed to retrieve project details')).toBeInTheDocument()
+    expect(
+      screen.queryByRole('status', { name: 'Loading service versions' })
+    ).not.toBeInTheDocument()
   })
 
   it.each([false, true])(

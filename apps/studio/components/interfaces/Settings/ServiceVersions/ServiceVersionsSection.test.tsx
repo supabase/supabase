@@ -324,10 +324,13 @@ describe('ServiceVersionsSection', () => {
       })
 
     const { rerender } = render(<ServiceVersionsSection projectRef="project-ref" />)
-    expect(screen.getByText('Loading service versions')).toBeInTheDocument()
+    expect(screen.getByDisplayValue('12.2.8')).toBeInTheDocument()
+    expect(screen.queryByText('Loading service versions')).not.toBeInTheDocument()
 
     rerender(<ServiceVersionsSection projectRef="project-ref" />)
-    expect(screen.getByText('Failed to retrieve Postgres version')).toBeInTheDocument()
+    expect(screen.getByText('Failed to check for Postgres upgrades')).toBeInTheDocument()
+    expect(screen.getByDisplayValue('12.2.8')).toBeInTheDocument()
+    expect(screen.queryByText('Latest')).not.toBeInTheDocument()
 
     mockUseUpgradeEligibility.mockReturnValue({
       data: {

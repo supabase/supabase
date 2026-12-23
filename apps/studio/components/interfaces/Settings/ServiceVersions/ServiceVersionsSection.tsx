@@ -32,7 +32,11 @@ import {
 import { DOCS_URL, PROJECT_STATUS } from '@/lib/constants'
 
 export const ServiceVersionsSection = ({ projectRef }: { projectRef: string }) => {
-  const { data: project } = useSelectedProjectQuery()
+  const {
+    data: project,
+    error: projectError,
+    errorUpdatedAt: projectErrorUpdatedAt,
+  } = useSelectedProjectQuery()
   const isAwsK8s = useIsAwsK8sCloudProvider()
   const isActive = project?.status === PROJECT_STATUS.ACTIVE_HEALTHY
   const isInactive = project?.status === PROJECT_STATUS.INACTIVE
@@ -47,7 +51,6 @@ export const ServiceVersionsSection = ({ projectRef }: { projectRef: string }) =
   const {
     data,
     error,
-    isPending: isLoadingUpgradeEligibility,
     isError: isErrorUpgradeEligibility,
     isSuccess: isSuccessUpgradeEligibility,
   } = useProjectUpgradeEligibilityQuery({
@@ -110,6 +113,21 @@ export const ServiceVersionsSection = ({ projectRef }: { projectRef: string }) =
   const hasAvailableUpgradeNotice = data?.eligible
     ? !isAwsK8s && hasRequiredUpgradeMetadata && isSuccessReplicas && !isFetchingReplicas
     : hasNewerProjectImage(data) || (data?.validation_errors ?? []).length > 0
+
+  // Keep the failure visible if the error UI mounts another project-query observer.
+  if (!project && projectErrorUpdatedAt > 0) {
+    return (
+      <PageSection>
+        <AlertError
+          error={projectError}
+          projectRef={projectRef}
+          subject="Failed to retrieve project details"
+          showInstructions={false}
+          showErrorPrefix={false}
+        />
+      </PageSection>
+    )
+  }
 
   return (
     <div id="service-versions">
@@ -180,6 +198,17 @@ export const ServiceVersionsSection = ({ projectRef }: { projectRef: string }) =
             )}
         </PageSection>
       )}
+      {!isInactive && isErrorUpgradeEligibility && (
+        <PageSection>
+          <AlertError
+            error={error}
+            projectRef={projectRef}
+            subject="Failed to check for Postgres upgrades"
+            showInstructions={false}
+            showErrorPrefix={false}
+          />
+        </PageSection>
+      )}
       <PageSection>
         <PageSectionTitle>Installed</PageSectionTitle>
         <Card>
@@ -193,107 +222,100 @@ export const ServiceVersionsSection = ({ projectRef }: { projectRef: string }) =
               />
             ) : (
               <>
-                {isLoadingUpgradeEligibility && <GenericSkeletonLoader />}
-                {isErrorUpgradeEligibility && (
-                  <AlertError error={error} subject="Failed to retrieve Postgres version" />
+                {isLoadingServiceVersions && (
+                  <div role="status" aria-label="Loading service versions">
+                    <GenericSkeletonLoader />
+                  </div>
                 )}
-                {isSuccessUpgradeEligibility && (
+                {isErrorServiceVersions && (
+                  <AlertError
+                    error={serviceVersionsError}
+                    projectRef={projectRef}
+                    subject="Failed to retrieve versions"
+                    showInstructions={false}
+                    showErrorPrefix={false}
+                  />
+                )}
+                {isSuccessServiceVersions && (
                   <>
-                    {isLoadingServiceVersions && <GenericSkeletonLoader />}
-                    {isErrorServiceVersions && (
-                      <AlertError
-                        error={serviceVersionsError}
-                        subject="Failed to retrieve versions"
-                      />
+                    {authEnabled && (
+                      <FormItemLayout label="Auth version" layout="vertical" isReactForm={false}>
+                        <Input readOnly disabled value={serviceVersions?.gotrue ?? ''} />
+                      </FormItemLayout>
                     )}
-                    {isSuccessServiceVersions && (
-                      <>
-                        {authEnabled && (
-                          <FormItemLayout
-                            label="Auth version"
-                            layout="vertical"
-                            isReactForm={false}
-                          >
-                            <Input readOnly disabled value={serviceVersions?.gotrue ?? ''} />
-                          </FormItemLayout>
-                        )}
-                        <FormItemLayout
-                          label="PostgREST version"
-                          layout="vertical"
-                          isReactForm={false}
-                        >
-                          <Input readOnly disabled value={serviceVersions?.postgrest ?? ''} />
-                        </FormItemLayout>
-                        <FormItemLayout
-                          label="Postgres version"
-                          layout="vertical"
-                          isReactForm={false}
-                          description={
-                            canShowLatestVersionHint ? (
-                              <>
-                                This project is already on the latest version of Postgres that
-                                Supabase supports. Updates will appear here when available.{' '}
-                                <InlineLink href={`${DOCS_URL}/guides/platform/upgrading`}>
-                                  Learn more
-                                </InlineLink>
-                              </>
-                            ) : undefined
+                    <FormItemLayout label="PostgREST version" layout="vertical" isReactForm={false}>
+                      <Input readOnly disabled value={serviceVersions?.postgrest ?? ''} />
+                    </FormItemLayout>
+                    <FormItemLayout
+                      label="Postgres version"
+                      layout="vertical"
+                      isReactForm={false}
+                      description={
+                        canShowLatestVersionHint ? (
+                          <>
+                            This project is already on the latest version of Postgres that Supabase
+                            supports. Updates will appear here when available.{' '}
+                            <InlineLink href={`${DOCS_URL}/guides/platform/upgrading`}>
+                              Learn more
+                            </InlineLink>
+                          </>
+                        ) : undefined
+                      }
+                    >
+                      <InputGroup>
+                        <InputGroupInput
+                          readOnly
+                          disabled
+                          value={
+                            (isSuccessUpgradeEligibility && currentPgVersion) ||
+                            serviceVersions?.['supabase-postgres'] ||
+                            ''
                           }
-                        >
-                          <InputGroup>
-                            <InputGroupInput
-                              readOnly
-                              disabled
-                              value={
-                                currentPgVersion || serviceVersions?.['supabase-postgres'] || ''
-                              }
-                            />
-                            <InputGroupAddon align="inline-end">
-                              {[
-                                isVisibleReleaseChannel && (
-                                  <Tooltip key="release-channel">
-                                    <TooltipTrigger>
-                                      <Badge variant="warning" className="mr-1">
-                                        {isVisibleReleaseChannel}
-                                      </Badge>
-                                    </TooltipTrigger>
-                                    <TooltipContent side="bottom" className="w-44 text-center">
-                                      This project uses a {isVisibleReleaseChannel} database version
-                                      release
-                                    </TooltipContent>
-                                  </Tooltip>
-                                ),
-                                isOrioleDb && (
-                                  <Tooltip key="orioledb">
-                                    <TooltipTrigger>
-                                      <Badge variant="default" className="mr-1">
-                                        OrioleDB
-                                      </Badge>
-                                    </TooltipTrigger>
-                                    <TooltipContent side="bottom" className="w-44 text-center">
-                                      This project uses OrioleDB
-                                    </TooltipContent>
-                                  </Tooltip>
-                                ),
-                                isOnLatestVersion && showDatabaseUpgrades && (
-                                  <Tooltip key="latest-version">
-                                    <TooltipTrigger>
-                                      <Badge variant="success" className="mr-1">
-                                        Latest
-                                      </Badge>
-                                    </TooltipTrigger>
-                                    <TooltipContent side="bottom" className="w-52 text-center">
-                                      Project is on the latest version of Postgres that Supabase
-                                      supports
-                                    </TooltipContent>
-                                  </Tooltip>
-                                ),
-                              ]}
-                            </InputGroupAddon>
-                          </InputGroup>
-                        </FormItemLayout>
-                      </>
-                    )}
+                        />
+                        <InputGroupAddon align="inline-end">
+                          {[
+                            isSuccessUpgradeEligibility && isVisibleReleaseChannel && (
+                              <Tooltip key="release-channel">
+                                <TooltipTrigger>
+                                  <Badge variant="warning" className="mr-1">
+                                    {isVisibleReleaseChannel}
+                                  </Badge>
+                                </TooltipTrigger>
+                                <TooltipContent side="bottom" className="w-44 text-center">
+                                  This project uses a {isVisibleReleaseChannel} database version
+                                  release
+                                </TooltipContent>
+                              </Tooltip>
+                            ),
+                            isOrioleDb && (
+                              <Tooltip key="orioledb">
+                                <TooltipTrigger>
+                                  <Badge variant="default" className="mr-1">
+                                    OrioleDB
+                                  </Badge>
+                                </TooltipTrigger>
+                                <TooltipContent side="bottom" className="w-44 text-center">
+                                  This project uses OrioleDB
+                                </TooltipContent>
+                              </Tooltip>
+                            ),
+                            isOnLatestVersion && showDatabaseUpgrades && (
+                              <Tooltip key="latest-version">
+                                <TooltipTrigger>
+                                  <Badge variant="success" className="mr-1">
+                                    Latest
+                                  </Badge>
+                                </TooltipTrigger>
+                                <TooltipContent side="bottom" className="w-52 text-center">
+                                  Project is on the latest version of Postgres that Supabase
+                                  supports
+                                </TooltipContent>
+                              </Tooltip>
+                            ),
+                          ]}
+                        </InputGroupAddon>
+                      </InputGroup>
+                    </FormItemLayout>
                   </>
                 )}
               </>
