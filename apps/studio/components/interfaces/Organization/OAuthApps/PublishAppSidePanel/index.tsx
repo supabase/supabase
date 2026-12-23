@@ -31,7 +31,6 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from 'ui'
-import { Input as DataInput } from 'ui-patterns/DataInputs/Input'
 import { FormItemLayout } from 'ui-patterns/form/FormItemLayout/FormItemLayout'
 
 import { AuthorizeRequesterDetails } from '../AuthorizeRequesterDetails'
@@ -541,9 +540,8 @@ export const PublishAppSidePanel = ({
                     >
                       <div className="w-full flex gap-2 items-center">
                         <FormControl>
-                          <DataInput
-                            containerClassName="grow"
-                            copy
+                          <Input
+                            className="grow"
                             placeholder="e.g https://my-website.com"
                             {...field}
                           />
