@@ -31,6 +31,29 @@ describe('SpreadsheetImport.utils: inferColumnType', () => {
     const type = inferColumnType('height', mockData)
     expect(type).toBe('float8')
   })
+  test.each([
+    { description: 'ZIP codes with leading zeros', values: ['90210', '02134'] },
+    { description: 'phone numbers with a plus sign', values: ['+15551234567', '+442071234567'] },
+    { description: 'integers past the int8 range', values: ['1', '4111111111111111111111'] },
+    { description: 'hexadecimal codes', values: ['0x1F', '0x2A'] },
+    { description: 'codes that look like an exponent', values: ['1205', '12E5'] },
+    { description: 'large IDs next to decimals', values: ['1.5', '1866542978912034817'] },
+  ])('should infer $description as text', ({ values }) => {
+    const rows = values.map((code) => ({ code }))
+    expect(inferColumnType('code', rows)).toBe('text')
+    expect(inferColumnType('code', rows.toReversed())).toBe('text')
+  })
+  test.each([
+    { values: ['0', '-42', ' 7 '], expected: 'int8' },
+    { values: ['9223372036854775807', '-9223372036854775808'], expected: 'int8' },
+    { values: ['42', null, '7'], expected: 'int8' },
+    { values: ['1.0', '2.0'], expected: 'float8' },
+    { values: ['1', '-0.5', '.25'], expected: 'float8' },
+    { values: ['1e-05', '1.5E10', '3'], expected: 'float8' },
+  ])('should infer $values as $expected', ({ values, expected }) => {
+    const rows = values.map((amount) => ({ amount }))
+    expect(inferColumnType('amount', rows)).toBe(expected)
+  })
   test('should infer boolean types correctly', () => {
     const mockData1 = [{ name: 'bob', height: '161.72', isWorking: 'true' }]
     const type1 = inferColumnType('isWorking', mockData1)

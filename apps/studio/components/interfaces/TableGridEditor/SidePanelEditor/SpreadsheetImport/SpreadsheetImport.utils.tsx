@@ -183,6 +183,40 @@ export const parseSpreadsheet = (
 
 export type InferredColumnType = 'int8' | 'float8' | 'bool' | 'jsonb' | 'timestamptz' | 'text'
 
+const INT8_MIN = BigInt('-9223372036854775808')
+const INT8_MAX = BigInt('9223372036854775807')
+
+const INTEGER_REGEX = /^-?(?:0|[1-9]\d*)$/
+// An exponent only counts with a decimal point or a sign (1.5E10, 1e-05). Without either, it's more
+// likely part of a code such as 12E5.
+const DECIMAL_REGEX = /^-?(?:(?:0|[1-9]\d*)?\.\d+(?:e[+-]?\d+)?|(?:0|[1-9]\d*)e[+-]\d+)$/i
+
+/**
+ * `Number()` also accepts text that isn't a quantity, such as the ZIP code 02134 or the phone number
+ * +15551234567. A numeric column would drop the zero and the plus sign, so a single cell like that
+ * makes the whole column text.
+ */
+const inferNumericColumnType = (values: unknown[]): 'int8' | 'float8' | 'text' => {
+  const cells = values
+    .filter((value) => value !== null && value !== undefined)
+    .map((value) => String(value).trim())
+    .filter((cell) => cell.length > 0)
+
+  const integers = cells.filter((cell) => INTEGER_REGEX.test(cell))
+  if (integers.length === cells.length) {
+    const fitsInt8 = integers.every((cell) => {
+      const value = BigInt(cell)
+      return value >= INT8_MIN && value <= INT8_MAX
+    })
+    return fitsInt8 ? 'int8' : 'text'
+  }
+
+  const isAllNumeric = cells.every((cell) => INTEGER_REGEX.test(cell) || DECIMAL_REGEX.test(cell))
+  // float8 rounds integers past 2^53
+  const fitsFloat8 = integers.every((cell) => Number.isSafeInteger(Number(cell)))
+  return isAllNumeric && fitsFloat8 ? 'float8' : 'text'
+}
+
 export const inferColumnType = (column: string, rows: unknown[]): InferredColumnType => {
   // General strategy is to check the first row first, before checking across all the rows
   // to ensure uniformity in data type. Thinking we do this as an optimization instead of
@@ -205,15 +239,8 @@ export const inferColumnType = (column: string, rows: unknown[]): InferredColumn
   }
 
   // Infer numerical data type (defaults to either int8 or float8)
-  const columnAsNumber = Number(columnData)
-  if (!Number.isNaN(columnAsNumber)) {
-    const columnNumberCheck = rows.map((row) => (isObject(row) ? Number(row[column]) : NaN))
-    if (columnNumberCheck.includes(NaN)) {
-      return 'text'
-    } else {
-      const columnFloatCheck = columnNumberCheck.map((num: number) => num % 1)
-      return columnFloatCheck.every((item) => item === 0) ? 'int8' : 'float8'
-    }
+  if (!Number.isNaN(Number(columnData))) {
+    return inferNumericColumnType(columnDataAcrossRows)
   }
 
   // Infer boolean type
