@@ -14,7 +14,7 @@ export const useUpgradePrompt = (from: string) => {
     if (shouldShowUpgradePrompt) {
       setShowUpgradePrompt(true)
     }
-  }, [from])
+  }, [from, shouldShowUpgradePrompt])
 
   return { showUpgradePrompt, setShowUpgradePrompt, shouldShowUpgradePrompt }
 }
