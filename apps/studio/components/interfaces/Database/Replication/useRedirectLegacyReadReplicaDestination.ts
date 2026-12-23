@@ -1,12 +1,13 @@
-import { useNavigate } from '@tanstack/react-router'
-import { useParams } from 'common'
+import { getRouteApi, useNavigate } from '@tanstack/react-router'
 import { useEffect } from 'react'
 
 import { getAddReadReplicaPath } from '@/components/interfaces/Settings/Infrastructure/Infrastructure.utils'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { navigateToUrl } from '@/lib/navigation'
 
 const LEGACY_READ_REPLICA_DESTINATION_TYPE = 'Read Replica'
+const pipelinesIndexRoute = getRouteApi('/project/$ref/database/pipelines/')
 
 /**
  * Bookmarks and old CTAs used `/database/replication?destinationType=Read+Replica`.
@@ -14,11 +15,14 @@ const LEGACY_READ_REPLICA_DESTINATION_TYPE = 'Read Replica'
  */
 export const useRedirectLegacyReadReplicaDestination = () => {
   const navigate = useNavigate()
-  const { ref: projectRef, destinationType } = useParams()
+  const projectRef = useProjectRef()
+  const destinationType = pipelinesIndexRoute.useSearch({
+    select: (search) => search.destinationType,
+  })
   const { infrastructureReadReplicas } = useIsFeatureEnabled(['infrastructure:read_replicas'])
 
   useEffect(() => {
-    if (!infrastructureReadReplicas || !projectRef) return
+    if (!infrastructureReadReplicas) return
     if (destinationType !== LEGACY_READ_REPLICA_DESTINATION_TYPE) return
 
     void navigateToUrl(navigate, getAddReadReplicaPath(projectRef), { replace: true })

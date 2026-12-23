@@ -37,6 +37,12 @@ import {
   TooltipTrigger,
 } from 'ui'
 import ConfirmationModal from 'ui-patterns/Dialogs/ConfirmationModal'
+import {
+  PageHeader,
+  PageHeaderMeta,
+  PageHeaderSummary,
+  PageHeaderTitle,
+} from 'ui-patterns/PageHeader'
 import { GenericSkeletonLoader } from 'ui-patterns/ShimmeringLoader'
 
 import { AddUserDropdown } from './AddUserDropdown'
@@ -59,7 +65,6 @@ import { buildUnifiedLogsUrl } from '@/components/interfaces/UnifiedLogs/Unified
 import { AlertError } from '@/components/ui/AlertError'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { FilterPopover } from '@/components/ui/FilterPopover'
-import { FormHeader } from '@/components/ui/Forms/FormHeader'
 import { InlineLink } from '@/components/ui/InlineLink'
 import { useAuthConfigQuery } from '@/data/auth/auth-config-query'
 import { useAuthConfigUpdateMutation } from '@/data/auth/auth-config-update-mutation'
@@ -572,7 +577,13 @@ export const UsersV2 = () => {
   return (
     <>
       <div className="h-full flex flex-col">
-        <FormHeader className="py-4 px-6 mb-0! border-b" title="Users" />
+        <PageHeader size="full" className="py-4 border-b [&>div]:px-6 [&>div]:xl:px-6">
+          <PageHeaderMeta>
+            <PageHeaderSummary>
+              <PageHeaderTitle>Users</PageHeaderTitle>
+            </PageHeaderSummary>
+          </PageHeaderMeta>
+        </PageHeader>
 
         {showImprovedSearchOptIn && (
           <Alert className="rounded-none mb-0 border-0 relative">

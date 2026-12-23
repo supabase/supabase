@@ -1,5 +1,4 @@
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
-import { parseAsString, useQueryState } from 'nuqs'
 import { Dispatch, ReactNode, SetStateAction, useEffect } from 'react'
 import { Badge, cn, ResizablePanel, usePanelRef } from 'ui'
 
@@ -9,6 +8,7 @@ import { DataTableResetButton } from './DataTableResetButton'
 import { FilterSideBarFooter } from './FilterSideBarFooter'
 import { useDataTable } from './providers/DataTableProvider'
 import { UserLogFilterControl } from '@/components/interfaces/UnifiedLogs/components/UserLogFilterControl'
+import { useUnifiedLogsUserFilter } from '@/components/interfaces/UnifiedLogs/UnifiedLogs.hooks'
 import { UnifiedLogsBanner } from '@/components/interfaces/UnifiedLogs/UnifiedLogsBanner'
 import { SidebarBreadcrumb } from '@/components/layouts/Navigation/SidebarBreadcrumb'
 
@@ -44,7 +44,7 @@ export function FilterSideBar({
   onExitSection,
 }: FilterSideBarProps) {
   const { table } = useDataTable()
-  const [user, setUser] = useQueryState('user', parseAsString)
+  const { user, setUser } = useUnifiedLogsUserFilter()
   const shouldReduceMotion = useReducedMotion()
 
   const panelRef = usePanelRef()

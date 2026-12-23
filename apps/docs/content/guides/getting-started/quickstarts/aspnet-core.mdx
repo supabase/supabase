@@ -67,6 +67,8 @@ builder.Services.AddSupabase(
 var app = builder.Build();
 ```
 
+This client calls Supabase with the publishable key, as the `anon` role. To call Supabase as the signed-in user of each request, so your RLS policies apply to them, see [Secure an ASP.NET Core API](/docs/guides/auth/aspnet-core).
+
 ## 8. Create a data model for instruments [#create-a-data-model-for-instruments]
 
 Create an `Instrument.cs` file. The attributes map the class to the `instruments` table and its properties to the columns.
@@ -158,7 +160,7 @@ ASP.NET Core loads user secrets only when the app runs in the `Development` envi
 
 Build on this app with the following resources:
 
-- Set up [Auth](/docs/guides/auth) for your app
+- [Secure your API](/docs/guides/auth/aspnet-core) and call Supabase as the signed-in user
 - Explore the [C# reference](/docs/reference/csharp/introduction)
 - [Insert more data](/docs/guides/database/import-data) into your database
 - Upload and serve static files using [Storage](/docs/guides/storage)

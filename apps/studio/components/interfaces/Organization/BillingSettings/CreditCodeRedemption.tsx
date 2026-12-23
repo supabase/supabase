@@ -260,7 +260,12 @@ export const CreditCodeRedemption = ({
                 <Separator />
                 <div className="flex justify-center items-center gap-x-2">
                   {org?.plan.id === 'free' && (
-                    <UpgradePlanButton plan="Pro" source="code-redeem" slug={org.slug}>
+                    <UpgradePlanButton
+                      plan="Pro"
+                      source="code-redeem"
+                      slug={org.slug}
+                      onClick={() => onCodeRedemptionDialogVisibilityChange(false)}
+                    >
                       Upgrade organization
                     </UpgradePlanButton>
                   )}
