@@ -4,7 +4,7 @@ packages:
   - blocks/*
   - e2e/*
 
-blockExoticSubdeps: false
+blockExoticSubdeps: true
 engineStrict: true
 updateNotifier: false
 # Doesn't work because of Typescript issues with peer dependencies, see https://github.com/pnpm/pnpm/issues/9739

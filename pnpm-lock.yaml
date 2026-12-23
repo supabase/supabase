@@ -1300,8 +1300,8 @@ importers:
         specifier: ^2.0.0
         version: 2.0.0(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.4.0(@opentelemetry/api@1.9.1)))(babel-plugin-macros@3.1.0)(effect@4.2.1)
       '@supabase/mcp-server-supabase':
-        specifier: https://pkg.pr.new/@supabase/mcp-server-supabase@f6e52ae
-        version: https://pkg.pr.new/@supabase/mcp-server-supabase@f6e52ae(@modelcontextprotocol/server@2.4.0)(zod@3.25.76)
+        specifier: ^0.23.0
+        version: 0.23.0(@modelcontextprotocol/server@2.4.0)(zod@3.25.76)
       '@supabase/pg-meta':
         specifier: workspace:*
         version: link:../../packages/pg-meta
@@ -9561,17 +9561,15 @@ packages:
     resolution: {integrity: sha512-2kbHzFA9u3ej7ftMuwgUwF2vpvS9cv7TbkCOyg2wc9YV5GBNK1+TEgJLUBEYzG5ngK2eDrvCLw1t7JqeamTJTA==}
     engines: {node: '>=22.0.0'}
 
-  '@supabase/mcp-server-supabase@https://pkg.pr.new/@supabase/mcp-server-supabase@f6e52ae':
-    resolution: {integrity: sha512-BRJw8PZXblEZ0Nhx+K2pUH37cPTGDFQmNqWR2rBnkh5ITLiYSR6QAoeMHAlsBqx0wo15fr3VRWjF1CpMco4Maw==, tarball: https://pkg.pr.new/@supabase/mcp-server-supabase@f6e52ae}
-    version: 0.23.0
+  '@supabase/mcp-server-supabase@0.23.0':
+    resolution: {integrity: sha512-g47Y4W9Z5epgALRKCDuxN7nG7vgsDISj99EcrpXOgPS0w9f+lOIweAUSl1p369F5V8moFmTgI3x6BEQcwC6FKQ==}
     hasBin: true
     peerDependencies:
       '@modelcontextprotocol/server': ^2.0.0
       zod: ^3.25.0 || ^4.0.0
 
-  '@supabase/mcp-utils@https://pkg.pr.new/supabase/mcp/@supabase/mcp-utils@f6e52ae':
-    resolution: {integrity: sha512-T8+eWwRauhw2Xp5nduJhU6aDvHZBeCblGMtcysCYKTgj1RPC0Sl87e5jAWntgG8kViMsmFrD6zlT2vi56bNhfw==, tarball: https://pkg.pr.new/supabase/mcp/@supabase/mcp-utils@f6e52ae}
-    version: 0.12.1
+  '@supabase/mcp-utils@0.12.1':
+    resolution: {integrity: sha512-T8+eWwRauhw2Xp5nduJhU6aDvHZBeCblGMtcysCYKTgj1RPC0Sl87e5jAWntgG8kViMsmFrD6zlT2vi56bNhfw==}
     peerDependencies:
       '@modelcontextprotocol/server': ^2.0.0
       zod: ^3.25.0 || ^4.0.0
@@ -25852,19 +25850,19 @@ snapshots:
     dependencies:
       tslib: 2.8.1
 
-  '@supabase/mcp-server-supabase@https://pkg.pr.new/@supabase/mcp-server-supabase@f6e52ae(@modelcontextprotocol/server@2.4.0)(zod@3.25.76)':
+  '@supabase/mcp-server-supabase@0.23.0(@modelcontextprotocol/server@2.4.0)(zod@3.25.76)':
     dependencies:
       '@mjackson/multipart-parser': 0.10.1
       '@modelcontextprotocol/node': 2.1.2(@modelcontextprotocol/server@2.4.0)
       '@modelcontextprotocol/server': 2.4.0
-      '@supabase/mcp-utils': https://pkg.pr.new/supabase/mcp/@supabase/mcp-utils@f6e52ae(@modelcontextprotocol/server@2.4.0)(zod@3.25.76)
+      '@supabase/mcp-utils': 0.12.1(@modelcontextprotocol/server@2.4.0)(zod@3.25.76)
       common-tags: 1.8.2
       gqlmin: 0.3.1
       graphql: 16.11.0
       openapi-fetch: 0.13.8
       zod: 3.25.76
 
-  '@supabase/mcp-utils@https://pkg.pr.new/supabase/mcp/@supabase/mcp-utils@f6e52ae(@modelcontextprotocol/server@2.4.0)(zod@3.25.76)':
+  '@supabase/mcp-utils@0.12.1(@modelcontextprotocol/server@2.4.0)(zod@3.25.76)':
     dependencies:
       '@modelcontextprotocol/server': 2.4.0
       zod: 3.25.76
