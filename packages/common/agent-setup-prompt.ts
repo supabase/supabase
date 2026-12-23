@@ -249,13 +249,13 @@ function buildChangesSection({ isPlatform }: Context): string[] {
     'As we build, keep every change in my codebase:',
     isPlatform
       ? `- Database: when working locally, edit the schema files in supabase/schemas and run ${code(AGENT_SETUP_COMMANDS.syncSchema)}. If my hosted project already has tables, bring them in first. ${code(AGENT_SETUP_COMMANDS.pull)} writes a baseline migration and records it in my project's migration history, so wait for my OK before you run it. Then run ${code(AGENT_SETUP_COMMANDS.generateSchema)} and ${code(AGENT_SETUP_COMMANDS.applyMigrations)}, so my schema files and local database both match my project. When working directly, write migrations with ${code(AGENT_SETUP_COMMANDS.newMigration)}.`
-      : `- Database: edit the schema files in supabase/schemas and run ${code(AGENT_SETUP_COMMANDS.syncSchema)}.`,
+      : `- Database: edit the schema files in supabase/schemas in the folder my stack was started from, and run ${code(AGENT_SETUP_COMMANDS.syncSchema)} there.`,
     // `supabase init` writes config.jsonc since CLI 3.4.0, and the CLI reads it in preference to a config.toml
     '- Settings such as auth providers, redirect URLs and storage buckets go in the config file in supabase/ (config.jsonc, or config.toml in an older project), and Edge Functions in supabase/functions.',
     isPlatform
       ? `- Before anything reaches my hosted project, tell me in plain terms what will change and wait for my OK. Then run ${code(AGENT_SETUP_COMMANDS.push)} (preview with ${code('--dry-run')} first), ${code(AGENT_SETUP_COMMANDS.configPush)} and ${code(AGENT_SETUP_COMMANDS.deployFunctions)}.`
       : // a database URL carries the password, so the person runs the push
-        `- Before anything reaches my remote project, tell me in plain terms what will change, then ask me how I apply it. I can push migrations to any Postgres database with ${code(AGENT_SETUP_COMMANDS.pushToUrl)} (add ${code('--dry-run')} to preview), or with ${code('--remote')} alone for a hosted project I've linked.`,
+        `- Before anything reaches my remote project, tell me in plain terms what will change, then ask me how I apply it. I can push migrations to any Postgres database with ${code(AGENT_SETUP_COMMANDS.pushToUrl)} (add ${code('--dry-run')} to preview), or with ${code('--remote')} alone for a hosted project I've linked. For that hosted project, I can also push settings with ${code(AGENT_SETUP_COMMANDS.configPush)} and deploy Edge Functions with ${code(AGENT_SETUP_COMMANDS.deployFunctions)}. For a self-hosted project, tell me what to set or deploy there, since the CLI can't push settings or functions to it.`,
   ]
 }
 

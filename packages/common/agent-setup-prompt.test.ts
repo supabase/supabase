@@ -111,7 +111,6 @@ describe('buildAgentSetupPrompt with a project', () => {
     expect(prompt).not.toContain('supabase login')
     expect(prompt).not.toContain('db pull')
     expect(prompt).not.toContain('Project ref:')
-    expect(prompt).not.toContain('config push')
     expect(prompt).toContain('`npx skills add supabase/agent-skills`')
   })
 
@@ -155,7 +154,7 @@ describe('buildAgentSetupPrompt with a project', () => {
   test('treats a local CLI stack as local, with a remote project as where changes go next', () => {
     const prompt = buildAgentSetupPrompt(CLI_STACK_CONTEXT)
 
-    expect(prompt).not.toContain('self-hosted project')
+    expect(prompt).not.toContain('my self-hosted project')
     expect(prompt).not.toContain('self-hosted configuration')
     // the stack's keys are printed by the status command, not kept in its config file
     expect(prompt).toContain('copy it from `npx supabase status` into my env file myself')
@@ -163,6 +162,27 @@ describe('buildAgentSetupPrompt with a project', () => {
     // a connection string reaches any Postgres database, and carries the password, so the person runs it
     expect(prompt).toContain('ask me how I apply it')
     expect(prompt).toContain('`npx supabase db push --remote=<postgres-url>`')
+  })
+
+  test('keeps schema files in the folder the local CLI stack was started from', () => {
+    const prompt = buildAgentSetupPrompt(CLI_STACK_CONTEXT)
+
+    // the app can live in another folder than the stack, and the CLI reads supabase/ from the stack's
+    expect(prompt).toContain(
+      'edit the schema files in supabase/schemas in the folder my stack was started from, and run `npx supabase db schema declarative sync -f <name> --apply` there'
+    )
+  })
+
+  test('gives settings and Edge Functions a route to a remote project from a local CLI stack', () => {
+    const prompt = buildAgentSetupPrompt(CLI_STACK_CONTEXT)
+
+    // both commands only target a linked hosted project
+    expect(prompt).toContain(
+      'For that hosted project, I can also push settings with `npx supabase config push --yes` and deploy Edge Functions with `npx supabase functions deploy --yes`'
+    )
+    expect(prompt).toContain(
+      "For a self-hosted project, tell me what to set or deploy there, since the CLI can't push settings or functions to it"
+    )
   })
 
   test('still produces a usable prompt while project details are loading', () => {
