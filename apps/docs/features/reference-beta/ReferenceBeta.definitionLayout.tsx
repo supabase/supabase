@@ -1,3 +1,4 @@
+import { NamedCodeBlock } from '~/features/directives/CodeTabs.components'
 import { CodeBlock } from '~/features/ui/CodeBlock/CodeBlock'
 import { PageCrumbs } from '~/layouts/PageCrumbs'
 import Link from 'next/link'
@@ -284,15 +285,26 @@ function DefinitionBody({
               id={isSingleExample ? `${level.prefix}example-${example.id}` : undefined}
               className="scroll-mt-24"
             >
-              {isSingleExample ? null : (
-                <Heading tag={level.sub} customAnchor={`${level.prefix}example-${example.id}`}>
-                  {example.title}
-                </Heading>
-              )}
               {example.description && (
                 <ReferenceBetaMarkdown>{example.description}</ReferenceBetaMarkdown>
               )}
-              <CodeBlock lang={example.lang} contents={example.code} />
+              {isSingleExample ? (
+                <CodeBlock lang={example.lang} contents={example.code} />
+              ) : (
+                <NamedCodeBlock
+                  name={
+                    <Heading
+                      tag={level.sub}
+                      customAnchor={`${level.prefix}example-${example.id}`}
+                      className="scroll-mt-24 font-sans! font-normal! *:[a]:absolute *:[a]:top-0.5 *:[a]:left-full"
+                    >
+                      {example.title}
+                    </Heading>
+                  }
+                >
+                  <CodeBlock lang={example.lang} contents={example.code} />
+                </NamedCodeBlock>
+              )}
               {example.response && (
                 <>
                   <p>Response</p>
