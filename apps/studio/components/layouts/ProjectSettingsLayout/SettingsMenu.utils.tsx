@@ -114,6 +114,7 @@ export const useGenerateSettingsMenu = () => {
         {
           name: 'Service Versions',
           key: 'service-versions',
+          shortcutId: SHORTCUT_IDS.NAV_PROJECT_SETTINGS_SERVICE_VERSIONS,
           url: `/project/${ref}/settings/service-versions`,
           items: [],
           rightIcon:
