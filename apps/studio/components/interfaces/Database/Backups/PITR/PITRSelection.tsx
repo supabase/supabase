@@ -19,13 +19,20 @@ import {
   DialogSectionSeparator,
   WarningIcon,
 } from 'ui'
+import {
+  PageSection,
+  PageSectionContent,
+  PageSectionDescription,
+  PageSectionMeta,
+  PageSectionSummary,
+  PageSectionTitle,
+} from 'ui-patterns/PageSection'
 
 import { BackupsEmpty } from '../BackupsEmpty'
 import { BackupsStorageAlert } from '../BackupsStorageAlert'
 import { getClientTimezone } from './PITR.utils'
 import { PITRForm } from './PITRForm'
-import PITRStatus from './PITRStatus'
-import { FormHeader } from '@/components/ui/Forms/FormHeader'
+import { PITRStatus } from './PITRStatus'
 import { useBackupsQuery } from '@/data/database/backups-query'
 import { usePitrRestoreMutation } from '@/data/database/pitr-restore-mutation'
 import { useSetProjectStatus } from '@/data/projects/project-detail-query'
@@ -79,53 +86,61 @@ export const PITRSelection = () => {
   }
 
   return (
-    <>
-      <FormHeader
-        title="Restore your database from a backup"
-        description="Database changes are watched and recorded, so that you can restore your database to any point in time"
-      />
-      <BackupsStorageAlert />
-      {hasNoBackupsAvailable ? (
-        <BackupsEmpty />
-      ) : (
-        <>
-          {hasReadReplicas && (
-            <Alert variant="warning">
-              <WarningIcon />
-              <AlertTitle>
-                Unable to restore from PITR as project has read replicas enabled
-              </AlertTitle>
-              <AlertDescription>
-                You will need to remove all read replicas first from your project's infrastructure
-                settings prior to starting a PITR restore.
-              </AlertDescription>
-              <div className="flex items-center gap-x-2 mt-2">
-                <Button asChild>
-                  <Link to="/project/$ref/settings/infrastructure" params={{ ref: ref ?? '_' }}>
-                    Manage read replicas
-                  </Link>
-                </Button>
-              </div>
-            </Alert>
-          )}
-          {!showConfiguration ? (
-            <PITRStatus
-              selectedTimezone={selectedTimezone}
-              onUpdateTimezone={setSelectedTimezone}
-              onSetConfiguration={() => setShowConfiguration(true)}
-            />
-          ) : (
-            <PITRForm
-              earliestAvailableBackupUnix={earliestPhysicalBackupDateUnix}
-              latestAvailableBackupUnix={latestPhysicalBackupDateUnix}
-              onSubmit={(recoveryPoint) => {
-                setSelectedRecoveryPoint(recoveryPoint)
-                setShowConfirmation(true)
-              }}
-            />
-          )}
-        </>
-      )}
+    <PageSection className="pt-0 last:pb-0">
+      <PageSectionMeta>
+        <PageSectionSummary>
+          <PageSectionTitle>Restore your database from a backup</PageSectionTitle>
+          <PageSectionDescription>
+            Database changes are watched and recorded, so that you can restore your database to any
+            point in time
+          </PageSectionDescription>
+        </PageSectionSummary>
+      </PageSectionMeta>
+
+      <PageSectionContent>
+        <BackupsStorageAlert />
+        {hasNoBackupsAvailable ? (
+          <BackupsEmpty />
+        ) : (
+          <>
+            {hasReadReplicas && (
+              <Alert variant="warning">
+                <WarningIcon />
+                <AlertTitle>
+                  Unable to restore from PITR as project has read replicas enabled
+                </AlertTitle>
+                <AlertDescription>
+                  You will need to remove all read replicas first from your project's infrastructure
+                  settings prior to starting a PITR restore.
+                </AlertDescription>
+                <div className="flex items-center gap-x-2 mt-2">
+                  <Button asChild>
+                    <Link to="/project/$ref/settings/infrastructure" params={{ ref: ref ?? '_' }}>
+                      Manage read replicas
+                    </Link>
+                  </Button>
+                </div>
+              </Alert>
+            )}
+            {!showConfiguration ? (
+              <PITRStatus
+                selectedTimezone={selectedTimezone}
+                onUpdateTimezone={setSelectedTimezone}
+                onSetConfiguration={() => setShowConfiguration(true)}
+              />
+            ) : (
+              <PITRForm
+                earliestAvailableBackupUnix={earliestPhysicalBackupDateUnix}
+                latestAvailableBackupUnix={latestPhysicalBackupDateUnix}
+                onSubmit={(recoveryPoint) => {
+                  setSelectedRecoveryPoint(recoveryPoint)
+                  setShowConfirmation(true)
+                }}
+              />
+            )}
+          </>
+        )}
+      </PageSectionContent>
 
       <AlertDialog open={showConfirmation} onOpenChange={(open) => setShowConfirmation(open)}>
         <AlertDialogContent size="medium">
@@ -180,6 +195,6 @@ export const PITRSelection = () => {
           </AlertDialogHeader>
         </AlertDialogContent>
       </AlertDialog>
-    </>
+    </PageSection>
   )
 }

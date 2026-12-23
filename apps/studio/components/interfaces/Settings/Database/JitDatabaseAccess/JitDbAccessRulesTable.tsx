@@ -1,7 +1,5 @@
-import { useParams } from 'common'
 import dayjs from 'dayjs'
 import { EllipsisVerticalIcon, PencilIcon, PlusIcon, Trash2Icon } from 'lucide-react'
-import { parseAsBoolean, useQueryState } from 'nuqs'
 import {
   Badge,
   Button,
@@ -34,8 +32,12 @@ import {
 import { AlertError } from '@/components/ui/AlertError'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { useJitDbAccessStatusQuery } from '@/data/jit-db-access/jit-db-access-status-query'
+import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useProfile } from '@/lib/profile'
+
+const { useSetQueryState } = createQueryHooks('/project/$ref/database/settings')
 
 interface JitDbAccessRulesTableProps {
   users: JitUserRule[]
@@ -58,9 +60,9 @@ export function JitDbAccessRulesTable({
   onEditRule,
   onDeleteRule,
 }: JitDbAccessRulesTableProps) {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
+  const setViewAccess = useSetQueryState('jit_view')
   const { profile } = useProfile()
-  const [, setIsViewingOwnAccess] = useQueryState('jit_view', parseAsBoolean.withDefault(false))
 
   const addDisabled = disableActions || !canUpdate || allProjectMembersHaveRules
   const addRuleTooltip = !canUpdate
@@ -218,7 +220,7 @@ export function JitDbAccessRulesTable({
                     <TableCell className="text-right">
                       <div className="flex items-center justify-end gap-x-2">
                         {isCurrentUser && (
-                          <Button onClick={() => setIsViewingOwnAccess(true)}>View access</Button>
+                          <Button onClick={() => void setViewAccess(true)}>View access</Button>
                         )}
                         {canManageJitDbAccess && users.some((rule) => rule.id === user.id) && (
                           <DropdownMenu>

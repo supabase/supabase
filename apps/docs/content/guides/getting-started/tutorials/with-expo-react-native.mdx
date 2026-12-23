@@ -1,258 +1,196 @@
 ---
-title: 'Build a User Management App with Expo React Native'
-description: 'Learn how to use Supabase in your React Native App.'
+title: 'Tutorial: Build an Expo user management app'
+description: 'Build an Expo React Native app where users sign up, edit a profile, and upload a photo, and learn how to keep a Supabase Auth session on a mobile device.'
 tocVideo: 'AE7dKIKMJy4'
+timeEstimate: 30
 ---
 
-<$Partial path="quickstart_intro.mdx" />
+This tutorial teaches you how to build a user management app in Expo React Native, with an account and a profile for each user.
 
-![Supabase User Management example](/docs/img/supabase-expo-react-native-demo.png)
+Learn how to:
 
-<Admonition type="note">
+- Sign users up and in with an email and a password, using [Supabase Auth](/docs/guides/auth).
+- Keep a user signed in between launches, so they don't have to sign in every time they open the app.
+- Store each user's profile in a [Postgres table](/docs/guides/database/overview) that [Row Level Security](/docs/guides/database/postgres/row-level-security) protects.
+- Upload profile photos from the device to [Supabase Storage](/docs/guides/storage).
 
-If you get stuck while working through this guide, refer to the [full example on GitHub](https://github.com/supabase/supabase/tree/master/examples/user-management/expo-user-management).
+## What you'll build
 
-</Admonition>
+You'll build a mobile app with Expo React Native that runs on your phone or simulator. People sign up, fill in their username and website, and pick a profile photo from their device.
 
-<$Partial
-path="project_setup.mdx"
-variables={{ "framework": "exporeactnative", "tab": "mobiles" }}
-/>
+Take your time with it. At the end of each section, you'll try out what you just built, so you know it works before you move on. If you get stuck, compare your code with the [complete example on GitHub](https://github.com/supabase/supabase/tree/master/examples/user-management/expo-user-management).
 
-## Building the app
+![The finished app's account screen on an iPhone: a profile photo with an Upload button, above Email, Username, and Website fields, an Update button, and a Sign Out button.](/docs/img/supabase-expo-react-native-demo.png)
 
-Start by building the React Native app from scratch.
+## Prerequisites
 
-### Initialize a React Native app
+Before you start, make sure you have:
 
-Use [`expo`](https://docs.expo.dev/get-started/create-a-project/) to initialize
-an app called `expo-user-management`:
+- A Supabase account. To create one, go to the [Supabase Dashboard](/dashboard).
+- [Node.js](https://nodejs.org) and npm.
+- An iOS Simulator, an Android emulator, or a phone with [Expo Go](https://expo.dev/go), to run the app.
+- Basic knowledge of React and TypeScript, such as how to write a component.
 
-```bash
-npx create-expo-app -t expo-template-blank-typescript expo-user-management
+## 1. Set up the project [#project-setup]
 
-cd expo-user-management
-```
+Create a Supabase project, and add the table and the Storage bucket the app uses.
 
-Then install the additional dependencies:
+1. [Create a project](/dashboard/new/_) in the Supabase Dashboard, and wait for its database to launch.
+2. Open the [SQL Editor examples](/dashboard/project/_/sql/examples), click **User Management Starter**, and click **Run**. The starter SQL creates a `profiles` table and an `avatars` [Storage bucket](/docs/guides/storage/buckets/fundamentals).
+3. Open the [**Connect** dialog](/dashboard/project/_?showConnect=true&connectTab=mobiles&framework=exporeactnative), and copy the project URL and the [publishable key](/docs/guides/getting-started/api-keys). Your app uses them to connect to your project's [Data API](/docs/guides/api):
 
-```bash
-npx expo install @supabase/supabase-js @react-native-async-storage/async-storage
-```
+   <ProjectConfigVariables variable="url" />
+   <ProjectConfigVariables variable="publishable" />
 
-Now create a helper file to initialize the Supabase client using the API URL and the key that you copied [earlier](#get-api-details).
+Open the [Table Editor](/dashboard/project/_/editor). The `profiles` table is there, with no rows yet. The starter SQL also turned on Row Level Security for it, so each user can update only their own profile.
 
-These variables are safe to expose in your Expo app since Supabase has
-[Row Level Security](/docs/guides/database/postgres/row-level-security) enabled on your Database.
+## 2. Create the app [#create-the-app]
 
-<Tabs
-  scrollable
-  size="large"
-  type="underlined"
-  defaultActiveId="local-storage"
-  queryGroup="auth-store"
->
-  <TabPanel id="local-storage" label="LocalStorage">
+Create an Expo app and connect it to your project.
 
-    <$CodeSample
-    path="/user-management/expo-user-management/lib/supabase.ts"
-    lines={[[1, -1]]}
-    meta="name=lib/supabase.ts"
-    />
+1. Use [`create-expo-app`](https://docs.expo.dev/get-started/create-a-project/) to create an app called `expo-user-management`:
 
-  </TabPanel>
-  <TabPanel id="secure-store" label="SecureStore">
+   ```bash
+   npx create-expo-app -t expo-template-blank-typescript expo-user-management
 
-    If you wish to encrypt the user's session information, you can use `aes-js` and store the encryption key in [Expo SecureStore](https://docs.expo.dev/versions/latest/sdk/securestore/). The [`aes-js` library](https://github.com/ricmoo/aes-js) is a reputable JavaScript-only implementation of the AES encryption algorithm in CTR mode. A new 256-bit encryption key is generated using the `react-native-get-random-values` library. This key is stored inside Expo's SecureStore, while the value is encrypted and placed inside AsyncStorage.
+   cd expo-user-management
+   ```
 
-    Make sure that:
+2. Install [supabase-js](/docs/reference/javascript/introduction), the JavaScript client library, and [AsyncStorage](https://react-native-async-storage.github.io/async-storage/), where the app keeps the user's session:
 
-    - You keep the `expo-secure-storage`, `aes-js` and `react-native-get-random-values` libraries up-to-date.
-    - Choose the correct [`SecureStoreOptions`](https://docs.expo.dev/versions/latest/sdk/securestore/#securestoreoptions) for your app's needs. E.g. [`SecureStore.WHEN_UNLOCKED`](https://docs.expo.dev/versions/latest/sdk/securestore/#securestorewhen_unlocked) regulates when the data can be accessed.
-    - Carefully consider optimizations or other modifications to the above example, as those can lead to introducing subtle security vulnerabilities.
+   ```bash
+   npx expo install @supabase/supabase-js @react-native-async-storage/async-storage
+   ```
 
-    Install the necessary dependencies in the root of your Expo project:
+3. Create a `.env` file at the root of the project, with the API URL and the key that you copied when you [set up the project](#project-setup):
 
-    ```bash
-    npm install @supabase/supabase-js
-    npm install @react-native-async-storage/async-storage
-    npm install aes-js react-native-get-random-values
-    npm install --save-dev @types/aes-js
-    npx expo install expo-secure-store
-    ```
+   <$CodeSample
+   path="/user-management/expo-user-management/.env.example"
+   lines={[[1, -1]]}
+   meta="name=.env"
+   />
 
-    Implement a `LargeSecureStore` class to pass in as Auth storage for the `supabase-js` client:
+   Expo reads [variables that start with `EXPO_PUBLIC_`](https://docs.expo.dev/guides/environment-variables/) into your app's code. These values are safe to expose in your app, because the [publishable key](/docs/guides/getting-started/api-keys) is restricted, and Row Level Security protects the `profiles` table.
 
-    <$CodeTabs>
+4. Create `lib/supabase.ts`, a helper that creates the Supabase client with [`createClient`](/docs/reference/javascript/initializing):
 
-    ```ts name=lib/supabase.ts
-    import { createClient } from "@supabase/supabase-js";
-    import AsyncStorage from "@react-native-async-storage/async-storage";
-    import * as SecureStore from 'expo-secure-store';
-    import * as aesjs from 'aes-js';
-    import 'react-native-get-random-values';
+   <$CodeSample
+   path="/user-management/expo-user-management/lib/supabase.ts"
+   lines={[[1, -1]]}
+   meta="name=lib/supabase.ts"
+   />
 
-    // As Expo's SecureStore does not support values larger than 2048
-    // bytes, an AES-256 key is generated and stored in SecureStore, while
-    // it is used to encrypt/decrypt values stored in AsyncStorage.
-    class LargeSecureStore {
-      private async _encrypt(key: string, value: string) {
-        const encryptionKey = crypto.getRandomValues(new Uint8Array(256 / 8));
+   The client stores the session in AsyncStorage, because it needs no setup beyond the install. To encrypt the session with [Expo SecureStore](https://docs.expo.dev/versions/latest/sdk/securestore/) instead, see the SecureStore tab in [Social sign-in with Expo](/docs/guides/auth/quickstarts/with-expo-react-native-social-sign-in#initialize-a-react-native-app).
 
-        const cipher = new aesjs.ModeOfOperation.ctr(encryptionKey, new aesjs.Counter(1));
-        const encryptedBytes = cipher.encrypt(aesjs.utils.utf8.toBytes(value));
+5. Create `styles/styles.ts`, which styles the app's screens:
 
-        await SecureStore.setItemAsync(key, aesjs.utils.hex.fromBytes(encryptionKey));
+   <$CodeSample
+   path="/user-management/expo-user-management/styles/styles.ts"
+   lines={[[1, -1]]}
+   meta="name=styles/styles.ts"
+   />
 
-        return aesjs.utils.hex.fromBytes(encryptedBytes);
-      }
+6. Start the app:
 
-      private async _decrypt(key: string, value: string) {
-        const encryptionKeyHex = await SecureStore.getItemAsync(key);
-        if (!encryptionKeyHex) {
-          return encryptionKeyHex;
-        }
+   ```bash
+   npm start
+   ```
 
-        const cipher = new aesjs.ModeOfOperation.ctr(aesjs.utils.hex.toBytes(encryptionKeyHex), new aesjs.Counter(1));
-        const decryptedBytes = cipher.decrypt(aesjs.utils.hex.toBytes(value));
+   Then press the key for where you want to run it, or scan the QR code with Expo Go.
 
-        return aesjs.utils.utf8.fromBytes(decryptedBytes);
-      }
+The app opens to a blank screen with the starter text from `App.tsx`.
 
-      async getItem(key: string) {
-        const encrypted = await AsyncStorage.getItem(key);
-        if (!encrypted) { return encrypted; }
+## 3. Add sign-in and the account screen [#sign-in]
 
-        return await this._decrypt(key, encrypted);
-      }
+Add a screen where people sign up and sign in with an email and a password, and a screen where they edit their profile. The app shows the account screen when someone is signed in, and the sign-in screen otherwise. To learn more, see [Password-based Auth](/docs/guides/auth/passwords).
 
-      async removeItem(key: string) {
-        await AsyncStorage.removeItem(key);
-        await SecureStore.deleteItemAsync(key);
-      }
+1. Create `components/Auth.tsx`, the sign-in screen. Its **Sign in** button calls [`signInWithPassword`](/docs/reference/javascript/auth-signinwithpassword), and its **Sign up** button calls [`signUp`](/docs/reference/javascript/auth-signup):
 
-      async setItem(key: string, value: string) {
-        const encrypted = await this._encrypt(key, value);
+   <$CodeSample
+   path="/user-management/expo-user-management/components/Auth.tsx"
+   lines={[[1, -1]]}
+   meta="name=components/Auth.tsx"
+   />
 
-        await AsyncStorage.setItem(key, encrypted);
-      }
-    }
+2. In your project's [email provider settings](/dashboard/project/_/auth/providers), turn off email confirmation. By default, Supabase Auth creates a session only after a new user confirms their email, and the confirmation link needs [deep link handling](/docs/guides/auth/native-mobile-deep-linking?platform=react-native) to open the app.
 
-    const supabaseUrl = YOUR_REACT_NATIVE_SUPABASE_URL
-    const supabasePublishableKey = YOUR_REACT_NATIVE_SUPABASE_PUBLISHABLE_KEY
+3. Create `components/Account.tsx`, the account screen. It loads the user's profile with [`select`](/docs/reference/javascript/select), saves changes with [`upsert`](/docs/reference/javascript/upsert), and signs the user out with [`signOut`](/docs/reference/javascript/auth-signout):
 
-    export const supabase = createClient(supabaseUrl, supabasePublishableKey, {
-      auth: {
-        storage: new LargeSecureStore(),
-        autoRefreshToken: true,
-        persistSession: true,
-        detectSessionInUrl: false,
-      },
-    });
-    ```
+   <$CodeSample
+   path="/user-management/expo-user-management/components/Account.tsx"
+   lines={[[1, 4], [6, 79], [90, -1]]}
+   meta="name=components/Account.tsx"
+   />
 
-    </$CodeTabs>
+4. Replace the contents of `App.tsx` with the following code, which shows one screen or the other. It checks for a signed-in user with [`getClaims`](/docs/reference/javascript/auth-getclaims), and listens for sign-ins and sign-outs with [`onAuthStateChange`](/docs/reference/javascript/auth-onauthstatechange):
 
-  </TabPanel>
-</Tabs>
+   <$CodeSample
+   path="/user-management/expo-user-management/App.tsx"
+   lines={[[1, -1]]}
+   meta="name=App.tsx"
+   />
 
-### App styling
+In the app, enter your email and a password, and tap **Sign up**. The account screen opens with your email filled in. Enter a username, tap **Update**, and open the `profiles` table in the [Table Editor](/dashboard/project/_/editor). Your row has the username you entered.
 
-You can use the following `StyleSheet` component in `styles/styles.ts` to add style to the app:
+Your row was already there before you tapped **Update**, because a [trigger](/docs/guides/auth/managing-user-data#accessing-user-data-via-api) in the starter SQL creates a profile for every new user.
 
-<$CodeSample
-path="/user-management/expo-user-management/styles/styles.ts"
-lines={[[1, -1]]}
-meta="name=styles/styles.ts"
-/>
+Close the app and open it again. You're still signed in, because the client saved your [session](/docs/guides/auth/sessions) in AsyncStorage and refreshes its token for you.
 
-### Set up a sign-in component
+## 4. Add profile photos [#profile-photos]
 
-Set up a React Native component to manage sign-ins and sign-ups.
-Users should be able to sign in with their email and password.
+Let users pick a photo on their device and upload it to the `avatars` [bucket](/docs/guides/storage/buckets/fundamentals) that the starter SQL created in [Storage](/docs/guides/storage).
 
-<$CodeSample
-path="/user-management/expo-user-management/components/Auth.tsx"
-lines={[[1, -1]]}
-meta="name=components/Auth.tsx"
-/>
+1. Install [`expo-image-picker`](https://docs.expo.dev/versions/latest/sdk/imagepicker/), which opens the device's photo library:
 
-<Admonition type="note">
+   ```bash
+   npx expo install expo-image-picker
+   ```
 
-By default [Supabase Auth](/docs/guides/auth) requires email verification before a session is created for the users. To support email verification you need to [implement deep link handling](/docs/guides/auth/native-mobile-deep-linking?platform=react-native)!
+2. Create `components/Avatar.tsx`, an upload widget. It sends the chosen photo to the bucket with [`upload`](/docs/reference/javascript/storage-from-upload), and shows the current photo with [`download`](/docs/reference/javascript/storage-from-download):
 
-While testing, you can disable email confirmation in your [project's email auth provider settings](/dashboard/project/_/auth/providers).
+   <$CodeSample
+   path="/user-management/expo-user-management/components/Avatar.tsx"
+   lines={[[1, -1]]}
+   meta="name=components/Avatar.tsx"
+   />
 
-</Admonition>
+3. Update `components/Account.tsx` to show the widget:
 
-### Account page
+   <$CodeSample
+   path="/user-management/expo-user-management/components/Account.tsx"
+   lines={[[1, -1]]}
+   meta="name=components/Account.tsx"
+   />
 
-After a user signs in, let them edit their profile details and manage their account.
+4. Run the [prebuild](https://docs.expo.dev/workflow/prebuild/) command to get the app working on your platform:
 
-Create a new component for that called `Account.tsx`.
+   ```bash
+   npx expo prebuild
+   ```
 
-<$CodeSample
-path="/user-management/expo-user-management/components/Account.tsx"
-lines={[[1, 4], [6, 79], [90, -1]]}
-meta="name=components/Account.tsx"
-/>
+In the app, tap **Upload**, and choose a photo. The photo appears above the form.
 
-### Launch!
+Open the `avatars` bucket on the [Storage](/dashboard/project/_/storage/buckets) page. Your photo is there, and your `profiles` row has its path in `avatar_url`.
 
-Now that you have all the components in place, update `App.tsx`:
+One thing to know: the starter SQL's [Storage policies](/docs/guides/storage/security/access-control) let anyone upload to the bucket, but only a file's owner can update it. To limit uploads to signed-in users, see the [policy examples](/docs/guides/storage/security/access-control#policy-examples).
 
-<$CodeSample
-path="/user-management/expo-user-management/App.tsx"
-lines={[[1, -1]]}
-meta="name=App.tsx"
-/>
+## Result
 
-Once that's done, run this in a terminal window:
+You built an Expo React Native app where users sign up, edit a profile, and upload a photo from their device. Along the way, you practiced:
 
-```bash
-npm start
-```
+- Keeping a Supabase Auth session on the device, so users stay signed in.
+- Showing a different screen when the user signs in or out.
+- Reading and writing a table that Row Level Security protects.
+- Uploading files to a Storage bucket.
 
-And then press the appropriate key for the environment you want to test the app in and you should see the completed app.
+To try the skills on your own, add a `full_name` field to the account screen. The `profiles` table already has the column.
 
-## Bonus: Profile photos
+## Next steps
 
-Every Supabase project is configured with [Storage](/docs/guides/storage) for managing large files like
-photos and videos.
+When you're ready to take the app further, try these:
 
-### Additional dependency installation
-
-You need an image picker that works on the environment you are building the project for, this example uses `expo-image-picker`.
-
-```bash
-npx expo install expo-image-picker
-```
-
-### Create an upload widget
-
-Create an avatar for the user so that they can upload a profile photo.
-Start by creating a new component:
-
-<$CodeSample
-path="/user-management/expo-user-management/components/Avatar.tsx"
-lines={[[1, -1]]}
-meta="name=components/Avatar.tsx"
-/>
-
-### Add the new widget
-
-And then add the widget to the Account page:
-
-<$CodeSample
-path="/user-management/expo-user-management/components/Account.tsx"
-lines={[[1, -1]]}
-meta="name=components/Account.tsx"
-/>
-
-Now run the prebuild command to get the application working on your chosen platform.
-
-```bash
-npx expo prebuild
-```
-
-At this stage you have a fully functional application!
+- [Social sign-in with Expo](/docs/guides/auth/quickstarts/with-expo-react-native-social-sign-in): add sign-in with Google and Apple, and protect screens from signed-out users.
+- [Native mobile deep linking](/docs/guides/auth/native-mobile-deep-linking?platform=react-native): open the app from the confirmation email, so you can turn email confirmation back on.
+- [Complete example on GitHub](https://github.com/supabase/supabase/tree/master/examples/user-management/expo-user-management): compare it with your code.
+- [User sessions](/docs/guides/auth/sessions): learn what a session holds and how its tokens refresh.
+- [Row Level Security](/docs/guides/database/postgres/row-level-security): learn how the starter SQL's policies protect each profile.

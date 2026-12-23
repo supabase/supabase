@@ -1,7 +1,8 @@
-import { type AnyRouter, useNavigate } from '@tanstack/react-router'
-import { useParams } from 'common'
-
 import { DatabaseSelector } from '@/components/ui/DatabaseSelector'
+import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
+import { useProjectRef } from '@/hooks/misc/routeParams'
+
+const { useSetQueryStates } = createQueryHooks()
 
 interface ReportHeaderProps {
   title: string
@@ -9,8 +10,8 @@ interface ReportHeaderProps {
 }
 
 export const ReportHeader = ({ title, showDatabaseSelector }: ReportHeaderProps) => {
-  const navigate = useNavigate()
-  const { ref } = useParams()
+  const setDatabase = useSetQueryStates(['db', 'chart'], { history: 'push' })
+  const ref = useProjectRef()
 
   return (
     <div className="flex flex-row justify-between gap-4 items-center">
@@ -18,13 +19,7 @@ export const ReportHeader = ({ title, showDatabaseSelector }: ReportHeaderProps)
       {showDatabaseSelector && (
         <DatabaseSelector
           onSelectId={(db) => {
-            navigate<AnyRouter, string>({
-              to: '.',
-              search: (prev: Record<string, unknown>) => {
-                const { db: _db, chart: _chart, ...params } = prev
-                return db !== ref ? { ...params, db } : params
-              },
-            })
+            void setDatabase({ db: db !== ref ? db : null, chart: null })
           }}
         />
       )}

@@ -14,12 +14,20 @@ import {
   TableRow,
 } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
+import {
+  PageSection,
+  PageSectionAside,
+  PageSectionContent,
+  PageSectionDescription,
+  PageSectionMeta,
+  PageSectionSummary,
+  PageSectionTitle,
+} from 'ui-patterns/PageSection'
 import { GenericSkeletonLoader } from 'ui-patterns/ShimmeringLoader'
 
 import { APIKeyRow } from './APIKeyRow'
 import { CreatePublishableAPIKeyDialog } from './CreatePublishableAPIKeyDialog'
 import { AlertError } from '@/components/ui/AlertError'
-import { FormHeader } from '@/components/ui/Forms/FormHeader'
 import { NoPermission } from '@/components/ui/NoPermission'
 import { useAPIKeyDeleteMutation } from '@/data/api-keys/api-key-delete-mutation'
 import { apiKeysQueryOptions, type APIKeysData } from '@/data/api-keys/api-keys-query'
@@ -93,75 +101,86 @@ export const PublishableAPIKeys = () => {
   }, [apiKeyToDelete, deleteId, isDeleteSuccess, isSuccessApiKeys, setDeleteId])
 
   return (
-    <div>
-      <FormHeader
-        title="Publishable key"
-        description="This key is safe to use in a browser if you have enabled Row Level Security (RLS) for your tables and configured policies."
-        actions={IS_PLATFORM ? <CreatePublishableAPIKeyDialog /> : null}
-      />
+    <PageSection className="pt-0">
+      <PageSectionMeta>
+        <PageSectionSummary>
+          <PageSectionTitle>Publishable key</PageSectionTitle>
+          <PageSectionDescription>
+            This key is safe to use in a browser if you have enabled Row Level Security (RLS) for
+            your tables and configured policies.
+          </PageSectionDescription>
+        </PageSectionSummary>
+        {IS_PLATFORM && (
+          <PageSectionAside>
+            <CreatePublishableAPIKeyDialog />
+          </PageSectionAside>
+        )}
+      </PageSectionMeta>
 
-      {apiKeysGrant.status === 'denied' ? (
-        <NoPermission resourceText="view API keys" />
-      ) : apiKeysGrant.status === 'error' ? (
-        <AlertError error={apiKeysGrant.error} subject="Failed to check API key permissions" />
-      ) : isLoadingGrant || isLoadingApiKeys ? (
-        <GenericSkeletonLoader />
-      ) : isErrorApiKeys ? (
-        <AlertError error={error} subject="Failed to load API keys" />
-      ) : showSelfHostedEmptyState ? (
-        <Card>
-          <div className="rounded-b-md! overflow-hidden py-12 flex flex-col gap-1 items-center justify-center">
-            <p className="text-sm text-foreground">No publishable API keys found</p>
-            <p className="text-sm text-foreground-light">
-              This may be a configuration issue. Ensure your API keys are available to Studio.
-            </p>
-          </div>
-        </Card>
-      ) : (
-        <Card className="bg-surface-100">
-          <Table>
-            <TableHeader>
-              <TableRow className="bg-200">
-                <TableHead>Name</TableHead>
-                <TableHead>API Key</TableHead>
-                {IS_PLATFORM && <TableHead />}
-              </TableRow>
-            </TableHeader>
+      <PageSectionContent>
+        {apiKeysGrant.status === 'denied' ? (
+          <NoPermission resourceText="view API keys" />
+        ) : apiKeysGrant.status === 'error' ? (
+          <AlertError error={apiKeysGrant.error} subject="Failed to check API key permissions" />
+        ) : isLoadingGrant || isLoadingApiKeys ? (
+          <GenericSkeletonLoader />
+        ) : isErrorApiKeys ? (
+          <AlertError error={error} subject="Failed to load API keys" />
+        ) : showSelfHostedEmptyState ? (
+          <Card>
+            <div className="rounded-b-md! overflow-hidden py-12 flex flex-col gap-1 items-center justify-center">
+              <p className="text-sm text-foreground">No publishable API keys found</p>
+              <p className="text-sm text-foreground-light">
+                This may be a configuration issue. Ensure your API keys are available to Studio.
+              </p>
+            </div>
+          </Card>
+        ) : (
+          <Card className="bg-surface-100">
+            <Table>
+              <TableHeader>
+                <TableRow className="bg-200">
+                  <TableHead>Name</TableHead>
+                  <TableHead>API Key</TableHead>
+                  {IS_PLATFORM && <TableHead />}
+                </TableRow>
+              </TableHeader>
 
-            <TableBody>
-              {hasApiKeys && publishableApiKeys.length === 0 && (
-                <TableRow>
-                  <TableCell colSpan={IS_PLATFORM ? 3 : 2} className="p-0">
-                    <Admonition showIcon={false} type="default" className="border-0 rounded-none">
-                      <p className="text-foreground-light">No publishable keys created yet</p>
-                    </Admonition>
+              <TableBody>
+                {hasApiKeys && publishableApiKeys.length === 0 && (
+                  <TableRow>
+                    <TableCell colSpan={IS_PLATFORM ? 3 : 2} className="p-0">
+                      <Admonition showIcon={false} type="default" className="border-0 rounded-none">
+                        <p className="text-foreground-light">No publishable keys created yet</p>
+                      </Admonition>
+                    </TableCell>
+                  </TableRow>
+                )}
+                {publishableApiKeys.map((apiKey) => (
+                  <APIKeyRow
+                    key={apiKey.id}
+                    apiKey={apiKey}
+                    isDeleting={apiKeyToDelete?.id === apiKey.id && isDeletingAPIKey}
+                    isDeleteModalOpen={apiKeyToDelete?.id === apiKey.id}
+                    onDelete={() => onDeleteAPIKey(apiKey)}
+                    setKeyToDelete={setDeleteId}
+                  />
+                ))}
+              </TableBody>
+
+              <TableFooter className="border-t">
+                <TableRow className="border-b-0">
+                  <TableCell colSpan={IS_PLATFORM ? 3 : 2} className="py-2">
+                    <p className="text-xs text-foreground-lighter font-normal">
+                      Publishable keys can be safely shared publicly
+                    </p>
                   </TableCell>
                 </TableRow>
-              )}
-              {publishableApiKeys.map((apiKey) => (
-                <APIKeyRow
-                  key={apiKey.id}
-                  apiKey={apiKey}
-                  isDeleting={apiKeyToDelete?.id === apiKey.id && isDeletingAPIKey}
-                  isDeleteModalOpen={apiKeyToDelete?.id === apiKey.id}
-                  onDelete={() => onDeleteAPIKey(apiKey)}
-                  setKeyToDelete={setDeleteId}
-                />
-              ))}
-            </TableBody>
-
-            <TableFooter className="border-t">
-              <TableRow className="border-b-0">
-                <TableCell colSpan={IS_PLATFORM ? 3 : 2} className="py-2">
-                  <p className="text-xs text-foreground-lighter font-normal">
-                    Publishable keys can be safely shared publicly
-                  </p>
-                </TableCell>
-              </TableRow>
-            </TableFooter>
-          </Table>
-        </Card>
-      )}
-    </div>
+              </TableFooter>
+            </Table>
+          </Card>
+        )}
+      </PageSectionContent>
+    </PageSection>
   )
 }

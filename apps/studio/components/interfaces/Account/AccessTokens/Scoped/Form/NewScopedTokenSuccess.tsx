@@ -68,7 +68,7 @@ export const NewScopedTokenSuccess = ({
             title="This is the only time the token is shown"
             description="You won't be able to see this token value again. If you lose it, revoke the token and create a new one."
           >
-            {/* eslint-disable-next-line jsx-a11y/label-has-associated-control */}
+            {/* oxlint-disable-next-line jsx-a11y/label-has-associated-control */}
             <label className="flex items-center gap-3 cursor-pointer py-2">
               <Checkbox
                 id="key-copied"

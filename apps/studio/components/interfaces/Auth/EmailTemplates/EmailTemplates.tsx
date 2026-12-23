@@ -116,7 +116,7 @@ export const EmailTemplates = () => {
     if (authConfig) {
       notificationsForm.reset(defaultValues)
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
   }, [authConfig])
 
   return (

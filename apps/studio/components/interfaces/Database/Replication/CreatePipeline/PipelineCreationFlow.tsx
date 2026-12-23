@@ -1,9 +1,7 @@
-import { useNavigate } from '@tanstack/react-router'
-import { useParams } from 'common'
-import { parseAsStringEnum, useQueryState } from 'nuqs'
-import { useEffect, useRef, useState } from 'react'
+import { useNavigate, useRouter } from '@tanstack/react-router'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
-import { Form, Separator } from 'ui'
+import { Button, Form, Separator } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
 
 import { DestinationLogo } from '../DestinationLogo'
@@ -17,8 +15,13 @@ import { SnowflakeFields } from '../DestinationPanel/DestinationForm/Snowflake/F
 import { DESTINATION_DOCS_PATHS } from '../DestinationPanel/DestinationPanel.constants'
 import type { DestinationType } from '../DestinationPanel/DestinationPanel.types'
 import { PipelineConnectionSection } from './PipelineConnectionSection'
-import { PIPELINE_CREATION_STEPS as steps } from './PipelineCreationFlow.constants'
+import {
+  PIPELINE_CREATION_STEP_IDS,
+  PIPELINE_CREATION_STEPS as steps,
+  type PipelineCreationStep,
+} from './PipelineCreationFlow.constants'
 import { PipelineCreationHeader } from './PipelineCreationHeader'
+import { PipelineCreationSkeleton } from './PipelineCreationSkeleton'
 import { PipelineDataReview } from './PipelineDataReview'
 import { PipelineDataSection } from './PipelineDataSection'
 import { PipelineDestinationReview } from './PipelineDestinationReview'
@@ -29,16 +32,24 @@ import {
   SANDWICHED_ADMONITION_CLASS,
 } from './PipelineValidationAdmonition'
 import { usePipelineConnectionValidation } from './usePipelineConnectionValidation'
+import { usePipelineCreationRegion } from './usePipelineCreationRegion'
 import { usePipelineCreationSubmission } from './usePipelineCreationSubmission'
 import { usePipelineDataValidation } from './usePipelineDataValidation'
 import { usePipelineNavigationGuard } from './usePipelineNavigationGuard'
 import { usePipelineReviewCosts } from './usePipelineReviewCosts'
 import { DiscardChangesConfirmationDialog } from '@/components/ui-patterns/Dialogs/DiscardChangesConfirmationDialog'
+import { AlertError } from '@/components/ui/AlertError'
 import { DocsButton } from '@/components/ui/DocsButton'
 import { SteppedFlow, SteppedFlowHeader } from '@/components/ui/SteppedFlow/SteppedFlow'
-import { useReplicationSourceId } from '@/data/replication/sources-query'
+import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { DOCS_URL } from '@/lib/constants'
 import { navigateToUrl } from '@/lib/navigation'
+
+const { useQueryState } = createQueryHooks('/project/$ref/database/pipelines/new')
+
+const isStepId = (value: string): value is PipelineCreationStep =>
+  (PIPELINE_CREATION_STEP_IDS as readonly string[]).includes(value)
 
 const getDocsUrl = (step: string, destination: DestinationType) => {
   if (step === 'connection') return `${DOCS_URL}${DESTINATION_DOCS_PATHS[destination]}`
@@ -47,19 +58,38 @@ const getDocsUrl = (step: string, destination: DestinationType) => {
   return undefined
 }
 
-const stepParser = parseAsStringEnum(steps.map(({ id }) => id))
-  .withDefault('destination')
-  .withOptions({ history: 'push', shallow: true, clearOnDefault: true })
+type PipelineCreationFlowProps = {
+  availableDestinations: DestinationType[]
+  onClose: () => void
+}
 
 export const PipelineCreationFlow = ({
   availableDestinations,
   onClose,
-}: {
-  availableDestinations: DestinationType[]
-  onClose: () => void
-}) => {
+}: PipelineCreationFlowProps) => {
+  const projectRef = useProjectRef()
+  const {
+    preferred,
+    clusterId,
+    databaseRegion,
+    isRegionReady,
+    canUseRegion,
+    sourceId,
+    prepareRegion,
+    isCreatingSource,
+    regionError,
+  } = usePipelineCreationRegion(projectRef)
+
   const navigate = useNavigate()
-  const [step, setStep] = useQueryState('step', stepParser)
+  const router = useRouter()
+  const [step = 'destination', setQueryStep] = useQueryState('step')
+  const setStep = useCallback(
+    (nextStep: PipelineCreationStep, options?: { replace?: boolean }) =>
+      setQueryStep(nextStep === 'destination' ? null : nextStep, {
+        history: options?.replace ? 'replace' : 'push',
+      }),
+    [setQueryStep]
+  )
   const hasInitializedStepRef = useRef(false)
 
   const [type, setType] = useState<DestinationType>(availableDestinations[0] ?? 'BigQuery')
@@ -68,19 +98,22 @@ export const PipelineCreationFlow = ({
     defaultValues: generateDefaultValues({ editMode: false }),
     shouldUnregister: false,
   })
+
   const initialTypeRef = useRef(type)
   const { isDirty } = form.formState
+
   const { requestNavigation, completeNavigation, modalProps } = usePipelineNavigationGuard(
     isDirty || type !== initialTypeRef.current,
     () => isSubmitting
   )
+
   const handleClose = () => {
     if (!isSubmitting) requestNavigation(onClose)
   }
-  const { ref: projectRef } = useParams()
+
   const { validateConnection, resetValidation, isValidating, isConnectionVerified, failures } =
-    usePipelineConnectionValidation({ projectRef, type, form })
-  const sourceId = useReplicationSourceId({ projectRef })
+    usePipelineConnectionValidation({ projectRef, clusterId, type, form })
+
   const {
     validateData,
     isValidatingData,
@@ -88,7 +121,8 @@ export const PipelineCreationFlow = ({
     dataError,
     hasPublicationLoadError,
     publication,
-  } = usePipelineDataValidation({ projectRef, sourceId, type, form })
+  } = usePipelineDataValidation({ projectRef, clusterId, sourceId, type, form })
+
   const {
     handleSubmit,
     isSubmitting,
@@ -97,40 +131,52 @@ export const PipelineCreationFlow = ({
     submitLabel,
   } = usePipelineCreationSubmission({
     type,
+    clusterId,
     form,
     validateData,
+    canUseRegion,
     onCreated: () => completeNavigation(onClose),
   })
+
   const submissionFailures = [...destinationValidationFailures, ...pipelineValidationFailures]
   const hasCriticalFailures = submissionFailures.some(
     ({ failure_type }) => failure_type === 'critical'
   )
   const hasWarnings = submissionFailures.some(({ failure_type }) => failure_type === 'warning')
+
   let validationMessage = 'Review the warnings above before starting the pipeline.'
   if (hasCriticalFailures) {
     validationMessage = hasWarnings
       ? 'Fix the above issues and review warnings before starting the pipeline.'
       : 'Fix the above issues before starting the pipeline.'
   }
-  const isBusy = isValidating || isValidatingData || isSubmitting
+
+  const isBusy = isValidating || isValidatingData || isSubmitting || isCreatingSource
   const accessibleStep = (() => {
     if (isSubmitting) return step
     if ((step === 'data' || step === 'review') && !isConnectionVerified) return 'connection'
     if (step === 'review' && !isDataVerified) return 'data'
     return step
   })()
+
   const costs = usePipelineReviewCosts({
     control: form.control,
+    clusterId,
     publication,
     enabled: accessibleStep === 'review',
   })
+
   const handleNext = async () => {
-    if (accessibleStep === 'connection' && !isConnectionVerified && !(await validateConnection()))
-      return
+    if (!canUseRegion()) return
+    if (accessibleStep === 'connection') {
+      if (!(await prepareRegion())) return
+      if (!isConnectionVerified && !(await validateConnection())) return
+    }
     if (accessibleStep === 'data' && !(await validateData())) return
     const next = steps[steps.findIndex(({ id }) => id === accessibleStep) + 1]
     if (next) void setStep(next.id)
   }
+
   const currentStep = steps.find((item) => item.id === accessibleStep) ?? steps[0]
   const docsUrl = getDocsUrl(accessibleStep, type)
   const canSelectDestination = availableDestinations.includes(type)
@@ -138,32 +184,88 @@ export const PipelineCreationFlow = ({
   useEffect(() => {
     if (!hasInitializedStepRef.current) {
       hasInitializedStepRef.current = true
-      void setStep('destination', { history: 'replace' })
+      if (new URLSearchParams(router.state.location.searchStr).has('step')) {
+        void setStep('destination', { replace: true })
+      }
       return
     }
-    if (step !== accessibleStep) void setStep(accessibleStep, { history: 'replace' })
-  }, [step, accessibleStep, setStep])
+    if (step !== accessibleStep) void setStep(accessibleStep, { replace: true })
+  }, [step, accessibleStep, router, setStep])
+
+  const header = (
+    <PipelineCreationHeader
+      onClose={handleClose}
+      onNavigate={(href) => {
+        if (!isSubmitting) requestNavigation(() => void navigateToUrl(navigate, href))
+      }}
+    />
+  )
+
+  let statusMessage = 'Pipeline creation ready'
+  if (preferred.hasDatabaseRegionLookupFailed) statusMessage = 'Couldn’t load your database region.'
+  else if (!isRegionReady) statusMessage = 'Loading pipeline creation…'
+  else if (isCreatingSource) statusMessage = 'Preparing pipeline region…'
+  else if (regionError) statusMessage = 'Couldn’t set up your pipeline in this region.'
+
+  const status = (
+    <p role="status" aria-label="Pipeline setup status" className="sr-only">
+      {statusMessage}
+    </p>
+  )
+
+  if (!isRegionReady) {
+    return (
+      <div className="flex min-h-screen flex-col bg-dash-sidebar">
+        {header}
+        <main className="flex-1">
+          {status}
+          {preferred.hasDatabaseRegionLookupFailed ? (
+            <div className="mx-auto w-full max-w-[760px] px-6 py-8">
+              <AlertError
+                error={preferred.databaseRegionError}
+                subject="Couldn’t load your database region"
+                showInstructions={false}
+                hideContactSupport
+                projectRef={projectRef}
+                additionalActions={
+                  <Button
+                    loading={preferred.isFetchingDatabaseRegion}
+                    onClick={() => void preferred.retryDatabaseRegion()}
+                  >
+                    Retry
+                  </Button>
+                }
+              />
+            </div>
+          ) : (
+            <PipelineCreationSkeleton />
+          )}
+        </main>
+      </div>
+    )
+  }
 
   return (
     <div className="flex min-h-screen flex-col bg-dash-sidebar">
-      <PipelineCreationHeader
-        onClose={handleClose}
-        onNavigate={(href) => {
-          if (!isSubmitting) requestNavigation(() => void navigateToUrl(navigate, href))
-        }}
-      />
+      {header}
       <main className="flex-1">
+        {status}
         <Form {...form}>
           <fieldset disabled={isSubmitting} className="contents">
             <SteppedFlow
               steps={steps}
               currentStep={accessibleStep}
-              onStepChange={setStep}
+              onStepChange={(stepId) => {
+                if (isStepId(stepId)) void setStep(stepId)
+              }}
               onNext={handleNext}
               nextLoading={isBusy}
               navigationDisabled={isBusy}
               nextLabel="Continue"
-              nextDisabled={accessibleStep === 'destination' && !canSelectDestination}
+              nextDisabled={
+                (accessibleStep === 'destination' && !canSelectDestination) ||
+                (accessibleStep === 'connection' && regionError !== null)
+              }
               onCancel={handleClose}
               finalAction={{
                 label: submitLabel,
@@ -195,7 +297,19 @@ export const PipelineCreationFlow = ({
               )}
               {accessibleStep === 'connection' && (
                 <>
-                  <PipelineConnectionSection type={type} form={form} revealInvalidSettings>
+                  <PipelineConnectionSection
+                    type={type}
+                    form={form}
+                    revealInvalidSettings
+                    region={{
+                      clusterId,
+                      databaseRegion,
+                      isPreparing: isCreatingSource,
+                      error: regionError,
+                      onRetry: () => void handleNext(),
+                      isRetrying: isBusy,
+                    }}
+                  >
                     {type === 'BigQuery' && <BigQueryFields form={form} editMode={false} />}
                     {type === 'DuckLake' && <DuckLakeFields form={form} editMode={false} />}
                     {type === 'Snowflake' && <SnowflakeFields form={form} editMode={false} />}
@@ -209,6 +323,7 @@ export const PipelineCreationFlow = ({
                   <PipelineDataSection
                     type={type}
                     form={form}
+                    clusterId={clusterId}
                     onSelectNewPublication={() => setIsPublicationPanelVisible(true)}
                     revealInvalidSettings
                     showLoadError={false}
@@ -234,6 +349,8 @@ export const PipelineCreationFlow = ({
                   <PipelineDestinationReview
                     type={type}
                     control={form.control}
+                    clusterId={clusterId}
+                    databaseRegion={databaseRegion}
                     onEditDestination={() => void setStep('destination')}
                     onEditConnection={() => void setStep('connection')}
                     validationFailures={destinationValidationFailures}
@@ -247,7 +364,11 @@ export const PipelineCreationFlow = ({
                     validationFailures={pipelineValidationFailures}
                   />
                   <Separator />
-                  <PipelineReviewCosts control={form.control} publication={publication} />
+                  <PipelineReviewCosts
+                    control={form.control}
+                    publication={publication}
+                    clusterId={clusterId}
+                  />
                   <div role="status" aria-label="Pipeline validation status">
                     {submissionFailures.length > 0 && (
                       <Admonition
@@ -265,6 +386,7 @@ export const PipelineCreationFlow = ({
       </main>
       <NewPublicationPanel
         visible={isPublicationPanelVisible}
+        clusterId={clusterId}
         onClose={(name) => {
           if (name) {
             form.setValue('publicationName', name, { shouldDirty: true, shouldValidate: true })

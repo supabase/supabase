@@ -1,0 +1,15 @@
+---
+title: Infrastructure as code
+description: Learn how to manage Supabase projects, settings, and branches as code, and compare the Terraform provider with the Supabase CLI config commands for the job.
+---
+
+With infrastructure as code (IaC), you describe your infrastructure in files that you keep in Git, and a tool applies them. You don't change settings by hand in the dashboard, so changes get reviewed before they apply. Knowing the tools Supabase offers tells you which one fits your workflow.
+
+## Available tools
+
+Supabase supports two approaches:
+
+| Tool                                                                 | Use it when                                                                                |
+| -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| [Terraform provider](/docs/guides/iac/terraform)                     | You already use Terraform for your other infrastructure, or you create projects from code. |
+| [Supabase CLI config](/docs/guides/local-development/config-as-code) | You want project settings to live next to your migrations and functions in the same repo.  |

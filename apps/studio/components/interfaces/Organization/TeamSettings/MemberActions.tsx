@@ -12,7 +12,7 @@ import {
 import ConfirmationModal from 'ui-patterns/Dialogs/ConfirmationModal'
 
 import { LeaveTeamButton } from './LeaveTeamButton'
-import { canManageRole, getOrgRole } from './TeamSettings.utils'
+import { canManageRole, getMemberRoleIds, getOrgRole } from './TeamSettings.utils'
 import { useTeamSettingsData } from './TeamSettingsDataContext'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { DropdownMenuItemTooltip } from '@/components/ui/DropdownMenuItemTooltip'
@@ -65,10 +65,12 @@ export const MemberActions = ({ member }: MemberActionsProps) => {
       : undefined
   }
 
-  const roleId = member.role_ids?.[0] ?? -1
-  const canRemoveMember = (member.role_ids ?? []).every((id) =>
-    canManageRole(orgRole, roleNameFor(id))
-  )
+  const memberRoleIds = getMemberRoleIds(member, allRoles)
+  const roleId = memberRoleIds[0] ?? -1
+  const canRemoveMember =
+    memberRoleIds.length > 0
+      ? memberRoleIds.every((id) => canManageRole(orgRole, roleNameFor(id)))
+      : canManageRole(orgRole, 'No-access')
 
   const canManageTargetRole =
     !IS_PLATFORM || (isLoggedIn && !!permissionsV2 && canManageRole(orgRole, roleNameFor(roleId)))

@@ -39,8 +39,10 @@ import {
   ReplicaInitializationStatus,
   useReadReplicasStatusesQuery,
 } from '@/data/read-replicas/replicas-status-query'
+import { reportDateRangeSearchSchema } from '@/hooks/misc/useReportDateRange'
 
 export const Route = createFileRoute('/project/$ref/settings/infrastructure/replica/$replicaId')({
+  validateSearch: reportDateRangeSearchSchema,
   component: InfrastructureReadReplicaPage,
   staticData: { settingsLayoutTitle: 'Infrastructure' },
 })
