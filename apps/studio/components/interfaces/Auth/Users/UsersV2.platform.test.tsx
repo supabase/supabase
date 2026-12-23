@@ -38,7 +38,7 @@ const project: ProjectDetail = {
   status: 'ACTIVE_HEALTHY',
   subscription_id: 'subscription-1',
   updated_at: '2026-01-01T00:00:00Z',
-  connectionString: 'postgresql://postgres:password@localhost:5432/postgres',
+  connectionString: 'test-connection-string',
 }
 
 const mockAuthConfig = (hasOptedInToImprovedSearch: boolean) =>
