@@ -1,6 +1,6 @@
 ---
-title: 'Creating a Supabase client for SSR'
-description: 'Configure your Supabase client to use cookies'
+title: 'Create a Supabase client for SSR'
+description: 'Create browser and server Supabase clients with @supabase/ssr that keep the Auth session in cookies, in frameworks such as Next.js, SvelteKit, Astro, and Nuxt.'
 ---
 
 Learn how to configure your Supabase client to use cookies. Your app can then render on the server with the user already signed in.
@@ -16,7 +16,7 @@ Use this guide to:
 Refer to these reference sections to make better decisions about verifying users and caching responses:
 
 - [Choosing an auth method](#choosing-an-auth-method), before you write code that checks who the user is.
-- [Caching considerations](#caching-considerations), if you deploy behind a CDN or use ISR.
+- [Caching considerations](#caching-considerations), if you deploy behind a CDN or use Incremental Static Regeneration (ISR).
 
 ## Install
 
@@ -258,19 +258,21 @@ The Proxy is responsible for:
 
 The cookies object lets the Supabase client know how to access the cookies, so it can read and write the user session data. To make `@supabase/ssr` framework-agnostic, the cookies methods aren't hard-coded. These utility functions adapt `@supabase/ssr`'s cookie handling for Next.js.
 
-`setAll` is called whenever the library needs to write cookies, for example after a token refresh. It receives two arguments: the array of cookies to set, and a `headers` object containing the cache headers `Cache-Control`, `Expires`, and `Pragma`, which must be applied to the HTTP response to prevent CDNs from caching the response and leaking the session to other users. In the Proxy, apply these headers to the response. In Server Components, the headers cannot be set, which is why the `setAll` call is wrapped in a try/catch and the error is ignored. The Proxy handles writing cookies and headers on every request.
+`setAll` is called whenever the library needs to write cookies, for example after a token refresh. It receives two arguments: the array of cookies to set, and a `headers` object with the cache headers `Cache-Control`, `Expires`, and `Pragma`.
 
-The cookie is named `sb-<project_ref>-auth-token` by default.
+In the Proxy, apply these cache headers to the response. Without them, a CDN might cache the response and leak the session to other users.
+
+Server Components can't write cookies or headers. The `setAll` in `lib/supabase/server.ts` skips the headers and wraps its cookie writes in a try/catch that discards the error. The Proxy runs on every request that its matcher covers. When the Proxy refreshes the session, it writes the new cookies and cache headers to the response.
 
 </details>
 
 <details>
 <summary>Do I need to create a new client for every route?</summary>
 
-    Yes! Creating a Supabase client is lightweight.
+Yes. Creating a Supabase client is lightweight:
 
-    - On the server, it basically configures a `fetch` call. You need to reconfigure the fetch call anew for every request to your server, because you need the cookies from the request.
-    - On the client, `createBrowserClient` already uses a singleton pattern, so you only ever create one instance, no matter how many times you call your `createClient` function.
+- On the server, it configures a `fetch` call. Create a new server client for every request to your server, because the client needs the cookies from that request.
+- In the browser, `createBrowserClient` uses a singleton pattern, so you create only one instance, no matter how many times you call your `createClient` function.
 
 </details>
 
@@ -1032,12 +1034,12 @@ You can now use any Supabase feature from your client or server code.
 
 ## Caching considerations
 
-If your app uses ISR (Incremental Static Regeneration) or is deployed behind a CDN, caching of HTTP responses can cause users to receive another user's session. When a session is refreshed, the new token is written to the response via `Set-Cookie`. If that response is cached and served to a different user, that user will be signed in as the wrong person.
-
-See the [advanced Auth server-side rendering guide](/docs/guides/auth/server-side/advanced-guide#can-i-use-server-side-rendering-with-a-cdn-or-cache) for details and framework-specific examples.
+If your app uses ISR or is deployed behind a CDN, a cached response might carry another user's session cookie. To prevent this, see [Can I use server-side rendering with a CDN or cache?](/docs/guides/auth/server-side/advanced-guide#can-i-use-server-side-rendering-with-a-cdn-or-cache) in the Advanced guide.
 
 ## Next steps
 
-- Implement [Authentication using Email and Password](/docs/guides/auth/passwords)
-- Implement [Authentication using OAuth](/docs/guides/auth/social-sign-in)
-- [Learn more about SSR](/docs/guides/auth/server-side/advanced-guide)
+After you create the clients, add a sign-in method or read how the session flows:
+
+- [Password-based Auth](/docs/guides/auth/passwords): sign users up and in with an email or phone number and a password.
+- [Social sign-in](/docs/guides/auth/social-sign-in): sign users in with an OAuth provider, such as Google or GitHub.
+- [Advanced guide](/docs/guides/auth/server-side/advanced-guide): learn how `@supabase/ssr` keeps the session in cookies, and how to cache responses safely behind a CDN.
