@@ -63,12 +63,15 @@ describe('ValidationWarningsAdmonition', () => {
       )
     })
 
-    it('omits the notice when the flag is off', () => {
+    it('keeps generic guidance when the flag is off', () => {
       renderCollationWarning(false)
 
-      expect(screen.queryByText(FALLBACK_TITLE)).not.toBeInTheDocument()
+      expect(screen.getByText(FALLBACK_TITLE)).toBeInTheDocument()
       expect(screen.queryByText(/collation will change/)).not.toBeInTheDocument()
-      expect(screen.queryByRole('link', { name: 'Learn more' })).not.toBeInTheDocument()
+      expect(screen.getByRole('link', { name: 'Learn more' })).toHaveAttribute(
+        'href',
+        expect.stringContaining('#specific-upgrade-notes')
+      )
     })
   })
 })

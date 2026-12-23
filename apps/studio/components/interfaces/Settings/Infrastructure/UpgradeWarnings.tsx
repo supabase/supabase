@@ -328,14 +328,16 @@ export const ValidationWarningsAdmonition = ({
 
   const notices = new Map<string, ProjectUpgradeEligibilityWarning>()
   for (const warning of warnings) {
-    if (warning.type === 'collation_reindex_required' && !isCollationUxEnabled) continue
     notices.set(getWarningLink(warning, isCollationUxEnabled), warning)
   }
 
-  if (notices.size === 0) return null
-
   return (
-    <section aria-label="Upgrade notes" className="flex flex-col gap-4">
+    <section
+      aria-live="polite"
+      aria-atomic="true"
+      aria-label={notices.size > 0 ? 'Upgrade notes' : undefined}
+      className="flex flex-col gap-4 empty:sr-only"
+    >
       {Array.from(notices, ([href, warning]) => (
         <div key={href} className="flex flex-col gap-1">
           <h3 className="text-sm font-medium">{getWarningTitle(warning, isCollationUxEnabled)}</h3>

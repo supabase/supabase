@@ -88,7 +88,9 @@ export const ServiceVersionsSection = () => {
   const canShowLatestVersionHint =
     isOnLatestVersion && showDatabaseUpgrades && !isAwsK8s && !hasUpgradeAlertOrWarning
 
-  const hasAvailableUpgradeNotice = data?.eligible ? !isAwsK8s : hasNewerProjectImage(data)
+  const hasAvailableUpgradeNotice = data?.eligible
+    ? !isAwsK8s
+    : hasNewerProjectImage(data) || (data?.validation_errors ?? []).length > 0
 
   return (
     <div id="service-versions">
@@ -123,7 +125,7 @@ export const ServiceVersionsSection = () => {
                 description={
                   <>
                     Postgres {latestPgVersion} is available. Review the upgrade guide for
-                    requirements and available upgrade methods.{' '}
+                    requirements and version-specific changes.{' '}
                     <InlineLink href={`${DOCS_URL}/guides/platform/upgrading`}>
                       Read upgrade guide
                     </InlineLink>
