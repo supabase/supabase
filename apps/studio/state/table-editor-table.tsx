@@ -289,7 +289,7 @@ export const TableEditorTableStateContextProvider = ({
         } as any)
       })
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
   }, [])
 
   useEffect(() => {
@@ -336,5 +336,3 @@ export const useOptionalTableEditorTableStateSnapshot = (): TableEditorTableStat
   const snap = useSnapshot(state ?? FALLBACK_TABLE_STATE)
   return state != undefined ? (snap as TableEditorTableState) : undefined
 }
-
-export type TableEditorTableStateSnapshot = ReturnType<typeof useTableEditorTableStateSnapshot>

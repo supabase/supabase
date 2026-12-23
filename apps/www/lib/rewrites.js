@@ -40,13 +40,7 @@ const rewrites = [
     destination: `${process.env.NEXT_PUBLIC_STUDIO_URL}/:path*`,
   },
   ...(process.env.NEXT_PUBLIC_VERCEL_ENV === 'production'
-    ? [
-        {
-          source: '/docs/',
-          destination: `${process.env.NEXT_PUBLIC_DOCS_URL}`,
-        },
-        ...zoneRewrites('/docs', process.env.NEXT_PUBLIC_DOCS_URL),
-      ]
+    ? zoneRewrites('/docs', process.env.NEXT_PUBLIC_DOCS_URL)
     : []),
   ...zoneRewrites('/library', LIBRARY_URL),
   ...zoneRewrites('/design-system', process.env.NEXT_PUBLIC_DESIGN_SYSTEM_URL),
@@ -76,6 +70,9 @@ const rewrites = [
   },
   // Builder Day: the event site runs as its own Next.js app with basePath '/builderday'
   ...zoneRewrites('/builderday', 'https://builderday.vercel.app/builderday'),
+  // Supacast: the team podcast, its own Next.js app with basePath '/supacast'. It signs people in with their
+  // supabase.com login and lets in only Supabase team accounts
+  ...zoneRewrites('/supacast', 'https://supacast-alpha.vercel.app/supacast'),
   // Launch Week 16. www removes the trailing slash and the app adds it, so the root targets
   // '/launch-week/'
   {
@@ -117,6 +114,11 @@ const rewrites = [
   {
     source: '/.well-known/security.txt',
     destination: `${process.env.NEXT_PUBLIC_DOCS_URL}/.well-known/security.txt`,
+  },
+  {
+    // a rewrite, not a redirect, so the URL stays /.well-known/search
+    source: '/.well-known/search',
+    destination: `${process.env.NEXT_PUBLIC_DOCS_URL}/api/well-known-search`,
   },
   {
     // legacy AI Catalog path; /.well-known/ard.json is the canonical source

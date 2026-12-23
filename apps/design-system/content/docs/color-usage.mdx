@@ -62,34 +62,27 @@ the canonical Supabase green is required. Details in [Primary and brand colors](
 
 ### App backgrounds
 
-We use backgrounds in 2 different ways. In the ./www and ./docs sites, we use a darker background, so we have an extra background color we can use
-
-```jsx
-/**
- * ./www background color
- * ./docs background color
- */
-<body className="bg">{children}</body>
-
-/**
- * ./studio background color
- */
-<body className="bg-studio">{children}</body>
-```
+Use `bg-background` for the page. The aliases `bg` and `bg-studio` use the same color.
 
 ### Backgrounds and surfaces
 
 #### `./apps/www` + `./apps/docs`
 
-We use surfaces in 2 different ways. In the ./www and ./docs sites, we use a darker background, so we have an extra surface color we can use
+The content panel uses a border to separate it from the page.
 
 <CodeFragment name="color-usage-surface-www-and-docs" />
 
 #### `./apps/studio`
 
-For the studio (dashboard) we can use `bg-surface-100`, `bg-surface-200`, `bg-surface-300`
+Use `bg-card` for the panel and `bg-muted` for an inset. The inset is translucent, so its color depends on the panel behind it.
 
-<CodeFragment name="color-usage-surface-studio" />
+<ComponentPreview name="color-usage-surface-studio" padded={false} showDottedGrid={false} />
+
+#### Surface scale
+
+Each surface sits inside the one before it. `bg-surface-75` and `bg-surface-100` use the same color. `bg-surface-200` and `bg-surface-400` are translucent, so their color depends on the surface behind them.
+
+<ComponentPreview name="color-usage-surface-stack" padded={false} showDottedGrid={false} />
 
 #### Data grid and frame space
 

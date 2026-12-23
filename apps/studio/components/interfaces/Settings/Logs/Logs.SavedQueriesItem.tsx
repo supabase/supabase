@@ -1,7 +1,6 @@
-import { useParams } from 'common'
+import { useSearch } from '@tanstack/react-router'
 import { SqlEditor } from 'icons'
 import { EditIcon, TrashIcon } from 'lucide-react'
-import { parseAsString, useQueryStates } from 'nuqs'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { DropdownMenuItem, DropdownMenuSeparator } from 'ui'
@@ -12,6 +11,10 @@ import { LogsSidebarItem } from './SidebarV2/SidebarItem'
 import { useContentDeleteMutation } from '@/data/content/content-delete-mutation'
 import { useContentUpsertMutation } from '@/data/content/content-upsert-mutation'
 import type { UntrustedLogSqlFragment } from '@/data/logs/safe-analytics-sql'
+import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
+import { useProjectRef } from '@/hooks/misc/routeParams'
+
+const { useSetQueryStates } = createQueryHooks('/project/$ref/logs/explorer/')
 
 interface SavedQueriesItemProps {
   item: {
@@ -26,23 +29,17 @@ interface SavedQueriesItemProps {
 }
 
 export const SavedQueriesItem = ({ item }: SavedQueriesItemProps) => {
-  const { ref, queryId } = useParams()
+  const ref = useProjectRef()
+  const queryId = useSearch({ strict: false, select: (s) => s.queryId })
+  const setSavedQuery = useSetQueryStates(['queryId', 'q', 's', 'its', 'ite'])
   const [showConfirmModal, setShowConfirmModal] = useState<boolean>(false)
   const [showUpdateModal, setShowUpdateModal] = useState<boolean>(false)
-
-  const [_, setParams] = useQueryStates({
-    queryId: parseAsString.withDefault(''),
-    q: parseAsString.withDefault(''),
-    s: parseAsString.withDefault(''),
-    its: parseAsString.withDefault(''),
-    ite: parseAsString.withDefault(''),
-  })
 
   const { mutate: deleteContent } = useContentDeleteMutation({
     onSuccess: (_, vars) => {
       setShowConfirmModal(false)
       if (queryId && vars.ids.includes(queryId)) {
-        setParams({ queryId: '', q: '', s: '', its: '', ite: '' })
+        void setSavedQuery(null)
       }
       toast.success('Successfully deleted query')
     },

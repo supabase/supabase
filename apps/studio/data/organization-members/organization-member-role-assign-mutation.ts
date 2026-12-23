@@ -22,8 +22,10 @@ export async function assignOrganizationMemberRole({
   roleId,
   projects,
 }: OrganizationMemberAssignRoleVariables) {
-  const payload: components['schemas']['AssignMemberRoleBodyV2'] = { role_id: roleId }
-  if (projects !== undefined) payload.role_scoped_projects = projects
+  const payload: components['schemas']['AssignMemberRoleBodyV2'] = {
+    role_id: roleId,
+    ...(projects !== undefined ? { role_scoped_projects: projects } : {}),
+  }
 
   const { data, error } = await patch('/platform/organizations/{slug}/members/{gotrue_id}', {
     params: { path: { slug, gotrue_id: gotrueId } },

@@ -28,13 +28,13 @@ import { AlertError } from '@/components/ui/AlertError'
 import { NoSearchResults } from '@/components/ui/NoSearchResults'
 import { useGitHubConnectionsQuery } from '@/data/integrations/github-connections-query'
 import { useOrgIntegrationsQuery } from '@/data/integrations/integrations-query-org-only'
+import type { Organization } from '@/data/organizations/organizations-query'
 import { usePermissionsQuery } from '@/data/permissions/permissions-query'
 import { useOrgProjectsInfiniteQuery } from '@/data/projects/org-projects-infinite-query'
 import { useResourceWarningsQuery } from '@/data/usage/resource-warnings-query'
 import { useLocalStorageQuery } from '@/hooks/misc/useLocalStorage'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { IS_PLATFORM } from '@/lib/constants'
-import type { Organization } from '@/types'
 
 export interface ProjectListProps {
   organization?: Organization

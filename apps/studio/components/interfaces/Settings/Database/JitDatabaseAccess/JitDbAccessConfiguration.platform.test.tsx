@@ -10,7 +10,9 @@ import { beforeEach, describe, expect, test } from 'vitest'
 import { JitDbAccessApps } from './JitDbAccessApps'
 import { JitDbAccessConfiguration } from './JitDbAccessConfiguration'
 import { mockAccess } from './JitDbAccessConfiguration.test-fixtures'
+import { FGA_PERMISSIONS } from '@/hooks/misc/useCheckPermissionsV2'
 import { API_URL } from '@/lib/constants'
+import { Route as DatabaseSettingsRoute } from '@/routes/project/$ref/database/settings'
 import { createMockAuthContext } from '@/tests/lib/auth-helpers'
 import { customRender } from '@/tests/lib/custom-render'
 import { addAPIMock, mswServer, type APIErrorBody } from '@/tests/lib/msw'
@@ -41,6 +43,12 @@ beforeEach(() => {
   )
 })
 
+const databaseSettingsRouteOptions = {
+  initialUrl: '/project/default/database/settings',
+  routeId: '/project/$ref/database/settings',
+  searchValidator: DatabaseSettingsRoute.options.validateSearch,
+}
+
 async function renderConfiguration() {
   customRender(
     <FeatureFlagContext.Provider
@@ -49,6 +57,7 @@ async function renderConfiguration() {
       <JitDbAccessConfiguration />
     </FeatureFlagContext.Provider>,
     {
+      ...databaseSettingsRouteOptions,
       profileContext: createMockProfileContext(),
       authContext: createMockAuthContext(),
     }
@@ -185,6 +194,7 @@ describe('Temporary access confirmations', () => {
       })
     )
     customRender(<JitDbAccessConfiguration />, {
+      ...databaseSettingsRouteOptions,
       profileContext: createMockProfileContext(),
       authContext: createMockAuthContext(),
     })
@@ -202,6 +212,7 @@ describe('Temporary access confirmations', () => {
     mockAccess({ state: 'disabled' })
     mswServer.use(http.get(`${API_URL}/platform/profile/permissions`, () => HttpResponse.json([])))
     customRender(<JitDbAccessConfiguration />, {
+      ...databaseSettingsRouteOptions,
       profileContext: createMockProfileContext(),
       authContext: createMockAuthContext(),
     })
@@ -283,6 +294,7 @@ describe('Temporary access confirmations', () => {
         defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
       })
       customRender(<JitDbAccessConfiguration />, {
+        ...databaseSettingsRouteOptions,
         queryClient,
         profileContext: createMockProfileContext(),
         authContext: createMockAuthContext(),
@@ -382,6 +394,7 @@ describe('Temporary access confirmations', () => {
         HttpResponse.json<APIErrorBody>({ message: 'Member list unavailable' }, { status: 500 }),
     })
     customRender(<JitDbAccessConfiguration />, {
+      ...databaseSettingsRouteOptions,
       profileContext: createMockProfileContext(),
       authContext: createMockAuthContext(),
     })
@@ -433,3 +446,55 @@ describe('Temporary access confirmations', () => {
     await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
   })
 })
+
+test.each([false, true])(
+  'opens SSL confirmation only with update permission (%s)',
+  async (canUpdateSSL) => {
+    mockAccess()
+    const allPermissions = allPermissionsFor(['test-org'])
+    const permissions = canUpdateSSL
+      ? allPermissions
+      : {
+          ...allPermissions,
+          organizations: allPermissions.organizations.map((organization) => ({
+            ...organization,
+            permissions: organization.permissions.filter(
+              (permission) => permission !== FGA_PERMISSIONS.PROJECT.DATABASE_SSL_CONFIG_WRITE
+            ),
+          })),
+        }
+    mockPermissions(permissions)
+    addAPIMock({
+      method: 'get',
+      path: '/v1/projects/:ref/jit-access',
+      response: () =>
+        HttpResponse.json<Configuration>({
+          state: 'unavailable',
+          unavailableReason: 'ssl_enforcement_required',
+        }),
+    })
+    customRender(<JitDbAccessConfiguration />, {
+      ...databaseSettingsRouteOptions,
+      profileContext: createMockProfileContext(),
+      authContext: createMockAuthContext(),
+    })
+    if (canUpdateSSL) {
+      const button = await screen.findByRole('button', { name: 'Enable SSL enforcement' })
+      act(() => button.focus())
+      expect(screen.queryByRole('tooltip')).not.toBeInTheDocument()
+      await userEvent.click(button)
+      expect(await screen.findByRole('alertdialog')).toHaveTextContent('Enforce SSL on connections')
+    } else {
+      expect(
+        await screen.findByText(
+          'Token access is unavailable because SSL enforcement is off. Contact your project’s owner or administrator to turn it on.'
+        )
+      ).toBeInTheDocument()
+      expect(
+        screen.queryByRole('button', { name: 'Enable SSL enforcement' })
+      ).not.toBeInTheDocument()
+      expect(screen.queryByRole('link', { name: 'Contact support' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    }
+  }
+)

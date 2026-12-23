@@ -6,6 +6,7 @@ import {
   computeStatusFromGrants,
   createEmptyGrant,
   getAssignableJitRoleOptions,
+  getJitRolesWithoutLogin,
   getInvalidIpRangeRows,
   getJitMemberOptions,
   serializeDraftRolesForGrantMutation,
@@ -192,5 +193,23 @@ describe('getAssignableJitRoleOptions', () => {
     ])
 
     expect(options.map((option) => option.id)).toEqual(['reporting'])
+  })
+
+  it('lists the custom roles that are only missing because they cannot log in', () => {
+    const roleNames = getJitRolesWithoutLogin([
+      role('reporting'),
+      role('no_login_b', { canLogin: false }),
+      role('no_login_a', { canLogin: false }),
+      role('anon', { canLogin: false }),
+      role('supabase_auth_admin', { canLogin: false }),
+      role('pg_monitor', { canLogin: false }),
+      role('root', { canLogin: false, isSuperuser: true }),
+      role('acme_user', {
+        canLogin: false,
+        comment: '{"_supabase":{"oauth_app_id":"app"}}',
+      }),
+    ])
+
+    expect(roleNames).toEqual(['no_login_a', 'no_login_b'])
   })
 })

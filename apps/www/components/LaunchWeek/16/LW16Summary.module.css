@@ -1,0 +1,19 @@
+.pile {
+  translate: var(--pile-x) var(--pile-y);
+  scale: 0.75;
+  transition:
+    translate 0.5s cubic-bezier(0.22, 1, 0.36, 1),
+    scale 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+:global(.group):hover .unstack,
+:global(.group):focus-within .unstack {
+  translate: 0 0;
+  scale: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pile {
+    transition: none;
+  }
+}

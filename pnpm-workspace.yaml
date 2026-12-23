@@ -16,27 +16,24 @@ catalog:
   '@sentry/nextjs': ^10.75.2
   '@sentry/node': ^10.75.2
   '@sentry/tanstackstart-react': ^10.75.2
-  '@supabase/auth-js': 2.117.3
-  '@supabase/postgrest-js': 2.117.3
-  '@supabase/realtime-js': 2.117.3
+  '@supabase/auth-js': 2.120.1
+  '@supabase/postgrest-js': 2.120.1
+  '@supabase/realtime-js': 2.120.1
   '@supabase/ssr': 0.12.7
-  '@supabase/supabase-js': 2.117.3
+  '@supabase/supabase-js': 2.120.1
   '@tanstack/react-router': ^1.170.44
   '@tanstack/react-start': ^1.169.2
   '@tanstack/react-table': ^8.21.3
   '@types/node': ^26.6.6
   '@types/react': ^19.2.14
   '@types/react-dom': ^19.2.3
-  # TypeScript 7 has no programmatic API until 7.1, so `typescript` stays aliased
-  # to the 6.0-API compat package for tools that import it (typescript-eslint,
-  # Next.js build typechecking), while `@typescript/native` provides the native
-  # TS 7 `tsc` binary used by typecheck scripts.
-  # https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/
-  '@typescript/native': npm:typescript@~7.0.2
   '@vitejs/plugin-react': ^6.0.1
   '@vitest/coverage-v8': ^5.1.1
   '@vitest/ui': ^5.1.1
   cn: ^0.4.0
+  effect: ^4.2.0
+  github-slugger: ^2.0.0
+  jsonc-parser: ^3.3.1
   lodash: ^4.18.1
   lodash-es: ^4.18.1
   # Latest v1.x that satisfies minimumReleaseAge (72h). Newer patch releases
@@ -44,10 +41,11 @@ catalog:
   lucide-react: ^1.55.0
   monaco-editor: 0.52.2
   motion: ^11.18.2
-  next: ^16.4.3
+  next: ^16.5.1
   next-themes: ^0.4.6
   # Pin exact version while oxfmt is 0.x so patch releases don't cause surprise CI diffs.
   oxfmt: 0.79.0
+  oxlint: 1.96.0
   postcss: ^8.5.18
   radix-ui: ^1.4.3
   react: ^19.2.6
@@ -57,7 +55,7 @@ catalog:
   shiki: ^4.5.0
   tailwindcss: ^4.2.4
   tsx: ^4.22.0
-  typescript: ~6.0.2
+  typescript: ~7.1.2
   valtio: ^2.3.2
   vite: ^8.0.16
   velite: ^0.4.0
@@ -105,16 +103,18 @@ minimumReleaseAgeExclude:
   - react-use
   - '@astrojs/markdown-satteri@0.3.8'
   - astro@7.2.6
+  # Released 2026-12-21 with TypeScript 7 support; remove once past the 72h window.
+  - twoslash@0.3.10
+  - twoslash-protocol@0.3.10
 
 overrides:
   'monaco-editor': 'catalog:'
   '@nuxt/devtools>simple-git': ^4.0.0
-  '@mapbox/node-pre-gyp>tar': ^7.5.21
+  '@mapbox/node-pre-gyp>tar': ^8.0.2
   '@sentry/webpack-plugin>uuid': ^11.1.1
   '@usercentrics/cmp-browser-sdk>uuid': ^11.1.1
   braintrust>esbuild: ^0.28.1
   braintrust>uuid: ^11.1.1
-  cacache>tar: ^7.5.21
   dompurify: ^3.3.2
   express-rate-limit>ip-address: ^10.1.1
   # Pin h3 v1 to a single version so the Nuxt registry example (vue-blocks)
@@ -124,7 +124,6 @@ overrides:
   lodash: 'catalog:'
   lodash-es: 'catalog:'
   mdx-bundler>uuid: ^11.1.1
-  node-gyp>tar: ^7.5.21
   nodemailer: ^7.0.11
   postcss: 'catalog:'
   qs: ^6.15.2
@@ -138,3 +137,7 @@ overrides:
 
 patchedDependencies:
   react-data-grid: patches/react-data-grid.patch
+  # twoslash 0.3.10 targeted TypeScript 7.0's unstable API paths and signatures;
+  # adapt tsgo session startup to TypeScript 7.1's stabilized exports.
+  # Patch can be deleted once https://github.com/twoslashes/twoslash/pull/100 goes in into a package release.
+  twoslash@0.3.10: patches/twoslash@0.3.10.patch

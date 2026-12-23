@@ -1,14 +1,15 @@
 import { createFileRoute, useLocation, useNavigate } from '@tanstack/react-router'
-import { useParams } from 'common'
 import { useCallback } from 'react'
 
 import { useUnifiedLogsPreview } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
 import { useFunctionLogsMigration } from '@/components/interfaces/Functions/useFunctionLogsMigration'
 import { LogsPreviewer } from '@/components/interfaces/Settings/Logs/LogsPreviewer'
 import { useEdgeFunctionQuery } from '@/data/edge-functions/edge-function-query'
+import { legacyLogsSearchSchema } from '@/hooks/analytics/useLogsUrlState'
 
 export const Route = createFileRoute('/project/$ref/functions/$functionSlug/invocations')({
   component: LogPage,
+  validateSearch: legacyLogsSearchSchema,
   staticData: {
     edgeFunctionDetailsTitle: 'Invocations',
   },
@@ -17,7 +18,7 @@ export const Route = createFileRoute('/project/$ref/functions/$functionSlug/invo
 function LogPage() {
   const { href: asPath } = useLocation()
   const navigate = useNavigate()
-  const { ref, functionSlug } = useParams()
+  const { ref, functionSlug } = Route.useParams()
   const { isEnabled: isUnifiedLogsEnabled, isLoading: isLoadingPreview } = useUnifiedLogsPreview()
 
   const { data: selectedFunction, isPending: isLoading } = useEdgeFunctionQuery({
@@ -52,7 +53,7 @@ function LogPage() {
     <div className="flex-1">
       <LogsPreviewer
         condensedLayout
-        projectRef={ref as string}
+        projectRef={ref}
         queryType="fn_edge"
         filterOverride={{ 'request.pathname': `/functions/v1/${selectedFunction.slug}` }}
       />

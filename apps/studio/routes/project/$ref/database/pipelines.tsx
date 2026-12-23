@@ -1,9 +1,16 @@
 import { createFileRoute, Outlet } from '@tanstack/react-router'
-import { useParams } from 'common'
+import { z } from 'zod'
 
-import { PipelineRequestStatusProvider } from '@/state/replication-pipeline-request-status'
+import { PipelineClusterScope } from '@/components/interfaces/Database/Replication/PipelineClusterScope'
+import { usePipelineMoveSync } from '@/components/interfaces/Database/Replication/usePipelineMoveSync'
+import { searchString } from '@/lib/search-params'
+
+const pipelinesSearchSchema = z.object({
+  cluster_id: searchString(),
+})
 
 export const Route = createFileRoute('/project/$ref/database/pipelines')({
+  validateSearch: pipelinesSearchSchema,
   component: PipelinesShell,
   staticData: {
     databaseLayoutTitle: 'Pipelines',
@@ -11,11 +18,11 @@ export const Route = createFileRoute('/project/$ref/database/pipelines')({
 })
 
 function PipelinesShell() {
-  const { ref: projectRef } = useParams()
+  usePipelineMoveSync()
 
   return (
-    <PipelineRequestStatusProvider key={projectRef}>
+    <PipelineClusterScope>
       <Outlet />
-    </PipelineRequestStatusProvider>
+    </PipelineClusterScope>
   )
 }

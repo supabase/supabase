@@ -29,7 +29,7 @@ export default function DataGridDemo() {
       resizable: false,
       headerCellClass: 'border-default border-r border-b',
       renderCell: ({ row }) => {
-        // eslint-disable-next-line react-hooks/rules-of-hooks
+        // oxlint-disable-next-line react/rules-of-hooks
         const { isRowSelected, onRowSelectionChange } = useRowSelection()
 
         return (

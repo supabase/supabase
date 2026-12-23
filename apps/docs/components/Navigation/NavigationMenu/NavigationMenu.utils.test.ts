@@ -1,10 +1,9 @@
 import { describe, expect, it } from 'vitest'
 
 import type { GlobalMenuItems, NavMenuSection } from '../Navigation.types'
-import * as currentNavItems from './NavigationMenu.constants'
+import * as NavItems from './NavigationMenu.constants'
 import { getListedMenuId, getMenuGroupLabelByPath } from './NavigationMenu.utils'
-import { isEnabled, isMenu } from '~/features/IaNav/navTree'
-import * as option1NavItems from '~/features/IaNav/option1.constants'
+import { isEnabled, isMenu } from './navTree'
 
 const MENU: GlobalMenuItems = [
   [{ label: 'Start', href: '/guides/getting-started' }],
@@ -29,8 +28,8 @@ const pageUrls = (entry: Partial<NavMenuSection>): string[] =>
 
 describe('getListedMenuId', () => {
   // reference pages pass their own menu id, so only guide pages resolve from the tree
-  it('opens every guide of the option-1 trees in a sidebar that lists it', () => {
-    const navItems: Record<string, unknown> = option1NavItems
+  it('opens every guide in a sidebar that lists it', () => {
+    const navItems: Record<string, unknown> = NavItems
     const menus = Object.values(navItems).filter(isMenu).filter(isEnabled)
     const unlistedUrls = menus
       .flatMap((menu) => menu.items.flatMap(pageUrls))
@@ -47,7 +46,7 @@ describe('getListedMenuId', () => {
     expect(
       getListedMenuId({
         pathname: '/guides/storage/schema/custom-roles',
-        navItems: currentNavItems,
+        navItems: NavItems,
       })
     ).toBe('storage')
   })
