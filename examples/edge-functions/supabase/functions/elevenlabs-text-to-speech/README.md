@@ -93,7 +93,7 @@ The function is designed in a way that it can be used directly as a source for a
 
 ```html
 <audio
-  src="https://${SUPABASE_PROJECT_REF}.supabase.co/functions/v1/elevenlabs-text-to-speech?text=Hello%2C%20world!&voiceId=JBFqnCBsd6RMkjVDRZzb"
+  src="https://${SUPABASE_PROJECT_REF}.supabase.co/functions/v1/elevenlabs-text-to-speech?text=Hello%2C%20world!&voiceId=YOUR_VOICE_ID"
   controls
 />
 ```
@@ -102,7 +102,7 @@ You can find an example frontend implementation in the complete code example on 
 
 ### Try it out
 
-Navigate to `http://127.0.0.1:54321/functions/v1/elevenlabs-text-to-speech?text=hello%20world`.
+Navigate to `http://127.0.0.1:54321/functions/v1/elevenlabs-text-to-speech?text=hello%20world&voiceId=YOUR_VOICE_ID`.
 
 Afterwards, navigate to `http://127.0.0.1:54323/project/default/storage/buckets/audio` to see the audio file in your local Supabase Storage bucket.
 
@@ -112,7 +112,7 @@ The function is designed in a way that it can be used directly as a source for a
 
 ```html
 <audio
-  src="https://${SUPABASE_PROJECT_REF}.supabase.co/functions/v1/elevenlabs-text-to-speech?text=Hello%2C%20world!&voiceId=JBFqnCBsd6RMkjVDRZzb"
+  src="https://${SUPABASE_PROJECT_REF}.supabase.co/functions/v1/elevenlabs-text-to-speech?text=Hello%2C%20world!&voiceId=YOUR_VOICE_ID"
   controls
 />
 ```
