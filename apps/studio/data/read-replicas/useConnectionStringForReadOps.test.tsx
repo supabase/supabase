@@ -34,7 +34,7 @@ const replica: Database = {
   db_user: 'postgres',
   restUrl: 'https://replica-1.supabase.co',
   db_host: 'db.replica-1.supabase.co',
-  connectionString: 'postgresql://postgres:password@db.replica-1.supabase.co:5432/postgres',
+  connectionString: 'replica-connection-string',
   connection_string_read_only: null,
 }
 
