@@ -3,7 +3,6 @@
 import { isFeatureEnabled } from 'common/enabled-features'
 import { DevToolbarTrigger } from 'dev-tools'
 import dynamic from 'next/dynamic'
-import Image from 'next/image'
 import Link from 'next/link'
 import { useTheme } from 'next-themes'
 import type { Ref } from 'react'
@@ -14,8 +13,8 @@ import { SignedInSwitch } from 'ui-patterns/SignedInSwitch/SignedInSwitch'
 import { HeadingReel } from 'ui-patterns/Toc/heading-reel'
 import { TopNavMenuToggle } from 'ui-patterns/TopNav/TopNavMenuToggle'
 
-import { getCustomContent } from '../../../lib/custom-content/getCustomContent'
 import { HeaderBreadcrumbs } from './HeaderBreadcrumbs'
+import { InlineLogo } from './InlineLogo'
 import { PageActionButtons } from './PageActionButtons'
 import { AskAiTrigger } from '@/features/SearchV2'
 import { SearchV2IconTrigger } from '@/features/SearchV2/SearchV2Trigger'
@@ -144,35 +143,14 @@ const HeaderLogo = memo(() => (
 
 HeaderLogo.displayName = 'HeaderLogo'
 
-const HeaderLogoContent = ({ hasDocsLabel = true }: HeaderLogoProps) => {
-  const { navigationLogo } = getCustomContent(['navigation:logo'])
-
-  return (
-    <>
-      <Image
-        className={cn('hidden dark:block m-0!', largeLogo && 'h-[36px]')}
-        src={navigationLogo?.dark ?? '/docs/supabase-dark.svg'}
-        priority={true}
-        loading="eager"
-        width={navigationLogo?.width ?? 96}
-        height={navigationLogo?.height ?? 18}
-        alt="Supabase wordmark"
-      />
-      <Image
-        className={cn('block dark:hidden m-0!', largeLogo && 'h-[36px]')}
-        src={navigationLogo?.light ?? '/docs/supabase-light.svg'}
-        priority={true}
-        loading="eager"
-        width={navigationLogo?.width ?? 96}
-        height={navigationLogo?.height ?? 18}
-        alt="Supabase wordmark"
-      />
-      {hasDocsLabel ? (
-        <span className="font-mono text-sm font-medium text-primary mb-px">DOCS</span>
-      ) : null}
-    </>
-  )
-}
+const HeaderLogoContent = ({ hasDocsLabel = true }: HeaderLogoProps) => (
+  <>
+    <InlineLogo className={cn(largeLogo && 'h-9')} />
+    {hasDocsLabel ? (
+      <span className="font-mono text-sm font-medium text-primary mb-px">DOCS</span>
+    ) : null}
+  </>
+)
 
 const MobileHeaderLogo = ({ scrolledTitle }: { scrolledTitle?: string | null }) => {
   // the large logo is taller than the reel, so it does not roll
