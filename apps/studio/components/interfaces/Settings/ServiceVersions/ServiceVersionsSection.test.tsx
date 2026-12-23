@@ -252,7 +252,7 @@ describe('ServiceVersionsSection', () => {
       ...latestVersionEligibility,
       data: { ...latestVersionEligibility.data, validation_errors: ['Remove read replicas'] },
     })
-    render(<ServiceVersionsSection projectRef="project-ref" />)
+    render(<ServiceVersionsSection />)
     expect(screen.getByText('Validation errors: Remove read replicas')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Available' })).toBeInTheDocument()
   })
