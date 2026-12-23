@@ -46,7 +46,7 @@ import {
   updateTable as updateTableMutation,
 } from '@/data/tables/table-update-mutation'
 import { getTables } from '@/data/tables/tables-query'
-import { isObject, isObjectContainingKeys, timeout, tryParseJson } from '@/lib/helpers'
+import { isObject, timeout, tryParseJson } from '@/lib/helpers'
 import type { SafePostgresColumn } from '@/lib/postgres-types'
 import { RoleImpersonationState, wrapWithRoleImpersonation } from '@/lib/role-impersonation'
 import type { useTrack } from '@/lib/telemetry/track'
@@ -649,6 +649,8 @@ export const createTable = async ({
     }
   )
 
+  let importError: unknown
+
   // If the user is importing data via a spreadsheet
   if (importContent !== undefined) {
     await Sentry.startSpan(
@@ -662,7 +664,7 @@ export const createTable = async ({
 
         if (importContent.file && importContent.rowCount > 0) {
           // Via a CSV file
-          const { error } = await insertRowsViaSpreadsheet({
+          const result = await insertRowsViaSpreadsheet({
             projectRef,
             connectionString,
             file: importContent.file,
@@ -687,19 +689,10 @@ export const createTable = async ({
             },
             emptyStringAsNullHeaders: importContent.emptyStringAsNullHeaders,
           })
-
-          if (error !== undefined) {
-            span.setAttribute('import.error', 1)
-            toast.error('Do check your spreadsheet if there are any discrepancies.')
-            const message = isObjectContainingKeys(error, ['message'])
-              ? String(error.message)
-              : 'An unknown error occurred during data import.'
-            toast.error(message)
-            console.error('Error:', { error, message })
-          }
+          importError = result.error
         } else {
           // Via text copy and paste
-          await insertTableRows({
+          const result = await insertTableRows({
             projectRef,
             connectionString,
             table,
@@ -723,6 +716,12 @@ export const createTable = async ({
             },
             emptyStringAsNullHeaders: importContent.emptyStringAsNullHeaders,
           })
+          importError = result.error
+        }
+
+        if (importError !== undefined) {
+          span.setAttribute('import.error', 1)
+          console.error('Failed to import data:', importError)
         }
 
         // For identity columns, manually raise the sequences (batched for performance)
@@ -764,8 +763,8 @@ export const createTable = async ({
     }
   )
 
-  // Finally, return the created table
-  return { table }
+  // Finally, return the created table, along with the error if importing its data failed
+  return { table, importError }
 }
 
 /** TODO: Refactor to do in a single transaction */

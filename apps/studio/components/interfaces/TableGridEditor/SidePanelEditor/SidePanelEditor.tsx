@@ -59,6 +59,7 @@ import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { useConfirmOnClose } from '@/hooks/ui/useConfirmOnClose'
 import { useVisibleKey } from '@/hooks/ui/useVisibleKey'
 import { type ApiPrivilegesByRole } from '@/lib/data-api-types'
+import { getErrorMessage } from '@/lib/get-error-message'
 import { isObjectContainingKeys } from '@/lib/helpers'
 import type { SafePostgresTable } from '@/lib/postgres-types'
 import { useTrack } from '@/lib/telemetry/track'
@@ -733,7 +734,7 @@ export const SidePanelEditor = ({
             })
 
             try {
-              const { table } = await createTable({
+              const { table, importError } = await createTable({
                 projectRef: project?.ref!,
                 connectionString: project?.connectionString,
                 toastId,
@@ -782,10 +783,17 @@ export const SidePanelEditor = ({
                 }
               )
 
-              toast.success(`Table ${table.name} is good to go!`, {
-                id: toastId,
-                icon: <StatusIcon variant="default" />,
-              })
+              if (importError !== undefined) {
+                toast.error(
+                  `Created table ${table.name}, but there was an error importing its data: ${getErrorMessage(importError, 'An unknown error occurred during import')}`,
+                  { id: toastId }
+                )
+              } else {
+                toast.success(`Table ${table.name} is good to go!`, {
+                  id: toastId,
+                  icon: <StatusIcon variant="default" />,
+                })
+              }
 
               onTableCreated(table)
             } catch (error) {

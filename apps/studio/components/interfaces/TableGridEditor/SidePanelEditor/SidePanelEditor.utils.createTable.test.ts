@@ -146,6 +146,7 @@ describe('createTable', () => {
 
     expect(result).toStrictEqual({
       table: mockTableResult,
+      importError: undefined,
     })
   })
 
@@ -415,6 +416,37 @@ describe('createTable', () => {
         track: mockTrack,
       })
     ).rejects.toThrow('SQL execution failed')
+  })
+
+  it('should return the error when importing pasted data fails', async () => {
+    const insertError = new Error('invalid input syntax for type bigint: "abc"')
+    mockExecuteSql.mockImplementation(({ queryName }: { queryName: string }) =>
+      queryName === 'table-rows-insert-batch'
+        ? Promise.reject(insertError)
+        : Promise.resolve({ result: [] })
+    )
+
+    const result = await createTable({
+      projectRef,
+      connectionString,
+      toastId,
+      payload: basePayload,
+      columns: [createColumnField({ name: 'amount', format: 'int8' })],
+      foreignKeyRelations: [],
+      isRLSEnabled: false,
+      importContent: {
+        headers: ['amount'],
+        rowCount: 1,
+        columnTypeMap: { amount: 'int8' },
+        selectedHeaders: ['amount'],
+        emptyStringAsNullHeaders: ['amount'],
+        rows: [{ amount: 'abc' }],
+        resolve: () => {},
+      },
+      track: mockTrack,
+    })
+
+    expect(result).toEqual({ table: mockTableResult, importError: insertError })
   })
 
   it('should create table in non-public schema', async () => {
