@@ -96,6 +96,8 @@ export const InputField = ({
         </FormItemLayout>
       )
     } else {
+      // Radix reserves the empty string for clearing the selection, but it's a valid enum label.
+      const prefix = 'enum:'
       return (
         <FormItemLayout
           isReactForm={false}
@@ -106,8 +108,12 @@ export const InputField = ({
           className="[&>div:first-child>span]:text-foreground-lighter"
         >
           <Select
-            value={field.value ?? ''}
-            onValueChange={(value: string) => onUpdateField({ [field.name]: value })}
+            value={field.value == null ? '' : prefix + field.value}
+            onValueChange={(value) =>
+              onUpdateField({
+                [field.name]: value.startsWith(prefix) ? value.slice(prefix.length) : null,
+              })
+            }
             disabled={!isEditable}
           >
             <SelectTrigger>
@@ -115,10 +121,10 @@ export const InputField = ({
             </SelectTrigger>
             <SelectContent>
               <SelectGroup>
-                <SelectItem value={null as any}>---</SelectItem>
+                <SelectItem value="null">---</SelectItem>
                 {field.enums.map((value) => (
-                  <SelectItem key={value} value={value}>
-                    {value}
+                  <SelectItem key={value} value={prefix + value}>
+                    {value === '' ? 'Empty string' : value}
                   </SelectItem>
                 ))}
               </SelectGroup>

@@ -1,6 +1,6 @@
 import type { PGTable } from '@supabase/pg-meta'
 import { MAX_CHARACTERS } from '@supabase/pg-meta/src/query/table-row-query'
-import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { mockAnimationsApi } from 'jsdom-testing-mocks'
 import { HttpResponse } from 'msw'
@@ -117,6 +117,41 @@ describe('RowEditor', () => {
       },
     })
   })
+
+  it.each([
+    { option: 'Empty string', expected: '' },
+    { option: 'null', expected: 'null' },
+    { option: '---', expected: null },
+  ])(
+    'inserts the selected enum option "$option" even with a default',
+    async ({ option, expected }) => {
+      const saveChanges = vi.fn()
+      renderRowEditor({
+        selectedTable: {
+          ...table,
+          columns: [
+            {
+              ...table.columns![1],
+              name: 'mood',
+              format: 'v_mood',
+              enums: ['happy', '', 'null'],
+              default_value: "'happy'::v_mood",
+            },
+          ],
+        },
+        saveChanges,
+      })
+
+      const trigger = await screen.findByRole('combobox')
+      fireEvent.click(trigger)
+      const listbox = within(await screen.findByRole('listbox'))
+      fireEvent.click(listbox.getByRole('option', { name: option }))
+      expect(trigger).toHaveTextContent(option)
+      fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+      expect(saveChanges.mock.calls[0][0]).toEqual({ mood: expected })
+    }
+  )
 
   describe('duplicating a row', () => {
     it('opens as a new record seeded from the row, with the identity primary key cleared', async () => {

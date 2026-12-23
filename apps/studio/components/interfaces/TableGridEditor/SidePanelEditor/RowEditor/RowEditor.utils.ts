@@ -326,6 +326,7 @@ export const generateRowObjectFromFields = ({
       useDefaultForEmptyValues &&
       value === '' &&
       (field.isIdentity || field.defaultValue !== null) &&
+      (isArray || !field.enums.includes('')) &&
       !TEXT_TYPES.includes(field.format)
 
     if (shouldUseDefaultValue) {
