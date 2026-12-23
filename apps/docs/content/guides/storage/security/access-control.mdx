@@ -78,7 +78,7 @@ With both policies, each user can upload only to their own folder and read only 
 
 ### Let anyone read files in a bucket
 
-To let anyone with the publishable key download files from the `avatars` bucket without listing them, limit a `select` policy to the download operations. The `allow_any_operation()` filter keeps the bucket's contents from being listed.
+To let anyone with the publishable key download files from the `avatars` bucket without listing them, limit a `select` policy to the download operations. Both names are needed: on the hosted platform a download is also checked under `object.get_authenticated_info`, so a policy that admits only `object.get_authenticated` refuses hosted downloads. The `allow_any_operation()` filter keeps the bucket's contents from being listed.
 
 ```sql
 create policy "Avatar images are publicly accessible."
