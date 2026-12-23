@@ -193,8 +193,10 @@ export const getCachedBucket = (
     // old data if the refetch fails, so it must not stand in for a fresh single-bucket fetch
     if (query.state.isInvalidated) continue
 
+    // Loading another page advances `dataUpdatedAt` without refetching the earlier pages, so only
+    // the last page's rows are known to be as fresh as that timestamp
     const pages = (query.state.data as InfiniteData<Bucket[]> | undefined)?.pages
-    const bucket = pages?.flat().find((b) => b.id === bucketId)
+    const bucket = pages?.at(-1)?.find((b) => b.id === bucketId)
     if (bucket && (!match || query.state.dataUpdatedAt > match.updatedAt)) {
       match = { bucket, updatedAt: query.state.dataUpdatedAt }
     }

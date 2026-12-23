@@ -97,4 +97,21 @@ describe('useBucketInfoQueryPreferCached', () => {
     await waitFor(() => expect(result.current.bucket?.public).toBe(true))
     expect(bucketRequests).toHaveBeenCalledTimes(1)
   })
+
+  it('seeds only from the last loaded page, whose fetch time the list timestamp reflects', async () => {
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { staleTime: 60_000, retry: false } },
+    })
+    // The second page was just fetched, which advances the list's timestamp, but page one was not
+    queryClient.setQueryData(listKey, {
+      pages: [[privateBucket], [{ ...privateBucket, id: 'photos', name: 'photos' }]],
+      pageParams: [0, 1],
+    })
+
+    const { result } = renderBucketInfo(queryClient)
+
+    expect(result.current.bucket).toBeUndefined()
+    await waitFor(() => expect(result.current.bucket?.public).toBe(true))
+    expect(bucketRequests).toHaveBeenCalledTimes(1)
+  })
 })
