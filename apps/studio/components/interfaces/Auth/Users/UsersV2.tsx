@@ -325,6 +325,15 @@ export const UsersV2 = () => {
     authConfig?.INDEX_WORKER_ENSURE_USER_SEARCH_INDEXES_EXIST === true &&
     indexWorkerStatus?.is_in_progress === true
 
+  // Searches, filters and custom sorts wait for the index statuses even without opting in, so
+  // that only the default list can reach the database before the index check has finished.
+  const isDefaultList =
+    filterKeywords.length === 0 &&
+    filterUserType === 'all' &&
+    selectedProviders.length === 0 &&
+    sortByValue === 'created_at:desc'
+  const shouldWaitForIndexStatuses = hasOptedInToImprovedSearch || !isDefaultList
+
   // Avoids refetching an identical query when only the filter column changes (column is part of the query key).
   const shouldUseColumnSearch =
     filterKeywords.length > 0 && (improvedSearchEnabled || specificFilterColumn !== 'freeform')
@@ -365,10 +374,9 @@ export const UsersV2 = () => {
       // [Joshen] This is to prevent the dashboard from invalidating when refocusing as it may create
       // a barrage of requests to invalidate each page esp when the project has many many users.
       staleTime: Infinity,
-      // The list SQL and pagination differ between improved and legacy search, so wait only for
-      // what decides the variant: the index statuses matter only once the project has opted in,
-      // and the index worker status never affects the variant.
-      enabled: !isAuthConfigLoading && (!hasOptedInToImprovedSearch || !isUserSearchIndexesLoading),
+      // The list SQL and pagination differ between improved and legacy search, so the variant has
+      // to be settled first. The index worker status never affects it.
+      enabled: !isAuthConfigLoading && (!shouldWaitForIndexStatuses || !isUserSearchIndexesLoading),
     }
   )
 

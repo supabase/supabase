@@ -79,7 +79,7 @@ const mockPgMeta = (statements: string[], indexStatuses?: IndexStatus[]) => {
   return { releaseIndexStatuses }
 }
 
-const renderUsers = (improvedUserSearch: boolean) => {
+const renderUsers = (improvedUserSearch: boolean, searchParams?: string) => {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   queryClient.setQueryData(miscKeys.enabledFeaturesOverride(), { disabled_features: [] })
   // The project layout has resolved the project details by the time this page mounts
@@ -91,13 +91,13 @@ const renderUsers = (improvedUserSearch: boolean) => {
     >
       <UsersV2 />
     </FeatureFlagContext.Provider>,
-    { queryClient, initialUrl: '/project/default/auth/users' }
+    { queryClient, initialUrl: '/project/default/auth/users', nuqs: { searchParams } }
   )
   return { ...rendered, queryClient }
 }
 
 describe('UsersV2 list query', () => {
-  it('does not wait for the index statuses or worker status when not opted in to improved search', async () => {
+  it('loads the default list without waiting for the index or worker status when not opted in', async () => {
     const statements: string[] = []
     mockAuthConfig(false)
     mockPgMeta(statements)
@@ -106,6 +106,27 @@ describe('UsersV2 list query', () => {
 
     await waitFor(() => expect(statements.some(isUsersList)).toBe(true))
   })
+
+  it.each(['?keywords=jane', '?userType=verified', '?providers=email', '?sortBy=email:asc'])(
+    'waits for the index statuses before querying %s when not opted in',
+    async (searchParams) => {
+      const statements: string[] = []
+      mockAuthConfig(false)
+      const { releaseIndexStatuses } = mockPgMeta(statements, [])
+
+      const { queryClient } = renderUsers(false, searchParams)
+
+      await waitFor(() =>
+        expect(queryClient.getQueryState(authKeys.authConfig('default'))?.status).toBe('success')
+      )
+      expect(statements.some(isUsersList)).toBe(false)
+      expect(queryClient.isFetching({ queryKey: authKeys.usersInfinite('default') })).toBe(0)
+
+      releaseIndexStatuses()
+
+      await waitFor(() => expect(statements.some(isUsersList)).toBe(true))
+    }
+  )
 
   it('requests the improved list only after the index statuses resolve once opted in', async () => {
     const statements: string[] = []
