@@ -24,7 +24,7 @@ These steps are for Prisma ORM 8. If your project uses Prisma ORM 7, [upgrade it
 
     Skip this step if a table has a foreign key to `auth.users` or a policy that calls `auth.uid()`, or if you plan to add one. The `prisma` role can't use the `auth` schema. Instead, do the following:
 
-    - Connect as the `postgres` role in steps 3 and 4.
+    - Connect as the `postgres` role in steps 3 and 4. If you'll query as the signed-in user with Prisma's Supabase extension, choose the server-based tabs, even for a serverless app. Its client sets the user's role on the connection, and the Transaction pooler could pass that connection to another request.
     - Before you create tables in step 5, add the line `@@rls` to every model, to turn on [Row Level Security](/docs/guides/database/postgres/row-level-security). Without it, your tables can be public.
 
     For your contract to reference `auth.users`, you need Prisma's [Supabase extension](https://www.prisma.io/extensions/supabase), which is in Early Access.
@@ -335,7 +335,7 @@ These steps are for Prisma ORM 8. If your project uses Prisma ORM 7, [upgrade it
       </TabPanel>
       <TabPanel id="established-projects" label="Populated Projects">
 
-      If your tables use Supabase Auth, the contract keeps your foreign keys to `auth.users` and your Row Level Security policies only with Prisma's [Supabase extension](https://www.prisma.io/extensions/supabase), which is in Early Access. Add it as its documentation describes, then continue here.
+      If your tables use Supabase Auth, the contract keeps your foreign keys to `auth.users` and your Row Level Security policies only with Prisma's [Supabase extension](https://www.prisma.io/extensions/supabase). The extension is in Early Access. Add it as its documentation describes, then continue here.
 
       Write the contract from your tables:
 
@@ -582,7 +582,7 @@ These steps are for Prisma ORM 8. If your project uses Prisma ORM 7, [upgrade it
     - Create the role there with step 1.
     - Give it any tables you created there in the Dashboard. The SQL is in the **Populated Projects** tab of step 5.
 
-    If your contract lists Postgres extensions, enable them in production before you deploy, on the [Extensions](/dashboard/project/_/database/extensions) page or with SQL such as `create extension if not exists vector with schema extensions;`.
+    If your contract lists Postgres extensions, enable them in production before you deploy. Use the [Extensions](/dashboard/project/_/database/extensions) page, or SQL such as `create extension if not exists vector with schema extensions;`.
 
     For each deploy, run `prisma db migrate` from your machine or from CI. Set `PRODUCTION_DATABASE_URL` to the production project's Session pooler string, with the same role as in step 3.
 
