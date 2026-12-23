@@ -415,7 +415,7 @@ WARNING:  database "postgres" has a collation version mismatch
 DETAIL:  The database was created using collation version 2.39, but the operating system provides version 2.40.
 ```
 
-Upgrading your project can change the collation version. In that case, the Dashboard tells you before you upgrade:
+Upgrading your project can change the collation version. When it does, the **Service versions** section on your project's [General settings](/dashboard/project/_/settings/general) page shows a notice before you upgrade:
 
 <Image
   alt="The Service versions page in the Dashboard, showing the Auth, PostgREST, and Postgres versions, an Upgrade project button, and below it notices about GraphQL introspection and about the database's collation changing with this upgrade"
