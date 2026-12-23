@@ -191,6 +191,20 @@ const INTEGER_REGEX = /^-?(?:0|[1-9]\d*)$/
 // likely part of a code such as 12E5.
 const DECIMAL_REGEX = /^-?(?:(?:0|[1-9]\d*)?\.\d+(?:e[+-]?\d+)?|(?:0|[1-9]\d*)e[+-]\d+)$/i
 
+/** Writes a number as its significant digits and an exponent, so that 1.50 and 15e-1 compare equal. */
+const toSignificantDigits = (value: string) => {
+  const [mantissa, exponent = '0'] = value.replace(/^-/, '').toLowerCase().split('e')
+  const [whole, fraction = ''] = mantissa.split('.')
+  const digits = (whole + fraction).replace(/^0+/, '')
+  const significant = digits.replace(/0+$/, '')
+  if (significant.length === 0) return '0'
+  return `${significant}e${Number(exponent) - fraction.length + digits.length - significant.length}`
+}
+
+/** float8 rounds values with more digits than it can hold, such as 9007199254740993.0. */
+const fitsFloat8 = (cell: string) =>
+  toSignificantDigits(cell) === toSignificantDigits(String(Number(cell)))
+
 /**
  * `Number()` also accepts text that isn't a quantity, such as the ZIP code 02134 or the phone number
  * +15551234567. A numeric column would drop the zero and the plus sign, so a single cell like that
@@ -212,9 +226,7 @@ const inferNumericColumnType = (values: unknown[]): 'int8' | 'float8' | 'text' =
   }
 
   const isAllNumeric = cells.every((cell) => INTEGER_REGEX.test(cell) || DECIMAL_REGEX.test(cell))
-  // float8 rounds integers past 2^53
-  const fitsFloat8 = integers.every((cell) => Number.isSafeInteger(Number(cell)))
-  return isAllNumeric && fitsFloat8 ? 'float8' : 'text'
+  return isAllNumeric && cells.every(fitsFloat8) ? 'float8' : 'text'
 }
 
 export const inferColumnType = (column: string, rows: unknown[]): InferredColumnType => {
