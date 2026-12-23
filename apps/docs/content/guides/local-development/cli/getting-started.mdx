@@ -342,7 +342,7 @@ Beta builds are attached to [GitHub pre-releases](https://github.com/supabase/cl
 
 ### Update the Supabase CLI [#updating-the-supabase-cli]
 
-Update the CLI with the same package manager you installed it with. See the [CLI releases page](https://github.com/supabase/cli/releases) for available versions. For which service versions a CLI update changes, see [Local service versions](#local-service-versions).
+Update the CLI with the same package manager you installed it with. See the [CLI releases page](https://github.com/supabase/cli/releases) for available versions. To learn which service versions a CLI update changes, see [Local service versions](#local-service-versions).
 
 <Tabs
   scrollable
@@ -445,7 +445,7 @@ If you have any Supabase containers running locally, stop them and delete their 
 
 After the upgrade, start the local stack again:
 
-1. If your project is linked, refresh the saved service versions:
+1. If your project is linked, refresh the saved service versions. Replace `YOUR_PROJECT_REF` with your project reference, which `supabase link` saves in `supabase/.temp/project-ref`:
 
    ```sh
    supabase link --project-ref YOUR_PROJECT_REF
