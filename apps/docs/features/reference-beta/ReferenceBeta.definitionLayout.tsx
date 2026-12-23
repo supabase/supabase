@@ -148,7 +148,11 @@ function DefinitionBody({
       {body.http && (
         <CodeBlock lang="http" contents={`${body.http.method} ${body.http.path}`} hideControls />
       )}
-      {body.signature && <CodeBlock lang={library.meta.code_lang} contents={body.signature} />}
+      {body.signature && (
+        <Section title="Signature" level={level}>
+          <CodeBlock lang={library.meta.code_lang} contents={body.signature} />
+        </Section>
+      )}
       {body.usage && <CodeBlock lang="sh" contents={body.usage} />}
 
       {body.type_params && body.type_params.length > 0 && (
