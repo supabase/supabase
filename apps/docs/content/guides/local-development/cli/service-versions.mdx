@@ -1,0 +1,34 @@
+---
+id: 'service-versions'
+title: 'Local service versions'
+description: 'Learn where your Supabase CLI local stack gets the version of each service, how a linked project uses its hosted versions, and how to compare the two.'
+---
+
+Knowing where the Supabase CLI gets your local stack's service versions tells you when a fix on the Supabase Platform reaches your local stack. For how to update the CLI and start the local stack again, see [Update the Supabase CLI](/docs/guides/local-development/cli/getting-started#updating-the-supabase-cli).
+
+## How the CLI picks service versions
+
+The local stack runs each service, such as Postgres, Auth, PostgREST, Realtime, Storage, and Studio, from a Docker image. The installed CLI release pins the version of each image.
+
+The following table shows where each version comes from and how to update it:
+
+| Services                                                                                                                              | Version comes from                               | To update it                                                                               |
+| ------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ | ------------------------------------------------------------------------------------------ |
+| Postgres, Auth, PostgREST, and Storage in a [linked project](/docs/guides/local-development/local-and-hosted-projects#linked-project) | The hosted project, when you run `supabase link` | After the hosted project updates, link the project again, then start the local stack again |
+| Every other service, and every service in an unlinked project                                                                         | The installed CLI release                        | Update to a CLI release that ships the version you need, then start the local stack again  |
+
+To list the image version of each service that `supabase start` uses, run:
+
+```sh
+supabase services
+```
+
+For a linked project, the output also lists the hosted versions of Postgres, Auth, PostgREST, and Storage, so you can compare them.
+
+If your access token can't read the project's secret API keys, `supabase link` updates only the Postgres version, and `supabase services` shows no hosted versions.
+
+## Related resources
+
+- [Update the Supabase CLI](/docs/guides/local-development/cli/getting-started#updating-the-supabase-cli): update the CLI and start the local stack with the updated versions.
+- [`supabase link`](/docs/reference/cli/supabase-link): flags and options for linking a hosted project.
+- [`supabase services`](/docs/reference/cli/supabase-services): flags and output of the version listing.

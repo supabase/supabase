@@ -2588,6 +2588,10 @@ export const local_development: NavMenuConstant = {
           url: '/guides/local-development/docker-and-native-runtimes' as `/${string}`,
         },
         {
+          name: 'Local service versions',
+          url: '/guides/local-development/cli/service-versions' as `/${string}`,
+        },
+        {
           name: 'Declarative database schemas',
           url: '/guides/local-development/declarative-database-schemas' as `/${string}`,
         },

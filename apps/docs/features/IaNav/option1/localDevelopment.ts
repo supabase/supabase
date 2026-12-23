@@ -44,6 +44,10 @@ export const localDevelopment: NavMenuConstant = {
           url: '/guides/local-development/docker-and-native-runtimes',
         },
         {
+          name: 'Local service versions',
+          url: '/guides/local-development/cli/service-versions',
+        },
+        {
           name: 'Configuration and secrets',
           url: '/guides/local-development/managing-config',
         },
