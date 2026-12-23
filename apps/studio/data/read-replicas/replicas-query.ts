@@ -108,7 +108,17 @@ export const useConnectionStringForReadOps = (): {
     projectRef: project?.ref,
   })
 
-  if (!isSuccessProject || isLoadingDatabases || !flagsLoaded || isLoadingLocalStorage) {
+  if (!isSuccessProject || isLoadingLocalStorage) {
+    return { connectionString: undefined, type: undefined, identifier: undefined }
+  }
+
+  // Without a default database the answer is always the primary, whatever the flag or the replica
+  // list say, so don't hold rows/count queries for them
+  if (!dashboardPreferences.defaultDatabase) {
+    return { type: 'primary', identifier: project.ref, connectionString: project.connectionString }
+  }
+
+  if (isLoadingDatabases || !flagsLoaded) {
     return { connectionString: undefined, type: undefined, identifier: undefined }
   }
 
