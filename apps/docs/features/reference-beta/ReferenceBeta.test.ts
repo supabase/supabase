@@ -15,6 +15,7 @@ import {
   groupByCategory,
   parameterLabels,
   passingLabel,
+  splitDeprecationNotice,
   type Library,
 } from './ReferenceBeta.utils'
 
@@ -338,5 +339,21 @@ describe('schema', () => {
         `${file} is stale: run \`pnpm run reference-beta:schema\` and \`pnpm format\``
       ).toEqual(JSON.parse(expected))
     }
+  })
+})
+
+describe('splitDeprecationNotice', () => {
+  it('takes the whole blockquote and leaves the rest of the notes', () => {
+    const content =
+      '> **Deprecated:** Removed soon. Use the\n  other one instead.\n>\n> See the guide.\n\nA note.\n\n> A callout.'
+    expect(splitDeprecationNotice(content)).toMatchObject({
+      notice: 'Removed soon. Use the\n  other one instead.\n\nSee the guide.',
+      notes: 'A note.\n\n> A callout.',
+    })
+  })
+
+  it('keeps notes that do not start with a notice', () => {
+    const content = 'A note.\n\n> **Deprecated:** Something else is.'
+    expect(splitDeprecationNotice(content)).toMatchObject({ notice: undefined, notes: content })
   })
 })

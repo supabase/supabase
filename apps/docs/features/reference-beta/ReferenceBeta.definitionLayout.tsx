@@ -10,6 +10,7 @@ import {
   BreadcrumbSeparator,
   Heading,
 } from 'ui'
+import { Admonition } from 'ui-patterns/Admonition'
 
 import { FieldList, TypeText, type HiddenLabels, type TypeLinks } from './ReferenceBeta.fieldList'
 import { ReferenceBetaMarkdown } from './ReferenceBeta.markdown'
@@ -20,6 +21,7 @@ import {
   definitionLabels,
   getDefinitions,
   referenceBetaHref,
+  splitDeprecationNotice,
   type Definition,
 } from './ReferenceBeta.utils'
 
@@ -322,7 +324,11 @@ export async function ReferenceBetaDefinitionLayout({ definition }: { definition
     ]),
   ])
   const symbolLabel = meta.symbol && meta.symbol !== meta.title
-  const labels = definitionLabels(meta, hidden)
+  const isDeprecated = meta.deprecated && !hidden.has('deprecated')
+  const labels = definitionLabels(meta, hidden).filter((label) => label !== 'deprecated')
+  const { notice, notes } = isDeprecated
+    ? splitDeprecationNotice(content)
+    : { notice: undefined, notes: content }
   // Where the definition comes from. Each entry is shown only when it has a value.
   const origin = (
     [
@@ -337,8 +343,9 @@ export async function ReferenceBetaDefinitionLayout({ definition }: { definition
   return (
     <ReferenceBetaPageTemplate
       title={meta.title}
+      backdrop={isDeprecated && <div aria-hidden className="reference-deprecated-band" />}
       header={
-        <header className="mb-12">
+        <header className="mb-12 [anchor-name:--reference-header]">
           <PageCrumbs
             crumbs={[
               { name: 'Reference', url: '/reference-beta' },
@@ -397,6 +404,15 @@ export async function ReferenceBetaDefinitionLayout({ definition }: { definition
               ))}
             </p>
           )}
+          {isDeprecated && (
+            <Admonition
+              type="deprecation"
+              title="Deprecated"
+              className="mt-6 wrap-anywhere [anchor-name:--reference-notice]"
+            >
+              {notice && <ReferenceBetaMarkdown>{notice}</ReferenceBetaMarkdown>}
+            </Admonition>
+          )}
         </header>
       }
     >
@@ -434,9 +450,9 @@ export async function ReferenceBetaDefinitionLayout({ definition }: { definition
           </Section>
         )}
 
-        {content && (
+        {notes && (
           <Section title="Notes" level={PAGE_LEVEL}>
-            <ReferenceBetaMarkdown>{content}</ReferenceBetaMarkdown>
+            <ReferenceBetaMarkdown>{notes}</ReferenceBetaMarkdown>
           </Section>
         )}
       </DefinitionBody>

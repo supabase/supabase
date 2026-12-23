@@ -28,6 +28,36 @@
   }
 }
 
+@utility reference-deprecated-band {
+  @apply pointer-events-none absolute inset-x-0 -z-1 -my-12 h-80 bg-warning-200 opacity-40 dark:opacity-30;
+  mask-image: radial-gradient(
+    40% 100% at 62% 0,
+    #000,
+    rgb(0 0 0 / 0.9) 25%,
+    rgb(0 0 0 / 0.65) 45%,
+    rgb(0 0 0 / 0.3) 66%,
+    rgb(0 0 0 / 0.1) 83%,
+    transparent
+  );
+
+  @supports (anchor-name: --a) {
+    top: anchor(--reference-header top);
+    bottom: anchor(--reference-notice top);
+    height: auto;
+  }
+
+  &::before {
+    @apply absolute inset-0 opacity-20;
+    content: '';
+    background: repeating-linear-gradient(
+      -45deg,
+      var(--color-warning-600) 0 9.5px,
+      transparent 10px 19.5px,
+      var(--color-warning-600) 20px
+    );
+  }
+}
+
 [data-property-tree] > li {
   --tree-bleed: 8px;
   --tree-x: calc(var(--tree-spine) + var(--tree-bleed));

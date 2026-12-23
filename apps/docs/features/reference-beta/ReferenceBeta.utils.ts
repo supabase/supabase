@@ -331,3 +331,14 @@ export function definitionLabels(
     hidden
   )
 }
+
+/** The notice is a blockquote at the top of the body that starts with `**Deprecated:**`. */
+export function splitDeprecationNotice(content: string) {
+  const match = /^> \*\*Deprecated:\*\*([\s\S]*?)(?:\n\s*\n|$)/.exec(content)
+  if (!match) return { notice: undefined, notes: content }
+
+  return {
+    notice: match[1].replaceAll(/^> ?/gm, '').trim(),
+    notes: content.slice(match[0].length).trim(),
+  }
+}
