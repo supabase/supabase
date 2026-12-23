@@ -424,6 +424,6 @@ Upgrading your project can change the collation version. In that case, the Dashb
   height={838}
 />
 
-Just after the upgrade, an automated process rebuilds the affected indexes concurrently and, once that succeeds, refreshes the collation version.
+After the upgrade, Supabase rebuilds the affected indexes concurrently. When every rebuild succeeds, Supabase also refreshes the collation version. Supabase doesn't fix the indexes automatically if your database is too large, and doesn't refresh the version if any rebuild fails.
 
-If for some reason the automation fails to run, you’ll continue to see the “collation version mismatch” errors, and we request you to [open a support ticket](/dashboard/support/new) for further assistance.
+In either case, the "collation version mismatch" warning stays in your logs. [Contact support](/dashboard/support/new) to finish the fix. Don't refresh the collation version yourself until every affected index is rebuilt.
