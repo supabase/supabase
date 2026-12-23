@@ -87,18 +87,19 @@ export function useAgentPrompt() {
   })
 
   // a self-hosted project gets its own prompt, built from the same connection details
-  const selfHostedPrompt = buildSelfHostedAgentSetupPrompt({
-    project: {
-      apiUrl,
-      publishableKey,
-      jwksUrl: apiUrl ? new URL(JWKS_DISCOVERY_PATH, apiUrl).href : undefined,
-      // without the API URL, getMcpUrl falls back to the address of a local CLI stack
-      mcpUrl: apiUrl ? mcpUrl : undefined,
-      connectionStrings:
-        primaryConnectionStrings && getCopyableConnectionStrings(primaryConnectionStrings),
-    },
-  })
-  const promptForMode = deploymentMode.isSelfHosted ? selfHostedPrompt : prompt
+  const promptForMode = deploymentMode.isSelfHosted
+    ? buildSelfHostedAgentSetupPrompt({
+        project: {
+          apiUrl,
+          publishableKey,
+          jwksUrl: apiUrl ? new URL(JWKS_DISCOVERY_PATH, apiUrl).href : undefined,
+          // without the API URL, getMcpUrl falls back to the address of a local CLI stack
+          mcpUrl: apiUrl ? mcpUrl : undefined,
+          connectionStrings:
+            primaryConnectionStrings && getCopyableConnectionStrings(primaryConnectionStrings),
+        },
+      })
+    : prompt
 
   return useMemo(() => ({ prompt: promptForMode, isLoading }), [promptForMode, isLoading])
 }
