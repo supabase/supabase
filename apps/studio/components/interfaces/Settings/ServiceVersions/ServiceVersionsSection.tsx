@@ -6,7 +6,6 @@ import {
   InputGroup,
   InputGroupAddon,
   InputGroupInput,
-  Skeleton,
   Tooltip,
   TooltipContent,
   TooltipTrigger,
@@ -14,6 +13,7 @@ import {
 import { Admonition } from 'ui-patterns/Admonition'
 import { FormItemLayout } from 'ui-patterns/form/FormItemLayout/FormItemLayout'
 import { PageSection, PageSectionTitle } from 'ui-patterns/PageSection'
+import { GenericSkeletonLoader } from 'ui-patterns/ShimmeringLoader'
 
 import { ReadReplicasWarning, ValidationErrorsWarning } from '../Infrastructure/UpgradeWarnings'
 import { ProjectUpgradeAlert } from './ProjectUpgradeAlert'
@@ -193,25 +193,8 @@ export const ServiceVersionsSection = ({ projectRef }: { projectRef: string }) =
             ) : (
               <>
                 {isLoadingServiceVersions && (
-                  <div
-                    role="status"
-                    aria-label="Loading service versions"
-                    className="flex flex-col gap-6"
-                  >
-                    {[
-                      ...(authEnabled ? ['Auth version'] : []),
-                      'PostgREST version',
-                      'Postgres version',
-                    ].map((label) => (
-                      <FormItemLayout
-                        key={label}
-                        label={label}
-                        layout="vertical"
-                        isReactForm={false}
-                      >
-                        <Skeleton className="h-[34px] w-full" />
-                      </FormItemLayout>
-                    ))}
+                  <div role="status" aria-label="Loading service versions">
+                    <GenericSkeletonLoader />
                   </div>
                 )}
                 {isErrorServiceVersions && (

@@ -30,7 +30,6 @@ vi.mock('ui', () => ({
   Badge: ({ children }: { children: ReactNode }) => <span>{children}</span>,
   Card: ({ children }: { children: ReactNode }) => <div>{children}</div>,
   CardContent: ({ children }: { children: ReactNode }) => <div>{children}</div>,
-  Skeleton: () => <div />,
   Input: (props: InputHTMLAttributes<HTMLInputElement>) => <input {...props} />,
   InputGroup: ({ children }: { children: ReactNode }) => <div>{children}</div>,
   InputGroupAddon: ({ children }: { children: ReactNode }) => <div>{children}</div>,
@@ -85,6 +84,10 @@ vi.mock('ui-patterns/PageSection', () => ({
   PageSectionMeta: ({ children }: { children: ReactNode }) => <div>{children}</div>,
   PageSectionSummary: ({ children }: { children: ReactNode }) => <div>{children}</div>,
   PageSectionTitle: ({ children }: { children: ReactNode }) => <h2>{children}</h2>,
+}))
+
+vi.mock('ui-patterns/ShimmeringLoader', () => ({
+  GenericSkeletonLoader: () => <div>Loading service versions</div>,
 }))
 
 vi.mock('../Infrastructure/UpgradeWarnings', () => ({
@@ -303,25 +306,6 @@ describe('ServiceVersionsSection', () => {
     expect(screen.queryByText(LATEST_VERSION_HINT, { exact: false })).not.toBeInTheDocument()
   })
 
-  it.each([false, true])(
-    'shows one installed loading state with Auth enabled: %s',
-    (authEnabled) => {
-      mockUseFeatures.mockReturnValue({
-        projectAuthAll: authEnabled,
-        projectSettingsDatabaseUpgrades: true,
-      })
-      mockUseServiceVersions.mockReturnValue({ isPending: true, isSuccess: false })
-      mockUseUpgradeEligibility.mockReturnValue({ isPending: true, isSuccess: false })
-
-      render(<ServiceVersionsSection projectRef="project-ref" />)
-
-      expect(screen.getAllByRole('status', { name: 'Loading service versions' })).toHaveLength(1)
-      expect(screen.getByText('PostgREST version')).toBeInTheDocument()
-      expect(screen.getByText('Postgres version')).toBeInTheDocument()
-      expect(!!screen.queryByText('Auth version')).toBe(authEnabled)
-    }
-  )
-
   it('preserves eligibility and service-version loading and error states', () => {
     mockUseUpgradeEligibility
       .mockReturnValueOnce({
@@ -341,9 +325,7 @@ describe('ServiceVersionsSection', () => {
 
     const { rerender } = render(<ServiceVersionsSection projectRef="project-ref" />)
     expect(screen.getByDisplayValue('12.2.8')).toBeInTheDocument()
-    expect(
-      screen.queryByRole('status', { name: 'Loading service versions' })
-    ).not.toBeInTheDocument()
+    expect(screen.queryByText('Loading service versions')).not.toBeInTheDocument()
 
     rerender(<ServiceVersionsSection projectRef="project-ref" />)
     expect(screen.getByText('Failed to check for Postgres upgrades')).toBeInTheDocument()
