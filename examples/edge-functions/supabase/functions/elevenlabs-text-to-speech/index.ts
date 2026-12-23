@@ -37,7 +37,7 @@ export default {
     const url = new URL(req.url)
     const params = new URLSearchParams(url.search)
     const text = params.get('text')
-    const voiceId = params.get('voiceId') ?? Deno.env.get('ELEVENLABS_VOICE_ID')
+    const voiceId = params.get('voiceId') || Deno.env.get('ELEVENLABS_VOICE_ID')
     if (!voiceId) {
       return Response.json(
         { error: 'Voice ID is required. Pass voiceId or set ELEVENLABS_VOICE_ID.' },
