@@ -5,6 +5,7 @@ Supabase is 100% remote.
 Aaron Brooks
 Aaron Byrne
 Aaron Johnson
+Adam Curtis
 Adam FitzGerald
 Adam Howard
 Adam Mohammed
@@ -97,6 +98,8 @@ Colin Goodheart-Smithe
 Colum Ferry
 Connor Davis
 Craig Cannon
+Craig Williams
+Dan Mckean
 Daisy Chaffee
 Dane Harrigan
 Daniel Bergqvist
@@ -427,7 +430,6 @@ Utkarash Singh
 Victor Farazdagi
 Warda Bibi
 Warwick Mitchell
-Wen Bo Xie
 Wendie Cheung
 Yann Bolliger
 Yann Braga
