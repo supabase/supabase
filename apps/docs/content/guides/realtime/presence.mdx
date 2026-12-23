@@ -117,6 +117,8 @@ val supabase = createSupabaseClient(supabaseUrl, supabaseKey) {
 <$Show if="sdk:python">
 <TabPanel id="python" label="Python">
 
+Python allows `await` only inside an `async` function. Put this setup and the example you run in the same function.
+
 ```python
 import asyncio
 import datetime

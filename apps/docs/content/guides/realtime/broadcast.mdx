@@ -114,6 +114,11 @@ Get the Project URL and key from [the project's **Connect** dialog](/dashboard/p
   </$Show>
   <$Show if="sdk:python">
   <TabPanel id="python" label="Python">
+    <Admonition type="note">
+
+    In the following Realtime examples, certain methods are awaited. These should be enclosed within an `async` function.
+
+    </Admonition>
 
     ```python
     import asyncio
@@ -249,11 +254,6 @@ Binary payloads (`ArrayBuffer` / `ArrayBufferView`) are received automatically f
   </$Show>
   <$Show if="sdk:python">
   <TabPanel id="python" label="Python">
-    <Admonition type="note">
-
-    In the following Realtime examples, certain methods are awaited. These should be enclosed within an `async` function.
-
-    </Admonition>
 
     {/* prettier-ignore */}
     ```python
