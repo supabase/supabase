@@ -34,6 +34,8 @@ Copying over an existing file also needs `UPDATE`. In a bucket with object versi
 
 `getPublicUrl()` builds the URL in the client without a request, so it needs no permissions.
 
+On the hosted platform, downloading a file from a private bucket is also checked under `object.get_authenticated_info`. A `SELECT` policy that limits downloads with `storage.allow_only_operation('storage.object.get_authenticated')` alone refuses hosted downloads. To allow downloads, admit both operations with `storage.allow_any_operation(array['object.get_authenticated_info', 'object.get_authenticated'])`.
+
 ## Bucket operations
 
 You need policies on `storage.buckets` only when clients call bucket methods. Each bucket operation needs these permissions:
