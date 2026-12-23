@@ -120,6 +120,7 @@ describe('RowEditor', () => {
 
   it.each([
     { option: 'Empty string', expected: '' },
+    { option: 'happy', expected: 'happy' },
     { option: 'null', expected: 'null' },
     { option: '---', expected: null },
   ])(
@@ -133,9 +134,9 @@ describe('RowEditor', () => {
             {
               ...table.columns![1],
               name: 'mood',
-              format: 'v_mood',
+              format: 'json_status',
               enums: ['happy', '', 'null'],
-              default_value: "'happy'::v_mood",
+              default_value: "'happy'::json_status",
             },
           ],
         },
