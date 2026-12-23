@@ -38,21 +38,22 @@ const entitlementsPayload = (days: number): ListEntitlementsResponse => ({
 })
 
 const mockEntitlements = (days: number, waitForRelease?: Promise<void>) => {
-  let markResolved!: () => void
-  const resolved = new Promise<void>((resolve) => {
-    markResolved = resolve
-  })
   addAPIMock({
     method: 'get',
     path: '/platform/organizations/:slug/entitlements',
     response: async () => {
       if (waitForRelease) await waitForRelease
-      markResolved()
       return HttpResponse.json<ListEntitlementsResponse>(entitlementsPayload(days))
     },
   })
-  return { resolved }
 }
+
+const waitForEntitlementsSuccess = (queryClient: QueryClient) =>
+  waitFor(() => {
+    expect(queryClient.getQueryState(organizationKeys.entitlements(ORG_SLUG))?.status).toBe(
+      'success'
+    )
+  })
 
 describe('useUpgradePrompt', () => {
   it('shows the prompt once entitlements resolve when from is outside retention', async () => {
@@ -83,14 +84,14 @@ describe('useUpgradePrompt', () => {
 
   it('keeps the prompt hidden when from is within retention after entitlements resolve', async () => {
     const recentFrom = dayjs().subtract(1, 'hour').toISOString()
-    const { resolved } = mockEntitlements(7)
+    const queryClient = createOrgQueryClient()
+    mockEntitlements(7)
 
     const { result } = customRenderHook(() => useUpgradePrompt(recentFrom), {
-      queryClient: createOrgQueryClient(),
+      queryClient,
     })
 
-    await resolved
-    await act(async () => {})
+    await waitForEntitlementsSuccess(queryClient)
 
     expect(result.current.shouldShowUpgradePrompt).toBe(false)
     expect(result.current.showUpgradePrompt).toBe(false)
@@ -124,14 +125,14 @@ describe('useUpgradePrompt', () => {
   })
 
   it('stays hidden when from is empty', async () => {
-    const { resolved } = mockEntitlements(1)
+    const queryClient = createOrgQueryClient()
+    mockEntitlements(1)
 
     const { result } = customRenderHook(() => useUpgradePrompt(''), {
-      queryClient: createOrgQueryClient(),
+      queryClient,
     })
 
-    await resolved
-    await act(async () => {})
+    await waitForEntitlementsSuccess(queryClient)
 
     expect(result.current.shouldShowUpgradePrompt).toBe(false)
     expect(result.current.showUpgradePrompt).toBe(false)
