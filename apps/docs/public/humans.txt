@@ -5,6 +5,8 @@ Supabase is 100% remote.
 Aaron Brooks
 Aaron Byrne
 Aaron Johnson
+Adam Curtis
+Adam FitzGerald
 Adam Howard
 Adam Mohammed
 Adam Mokan
@@ -44,6 +46,7 @@ Ariuna K
 Arshdeep Singh
 Artur Zakirov
 Artyom Borissov
+Ashish Shah
 Avinash Sajjanshetty
 Aziz Quadri
 Barco Fourie
@@ -58,6 +61,7 @@ Bobbie Soedirgo
 Brad Deam
 Brad Gyger
 Brendan Stephens
+Brent Gracey
 Brent Graveland
 Brent Newson
 Brent Schroeter
@@ -86,14 +90,17 @@ Chris Martin
 Chris Opland
 Chris Stockton
 Christian Funkhouser
+Christian Gonzalez
 Christian Melchior
 Claudiu Dragalina-Paraipan
 Clayton Kast
 Colin Goodheart-Smithe
-Colin Murray
 Colum Ferry
 Connor Davis
 Craig Cannon
+Craig Williams
+Dan Mckean
+Daisy Chaffee
 Dane Harrigan
 Daniel Bergqvist
 Daniel Chapman
@@ -129,6 +136,7 @@ Eduardo Gurgel
 Eleftheria Trivyzaki
 Eliot Daigneault-Mestre
 Eliot Whalan
+Emily Chang
 Emmett Folger
 Erfi Anugrah
 Eric Kharitonashvili
@@ -180,8 +188,9 @@ Iryna Deans
 Isaac Dawson
 Ivan Vasilov
 Jack Secord
-Jagpreet Singh
+Jackson Reimers
 Jake Ng
+James Laska
 Jamie Boyd
 Jared Patterson
 Jason Farber
@@ -194,6 +203,7 @@ Jenny Kibiri
 Jeremias Menichelli
 Jess Fink
 Jess Shears
+Jesse Davies
 Jesse White
 Jim Brodeur
 Jim Chanco Jr
@@ -212,6 +222,7 @@ John Jarvis
 John Kerry
 John Murret
 John Pena
+John Stokvis
 Jon M
 Jonathan Eng
 Jonathan Smock
@@ -305,6 +316,7 @@ Nicola Ferraro
 Nicolas Nosenzo
 Nik Richers
 Nikita Sivukhin
+Noah Baculi
 Noah Moss
 Nyannyacha
 Oli R
@@ -360,6 +372,8 @@ Samir Ketema
 Sana Cordeaux
 Santos Flores de Leon
 Sara Read
+Sarah Bugalho
+Sarah Croft
 Sasi Kanumuri
 Satya Rohith Gannamanedi
 Satyanarayana Uppada
@@ -373,6 +387,7 @@ Shane Adams
 Shardul Borhade
 Shaun Newman
 Shreekar Shetty
+Silas Sao
 Simon Tomlinson
 Sreyas Udayavarman
 Stephanie Jackson (stejacks)
@@ -402,9 +417,11 @@ Tina Ha
 Tobias Pfeiffer
 Tom Ashley
 Tom G
+Tom McAtee
 Tomás Pozo
 Tomás Torgal
 Tomohiro Mitani
+Topher Fox
 Tyler Fontaine
 Tyler Hillery
 Tyler Shukert
@@ -413,12 +430,13 @@ Utkarash Singh
 Victor Farazdagi
 Warda Bibi
 Warwick Mitchell
-Wen Bo Xie
 Wendie Cheung
+Yann Bolliger
 Yann Braga
 Yara Lacerda
 Yorvi Arias
 Yuliya Marinova
+Yvan Sraka
 Zach Marinov
 Zoë Braddock
 Zsolt Pazmandy

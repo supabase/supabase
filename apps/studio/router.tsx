@@ -52,4 +52,36 @@ declare module '@tanstack/react-router' {
   interface Register {
     router: ReturnType<typeof getRouter>
   }
+
+  interface StaticDataRouteOption {
+    // Root / app / project shells
+    defaultLayoutHeaderTitle?: string
+    hideMobileMenu?: boolean
+    skipProjectLayout?: boolean
+
+    // Account & org shells
+    accountLayoutTitle?: string
+    orgLayoutTitle?: string
+
+    // Project section shells
+    skipAdvisorsLayout?: boolean
+    authLayoutTitle?: string
+    skipAuthLayout?: boolean
+    computeLayoutTitle?: string
+    databaseLayoutTitle?: string
+    skipDatabaseLayout?: boolean
+    functionsLayoutTitle?: string
+    skipFunctionsLayout?: boolean
+    edgeFunctionDetailsTitle?: string
+    logsLayoutTitle?: string
+    skipLogsLayout?: boolean
+    observabilityLayoutTitle?: string
+    realtimeLayoutTitle?: string
+    settingsLayoutTitle?: string
+    skipSettingsLayout?: boolean
+    storageLayoutTitle?: string
+    skipStorageBucketsLayout?: boolean
+    storageBucketsLayoutTitle?: string
+    storageBucketsLayoutHideSubtitle?: boolean
+  }
 }

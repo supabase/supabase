@@ -79,19 +79,51 @@ describe('getConnectCopyProperties', () => {
     ).toBeUndefined()
   })
 
-  test('labels an install command copy in direct mode and ignores untyped copies', () => {
+  test('labels an install command copy in direct mode', () => {
     expect(getConnectCopyProperties({ mode: 'direct' }, 'Install command')).toEqual({
       connectionTab: 'Connection String',
       connectionType: 'Install command',
       lang: 'bash',
       source: 'studio',
     })
-    expect(getConnectCopyProperties({ mode: 'direct' })).toBeUndefined()
   })
 
-  test.each(['server', 'warehouse'] as const)('returns undefined for %s mode', (mode) => {
-    expect(getConnectCopyProperties({ mode })).toBeUndefined()
-    expect(getConnectCopyProperties({ mode }, 'Install command')).toBeUndefined()
+  test('labels file snippet and connection parameter copies in direct mode', () => {
+    const state: ConnectState = {
+      mode: 'direct',
+      connectionType: 'golang',
+      connectionMethod: 'transaction',
+    }
+    expect(getConnectCopyProperties(state)).toEqual({
+      connectionTab: 'Connection String',
+      selectedItem: 'Golang',
+      connectionType: 'File snippet',
+      lang: 'go',
+      connectionMethod: 'transaction_pooler',
+      source: 'studio',
+    })
+    expect(getConnectCopyProperties({ mode: 'direct' }, 'Connection parameters')).toEqual({
+      connectionTab: 'Connection String',
+      selectedItem: 'URI',
+      connectionType: 'Connection parameters',
+      lang: 'bash',
+      connectionMethod: 'direct',
+      source: 'studio',
+    })
+  })
+
+  test('labels a typed copy in server mode and ignores untyped copies', () => {
+    expect(getConnectCopyProperties({ mode: 'server' }, 'Secret key')).toEqual({
+      connectionTab: 'Server',
+      connectionType: 'Secret key',
+      source: 'studio',
+    })
+    expect(getConnectCopyProperties({ mode: 'server' })).toBeUndefined()
+  })
+
+  test('returns undefined for warehouse mode', () => {
+    expect(getConnectCopyProperties({ mode: 'warehouse' })).toBeUndefined()
+    expect(getConnectCopyProperties({ mode: 'warehouse' }, 'Install command')).toBeUndefined()
   })
 })
 
@@ -212,6 +244,7 @@ describe('shouldShowIpv4AddonNotice', () => {
     mode: 'direct',
     connectionMethod: 'direct',
     useSharedPooler: false,
+    hasDedicatedPooler: true,
     hasIpv4Addon: false,
     isHighAvailability: false,
   }
@@ -234,6 +267,10 @@ describe('shouldShowIpv4AddonNotice', () => {
     [
       'the transaction pooler via the shared pooler (already IPv4)',
       { connectionMethod: 'transaction', useSharedPooler: true },
+    ],
+    [
+      'the transaction pooler when there is no dedicated pooler (shared pooler is IPv4)',
+      { connectionMethod: 'transaction', hasDedicatedPooler: false },
     ],
     ['the session pooler (has its own notice)', { connectionMethod: 'session' }],
     ['the IPv4 addon is already enabled', { hasIpv4Addon: true }],

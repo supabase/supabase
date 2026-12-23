@@ -15,10 +15,9 @@ import {
 import { useApiAuthorizationApproveMutation } from '@/data/api-authorization/api-authorization-approve-mutation'
 import { useApiAuthorizationDeclineMutation } from '@/data/api-authorization/api-authorization-decline-mutation'
 import { useApiAuthorizationQuery } from '@/data/api-authorization/api-authorization-query'
-import { useOrganizationsQuery } from '@/data/organizations/organizations-query'
+import { useOrganizationsQuery, type Organization } from '@/data/organizations/organizations-query'
 import { buildStudioPageTitle } from '@/lib/page-title'
 import { isSafeRedirectUri } from '@/lib/redirect-safety'
-import type { Organization } from '@/types'
 
 function getMatchingOrganization(
   organization_slug: string | undefined,
@@ -140,7 +139,7 @@ export function ApiAuthorizationValidScreen({
     isError,
     error,
   } = useApiAuthorizationQuery({ id: auth_id })
-  const isApproved = (requester?.approved_at ?? null) !== null
+  const isApproved = Boolean(requester?.approved_at)
 
   const {
     mutate: approveRequest,
@@ -180,9 +179,7 @@ export function ApiAuthorizationValidScreen({
   // Guard against a `redirect_uri` whose scheme could execute script (e.g. `javascript:`) once
   // navigated to via `window.location.href` on approval. Skip the flow entirely rather than
   // render or follow it.
-  const hasUnsafeRedirect = Boolean(
-    requester && !isSafeRedirectUri(requester.redirect_uri ?? requester.website)
-  )
+  const hasUnsafeRedirect = Boolean(requester && !isSafeRedirectUri(requester.redirect_uri))
 
   useEffect(() => {
     if (!hasUnsafeRedirect) return

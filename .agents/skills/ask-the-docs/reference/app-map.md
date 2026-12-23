@@ -170,19 +170,14 @@ downloads, `llms.txt`), see [`llm-agent-surface.md`](./llm-agent-surface.md).
 Each `SCHEMA` entry receives `{ props, children, node }` and returns the
 markdown string to substitute.
 
-## Layout v2
+## Layout and navigation
 
-The `layout-v2:` Tailwind variant styles the new docs layout.
-`styles/globals.css` defines it as `[data-ia-nav='option-1']` on an ancestor.
-The `option-1` variant of the PostHog flag `docs-ia-mvp-v1` turns it on
-(`features/IaNav/constants.ts`, `features/DocsLayout/useDocsLayoutV2.ts`).
-A `?docs-ia-mvp-v1=option-1` query parameter forces it until the tab closes.
-The layout switch (`features/DocsLayout/LayoutSwitchButton.tsx`) saves the
-reader's pick in `localStorage`, and the pick wins over the flag unless the
-flag is off. The shell lives in
-`layouts/` (`MainSkeleton.tsx`, `RightRail.tsx`, `HeadingSlot.tsx`) and
-`components/Navigation/`. The nav tree lives in `features/IaNav/`. See
-[`feature-flags.md`](./feature-flags.md).
+The shell lives in `layouts/` (`MainSkeleton.tsx`, `RightRail.tsx`,
+`HeadingSlot.tsx`) and `components/Navigation/`. The nav config is
+`components/Navigation/NavigationMenu/NavigationMenu.constants.ts`, which
+re-exports one file per sidebar menu from `NavigationMenu/menus/`. Each export
+name is the menu ID that a guide URL prefix resolves to. `navTree.ts` in the
+same folder builds the tree that `/docs/nav-tree.json` serves.
 
 ## `<Heading>` and the prose typography contract
 
@@ -211,7 +206,7 @@ commands:
 | --------------------------------------------------- | --------- | -------------------------------------------------------------------------------------------------------------- |
 | `pnpm test:local:unwatch <path>` (from `apps/docs`) | per-test  | Vitest suite for `lib/` and `data/` schemas; needs local Supabase + DB reset first — see `apps/docs/AGENTS.md` |
 | `pnpm format`                                       | repo root | oxfmt — run before opening a PR                                                                                |
-| `pnpm lint --filter=docs`                           | repo root | ESLint over `apps/docs`                                                                                        |
+| `pnpm lint --filter=docs`                           | repo root | Oxlint over `apps/docs`                                                                                        |
 | `pnpm typecheck`                                    | repo root | TS across packages                                                                                             |
 | `pnpm build --filter=docs`                          | repo root | Includes markdown generation; failures here block release                                                      |
 | Typos check (`.github/workflows/avoid-typos.yml`)   | CI only   | `runner / misspell` job at error severity — no local command; fix flagged words before merge                   |

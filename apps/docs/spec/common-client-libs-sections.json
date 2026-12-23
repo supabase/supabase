@@ -124,7 +124,6 @@
       "reference_dart_v1",
       "reference_python_v2",
       "reference_csharp_v0",
-      "reference_csharp_v1",
       "reference_csharp_v8",
       "reference_swift_v1",
       "reference_swift_v2",
@@ -886,6 +885,20 @@
             "id": "mfa-challenge-and-verify",
             "title": "Create and verify a challenge",
             "slug": "auth-mfa-challengeandverify",
+            "product": "auth",
+            "type": "function"
+          },
+          {
+            "id": "mfa-challenge-webauthn",
+            "title": "Create a WebAuthn challenge",
+            "slug": "auth-mfa-challengewebauthnfactor",
+            "product": "auth",
+            "type": "function"
+          },
+          {
+            "id": "mfa-verify-webauthn",
+            "title": "Verify a WebAuthn challenge",
+            "slug": "auth-mfa-verifywebauthnfactor",
             "product": "auth",
             "type": "function"
           },

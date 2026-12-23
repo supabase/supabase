@@ -1,5 +1,4 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { useParams } from 'common'
 import { useEffect } from 'react'
 
 import SQLTemplates from '@/components/interfaces/SQLEditor/SQLTemplates/SQLTemplates'
@@ -10,7 +9,7 @@ export const Route = createFileRoute('/project/$ref/sql/templates')({
 })
 
 function SqlTemplates() {
-  const { ref } = useParams()
+  const { ref } = Route.useParams()
   const tabs = useTabsStateSnapshot()
 
   useEffect(() => {

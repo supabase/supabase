@@ -11,7 +11,7 @@ import { CodeBlock } from './CodeBlock'
 const { twoslasher } = vi.hoisted(() => ({ twoslasher: vi.fn() }))
 
 vi.mock('ui-patterns/CodeBlock/CodeBlock.highlight', () => ({ highlightCode: vi.fn() }))
-vi.mock('twoslash', () => ({ createTwoslasher: () => twoslasher }))
+vi.mock('twoslash', () => ({ createTwoslasherAsync: () => twoslasher }))
 vi.mock('./types/lib.deno.d.ts.include', () => ({ default: '' }))
 
 // Keep the real token renderer while isolating unrelated UI imports and tooltip portals.
@@ -48,7 +48,7 @@ describe('code block serialization and rendering', () => {
           content ? [{ content, offset: 0, color: 'var(--code-foreground)' }] : []
         ),
     }))
-    twoslasher.mockReset().mockImplementation((code: string) => ({ code, nodes: [] }))
+    twoslasher.mockReset().mockImplementation(async (code: string) => ({ code, nodes: [] }))
   })
 
   it('serializes compact classes and renders numbered, escaped source without inline styles', async () => {
@@ -119,7 +119,7 @@ describe('code block serialization and rendering', () => {
     const source = 'const hidden = 0\n// ---cut---\nconst count = 42\ncount'
     const edited = 'const count = 42\ncount'
     const annotation = { text: 'const count: 42', docs: 'The current count.', tags: undefined }
-    twoslasher.mockReturnValueOnce({
+    twoslasher.mockResolvedValueOnce({
       code: edited,
       nodes: [
         { type: 'hover', line: 0, character: 6, ...annotation },
@@ -155,6 +155,20 @@ describe('code block serialization and rendering', () => {
         .map((element) => $(element).text())
     ).toEqual(['count', 'count'])
     expect($('.code-content button[tabindex="0"]')).toHaveLength(2)
+  })
+
+  it('copies the code without comments', async () => {
+    highlight.mockResolvedValueOnce({
+      tokens: [
+        [
+          { content: 'const a = 1', offset: 0, type: 0 },
+          { content: ' // note', offset: 11, type: 1 },
+        ],
+      ],
+    })
+    const block = await CodeBlock({ contents: 'const a = 1 // note', lang: 'ts' })
+
+    expect(block.props.controls.props.content).toBe('const a = 1')
   })
 
   it('retains unnumbered layout, source text, hidden controls, and the accessible label', async () => {

@@ -138,6 +138,7 @@ export const CreditCodeRedemption = ({
   useEffect(() => {
     if (typeof codeFromParams === 'string' && codeFromParams.trim().length > 2) {
       form.setValue('code', codeFromParams)
+      setCodeRedemptionModalVisible(true)
     }
   }, [codeFromParams, form])
 
@@ -259,7 +260,12 @@ export const CreditCodeRedemption = ({
                 <Separator />
                 <div className="flex justify-center items-center gap-x-2">
                   {org?.plan.id === 'free' && (
-                    <UpgradePlanButton plan="Pro" source="code-redeem" slug={org.slug}>
+                    <UpgradePlanButton
+                      plan="Pro"
+                      source="code-redeem"
+                      slug={org.slug}
+                      onClick={() => onCodeRedemptionDialogVisibilityChange(false)}
+                    >
                       Upgrade organization
                     </UpgradePlanButton>
                   )}

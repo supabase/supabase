@@ -1,17 +1,20 @@
 import { QueryClient } from '@tanstack/react-query'
+import { createRootRoute, createRoute, useSearch } from '@tanstack/react-router'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import type { components } from 'api-types'
 import { mockAnimationsApi } from 'jsdom-testing-mocks'
 import { http, HttpResponse } from 'msw'
-import { useQueryState } from 'nuqs'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 
 import { Destinations } from './Destinations'
 import type { ReplicationClustersData } from '@/data/replication/clusters-query'
 import { replicationKeys } from '@/data/replication/keys'
+import { Route as PipelinesLayoutRoute } from '@/routes/project/$ref/database/pipelines'
+import { Route as PipelinesIndexRoute } from '@/routes/project/$ref/database/pipelines/index'
 import { PipelineRequestStatusProvider } from '@/state/replication-pipeline-request-status'
 import { createTestRouter, customRender, CustomWrapper } from '@/tests/lib/custom-render'
 import { addAPIMock, mswServer, type APIErrorBody } from '@/tests/lib/msw'
+import { FRANKFURT, pipelineRegionsResponse, SINGAPORE } from '@/tests/lib/pipeline-fixtures'
 
 mockAnimationsApi()
 const options = vi.hoisted(() => ({
@@ -56,24 +59,28 @@ vi.mock('@/hooks/misc/useCheckEntitlements', () => ({
 }))
 vi.mock('./DestinationPanel/DestinationPanel', () => ({
   DestinationPanel: () => {
-    const [type] = useQueryState('destinationType')
+    const type = useSearch({
+      strict: false,
+      select: (search) => {
+        const raw: unknown = search.destinationType
+        return typeof raw === 'string' ? raw : null
+      },
+    })
     return type ? <h2>Creation sheet: {type}</h2> : null
   },
 }))
-const SINGAPORE = { cluster_id: '1', region_code: 'ap-southeast-1', region_name: 'Singapore' }
-const FRANKFURT = { cluster_id: '2', region_code: 'eu-central-1', region_name: 'Frankfurt' }
-const VIRGINIA = { cluster_id: '3', region_code: 'us-east-1', region_name: 'Virginia' }
-const regionsResponse = (regions: (typeof SINGAPORE)[]) =>
-  HttpResponse.json<components['schemas']['PipelineRegionsResponse_Output']>({
-    default_cluster_id: '1',
-    regions,
-  })
+const VIRGINIA = {
+  cluster_id: '3',
+  region_code: 'us-east-1',
+  region_name: 'Virginia',
+  accepts_new_pipelines: true,
+}
 
 const mockRegions = (regions = [SINGAPORE, FRANKFURT]) =>
   addAPIMock({
     method: 'get',
     path: '/platform/replication/regions',
-    response: () => regionsResponse(regions),
+    response: () => pipelineRegionsResponse(regions),
   })
 
 const sourcesResponse = (enabled: boolean) =>
@@ -155,14 +162,44 @@ beforeEach(() => {
   })
 })
 const listPath = '/project/default/database/pipelines'
-const createListRouter = () => createTestRouter(listPath)
+const createListRouter = () => {
+  const rootRoute = createRootRoute()
+  const projectRoute = createRoute({ getParentRoute: () => rootRoute, path: 'project/$ref' })
+  const pipelinesRoute = createRoute({
+    getParentRoute: () => projectRoute,
+    path: 'database/pipelines',
+    validateSearch: PipelinesLayoutRoute.options.validateSearch,
+  })
+  const pipelinesIndexRoute = createRoute({
+    getParentRoute: () => pipelinesRoute,
+    path: '/',
+    validateSearch: PipelinesIndexRoute.options.validateSearch,
+  })
+  const pipelinesNewRoute = createRoute({
+    getParentRoute: () => pipelinesRoute,
+    path: 'new',
+    component: () => null,
+  })
+  const splatRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '$',
+    component: () => null,
+  })
+  const routeTree = rootRoute.addChildren([
+    projectRoute.addChildren([
+      pipelinesRoute.addChildren([pipelinesIndexRoute, pipelinesNewRoute]),
+    ]),
+    splatRoute,
+  ])
+  return createTestRouter(listPath, routeTree)
+}
 const mountList = (router: ReturnType<typeof createListRouter>) => {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false, retryDelay: 0 } },
   })
   const view = customRender(<Destinations />, {
     wrapper: ({ children }) => (
-      <CustomWrapper queryClient={queryClient} router={router} nuqs={{ hasMemory: true }}>
+      <CustomWrapper queryClient={queryClient} router={router}>
         <PipelineRequestStatusProvider>{children}</PipelineRequestStatusProvider>
       </CustomWrapper>
     ),
@@ -354,7 +391,8 @@ test('keeps request-access creation in the sheet when no wizard destination is a
   expect(
     await screen.findByRole('heading', { name: 'Creation sheet: BigQuery' })
   ).toBeInTheDocument()
-  expect(router.history.location.href).toBe(listPath)
+  expect(router.history.location.pathname).toBe(listPath)
+  expect(router.history.location.href).toBe(`${listPath}?destinationType=BigQuery`)
 })
 
 describe('regions', () => {
@@ -424,6 +462,7 @@ describe('regions', () => {
               destination_id: 1,
               destination_name: `${regionName(cluster)} sync`,
               replicator_id: 1,
+              lifecycle_state: 'ready',
               config: { publication_name: 'publication' },
             },
           ],
@@ -463,6 +502,43 @@ describe('regions', () => {
   }
 
   const renderRegions = () => mountList(createListRouter())
+
+  test('opens the sheet when only a non-default region has a source', async () => {
+    mockRegions()
+    addAPIMock({
+      method: 'get',
+      path: '/platform/replication/:ref/sources',
+      response: ({ request }) => sourcesResponse(clusterOf(request) === '2'),
+    })
+    const { queryClient } = renderRegions()
+
+    await waitFor(() =>
+      expect(
+        queryClient.getQueryState(replicationKeys.sources('default', FRANKFURT.cluster_id))?.status
+      ).toBe('success')
+    )
+
+    const [addPipeline] = await screen.findAllByRole('button', { name: 'Add pipeline' })
+    await waitFor(() => expect(addPipeline).toBeEnabled())
+    fireEvent.click(addPipeline)
+    expect(await screen.findByRole('heading', { name: 'Creation sheet: BigQuery' })).toBeVisible()
+  })
+
+  test('opens the wizard directly when only a non-default region has a source', async () => {
+    options.wizard = true
+    mockRegions()
+    addAPIMock({
+      method: 'get',
+      path: '/platform/replication/:ref/sources',
+      response: ({ request }) => sourcesResponse(clusterOf(request) === '2'),
+    })
+    renderRegions()
+
+    const links = await screen.findAllByRole('link', { name: 'Add pipeline' })
+    for (const link of links) {
+      expect(link).toHaveAttribute('href', `${listPath}/new`)
+    }
+  })
 
   test('shows the pipeline region for a single region without cluster_id', async () => {
     const { statusRequests } = mockRegionResources()
@@ -546,10 +622,10 @@ describe('regions', () => {
     renderRegions()
 
     expect(await screen.findByText('Singapore sync')).toBeInTheDocument()
-    expect(screen.getByText('Loading pipelines from remaining regions')).toBeInTheDocument()
+    expect(screen.getByText('Loading pipelines')).toBeInTheDocument()
     finishFrankfurt()
     expect(await screen.findByText('Frankfurt sync')).toBeInTheDocument()
-    expect(screen.queryByText('Loading pipelines from remaining regions')).not.toBeInTheDocument()
+    expect(screen.queryByText('Loading pipelines')).not.toBeInTheDocument()
   })
 
   test('keeps loading when an empty region finishes before another region', async () => {
@@ -590,12 +666,22 @@ describe('regions', () => {
     expect(screen.queryByText('Could not load results from Frankfurt')).not.toBeInTheDocument()
   })
 
-  test('uses one loading row and one warning for several unavailable regions', async () => {
+  test('announces loading once and shows one warning for several unavailable regions', async () => {
     mockRegions([
       SINGAPORE,
       FRANKFURT,
-      { cluster_id: '3', region_code: 'ap-southeast-2', region_name: 'Sydney' },
-      { cluster_id: '4', region_code: 'us-east-1', region_name: 'Virginia' },
+      {
+        cluster_id: '3',
+        region_code: 'ap-southeast-2',
+        region_name: 'Sydney',
+        accepts_new_pipelines: true,
+      },
+      {
+        cluster_id: '4',
+        region_code: 'us-east-1',
+        region_name: 'Virginia',
+        accepts_new_pipelines: true,
+      },
     ])
     mockRegionResources()
     const pending = Promise.withResolvers<void>()
@@ -620,14 +706,14 @@ describe('regions', () => {
     renderRegions()
     try {
       await screen.findByText('Singapore sync')
-      expect(screen.getAllByText('Loading pipelines from remaining regions')).toHaveLength(1)
+      expect(screen.getAllByText('Loading pipelines')).toHaveLength(1)
     } finally {
       pending.resolve()
     }
     await screen.findByText('Could not load results from some regions')
     expect(screen.queryByText('Error: Unavailable')).not.toBeInTheDocument()
     expect(screen.getAllByText(': Unavailable')).toHaveLength(3)
-    expect(screen.queryByText('Loading pipelines from remaining regions')).not.toBeInTheDocument()
+    expect(screen.queryByText('Loading pipelines')).not.toBeInTheDocument()
     expect(screen.getAllByRole('button', { name: 'Retry' })).toHaveLength(1)
     const defaultRequests = requests.filter((cluster) => cluster === 'omitted').length
     unavailable = false
@@ -941,7 +1027,7 @@ describe('regions', () => {
       path: '/platform/replication/regions',
       response: () =>
         canDiscoverRegions
-          ? regionsResponse([SINGAPORE, FRANKFURT])
+          ? pipelineRegionsResponse([SINGAPORE, FRANKFURT])
           : HttpResponse.json<APIErrorBody>({ message: 'Regions unavailable' }, { status: 503 }),
     })
     const { requests } = mockRegionalDisable()
@@ -1071,6 +1157,7 @@ test('sorts populated pipeline rows by name and status and filters them by name'
           destination_id: id,
           destination_name: name,
           replicator_id: id,
+          lifecycle_state: 'ready',
           config: { publication_name: 'publication' },
         })),
       }),

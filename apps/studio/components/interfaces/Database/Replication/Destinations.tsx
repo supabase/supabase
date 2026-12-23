@@ -1,8 +1,8 @@
+import { cn } from '@graphiql/react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link, linkOptions, useNavigate } from '@tanstack/react-router'
-import { useFeatureFlags, useParams } from 'common'
+import { getRouteApi, Link, linkOptions, useNavigate } from '@tanstack/react-router'
+import { useFeatureFlags } from 'common'
 import { MoreVerticalIcon, PlusIcon, SearchIcon, WorkflowIcon, XIcon } from 'lucide-react'
-import { parseAsInteger, parseAsStringEnum, useQueryState } from 'nuqs'
 import { useRef, useState } from 'react'
 import {
   Button,
@@ -13,6 +13,7 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
+  LoadingLine,
   Table,
   TableBody,
   TableCell,
@@ -23,7 +24,7 @@ import {
 } from 'ui'
 import { Input } from 'ui-patterns/DataInputs/Input'
 import { EmptyStatePresentational } from 'ui-patterns/EmptyStatePresentational'
-import { GenericTableLoader, ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
+import { GenericTableLoader } from 'ui-patterns/ShimmeringLoader'
 
 import { DestinationPanel } from './DestinationPanel/DestinationPanel'
 import { DestinationType } from './DestinationPanel/DestinationPanel.types'
@@ -49,6 +50,8 @@ import { TableRowNoResults } from '@/components/ui/TableRowNoResults'
 import { replicationClustersQueryOptions } from '@/data/replication/clusters-query'
 import { replicationKeys } from '@/data/replication/keys'
 import { checkLocalPipelinesNotSetUp } from '@/data/replication/utils'
+import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { IS_PLATFORM } from '@/lib/constants'
 import { getErrorMessage } from '@/lib/get-error-message'
@@ -59,11 +62,14 @@ import { useShortcut } from '@/state/shortcuts/useShortcut'
 type DestinationSortColumn = 'name' | 'status'
 type DestinationSort = `${DestinationSortColumn}:${'asc' | 'desc'}`
 
+const pipelinesIndexRoute = getRouteApi('/project/$ref/database/pipelines/')
+const { useSetQueryState } = createQueryHooks(pipelinesIndexRoute.id)
+
 export const Destinations = () => {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
-  const { ref: projectRef } = useParams()
-  const { data: organization } = useSelectedOrganizationQuery()
+  const projectRef = useProjectRef()
+  const setDestinationType = useSetQueryState('destinationType', { history: 'push' })
   const { isEnabled: isWizardEnabled, isLoading: isPreviewLoading } = usePipelineCreationPreview()
 
   const bigQuery = useIsPipelinesBigQueryEnabled()
@@ -74,6 +80,7 @@ export const Destinations = () => {
 
   const { hasLoaded: hasFlagsLoaded } = useFeatureFlags()
   const isCreationGateLoading = isPreviewLoading || (IS_PLATFORM && !hasFlagsLoaded)
+  const { data: organization } = useSelectedOrganizationQuery()
 
   useRedirectLegacyReadReplicaDestination()
 
@@ -93,20 +100,8 @@ export const Destinations = () => {
   const pendingCreationTypeRef = useRef<DestinationType | null>(null)
   const [showDisablePipelinesDialog, setShowDisablePipelinesDialog] = useState(false)
 
-  const [edit] = useQueryState('edit', parseAsInteger)
+  const edit = pipelinesIndexRoute.useSearch({ select: (search) => search.edit ?? null })
   const editClusterId = useUrlReplicationClusterId()
-  const [, setDestinationType] = useQueryState(
-    'destinationType',
-    parseAsStringEnum<DestinationType>([
-      'BigQuery',
-      'DuckLake',
-      'Snowflake',
-      'ClickHouse',
-    ]).withOptions({
-      history: 'push',
-      clearOnDefault: true,
-    })
-  )
 
   const { clusters } = useReplicationClusters()
   const {
@@ -177,7 +172,6 @@ export const Destinations = () => {
   const loadingStatus = isDestinationsLoading ? 'Loading pipelines' : ''
 
   const {
-    data: defaultSources,
     isSuccess: isSourcesSuccess,
     isError: isSourcesError,
     error: sourcesError,
@@ -202,7 +196,6 @@ export const Destinations = () => {
     )
   const canDisablePipelines = canConfirmDisable && hasExternalReplicationSource
 
-  const isDefaultRegionEnabled = defaultSources?.sources.some(({ name }) => name === projectRef)
   const canCreate = isSourcesSuccess && !isCreationGateLoading
   const isCheckingPipelineStatus = isCreationGateLoading || (!isSourcesSuccess && !isSourcesError)
   const hasListErrors = isRegionsError || hasSourceErrors || hasClusterErrors
@@ -241,23 +234,23 @@ export const Destinations = () => {
   const pipelineListStatus = hasListErrors ? `Warning: ${warningTitle}` : ''
 
   const canLinkToWizard =
-    isWizardEnabled && hasWizardDestination && !!projectRef && isDefaultRegionEnabled && canCreate
+    isWizardEnabled && hasWizardDestination && !!projectRef && !replicationNotEnabled && canCreate
   const wizardLink = linkOptions({
     to: '/project/$ref/database/pipelines/new',
-    params: { ref: projectRef ?? '_' },
+    params: { ref: projectRef },
   })
 
   const openCreation = (type: DestinationType) => {
-    if (isWizardEnabled && hasWizardDestination && projectRef) {
+    if (isWizardEnabled && hasWizardDestination) {
       void navigate(wizardLink)
     } else {
-      setDestinationType(type)
+      void setDestinationType(type)
     }
   }
 
   const handleAddPipeline = () => {
     if (!canCreate) return
-    if (!isDefaultRegionEnabled) {
+    if (replicationNotEnabled) {
       pendingCreationTypeRef.current = 'BigQuery'
       setShowEnablePipelinesDialog(true)
       return
@@ -468,23 +461,28 @@ export const Destinations = () => {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {sortedDestinations.map(({ cluster, destination }) => (
+                  <TableRow
+                    aria-hidden
+                    className={cn(
+                      'border-0',
+                      pendingRegions.length > 0 ? 'opacity-100' : 'opacity-0'
+                    )}
+                  >
+                    <TableCell colSpan={6} className="p-0">
+                      <LoadingLine loading={pendingRegions.length > 0} />
+                    </TableCell>
+                  </TableRow>
+
+                  {sortedDestinations.map(({ cluster, destination, lifecycleState }) => (
                     <DestinationRow
                       key={`${cluster.clusterId ?? 'default'}:${destination.id}`}
                       destinationId={destination.id}
                       clusterId={cluster.clusterId}
                       pipelineRegion={cluster.regionName}
                       pipelineRegionCode={cluster.regionCode}
+                      lifecycleState={lifecycleState}
                     />
                   ))}
-                  {pendingRegions.length > 0 && (
-                    <TableRow>
-                      <TableCell colSpan={tableColumnCount}>
-                        <span className="sr-only">Loading pipelines from remaining regions</span>
-                        <ShimmeringLoader />
-                      </TableCell>
-                    </TableRow>
-                  )}
 
                   {!isDestinationsLoading &&
                     !hasClusterErrors &&

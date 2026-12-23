@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ExplorerQueryTab } from '../ExplorerQueryTab'
 import { projectKeys } from '@/data/projects/keys'
-import type { ReadReplicasData } from '@/data/read-replicas/replicas-query'
+import type { Database } from '@/data/read-replicas/replicas-query'
 import { explorerQueryState } from '@/state/explorer-query'
 import { createTabId, createTabsState, TabsStateContext } from '@/state/tabs'
 import { customRender } from '@/tests/lib/custom-render'
@@ -72,7 +72,7 @@ vi.mock('@/components/ui/CodeEditor/CodeEditor', () => ({
         },
         { KeyMod: { CtrlCmd: 1, Shift: 2 }, KeyCode: { KeyK: 3, Enter: 4 } }
       )
-      // eslint-disable-next-line react-hooks/exhaustive-deps
+      // oxlint-disable-next-line react/exhaustive-deps
     }, [])
 
     return (
@@ -408,7 +408,7 @@ describe('QueryTab execution', () => {
       path: '/platform/projects/:ref/databases',
       response: async () => {
         await replicasPending
-        return HttpResponse.json<ReadReplicasData>([])
+        return HttpResponse.json<Database[]>([])
       },
     })
     const executedQueries = mockExecutedQueries()

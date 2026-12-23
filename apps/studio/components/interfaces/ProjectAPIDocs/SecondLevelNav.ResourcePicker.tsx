@@ -5,7 +5,7 @@ import type { ResourcePickerRenderProps } from './SecondLevelNav.Layout'
 type NamedResource = { name: string }
 
 type ResourcePickerListProps = ResourcePickerRenderProps & {
-  items: NamedResource[]
+  items: readonly NamedResource[]
   emptyMessage: string
 }
 

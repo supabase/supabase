@@ -19,6 +19,48 @@ export function getSqlErrorLines(error: { message?: string; formattedError?: str
   return messageLines.length > 1 ? messageLines : []
 }
 
+const SQL_ERROR_LINE_MARKER = /^LINE (\d+):/gm
+
+/**
+ * Finds the `LINE n:` marker Postgres adds to an error, on its own line after the message. Only a
+ * marker that starts a line counts, and the last one wins: identifiers Postgres echoes in the
+ * message (`column "bad LINE 99:" does not exist`) come before it and can't be told apart from the
+ * marker by their quoting, because the echo doesn't escape embedded quotes. `index` is where
+ * `LINE` starts and `length` is the length of `LINE n:`.
+ */
+export function findSqlErrorLineMarker(
+  text: string
+): { index: number; length: number; line: number } | undefined {
+  const match = [...text.matchAll(SQL_ERROR_LINE_MARKER)].at(-1)
+  if (!match) return undefined
+
+  return { index: match.index, length: match[0].length, line: Number(match[1]) }
+}
+
+/**
+ * With role impersonation the user's SQL runs after a block of wrapper SQL, so Postgres reports
+ * `LINE n:` relative to the wrapped query. Subtracts `lineOffset` (see
+ * `getRoleImpersonationLineOffset`) from the marker in every error text field so it points at the
+ * user's own SQL. Fields without a marker, and non-object errors, are returned unchanged.
+ */
+export function offsetRoleImpersonationErrorLines<T>(error: T, lineOffset: number): T {
+  if (typeof error !== 'object' || error === null || error instanceof Error) return error
+
+  const offsetLine = (text: string) => {
+    const marker = findSqlErrorLineMarker(text)
+    if (!marker) return text
+    return `${text.slice(0, marker.index)}LINE ${marker.line - lineOffset}:${text.slice(marker.index + marker.length)}`
+  }
+
+  const updated = { ...(error as Record<string, unknown>) }
+  // `msg` is read before `message` when the error is classified
+  for (const field of ['error', 'formattedError', 'message', 'msg']) {
+    const value = updated[field]
+    if (typeof value === 'string') updated[field] = offsetLine(value)
+  }
+  return updated as T
+}
+
 /**
  * Removes trailing `;` characters from a safe SQL fragment. Only ever removes
  * existing terminators — never adds text — so the result is exactly as safe
