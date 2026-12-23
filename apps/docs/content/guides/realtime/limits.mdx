@@ -50,11 +50,16 @@ To recover, shorten the presence key or use a different key. Then join the Chann
 
 ## Channel join limits
 
-Realtime limits how fast clients join Channels. A client is one WebSocket connection.
+Realtime applies two limits to how fast clients join Channels. A client is one WebSocket connection. Each join must fit within both limits:
+
+- [Project limit](#joinsratelimitreached): caps the joins of all your project's clients together
+- [Connection limit](#socketjoinratelimitreached): caps the joins of each client on its own
+
+Neither limit depends on your plan.
 
 ### `JoinsRateLimitReached`
 
-Your project can join Channels at about 1 join per second for each connected client, with a minimum of 10 joins per second. For example, 50 connected clients can make about 50 joins per second. The limit does not depend on your plan. Realtime allows short bursts over the limit, such as clients that reconnect after a network drop.
+This limit applies to your whole project. Your project can make about 1 join per second for each connected client. For example, 50 connected clients can make about 50 joins per second between them. A project with fewer than 10 connected clients can still make about 10 joins per second. Realtime allows short bursts over the limit, such as clients that reconnect after a network drop.
 
 When your project goes over the limit, Realtime refuses the new connection or the Channel join. The reply has a `reason` that starts with `JoinsRateLimitReached`. When Realtime refuses a Channel join, the WebSocket connection stays open.
 
@@ -62,9 +67,17 @@ If you see this error often, look for clients that leave and join Channels in a 
 
 ### `SocketJoinRateLimitReached`
 
-A single WebSocket connection can join Channels up to its [channels per connection](#limits-by-plan) limit at once. After that, it can make 1 more join per second, such as when it leaves a Channel and joins another. Realtime refuses each join over this rate, and the connection stays open. The reply has a `reason` that starts with `SocketJoinRateLimitReached`.
+This limit applies to each WebSocket connection on its own. A connection can join Channels up to its [channels per connection](#limits-by-plan) limit at once. After that, the connection can make 1 more join per second, such as when it leaves a Channel and joins another. Realtime refuses each join over this rate, and the connection stays open. The reply has a `reason` that starts with `SocketJoinRateLimitReached`.
 
 The join rate does not raise the channels per connection limit. A join past that limit fails with a `reason` that starts with `ChannelRateLimitReached`.
+
+### Join limit examples
+
+| What your clients do                                                                                     | What Realtime does                                                                                                                                                                                   |
+| -------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 50 clients connect, and each joins 3 Channels at once.                                                   | Allows all 150 joins. Each connection stays under its channels per connection limit, and the burst fits within the project limit.                                                                    |
+| 1 client joins 100 Channels at once. Then it leaves 10 Channels and joins 10 others right away.          | Allows the first 100 joins. Of the 10 new joins, Realtime allows about 1 each second and refuses the rest with `SocketJoinRateLimitReached`.                                                         |
+| A script opens a connection, joins 1 Channel, and disconnects, 20 times per second, for several minutes. | These clients do not stay connected, so they do not raise the project limit. After the burst runs out, Realtime refuses connections and joins over about 10 per second with `JoinsRateLimitReached`. |
 
 ## Limit errors
 
