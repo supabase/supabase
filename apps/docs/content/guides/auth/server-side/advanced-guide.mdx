@@ -139,7 +139,7 @@ Only code that runs before the response starts can write cookies, so each part o
 | Where the code runs | Can it write the session cookie? | What it does with Supabase Auth                                                                                                                                                    |
 | ------------------- | -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Proxy (`proxy.ts`)  | Yes                              | Refreshes the session on every matched request, then optionally redirects signed-out users. Redirect only `GET` and `HEAD` requests, because Server Actions `POST` to the page URL |
-| Server Component    | No                               | Reads the claims with `getClaims()`. It never refreshes, because it can't store the result                                                                                         |
+| Server Component    | No                               | Reads the claims with `getClaims()`. It can't store a refreshed session, so the proxy must refresh the session and forward the new cookies first                                   |
 | Server Action       | Yes                              | Signs users in and out with the server client, and checks the claims again before it changes data, because anyone can call it without loading the page                             |
 | Route Handler       | Yes                              | Same as a Server Action. A Route Handler that serves other apps reads a bearer token instead of cookies                                                                            |
 | Client Component    | Browser cookies only             | Uses the browser client from `createBrowserClient`, for example to sign in or to subscribe to Realtime                                                                             |
@@ -205,7 +205,7 @@ The Supabase client compares the token's expiry with the current time, so readin
 
 With Partial Prefetching on, awaiting `cookies()` doesn't protect a later clock read: during a prefetch, `cookies()` resolves, and the read that follows fails even inside `<Suspense>`. Without Partial Prefetching, the `await cookies()` call inside `createClient()` already holds back the read, but calling `io()` keeps the code correct when you turn the option on.
 
-Code after `io()` is left out of prefetches. To keep the signed-in part of a page in prefetches, read the session inside a `'use cache: private'` function instead.
+To keep the signed-in part of a page in prefetches, read the session inside a `'use cache: private'` function instead.
 
 The `io()` function is available from Next.js v16.3.0. On Next.js v16.0 to v16.2, which have Cache Components but not `io()`, upgrade to v16.3 or later, or call `await connection()` outside any cached function instead.
 
