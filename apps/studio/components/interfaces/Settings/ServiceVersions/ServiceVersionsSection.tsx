@@ -277,7 +277,13 @@ export const ServiceVersionsSection = ({ projectRef }: { projectRef: string }) =
                 )}
                 {isLoadingUpgradeEligibility && <GenericSkeletonLoader />}
                 {isErrorUpgradeEligibility && (
-                  <AlertError error={error} subject="Failed to retrieve Postgres version" />
+                  <AlertError
+                    error={error}
+                    projectRef={projectRef}
+                    subject="Failed to check for Postgres upgrades"
+                    showInstructions={false}
+                    showErrorPrefix={false}
+                  />
                 )}
               </>
             )}
