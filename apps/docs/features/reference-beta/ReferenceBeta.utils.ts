@@ -236,6 +236,7 @@ export function buildNavigationMenu(
   const link = ({ meta }: Definition) => ({
     name: meta.title,
     url: referenceBetaHref(library.slug, meta.id),
+    isDeprecated: meta.deprecated && !library.meta.hidden_labels?.includes('deprecated'),
   })
 
   return {

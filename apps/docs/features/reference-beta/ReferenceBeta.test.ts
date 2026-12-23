@@ -99,6 +99,17 @@ describe('buildNavigationMenu', () => {
       },
     ])
   })
+
+  it('marks deprecated definitions, unless the library hides that label', () => {
+    const old = definition('old', 'Auth')
+    const deprecated = { ...old, meta: { ...old.meta, deprecated: true } }
+    const auth = (from: Library) => buildNavigationMenu(from, [deprecated]).items[1].items?.[0]
+
+    expect(auth(library)).toMatchObject({ name: 'old', isDeprecated: true })
+    expect(
+      auth({ ...library, meta: { ...library.meta, hidden_labels: ['deprecated'] } })
+    ).toMatchObject({ isDeprecated: false })
+  })
 })
 
 describe('labels', () => {
