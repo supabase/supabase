@@ -325,6 +325,7 @@ describe('ServiceVersionsSection', () => {
 
     const { rerender } = render(<ServiceVersionsSection projectRef="project-ref" />)
     expect(screen.getByDisplayValue('12.2.8')).toBeInTheDocument()
+    expect(screen.queryByText('Loading service versions')).not.toBeInTheDocument()
 
     rerender(<ServiceVersionsSection projectRef="project-ref" />)
     expect(screen.getByText('Failed to check for Postgres upgrades')).toBeInTheDocument()

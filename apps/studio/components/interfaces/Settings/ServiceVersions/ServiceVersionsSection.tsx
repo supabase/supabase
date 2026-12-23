@@ -47,7 +47,6 @@ export const ServiceVersionsSection = ({ projectRef }: { projectRef: string }) =
   const {
     data,
     error,
-    isPending: isLoadingUpgradeEligibility,
     isError: isErrorUpgradeEligibility,
     isSuccess: isSuccessUpgradeEligibility,
   } = useProjectUpgradeEligibilityQuery({
@@ -275,7 +274,6 @@ export const ServiceVersionsSection = ({ projectRef }: { projectRef: string }) =
                     </FormItemLayout>
                   </>
                 )}
-                {isLoadingUpgradeEligibility && <GenericSkeletonLoader />}
                 {isErrorUpgradeEligibility && (
                   <AlertError
                     error={error}
