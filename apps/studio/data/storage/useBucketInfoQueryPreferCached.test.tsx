@@ -10,12 +10,7 @@ import { customRenderHook } from '@/tests/lib/custom-render'
 import { addAPIMock } from '@/tests/lib/msw'
 import { mockProjectGrantContext } from '@/tests/lib/project-grant-mocks'
 
-const REF = 'project-ref'
-
-vi.mock('common', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('common')>()),
-  useParams: () => ({ ref: REF }),
-}))
+const REF = 'default'
 
 const privateBucket: Bucket = {
   id: 'avatars',
@@ -54,7 +49,7 @@ describe('useBucketInfoQueryPreferCached', () => {
     })
   })
 
-  it('follows the cached bucket list while it stays mounted', async () => {
+  it('serves a fresh cached list without requesting the bucket', async () => {
     const queryClient = new QueryClient({
       defaultOptions: { queries: { staleTime: 60_000, retry: false } },
     })
@@ -62,34 +57,42 @@ describe('useBucketInfoQueryPreferCached', () => {
 
     const { result } = renderBucketInfo(queryClient)
     expect(result.current.bucket?.public).toBe(false)
-    // Let the project query settle, so later re-renders can only come from the list changing
+    // Let the project query settle, so a request would have been sent by now
     await waitFor(() => expect(result.current.project.isSuccess).toBe(true))
 
-    act(() => {
-      queryClient.setQueryData(listKey, {
-        pages: [[{ ...privateBucket, public: true }]],
-        pageParams: [0],
-      })
-    })
-
-    await waitFor(() => expect(result.current.bucket?.public).toBe(true))
+    expect(result.current.bucket?.public).toBe(false)
     expect(bucketRequests).not.toHaveBeenCalled()
   })
 
-  it('fetches the bucket once its cached list is invalidated', async () => {
+  it('refreshes a bucket seeded from a list older than staleTime', async () => {
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { staleTime: 60_000, retry: false } },
+    })
+    queryClient.setQueryData(
+      listKey,
+      { pages: [[privateBucket]], pageParams: [0] },
+      { updatedAt: Date.now() - 120_000 }
+    )
+
+    const { result } = renderBucketInfo(queryClient)
+    expect(result.current.bucket?.public).toBe(false)
+
+    await waitFor(() => expect(result.current.bucket?.public).toBe(true))
+    expect(bucketRequests).toHaveBeenCalledTimes(1)
+  })
+
+  it('refetches the bucket when the project buckets are invalidated', async () => {
     const queryClient = new QueryClient({
       defaultOptions: { queries: { staleTime: 60_000, retry: false } },
     })
     queryClient.setQueryData(listKey, { pages: [[privateBucket]], pageParams: [0] })
 
     const { result } = renderBucketInfo(queryClient)
-    expect(result.current.bucket?.public).toBe(false)
-    // Let the project query settle, so later re-renders can only come from the list changing
     await waitFor(() => expect(result.current.project.isSuccess).toBe(true))
+    expect(bucketRequests).not.toHaveBeenCalled()
 
-    await act(() =>
-      queryClient.invalidateQueries({ queryKey: storageKeys.buckets(REF), refetchType: 'none' })
-    )
+    // Bucket mutations invalidate the whole `buckets` prefix, which covers the single bucket key
+    await act(() => queryClient.invalidateQueries({ queryKey: storageKeys.buckets(REF) }))
 
     await waitFor(() => expect(result.current.bucket?.public).toBe(true))
     expect(bucketRequests).toHaveBeenCalledTimes(1)

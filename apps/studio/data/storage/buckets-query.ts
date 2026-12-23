@@ -7,7 +7,6 @@ import {
   type QueryClient,
 } from '@tanstack/react-query'
 import { components } from 'api-types'
-import { useCallback, useSyncExternalStore } from 'react'
 
 import { getBucketNumberEstimate, getBucketNumberEstimateKey } from './buckets-max-size-limit-query'
 import { storageKeys } from './keys'
@@ -204,34 +203,26 @@ export const getCachedBucket = (
 }
 
 /**
- * Tries to get the bucket info from the cache first. If not found, fetches
- * from remote by name.
+ * Gets the bucket info, seeded from a cached bucket list when there is one. A seed is only served
+ * as-is while it is younger than `staleTime`; an older list is refreshed with a single-bucket GET.
  */
 export const useBucketInfoQueryPreferCached = (bucketId?: string, projectRef?: string) => {
   const queryClient = useQueryClient()
 
-  // Subscribe to the query cache so a refreshed or invalidated list re-renders this hook, rather
-  // than pinning the first match for as long as the component stays mounted. The snapshot is the
-  // bucket object held in the cache, so it only changes when the cached data does.
-  const cachedBucketInfo = useSyncExternalStore(
-    useCallback((onChange) => queryClient.getQueryCache().subscribe(onChange), [queryClient]),
-    () => getCachedBucket(queryClient, projectRef, bucketId)?.bucket,
-    () => undefined
-  )
-
-  const shouldFetchBucketInfo = !!bucketId && !cachedBucketInfo
-  const { data: remoteBucketInfo } = useBucketQuery(
+  const { data } = useBucketQuery(
     {
       projectRef,
       bucketId,
     },
     {
-      enabled: shouldFetchBucketInfo,
+      enabled: !!bucketId,
+      initialData: () => getCachedBucket(queryClient, projectRef, bucketId)?.bucket,
+      initialDataUpdatedAt: () => getCachedBucket(queryClient, projectRef, bucketId)?.updatedAt,
     }
   )
 
   if (!bucketId) return undefined
-  return cachedBucketInfo ?? remoteBucketInfo
+  return data
 }
 
 export const shouldRetryBucketsQuery = (failureCount: number, error: unknown) => {
