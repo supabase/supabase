@@ -31,7 +31,6 @@
       "dependsOn": ["content:build:core"],
       "cache": false,
       "inputs": ["$TURBO_DEFAULT$", "!public/customers-rss.xml"],
-      "passThroughEnv": ["VERCEL_ENV"],
     },
     "dev": {
       "dependsOn": ["content:build:core"],

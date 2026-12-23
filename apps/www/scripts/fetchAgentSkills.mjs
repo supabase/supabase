@@ -11,8 +11,8 @@
  * Uses the release download URL instead of the GitHub API, which needs a token
  * to avoid the unauthenticated rate limit shared across Vercel build machines.
  *
- * If the fetch fails outside production, the committed index.json is kept so
- * preview and local builds don't break when GitHub is unavailable.
+ * If the fetch fails, the committed index.json is kept so builds don't break
+ * when GitHub is unavailable.
  */
 
 import { existsSync, promises as fs } from 'node:fs'
@@ -43,10 +43,7 @@ async function main() {
 
 main().catch((err) => {
   console.error(err)
-  const canFallBack = process.env.VERCEL_ENV !== 'production'
-  const hasPreviousWrite = existsSync(join(OUT_DIR, 'index.json'))
-
-  if (canFallBack && hasPreviousWrite) {
+  if (existsSync(join(OUT_DIR, 'index.json'))) {
     console.warn('Done — keeping committed public/.well-known/agent-skills/index.json')
     process.exit(0)
   }
