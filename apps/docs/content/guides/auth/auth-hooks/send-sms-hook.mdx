@@ -342,13 +342,15 @@ begin
 end;
 $$ language plpgsql;
 
-grant all
-  on table public.job_queue
+grant execute
+  on function public.send_sms(jsonb)
   to supabase_auth_admin;
 
-revoke all
-  on table public.job_queue
+revoke execute
+  on function public.send_sms(jsonb)
   from authenticated, anon;
+
+If you previously configured the hook through the `GOTRUE_HOOK_SEND_SMS` environment variable or through the Supabase Dashboard, capture that configuration before dropping the old function and restore it after recreating the function. Hook configuration is not part of the SQL block and must be set separately.
 ```
 
 Create a function to periodically run and dequeue all jobs
