@@ -31,7 +31,7 @@
       "dependsOn": ["content:build:core"],
       "cache": false,
       "inputs": ["$TURBO_DEFAULT$", "!public/customers-rss.xml"],
-      "passThroughEnv": ["AGENT_SKILLS_GITHUB_TOKEN", "VERCEL_ENV"],
+      "passThroughEnv": ["VERCEL_ENV"],
     },
     "dev": {
       "dependsOn": ["content:build:core"],
