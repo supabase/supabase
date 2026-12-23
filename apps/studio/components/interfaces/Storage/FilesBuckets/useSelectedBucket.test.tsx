@@ -6,8 +6,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useSelectedBucket } from './useSelectedBucket'
 import { type Bucket } from '@/data/storage/buckets-query'
 import { storageKeys } from '@/data/storage/keys'
+import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { customRenderHook } from '@/tests/lib/custom-render'
-import { addAPIMock, mswServer } from '@/tests/lib/msw'
+import { addAPIMock } from '@/tests/lib/msw'
 import { mockProjectGrantContext } from '@/tests/lib/project-grant-mocks'
 
 const REF = 'project-ref'
@@ -47,32 +48,59 @@ describe('useSelectedBucket', () => {
     })
   })
 
-  it('uses a cached bucket list, whatever its sort order, without a single-bucket request', async () => {
-    const queryClient = createQueryClient()
+  const cacheSortedList = (queryClient: QueryClient) =>
     // The buckets page stores its list under a key that includes sort and page size
     queryClient.setQueryData(
       storageKeys.bucketsList(REF, { limit: 100, sortColumn: 'name', sortOrder: 'asc' }),
       { pages: [[bucket]], pageParams: [0] }
     )
 
-    let onResponse: (args: { request: Request }) => void = () => {}
-    const projectLoaded = new Promise<void>((resolve) => {
-      onResponse = ({ request }) => {
-        if (new URL(request.url).pathname.endsWith(`/platform/projects/${REF}`)) resolve()
-      }
-      mswServer.events.on('response:mocked', onResponse)
+  const renderSelectedBucket = (queryClient: QueryClient) =>
+    customRenderHook(
+      () => ({ selected: useSelectedBucket(), project: useSelectedProjectQuery() }),
+      { queryClient }
+    )
+
+  it('uses a cached bucket list, whatever its sort order, without a single-bucket request', async () => {
+    const queryClient = createQueryClient()
+    cacheSortedList(queryClient)
+
+    const { result } = renderSelectedBucket(queryClient)
+
+    expect(result.current.selected.data).toEqual(bucket)
+    expect(result.current.selected.isSuccess).toBe(true)
+
+    // Once the project is active the bucket query is enabled; it should still stay on the cache
+    await waitFor(() => expect(result.current.project.isSuccess).toBe(true))
+    expect(result.current.selected.isFetching).toBe(false)
+    expect(bucketRequests).not.toHaveBeenCalled()
+  })
+
+  it('refetches when the cached list is older than the stale time', async () => {
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { staleTime: 0, retry: false } },
+    })
+    cacheSortedList(queryClient)
+
+    const { result } = renderSelectedBucket(queryClient)
+
+    expect(result.current.selected.data).toEqual(bucket)
+    await waitFor(() => expect(bucketRequests).toHaveBeenCalledTimes(1))
+  })
+
+  it('ignores a cached list that has been invalidated, such as after the bucket was edited', async () => {
+    const queryClient = createQueryClient()
+    cacheSortedList(queryClient)
+    await queryClient.invalidateQueries({
+      queryKey: storageKeys.buckets(REF),
+      refetchType: 'none',
     })
 
-    const { result } = customRenderHook(() => useSelectedBucket(), { queryClient })
+    const { result } = renderSelectedBucket(queryClient)
 
-    expect(result.current.data).toEqual(bucket)
-    expect(result.current.isSuccess).toBe(true)
-
-    // The query becomes enabled once the project is active; it should still stay on the cache
-    await projectLoaded
-    mswServer.events.removeListener('response:mocked', onResponse)
-    await waitFor(() => expect(result.current.isFetching).toBe(false))
-    expect(bucketRequests).not.toHaveBeenCalled()
+    expect(result.current.selected.data).toBeUndefined()
+    await waitFor(() => expect(result.current.selected.data).toEqual(bucket))
+    expect(bucketRequests).toHaveBeenCalledTimes(1)
   })
 
   it('fetches the bucket when no bucket list is cached, such as on a deep link', async () => {

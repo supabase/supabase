@@ -7,7 +7,6 @@ import {
   type QueryClient,
 } from '@tanstack/react-query'
 import { components } from 'api-types'
-import { useMemo } from 'react'
 
 import { getBucketNumberEstimate, getBucketNumberEstimateKey } from './buckets-max-size-limit-query'
 import { storageKeys } from './keys'
@@ -190,6 +189,10 @@ export const getCachedBucket = (
   for (const query of queryClient.getQueryCache().findAll({
     queryKey: storageKeys.bucketsLists(projectRef),
   })) {
+    // An invalidated list is known to be out of date (e.g. after an edit or delete) and keeps its
+    // old data if the refetch fails, so it must not stand in for a fresh single-bucket fetch
+    if (query.state.isInvalidated) continue
+
     const pages = (query.state.data as InfiniteData<Bucket[]> | undefined)?.pages
     const bucket = pages?.flat().find((b) => b.id === bucketId)
     if (bucket && (!match || query.state.dataUpdatedAt > match.updatedAt)) {
@@ -206,10 +209,9 @@ export const getCachedBucket = (
 export const useBucketInfoQueryPreferCached = (bucketId?: string, projectRef?: string) => {
   const queryClient = useQueryClient()
 
-  const cachedBucketInfo = useMemo(
-    () => getCachedBucket(queryClient, projectRef, bucketId)?.bucket,
-    [bucketId, projectRef, queryClient]
-  )
+  // Looked up on every render rather than memoized, so a refreshed or invalidated list is picked
+  // up instead of pinning the first match for as long as the component stays mounted
+  const cachedBucketInfo = getCachedBucket(queryClient, projectRef, bucketId)?.bucket
 
   const shouldFetchBucketInfo = !!bucketId && !cachedBucketInfo
   const { data: remoteBucketInfo } = useBucketQuery(
