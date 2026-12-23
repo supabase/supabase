@@ -99,7 +99,7 @@ vi.mock('../Infrastructure/UpgradeWarnings', () => ({
   ),
 }))
 
-vi.mock('../General/Infrastructure/ProjectUpgradeAlert', () => ({
+vi.mock('./ProjectUpgradeAlert', () => ({
   ProjectUpgradeAlert: () => <div>Project upgrade available</div>,
 }))
 
