@@ -176,7 +176,6 @@ function BaseEditor<TRow, TSummaryRow = unknown>({
 }
 
 export function DateTimeEditor(type: 'datetime' | 'datetimetz' | 'date', isNullable: boolean) {
-  // eslint-disable-next-line react/display-name
   return <TRow, TSummaryRow = unknown>(props: RenderEditCellProps<TRow, TSummaryRow>) => {
     return <BaseEditor {...props} type={type} isNullable={isNullable} />
   }

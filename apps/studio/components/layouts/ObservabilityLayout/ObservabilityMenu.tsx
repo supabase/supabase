@@ -1,7 +1,5 @@
-import { useLocation, useNavigate } from '@tanstack/react-router'
-import { useParams } from 'common'
+import { useLocation, useNavigate, useParams } from '@tanstack/react-router'
 import { PlusIcon } from 'lucide-react'
-import { parseAsBoolean, useQueryState } from 'nuqs'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { Menu } from 'ui'
@@ -21,6 +19,8 @@ import { ProductMenu } from '@/components/ui/ProductMenu'
 import { ProductMenuShortcuts } from '@/components/ui/ProductMenu/ProductMenuShortcuts'
 import { useContentDeleteMutation } from '@/data/content/content-delete-mutation'
 import { ContentOfType } from '@/data/content/content-query'
+import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import {
   FGA_PERMISSIONS,
   useAsyncCheckUserContentPermissions,
@@ -29,10 +29,17 @@ import { IS_PLATFORM } from '@/lib/constants'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 import { useShortcut } from '@/state/shortcuts/useShortcut'
 
+const { useQueryState } = createQueryHooks()
+
 export const ObservabilityMenu = () => {
   const navigate = useNavigate()
   const pathname = useLocation({ select: (location) => location.pathname })
-  const { ref, id } = useParams()
+  const ref = useProjectRef()
+  const id = useParams({
+    strict: false,
+    shouldThrow: false,
+    select: (params) => params?.id,
+  })
   const pageKey = id || pathname.split('/')[4] || 'observability'
 
   const menuItems = useGenerateObservabilityMenu()
@@ -50,15 +57,15 @@ export const ObservabilityMenu = () => {
   })
 
   const [deleteModalOpen, setDeleteModalOpen] = useState(false)
-  const [showNewReportModal, setShowNewReportModal] = useQueryState(
-    'newReport',
-    parseAsBoolean.withDefault(false).withOptions({ history: 'push', clearOnDefault: true })
-  )
+  // `ObservabilityMenu` also mounts via `MobileMenuContent` on non-observability routes where
+  // `observabilitySearchSchema` does not run, so `newReport` can arrive as the raw string `'true'`.
+  const [newReport, setNewReport] = useQueryState('newReport', { history: 'push' })
+  const value: unknown = newReport
+  const showNewReportModal = value === true || value === 'true'
   const [selectedReportToDelete, setSelectedReportToDelete] = useState<ContentOfType<'report'>>()
   const [selectedReportToUpdate, setSelectedReportToUpdate] = useState<ContentOfType<'report'>>()
 
   const onConfirmDeleteReport = () => {
-    if (ref === undefined) return console.error('Project ref is required')
     if (selectedReportToDelete?.id === undefined) return console.error('Report ID is required')
     const reportId = selectedReportToDelete.id
     const isViewingDeletedReport = id === reportId
@@ -86,7 +93,7 @@ export const ObservabilityMenu = () => {
   useShortcut(
     SHORTCUT_IDS.OBSERVABILITY_NEW_REPORT,
     () => {
-      setShowNewReportModal(true)
+      void setNewReport(true)
     },
     { enabled: IS_PLATFORM && canCreateCustomReport }
   )
@@ -126,7 +133,7 @@ export const ObservabilityMenu = () => {
                             disabled={!canCreateCustomReport}
                             className="flex items-center justify-center h-6 w-6 absolute top-0 -right-1"
                             onClick={() => {
-                              setShowNewReportModal(true)
+                              void setNewReport(true)
                             }}
                             tooltip={{
                               content: {
@@ -167,7 +174,7 @@ export const ObservabilityMenu = () => {
                           icon={<PlusIcon />}
                           disabled={!canCreateCustomReport}
                           onClick={() => {
-                            setShowNewReportModal(true)
+                            void setNewReport(true)
                           }}
                           tooltip={{
                             content: {
@@ -215,8 +222,8 @@ export const ObservabilityMenu = () => {
 
           <CreateReportModal
             visible={showNewReportModal}
-            onCancel={() => setShowNewReportModal(false)}
-            afterSubmit={() => setShowNewReportModal(false)}
+            onCancel={() => void setNewReport(null)}
+            afterSubmit={() => void setNewReport(null)}
           />
         </div>
       )}

@@ -22,12 +22,6 @@ export const COLOR_MAP = {
   purple: { bar: 'fill-purple-900', marker: 'bg-purple-900' },
 }
 
-export const USAGE_STATUS = {
-  NORMAL: 'NORMAL',
-  APPROACHING: 'APPROACHING',
-  EXCEEDED: 'EXCEEDED',
-}
-
 export type AttributeColor =
   | 'white'
   | 'blue'

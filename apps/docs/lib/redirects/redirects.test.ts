@@ -11,7 +11,7 @@ const GUIDE_ROUTES_DIRECTORY = join(import.meta.dirname, '..', '..', 'app', 'gui
 
 // Guides fetched from external repos at build time (gitignored, see .gitignore), so their
 // files are absent from a fresh checkout and cannot be checked here
-const FEDERATED_GUIDES = ['graphql', 'deployment/terraform', 'deployment/ci']
+const FEDERATED_GUIDES = ['graphql', 'deployment/ci']
 
 type Redirect = { source: string; destination: string }
 

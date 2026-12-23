@@ -266,7 +266,6 @@ export async function updateTicketColors({
     .eq('username', username)
 
   if (error) {
-    // eslint-disable-next-line no-console
     console.error('Failed to update ticket colors', error)
     throw error
   }

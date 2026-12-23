@@ -21,7 +21,10 @@ import {
 import { OverviewMetrics } from './OverviewMetrics'
 import type { AuthMetricsResponse } from './OverviewUsage.constants'
 import type { RawAuthMetricsRow } from './OverviewUsage.schema'
-import { SEARCH_PARAMS_PARSER } from '@/components/interfaces/UnifiedLogs/UnifiedLogs.constants'
+import {
+  parseUnifiedLogsDateParam,
+  parseUnifiedLogsFilterParam,
+} from '@/components/interfaces/UnifiedLogs/UnifiedLogs.constants'
 import { parseLogsFilterUrlParams } from '@/components/interfaces/UnifiedLogs/UnifiedLogs.filters'
 import { parseSearch, stringifySearch } from '@/lib/router-search-params'
 import { customRender } from '@/tests/lib/custom-render'
@@ -139,14 +142,14 @@ describe('Auth overview logs requests', () => {
       const link = screen.getAllByRole('link', { name: 'Go to Logs' })[0]
       const url = new URL(link.getAttribute('href') ?? '', 'http://localhost')
       expect(url.pathname).toBe('/project/default/logs')
-      const filters = SEARCH_PARAMS_PARSER.filter.parse(url.searchParams.get('filter') ?? '')
+      const filters = parseUnifiedLogsFilterParam(url.searchParams.get('filter') ?? undefined)
       expect(parseLogsFilterUrlParams(filters)).toEqual([
         { column: 'log_type', operator: '=', value: 'edge' },
         { column: 'method', operator: '=', value: 'POST' },
         { column: 'pathname', operator: '=', value: '/auth/v1/token' },
         { column: 'status', operator: '=', value: '401' },
       ])
-      const date = SEARCH_PARAMS_PARSER.date.parse(url.searchParams.get('date') ?? '')
+      const date = parseUnifiedLogsDateParam(url.searchParams.get('date') ?? undefined)
       expect(date?.map((value) => value.toISOString())).toEqual([
         request.searchParams.get('iso_timestamp_start'),
         request.searchParams.get('iso_timestamp_end'),

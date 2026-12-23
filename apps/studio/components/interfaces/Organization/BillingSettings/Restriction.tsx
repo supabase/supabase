@@ -106,7 +106,7 @@ export const Restriction = () => {
           <AlertTitle>Your grace period has started.</AlertTitle>
           <AlertDescription>
             <p className="leading-tight">
-              Your organization went over its quota in the previous billing cycle
+              Your organization went over its quota
               {violationLabels && <span>{` ${violationLabels}`}</span>}
               <span>
                 . You can continue with your projects until your grace period ends on

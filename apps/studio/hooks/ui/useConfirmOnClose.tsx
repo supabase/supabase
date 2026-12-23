@@ -25,7 +25,7 @@ export const useConfirmOnClose = ({ checkIsDirty, onClose }: UseConfirmOnClosePr
     } else {
       onCloseRef.current()
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
   }, [])
 
   const handleOpenChange = useCallback(
@@ -40,7 +40,7 @@ export const useConfirmOnClose = ({ checkIsDirty, onClose }: UseConfirmOnClosePr
   const onConfirm = useCallback(() => {
     setVisible(false)
     onCloseRef.current()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
   }, [])
 
   const onCancel = useCallback(() => {

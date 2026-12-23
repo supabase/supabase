@@ -6,7 +6,7 @@ import type {
 } from '@/data/subscriptions/types'
 import { IS_PLATFORM } from '@/lib/constants'
 
-export const getAddons = (selectedAddons: ProjectSelectedAddon[]) => {
+export const getAddons = (selectedAddons: readonly ProjectSelectedAddon[]) => {
   const computeInstance = selectedAddons.find((addon) => addon.type === 'compute_instance')
   const pitr = selectedAddons.find((addon) => addon.type === 'pitr')
   const customDomain = selectedAddons.find((addon) => addon.type === 'custom_domain')
@@ -17,7 +17,7 @@ export const getAddons = (selectedAddons: ProjectSelectedAddon[]) => {
 
 /** Counts a project's instances of a per-instance add-on (e.g. log drains, pipelines) */
 export const countSelectedAddons = (
-  selectedAddons: ProjectSelectedAddon[],
+  selectedAddons: readonly ProjectSelectedAddon[],
   type: ProjectAddonType
 ): number => selectedAddons.filter((addon) => addon.type === type).length
 

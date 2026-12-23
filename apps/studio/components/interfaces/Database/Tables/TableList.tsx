@@ -1,20 +1,21 @@
+import { useQuery } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useDebounce, useIntersectionObserver } from '@uidotdev/usehooks'
-import { useParams } from 'common'
+import { TableEditor } from 'icons'
 import { noop } from 'lodash'
 import {
   CheckIcon,
   ChevronDownIcon,
+  Columns3Icon,
+  ChevronLeftIcon,
   CopyIcon,
   EditIcon,
-  EyeIcon,
   MoreVerticalIcon,
   PlusIcon,
   SearchIcon,
   TrashIcon,
   XIcon,
 } from 'lucide-react'
-import { parseAsString, useQueryState } from 'nuqs'
 import { useEffect, useRef, useState } from 'react'
 import {
   Button,
@@ -44,6 +45,7 @@ import { Input } from 'ui-patterns/DataInputs/Input'
 import { GenericSkeletonLoader } from 'ui-patterns/ShimmeringLoader'
 
 import { ProtectedSchemaWarning } from '../ProtectedSchemaWarning'
+import { ViewPartitionsButton, ViewPartitionsMenuItem } from './ViewPartitions'
 import { buildTableEditorUrl } from '@/components/grid/SupabaseGrid.utils'
 import { AlertError } from '@/components/ui/AlertError'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
@@ -55,7 +57,10 @@ import { TableRowNoResults } from '@/components/ui/TableRowNoResults'
 import { useDatabasePublicationsQuery } from '@/data/database-publications/database-publications-query'
 import { ENTITY_TYPE } from '@/data/entity-types/entity-type-constants'
 import { useEntityTypesQuery } from '@/data/entity-types/entity-types-infinite-query'
+import { partitionInfoQueryOptions } from '@/data/entity-types/partition-info-query'
 import { usePrefetchEditorTablePage } from '@/data/prefetchers/project.$ref.editor.$id'
+import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useQuerySchemaState } from '@/hooks/misc/useSchemaQueryState'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
@@ -64,6 +69,13 @@ import { onSearchInputEscape } from '@/lib/keyboard'
 import { navigateToUrl } from '@/lib/navigation'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 import { useShortcut } from '@/state/shortcuts/useShortcut'
+
+// Child partitions can only be these types (foreign tables serve e.g. archival partitions)
+const PARTITION_ENTITY_TYPES = [
+  ENTITY_TYPE.TABLE,
+  ENTITY_TYPE.PARTITIONED_TABLE,
+  ENTITY_TYPE.FOREIGN_TABLE,
+]
 
 const isTableType = (type: ENTITY_TYPE) =>
   type === ENTITY_TYPE.TABLE || type === ENTITY_TYPE.PARTITIONED_TABLE
@@ -75,6 +87,8 @@ interface TableListProps {
   onDuplicateTable: (table: { id: number }) => void
 }
 
+const { useQueryStates } = createQueryHooks('/project/$ref/database/tables/')
+
 export const TableList = ({
   onDuplicateTable,
   onAddTable = noop,
@@ -82,14 +96,20 @@ export const TableList = ({
   onDeleteTable = noop,
 }: TableListProps) => {
   const navigate = useNavigate()
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const { data: project } = useSelectedProjectQuery()
 
   const prefetchEditorTablePage = usePrefetchEditorTablePage()
 
   const { selectedSchema, setSelectedSchema } = useQuerySchemaState()
 
-  const [filterString, setFilterString] = useQueryState('search', parseAsString.withDefault(''))
+  const [{ search: filterString = '', partitionsOf }, setTableFilters] = useQueryStates([
+    'search',
+    'partitionsOf',
+  ])
+  const setFilterString = (value: string) => {
+    void setTableFilters({ search: value || undefined })
+  }
   const debouncedFilterString = useDebounce(filterString, 300)
   const [visibleTypes, setVisibleTypes] = useState<string[]>(Object.values(ENTITY_TYPE))
   const [schemaSelectorOpen, setSchemaSelectorOpen] = useState(false)
@@ -99,8 +119,22 @@ export const TableList = ({
     FGA_PERMISSIONS.PROJECT.DATABASE_WRITE
   )
 
+  const isViewingPartitions = partitionsOf !== undefined
+
+  const handleViewPartitions = (id: number) => {
+    void setTableFilters({ search: undefined, partitionsOf: id })
+  }
+
+  const { data: parentInfo } = useQuery(
+    partitionInfoQueryOptions({
+      projectRef: project?.ref,
+      connectionString: project?.connectionString,
+      id: partitionsOf,
+    })
+  )
+
   // Nothing to list when every type is unticked (and `filterTypes` can't be empty in the SQL)
-  const hasNoTypesSelected = visibleTypes.length === 0
+  const hasNoTypesSelected = !isViewingPartitions && visibleTypes.length === 0
 
   const {
     data: entitiesData,
@@ -115,10 +149,15 @@ export const TableList = ({
     {
       projectRef: project?.ref,
       connectionString: project?.connectionString,
-      schemas: [selectedSchema],
+      // Child partitions can live in a different schema from their parent, so only scope the
+      // top-level list by schema
+      schemas: isViewingPartitions ? undefined : [selectedSchema],
+      excludePartitions: !isViewingPartitions,
+      parentId: partitionsOf,
       search: debouncedFilterString,
       sort: 'alphabetical',
-      filterTypes: visibleTypes,
+      // The entity type filter is hidden in the partition view, so don't let it apply there
+      filterTypes: isViewingPartitions ? PARTITION_ENTITY_TYPES : visibleTypes,
       limit: 50,
       enrich: true,
     },
@@ -189,22 +228,38 @@ export const TableList = ({
   return (
     <div className="flex flex-col gap-y-4">
       <div className="flex flex-col lg:flex-row lg:items-center gap-2 flex-wrap">
-        <Shortcut
-          id={SHORTCUT_IDS.LIST_PAGE_FOCUS_SCHEMA}
-          onTrigger={() => setSchemaSelectorOpen(true)}
-          side="bottom"
-          tooltipOpen={schemaSelectorOpen ? false : undefined}
-        >
-          <SchemaSelector
-            className="grow lg:grow-0 w-[180px]"
+        {!isViewingPartitions && (
+          <Shortcut
+            id={SHORTCUT_IDS.LIST_PAGE_FOCUS_SCHEMA}
+            onTrigger={() => setSchemaSelectorOpen(true)}
+            side="bottom"
+            tooltipOpen={schemaSelectorOpen ? false : undefined}
+          >
+            <SchemaSelector
+              className="grow lg:grow-0 w-[180px]"
+              size="tiny"
+              showError={false}
+              selectedSchemaName={selectedSchema}
+              onSelectSchema={setSelectedSchema}
+              open={schemaSelectorOpen}
+              onOpenChange={setSchemaSelectorOpen}
+            />
+          </Shortcut>
+        )}
+        {isViewingPartitions && (
+          <Button
             size="tiny"
-            showError={false}
-            selectedSchemaName={selectedSchema}
-            onSelectSchema={setSelectedSchema}
-            open={schemaSelectorOpen}
-            onOpenChange={setSchemaSelectorOpen}
+            variant="default"
+            icon={<ChevronLeftIcon />}
+            aria-label="Back"
+            onClick={() => {
+              void setTableFilters({
+                search: undefined,
+                partitionsOf: parentInfo?.parent_id ?? undefined,
+              })
+            }}
           />
-        </Shortcut>
+        )}
         <Input
           ref={searchInputRef}
           size="tiny"
@@ -216,54 +271,57 @@ export const TableList = ({
           icon={<SearchIcon />}
         />
 
-        <Popover>
-          <PopoverTrigger asChild>
-            <Button
-              size="tiny"
-              variant={hasFiltersApplied ? 'default' : 'dashed'}
-              iconRight={<ChevronDownIcon />}
-            >
-              Entity Type
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent className="p-0 w-60" side="bottom" align="center">
-            <div className="px-3 pt-3 pb-2 flex flex-col gap-y-2">
-              <p className="text-xs">Show entity types</p>
-              <div className="flex flex-col">
-                {Object.entries(ENTITY_TYPE).map(([key, value]) => (
-                  <div key={key} className="group flex items-center justify-between py-0.5">
-                    <div className="flex items-center gap-x-2">
-                      <Checkbox
-                        id={key}
-                        name={key}
-                        checked={visibleTypes.includes(value)}
-                        onCheckedChange={() => {
-                          if (visibleTypes.includes(value)) {
-                            setVisibleTypes(visibleTypes.filter((y) => y !== value))
-                          } else {
-                            setVisibleTypes(visibleTypes.concat([value]))
-                          }
-                        }}
-                      />
-                      <Label htmlFor={key} className="capitalize text-xs">
-                        {key.toLowerCase().replace('_', ' ')}
-                      </Label>
+        {!isViewingPartitions && (
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button
+                size="tiny"
+                variant={hasFiltersApplied ? 'default' : 'dashed'}
+                iconRight={<ChevronDownIcon />}
+              >
+                Entity Type
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="p-0 w-60" side="bottom" align="center">
+              <div className="px-3 pt-3 pb-2 flex flex-col gap-y-2">
+                <p className="text-xs">Show entity types</p>
+                <div className="flex flex-col">
+                  {Object.entries(ENTITY_TYPE).map(([key, value]) => (
+                    <div key={key} className="group flex items-center justify-between py-0.5">
+                      <div className="flex items-center gap-x-2">
+                        <Checkbox
+                          id={key}
+                          name={key}
+                          checked={visibleTypes.includes(value)}
+                          onCheckedChange={() => {
+                            if (visibleTypes.includes(value)) {
+                              setVisibleTypes(visibleTypes.filter((y) => y !== value))
+                            } else {
+                              setVisibleTypes(visibleTypes.concat([value]))
+                            }
+                          }}
+                        />
+                        <Label htmlFor={key} className="capitalize text-xs">
+                          {key.toLowerCase().replace('_', ' ')}
+                        </Label>
+                      </div>
+                      <Button
+                        size="tiny"
+                        onClick={() => setVisibleTypes([value])}
+                        className="transition opacity-0 group-hover:opacity-100 h-auto px-1 py-0.5"
+                      >
+                        Select only
+                      </Button>
                     </div>
-                    <Button
-                      size="tiny"
-                      onClick={() => setVisibleTypes([value])}
-                      className="transition opacity-0 group-hover:opacity-100 h-auto px-1 py-0.5"
-                    >
-                      Select only
-                    </Button>
-                  </div>
-                ))}
+                  ))}
+                </div>
               </div>
-            </div>
-          </PopoverContent>
-        </Popover>
+            </PopoverContent>
+          </Popover>
+        )}
 
         {!isSchemaLocked &&
+          !isViewingPartitions &&
           (canAddTables ? (
             <Shortcut
               id={SHORTCUT_IDS.LIST_PAGE_NEW_ITEM}
@@ -298,6 +356,13 @@ export const TableList = ({
           ))}
       </div>
 
+      {isViewingPartitions && (
+        <p className="text-sm text-foreground-light">
+          Partitions of{' '}
+          <span className="text-foreground">{parentInfo?.name ?? 'partitioned table'}</span>
+        </p>
+      )}
+
       {isSchemaLocked && <ProtectedSchemaWarning schema={selectedSchema} entity="tables" />}
 
       {isLoading && <GenericSkeletonLoader />}
@@ -326,7 +391,14 @@ export const TableList = ({
                   {entities.length === 0 && filterString.length === 0 && (
                     <TableRow key={selectedSchema}>
                       <TableCell colSpan={7}>
-                        {visibleTypes.length === 0 ? (
+                        {isViewingPartitions ? (
+                          <>
+                            <p className="text-sm text-foreground">No partitions found</p>
+                            <p className="text-sm text-foreground-light">
+                              This table doesn't have any child partitions
+                            </p>
+                          </>
+                        ) : visibleTypes.length === 0 ? (
                           <>
                             <p className="text-sm text-foreground">
                               Please select at least one entity type to filter with
@@ -381,30 +453,38 @@ export const TableList = ({
                           </Tooltip>
                         </TableCell>
                         <TableCell className="max-w-[160px] sm:max-w-[280px]">
-                          <div className="flex min-w-0 flex-col">
-                            {/* only show tooltips if required, to reduce noise */}
-                            {x.name.length > 20 ? (
-                              <Tooltip disableHoverableContent={true}>
-                                <TooltipTrigger
-                                  asChild
-                                  className="max-w-[95%] overflow-hidden text-ellipsis whitespace-nowrap"
-                                >
-                                  <p>{x.name}</p>
-                                </TooltipTrigger>
+                          <div className="flex min-w-0 items-center gap-x-2">
+                            <div className="flex min-w-0 flex-col">
+                              {/* only show tooltips if required, to reduce noise */}
+                              {x.name.length > 20 ? (
+                                <Tooltip disableHoverableContent={true}>
+                                  <TooltipTrigger
+                                    asChild
+                                    className="max-w-[95%] overflow-hidden text-ellipsis whitespace-nowrap"
+                                  >
+                                    <p>{x.name}</p>
+                                  </TooltipTrigger>
 
-                                <TooltipContent side="bottom">{x.name}</TooltipContent>
-                              </Tooltip>
-                            ) : (
-                              <p>{x.name}</p>
+                                  <TooltipContent side="bottom">{x.name}</TooltipContent>
+                                </Tooltip>
+                              ) : (
+                                <p>{x.name}</p>
+                              )}
+                              {x.comment !== null ? (
+                                <span
+                                  className="max-w-md truncate text-foreground-lighter"
+                                  title={x.comment}
+                                >
+                                  {x.comment}
+                                </span>
+                              ) : null}
+                            </div>
+                            {x.type === ENTITY_TYPE.PARTITIONED_TABLE && (
+                              <ViewPartitionsButton
+                                id={x.id}
+                                onViewPartitions={handleViewPartitions}
+                              />
                             )}
-                            {x.comment !== null ? (
-                              <span
-                                className="max-w-md truncate text-foreground-lighter"
-                                title={x.comment}
-                              >
-                                {x.comment}
-                              </span>
-                            ) : null}
                           </div>
                         </TableCell>
                         <TableCell>
@@ -445,14 +525,19 @@ export const TableList = ({
                         </TableCell>
                         <TableCell>
                           <div className="flex justify-end gap-2">
-                            <Button asChild>
+                            <ButtonTooltip
+                              asChild
+                              variant="default"
+                              className="px-1"
+                              icon={<Columns3Icon />}
+                              tooltip={{ content: { side: 'bottom', text: 'View columns' } }}
+                            >
                               <Link
                                 to="/project/$ref/database/tables/$id"
-                                params={{ ref: ref ?? '_', id: String(x.id) }}
-                              >
-                                View columns
-                              </Link>
-                            </Button>
+                                params={{ ref, id: String(x.id) }}
+                                aria-label={`View columns of ${x.name}`}
+                              />
+                            </ButtonTooltip>
 
                             {!isSchemaLocked && (
                               <DropdownMenu>
@@ -487,9 +572,16 @@ export const TableList = ({
                                       })
                                     }
                                   >
-                                    <EyeIcon size={12} />
+                                    <TableEditor size={12} />
                                     <p>View in Table Editor</p>
                                   </DropdownMenuItem>
+
+                                  {x.type === ENTITY_TYPE.PARTITIONED_TABLE && (
+                                    <ViewPartitionsMenuItem
+                                      id={x.id}
+                                      onViewPartitions={handleViewPartitions}
+                                    />
+                                  )}
 
                                   {isTableType(x.type) && (
                                     <>

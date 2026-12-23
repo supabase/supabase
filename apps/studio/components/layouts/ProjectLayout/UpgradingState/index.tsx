@@ -1,5 +1,6 @@
 import { SupportCategories } from '@supabase/shared-types/out/constants'
 import { DatabaseUpgradeProgress, DatabaseUpgradeStatus } from '@supabase/shared-types/out/events'
+import { useQueryClient } from '@tanstack/react-query'
 import { useLocation } from '@tanstack/react-router'
 import { useParams } from 'common'
 import dayjs from 'dayjs'
@@ -18,6 +19,7 @@ import { Button, SuccessCheck, Tooltip, TooltipContent, TooltipTrigger } from 'u
 import { DATABASE_UPGRADE_MESSAGES } from './UpgradingState.constants'
 import { SupportLink } from '@/components/interfaces/Support/SupportLink'
 import { useProjectUpgradingStatusQuery } from '@/data/config/project-upgrade-status-query'
+import { databaseKeys } from '@/data/database/keys'
 import { useInvalidateProjectDetailsQuery } from '@/data/projects/project-detail-query'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { IS_PLATFORM } from '@/lib/constants'
@@ -31,6 +33,7 @@ export const UpgradingState = () => {
   const [loading, setLoading] = useState(false)
   const [isExpanded, setIsExpanded] = useState(false)
 
+  const queryClient = useQueryClient()
   const { invalidateProjectDetailsQuery } = useInvalidateProjectDetailsQuery()
 
   const { data } = useProjectUpgradingStatusQuery(
@@ -64,7 +67,13 @@ export const UpgradingState = () => {
   const refetchProjectDetails = async () => {
     setLoading(true)
 
-    if (ref) await invalidateProjectDetailsQuery(ref)
+    if (!ref) return
+    // The collation check is read once per page load, so a result from before the upgrade would
+    // otherwise hide what the upgrade changed
+    await queryClient.invalidateQueries({
+      queryKey: databaseKeys.dbIntegrity(ref, 'collation_check'),
+    })
+    await invalidateProjectDetailsQuery(ref)
   }
 
   const subject = 'Upgrade failed for project'

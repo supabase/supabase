@@ -5,9 +5,11 @@ import { platformComponents as components } from 'api-types'
 import { HttpResponse } from 'msw'
 import { toast } from 'sonner'
 import { describe, expect, test, vi } from 'vitest'
+import { z } from 'zod'
 
 import { IndirectTaxDeclarationModal } from '@/components/interfaces/App/IndirectTaxDeclarationModal'
 import { FGA_PERMISSIONS } from '@/hooks/misc/useCheckPermissionsV2'
+import { searchBoolean } from '@/lib/search-params'
 import { createMockOrganizationResponse } from '@/tests/helpers'
 import { customRender } from '@/tests/lib/custom-render'
 import { addAPIMock } from '@/tests/lib/msw'
@@ -18,6 +20,9 @@ type OrganizationResponse = components['schemas']['OrganizationResponse_Output']
 
 const ORG_SLUG = 'test-org'
 const PROFILE_CONTEXT = createMockProfileContext()
+const indirectTaxSearchSchema = z.object({
+  submit_indirect_tax_declaration: searchBoolean(),
+})
 
 vi.mock('common', async (importOriginal) => {
   const actual = await importOriginal<typeof import('common')>()
@@ -150,7 +155,8 @@ describe('IndirectTaxDeclarationModal', () => {
 
     customRender(<IndirectTaxDeclarationModal />, {
       profileContext: PROFILE_CONTEXT,
-      nuqs: { searchParams: { submit_indirect_tax_declaration: 'true' } },
+      initialUrl: '/?submit_indirect_tax_declaration=true',
+      searchValidator: indirectTaxSearchSchema,
     })
 
     await userEvent.click(await screen.findByRole('radio', { name: /Yes, I confirm/i }))
@@ -174,7 +180,8 @@ describe('IndirectTaxDeclarationModal', () => {
 
     customRender(<IndirectTaxDeclarationModal />, {
       profileContext: PROFILE_CONTEXT,
-      nuqs: { searchParams: { submit_indirect_tax_declaration: 'true' } },
+      initialUrl: '/?submit_indirect_tax_declaration=true',
+      searchValidator: indirectTaxSearchSchema,
     })
 
     await userEvent.click(await screen.findByRole('radio', { name: /Yes, I confirm/i }))
@@ -199,9 +206,10 @@ describe('IndirectTaxDeclarationModal', () => {
 
   test('shows a dismissible confirmation when linked after a previous submission', async () => {
     setupMocks({ requiresDeclaration: false })
-    customRender(<IndirectTaxDeclarationModal />, {
+    const { router } = customRender(<IndirectTaxDeclarationModal />, {
       profileContext: PROFILE_CONTEXT,
-      nuqs: { searchParams: { submit_indirect_tax_declaration: 'true' } },
+      initialUrl: '/?submit_indirect_tax_declaration=true',
+      searchValidator: indirectTaxSearchSchema,
     })
 
     const dialog = await screen.findByRole('dialog')
@@ -212,6 +220,7 @@ describe('IndirectTaxDeclarationModal', () => {
 
     await userEvent.click(screen.getAllByRole('button', { name: 'Close' })[0])
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(router.state.location.searchStr).toBe('')
   })
 
   test('does not show the submitted confirmation without the URL parameter', async () => {

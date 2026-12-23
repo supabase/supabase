@@ -69,6 +69,18 @@
       ]
     },
     {
+      "identifier": "urn:air:supabase.com:docs:search",
+      "displayName": "Supabase docs search",
+      "type": "text/markdown",
+      "url": "https://supabase.com/.well-known/search",
+      "description": "Search the Supabase documentation. Pass the query as q, optionally limit, and content=true to inline each page's markdown. Returns ranked results as markdown.",
+      "tags": ["documentation", "search", "markdown"],
+      "representativeQueries": [
+        "search the Supabase docs for row level security",
+        "find the Supabase guide for edge functions secrets"
+      ]
+    },
+    {
       "identifier": "urn:air:supabase.com:skills:index",
       "displayName": "Supabase Agent Skills",
       "type": "application/json",

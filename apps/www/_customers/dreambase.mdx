@@ -1,0 +1,174 @@
+---
+name: Dreambase
+title: How Dreambase shipped a mobile app in a weekend on Supabase and Expo
+description: Dreambase runs observability for Supabase projects on Supabase itself. Using Expo, its five-person team shipped a native iOS app over a weekend with no mobile engineer, and now pushes 20 test releases in two hours with builds reaching TestFlight in minutes.
+meta_description: Built on Supabase, Dreambase shipped an iOS app with Expo in a weekend and can now push 20 test releases in two hours without a mobile engineer.
+author: shaziya_bandukia
+author_title: Product + Partnerships
+logo: /images/customers/logos/on-light/dreambase.png
+logo_inverse: /images/customers/logos/on-dark/dreambase.png
+tags:
+  - supabase
+date: '2026-12-18'
+company_url: https://dreambase.com
+partner_logo: /images/customers/logos/on-light/expo.png
+stats:
+  [
+    {
+      stat: '1 weekend',
+      label: 'From no mobile app to a working iOS app, built by agents with Expo on the Supabase backend Dreambase already had',
+    },
+    {
+      stat: '20 test releases in 2 hours',
+      label: 'Shipped from a phone through Supabase Branching and Expo',
+    },
+    {
+      stat: '2 weeks to minutes',
+      label: 'Time for a build to reach TestFlight, compared with the mobile pipelines the founders had worked with before',
+    },
+    {
+      stat: '5 people, 0 mobile engineers',
+      label: 'A native iOS app built and maintained without one',
+    },
+  ]
+misc:
+  [
+    { label: 'Region', text: 'Austin, TX' },
+    { label: 'Company size', text: '5' },
+    {
+      label: 'Use case',
+      text: 'Observability and analytics for founders and their agents, with a mobile app and iPhone widgets built on Expo',
+    },
+    { label: 'Solutions', text: 'Database, CLI, Branching, Compute, Realtime, Storage, APIs' },
+    { label: 'Built with', text: 'Expo' },
+  ]
+about: Dreambase monitors Supabase projects for security, cost and performance issues, and tells you, or your agents, what to fix. Built on Supabase by co-founders Andy Keil (CEO) and Kyle Ledbetter (CTO).
+# "healthcare" | "fintech" | "ecommerce" | "education" | "gaming" | "media" | "real-estate" | "saas" | "social" | "analytics" | "ai" | "developer-tools"
+industry: ['analytics', 'developer-tools']
+# "startup" | "enterprise" | "indie_dev"
+company_size: 'startup'
+# "Asia" | "Europe" | "North America" | "South America" | "Africa" | "Oceania"
+region: 'North America'
+# "database" | "auth" | "storage" | "realtime" | "functions" | "vector"
+supabase_products: ['database', 'storage', 'realtime']
+---
+
+[Dreambase](https://dreambase.com/) watches over Supabase projects, and it's built on Supabase itself. Connect a project and it checks security, cost and performance, and turns the data already in your database into the metrics you and your agents need, with no tracking library or warehouse in between. When Joe Ryan, CRO at Expo, challenged the two co-founders to ship a mobile app in three weeks, agents and the Supabase backend they already had got it done over a weekend. The team now ships to that app several times a day.
+
+<Quote img="kyle-dreambase.jpg" caption="Kyle Ledbetter, co-founder and CTO, Dreambase">
+  Supabase is blowing up and it's going to keep blowing up. Why don't we just double down and build
+  analytics directly off of Supabase?
+</Quote>
+
+<div className="video-container">
+  <iframe
+    src="https://www.youtube-nocookie.com/embed/RwG_iGBMHmo"
+    frameBorder="1"
+    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+    allowFullScreen
+  />
+</div>
+
+## Two product people who were tired of asking for data
+
+Andy Keil and Kyle Ledbetter spent their careers as heads of product and design. Getting a number meant filing a ticket with a data team and waiting weeks. When they started Dreambase, they wanted the product they had never had, and they wanted it for the stack they were already building on.
+
+<Quote img="kyle-dreambase.jpg" caption="Kyle Ledbetter, co-founder and CTO, Dreambase">
+  We knew we loved Supabase and we knew we loved analytics. We needed this our entire career as
+  heads of product and design.
+</Quote>
+
+Building on Supabase from the start meant Dreambase could treat Postgres as the source of truth rather than one more system to extract from. It reads a project's data as it is, joins it with sources like PostHog, and refines it into targeted metrics for people and their agents. The metrics serve two audiences, and the second one is printed on the team's shirts.
+
+<Quote img="kyle-dreambase.jpg" caption="Kyle Ledbetter, co-founder and CTO, Dreambase">
+  Agents are hungry. We want to give them good, consumable data to eat. We don't want them to be
+  bloated and unhealthy.
+</Quote>
+
+## A three-week challenge, finished over a weekend
+
+Agents don't use mobile apps, so Dreambase shipped the web app first. Mobile stayed on the to-do list until Joe Ryan at Expo realized both companies would be at Supabase Select as Supabase partners, and challenged the team to have a Dreambase mobile app ready for the event, which was three weeks away. The plan was to launch it that week alongside the Dreambase MCP. Andy had shipped mobile apps earlier in his career, when getting one build onto a phone took weeks.
+
+<Quote img="andy-dreambase.jpg" caption="Andy Keil, co-founder and CEO, Dreambase">
+  When I worked in mobile years ago, it was two weeks at a time to try and get a build into
+  TestFlight and hopefully it's on your phone.
+</Quote>
+
+Kyle handed the job to his agents with one instruction: copy the best stock apps on the market and make them look like Dreambase, which looks like Supabase. The agents didn't have to build a backend, because the data model, auth, and every metric already lived in Supabase, so they built a client against them and came back with a metrics view that reads like a personal stock app for your business.
+
+<Quote img="andy-dreambase.jpg" caption="Andy Keil, co-founder and CEO, Dreambase">
+  It was Supabase's build in a weekend, scale to millions. Kyle jumped in, and over the weekend he
+  came back and said that, thanks to Expo, we did it.
+</Quote>
+
+The resulting app looked better than the web app, so the team rebuilt the web app to match it. Mobile-first forced them to strip the product down to what a user needs to see, and the widgets were the part Andy didn't expect.
+
+<Quote img="andy-dreambase.jpg" caption="Andy Keil, co-founder and CEO, Dreambase">
+  We were able to drive some of the dashboards and charts from Dreambase into the home screen of the
+  iPhone. We had no idea how to do that before.
+</Quote>
+
+## Why Expo makes mobile the easy part
+
+[Expo](https://expo.dev) is the open source framework and platform for building native iOS and Android apps with React Native. EAS, its hosted service, handles the parts of mobile that stop web teams: native builds, code signing, TestFlight, store submission, and over-the-air updates. An Expo MCP server and a set of agent skills put all of that in reach of the agent doing the work, which is why a team can ship to a phone from Slack.
+
+<Quote img="kyle-dreambase.jpg" caption="Kyle Ledbetter, co-founder and CTO, Dreambase">
+  Anybody that's ever done anything with the Apple ecosystem knows the challenges. It's daunting,
+  confusing, scary. With Expo, they have a host of skills that the agents use, and it's so easy. I
+  like that I don't fully know what's going on. I think that's the point.
+</Quote>
+
+Expo already has a large base of builders [running on Supabase](https://supabase.com/docs/guides/getting-started/quickstarts/expo-react-native), and the [EAS CLI integration](https://supabase.com/blog/set-up-supabase-for-every-expo-environment-in-one-command) now connects the two in one command. Kyle's view of Expo is the same one Dreambase has of Supabase: the hard parts are handled, and the team can spend its time on what it ships.
+
+## From two weeks per build to several deployments a day
+
+Keeping the backend, the web app, and the mobile app in sync is where Supabase does the most work. The [Supabase CLI](https://supabase.com/docs/guides/cli/getting-started) and [Branching](https://supabase.com/docs/guides/deployment/branching) give each Expo dev build its own database branch and preview environment, and the team ships fixes from their phones through Slack to Claude.
+
+<Quote img="kyle-dreambase.jpg" caption="Kyle Ledbetter, co-founder and CTO, Dreambase">
+  We deploy branches to Supabase that run against our preview environments, and then we deploy to
+  the app, and it's all interconnected. It's frighteningly easy, to the point where you can have
+  multiple deployments in a day. What's a sprint? I think sprints are done.
+</Quote>
+
+## Visibility from day one, for the team and its agents
+
+A Supabase project has data from its first day, and Dreambase reads it as it is.
+
+<Quote img="kyle-dreambase.jpg" caption="Kyle Ledbetter, co-founder and CTO, Dreambase">
+  A lot of people presume that you don't need analytics until you have a lot of data. The funny
+  thing is that you already have data from day one. With Supabase you're already tracking that
+  usage.
+</Quote>
+
+That's also why Dreambase starts watching a project the day it's connected: security, cost and performance checks, with alerts going to a person or straight to an agent. The team is now wiring the pieces together: feedback lands in Linear or GitHub, an agent ships a fix through Expo, and Dreambase shows whether it worked.
+
+<Quote img="kyle-dreambase.jpg" caption="Kyle Ledbetter, co-founder and CTO, Dreambase">
+  You don't want an agent to start from nothing and query Supabase directly with raw SQL. You want
+  the targeted metrics that you know are tied to the success of the feature you just shipped.
+</Quote>
+
+## Advice for builders: mobile is a weekend away
+
+The founders' goal was always to run the business from your pocket. What surprised them was how little stood between a Supabase backend and an iPhone home screen once agents and Expo were in the picture. Their advice to anyone on Supabase is to stop filing mobile under later.
+
+<Quote img="andy-dreambase.jpg" caption="Andy Keil, co-founder and CEO, Dreambase">
+  Go build on Supabase, it's a no-brainer. The LLMs are good at this already. Everybody should have
+  a mobile strategy. Now is the time to build, especially if you're already on Supabase. The time to
+  go from web app to in your pocket is a few days, not even.
+</Quote>
+
+The ambition also reaches past Dreambase to every founder building on Supabase.
+
+<Quote img="andy-dreambase.jpg" caption="Andy Keil, co-founder and CEO, Dreambase">
+  If everybody that's built on Supabase and is building with Expo can wake up in the morning and
+  they have a little widget that shows them how many new users or subscriptions they have, that's
+  magic to me.
+</Quote>
+
+The gate humans still hold before production is the next thing the team plans to hand over. Kyle expects to trust agents with it within months, once the right checks are in place. By then, the story of a mobile app built over a weekend may read as the slow version.
+
+## Learn more
+
+- Andy Keil on building the Dreambase mobile app: [How we built the Dreambase mobile app in a weekend with Expo and Supabase](https://expo.dev/blog/dreambase-mobile-app-expo-supabase)
+- [Start building with Expo](https://expo.dev)
+- [Add Dreambase to your Supabase project](https://dreambase.com)

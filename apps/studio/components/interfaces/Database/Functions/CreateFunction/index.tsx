@@ -182,7 +182,7 @@ export const CreateFunction = ({
         config_params: convertConfigParams(func?.config_params).value,
       })
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
   }, [visible, func?.id])
 
   const { data: protectedSchemas } = useProtectedSchemas()
@@ -335,13 +335,15 @@ export const CreateFunction = ({
                     render={({ field }) => (
                       <FormItem className="space-y-4 flex flex-col h-full">
                         <div className="px-content">
-                          <FormLabel className="text-base text-foreground">Definition</FormLabel>
+                          <h3 className="text-base">
+                            <FormLabel className="text-base text-foreground">Definition</FormLabel>
+                          </h3>
                           <FormDescription className="text-sm text-foreground-light">
                             <p>
                               The language below should be written in <code>{language}</code>.
                             </p>
                             {!isEditing && (
-                              <p>Change the language in the Advanced Settings below.</p>
+                              <p>Change the language in the advanced settings below.</p>
                             )}
                           </FormDescription>
                         </div>
@@ -424,7 +426,7 @@ export const CreateFunction = ({
                         </SheetSection>
                         <Separator className={focusedEditor ? 'hidden' : ''} />
                         <SheetSection className={focusedEditor ? 'hidden' : ''}>
-                          <h5 className="text-base text-foreground mb-4">Type of Security</h5>
+                          <h3 className="text-base text-foreground mb-4">Type of security</h3>
                           <FormField
                             control={form.control}
                             name="security_definer"
@@ -516,7 +518,7 @@ const FormFieldArgs = ({ readonly }: FormFieldConfigParamsProps) => {
   return (
     <div className="flex flex-col gap-y-4">
       <div>
-        <h5 className="text-base text-foreground">Arguments</h5>
+        <h3 className="text-base text-foreground">Arguments</h3>
         <p className="text-sm text-foreground-light">
           Arguments can be referenced in the function body using either names or numbers.
         </p>

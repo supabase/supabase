@@ -50,6 +50,21 @@ Complete validation and review the initial sync estimate before confirming creat
 
 Supabase Pipelines charges and Google Cloud charges are separate. BigQuery can charge for Storage Write API ingestion, storage, and the compute used to apply CDC changes. See [BigQuery CDC pricing](https://cloud.google.com/bigquery/docs/change-data-capture#CDC_pricing).
 
+## Rotate the service account key
+
+Create the replacement key on the same Google Cloud service account so the pipeline keeps its existing dataset permissions. Keep the old key active until every pipeline or other application that uses it has switched.
+
+Before switching keys, confirm you can retrieve the old JSON file from secure storage in case you need to roll back. Google Cloud only lets you download the file when you create the key.
+
+For a planned rotation on a running pipeline, let any [initial table syncs](/docs/guides/database/replication/pipelines-monitoring#table-states) finish before restarting. A [pipeline restart](/docs/guides/database/replication/pipelines#pipeline-restarts-and-recovery) discards partial destination data for each table still syncing and starts its copy again.
+
+1. In Google Cloud, open the service account's **Keys** tab. Select **Add key** > **Create new key**, choose **JSON**, and download the file. Keep it private.
+2. In the Supabase Dashboard, open **Edit pipeline** and paste or upload the new JSON under **Service account key**.
+   - If the pipeline is running or has failed, select **Apply and restart pipeline**.
+   - If the pipeline is stopped, select **Apply changes**. When you're ready to verify replication, open the pipeline and select **Start**.
+3. Confirm that a new change to a replicated Postgres table appears in BigQuery. Allow for the pipeline's [maximum staleness](#destination-settings). Update and check any other consumers of the old key. If a consumer fails, keep the old key active and restore its previous credentials while you fix the issue.
+4. Once every consumer works with the replacement, find the old key in Google Cloud by matching its ID to the `private_key_id` in the old JSON file. [Disable that key](https://docs.cloud.google.com/iam/docs/keys-disable-enable). Monitor the consumers, then [delete the disabled key](https://docs.cloud.google.com/iam/docs/keys-create-delete#deleting) and remove its saved copies.
+
 ## How it works
 
 Pipelines creates current-state BigQuery tables using destination-compatible names and types, then applies published inserts, updates, deletes, and truncates. These tables do not retain a history of row versions to query. Truncates and table resets replace destination data.

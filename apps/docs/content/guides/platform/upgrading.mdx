@@ -35,7 +35,7 @@ Using the size of your database, you can use this metric to derive an approximat
 When upgrading, a notification will inform you about what is blocking the upgrade process. You need to follow the pre-requisites for the upgrade to successfully complete:
 
 1. Projects with read-replicas can't be upgraded. You need to delete the replicas and re-create them after upgrade completes.
-2. `pg_upgrade` does not support upgrading of databases containing `reg*` data types referencing system OIDs. You need to modify the data to not use `reg*` data types before upgrade.
+2. `pg_upgrade` does not support upgrading of databases containing `reg*` data types referencing system OIDs, whatever the source PostgreSQL version is, or if the `aclitem` data type is used in your pre-PostgreSQL 16 project. In both cases, you need to modify the data to not use those data types before upgrade.
 3. Logical replication slots must be dropped.
 4. Deprecated/unsupported extensions must be dropped. Extensions can have dependencies, make sure you backup that data to restore it after the upgrade, with the updated extension version.
 
@@ -405,3 +405,25 @@ WHERE n.nspname NOT IN ('pg_catalog', 'information_schema')
 ```
 
 If this returns no rows, your project is unaffected.
+
+### Automatic collation drift remediation
+
+Postgres sorts text in B-tree indexes with rules from the system collation library, glibc or ICU. When an upgrade changes the library's version, indexes built under the old rules can be out of order. Queries that use those indexes can then return wrong results. If the recorded collation version differs from the library's version, your Postgres logs show a warning like:
+
+```text
+WARNING:  database "postgres" has a collation version mismatch
+DETAIL:  The database was created using collation version 2.39, but the operating system provides version 2.40.
+```
+
+Upgrading your project can change the collation version. When it does, the **Service versions** section on your project's [General settings](/dashboard/project/_/settings/general) page shows a notice before you upgrade:
+
+<Image
+  alt="The Service versions page in the Dashboard, showing the Auth, PostgREST, and Postgres versions, an Upgrade project button, and below it notices about GraphQL introspection and about the database's collation changing with this upgrade"
+  src="/docs/img/guides/platform/upgrading-collation-warning.png"
+  width={730}
+  height={838}
+/>
+
+After the upgrade, Supabase rebuilds the affected indexes concurrently. When every rebuild succeeds, Supabase also refreshes the collation version. Supabase doesn't fix the indexes automatically if your database is too large, and doesn't refresh the version if any rebuild fails.
+
+In either case, the "collation version mismatch" warning stays in your logs. [Contact support](/dashboard/support/new) to finish the fix. Don't refresh the collation version yourself until every affected index is rebuilt.
