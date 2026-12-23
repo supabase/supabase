@@ -258,11 +258,10 @@ export const UsersV2 = () => {
     isError: isUserSearchIndexesError,
     isLoading: isUserSearchIndexesLoading,
   } = useUserIndexStatusesQuery({ projectRef, connectionString: project?.connectionString })
-  const { data: indexWorkerStatus, isLoading: isIndexWorkerStatusLoading } =
-    useIndexWorkerStatusQuery({
-      projectRef,
-      connectionString: project?.connectionString,
-    })
+  const { data: indexWorkerStatus } = useIndexWorkerStatusQuery({
+    projectRef,
+    connectionString: project?.connectionString,
+  })
   const { mutate: updateAuthConfig, isPending: isUpdatingAuthConfig } = useAuthConfigUpdateMutation(
     {
       onSuccess: () => {
@@ -288,6 +287,9 @@ export const UsersV2 = () => {
     userSearchIndexes?.length === USER_SEARCH_INDEXES.length &&
     userSearchIndexes?.every((index) => index.is_valid && index.is_ready)
 
+  const hasOptedInToImprovedSearch =
+    authConfig?.INDEX_WORKER_ENSURE_USER_SEARCH_INDEXES_EXIST === true
+
   /**
    * We want to show the improved search when:
    * 1. The feature flag is enabled for them
@@ -296,7 +298,7 @@ export const UsersV2 = () => {
    */
   const improvedSearchEnabled =
     isImprovedUserSearchFlagEnabled &&
-    authConfig?.INDEX_WORKER_ENSURE_USER_SEARCH_INDEXES_EXIST === true &&
+    hasOptedInToImprovedSearch &&
     userSearchIndexesAreValidAndReady
 
   /**
@@ -363,8 +365,10 @@ export const UsersV2 = () => {
       // [Joshen] This is to prevent the dashboard from invalidating when refocusing as it may create
       // a barrage of requests to invalidate each page esp when the project has many many users.
       staleTime: Infinity,
-      // NOTE(iat): query the user data only after we know whether to show improved search or not
-      enabled: !isUserSearchIndexesLoading && !isAuthConfigLoading && !isIndexWorkerStatusLoading,
+      // The list SQL and pagination differ between improved and legacy search, so wait only for
+      // what decides the variant: the index statuses matter only once the project has opted in,
+      // and the index worker status never affects the variant.
+      enabled: !isAuthConfigLoading && (!hasOptedInToImprovedSearch || !isUserSearchIndexesLoading),
     }
   )
 
