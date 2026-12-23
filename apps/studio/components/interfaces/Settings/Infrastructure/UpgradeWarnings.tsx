@@ -231,10 +231,6 @@ export const ValidationErrorsWarning = ({
   )
 }
 
-const COLLATION_WARNING_TITLE = 'Text sorting rules will change'
-const COLLATION_WARNING_DESCRIPTION =
-  'This upgrade changes how Postgres sorts and compares text (collation). Supabase will try to rebuild affected indexes automatically. If some indexes still need attention, review them in General settings after the upgrade.'
-
 // The API can return warning types this bundle doesn't know about yet, regardless of the
 // generated types, so each helper below needs a default case.
 const getWarningTitle = (
@@ -251,7 +247,7 @@ const getWarningTitle = (
     case 'btree_gist_nan_reindex':
       return 'btree_gist indexes on float columns must be reindexed after this upgrade'
     case 'collation_reindex_required':
-      if (isCollationUxEnabled) return COLLATION_WARNING_TITLE
+      if (isCollationUxEnabled) return 'Text sorting rules will change'
     // falls through
     default:
       return 'Review the upgrade notes before upgrading'
@@ -291,7 +287,8 @@ const getWarningDescription = (
         </>
       )
     case 'collation_reindex_required':
-      if (isCollationUxEnabled) return COLLATION_WARNING_DESCRIPTION
+      if (isCollationUxEnabled)
+        return 'This upgrade changes how Postgres sorts and compares text (collation). Supabase will try to rebuild affected indexes automatically. If some indexes still need attention, review them in General settings after the upgrade.'
     // falls through
     default:
       return 'This upgrade may affect your project. Review the notes before continuing.'
