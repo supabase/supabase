@@ -8,7 +8,7 @@ export const PostgresUpdateIndicator = ({ projectRef }: { projectRef: string }) 
   if (!isSuccess || !hasNewerProjectImage(data)) return null
 
   return (
-    <StateDot variant="default" className="relative" labelClassName="sr-only">
+    <StateDot variant="warning" className="relative" labelClassName="sr-only">
       Postgres update available
     </StateDot>
   )
