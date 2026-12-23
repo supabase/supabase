@@ -24,7 +24,7 @@ export async function getStaticPaths() {
 }
 
 const { entry, githubUrl, lastEdited } = Astro.props
-const { title, description, topics } = entry.data
+const { title, description, topics, errors } = entry.data
 const { Content } = await render(entry)
 
 const url = canonicalUrl(Astro.url.pathname)
@@ -38,5 +38,17 @@ const jsonLd = [
 ---
 
 <ArticleLayout title={title} description={description} topics={topics} github_url={githubUrl} lastEdited={lastEdited} jsonLd={jsonLd}>
+	{errors.length > 0 ? (
+		<>
+			<p>This article covers these errors:</p>
+			<ul>
+				{errors.map((error) => (
+					<li>
+						<code>{error}</code>
+					</li>
+				))}
+			</ul>
+		</>
+	) : null}
 	<Content components={{ Admonition }} />
 </ArticleLayout>
