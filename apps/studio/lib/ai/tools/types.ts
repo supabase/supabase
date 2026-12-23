@@ -7,6 +7,8 @@ export type ToolContext = {
   projectRef?: string
   connectionString?: string
   authorization?: string
+  /** The organization slug the server verified owns `projectRef`. Unset self-hosted. */
+  orgSlug?: string
   aiOptInLevel: AiOptInLevel
   /** Public dashboard URL, used by tools that call Studio's own API routes. */
   baseUrl?: string

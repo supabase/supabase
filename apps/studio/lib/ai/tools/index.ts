@@ -11,6 +11,7 @@ export const getTools = async ({
   projectRef,
   connectionString,
   authorization,
+  orgSlug,
   aiOptInLevel,
   accessToken,
   baseUrl,
@@ -21,6 +22,8 @@ export const getTools = async ({
   projectRef: string
   connectionString: string
   authorization?: string
+  /** Server-verified by `getAIDetails`; never the raw value from the request body. */
+  orgSlug?: string
   aiOptInLevel: AiOptInLevel
   accessToken?: string
   baseUrl?: string
@@ -39,7 +42,7 @@ export const getTools = async ({
   if (baseUrl) satisfied.add('baseUrl')
 
   const localTools = buildLocalTools(
-    { projectRef, connectionString, authorization, aiOptInLevel, baseUrl },
+    { projectRef, connectionString, authorization, orgSlug, aiOptInLevel, baseUrl },
     { environment: IS_PLATFORM ? 'platform' : 'self-hosted', satisfied }
   )
 

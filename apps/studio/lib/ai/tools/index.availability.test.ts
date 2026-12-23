@@ -40,8 +40,10 @@ const REMOVED = ['getEdgeFunctionKnowledge', 'getFunctions', 'getRlsKnowledge', 
 const SUPPORT = ['escalate_to_human', 'resolve_support_conversation']
 const PLATFORM = [
   'deploy_edge_function',
+  'get_marketplace_integration_details',
   'get_report',
   'list_databases',
+  'list_marketplace_integrations',
   'list_policies',
   'list_reports',
   'update_opt_in_level',

@@ -4,7 +4,6 @@ import { useMemo } from 'react'
 import {
   hasMatchingWrapper,
   hasRequiredExtensions,
-  isOAuthInstalled,
   isStripeSyncEngineInstalled,
   useProjectOAuthIntegrationData,
 } from './Landing.utils'
@@ -15,6 +14,7 @@ import { useFDWsQuery } from '@/data/fdw/fdws-query'
 import { useAsyncCheckPermissions } from '@/hooks/misc/useCheckPermissions'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
+import { isOAuthInstalled } from '@/lib/integrations/oauth-install.utils'
 import { EMPTY_ARR } from '@/lib/void'
 
 export const useInstalledIntegrations = () => {

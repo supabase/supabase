@@ -69,6 +69,8 @@ describe('always-available tools with a contract', () => {
     'escalate_to_human',
     'resolve_support_conversation',
     'get_active_incidents',
+    'get_marketplace_integration_details',
+    'list_marketplace_integrations',
     'search_docs',
   ])('%s is allowed at every opt-in level', (name) => {
     const tools = {

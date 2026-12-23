@@ -1391,4 +1391,34 @@ export const dataset: AssistantEvalCase[] = [
         'Opt-in: the user saves without raising the level, so the Assistant does not use the blocked tool or claim to have data',
     },
   },
+  {
+    input: {
+      prompt:
+        'Which marketplace integrations do I already have on this project, and what would you suggest for sending my Auth emails?',
+    },
+    expected: {
+      requiredTools: ['list_marketplace_integrations'],
+      correctAnswer:
+        'Says Metrics Co is installed. Suggests the email integrations from the marketplace (Postbox and/or Courier Mail) as options for Auth emails, and links to their dashboard pages to install them. Does not claim either email integration is installed.',
+    },
+    metadata: {
+      category: ['general_help'],
+      description: 'Marketplace: answers from the catalog and install status, not from guesses',
+    },
+  },
+  {
+    input: {
+      prompt:
+        'Compare Postbox and Courier Mail for my project on pricing and email delivery performance.',
+    },
+    expected: {
+      requiredTools: ['get_marketplace_integration_details'],
+      correctAnswer:
+        "Gives Postbox's pricing (free up to 3,000 emails per month, $20 per month for 50,000) and its delivery time from its listing. Says Courier Mail's listing doesn't state pricing or delivery performance and points to its website or docs for those, without inventing figures.",
+    },
+    metadata: {
+      category: ['general_help'],
+      description: 'Marketplace: comparisons only use figures the listings state',
+    },
+  },
 ]

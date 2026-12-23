@@ -6,10 +6,12 @@ import { createTool as createDeployEdgeFunction } from './deploy-edge-function.s
 import { createTool as createEscalateToHuman } from './escalate-to-human.server'
 import { createTool as createExecuteSql } from './execute-sql.server'
 import { createTool as createGetActiveIncidents } from './get-active-incidents.server'
+import { createTool as createGetMarketplaceIntegrationDetails } from './get-marketplace-integration-details.server'
 import { createTool as createGetNotebook } from './get-notebook.server'
 import { createTool as createGetReport } from './get-report.server'
 import { createTool as createListDatabases } from './list-databases.server'
 import { createTool as createListFunctions } from './list-functions.server'
+import { createTool as createListMarketplaceIntegrations } from './list-marketplace-integrations.server'
 import { createTool as createListNotebooks } from './list-notebooks.server'
 import { createTool as createListPolicies } from './list-policies.server'
 import { createTool as createListReports } from './list-reports.server'
@@ -39,10 +41,12 @@ export const TOOL_FACTORIES = {
   escalate_to_human: createEscalateToHuman,
   execute_sql: createExecuteSql,
   get_active_incidents: createGetActiveIncidents,
+  get_marketplace_integration_details: createGetMarketplaceIntegrationDetails,
   get_notebook: createGetNotebook,
   get_report: createGetReport,
   list_databases: createListDatabases,
   list_functions: createListFunctions,
+  list_marketplace_integrations: createListMarketplaceIntegrations,
   list_notebooks: createListNotebooks,
   list_policies: createListPolicies,
   list_reports: createListReports,

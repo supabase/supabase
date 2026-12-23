@@ -6,12 +6,16 @@ import { createTool as createCreateNotebookTool } from './create-notebook.server
 import { createTool as createDeleteNotebookTool } from './delete-notebook.server'
 import { createTool as createDeployEdgeFunctionTool } from './deploy-edge-function.server'
 import { createTool as createExecuteSqlTool } from './execute-sql.server'
+import { contract as getMarketplaceIntegrationDetailsContract } from './get-marketplace-integration-details'
 import { createTool as createGetNotebookTool } from './get-notebook.server'
 import { createTool as createListDatabasesTool } from './list-databases.server'
+import { contract as listMarketplaceIntegrationsContract } from './list-marketplace-integrations'
 import { createTool as createListNotebooksTool } from './list-notebooks.server'
 import { createTool as createLoadKnowledgeTool } from './load-knowledge.server'
 import { createTool as createRenameChatTool } from './rename-chat.server'
 import { createTool as createRunNotebookTool } from './run-notebook.server'
+import { toolFromContract } from './tool-from-contract'
+import type { ToolContractOutput } from './types'
 import { createTool as createUpdateNotebookTool } from './update-notebook.server'
 import { createTool as createUpdateOptInLevelTool } from './update-opt-in-level.server'
 import {
@@ -287,6 +291,123 @@ function createMockedStudioTools() {
       ]
     })
   ) as typeof studioTools
+}
+
+type MockMarketplaceIntegration = ToolContractOutput<
+  typeof getMarketplaceIntegrationDetailsContract
+>['integrations'][number]
+
+const MOCK_DASHBOARD_URL = 'https://supabase.com/dashboard/project/mock-project-ref/integrations'
+
+// Fictional partners. Postbox states its pricing and Courier Mail doesn't, so evals can check
+// that comparisons don't invent figures a listing leaves out.
+const MOCK_MARKETPLACE_INTEGRATIONS: MockMarketplaceIntegration[] = [
+  {
+    slug: 'metrics-co',
+    name: 'Metrics Co',
+    summary: 'Dashboards and alerting for your Supabase project metrics.',
+    partner: 'Metrics Co',
+    built_by: 'Metrics Co',
+    categories: ['Observability'],
+    featured: true,
+    kind: 'partner_app',
+    install_status: 'installed',
+    dashboard_url: `${MOCK_DASHBOARD_URL}/metrics-co/overview`,
+    docs_url: 'https://metrics-co.example/docs/supabase',
+    website_url: 'https://metrics-co.example',
+    partner_profile: {
+      name: 'Metrics Co',
+      type: 'technology',
+      description: 'Hosted metrics and alerting.',
+      website: 'https://metrics-co.example',
+    },
+    partner_content:
+      '## Metrics Co for Supabase\n\nScrapes your project metrics endpoint every 60 seconds and ships prebuilt dashboards for database CPU, connections and API latency. Free for up to 10,000 active series.',
+    partner_content_truncated: false,
+  },
+  {
+    slug: 'postbox',
+    name: 'Postbox',
+    summary: 'Transactional email with a custom SMTP relay for Supabase Auth.',
+    partner: 'Postbox',
+    built_by: 'Postbox',
+    categories: ['Email'],
+    featured: false,
+    kind: 'partner_app',
+    install_status: 'not_installed',
+    dashboard_url: `${MOCK_DASHBOARD_URL}/postbox/overview`,
+    docs_url: 'https://postbox.example/docs',
+    website_url: 'https://postbox.example',
+    partner_profile: {
+      name: 'Postbox',
+      type: 'technology',
+      description: 'Email API for developers.',
+      website: 'https://postbox.example',
+    },
+    partner_content:
+      "## Postbox\n\nConfigures Postbox as your project's custom SMTP server in one click, so Auth emails are no longer rate limited by the built-in email service.\n\n### Pricing\n- Free: 3,000 emails per month\n- Pro: $20 per month for 50,000 emails\n\n### Performance\nMedian delivery time under 5 seconds, with sending regions in the US and EU.",
+    partner_content_truncated: false,
+  },
+  {
+    slug: 'courier-mail',
+    name: 'Courier Mail',
+    summary: 'Email delivery and templates, synced with your Auth users.',
+    partner: 'Courier Mail',
+    built_by: 'Courier Mail',
+    categories: ['Email'],
+    featured: false,
+    kind: 'partner_app',
+    install_status: 'not_installed',
+    dashboard_url: `${MOCK_DASHBOARD_URL}/courier-mail/overview`,
+    docs_url: 'https://courier-mail.example/docs',
+    website_url: 'https://courier-mail.example',
+    partner_profile: null,
+    partner_content:
+      '## Courier Mail\n\nSyncs your `auth.users` into Courier Mail audiences and sends Auth emails through Courier Mail SMTP. Includes a drag-and-drop template editor and per-message analytics.',
+    partner_content_truncated: false,
+  },
+]
+
+function createMockMarketplaceTools() {
+  // `schema` so install status reaches the model, as it does for an opted-in organization.
+  const ctx = { aiOptInLevel: 'schema' } as const
+  const summaries = MOCK_MARKETPLACE_INTEGRATIONS.map(
+    ({ partner_profile, partner_content, partner_content_truncated, ...summary }) => summary
+  )
+
+  return {
+    list_marketplace_integrations: toolFromContract(
+      listMarketplaceIntegrationsContract,
+      ctx,
+      ({ query, category }) => {
+        const matches = (value: string, filter?: string) =>
+          !filter || value.toLowerCase().includes(filter.trim().toLowerCase())
+        return {
+          integrations: summaries.filter(
+            (integration) =>
+              integration.categories.some((name) => matches(name, category)) &&
+              [integration.name, integration.summary, ...integration.categories].some((value) =>
+                matches(value, query)
+              )
+          ),
+          categories: [
+            { slug: 'email', name: 'Email' },
+            { slug: 'observability', name: 'Observability' },
+          ],
+        }
+      }
+    ),
+    get_marketplace_integration_details: toolFromContract(
+      getMarketplaceIntegrationDetailsContract,
+      ctx,
+      ({ slugs }) => ({
+        integrations: MOCK_MARKETPLACE_INTEGRATIONS.filter(({ slug }) => slugs.includes(slug)),
+        not_found: slugs.filter(
+          (slug) => !MOCK_MARKETPLACE_INTEGRATIONS.some((integration) => integration.slug === slug)
+        ),
+      })
+    ),
+  }
 }
 
 function createMockListTablesTool(overrideData?: Record<string, typeof MOCK_TABLES_DATA>) {
@@ -653,6 +774,7 @@ export async function getMockTools(
     get_advisors: createMockGetAdvisorsTool(),
     query_logs: createMockQueryLogsTool(),
     list_policies: createMockListPoliciesTool(),
+    ...createMockMarketplaceTools(),
     ...createMockNotebookTools(notebookStore),
   }
 

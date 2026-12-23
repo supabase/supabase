@@ -184,97 +184,6 @@ export const useProjectOAuthIntegrationData = (
   }
 }
 
-const isPartnerIntegrationReady = (
-  projectData: ProjectOAuthIntegrationData,
-  integration: IntegrationDefinition
-) => {
-  return projectData.partnerIntegrations.some(
-    (i) => i.listing_slug === integration.id && i.status === 'ready'
-  )
-}
-
-const isOAuthAppAuthorized = (
-  projectData: ProjectOAuthIntegrationData,
-  integration: IntegrationDefinition
-) => {
-  return (
-    !!integration.oauthAppId &&
-    projectData.oauthApps.some((app) => app.app_id === integration.oauthAppId)
-  )
-}
-
-const isSecretKeyPrefixPresent = (projectData: ProjectOAuthIntegrationData, prefix?: string) => {
-  if (!prefix) return false
-  return projectData.apiKeys.some((key) => key.type === 'secret' && key.name.startsWith(prefix))
-}
-
-const isEdgeFunctionSecretPresent = (
-  projectData: ProjectOAuthIntegrationData,
-  secretName?: string
-) => {
-  if (!secretName) return false
-  return projectData.edgeFunctionSecrets.some((secret) => secret.name === secretName)
-}
-
-export const isOAuthInstalled = ({
-  integration,
-  projectData,
-}: {
-  integration: IntegrationDefinition
-  projectData: ProjectOAuthIntegrationData
-}) => {
-  // Special-case logic for in-development integrations
-  if (integration.id === 'resend') {
-    return (
-      projectData.authConfig?.SMTP_HOST === 'smtp.resend.com' &&
-      // Keying off of OAuth App instead of integration status lets us show the integration as
-      // installed for partner-initiated connections, without degrading the experience for
-      // marketplace-initiated installations.
-      isOAuthAppAuthorized(projectData, integration)
-    )
-  }
-
-  if (integration.id === 'grafana' || integration.id === 'grafana-cloud') {
-    // Grafana is not yet sending integration status, so just use presence of API key.
-    return (
-      isOAuthAppAuthorized(projectData, integration) ||
-      isSecretKeyPrefixPresent(projectData, 'grafana_cloud_integration_')
-    )
-  }
-
-  if (integration.id === 'aikido') {
-    return isOAuthAppAuthorized(projectData, integration)
-  }
-
-  if (integration.id === 'doppler') {
-    return (
-      isOAuthAppAuthorized(projectData, integration) ||
-      isEdgeFunctionSecretPresent(projectData, 'DOPPLER_CONFIG') ||
-      isPartnerIntegrationReady(projectData, integration)
-    )
-  }
-
-  // Fallback logic for generic OAuth integrations.
-  if (integration.installIdentificationMethod === 'integration_status') {
-    return isPartnerIntegrationReady(projectData, integration)
-  }
-
-  if (integration.installIdentificationMethod === 'oauth_authorization') {
-    return isOAuthAppAuthorized(projectData, integration)
-  }
-
-  // Special-case logic that is still encoded as database fields, consider removing.
-  if (integration.installIdentificationMethod === 'secret_key_prefix') {
-    return isSecretKeyPrefixPresent(projectData, integration.secretKeyPrefix)
-  }
-
-  if (integration.installIdentificationMethod === 'edge_function_secret_name') {
-    return isEdgeFunctionSecretPresent(projectData, integration.edgeFunctionSecretName)
-  }
-
-  return false
-}
-
 /**
  * A resource associated with a specific integration provisions that can be managed by the user
  */
@@ -321,7 +230,7 @@ type IntegrationResourceOverride = {
 /**
  * Temporary manual overrides for specific integrations.
  * TODO(integrations-team) to move logic to database
- * Complements the special-case logic in {@link isOAuthInstalled}.
+ * Complements the special-case logic in `isOAuthInstalled` (`lib/integrations/oauth-install.utils.ts`).
  */
 const INTEGRATION_RESOURCE_OVERRIDES: Record<string, IntegrationResourceOverride> = {
   grafana: {
@@ -378,7 +287,7 @@ const INTEGRATION_RESOURCE_OVERRIDES: Record<string, IntegrationResourceOverride
 
 /**
  * The connected resource kinds an integration is expected to provision, in display order. Derived
- * from the same identifiers used by {@link getConnectedResources} and {@link isOAuthInstalled} so
+ * from the same identifiers used by {@link getConnectedResources} and `isOAuthInstalled` (`lib/integrations/oauth-install.utils.ts`) so
  * the settings tab can render a zero (missing) state for any expected resource that is absent.
  */
 export const getExpectedResourceKinds = (
@@ -411,7 +320,7 @@ export const getConnectedResourceUsage = (
 /**
  * Collects every resource an OAuth integration has provisioned on the current project/organization
  * so it can be displayed and removed from the integration's settings tab. Keyed off the same data
- * and identifiers used by {@link isOAuthInstalled}.
+ * and identifiers used by `isOAuthInstalled` (`lib/integrations/oauth-install.utils.ts`).
  */
 export const getConnectedResources = ({
   integration,

@@ -152,6 +152,7 @@ async function handlePost({ request, claims }: ApiHandlerContext) {
       projectRef,
       connectionString,
       authorization,
+      orgSlug,
       aiOptInLevel,
       accessToken,
       baseUrl: getBasePathURL(),

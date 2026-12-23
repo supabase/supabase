@@ -73,6 +73,18 @@ function forAdvisorType(input: unknown) {
   return type === 'security' || type === 'performance' ? `for ${type} issues` : undefined
 }
 
+function forIntegrationSearch(input: unknown) {
+  const query = getField(input, 'query')
+  if (typeof query === 'string' && query.trim()) return `for "${query.trim()}"`
+  const category = getField(input, 'category')
+  return typeof category === 'string' && category.trim() ? `in ${category.trim()}` : undefined
+}
+
+function forIntegrationSlugs(input: unknown) {
+  const slugs = getField(input, 'slugs')
+  return Array.isArray(slugs) && slugs.length > 0 ? `for ${slugs.join(', ')}` : undefined
+}
+
 const TOOL_LABELS: Record<string, ToolLabels> = {
   search_docs: { running: 'Searching docs', done: 'Searched docs', detail: forDocsQuery },
   load_knowledge: { running: 'Reading up', done: 'Read up', detail: onKnowledgeTopic },
@@ -91,6 +103,16 @@ const TOOL_LABELS: Record<string, ToolLabels> = {
   list_reports: { running: 'Listing reports', done: 'Listed reports' },
   get_report: { running: 'Reading report', done: 'Read report' },
   list_databases: { running: 'Listing databases', done: 'Listed databases' },
+  list_marketplace_integrations: {
+    running: 'Searching integrations',
+    done: 'Searched integrations',
+    detail: forIntegrationSearch,
+  },
+  get_marketplace_integration_details: {
+    running: 'Reading integration details',
+    done: 'Read integration details',
+    detail: forIntegrationSlugs,
+  },
   list_notebooks: { running: 'Listing notebooks', done: 'Listed notebooks' },
   get_notebook: { running: 'Reading notebook', done: 'Read notebook' },
   // Removed self-hosted fallback tools, kept for their calls in saved chats

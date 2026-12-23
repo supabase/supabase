@@ -7,6 +7,7 @@ import { contract as escalateToHuman } from './escalate-to-human'
 import { contract as executeSql } from './execute-sql'
 import { contract as getActiveIncidents } from './get-active-incidents'
 import { contract as getAdvisors } from './get-advisors'
+import { contract as getMarketplaceIntegrationDetails } from './get-marketplace-integration-details'
 import { contract as getNotebook } from './get-notebook'
 import { contract as getReport } from './get-report'
 import { getLegacyToolContract } from './legacy-tools'
@@ -15,6 +16,7 @@ import { contract as listDatabases } from './list-databases'
 import { contract as listEdgeFunctions } from './list-edge-functions'
 import { contract as listExtensions } from './list-extensions'
 import { contract as listFunctions } from './list-functions'
+import { contract as listMarketplaceIntegrations } from './list-marketplace-integrations'
 import { contract as listNotebooks } from './list-notebooks'
 import { contract as listPolicies } from './list-policies'
 import { contract as listReports } from './list-reports'
@@ -48,10 +50,12 @@ export const TOOL_CONTRACTS = {
   escalate_to_human: escalateToHuman,
   execute_sql: executeSql,
   get_active_incidents: getActiveIncidents,
+  get_marketplace_integration_details: getMarketplaceIntegrationDetails,
   get_notebook: getNotebook,
   get_report: getReport,
   list_databases: listDatabases,
   list_functions: listFunctions,
+  list_marketplace_integrations: listMarketplaceIntegrations,
   list_notebooks: listNotebooks,
   list_policies: listPolicies,
   list_reports: listReports,
