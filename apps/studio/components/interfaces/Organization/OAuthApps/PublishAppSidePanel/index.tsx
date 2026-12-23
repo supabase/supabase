@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import type { OAuthScope } from '@supabase/shared-types/out/constants'
 import { useFlag, useParams } from 'common'
-import { EditIcon, TrashIcon, UploadIcon } from 'lucide-react'
+import { EditIcon, TrashIcon, UploadIcon, XIcon } from 'lucide-react'
 import { ChangeEvent, useEffect, useRef, useState } from 'react'
 import { Control, SubmitHandler, useFieldArray, useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -25,12 +25,13 @@ import {
   FormControl,
   FormField,
   Input,
-  InputGroup,
-  InputGroupAddon,
   InputGroupButton,
-  InputGroupInput,
   SidePanel,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
 } from 'ui'
+import { Input as DataInput } from 'ui-patterns/DataInputs/Input'
 import { FormItemLayout } from 'ui-patterns/form/FormItemLayout/FormItemLayout'
 
 import { AuthorizeRequesterDetails } from '../AuthorizeRequesterDetails'
@@ -538,21 +539,31 @@ export const PublishAppSidePanel = ({
                       layout="vertical"
                       label={<span className="sr-only">Callback URL</span>}
                     >
-                      <FormControl>
-                        <InputGroup>
-                          <InputGroupInput {...field} placeholder="e.g https://my-website.com" />
-                          {callbackUrlsFields.length > 1 ? (
-                            <InputGroupAddon align="inline-end">
+                      <div className="w-full flex gap-2 items-center">
+                        <FormControl>
+                          <DataInput
+                            containerClassName="grow"
+                            copy
+                            placeholder="e.g https://my-website.com"
+                            {...field}
+                          />
+                        </FormControl>
+                        {callbackUrlsFields.length > 1 ? (
+                          <Tooltip>
+                            <TooltipTrigger asChild>
                               <InputGroupButton
+                                type="button"
+                                aria-label="Remove callback"
+                                aria-describedby={undefined}
                                 variant="default"
                                 onClick={() => removeCallbackUrl(index)}
-                              >
-                                Remove
-                              </InputGroupButton>
-                            </InputGroupAddon>
-                          ) : null}
-                        </InputGroup>
-                      </FormControl>
+                                icon={<XIcon />}
+                              />
+                            </TooltipTrigger>
+                            <TooltipContent>Remove callback</TooltipContent>
+                          </Tooltip>
+                        ) : null}
+                      </div>
                     </FormItemLayout>
                   )}
                 />
