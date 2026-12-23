@@ -13,6 +13,8 @@ export interface RowField {
   format: string
   enums: string[]
   value: string | null | undefined
+  /** Original Postgres value until the copied field is edited. */
+  copiedDateTime?: string | null
   defaultValue: string | null
   foreignKey?: PGTableRelationship
   isNullable: boolean

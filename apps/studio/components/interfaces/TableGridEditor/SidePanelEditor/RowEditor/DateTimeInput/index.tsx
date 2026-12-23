@@ -18,6 +18,7 @@ import { getColumnType } from './DateTimeInput.utils'
 interface DateTimeInputProps {
   name: string
   format: string
+  copiedDateTime?: string | null
   value: string
   isNullable: boolean
   description: string | ReactNode
@@ -32,6 +33,7 @@ interface DateTimeInputProps {
  */
 export const DateTimeInput = ({
   value,
+  copiedDateTime,
   onChange,
   name,
   isNullable,
@@ -49,8 +51,14 @@ export const DateTimeInput = ({
       description={
         <div className="space-y-1">
           {description}
-          {format.includes('tz') && (
-            <p>Your local timezone will be automatically applied ({dayjs().format('ZZ')})</p>
+          {copiedDateTime !== undefined ? (
+            <p>
+              Leave unchanged to copy <code>{copiedDateTime ?? 'NULL'}</code>.
+            </p>
+          ) : (
+            format.includes('tz') && (
+              <p>Your local timezone will be automatically applied ({dayjs().format('ZZ')})</p>
+            )
           )}
         </div>
       }
