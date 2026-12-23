@@ -95,11 +95,6 @@ export const DesktopTopNavBar = ({ headingSlotRef, updatedAtSlotRef }: DesktopTo
               </Button>
             }
           />
-          {process.env.NEXT_PUBLIC_DEV_AUTH_PAGE === 'true' && (
-            <Button asChild>
-              <Link href="/dev-secret-auth">Dev-only secret sign-in</Link>
-            </Button>
-          )}
           <TopNavDropdown />
         </div>
       </div>
