@@ -5,47 +5,13 @@ import { gfmFromMarkdown } from 'mdast-util-gfm'
 import { mdxFromMarkdown } from 'mdast-util-mdx'
 import { gfm } from 'micromark-extension-gfm'
 import { mdxjs } from 'micromark-extension-mdxjs'
-import { getAnchor, removeAnchor } from 'ui'
+import { getHeadingAnchor, getHeadingTitle, type MdastNode } from './heading-anchor'
 
 interface GuideTocItem {
   title: string
   url: string
   depth: number
 }
-
-interface MdastNode {
-  type: string
-  name?: string | null
-  depth?: number
-  value?: string
-  children?: MdastNode[]
-}
-
-// expressions and imports have no text of their own in the rendered heading
-const isCode = (node: MdastNode) => node.type.includes('Expression') || node.type === 'mdxjsEsm'
-
-const flattenText = (node: MdastNode): string =>
-  isCode(node)
-    ? ''
-    : typeof node.value === 'string'
-      ? node.value
-      : (node.children ?? []).map(flattenText).join('')
-
-// shaped like the children MDX hands to the Heading component: plain text stays a string and any
-// other inline node is an element, so `getAnchor` and `removeAnchor` give the ids the page renders
-const toHeadingChildren = (heading: MdastNode): unknown => {
-  const pieces = (heading.children ?? []).map((child) =>
-    child.type === 'text' ? (child.value ?? '') : { props: { children: flattenText(child) } }
-  )
-  return pieces.length === 1 ? pieces[0] : pieces
-}
-
-const toText = (node: unknown): string =>
-  typeof node === 'string'
-    ? node
-    : Array.isArray(node)
-      ? node.map(toText).join('')
-      : String((node as { props?: { children?: string } } | undefined)?.props?.children ?? '')
 
 // tab content depends on which tab is shown, so the browser adds those headings once it renders them
 const forEachHeading = (node: MdastNode, onHeading: (heading: MdastNode) => void) => {
@@ -76,9 +42,8 @@ const getGuideToc = (content: string): GuideTocItem[] => {
 
   forEachHeading(tree as MdastNode, (heading) => {
     if (heading.depth !== 2 && heading.depth !== 3) return
-    const children = toHeadingChildren(heading)
-    const id = getAnchor(children)
-    const title = toText(removeAnchor(children)).trim()
+    const id = getHeadingAnchor(heading)
+    const title = getHeadingTitle(heading)
     if (id && title) toc.push({ title, url: `#${id}`, depth: heading.depth })
   })
 

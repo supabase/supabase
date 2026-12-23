@@ -3,7 +3,7 @@
 import { Feedback } from '~/components/Feedback'
 import { VideoPreview } from '~/components/VideoPreview'
 import { HeadingSlotCrumb } from '~/layouts/HeadingSlot'
-import { RightRailPortal } from '~/layouts/RightRail'
+import { RightRailFrame, RightRailPortal } from '~/layouts/RightRail'
 import { useSendTelemetryEvent } from '~/lib/telemetry'
 import { isFeatureEnabled } from 'common'
 import { PREFERRED_SOURCE_URL } from 'common/markdown-affordance'
@@ -86,17 +86,11 @@ const GuidesSidebar = (props: GuidesSidebarProps) => (
   </RightRailPortal>
 )
 
-// the rail in the page's own markup, so the server renders it. `data-docs-right-rail` tells the top bar
-// to draw its divider above the rail
+// the rail in the page's own markup, so the server renders it
 const GuideRail = (props: GuidesSidebarProps) => (
-  <aside
-    data-docs-right-rail
-    className="hidden lg:block w-(--docs-side-column-width) shrink-0 border-l"
-  >
-    <div className="sticky top-(--header-height) flex h-[calc(100vh-var(--header-height))] flex-col">
-      <GuideRailContent {...props} />
-    </div>
-  </aside>
+  <RightRailFrame>
+    <GuideRailContent {...props} />
+  </RightRailFrame>
 )
 
 const GuidePageLinks = ({ editHref, className }: GuidePageLinksProps) => {

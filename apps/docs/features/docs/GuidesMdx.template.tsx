@@ -134,10 +134,10 @@ const GuideTemplate = ({
 
   return (
     <TocAnchorsProvider initialToc={toc}>
-      <div className="flex">
+      <div className="flex flex-1">
         {/* the footer is in this column so the rail stays beside it, as when the layout owned the rail */}
         <div className="flex min-w-0 flex-1 flex-col">
-          <LayoutMainContent className="w-full pb-0 lg:px-20">
+          <LayoutMainContent className="w-full grow pb-0 lg:px-20">
             <div
               className={cn(
                 'relative',

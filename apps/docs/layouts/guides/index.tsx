@@ -17,6 +17,7 @@ const Layout = ({
       NavigationMenu={NavigationMenu}
       additionalNavItems={additionalNavItems}
       hideFooter
+      contentClassName="flex flex-col"
     >
       {children}
     </SidebarSkeleton>
