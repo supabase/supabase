@@ -20,21 +20,32 @@ export const ReadReplicasWarning = ({ latestPgVersion }: { latestPgVersion: stri
   return (
     <Admonition
       type="note"
-      layout="responsive"
       title="A newer version of Postgres is available"
-      description={`Remove all read replicas before upgrading to Postgres ${latestPgVersion}.`}
-      actions={
-        <Button asChild>
-          <Link
-            to="/project/$ref/settings/infrastructure"
-            params={{ ref: ref ?? '_' }}
-            hash="read-replicas"
-          >
-            Manage
-          </Link>
-        </Button>
+      description={
+        <>
+          Resolve these issues before upgrading to Postgres {latestPgVersion}.{' '}
+          <InlineLink href={`${DOCS_URL}/guides/platform/upgrading`}>Learn more</InlineLink>
+        </>
       }
-    />
+    >
+      <div role="list" className="mt-3 border-t border-border-muted">
+        <div role="listitem" className="flex items-center justify-between gap-3 pt-3 pb-1">
+          <div className="flex flex-col gap-y-0.5 flex-1 min-w-0">
+            <span className="text-sm text-foreground">Read replicas</span>
+            <span className="text-foreground-light text-sm">Remove all read replicas.</span>
+          </div>
+          <Button size="tiny" className="shrink-0" asChild>
+            <Link
+              to="/project/$ref/settings/infrastructure"
+              params={{ ref: ref ?? '_' }}
+              hash="read-replicas"
+            >
+              Manage
+            </Link>
+          </Button>
+        </div>
+      </div>
+    </Admonition>
   )
 }
 
