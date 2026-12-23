@@ -247,6 +247,16 @@ describe('ServiceVersionsSection', () => {
     expect(screen.queryByText('Project upgrade available')).not.toBeInTheDocument()
   })
 
+  it('labels blockers even when the reported versions match', () => {
+    mockUseUpgradeEligibility.mockReturnValue({
+      ...latestVersionEligibility,
+      data: { ...latestVersionEligibility.data, validation_errors: ['Remove read replicas'] },
+    })
+    render(<ServiceVersionsSection projectRef="project-ref" />)
+    expect(screen.getByText('Validation errors: Remove read replicas')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Available' })).toBeInTheDocument()
+  })
+
   it('shows the read-replica upgrade block instead of the upgrade action', () => {
     mockUseReadReplicas.mockReturnValue({
       data: [{ identifier: 'project-ref' }, { identifier: 'replica-1' }],

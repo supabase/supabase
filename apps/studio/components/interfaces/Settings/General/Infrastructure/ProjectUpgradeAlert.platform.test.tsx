@@ -90,6 +90,7 @@ describe('ProjectUpgradeAlert collation notice', () => {
     mockUpgradeContext([{ type: 'collation_reindex_required' }])
 
     renderAlert({ isCollationUxEnabled: true })
+    await screen.findByText('Postgres 17.4.1.060 is available for your project.')
     expect(screen.queryByText(COLLATION_TITLE)).not.toBeInTheDocument()
     const dialog = await openDialog()
 
@@ -105,13 +106,16 @@ describe('ProjectUpgradeAlert collation notice', () => {
     )
   })
 
-  it('hides the notice when the flag is off', async () => {
+  it('keeps generic upgrade notes when the flag is off', async () => {
     mockUpgradeContext([{ type: 'collation_reindex_required' }])
 
     renderAlert({ isCollationUxEnabled: false })
     const dialog = await openDialog()
 
     expect(within(dialog).queryByText(COLLATION_TITLE)).not.toBeInTheDocument()
+    expect(
+      within(dialog).getByText('Review the upgrade notes before upgrading')
+    ).toBeInTheDocument()
   })
 
   it('hides the notice when the warning is absent', async () => {
