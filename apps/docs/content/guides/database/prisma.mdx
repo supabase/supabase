@@ -24,8 +24,10 @@ These steps are for Prisma ORM 8. If your project uses Prisma ORM 7, [upgrade it
 
     Skip this step if a table has a foreign key to `auth.users` or a policy that calls `auth.uid()`, or if you plan to add one. The `prisma` role can't use the `auth` schema. Instead, do the following:
 
-    - Connect as the `postgres` role, and choose the server-based tabs in steps 3 and 4, even for a serverless app.
+    - Connect as the `postgres` role in steps 3 and 4.
     - Before you create tables in step 5, add the line `@@rls` to every model, to turn on [Row Level Security](/docs/guides/database/postgres/row-level-security). Without it, your tables can be public.
+
+    For your contract to reference `auth.users`, you need Prisma's [Supabase extension](https://www.prisma.io/extensions/supabase), which is in Early Access.
 
     </Admonition>
 
@@ -333,7 +335,7 @@ These steps are for Prisma ORM 8. If your project uses Prisma ORM 7, [upgrade it
       </TabPanel>
       <TabPanel id="established-projects" label="Populated Projects">
 
-      If your tables use Supabase Auth, first follow steps 1 to 3 of [Use Supabase Auth and Row Level Security](#use-supabase-auth-and-row-level-security). They add an extension that lets the contract keep your foreign keys to `auth.users`. The contract also keeps your Row Level Security policies. After those steps, continue here. To query as the signed-in user, follow steps 5 to 8 of that section after step 7.
+      If your tables use Supabase Auth, the contract keeps your foreign keys to `auth.users` and your Row Level Security policies only with Prisma's [Supabase extension](https://www.prisma.io/extensions/supabase), which is in Early Access. Add it as its documentation describes, then continue here.
 
       Write the contract from your tables:
 
@@ -361,7 +363,7 @@ These steps are for Prisma ORM 8. If your project uses Prisma ORM 7, [upgrade it
         </TabPanel>
       </Tabs>
 
-      If `src/prisma/contract.prisma` has no `capabilities` block, add one below the first line:
+      `contract infer` writes a `capabilities` block below the first line. If it has none, add this one:
 
       ```prisma name=src/prisma/contract.prisma
       // use prisma-8
@@ -618,183 +620,10 @@ These steps are for Prisma ORM 8. If your project uses Prisma ORM 7, [upgrade it
 
 </StepHikeCompact>
 
-## Use Supabase Auth and Row Level Security
-
-This section is optional. With Prisma's [Supabase extension](https://www.prisma.io/extensions/supabase), your contract can reference `auth.users` and declare [Row Level Security](/docs/guides/database/postgres/row-level-security) policies. The extension also has a client that runs each query as the signed-in user, so Postgres applies those policies. The extension is in Early Access.
-
-Two things differ from the main steps:
-
-- Connect as the `postgres` role in every project, including from CI.
-- Use the Session pooler or the direct connection, even in serverless deployments. The extension's client sets the user's role on the connection. The Transaction pooler can pass that connection to another request, which could then run as the wrong user. In a serverless deployment, each running instance then holds its own database connection.
-
-The commands in this section use npm. With pnpm or Bun, change them as in the main steps.
-
-1. In `.env`, set `DATABASE_URL` to your Session pooler string, with the `postgres` role and your database password:
-
-   ```dotenv name=.env
-   DATABASE_URL="postgres://postgres.[PROJECT-REF]:[YOUR-PASSWORD]@[DB-REGION].pooler.supabase.com:5432/postgres"
-   ```
-
-2. Install the extension:
-
-   ```bash
-   npm install @prisma/orm-extension-supabase
-   ```
-
-3. Add it to `prisma.config.ts`, for the `prisma` commands:
-
-   ```ts name=prisma.config.ts
-   import 'dotenv/config'
-   import supabasePack from '@prisma/orm-extension-supabase/pack'
-   import { defineConfig as ormConfig } from '@prisma/orm-postgres/config'
-   import { definePrismaConfig } from 'prisma/config'
-
-   export default definePrismaConfig({
-     orm: ormConfig({
-       contract: './src/prisma/contract.prisma',
-       extensions: [supabasePack],
-       db: {
-         connection: process.env['DATABASE_URL']!,
-       },
-     }),
-   })
-   ```
-
-   Then add it to `src/prisma/db.ts`, for your app:
-
-   ```ts name=src/prisma/db.ts
-   import 'dotenv/config'
-   import supabaseRuntime from '@prisma/orm-extension-supabase/runtime'
-   import postgres from '@prisma/orm-postgres/runtime'
-   import { contractFromJson } from '@prisma/orm-postgres/static'
-   import type { Contract } from './contract.d.js'
-   import contractJson from './contract.json' with { type: 'json' }
-
-   export const contract = contractFromJson<Contract>(contractJson)
-
-   export const db = postgres({
-     contract,
-     url: process.env['DATABASE_URL']!,
-     extensions: [supabaseRuntime],
-   })
-   ```
-
-4. Reference `auth.users` and declare policies in your contract. This model stores a profile for each user, and lets a signed-in user read and update only their own profile:
-
-   ```prisma name=src/prisma/contract.prisma
-   model Profile {
-     id       Uuid   @id @onCreate(uuid())
-     username String
-     userId   Uuid   @unique
-     user     supabase:auth.AuthUser @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-     @@rls
-   }
-
-   policy_select profile_owner_read {
-     target = Profile
-     roles  = [authenticated]
-     using  = sql`"userId" = (select auth.uid())`
-   }
-
-   policy_update profile_owner_write {
-     target    = Profile
-     roles     = [authenticated]
-     using     = sql`"userId" = (select auth.uid())`
-     withCheck = sql`"userId" = (select auth.uid())`
-   }
-   ```
-
-   Add `@@rls` to every other model in the `public` schema too, such as `User` and `Post`. It turns on Row Level Security, and with no policy, the `anon` and `authenticated` roles see no rows. Without it, anyone with your publishable key could read and change every row through the Data API, in projects that [give those roles access to new tables](https://supabase.com/changelog/45329-breaking-change-tables-not-exposed-to-data-and-graphql-api-automatically).
-
-   Then update your database:
-
-   ```bash
-   npx prisma contract emit
-   npx prisma migration plan --name add_profile
-   npx prisma db migrate
-   ```
-
-   If your database has no tables yet, run `npx prisma db init` in place of the last two commands.
-
-5. Grant the roles access to `Profile`, or to your own tables. Policies decide which rows a role sees, and grants decide whether it can use the table at all. Prisma's migrations don't create grants, so run this SQL in each project, using the [SQL Editor](/dashboard/project/_/sql) or `psql` over a [direct connection](/docs/guides/database/connecting-to-postgres#direct-connection):
-
-   ```sql
-   grant select, update on table public."Profile" to authenticated;
-   grant select, insert, update, delete on table public."Profile" to service_role;
-   ```
-
-   Do the same for any other table these roles query. A role that inserts into a table with an `autoincrement()` id also needs a grant on the table's sequence. For example: `grant usage on sequence public."User_id_seq" to service_role;`.
-
-6. Replace `db` with a client that queries as the signed-in user. In `.env`, set `SUPABASE_JWKS_URL` to `https://[PROJECT-REF].supabase.co/auth/v1/.well-known/jwks.json`. The client uses it to verify users' access tokens. Then change `src/prisma/db.ts`:
-
-   ```ts name=src/prisma/db.ts
-   import 'dotenv/config'
-   import { supabase } from '@prisma/orm-extension-supabase/runtime'
-   import { contractFromJson } from '@prisma/orm-postgres/static'
-   import type { Contract } from './contract.d.js'
-   import contractJson from './contract.json' with { type: 'json' }
-
-   export const contract = contractFromJson<Contract>(contractJson)
-
-   export const db = await supabase({
-     contract,
-     url: process.env['DATABASE_URL']!,
-     jwksUrl: process.env['SUPABASE_JWKS_URL']!,
-   })
-   ```
-
-   If your project still uses the [legacy JWT secret](/docs/guides/auth/signing-keys), pass `jwtSecret` with that secret instead of `jwksUrl`.
-
-7. Query as the signed-in user. Pass the user's access token to `asUser`. Your app gets it from the user's [session](/docs/guides/auth/sessions), for example from the `Authorization` header that your frontend sends with the token from `supabase.auth.getSession()`:
-
-   ```ts
-   import { db } from './src/prisma/db.js'
-
-   export async function getOwnProfile(accessToken: string) {
-     const userDb = await db.asUser(accessToken)
-     return userDb.orm.public.Profile.select('id', 'username').first()
-   }
-   ```
-
-   Every query on this client runs as a role, so `db.orm` no longer exists. The other two roles are:
-
-   - `db.asAnon()`, for the `anon` role.
-   - `db.asServiceRole()`, for the `service_role` role, which bypasses Row Level Security.
-
-   Pass user input to raw SQL only as parameters. The client logs in as `postgres`, so injected SQL could switch back to that role.
-
-8. For scripts and jobs that don't act for a user, such as `script.ts`, keep the client from step 3 under another name, `adminDb`:
-
-   ```ts name=src/prisma/admin-db.ts
-   import 'dotenv/config'
-   import supabaseRuntime from '@prisma/orm-extension-supabase/runtime'
-   import postgres from '@prisma/orm-postgres/runtime'
-   import { contractFromJson } from '@prisma/orm-postgres/static'
-   import type { Contract } from './contract.d.js'
-   import contractJson from './contract.json' with { type: 'json' }
-
-   export const contract = contractFromJson<Contract>(contractJson)
-
-   export const adminDb = postgres({
-     contract,
-     url: process.env['DATABASE_URL']!,
-     extensions: [supabaseRuntime],
-   })
-   ```
-
-   In `script.ts`, change the import:
-
-   ```ts name=script.ts
-   import { adminDb as db } from './src/prisma/admin-db.js'
-   ```
-
-   `adminDb` queries as `postgres`, so neither Row Level Security nor grants limit it. Never import it in code that handles a user's request. If a request must bypass Row Level Security, use `db.asServiceRole()`, which can use only the tables you grant to `service_role`.
-
 ## Next steps
 
 To keep going, use these pages:
 
 - [Row Level Security](/docs/guides/database/postgres/row-level-security): write policies so users can read and change only their own rows.
 - [Connect to your database](/docs/guides/database/connecting-to-postgres): choose between the direct connection and the poolers, and size your app's connection pool.
-- [Prisma's documentation for the Supabase extension](https://www.prisma.io/extensions/supabase): the full API of the client that queries as the signed-in user.
+- [Prisma's Supabase extension](https://www.prisma.io/extensions/supabase): reference `auth.users` from your contract, and query as the signed-in user so that Postgres applies your Row Level Security policies. The extension is in Early Access.
