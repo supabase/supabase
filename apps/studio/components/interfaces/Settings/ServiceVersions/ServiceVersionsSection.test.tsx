@@ -171,6 +171,13 @@ describe('ServiceVersionsSection', () => {
         current_app_version_release_channel: 'ga',
         latest_app_version: 'supabase-postgres-17.4.1.060',
         eligible: true,
+        target_upgrade_versions: [
+          {
+            postgres_version: '17',
+            release_channel: 'ga',
+            app_version: 'supabase-postgres-17.4.1.060',
+          },
+        ],
         validation_errors: [],
         warnings: [],
       },
@@ -327,6 +334,7 @@ describe('ServiceVersionsSection', () => {
         current_app_version: 'supabase-postgres-15.8.1.060',
         latest_app_version: 'supabase-postgres-17.4.1.060',
         eligible: true,
+        validation_errors: [],
       },
       error: undefined,
       isPending: false,

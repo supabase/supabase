@@ -49,7 +49,13 @@ const mockEligibility = (overrides: Partial<EligibilityResponse>) => {
         eligible: true,
         legacy_auth_custom_roles: [],
         objects_to_be_dropped: [],
-        target_upgrade_versions: [],
+        target_upgrade_versions: [
+          {
+            postgres_version: '17',
+            release_channel: 'ga',
+            app_version: 'supabase-postgres-17.4.1.060',
+          },
+        ],
         unsupported_extensions: [],
         user_defined_objects_in_internal_schemas: [],
         validation_errors: [],
@@ -130,6 +136,35 @@ describe('project upgrade discovery', () => {
       expect(screen.getByRole('heading', { name: 'Available' })).toBeInTheDocument()
     }
   )
+
+  it.each([
+    { current_app_version: '' },
+    { latest_app_version: '' },
+    { target_upgrade_versions: [] },
+  ])('withholds unusable upgrades when metadata is incomplete: %j', async (overrides) => {
+    mockEligibility(overrides)
+    addAPIMock({
+      method: 'get',
+      path: '/platform/projects/:ref/databases',
+      response: () => HttpResponse.json<Database[]>([primary]),
+    })
+    renderUpdates()
+    expect(await screen.findByText('Unable to check for project upgrades')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Upgrade project' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Available' })).not.toBeInTheDocument()
+  })
+
+  it('names the target version alongside an unsupported-extension blocker', async () => {
+    mockEligibility({
+      eligible: false,
+      validation_errors: [{ type: 'unsupported_extension', extension_name: 'pgjwt' }],
+    })
+    renderUpdates()
+    expect(await screen.findByText('pgjwt')).toBeInTheDocument()
+    expect(screen.getByText(/Postgres 17.4.1.060/)).toBeInTheDocument()
+    expect(screen.getByText('Remove the unsupported extension.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Upgrade project' })).not.toBeInTheDocument()
+  })
 
   it('does not claim Latest when the response has no version metadata', async () => {
     mockEligibility({ eligible: false, current_app_version: '', latest_app_version: '' })

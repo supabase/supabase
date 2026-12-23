@@ -95,6 +95,10 @@ export const ServiceVersionsSection = ({ projectRef }: { projectRef: string }) =
   const latestPgVersion = (latest_app_version ?? '').split('supabase-postgres-')[1]
 
   const hasReadReplicas = (databases ?? []).length > 1
+  const hasRequiredUpgradeMetadata =
+    !!current_app_version &&
+    !!latest_app_version &&
+    (data?.target_upgrade_versions?.length ?? 0) > 0
 
   const hasUpgradeAlertOrWarning =
     !!data?.eligible ||
@@ -104,7 +108,7 @@ export const ServiceVersionsSection = ({ projectRef }: { projectRef: string }) =
     isOnLatestVersion && showDatabaseUpgrades && !isAwsK8s && !hasUpgradeAlertOrWarning
 
   const hasAvailableUpgradeNotice = data?.eligible
-    ? !isAwsK8s && isSuccessReplicas && !isFetchingReplicas
+    ? !isAwsK8s && hasRequiredUpgradeMetadata && isSuccessReplicas && !isFetchingReplicas
     : hasNewerProjectImage(data) || (data?.validation_errors ?? []).length > 0
 
   return (
@@ -120,6 +124,7 @@ export const ServiceVersionsSection = ({ projectRef }: { projectRef: string }) =
           data &&
           data.eligible &&
           !isAwsK8s &&
+          hasRequiredUpgradeMetadata &&
           isSuccessReplicas &&
           !isFetchingReplicas ? (
             hasReadReplicas ? (
@@ -138,9 +143,10 @@ export const ServiceVersionsSection = ({ projectRef }: { projectRef: string }) =
               showErrorPrefix={false}
             />
           )}
-          {!data?.eligible &&
-            data?.validation_errors.length === 0 &&
-            (!current_app_version || !latest_app_version) && (
+          {data?.validation_errors.length === 0 &&
+            (!current_app_version ||
+              !latest_app_version ||
+              (data?.eligible && !hasRequiredUpgradeMetadata)) && (
               <Admonition
                 type="note"
                 title="Unable to check for project upgrades"
