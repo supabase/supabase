@@ -1,0 +1,54 @@
+// @vitest-environment jsdom
+import { describe, expect, test } from 'vitest'
+
+import { parseSpreadsheet } from '@/components/interfaces/TableGridEditor/SidePanelEditor/SpreadsheetImport/SpreadsheetImport.utils'
+
+describe('SpreadsheetImport.utils: parseSpreadsheet', () => {
+  // More than one 0.25MB chunk of the same value
+  const fillChunk = (value: string) =>
+    Array.from({ length: Math.ceil(300_000 / (value.length + 1)) }, () => value)
+
+  test.each([
+    { description: 'integers', values: [...fillChunk('1'), '2'], expected: 'int8' },
+    {
+      description: 'integers, then a decimal',
+      values: [...fillChunk('1'), '2.0'],
+      expected: 'float8',
+    },
+    {
+      description: 'decimals, then integers',
+      values: ['2.5', ...fillChunk('1')],
+      expected: 'float8',
+    },
+    {
+      description: 'a large ID, then a decimal in a later chunk',
+      values: ['1866542978912034817', ...fillChunk('1'), '2.5'],
+      expected: 'text',
+    },
+    {
+      description: 'a decimal, then a large ID in a later chunk',
+      values: ['2.5', ...fillChunk('1'), '1866542978912034817'],
+      expected: 'text',
+    },
+    {
+      description: 'integers, then a code in a later chunk',
+      values: [...fillChunk('1'), '02134'],
+      expected: 'text',
+    },
+  ])('should infer $description as $expected across chunks', async ({ values, expected }) => {
+    const file = new File([['amount', ...values].join('\n')], 'amounts.csv', { type: 'text/csv' })
+    let chunkCount = 0
+
+    const { columnTypeMap, rowCount } = await parseSpreadsheet(
+      file,
+      () => {
+        chunkCount += 1
+      },
+      undefined
+    )
+
+    expect(chunkCount).toBeGreaterThan(1)
+    expect(rowCount).toBe(values.length)
+    expect(columnTypeMap.amount).toBe(expected)
+  })
+})

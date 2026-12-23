@@ -105,6 +105,8 @@ export const parseSpreadsheet = (
   let previewRows: Array<unknown> = []
 
   const columnTypeMap: Record<string, InferredColumnType> = {}
+  // Headers with an int8 chunk that float8 would round
+  const headersPastFloat8 = new Set<string>()
   const errors: (Papa.ParseError & { data: unknown })[] = []
 
   return new Promise((resolve) => {
@@ -141,10 +143,16 @@ export const parseSpreadsheet = (
 
         headers.forEach((header) => {
           const type = inferColumnType(header, data)
+          if (type === 'int8' && !data.every((row) => isBlankOrFitsFloat8(row, header))) {
+            headersPastFloat8.add(header)
+          }
+
           if (!has(columnTypeMap, header)) {
             columnTypeMap[header] = type
           } else if (columnTypeMap[header] !== type) {
-            columnTypeMap[header] = 'text'
+            // Integers in one chunk and decimals in another still make a numeric column
+            const isNumeric = isNumericType(columnTypeMap[header]) && isNumericType(type)
+            columnTypeMap[header] = isNumeric && !headersPastFloat8.has(header) ? 'float8' : 'text'
           }
         })
 
@@ -204,6 +212,13 @@ const toSignificantDigits = (value: string) => {
 /** float8 rounds values with more digits than it can hold, such as 9007199254740993.0. */
 const fitsFloat8 = (cell: string) =>
   toSignificantDigits(cell) === toSignificantDigits(String(Number(cell)))
+
+const isBlankOrFitsFloat8 = (row: unknown, header: string) => {
+  const cell = isObject(row) ? String(row[header] ?? '').trim() : ''
+  return cell.length === 0 || fitsFloat8(cell)
+}
+
+const isNumericType = (type: InferredColumnType) => type === 'int8' || type === 'float8'
 
 /**
  * `Number()` also accepts text that isn't a quantity, such as the ZIP code 02134 or the phone number
