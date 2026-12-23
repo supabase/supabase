@@ -215,20 +215,20 @@ catalogs:
       specifier: ^10.75.2
       version: 10.76.2
     '@supabase/auth-js':
-      specifier: 2.120.1
-      version: 2.120.1
+      specifier: 2.121.0
+      version: 2.121.0
     '@supabase/postgrest-js':
-      specifier: 2.120.1
-      version: 2.120.1
+      specifier: 2.121.0
+      version: 2.121.0
     '@supabase/realtime-js':
-      specifier: 2.120.1
-      version: 2.120.1
+      specifier: 2.121.0
+      version: 2.121.0
     '@supabase/ssr':
       specifier: 0.12.7
       version: 0.12.7
     '@supabase/supabase-js':
-      specifier: 2.120.1
-      version: 2.120.1
+      specifier: 2.121.0
+      version: 2.121.0
     '@tanstack/react-router':
       specifier: ^1.170.44
       version: 1.170.44
@@ -607,7 +607,7 @@ importers:
         version: 2.0.0(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.4.0(@opentelemetry/api@1.9.1)))(babel-plugin-macros@3.1.0)(effect@4.2.1)
       '@supabase/supabase-js':
         specifier: 'catalog:'
-        version: 2.120.1(@opentelemetry/api@1.9.1)
+        version: 2.121.0(@opentelemetry/api@1.9.1)
       '@tanstack/react-query':
         specifier: ~5.83.0
         version: 5.83.0(react@19.2.6)
@@ -995,7 +995,7 @@ importers:
         version: 10.76.2(@opentelemetry/core@2.12.0(@opentelemetry/api@1.9.1))(supports-color@8.1.1)
       '@supabase/supabase-js':
         specifier: 'catalog:'
-        version: 2.120.1(@opentelemetry/api@1.9.1)
+        version: 2.121.0(@opentelemetry/api@1.9.1)
       astro:
         specifier: ^7.2.6
         version: 7.4.10(@astrojs/markdown-remark@7.2.4(supports-color@8.1.1))(@types/node@26.6.6)(aws4fetch@1.0.20)(db0@0.4.1)(esbuild@0.28.2)(ioredis@5.11.1(supports-color@8.1.1))(jiti@2.7.0)(sass@1.77.4)(terser@5.51.4)(tsx@4.22.4)(yaml@2.9.1)
@@ -1300,7 +1300,7 @@ importers:
         version: 1.0.32(@types/node@26.6.6)(debug@4.4.3(supports-color@8.1.1))(supports-color@8.1.1)
       '@supabase/auth-js':
         specifier: 'catalog:'
-        version: 2.120.1
+        version: 2.121.0
       '@supabase/config':
         specifier: ^2.0.0
         version: 2.0.0(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.4.0(@opentelemetry/api@1.9.1)))(babel-plugin-macros@3.1.0)(effect@4.2.1)
@@ -1312,13 +1312,13 @@ importers:
         version: link:../../packages/pg-meta
       '@supabase/realtime-js':
         specifier: 'catalog:'
-        version: 2.120.1
+        version: 2.121.0
       '@supabase/shared-types':
         specifier: 0.1.102
         version: 0.1.102
       '@supabase/supabase-js':
         specifier: 'catalog:'
-        version: 2.120.1(@opentelemetry/api@1.9.1)
+        version: 2.121.0(@opentelemetry/api@1.9.1)
       '@tanstack/react-devtools':
         specifier: ^0.10.3
         version: 0.10.7(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(csstype@3.2.3)(react-dom@19.2.6(react@19.2.6))(react@19.2.6)(solid-js@1.9.17)
@@ -1745,7 +1745,7 @@ importers:
         version: 0.1.0(@opentelemetry/api@1.9.1)
       '@supabase/postgrest-js':
         specifier: 'catalog:'
-        version: 2.120.1
+        version: 2.121.0
       '@supabase/vue-blocks':
         specifier: workspace:*
         version: link:../../blocks/vue
@@ -1878,10 +1878,10 @@ importers:
         version: 7.18.4(@react-router/dev@7.18.4(@types/node@26.6.6)(babel-plugin-macros@3.1.0)(jiti@2.7.0)(lightningcss@1.33.0)(react-router@7.18.7(@types/react@19.2.14)(react-dom@19.2.6(react@19.2.6))(react@19.2.6))(sass@1.77.4)(supports-color@8.1.1)(terser@5.51.4)(tsx@4.22.4)(typescript@6.0.2)(vite@8.4.3(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.77.4)(terser@5.51.4)(tsx@4.22.4)(yaml@2.9.1))(yaml@2.9.1))(typescript@6.0.2)
       '@supabase/ssr':
         specifier: 'catalog:'
-        version: 0.12.7(@supabase/supabase-js@2.120.1(@opentelemetry/api@1.9.1))
+        version: 0.12.7(@supabase/supabase-js@2.121.0(@opentelemetry/api@1.9.1))
       '@supabase/supabase-js':
         specifier: 'catalog:'
-        version: 2.120.1(@opentelemetry/api@1.9.1)
+        version: 2.121.0(@opentelemetry/api@1.9.1)
       '@tanstack/react-router':
         specifier: 'catalog:'
         version: 1.170.44(react-dom@19.2.6(react@19.2.6))(react@19.2.6)
@@ -2037,10 +2037,10 @@ importers:
         version: 10.76.2(@opentelemetry/core@2.12.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(encoding@0.1.13)(next@16.5.1(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@playwright/test@1.65.1)(@types/node@26.6.6)(babel-plugin-macros@3.1.0)(react-dom@19.2.6(react@19.2.6))(react@19.2.6)(sass@1.77.4))(react@19.2.6)(supports-color@8.1.1)(webpack@5.105.4(esbuild@0.28.2))
       '@supabase/ssr':
         specifier: 'catalog:'
-        version: 0.12.7(@supabase/supabase-js@2.120.1(@opentelemetry/api@1.9.1))
+        version: 0.12.7(@supabase/supabase-js@2.121.0(@opentelemetry/api@1.9.1))
       '@supabase/supabase-js':
         specifier: 'catalog:'
-        version: 2.120.1(@opentelemetry/api@1.9.1)
+        version: 2.121.0(@opentelemetry/api@1.9.1)
       '@typescript/native':
         specifier: 'catalog:'
         version: typescript@7.0.2
@@ -2326,13 +2326,13 @@ importers:
     dependencies:
       '@supabase/postgrest-js':
         specifier: 'catalog:'
-        version: 2.120.1
+        version: 2.121.0
       '@supabase/ssr':
         specifier: 'catalog:'
-        version: 0.12.7(@supabase/supabase-js@2.120.1(@opentelemetry/api@1.9.1))
+        version: 0.12.7(@supabase/supabase-js@2.121.0(@opentelemetry/api@1.9.1))
       '@supabase/supabase-js':
         specifier: 'catalog:'
-        version: 2.120.1(@opentelemetry/api@1.9.1)
+        version: 2.121.0(@opentelemetry/api@1.9.1)
       '@vueuse/core':
         specifier: ^14.1.0
         version: 14.1.0(vue@3.5.44(typescript@6.0.2))
@@ -2429,7 +2429,7 @@ importers:
         version: 1.65.1
       '@supabase/supabase-js':
         specifier: 'catalog:'
-        version: 2.120.1(@opentelemetry/api@1.9.1)
+        version: 2.121.0(@opentelemetry/api@1.9.1)
       cross-fetch:
         specifier: ^4.1.0
         version: 4.1.0(encoding@0.1.13)
@@ -2473,7 +2473,7 @@ importers:
     dependencies:
       '@supabase/supabase-js':
         specifier: 'catalog:'
-        version: 2.120.1(@opentelemetry/api@1.9.1)
+        version: 2.121.0(@opentelemetry/api@1.9.1)
       common-tags:
         specifier: ^1.8.2
         version: 1.8.2
@@ -2537,10 +2537,10 @@ importers:
     dependencies:
       '@supabase/auth-js':
         specifier: 'catalog:'
-        version: 2.120.1
+        version: 2.121.0
       '@supabase/supabase-js':
         specifier: 'catalog:'
-        version: 2.120.1(@opentelemetry/api@1.9.1)
+        version: 2.121.0(@opentelemetry/api@1.9.1)
       '@types/dat.gui':
         specifier: ^0.7.12
         version: 0.7.12
@@ -2745,7 +2745,7 @@ importers:
     devDependencies:
       '@supabase/supabase-js':
         specifier: 'catalog:'
-        version: 2.120.1(@opentelemetry/api@1.9.1)
+        version: 2.121.0(@opentelemetry/api@1.9.1)
       '@types/mdast':
         specifier: ^3.0.0
         version: 3.0.15
@@ -3094,7 +3094,7 @@ importers:
         version: 0.1.8
       '@supabase/supabase-js':
         specifier: 'catalog:'
-        version: 2.120.1(@opentelemetry/api@1.9.1)
+        version: 2.121.0(@opentelemetry/api@1.9.1)
       '@tanstack/react-table':
         specifier: 'catalog:'
         version: 8.21.3(react-dom@19.2.6(react@19.2.6))(react@19.2.6)
@@ -9549,8 +9549,8 @@ packages:
   '@supabase-labs/y-supabase@0.1.0':
     resolution: {integrity: sha512-1ItaKbcImgy7ueYfJcyVYihqCKi9RAee9MKBV8wcCqSMNsrWvw4ibhW8ai91kWsewsiWzIDXVPONgcUcxagk9g==}
 
-  '@supabase/auth-js@2.120.1':
-    resolution: {integrity: sha512-2JxJ/DYBORUZIJEaYjjsMqQ9Z8lwD0sok/r9ytrbr6LQ4P2KwQ7mwFYaBrFzX5hdxNu3Lj6ifBNg3ZhfIej/oQ==}
+  '@supabase/auth-js@2.121.0':
+    resolution: {integrity: sha512-NFOwPDrGJ+ojtTh2MAph3XRalBpwgCIg39owOxJL/MJGp0MN1SKO//J8N0XVmyA1rzc+xnKBM/NwW8RXdXG8Cw==}
     engines: {node: '>=22.0.0'}
 
   '@supabase/cli-darwin-arm64@3.6.0':
@@ -9610,8 +9610,8 @@ packages:
       '@effect/platform-node':
         optional: true
 
-  '@supabase/functions-js@2.120.1':
-    resolution: {integrity: sha512-2kbHzFA9u3ej7ftMuwgUwF2vpvS9cv7TbkCOyg2wc9YV5GBNK1+TEgJLUBEYzG5ngK2eDrvCLw1t7JqeamTJTA==}
+  '@supabase/functions-js@2.121.0':
+    resolution: {integrity: sha512-IS8YaVHLm1CnWgkhc4qKPL5u1/MFTwpWoLviwEHci3vIBcu0k4pTAnTtHcoMEN+AziBdV+TKpAPxOrkU9ByZxA==}
     engines: {node: '>=22.0.0'}
 
   '@supabase/mcp-server-supabase@0.22.0':
@@ -9633,12 +9633,12 @@ packages:
   '@supabase/phoenix@0.4.5':
     resolution: {integrity: sha512-aAn9H9ovVyeApKy11OWOrrOGq8DV68yWeH4ud2lN9fzn4aO8Zb5GLL9m1pUg9nLqIcT+ZDfAcsZe0E/nqdv2lw==}
 
-  '@supabase/postgrest-js@2.120.1':
-    resolution: {integrity: sha512-gNnww2GGW1afU7EYnsKjtXaVJCQmQ6Rx759JtuBxRcvEpCU4YLGWzk4TBIVI69VxmHkPrJXlPmTzdc/iYwb/fQ==}
+  '@supabase/postgrest-js@2.121.0':
+    resolution: {integrity: sha512-g710VW5TFaohikX4W/+ZAdIJ8CmUVgcfgWWwPUSaOjHIylU4suQ47maYmVK4REVfVce4Js/jYAula/MEzqqX4g==}
     engines: {node: '>=22.0.0'}
 
-  '@supabase/realtime-js@2.120.1':
-    resolution: {integrity: sha512-88ffnjW7wk6Slv/d6YlRQyhXT9RWvUF39DOz/fbrkc7MVe6ZYnqXlYlaA3KMpPeLoAj7suRkqDL8Oth4EZ+f0w==}
+  '@supabase/realtime-js@2.121.0':
+    resolution: {integrity: sha512-gk1Aiil16xCysb78Ek7/jhHQgpHmjEFu0Hcjvox5r4AxP2OmceYIn4BxwiOre0MBjlpiu+A8ywFPSl4teFg58A==}
     engines: {node: '>=22.0.0'}
 
   '@supabase/shared-types@0.1.102':
@@ -9652,12 +9652,12 @@ packages:
     peerDependencies:
       '@supabase/supabase-js': ^2.114.0
 
-  '@supabase/storage-js@2.120.1':
-    resolution: {integrity: sha512-4b/uT6Unn563SSbgwgZEPyEjpPaEQWZpcsk6eqIpQB5D7arN2k1472rfIQ5Qj/SkWvX+dqpqoC8W8x9d7NAf9A==}
+  '@supabase/storage-js@2.121.0':
+    resolution: {integrity: sha512-tMkwdlhazVsPlvvtFUmI9Xqa0nxAgaICGd0EvufpygNPZdU9JIVN4TL9VA5ZmABmrpOS7G7LZ2Xe9b0egT0mnw==}
     engines: {node: '>=22.0.0'}
 
-  '@supabase/supabase-js@2.120.1':
-    resolution: {integrity: sha512-l1a9R/CWyEzjoxhEiYOr80RnX2znPHOZBJetxDjOV/CqJx+O0KPLXY9plsahFL7rs0OgNYQB4gOfijDAL7x9QQ==}
+  '@supabase/supabase-js@2.121.0':
+    resolution: {integrity: sha512-SvsOszZwEBWk3UFlt8uaRcrKjPVnL56rj3qTEVk7FpoB4neJfZac4cc9yKSpvSeYamtJUAL23nkedcfzjAZavQ==}
     engines: {node: '>=22.0.0'}
     peerDependencies:
       '@opentelemetry/api': '>=1.0.0'
@@ -17978,6 +17978,7 @@ packages:
 
   tw-animate-css@1.4.0:
     resolution: {integrity: sha512-7bziOlRqH0hJx80h/3mbicLW7o8qLsH5+RaLR2t+OHM3D0JlWGODQKQ4cxbK7WlvmUxpcj6Kgu6EKqjrGFe3QQ==}
+    deprecated: Versions prior to 1.5.0 are no longer maintained. Please update to version 1.5.0+
 
   twoslash-protocol@0.3.10:
     resolution: {integrity: sha512-kf6RxFndjNn/c6nTsvlb2S/1u9I1CbNaMBdGitxuxuH0eiMxbKXjfr+OTxV5RYtXHfsd3btz03jD7HjqSYarew==}
@@ -25916,13 +25917,13 @@ snapshots:
 
   '@supabase-labs/y-supabase@0.1.0(@opentelemetry/api@1.9.1)':
     dependencies:
-      '@supabase/supabase-js': 2.120.1(@opentelemetry/api@1.9.1)
+      '@supabase/supabase-js': 2.121.0(@opentelemetry/api@1.9.1)
       y-protocols: 1.0.7(yjs@13.6.29)
       yjs: 13.6.29
     transitivePeerDependencies:
       - '@opentelemetry/api'
 
-  '@supabase/auth-js@2.120.1':
+  '@supabase/auth-js@2.121.0':
     dependencies:
       tslib: 2.8.1
 
@@ -25962,7 +25963,7 @@ snapshots:
     transitivePeerDependencies:
       - babel-plugin-macros
 
-  '@supabase/functions-js@2.120.1':
+  '@supabase/functions-js@2.121.0':
     dependencies:
       tslib: 2.8.1
 
@@ -25987,11 +25988,11 @@ snapshots:
 
   '@supabase/phoenix@0.4.5': {}
 
-  '@supabase/postgrest-js@2.120.1':
+  '@supabase/postgrest-js@2.121.0':
     dependencies:
       tslib: 2.8.1
 
-  '@supabase/realtime-js@2.120.1':
+  '@supabase/realtime-js@2.121.0':
     dependencies:
       '@supabase/phoenix': 0.4.5
       tslib: 2.8.1
@@ -26004,23 +26005,23 @@ snapshots:
       '@supabase/pg-parser': 0.1.7
       prettier: 3.9.9
 
-  '@supabase/ssr@0.12.7(@supabase/supabase-js@2.120.1(@opentelemetry/api@1.9.1))':
+  '@supabase/ssr@0.12.7(@supabase/supabase-js@2.121.0(@opentelemetry/api@1.9.1))':
     dependencies:
-      '@supabase/supabase-js': 2.120.1(@opentelemetry/api@1.9.1)
+      '@supabase/supabase-js': 2.121.0(@opentelemetry/api@1.9.1)
       cookie: 1.0.2
 
-  '@supabase/storage-js@2.120.1':
+  '@supabase/storage-js@2.121.0':
     dependencies:
       iceberg-js: 0.8.1
       tslib: 2.8.1
 
-  '@supabase/supabase-js@2.120.1(@opentelemetry/api@1.9.1)':
+  '@supabase/supabase-js@2.121.0(@opentelemetry/api@1.9.1)':
     dependencies:
-      '@supabase/auth-js': 2.120.1
-      '@supabase/functions-js': 2.120.1
-      '@supabase/postgrest-js': 2.120.1
-      '@supabase/realtime-js': 2.120.1
-      '@supabase/storage-js': 2.120.1
+      '@supabase/auth-js': 2.121.0
+      '@supabase/functions-js': 2.121.0
+      '@supabase/postgrest-js': 2.121.0
+      '@supabase/realtime-js': 2.121.0
+      '@supabase/storage-js': 2.121.0
     optionalDependencies:
       '@opentelemetry/api': 1.9.1
 
