@@ -32,7 +32,11 @@ import {
 import { DOCS_URL, PROJECT_STATUS } from '@/lib/constants'
 
 export const ServiceVersionsSection = ({ projectRef }: { projectRef: string }) => {
-  const { data: project } = useSelectedProjectQuery()
+  const {
+    data: project,
+    error: projectError,
+    errorUpdatedAt: projectErrorUpdatedAt,
+  } = useSelectedProjectQuery()
   const isAwsK8s = useIsAwsK8sCloudProvider()
   const isActive = project?.status === PROJECT_STATUS.ACTIVE_HEALTHY
   const isInactive = project?.status === PROJECT_STATUS.INACTIVE
@@ -109,6 +113,21 @@ export const ServiceVersionsSection = ({ projectRef }: { projectRef: string }) =
   const hasAvailableUpgradeNotice = data?.eligible
     ? !isAwsK8s && hasRequiredUpgradeMetadata && isSuccessReplicas && !isFetchingReplicas
     : hasNewerProjectImage(data) || (data?.validation_errors ?? []).length > 0
+
+  // Keep the failure visible if the error UI mounts another project-query observer.
+  if (!project && projectErrorUpdatedAt > 0) {
+    return (
+      <PageSection>
+        <AlertError
+          error={projectError}
+          projectRef={projectRef}
+          subject="Failed to retrieve project details"
+          showInstructions={false}
+          showErrorPrefix={false}
+        />
+      </PageSection>
+    )
+  }
 
   return (
     <div id="service-versions">
@@ -247,11 +266,15 @@ export const ServiceVersionsSection = ({ projectRef }: { projectRef: string }) =
                         <InputGroupInput
                           readOnly
                           disabled
-                          value={currentPgVersion || serviceVersions?.['supabase-postgres'] || ''}
+                          value={
+                            (isSuccessUpgradeEligibility && currentPgVersion) ||
+                            serviceVersions?.['supabase-postgres'] ||
+                            ''
+                          }
                         />
                         <InputGroupAddon align="inline-end">
                           {[
-                            isVisibleReleaseChannel && (
+                            isSuccessUpgradeEligibility && isVisibleReleaseChannel && (
                               <Tooltip key="release-channel">
                                 <TooltipTrigger>
                                   <Badge variant="warning" className="mr-1">
