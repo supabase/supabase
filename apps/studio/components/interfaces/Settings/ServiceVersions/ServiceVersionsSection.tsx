@@ -179,6 +179,17 @@ export const ServiceVersionsSection = ({ projectRef }: { projectRef: string }) =
             )}
         </PageSection>
       )}
+      {!isInactive && isErrorUpgradeEligibility && (
+        <PageSection>
+          <AlertError
+            error={error}
+            projectRef={projectRef}
+            subject="Failed to check for Postgres upgrades"
+            showInstructions={false}
+            showErrorPrefix={false}
+          />
+        </PageSection>
+      )}
       <PageSection>
         <PageSectionTitle>Installed</PageSectionTitle>
         <Card>
@@ -277,15 +288,6 @@ export const ServiceVersionsSection = ({ projectRef }: { projectRef: string }) =
                       </InputGroup>
                     </FormItemLayout>
                   </>
-                )}
-                {isErrorUpgradeEligibility && (
-                  <AlertError
-                    error={error}
-                    projectRef={projectRef}
-                    subject="Failed to check for Postgres upgrades"
-                    showInstructions={false}
-                    showErrorPrefix={false}
-                  />
                 )}
               </>
             )}
