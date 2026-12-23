@@ -67,7 +67,7 @@
     "@stripe/sync-engine": "1.0.32",
     "@supabase/auth-js": "catalog:",
     "@supabase/config": "^2.0.0",
-    "@supabase/mcp-server-supabase": "^0.22.0",
+    "@supabase/mcp-server-supabase": "https://pkg.pr.new/@supabase/mcp-server-supabase@f6e52ae",
     "@supabase/pg-meta": "workspace:*",
     "@supabase/realtime-js": "catalog:",
     "@supabase/shared-types": "0.1.102",
