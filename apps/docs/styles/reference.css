@@ -53,7 +53,7 @@
 }
 
 [data-property-tree] > li::before {
-  @apply absolute m-0 h-auto rounded-none border-0 bg-border-strong mask-no-repeat;
+  @apply absolute m-0 h-auto rounded-none border-0 bg-input mask-no-repeat;
   content: '';
   inset: calc(var(--tree-rise) * -1) auto var(--tree-sink)
     calc(var(--tree-indent) * -1 - var(--tree-bleed));

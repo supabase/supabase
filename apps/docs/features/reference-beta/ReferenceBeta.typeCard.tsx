@@ -59,7 +59,7 @@ export const TypeCard = ({ name, href, summary }: TypeInfo & { name: string }) =
         onPointerLeave={handlePointerLeave}
         onClick={handleTriggerClick}
         className={cn(
-          'cursor-pointer rounded-sm underline decoration-border-strong decoration-dotted',
+          'cursor-pointer rounded-sm underline decoration-input decoration-dotted',
           'underline-offset-2 hover:text-foreground focus-visible:text-foreground',
           'data-open:text-foreground focus-ring'
         )}
@@ -74,7 +74,7 @@ export const TypeCard = ({ name, href, summary }: TypeInfo & { name: string }) =
         onCloseAutoFocus={handleAutoFocus}
         className="flex w-auto max-w-xs flex-col gap-2 p-3 text-sm"
       >
-        <p className="text-foreground-light">
+        <p className="text-muted-foreground">
           {/* backticks mark the type names in a summary */}
           {[...summary.matchAll(/`([^`]+)`|[^`]+/g)].map((match) =>
             match[1] ? (
@@ -91,7 +91,7 @@ export const TypeCard = ({ name, href, summary }: TypeInfo & { name: string }) =
             href={href}
             className={cn(
               'self-start rounded-sm text-foreground',
-              'underline decoration-border-strong underline-offset-2',
+              'underline decoration-input underline-offset-2',
               'hover:decoration-foreground focus-visible:decoration-foreground focus-ring'
             )}
           >
@@ -102,7 +102,7 @@ export const TypeCard = ({ name, href, summary }: TypeInfo & { name: string }) =
             href={href}
             className={cn(
               'self-start rounded-sm text-foreground',
-              'underline decoration-border-strong underline-offset-2',
+              'underline decoration-input underline-offset-2',
               'hover:decoration-foreground focus-visible:decoration-foreground focus-ring'
             )}
             {...(isOut ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
