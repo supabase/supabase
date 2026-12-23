@@ -6,7 +6,7 @@ import { LockIcon } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useForm, type SubmitHandler } from 'react-hook-form'
 import { toast } from 'sonner'
-import { Button, Form, FormControl, FormField, Input } from 'ui'
+import { Button, Checkbox, Form, FormControl, FormField, Input } from 'ui'
 import { FormItemLayout } from 'ui-patterns/form/FormItemLayout/FormItemLayout'
 import z from 'zod'
 
@@ -23,6 +23,7 @@ import { useTrackFunnelError } from '@/lib/telemetry/use-track-funnel-error'
 
 const schema = z.object({
   email: z.string().min(1, 'Email is required').email('Must be a valid email'),
+  rememberEmail: z.boolean(),
 })
 
 const formId = 'sso-sign-in-form'
@@ -37,11 +38,11 @@ export const SignInSSOForm = () => {
   const trackFunnelError = useTrackFunnelError()
   const form = useForm<z.infer<typeof schema>>({
     resolver: zodResolver(schema),
-    defaultValues: { email: '' },
+    defaultValues: { email: '', rememberEmail: false },
   })
   const isSubmitting = form.formState.isSubmitting
 
-  const onSubmit: SubmitHandler<z.infer<typeof schema>> = async ({ email }) => {
+  const onSubmit: SubmitHandler<z.infer<typeof schema>> = async ({ email, rememberEmail }) => {
     const toastId = toast.loading('Signing in...')
 
     let token = captchaToken
@@ -75,7 +76,7 @@ export const SignInSSOForm = () => {
     if (!error) {
       await queryClient.resetQueries()
       setLastSignInUsed('sso')
-      setLastSSOEmail(email)
+      setLastSSOEmail(rememberEmail ? email : null)
       if (data) {
         // redirect to SSO identity provider page
         window.location.href = data.url
@@ -92,9 +93,10 @@ export const SignInSSOForm = () => {
   // Prefill after mount: localStorage is empty on the server, so using it in defaultValues would
   // trip a hydration mismatch on the input's value
   useEffect(() => {
-    const result = schema.safeParse({ email: lastSSOEmail })
+    const result = schema.shape.email.safeParse(lastSSOEmail)
     if (result.success && form.getValues('email') === '') {
-      form.setValue('email', result.data.email)
+      form.setValue('email', result.data)
+      form.setValue('rememberEmail', true)
     }
   }, [lastSSOEmail, form])
 
@@ -119,6 +121,29 @@ export const SignInSSOForm = () => {
             <FormItemLayout label="Email">
               <FormControl>
                 <Input type="email" autoComplete="email" {...field} placeholder="gavin@hooli.com" />
+              </FormControl>
+            </FormItemLayout>
+          )}
+        />
+
+        <FormField
+          name="rememberEmail"
+          control={form.control}
+          render={({ field }) => (
+            <FormItemLayout
+              layout="flex"
+              label="Remember me"
+              description="Fill in this email the next time you sign in with SSO on this device."
+            >
+              <FormControl>
+                <Checkbox
+                  name={field.name}
+                  ref={field.ref}
+                  onBlur={field.onBlur}
+                  checked={field.value}
+                  onCheckedChange={(checked) => field.onChange(checked === true)}
+                  disabled={isSubmitting}
+                />
               </FormControl>
             </FormItemLayout>
           )}
