@@ -8,13 +8,12 @@ import { describe, expect, it } from 'vitest'
 import { UsersV2 } from './UsersV2'
 import type { AuthConfigResponse } from '@/data/auth/auth-config-query'
 import { authKeys } from '@/data/auth/keys'
+import type { User } from '@/data/auth/users-infinite-query'
 import { miscKeys } from '@/data/misc/keys'
 import { projectKeys } from '@/data/projects/keys'
 import type { ProjectDetail } from '@/data/projects/project-detail-query'
 import { customRender } from '@/tests/lib/custom-render'
 import { addAPIMock } from '@/tests/lib/msw'
-import { mockPermissions } from '@/tests/lib/msw-permissions'
-import { NO_PERMISSIONS } from '@/tests/lib/permissions-fixtures'
 
 type IndexStatus = { index_name: string; is_valid: boolean; is_ready: boolean }
 
@@ -68,10 +67,10 @@ const mockPgMeta = (statements: string[], indexStatuses?: IndexStatus[]) => {
     response: async ({ request }) => {
       const { query } = (await request.clone().json()) as { query: string }
       statements.push(query)
-      if (isUsersList(query)) return HttpResponse.json([])
+      if (isUsersList(query)) return HttpResponse.json<User[]>([])
       if (isIndexStatuses(query) && indexStatuses) {
         await indexStatusesGate
-        return HttpResponse.json(indexStatuses)
+        return HttpResponse.json<IndexStatus[]>(indexStatuses)
       }
       return new Promise<never>(() => {})
     },
@@ -100,7 +99,6 @@ const renderUsers = (improvedUserSearch: boolean) => {
 describe('UsersV2 list query', () => {
   it('does not wait for the index statuses or worker status when not opted in to improved search', async () => {
     const statements: string[] = []
-    mockPermissions(NO_PERMISSIONS)
     mockAuthConfig(false)
     mockPgMeta(statements)
 
@@ -111,7 +109,6 @@ describe('UsersV2 list query', () => {
 
   it('requests the improved list only after the index statuses resolve once opted in', async () => {
     const statements: string[] = []
-    mockPermissions(NO_PERMISSIONS)
     mockAuthConfig(true)
     const { releaseIndexStatuses } = mockPgMeta(
       statements,
