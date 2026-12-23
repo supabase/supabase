@@ -1,7 +1,6 @@
-import { cn } from '@graphiql/react'
 import { useIntersectionObserver } from '@uidotdev/usehooks'
 import { Fragment, useEffect } from 'react'
-import { Card, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from 'ui'
+import { Card, cn, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from 'ui'
 import {
   PageSection,
   PageSectionContent,
