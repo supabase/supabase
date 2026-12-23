@@ -6,7 +6,7 @@ sidebar_label: 'Migrate from Auth Helpers'
 
 The `@supabase/ssr` package takes the core concepts of the Auth Helpers and makes them available to any JavaScript framework. This page shows how to migrate from the Auth Helpers packages to `@supabase/ssr`.
 
-## Replace the Supabase packages
+## Replace the Supabase packages [#replacing-supabase-packages]
 
 <Tabs scrollable size="small" type="underlined" defaultActiveId="nextjs" queryGroup="framework">
 
@@ -37,7 +37,7 @@ npm uninstall @supabase/auth-helpers-remix
 npm install @supabase/ssr
 ```
 
-## Create a client
+## Create a client [#creating-a-client]
 
 The `@supabase/ssr` package exports two functions for creating a [Supabase client](/docs/reference/javascript/introduction). Use `createBrowserClient` in code that runs in the browser, and `createServerClient` in code that runs on the server.
 

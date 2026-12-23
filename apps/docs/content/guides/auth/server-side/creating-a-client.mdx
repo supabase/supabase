@@ -16,7 +16,7 @@ Use this guide to:
 Refer to these reference sections to make better decisions about verifying users and caching responses:
 
 - [Choosing an auth method](#choosing-an-auth-method), before you write code that checks who the user is.
-- [Caching considerations](#caching-considerations), if you deploy behind a CDN or use ISR.
+- [Caching considerations](#caching-considerations), if you deploy behind a CDN or use Incremental Static Regeneration (ISR).
 
 ## Install
 
@@ -260,9 +260,9 @@ The cookies object lets the Supabase client know how to access the cookies, so i
 
 `setAll` is called whenever the library needs to write cookies, for example after a token refresh. It receives two arguments: the array of cookies to set, and a `headers` object with the cache headers `Cache-Control`, `Expires`, and `Pragma`.
 
-In the Proxy, apply these cache headers to the response. Without them, a CDN can cache the response and leak the session to other users.
+In the Proxy, apply these cache headers to the response. Without them, a CDN might cache the response and leak the session to other users.
 
-Server Components can't write cookies or headers. The server client's `setAll` skips the headers and wraps its cookie writes in a try/catch that discards the error. The Proxy runs on every request that its matcher covers, and writes the cookies and headers when the session changes.
+Server Components can't write cookies or headers. The `setAll` in `lib/supabase/server.ts` skips the headers and wraps its cookie writes in a try/catch that discards the error. The Proxy runs on every request that its matcher covers. When the Proxy refreshes the session, it writes the new cookies and cache headers to the response.
 
 </details>
 
@@ -271,7 +271,7 @@ Server Components can't write cookies or headers. The server client's `setAll` s
 
 Yes. Creating a Supabase client is lightweight:
 
-- On the server, it configures a `fetch` call. Configure it again for every request to your server, because the client needs the cookies from that request.
+- On the server, it configures a `fetch` call. Create a new server client for every request to your server, because the client needs the cookies from that request.
 - In the browser, `createBrowserClient` uses a singleton pattern, so you create only one instance, no matter how many times you call your `createClient` function.
 
 </details>
@@ -1034,7 +1034,7 @@ You can now use any Supabase feature from your client or server code.
 
 ## Caching considerations
 
-If your app uses Incremental Static Regeneration (ISR) or is deployed behind a CDN, a cached HTTP response can give one user another user's session. To keep these responses out of shared caches, see [Can I use server-side rendering with a CDN or cache?](/docs/guides/auth/server-side/advanced-guide#can-i-use-server-side-rendering-with-a-cdn-or-cache) in the Advanced guide.
+If your app uses ISR or is deployed behind a CDN, a cached response might carry another user's session cookie. To prevent this, see [Can I use server-side rendering with a CDN or cache?](/docs/guides/auth/server-side/advanced-guide#can-i-use-server-side-rendering-with-a-cdn-or-cache) in the Advanced guide.
 
 ## Next steps
 
