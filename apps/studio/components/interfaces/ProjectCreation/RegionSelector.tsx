@@ -201,7 +201,7 @@ export const RegionSelector = ({
     if (lastValidRegion !== undefined && isRegionAvailable(lastValidRegion)) {
       form.setValue('dbRegion', lastValidRegion)
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
   }, [dbRegion, form])
 
   if (isErrorAvailableRegions) {

@@ -56,7 +56,12 @@ export function Markdown({
   }
 
   return (
-    <div className={cn('prose max-w-none', className)}>
+    <div
+      className={cn(
+        'prose max-w-none [--tw-prose-th-borders:var(--border)] [&_tbody_td]:border-(--tw-prose-th-borders) dark:[--tw-prose-th-borders:var(--secondary)] dark:[--tw-prose-hr:var(--secondary)] dark:[--tw-prose-quote-borders:var(--secondary)]',
+        className
+      )}
+    >
       <ReactMarkdown
         remarkPlugins={[remarkGfm, ...(remarkPlugins ?? [])]}
         components={mergedComponents}

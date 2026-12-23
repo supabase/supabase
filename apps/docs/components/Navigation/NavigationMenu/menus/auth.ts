@@ -48,6 +48,7 @@ export const auth: NavMenuConstant = {
         },
         { name: 'Server SDK reference', url: '/reference/server' },
         { name: 'Middleware SDK reference', url: '/reference/middleware' },
+        { name: 'ASP.NET Core APIs', url: '/guides/auth/aspnet-core' },
         {
           name: 'Server-side rendering',
           enabled: authFlowsEnabled,

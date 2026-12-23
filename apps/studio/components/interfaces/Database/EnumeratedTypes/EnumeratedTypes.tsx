@@ -27,7 +27,6 @@ import { ProtectedSchemaWarning } from '../ProtectedSchemaWarning'
 import CreateEnumeratedTypeSidePanel from './CreateEnumeratedTypeSidePanel'
 import EditEnumeratedTypeSidePanel from './EditEnumeratedTypeSidePanel'
 import { AlertError } from '@/components/ui/AlertError'
-import { DocsButton } from '@/components/ui/DocsButton'
 import { SchemaSelector } from '@/components/ui/SchemaSelector'
 import { Shortcut } from '@/components/ui/Shortcut'
 import { TableRowNoResults } from '@/components/ui/TableRowNoResults'
@@ -164,7 +163,6 @@ export const EnumeratedTypes = () => {
         </div>
 
         <div className="flex items-center gap-2">
-          <DocsButton href="https://www.postgresql.org/docs/current/datatype-enum.html" />
           {!isSchemaLocked && (
             <Shortcut
               id={SHORTCUT_IDS.LIST_PAGE_NEW_ITEM}

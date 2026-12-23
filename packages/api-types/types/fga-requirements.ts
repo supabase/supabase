@@ -161,6 +161,7 @@ export const fgaRequirements = {
   'GET /v1/projects/{ref}/vanity-subdomain': [['vanity_subdomain_read']],
   'GET /v1/snippets': [['snippets_read']],
   'GET /v1/snippets/{id}': [['snippets_read']],
+  'GET /v2/organizations/{slug}/billing/invoices': [['billing_read']],
   'GET /v2/organizations/{slug}/billing/subscription': [['billing_read']],
   'GET /v2/organizations/{slug}/integrations/github/connections': [['organization_projects_read']],
   'GET /v2/organizations/{slug}/maintenance/windows': [['organization_admin_read']],

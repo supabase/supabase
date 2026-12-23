@@ -52,7 +52,7 @@ pnpm add @supabase/supabase-js @supabase/ssr
 
 The examples on this page need `@supabase/ssr` v0.10.0 or later. The Astro, Remix, Nuxt, React Router, and Hono examples call `parseCookieHeader`, and they need v0.12.2 or later to pass type checking. Each `@supabase/ssr` version needs a minimum `@supabase/supabase-js` version: v2.100.1 or later for v0.10.0, and v2.110.5 or later for v0.12.2.
 
-If your project already has these packages, upgrade both together. Running the install command again can keep the version range in your `package.json`, so these commands add `@latest`:
+If your project already has these packages, upgrade both together. `@supabase/ssr` releases might include breaking changes, so first read the changes for each version between yours and the one you install, as [Server-Side Rendering](/docs/guides/auth/server-side#supabasessr) describes. Running the install command again might keep the version range in your `package.json`, so these commands add `@latest`:
 
 <Tabs size="small" type="underlined" queryGroup="package-manager" defaultActiveId="npm">
 
@@ -81,17 +81,6 @@ pnpm add @supabase/supabase-js@latest @supabase/ssr@latest
 </TabPanel>
 
 </Tabs>
-
-<details>
-<summary>Why is `createServerClient` marked as deprecated?</summary>
-
-`createServerClient` isn't deprecated. It has two signatures, and only the one whose `cookies` object uses the `get`, `set`, and `remove` methods is deprecated. The other signature's `cookies` object uses `getAll` and `setAll`.
-
-When the `getAll` or `setAll` method of your `cookies` object doesn't match its type, TypeScript can't match your call to the other signature. It reports a type error, such as `No overload matches this call`, and marks `createServerClient` as deprecated. With `@supabase/ssr` earlier than v0.10.0, the examples on this page don't match, because their `setAll` takes the cache headers as a second argument. With versions earlier than v0.12.2, the return type of `parseCookieHeader` marks `value` as optional, so the examples whose `getAll` returns the `parseCookieHeader` result don't match either.
-
-To clear the warning, upgrade both packages with the upgrade command in [Install](#install). If your `cookies` object uses `get`, `set`, and `remove`, replace them with `getAll` and `setAll`, as in the examples in [Create a client](#create-a-client). If your editor still shows the warning after the upgrade, restart its TypeScript server.
-
-</details>
 
 ## Set environment variables
 
