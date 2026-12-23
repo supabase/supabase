@@ -97,4 +97,20 @@ describe('useUserQuery', () => {
     await waitFor(() => expect(result.current.data?.email).toBe('fetched@example.com'))
     expect(userRequests).toHaveBeenCalledTimes(1)
   })
+
+  it('seeds only from the last loaded page, whose fetch time the list timestamp reflects', async () => {
+    const queryClient = newQueryClient()
+    const otherUser: User = { ...listedUser, id: '22222222-2222-2222-2222-222222222222' }
+    // The second page was just fetched, which advances the list's timestamp, but page one was not
+    queryClient.setQueryData(listKey, {
+      pages: [{ result: [listedUser] }, { result: [otherUser] }],
+      pageParams: [undefined, 1],
+    })
+
+    const { result } = render(queryClient)
+
+    expect(result.current.data).toBeUndefined()
+    await waitFor(() => expect(result.current.data?.email).toBe('fetched@example.com'))
+    expect(userRequests).toHaveBeenCalledTimes(1)
+  })
 })

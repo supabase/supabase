@@ -62,8 +62,10 @@ export const getCachedUser = (
     // An invalidated list is known to be out of date, e.g. after the user was edited or deleted
     if (query.state.isInvalidated) continue
 
+    // Loading another page advances `dataUpdatedAt` without refetching the earlier pages, so only
+    // the last page's rows are known to be as fresh as that timestamp
     const pages = (query.state.data as InfiniteData<{ result: User[] }> | undefined)?.pages
-    const user = pages?.flatMap((page) => page.result).find((u) => u.id === userId)
+    const user = pages?.at(-1)?.result.find((u) => u.id === userId)
     // The improved search list omits `updated_at`, which the user panel shows, so it can't stand in
     if (user?.updated_at !== undefined && (!match || query.state.dataUpdatedAt > match.updatedAt)) {
       match = { user, updatedAt: query.state.dataUpdatedAt }
