@@ -4,6 +4,7 @@ import {
   useInfiniteQuery,
   useQuery,
   useQueryClient,
+  type QueryClient,
 } from '@tanstack/react-query'
 import { components } from 'api-types'
 import { useMemo } from 'react'
@@ -174,21 +175,41 @@ export const usePaginatedBucketsQuery = <TData = BucketsWithPaginationData>(
 }
 
 /**
+ * Finds a bucket in any cached bucket list for the project. Lists are keyed by their sort, search
+ * and page size, so match on the list prefix rather than one exact key. Returns the most recently
+ * fetched match so callers can seed a single-bucket query without an extra GET.
+ */
+export const getCachedBucket = (
+  queryClient: QueryClient,
+  projectRef?: string,
+  bucketId?: string
+): { bucket: Bucket; updatedAt: number } | undefined => {
+  if (!projectRef || !bucketId) return undefined
+
+  let match: { bucket: Bucket; updatedAt: number } | undefined
+  for (const query of queryClient.getQueryCache().findAll({
+    queryKey: storageKeys.bucketsLists(projectRef),
+  })) {
+    const pages = (query.state.data as InfiniteData<Bucket[]> | undefined)?.pages
+    const bucket = pages?.flat().find((b) => b.id === bucketId)
+    if (bucket && (!match || query.state.dataUpdatedAt > match.updatedAt)) {
+      match = { bucket, updatedAt: query.state.dataUpdatedAt }
+    }
+  }
+  return match
+}
+
+/**
  * Tries to get the bucket info from the cache first. If not found, fetches
  * from remote by name.
  */
 export const useBucketInfoQueryPreferCached = (bucketId?: string, projectRef?: string) => {
   const queryClient = useQueryClient()
 
-  const cachedBucketInfo = useMemo(() => {
-    if (!bucketId) return undefined
-
-    const bucketsPages = queryClient.getQueryData(storageKeys.bucketsList(projectRef)) as
-      | InfiniteData<Bucket[]>
-      | undefined
-    const buckets = bucketsPages?.pages.flatMap((page) => page) ?? []
-    return buckets.find((b) => b.name === bucketId)
-  }, [bucketId, projectRef, queryClient])
+  const cachedBucketInfo = useMemo(
+    () => getCachedBucket(queryClient, projectRef, bucketId)?.bucket,
+    [bucketId, projectRef, queryClient]
+  )
 
   const shouldFetchBucketInfo = !!bucketId && !cachedBucketInfo
   const { data: remoteBucketInfo } = useBucketQuery(
