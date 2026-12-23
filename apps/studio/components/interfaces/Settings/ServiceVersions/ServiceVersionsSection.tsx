@@ -269,7 +269,7 @@ export const ServiceVersionsSection = ({ projectRef }: { projectRef: string }) =
                                     </TooltipContent>
                                   </Tooltip>
                                 ),
-                                canShowLatestVersionHint && (
+                                isOnLatestVersion && showDatabaseUpgrades && (
                                   <Tooltip key="latest-version">
                                     <TooltipTrigger>
                                       <Badge variant="success" className="mr-1">

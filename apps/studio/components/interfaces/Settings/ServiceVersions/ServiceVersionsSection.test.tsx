@@ -386,12 +386,13 @@ describe('ServiceVersionsSection', () => {
     expect(screen.queryByText(LATEST_VERSION_HINT, { exact: false })).not.toBeInTheDocument()
   })
 
-  it('does not offer upgrade for v3 projects', () => {
+  it('shows Latest for K8s projects without offering an upgrade', () => {
     mockIsAwsK8sCloudProvider.mockReturnValue(true)
     mockUseUpgradeEligibility.mockReturnValue(latestVersionEligibility)
 
     render(<ServiceVersionsSection projectRef="project-ref" />)
 
+    expect(screen.getByText('Latest')).toBeInTheDocument()
     expect(screen.queryByText('Project upgrade available')).not.toBeInTheDocument()
     expect(screen.queryByText(LATEST_VERSION_HINT, { exact: false })).not.toBeInTheDocument()
   })
