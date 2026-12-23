@@ -53,4 +53,21 @@ describe('useSupabaseMonacoTheme', () => {
       expect(defineTheme).toHaveBeenCalledWith('supabase', expect.objectContaining({ base: 'vs' }))
     )
   })
+
+  it('defines the theme that is current when a callback retained from the first render runs', async () => {
+    const { defineTheme, monaco } = createMonaco()
+    const { result } = renderThemeHook()
+    await waitFor(() => expect(result.current.theme.resolvedTheme).toBe('dark'))
+    // The editor wrapper keeps the first `beforeMount` it was given while Monaco loads
+    const retainedBeforeMount = result.current.beforeMount
+
+    act(() => result.current.theme.setTheme('light'))
+    await waitFor(() => expect(result.current.theme.resolvedTheme).toBe('light'))
+    retainedBeforeMount(monaco)
+
+    expect(defineTheme).toHaveBeenLastCalledWith(
+      'supabase',
+      expect.objectContaining({ base: 'vs' })
+    )
+  })
 })

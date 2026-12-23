@@ -2,6 +2,8 @@ import type { Monaco } from '@monaco-editor/react'
 import { useTheme } from 'next-themes'
 import { useCallback, useEffect, useRef } from 'react'
 
+import { useLatest } from '@/hooks/misc/useLatest'
+
 export const getTheme = (theme: string) => {
   const isDarkMode = theme.includes('dark')
   // [TODO] Probably need better theming for light mode
@@ -32,18 +34,22 @@ export const getTheme = (theme: string) => {
  */
 export const useSupabaseMonacoTheme = () => {
   const { resolvedTheme } = useTheme()
+  const latestTheme = useLatest(resolvedTheme)
   const monacoRef = useRef<Monaco | null>(null)
 
+  // `@monaco-editor/react` keeps the first `beforeMount` it receives, so the callback has to be
+  // stable and read the current theme when it runs, not the one from the render that created it.
   const defineTheme = useCallback(
     (monaco: Monaco) => {
-      if (resolvedTheme) monaco.editor.defineTheme('supabase', getTheme(resolvedTheme))
+      const theme = latestTheme.current
+      if (theme) monaco.editor.defineTheme('supabase', getTheme(theme))
     },
-    [resolvedTheme]
+    [latestTheme]
   )
 
   useEffect(() => {
     if (monacoRef.current) defineTheme(monacoRef.current)
-  }, [defineTheme])
+  }, [defineTheme, resolvedTheme])
 
   return useCallback(
     (monaco: Monaco) => {
