@@ -76,22 +76,20 @@ export const Extensions = () => {
   }, [filter])
 
   return (
-    <>
-      <div className="mb-4">
-        <InputGroup className="w-52">
-          <InputGroupInput
-            ref={searchInputRef}
-            size="tiny"
-            placeholder="Search for an extension"
-            value={filterString}
-            onChange={(e) => setFilterString(e.target.value)}
-            onKeyDown={onSearchInputEscape(filterString, setFilterString)}
-          />
-          <InputGroupAddon>
-            <SearchIcon />
-          </InputGroupAddon>
-        </InputGroup>
-      </div>
+    <div className="flex flex-col gap-4">
+      <InputGroup className="w-52">
+        <InputGroupInput
+          ref={searchInputRef}
+          size="tiny"
+          placeholder="Search for an extension"
+          value={filterString}
+          onChange={(e) => setFilterString(e.target.value)}
+          onKeyDown={onSearchInputEscape(filterString, setFilterString)}
+        />
+        <InputGroupAddon>
+          <SearchIcon />
+        </InputGroupAddon>
+      </InputGroup>
 
       {isPermissionsLoaded && !canUpdateExtensions && (
         <InformationBox
@@ -143,6 +141,6 @@ export const Extensions = () => {
           </Table>
         </Card>
       )}
-    </>
+    </div>
   )
 }
