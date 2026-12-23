@@ -77,14 +77,25 @@ jobs:
         run: pnpm install --frozen-lockfile
         working-directory: ./
       - name: Run Tests
+        id: studio
         if: steps.filter.outputs.relevant == 'true'
         env:
           # Default is 2 GB, increase to have less frequent OOM errors
           NODE_OPTIONS: '--max_old_space_size=3072'
           SHARD: ${{ matrix.shard }}
           SHARD_TOTAL: ${{ strategy.job-total }}
-        run: pnpm run test:ci --shard="$SHARD/$SHARD_TOTAL"
+        run: >-
+          pnpm run test:ci --shard="$SHARD/$SHARD_TOTAL"
+          --reporter=default --reporter=json --outputFile.json=studio-results.json
         working-directory: ./apps/studio
+      - name: Show failed Studio assertions for shard ${{ matrix.shard }}
+        if: ${{ !cancelled() && steps.studio.outcome == 'failure' && hashFiles('apps/studio/studio-results.json') != '' }}
+        continue-on-error: true
+        uses: Mattbusel/throng/actions/test-summary@5fc62f88f474d9072680c1f35a4ecf9566f3611a
+        with:
+          report: apps/studio/studio-results.json
+          comment: 'false'
+          token: ''
       - name: Upload coverage artifact
         if: steps.filter.outputs.relevant == 'true'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
