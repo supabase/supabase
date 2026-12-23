@@ -28,10 +28,6 @@ const LogoVariant = ({ svg, idPrefix, className, isLabelled }: LogoVariantProps)
   />
 )
 
-/**
- * The Supabase wordmark with its svg in the svg, so there is no image to load and the theme
- * attribute on <html> decides which of the two copies shows. The svg is the repo's own files.
- */
 export const InlineLogo = ({ className }: InlineLogoProps) => {
   const id = useId()
 
@@ -40,13 +36,14 @@ export const InlineLogo = ({ className }: InlineLogoProps) => {
       <LogoVariant
         svg={lightLogo}
         idPrefix={`${id}-light`}
-        className={cn('block h-[19px] w-24 dark:hidden', className)}
+        className={cn('block h-4.75 w-24 dark:hidden', className)}
         isLabelled
       />
       <LogoVariant
         svg={darkLogo}
         idPrefix={`${id}-dark`}
-        className={cn('hidden h-[19px] w-24 dark:block', className)}
+        className={cn('hidden h-4.75 w-24 dark:block', className)}
+        isLabelled
       />
     </>
   )

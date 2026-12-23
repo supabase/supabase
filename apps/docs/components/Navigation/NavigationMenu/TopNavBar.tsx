@@ -150,7 +150,7 @@ HeaderLogo.displayName = 'HeaderLogo'
 
 const HeaderLogoContent = ({ hasDocsLabel = true }: HeaderLogoProps) => (
   <>
-    <InlineLogo className={cn('m-0!', largeLogo && 'h-[36px]')} />
+    <InlineLogo className={cn(largeLogo && 'h-9')} />
     {hasDocsLabel ? (
       <span className="font-mono text-sm font-medium text-primary mb-px">DOCS</span>
     ) : null}

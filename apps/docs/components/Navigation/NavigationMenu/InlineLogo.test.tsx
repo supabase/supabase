@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, render } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import { InlineLogo } from './InlineLogo'
@@ -23,10 +23,14 @@ describe('InlineLogo', () => {
     expect(dark.innerHTML).not.toContain('fill="#1F1F1F"')
   })
 
-  it('names the logo once, for the copy a reader gets', () => {
-    render(<InlineLogo />)
+  it('labels both copies, since the theme class hides the other from the accessibility tree', () => {
+    const { container } = render(<InlineLogo />)
 
-    expect(screen.getAllByRole('img', { name: 'Supabase wordmark' })).toHaveLength(1)
+    for (const copy of getCopies(container)) {
+      expect(copy.getAttribute('role')).toBe('img')
+      expect(copy.getAttribute('aria-label')).toBe('Supabase wordmark')
+      expect(copy.hasAttribute('aria-hidden')).toBe(false)
+    }
   })
 
   it('gives every copy its own gradient ids, so a hidden copy cannot take them', () => {
@@ -55,8 +59,8 @@ describe('InlineLogo', () => {
   })
 
   it('applies the class to both copies', () => {
-    const { container } = render(<InlineLogo className="h-[36px]" />)
+    const { container } = render(<InlineLogo className="h-9" />)
 
-    for (const copy of getCopies(container)) expect(copy.className).toContain('h-[36px]')
+    for (const copy of getCopies(container)) expect(copy.className).toContain('h-9')
   })
 })
