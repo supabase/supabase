@@ -21,7 +21,7 @@ export const ProjectUpgradeAdmonition = ({ projectRef }: { projectRef: string })
       type="note"
       layout="responsive"
       title="A newer version of Postgres is available"
-      description="Postgres upgrades can include extension updates. Review the available version and any blockers."
+      description="Extension updates are bundled with Postgres upgrades. Review the upgrade requirements before you start."
       actions={
         <Button asChild variant="primary">
           <Link to="/project/$ref/settings/service-versions" params={{ ref: projectRef }}>

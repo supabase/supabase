@@ -52,7 +52,7 @@ function DatabaseExtensions() {
       </PageHeader>
       <PageContainer size="default">
         <PageSection>
-          <PageSectionContent className="flex flex-col gap-4">
+          <PageSectionContent className="flex flex-col gap-6">
             {IS_PLATFORM && canReadExtensions && <ProjectUpgradeAdmonition projectRef={ref} />}
             <Extensions />
           </PageSectionContent>
