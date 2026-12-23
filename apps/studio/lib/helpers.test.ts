@@ -47,6 +47,18 @@ describe('minifyJSON', () => {
 
     expect(result).toEqual(`{"test":"test"}`)
   })
+
+  it('should keep numbers as written', () => {
+    expect(minifyJSON('{ "id": 1866542978912034817, "rate": 1.10, "big": 1e400 }')).toEqual(
+      '{"id":1866542978912034817,"rate":1.10,"big":1e400}'
+    )
+    expect(minifyJSON('1866542978912034817')).toEqual('1866542978912034817')
+  })
+
+  it('should return null for blank text and throw on invalid JSON', () => {
+    expect(minifyJSON('  ')).toBeNull()
+    expect(() => minifyJSON('{"id": 01}')).toThrow()
+  })
 })
 
 describe('prettifyJSON', () => {
@@ -56,6 +68,30 @@ describe('prettifyJSON', () => {
     expect(result).toEqual(`{
   "test": "test"
 }`)
+  })
+
+  it('should keep numbers as written', () => {
+    expect(prettifyJSON('{"id":1866542978912034817}')).toEqual(`{
+  "id": 1866542978912034817
+}`)
+  })
+
+  it('should return invalid JSON unchanged', () => {
+    expect(prettifyJSON('{"id": }')).toEqual('{"id": }')
+  })
+
+  it.each([
+    '{}',
+    '[]',
+    '[[],{}]',
+    '{"a":{},"b":[],"c":[1,{"d":null}],"e":true}',
+    '{"a{":"}","b":"[1, 2]","c":"say \\"hi\\", ok: \\\\"}',
+    '{"text":"line\u2028break","emoji":"😀"}',
+    '"text"',
+    'null',
+  ])('should format %s like JSON.stringify', (json) => {
+    expect(prettifyJSON(json)).toEqual(JSON.stringify(JSON.parse(json), undefined, 2))
+    expect(minifyJSON(prettifyJSON(json))).toEqual(json)
   })
 })
 

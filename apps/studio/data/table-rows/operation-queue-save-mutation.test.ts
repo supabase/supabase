@@ -54,6 +54,32 @@ describe('getOperationSqlStatements', () => {
     expect(String(statements[1])).toContain('where id = 2')
   })
 
+  it('keeps large numbers in JSON columns as entered', () => {
+    const table = {
+      ...usersTable,
+      columns: [
+        { name: 'metadata', format: 'jsonb' },
+        { name: 'bio', format: 'text' },
+      ],
+    } as Entity
+    const metadata = '{"id":1866542978912034817}'
+    const editOperation = createEditOperation('metadata', metadata)
+    const statements = getOperationSqlStatements([
+      { ...editOperation, payload: { ...editOperation.payload, table } } as QueuedOperation,
+      {
+        id: 'add-row',
+        tableId: 1,
+        timestamp: 1,
+        type: QueuedOperationType.ADD_ROW,
+        payload: { tempId: '-1', rowData: { idx: -1, __tempId: '-1', metadata, bio: '1' }, table },
+      },
+    ])
+
+    expect(statements).toHaveLength(2)
+    expect(String(statements[0])).toContain('[{"metadata":{"id":1866542978912034817},"bio":"1"}]')
+    expect(String(statements[1])).toContain('{"metadata":{"id":1866542978912034817}}')
+  })
+
   it('does not merge rows whose identifier values would collide with delimiter keys', () => {
     const statements = getOperationSqlStatements([
       createEditOperation('name', 'Row 1', { a: 'x', b: 'y|b:z' }),

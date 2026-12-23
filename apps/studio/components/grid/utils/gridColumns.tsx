@@ -125,7 +125,12 @@ function getCellEditor(
   if (!isEditable) {
     if (['array', 'json'].includes(columnType)) {
       return (p: any) => (
-        <JsonEditor {...p} isEditable={isEditable} onExpandEditor={onExpandJSONEditor} />
+        <JsonEditor
+          {...p}
+          isArray={columnType === 'array'}
+          isEditable={isEditable}
+          onExpandEditor={onExpandJSONEditor}
+        />
       )
     } else if (!['number', 'boolean'].includes(columnType)) {
       return (p: any) => (
@@ -164,7 +169,9 @@ function getCellEditor(
     }
     case 'array':
     case 'json': {
-      return (p: any) => <JsonEditor {...p} onExpandEditor={onExpandJSONEditor} />
+      return (p: any) => (
+        <JsonEditor {...p} isArray={columnType === 'array'} onExpandEditor={onExpandJSONEditor} />
+      )
     }
     case 'number': {
       return NumberEditor

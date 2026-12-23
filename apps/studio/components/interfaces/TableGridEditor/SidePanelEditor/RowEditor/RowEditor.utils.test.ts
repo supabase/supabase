@@ -596,15 +596,20 @@ describe('generateRowObjectFromFields - additional cases', () => {
     expect(generateRowObjectFromFields({ fields })).toEqual({})
   })
 
-  it('should handle JSON fields', () => {
+  it('should keep the text of JSON fields', () => {
     const fields: RowField[] = [
       createField({
         name: 'metadata',
         format: 'jsonb',
-        value: '{"key": "value"}',
+        value: '{"id": 1866542978912034817}',
       }),
+      createField({ name: 'details', format: 'json', value: '1866542978912034817' }),
+      createField({ name: 'empty', format: 'jsonb', value: '' }),
     ]
-    expect(generateRowObjectFromFields({ fields })).toEqual({ metadata: { key: 'value' } })
+    expect(generateRowObjectFromFields({ fields })).toEqual({
+      metadata: '{"id": 1866542978912034817}',
+      details: '1866542978912034817',
+    })
   })
 
   it('should handle JSON fields with object values', () => {

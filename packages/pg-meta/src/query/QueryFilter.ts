@@ -14,7 +14,11 @@ export class QueryFilter implements IQueryFilter, IQueryModifier {
   constructor(
     protected table: QueryTable,
     protected actionConfig: ActionConfig,
-    protected actionOptions?: { returning: boolean; enumArrayColumns?: Array<string> }
+    protected actionOptions?: {
+      returning: boolean
+      enumArrayColumns?: Array<string>
+      jsonTextColumns?: Array<string>
+    }
   ) {}
 
   filter(column: string | string[], operator: FilterOperator, value: any) {

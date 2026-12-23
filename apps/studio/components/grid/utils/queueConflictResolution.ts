@@ -2,7 +2,8 @@ import { isEqual } from 'lodash'
 
 import { isPendingAddRow } from '../types'
 import { generateTableChangeKey, rowMatchesIdentifiers } from './queueOperationUtils'
-import { tryParseJson } from '@/lib/helpers'
+import { getJsonColumnNames } from '@/data/table-rows/utils'
+import { minifyJSON, tryParseJson } from '@/lib/helpers'
 import {
   isDeleteRowOperation,
   isEditCellContentOperation,
@@ -143,6 +144,16 @@ export function resolveEditCellConflicts(
   return { action: 'add' }
 }
 
+// Compares the text instead of the parsed values, which are equal for large numbers that differ
+function isSameJson(oldValue: unknown, newValue: unknown) {
+  if (typeof oldValue !== 'string' || typeof newValue !== 'string') return false
+  try {
+    return minifyJSON(oldValue) === minifyJSON(newValue)
+  } catch {
+    return false
+  }
+}
+
 export function upsertOperation(
   operations: readonly QueuedOperation[],
   newOperation: NewQueuedOperation
@@ -169,11 +180,13 @@ export function upsertOperation(
     ) {
       queuedOperation.payload.oldValue = existingOp.payload.oldValue
 
-      const { oldValue, newValue } = queuedOperation.payload
+      const { columnName, oldValue, newValue, table } = queuedOperation.payload
+      const isJsonColumn = getJsonColumnNames(table.columns).includes(columnName)
       // [Joshen] These comparisons by data type are because of how the table editor renders the values
       if (
         (typeof oldValue === 'number' && Number(oldValue) === Number(newValue)) ||
         (typeof newValue === 'object' && isEqual(tryParseJson(oldValue), newValue)) ||
+        (isJsonColumn && isSameJson(oldValue, newValue)) ||
         oldValue === newValue
       ) {
         updatedOperations.splice(existingOpIndex, 1)

@@ -66,35 +66,55 @@ export function deleteQuery(
   return safeSql`${query};`
 }
 
+/**
+ * Serializes a row to JSON. String values of `jsonTextColumns` are already JSON text, so they're
+ * embedded as is, because parsing them first would round numbers a JS number can't represent.
+ */
+function serializeRow(row: Dictionary<any>, jsonTextColumns: string[] = []) {
+  if (jsonTextColumns.length === 0) return JSON.stringify(row)
+
+  const entries = Object.entries(row)
+    .filter(([, value]) => value !== undefined)
+    .map(([column, value]) => {
+      const isJsonText = typeof value === 'string' && jsonTextColumns.includes(column)
+      // Throws on invalid JSON, so that a value can't break out of its own column
+      if (isJsonText) JSON.parse(value)
+      return `${JSON.stringify(column)}:${isJsonText ? value : JSON.stringify(value)}`
+    })
+  return `{${entries.join(',')}}`
+}
+
 export function insertQuery(
   table: QueryTable,
   values: Dictionary<any>[],
   options?: {
     returning?: boolean
     enumArrayColumns?: string[]
+    jsonTextColumns?: string[]
   }
 ) {
   if (!values || values.length === 0) {
     throw new Error('no value to insert')
   }
-  const { returning, enumArrayColumns } = options ?? {}
+  const { returning, enumArrayColumns, jsonTextColumns } = options ?? {}
   const queryColumns = joinSqlFragments(
     Object.keys(values[0]).map((x) => ident(x)),
     ','
   )
+  const serializedValues = `[${values.map((value) => serializeRow(value, jsonTextColumns)).join(',')}]`
   let query = safeSql``
   if (queryColumns.length == 0) {
     query = format(
       safeSql`insert into %1$s select from jsonb_populate_recordset(null::%1$s, %2$s)`,
       queryTable(table),
-      literal(JSON.stringify(values))
+      literal(serializedValues)
     )
   } else {
     query = format(
       safeSql`insert into %1$s (%2$s) select %2$s from jsonb_populate_recordset(null::%1$s, %3$s)`,
       queryTable(table),
       queryColumns,
-      literal(JSON.stringify(values))
+      literal(serializedValues)
     )
   }
   if (returning) {
@@ -146,9 +166,10 @@ export function updateQuery(
     filters?: Filter[]
     returning?: boolean
     enumArrayColumns?: string[]
+    jsonTextColumns?: string[]
   }
 ) {
-  const { filters, returning, enumArrayColumns } = options ?? {}
+  const { filters, returning, enumArrayColumns, jsonTextColumns } = options ?? {}
   if (!filters || filters.length === 0) {
     throw new Error('no filters for this update query')
   }
@@ -160,7 +181,7 @@ export function updateQuery(
     safeSql`update %1$s set (%2$s) = (select %2$s from json_populate_record(null::%1$s, %3$s))`,
     queryTable(table),
     queryColumns,
-    literal(JSON.stringify(value))
+    literal(serializeRow(value, jsonTextColumns))
   )
   if (filters) {
     query = applyFilters(query, filters)
