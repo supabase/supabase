@@ -35,14 +35,7 @@ export const HoverDetails = ({ children }: { children: ReactNode }) => {
 
   const handlePointerOver = (event: PointerEvent) => {
     const trigger = triggerOf(event.target)
-    if (!trigger) {
-      // a fold can remove the trigger under the pointer, and a removed node gets no pointerout
-      if (shown && !shown.trigger.isConnected) {
-        setShown(null)
-        setSize(null)
-      }
-      return
-    }
+    if (!trigger) return
     clearTimeout(timer.current)
     if (trigger === shown?.trigger) return
     // the first card waits, so a pointer that passes over the page does not flash it

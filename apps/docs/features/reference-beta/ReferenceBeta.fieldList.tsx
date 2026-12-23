@@ -1,6 +1,5 @@
 import { cn, Table } from 'ui'
 
-import { FieldFold } from './ReferenceBeta.fieldFold'
 import { HoverDetails } from './ReferenceBeta.hoverDetails'
 import { ReferenceBetaMarkdown } from './ReferenceBeta.markdown'
 import type { Field } from './ReferenceBeta.schema'
@@ -53,16 +52,17 @@ export function FieldList({
           (label): label is string => Boolean(label) && label !== 'optional'
         )
         const fallback = f.default === undefined ? undefined : formatValue(f.default)
-        const label = `${f.short ? `${f.short}, ` : ''}${f.name}`
-        const header = (
-          <>
+
+        return (
+          <li key={f.name}>
             <code
               data-code-style="plain"
               data-detail={depth > 0 ? [...path, f.name].join('.') : undefined}
               data-detail-path={depth > 0 ? '' : undefined}
               className="font-mono text-sm font-medium text-foreground"
             >
-              {label}
+              {f.short ? `${f.short}, ` : ''}
+              {f.name}
               {isOptional ? (
                 <>
                   <span aria-hidden>?</span>
@@ -115,10 +115,6 @@ export function FieldList({
                 ) : null}
               </span>
             ) : null}
-          </>
-        )
-        const body = (
-          <>
             {f.description && (
               <div className="reference-description">
                 <ReferenceBetaMarkdown>{f.description}</ReferenceBetaMarkdown>
@@ -141,28 +137,14 @@ export function FieldList({
                 Use <code>{f.replaced_by}</code> instead.
               </p>
             )}
-          </>
-        )
-
-        return (
-          <li key={f.name}>
-            {header}
             {f.children?.length ? (
-              <FieldFold
-                name={f.name}
-                childNames={f.children.map((child) => child.name)}
-                description={body}
-              >
-                <FieldList
-                  fields={f.children}
-                  hidden={hidden}
-                  typeLinks={typeLinks}
-                  path={[...path, f.name]}
-                />
-              </FieldFold>
-            ) : (
-              body
-            )}
+              <FieldList
+                fields={f.children}
+                hidden={hidden}
+                typeLinks={typeLinks}
+                path={[...path, f.name]}
+              />
+            ) : null}
           </li>
         )
       })}
