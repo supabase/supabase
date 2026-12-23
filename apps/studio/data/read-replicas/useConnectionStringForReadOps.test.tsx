@@ -3,8 +3,9 @@ import { HttpResponse } from 'msw'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { useConnectionStringForReadOps, type Database } from './replicas-query'
+import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { customRenderHook } from '@/tests/lib/custom-render'
-import { addAPIMock, mswServer } from '@/tests/lib/msw'
+import { addAPIMock } from '@/tests/lib/msw'
 import { mockProjectGrantContext } from '@/tests/lib/project-grant-mocks'
 
 const REF = 'project-ref'
@@ -54,17 +55,6 @@ const holdReplicaList = () => {
   return release
 }
 
-const waitForProject = () =>
-  new Promise<void>((resolve) => {
-    const onResponse = ({ request }: { request: Request }) => {
-      if (new URL(request.url).pathname.endsWith(`/platform/projects/${REF}`)) {
-        mswServer.events.removeListener('response:mocked', onResponse)
-        resolve()
-      }
-    }
-    mswServer.events.on('response:mocked', onResponse)
-  })
-
 describe('useConnectionStringForReadOps', () => {
   beforeEach(() => {
     mockFlags.hasLoaded = false
@@ -100,20 +90,37 @@ describe('useConnectionStringForReadOps', () => {
     mockFlags.hasLoaded = true
     mockFlags.dashboardPreferences = true
     const release = holdReplicaList()
-    const projectLoaded = waitForProject()
 
-    const { result } = customRenderHook(() => useConnectionStringForReadOps())
+    const { result } = customRenderHook(() => ({
+      readOps: useConnectionStringForReadOps(),
+      project: useSelectedProjectQuery(),
+    }))
 
-    await projectLoaded
-    expect(result.current.connectionString).toBeUndefined()
+    // With the project loaded, only the held replica list is left to wait on
+    await waitFor(() => expect(result.current.project.isSuccess).toBe(true))
+    expect(result.current.readOps.connectionString).toBeUndefined()
 
     release()
     await waitFor(() =>
-      expect(result.current).toEqual({
+      expect(result.current.readOps).toEqual({
         type: 'replica',
         identifier: 'replica-1',
         connectionString: replica.connectionString,
       })
     )
   })
+
+  it.each([false, true])(
+    'falls back to the primary when the stored preference is corrupt (flag on: %s)',
+    async (flagOn) => {
+      window.localStorage.setItem(`dashboard-preferences-${REF}`, 'null')
+      mockFlags.hasLoaded = true
+      mockFlags.dashboardPreferences = flagOn
+      holdReplicaList()
+
+      const { result } = customRenderHook(() => useConnectionStringForReadOps())
+
+      await waitFor(() => expect(result.current.type).toBe('primary'))
+    }
+  )
 })
