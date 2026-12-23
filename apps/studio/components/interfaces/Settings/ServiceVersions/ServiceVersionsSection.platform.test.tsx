@@ -119,6 +119,27 @@ describe('project upgrade discovery', () => {
     )
   })
 
+  it('shows one concise service-version error without an upgrade-check error', async () => {
+    mockEligibility({ eligible: false })
+    const message = 'Unable to reach the server. Please check your network or try again later.'
+    addAPIMock({
+      method: 'get',
+      path: '/platform/projects/:ref/service-versions',
+      response: () => HttpResponse.json<APIErrorBody>({ message }, { status: 500 }),
+    })
+    renderUpdates()
+
+    expect(await screen.findByText('Failed to retrieve versions')).toBeInTheDocument()
+    expect(screen.getByText(message, { exact: false })).toBeInTheDocument()
+    expect(screen.queryByText(/Try refreshing your browser/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/^Error:/)).not.toBeInTheDocument()
+    expect(screen.queryByText('Failed to check for Postgres upgrades')).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'contact support' })).toHaveAttribute(
+      'href',
+      expect.stringContaining('projectRef=default')
+    )
+  })
+
   it.each([false, true])(
     'waits for a settled replica check, including cached data: %s',
     async (hasCache) => {

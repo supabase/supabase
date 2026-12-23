@@ -209,7 +209,13 @@ export const ServiceVersionsSection = ({ projectRef }: { projectRef: string }) =
                   </div>
                 )}
                 {isErrorServiceVersions && (
-                  <AlertError error={serviceVersionsError} subject="Failed to retrieve versions" />
+                  <AlertError
+                    error={serviceVersionsError}
+                    projectRef={projectRef}
+                    subject="Failed to retrieve versions"
+                    showInstructions={false}
+                    showErrorPrefix={false}
+                  />
                 )}
                 {isSuccessServiceVersions && (
                   <>
