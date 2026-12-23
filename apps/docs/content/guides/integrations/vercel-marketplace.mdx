@@ -89,7 +89,7 @@ Build the connection string from the environment variables the integration syncs
 | ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Shared pooler, transaction mode | `postgres://postgres.${SUPABASE_PROJECT_REF}:YOUR_TOKEN@${POSTGRES_POOLER_HOST}:6543/${POSTGRES_DATABASE}?sslmode=require&options=-c%20jit%3Dtrue` |
 | Shared pooler, session mode     | Same as transaction mode on port `5432`                                                                                                            |
-| Prisma                          | Transaction mode with `&pgbouncer=true` added                                                                                                      |
+| Prisma ORM 7                    | Transaction mode with `&pgbouncer=true` added                                                                                                      |
 | Read-only, shared pooler        | Same as transaction mode with the user `supabase_read_only_user.${SUPABASE_PROJECT_REF}`                                                           |
 | Direct connection               | `postgres://${POSTGRES_USER}:YOUR_TOKEN@${POSTGRES_HOST}:5432/${POSTGRES_DATABASE}?sslmode=require`                                                |
 
