@@ -80,7 +80,7 @@ These steps are for Prisma ORM 8. If your project uses Prisma ORM 7, [upgrade it
 
     <StepHikeCompact.Details title="Create a Prisma project">
 
-    Create a directory with a `package.json` file, then run Prisma's `orm init` command in it. Prisma ORM 8 needs [Node.js](https://www.prisma.io/docs/orm/supported-versions) 22.18 or later in 22.x, 24.11 or later in 24.x, or 26 or later. The steps below use npm, pnpm or Bun. If you use Yarn, set `nodeLinker: node-modules` in `.yarnrc.yml` and run `yarn install` before you run `orm init`, because `orm init` doesn't support Yarn Plug'n'Play.
+    Create a directory with a `package.json` file, then run Prisma's `orm init` command in it. Prisma ORM 8 needs [Node.js](https://www.prisma.io/docs/orm/supported-versions) 22.18 or later in 22.x, 24.11 or later in 24.x, or 26 or later. This guide uses npm, pnpm, or Bun. If you use Yarn, set `nodeLinker: node-modules` in `.yarnrc.yml` and run `yarn install` before you run `orm init`, because `orm init` doesn't support Yarn Plug'n'Play.
 
     `orm init` installs Prisma ORM 8 and writes files including these:
 
@@ -374,7 +374,7 @@ These steps are for Prisma ORM 8. If your project uses Prisma ORM 7, [upgrade it
       }
       ```
 
-      If your tables use Supabase Auth, don't use `prisma db sign`. On hosted projects it fails, because it also checks Supabase's own `auth` and `storage` tables. Instead, write the contract files, plan a migration for your tables, and apply it. The migration leaves your tables, rows and policies as they are:
+      If your tables use Supabase Auth, don't use `prisma db sign`. On hosted projects it fails, because it also checks Supabase's own `auth` and `storage` tables. Instead, write the contract files, plan a migration for your tables, and apply it. The migration leaves your tables, rows, and policies as they are:
 
       <Tabs scrollable size="small" type="underlined" defaultActiveId="npm" queryGroup="packagemanager">
         <TabPanel id="npm" label="npm">
