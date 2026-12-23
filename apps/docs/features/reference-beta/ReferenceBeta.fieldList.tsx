@@ -35,12 +35,12 @@ export function FieldList({
         depth === 0
           ? [
               'list-none pl-0 [--tree-indent:24px] [--tree-spine:3px]',
-              '[&>li]:my-0 [&>li]:ps-0 [&>li]:before:hidden',
-              '[&>li+li]:mt-5 [&>li+li]:pt-5 [&>li+li]:groove-page',
+              '*:my-0 *:ps-0 *:before:hidden',
+              '*:not-first:mt-5 *:not-first:pt-5 *:not-first:groove-page',
             ]
           : [
               'relative mt-4 mb-0 list-none pl-(--tree-indent)',
-              '[&>li]:relative [&>li]:my-0 [&>li]:ps-0 [&>li]:pt-2',
+              '*:relative *:my-0 *:ps-0 *:pt-2',
               '*:not-last:flow-root',
             ]
       )}
