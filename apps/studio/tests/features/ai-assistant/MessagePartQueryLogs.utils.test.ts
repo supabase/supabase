@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import {
   DEFAULT_ASSISTANT_LOGS_TIME_RANGE,
@@ -43,6 +43,56 @@ describe('getAssistantLogsQueryTitle', () => {
 })
 
 describe('getAssistantLogsTimeRange', () => {
+  it('uses the preceding 24 hours when only the end is supplied', () => {
+    expect(getAssistantLogsTimeRange(undefined, '2024-03-10T12:00:00.000Z')).toEqual({
+      _tag: 'absolute_time_range',
+      start: '2024-03-09T12:00:00.000Z',
+      end: '2024-03-10T12:00:00.000Z',
+    })
+  })
+
+  it('uses the preceding 24 hours when the start is an empty string', () => {
+    expect(getAssistantLogsTimeRange('', '2024-03-10T12:00:00.000+02:00')).toEqual({
+      _tag: 'absolute_time_range',
+      start: '2024-03-09T10:00:00.000Z',
+      end: '2024-03-10T12:00:00.000+02:00',
+    })
+  })
+
+  it('keeps a supplied start and ends at the current time', () => {
+    vi.useFakeTimers()
+    try {
+      vi.setSystemTime(new Date('2024-06-20T12:00:00.000Z'))
+      expect(getAssistantLogsTimeRange('2024-06-20T10:00:00.000Z')).toEqual({
+        _tag: 'absolute_time_range',
+        start: '2024-06-20T10:00:00.000Z',
+        end: '2024-06-20T12:00:00.000Z',
+      })
+      expect(getAssistantLogsTimeRange('2024-06-20T10:00:00.000Z', '')).toEqual({
+        _tag: 'absolute_time_range',
+        start: '2024-06-20T10:00:00.000Z',
+        end: '2024-06-20T12:00:00.000Z',
+      })
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('falls back when a supplied start is not before the current time', () => {
+    vi.useFakeTimers()
+    try {
+      vi.setSystemTime(new Date('2024-06-20T12:00:00.000Z'))
+      expect(getAssistantLogsTimeRange('2024-06-20T12:00:00.000Z')).toEqual(
+        DEFAULT_ASSISTANT_LOGS_TIME_RANGE
+      )
+      expect(getAssistantLogsTimeRange('2024-06-21T12:00:00.000Z')).toEqual(
+        DEFAULT_ASSISTANT_LOGS_TIME_RANGE
+      )
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('maps valid bounds onto an absolute range', () => {
     expect(
       getAssistantLogsTimeRange('2024-06-20T00:00:00.000Z', '2024-06-20T12:00:00.000Z')
@@ -55,7 +105,11 @@ describe('getAssistantLogsTimeRange', () => {
 
   it.each([
     [undefined, undefined],
+    ['', ''],
+    ['not-a-date', '2024-06-20T12:00:00.000Z'],
+    ['2024-06-20T12:00:00.000Z', 'not-a-date'],
     ['not-a-date', 'also-bad'],
+    ['2024-06-20T12:00:00.000Z', '2024-06-20T12:00:00.000Z'],
     ['2024-06-20T12:00:00.000Z', '2024-06-20T00:00:00.000Z'],
   ])('falls back to the default window for invalid bounds', (start, end) => {
     expect(getAssistantLogsTimeRange(start, end)).toEqual(DEFAULT_ASSISTANT_LOGS_TIME_RANGE)
