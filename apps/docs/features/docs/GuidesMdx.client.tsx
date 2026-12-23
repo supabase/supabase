@@ -39,7 +39,7 @@ const TocAnchorsProvider = ({ children, initialToc = [] }: TocAnchorsProviderPro
           (heading) => heading.id && !heading.closest('[role="tabpanel"][data-state="inactive"]')
         )
         .map((heading) => ({
-          title: heading.textContent || '',
+          title: heading.textContent?.trim() || '',
           url: `#${heading.id}`,
           depth: heading.tagName === 'H2' ? 2 : 3,
         }))
