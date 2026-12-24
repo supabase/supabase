@@ -1,11 +1,11 @@
 import type { PGTable } from '@supabase/pg-meta'
 import { MAX_CHARACTERS } from '@supabase/pg-meta/src/query/table-row-query'
-import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { mockAnimationsApi } from 'jsdom-testing-mocks'
 import { HttpResponse } from 'msw'
 import { toast } from 'sonner'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { RowEditor, type RowEditorProps } from './RowEditor'
 import { customRender } from '@/tests/lib/custom-render'
@@ -118,14 +118,29 @@ describe('RowEditor', () => {
     })
   })
 
+  afterEach(() => {
+    // Radix schedules focus restoration on unmount. Flush it before jsdom goes away.
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    try {
+      cleanup()
+      vi.runOnlyPendingTimers()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it.each([
     { option: 'Empty string', expected: '' },
     { option: 'happy', expected: 'happy' },
     { option: 'null', expected: 'null' },
     { option: '---', expected: null },
+    { option: '""', expected: '', enums: ['happy', '', 'Empty string'] },
+    { option: '"Empty string"', expected: 'Empty string', enums: ['happy', '', 'Empty string'] },
+    { option: '"---"', expected: '---', enums: ['happy', '---'] },
+    { option: '---', expected: null, enums: ['happy', '---'] },
   ])(
-    'inserts the selected enum option "$option" even with a default',
-    async ({ option, expected }) => {
+    'inserts the selected enum option $option even with a default (case %#)',
+    async ({ option, expected, enums = ['happy', '', 'null'] }) => {
       const saveChanges = vi.fn()
       renderRowEditor({
         selectedTable: {
@@ -135,7 +150,7 @@ describe('RowEditor', () => {
               ...table.columns![1],
               name: 'mood',
               format: 'json_status',
-              enums: ['happy', '', 'null'],
+              enums,
               default_value: "'happy'::json_status",
             },
           ],

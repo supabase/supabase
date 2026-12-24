@@ -98,6 +98,10 @@ export const InputField = ({
     } else {
       // Radix reserves the empty string for clearing the selection, but it's a valid enum label.
       const prefix = 'enum:'
+      // Quote the whole list on collision so a label containing quotes stays distinct too.
+      const quoteLabels =
+        field.enums.includes('---') ||
+        (field.enums.includes('') && field.enums.includes('Empty string'))
       return (
         <FormItemLayout
           isReactForm={false}
@@ -124,7 +128,7 @@ export const InputField = ({
                 <SelectItem value="null">---</SelectItem>
                 {field.enums.map((value) => (
                   <SelectItem key={value} value={prefix + value}>
-                    {value === '' ? 'Empty string' : value}
+                    {quoteLabels ? JSON.stringify(value) : value === '' ? 'Empty string' : value}
                   </SelectItem>
                 ))}
               </SelectGroup>
