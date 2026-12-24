@@ -70,6 +70,7 @@ describe('PageActionButtons', () => {
         properties: { pageType: 'reference', origin: 'page_actions_button' },
       })
     )
+    expect(fetch).toHaveBeenCalledWith('/docs/reference-beta/server/server-ident.md')
   })
 
   it('hides the markdown actions on a guide without a markdown version', () => {
