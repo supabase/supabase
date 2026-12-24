@@ -164,6 +164,9 @@
   "over_sms_send_rate_limit": {
     "description": "Too many SMS messages have been sent to this phone number. Ask the user to wait a while before trying again."
   },
+  "password_reset_required": {
+    "description": "A user needs to reset their password to authenticate with their password."
+  },
   "phone_exists": {
     "description": "Phone number already exists in the system."
   },
