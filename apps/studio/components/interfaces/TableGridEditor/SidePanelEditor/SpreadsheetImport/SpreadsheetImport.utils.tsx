@@ -1,5 +1,5 @@
 import dayjs from 'dayjs'
-import { has } from 'lodash'
+import { has, isNil } from 'lodash'
 import { ExternalLinkIcon } from 'lucide-react'
 import Papa from 'papaparse'
 import { toast } from 'sonner'
@@ -42,15 +42,6 @@ export function parseSpreadsheetText({
         const rows = results.data
         const errors = results.errors.map((error) => ({ ...error, data: results.data[error.row] }))
 
-        headers.forEach((header) => {
-          const type = inferColumnType(header, results.data)
-          if (!has(columnTypeMap, header)) {
-            columnTypeMap[header] = type
-          } else if (columnTypeMap[header] !== type) {
-            columnTypeMap[header] = 'text'
-          }
-        })
-
         const resolvedEmptyStringAsNullHeaders = emptyStringAsNullHeaders
           ? emptyStringAsNullHeaders.filter((header) => headers.includes(header))
           : headers
@@ -67,6 +58,15 @@ export function parseSpreadsheetText({
                 )
               })
             : rows
+
+        headers.forEach((header) => {
+          const type = inferColumnType(header, transformedRows)
+          if (!has(columnTypeMap, header)) {
+            columnTypeMap[header] = type
+          } else if (columnTypeMap[header] !== type) {
+            columnTypeMap[header] = 'text'
+          }
+        })
 
         previewRows = transformedRows.slice(0, 20)
         resolve({
@@ -143,10 +143,10 @@ export const parseSpreadsheet = (
 
         headers.forEach((header) => {
           // A chunk without values says nothing about the type
-          if (data.every((row) => isBlank(getCell(row, header)))) return
+          if (data.every((row) => isNil(getCell(row, header)))) return
 
           const type = inferColumnType(header, data)
-          if (type === 'int8' && !data.every((row) => isBlankOrFitsFloat8(row, header))) {
+          if (type === 'int8' && !data.every((row) => isNilOrFitsFloat8(row, header))) {
             headersPastFloat8.add(header)
           }
 
@@ -233,11 +233,9 @@ const fitsFloat8 = (cell: string) => {
 
 const getCell = (row: unknown, header: string) => (isObject(row) ? row[header] : undefined)
 
-const isBlank = (value: unknown) => String(value ?? '').trim().length === 0
-
-const isBlankOrFitsFloat8 = (row: unknown, header: string) => {
+const isNilOrFitsFloat8 = (row: unknown, header: string) => {
   const value = getCell(row, header)
-  return isBlank(value) || fitsFloat8(String(value).trim())
+  return isNil(value) || fitsFloat8(String(value).trim())
 }
 
 const isNumericType = (type: InferredColumnType) => type === 'int8' || type === 'float8'
@@ -248,7 +246,7 @@ const isNumericType = (type: InferredColumnType) => type === 'int8' || type === 
  * makes the whole column text.
  */
 const inferNumericColumnType = (values: unknown[]): 'int8' | 'float8' | 'text' => {
-  const cells = values.filter((value) => !isBlank(value)).map((value) => String(value).trim())
+  const cells = values.filter((value) => !isNil(value)).map((value) => String(value).trim())
 
   const integers = cells.filter((cell) => INTEGER_REGEX.test(cell))
   if (integers.length === cells.length) {
@@ -268,10 +266,12 @@ export const inferColumnType = (column: string, rows: unknown[]): InferredColumn
   // to ensure uniformity in data type. Thinking we do this as an optimization instead of
   // checking all the rows up front.
   const columnDataAcrossRows = rows.map((row) => getCell(row, column))
-  const columnData = columnDataAcrossRows.find((value) => !isBlank(value))
+  // Only null cells are skipped. An empty string or a cell of spaces is inserted as it is, which
+  // a numeric column would reject.
+  const columnData = columnDataAcrossRows.find((value) => !isNil(value))
 
   // Unable to infer any type as there's no data, default to text
-  if (columnData === undefined || columnData === null) {
+  if (isNil(columnData)) {
     return 'text'
   }
 

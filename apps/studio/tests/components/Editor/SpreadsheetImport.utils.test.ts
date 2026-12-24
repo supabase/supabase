@@ -65,11 +65,12 @@ describe('SpreadsheetImport.utils: inferColumnType', () => {
     { values: ['9223372036854775807', '-9223372036854775808'], expected: 'int8' },
     { values: ['42', null, '7'], expected: 'int8' },
     { values: [null, '1', '2'], expected: 'int8' },
-    { values: ['', '1', '2'], expected: 'int8' },
     { values: [null, '1', '2.5'], expected: 'float8' },
     { values: [null, '1', '02134'], expected: 'text' },
     { values: [null, 'true', 'false'], expected: 'bool' },
     { values: [null, null], expected: 'text' },
+    { values: [null, '1', ' '], expected: 'text' },
+    { values: ['1', ''], expected: 'text' },
     { values: ['', ' '], expected: 'text' },
     { values: ['1.0', '2.0'], expected: 'float8' },
     { values: ['1', '-0.5', '.25'], expected: 'float8' },
@@ -163,4 +164,22 @@ describe('SpreadsheetImport.utils: parseSpreadsheetText', () => {
     })
     expect(headers).toEqual(['name', 'age'])
   })
+
+  test.each([
+    { description: 'an empty first cell', cells: ['', '1', '2'], expected: 'int8' },
+    { description: 'a cell of spaces', cells: ['', '1', ' '], expected: 'text' },
+    {
+      description: 'empty cells that are kept as empty strings',
+      cells: ['', '1.5'],
+      emptyStringAsNullHeaders: [],
+      expected: 'text',
+    },
+  ])(
+    'should infer a column with $description as $expected',
+    async ({ cells, emptyStringAsNullHeaders, expected }) => {
+      const text = ['name,amount', ...cells.map((cell) => `row,${cell}`)].join('\n')
+      const { columnTypeMap } = await parseSpreadsheetText({ text, emptyStringAsNullHeaders })
+      expect(columnTypeMap.amount).toBe(expected)
+    }
+  )
 })

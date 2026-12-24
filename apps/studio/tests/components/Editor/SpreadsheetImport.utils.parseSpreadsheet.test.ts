@@ -78,4 +78,23 @@ describe('SpreadsheetImport.utils: parseSpreadsheet', () => {
     expect(rowCount).toBe(values.length)
     expect(columnTypeMap.amount).toBe(expected)
   })
+
+  test.each([
+    { description: 'an empty first cell', cells: ['', '1', '2'], expected: 'int8' },
+    { description: 'a cell of spaces', cells: ['', '1', ' '], expected: 'text' },
+    {
+      description: 'empty cells that are kept as empty strings',
+      cells: ['', '1.5'],
+      emptyStringAsNullHeaders: [],
+      expected: 'text',
+    },
+  ])(
+    'should infer a column with $description as $expected',
+    async ({ cells, emptyStringAsNullHeaders, expected }) => {
+      const lines = ['name,amount', ...cells.map((cell) => `row,${cell}`)]
+      const file = new File([lines.join('\n')], 'amounts.csv', { type: 'text/csv' })
+      const { columnTypeMap } = await parseSpreadsheet(file, () => {}, emptyStringAsNullHeaders)
+      expect(columnTypeMap.amount).toBe(expected)
+    }
+  )
 })
