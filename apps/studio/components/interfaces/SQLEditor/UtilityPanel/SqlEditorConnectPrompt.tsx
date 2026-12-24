@@ -20,6 +20,7 @@ import { useTrack } from '@/lib/telemetry/track'
 
 const EXPERIMENT_ID = 'sqlEditorConnectPrompt'
 const NEW_PROJECT_DAYS = 10
+const MAX_SHOWN_TABLES = 3
 
 // The Results tab unmounts on every run, so a per-mount guard would send one exposure per run.
 const exposedProjectRefs = new Set<string>()
@@ -76,6 +77,11 @@ export const SqlEditorConnectPrompt = ({ tables }: SqlEditorConnectPromptProps) 
 
   const prompt = buildConnectPrompt({ projectUrl, publishableKey, tables })
 
+  const shownTables = tables.slice(0, MAX_SHOWN_TABLES).join(', ')
+  const hiddenTableCount = tables.length - MAX_SHOWN_TABLES
+  const tableSummary =
+    hiddenTableCount > 0 ? `${shownTables} and ${hiddenTableCount} more` : shownTables
+
   return (
     <div className="shrink-0 px-4 py-3">
       <Admonition
@@ -83,7 +89,7 @@ export const SqlEditorConnectPrompt = ({ tables }: SqlEditorConnectPromptProps) 
         type="note"
         className="relative mb-0"
         title="Connect your app to your new tables"
-        description="Copy a prompt for your AI coding tool. It includes your project URL, publishable key, and the tables you just created."
+        description={`Copy a prompt for your AI coding tool. It includes your project URL, publishable key, and the tables you just created: ${tableSummary}.`}
         childProps={{ title: { className: 'pr-8' } }}
         actions={
           <CopyButton

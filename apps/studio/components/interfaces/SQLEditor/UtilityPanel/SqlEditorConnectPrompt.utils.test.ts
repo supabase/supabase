@@ -27,6 +27,18 @@ describe('getCreatedPublicTables', () => {
     expect(getCreatedPublicTables(sql)).toEqual(['notes'])
   })
 
+  it.each([
+    'with u as (select id from auth.users) insert into profiles (id) select id from u;',
+    "select * from todos where title = 'turn into gold';",
+    'select * into temp scratch from todos;',
+  ])('returns nothing for %s', (sql) => {
+    expect(getCreatedPublicTables(sql)).toEqual([])
+  })
+
+  it('still finds a table created from a select', () => {
+    expect(getCreatedPublicTables('create table done as select * from todos;')).toEqual(['done'])
+  })
+
   it('returns nothing for a run that creates no table', () => {
     expect(getCreatedPublicTables('select * from todos; insert into todos values (1);')).toEqual([])
   })

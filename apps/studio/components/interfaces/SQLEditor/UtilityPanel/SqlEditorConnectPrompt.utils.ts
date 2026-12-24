@@ -3,17 +3,19 @@ import { TABLE_EVENT_ACTIONS } from 'common/telemetry-constants'
 import { sqlEventParser } from '@/lib/sql-event-parser'
 
 const PLAIN_IDENTIFIER = /^[A-Za-z_][A-Za-z0-9_]*$/
-const TEMP_TABLE_CREATE = /CREATE\s+TEMP(?:ORARY)?\s+TABLE/gi
+const UNCOUNTED_CREATION_FORMS = /CREATE\s+TEMP(?:ORARY)?\s+TABLE|\bINTO\b/gi
 
 /**
  * Tables a run created that an app can reach through the Data API by default: `public` only,
  * and no temporary tables, which exist only in the session that created them.
+ * `INTO` is removed before parsing because the parser reads `SELECT ... INTO` as a creation, and
+ * that pattern also matches CTE inserts and string literals.
  * Names that are not plain identifiers are dropped because they end up inside a prompt for an
  * AI tool, where arbitrary quoted text would read as instructions.
  */
 export function getCreatedPublicTables(sql: string): string[] {
   const tableNames = sqlEventParser
-    .getTableEvents(sql.replace(TEMP_TABLE_CREATE, ''))
+    .getTableEvents(sql.replace(UNCOUNTED_CREATION_FORMS, ''))
     .filter((event) => event.type === TABLE_EVENT_ACTIONS.TableCreated)
     .filter((event) => (event.schema ?? 'public').toLowerCase() === 'public')
     .flatMap((event) => event.tableName ?? [])
