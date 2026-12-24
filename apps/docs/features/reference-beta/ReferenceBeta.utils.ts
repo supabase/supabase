@@ -2,6 +2,7 @@ import { readdir, readFile } from 'node:fs/promises'
 import { basename, join, relative, sep } from 'node:path'
 import { REFERENCE_BETA_DIRECTORY } from '~/lib/docs'
 import matter from 'gray-matter'
+import { fromMarkdown } from 'mdast-util-from-markdown'
 import { notFound } from 'next/navigation'
 import { z } from 'zod/v4'
 
@@ -335,11 +336,13 @@ export function definitionLabels(
 
 /** The notice is a blockquote at the top of the body that starts with `**Deprecated:**`. */
 export function splitDeprecationNotice(content: string) {
-  const match = /^> \*\*Deprecated:\*\*([\s\S]*?)(?:\n\s*\n|$)/.exec(content)
+  // a heading or a list ends a blockquote with no blank line, so the parser finds the end
+  const end = fromMarkdown(content).children[0]?.position?.end.offset
+  const match = /^> \*\*Deprecated:\*\*([\s\S]*)/.exec(content.slice(0, end))
   if (!match) return { notice: undefined, notes: content }
 
   return {
     notice: match[1].replaceAll(/^> ?/gm, '').trim(),
-    notes: content.slice(match[0].length).trim(),
+    notes: content.slice(end).trim(),
   }
 }

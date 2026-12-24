@@ -363,6 +363,12 @@ describe('splitDeprecationNotice', () => {
     })
   })
 
+  it('ends the notice at a heading that has no blank line before it', () => {
+    expect(
+      splitDeprecationNotice('> **Deprecated:** Removed soon.\n## Usage\n\nText.')
+    ).toMatchObject({ notice: 'Removed soon.', notes: '## Usage\n\nText.' })
+  })
+
   it('keeps notes that do not start with a notice', () => {
     const content = 'A note.\n\n> **Deprecated:** Something else is.'
     expect(splitDeprecationNotice(content)).toMatchObject({ notice: undefined, notes: content })
