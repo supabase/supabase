@@ -11,6 +11,7 @@ import { projectKeys } from '@/data/projects/keys'
 import type { Project } from '@/data/projects/project-detail-query'
 import type { ReplicationCostEstimateData } from '@/data/replication/cost-estimate-query'
 import { replicationKeys } from '@/data/replication/keys'
+import { Route as PipelineCreationRoute } from '@/routes/project/$ref/database/pipelines/new'
 import { PipelineRequestStatusProvider } from '@/state/replication-pipeline-request-status'
 import { customRender } from '@/tests/lib/custom-render'
 import { addAPIMock, type APIErrorBody } from '@/tests/lib/msw'
@@ -202,11 +203,9 @@ function renderFlow(backend: Backend, requestedCluster: string) {
     </PipelineRequestStatusProvider>,
     {
       queryClient: backend.queryClient,
-      nuqs: {
-        hasMemory: true,
-        rateLimitFactor: 1,
-        searchParams: `?cluster_id=${requestedCluster}`,
-      },
+      initialUrl: `/project/default/database/pipelines/new?cluster_id=${requestedCluster}`,
+      routeId: '/project/$ref/database/pipelines/new',
+      searchValidator: PipelineCreationRoute.options.validateSearch,
     }
   )
 }

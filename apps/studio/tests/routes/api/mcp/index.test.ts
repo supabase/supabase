@@ -18,6 +18,8 @@ const UNSUPPORTED_TOOLS = [
   'show_issues',
   'app_paginate_issues',
   'app_get_issue',
+  'show_query',
+  'app_run_query',
 ]
 
 const appsMeta = {

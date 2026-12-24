@@ -1,8 +1,8 @@
 import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
 import { AnimatePresence } from 'motion/react'
+import { Banner } from 'ui-patterns/Banners/Banner'
 
-import { HeaderBanner } from '../Organization/HeaderBanner'
 import { useSelectedGitHubConfigDrift } from '@/hooks/misc/useGitHubConfigDrift'
 
 export function GitHubConfigDriftBanner() {
@@ -15,7 +15,7 @@ export function GitHubConfigDriftBanner() {
   return (
     <AnimatePresence initial={false}>
       {hasConfigurationIssues && ref && (
-        <HeaderBanner
+        <Banner
           key="github-config-drift-banner"
           variant="warning"
           title="Code configuration needs attention"

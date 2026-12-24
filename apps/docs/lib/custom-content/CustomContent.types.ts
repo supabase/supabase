@@ -7,10 +7,4 @@ export type CustomContentTypes = {
     local: string
     remote: string
   }
-  navigationLogo: {
-    light: string
-    dark: string
-    width?: number
-    height?: number
-  }
 }

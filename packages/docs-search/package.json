@@ -26,7 +26,6 @@
     "@types/node": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
-    "@typescript/native": "catalog:",
     "cheerio": "^1.0.0-rc.12",
     "react": "catalog:",
     "react-dom": "catalog:",

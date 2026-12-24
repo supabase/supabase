@@ -21,29 +21,43 @@ describe('sendFrontendMetric', () => {
     vi.unstubAllGlobals()
   })
 
-  it.each(['pageview', 'global_crash'] as const)(
-    'posts a single %s event as a CORS-simple request',
-    (metricName) => {
-      const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 204 }))
-      vi.stubGlobal('fetch', fetchMock)
+  it.each([
+    'pageview',
+    'global_crash',
+    'project_creation_submit',
+    'project_creation_submit_failed',
+  ] as const)('posts a single %s event as a CORS-simple request', (metricName) => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 204 }))
+    vi.stubGlobal('fetch', fetchMock)
 
-      sendFrontendMetric(metricName)
+    sendFrontendMetric(metricName)
 
-      expect(fetchMock).toHaveBeenCalledTimes(1)
-      const [url, init] = fetchMock.mock.calls[0]
-      expect(url).toBe('https://misc-functions.vercel.app/api/metrics')
-      expect(init).toMatchObject({
-        method: 'POST',
-        keepalive: true,
-        credentials: 'omit',
-        headers: { 'Content-Type': 'text/plain' },
-      })
-      expect(JSON.parse(init.body)).toEqual({
-        environment: 'production',
-        events: [{ metric_name: metricName, value: 1, metadata: { app: 'studio' } }],
-      })
-    }
-  )
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    const [url, init] = fetchMock.mock.calls[0]
+    expect(url).toBe('https://misc-functions.vercel.app/api/metrics')
+    expect(init).toMatchObject({
+      method: 'POST',
+      keepalive: true,
+      credentials: 'omit',
+      headers: { 'Content-Type': 'text/plain' },
+    })
+    expect(JSON.parse(init.body)).toEqual({
+      environment: 'production',
+      events: [{ metric_name: metricName, value: 1, metadata: { app: 'studio' } }],
+    })
+  })
+
+  it('sends the flow in the metadata when one is given', () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 204 }))
+    vi.stubGlobal('fetch', fetchMock)
+
+    sendFrontendMetric('pageview', 'new_project')
+
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body).events[0].metadata).toEqual({
+      app: 'studio',
+      flow: 'new_project',
+    })
+  })
 
   it('sends the staging environment label', () => {
     mocks.environment = 'staging'

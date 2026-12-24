@@ -22,7 +22,7 @@ Add a scrape job that sends your scoped access token as a bearer token:
 - job_name: supabase
   scrape_interval: 60s
   scrape_timeout: 15s
-  metrics_path: /v1/projects/YOUR_PROJECT_REF/analytics/endpoints/metrics
+  metrics_path: /v1/projects/YOUR_PROJECT_REF/analytics/metrics
   scheme: https
   authorization:
     type: Bearer

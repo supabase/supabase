@@ -54,6 +54,10 @@
       "import": "./src/AuthenticatedDropdownMenu/index.tsx",
       "types": "./src/AuthenticatedDropdownMenu/index.tsx"
     },
+    "./Banners/Banner": {
+      "import": "./src/Banners/Banner.tsx",
+      "types": "./src/Banners/Banner.tsx"
+    },
     "./Banners/Countdown": {
       "import": "./src/Banners/Countdown.tsx",
       "types": "./src/Banners/Countdown.tsx"
@@ -972,7 +976,6 @@
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
     "@types/react-syntax-highlighter": "^15.5.13",
-    "@typescript/native": "catalog:",
     "@vitest/coverage-v8": "catalog:",
     "api-types": "workspace:*",
     "config": "workspace:*",

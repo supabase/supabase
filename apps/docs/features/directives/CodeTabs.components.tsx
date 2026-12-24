@@ -23,7 +23,7 @@ interface CodeTabsProps {
   queryGroup?: string
 }
 
-export function NamedCodeBlock({ name, children }: PropsWithChildren<{ name: string }>) {
+export function NamedCodeBlock({ name, children }: PropsWithChildren<{ name: ReactNode }>) {
   return (
     <div
       className={cn(
@@ -32,9 +32,9 @@ export function NamedCodeBlock({ name, children }: PropsWithChildren<{ name: str
         '[&_.shiki_.code-scroll]:rounded-tl-none'
       )}
     >
-      <span
+      <div
         className={cn(
-          'tab-flares relative z-1 -mb-px flex w-fit items-center px-3 py-2',
+          'not-prose tab-flares relative z-1 mr-4 -mb-px flex w-fit items-center px-3 py-2',
           'rounded-t-lg border border-b-0 border-default bg-200',
           'text-xs text-foreground',
           'after:absolute after:bottom-0 after:-right-2 after:size-2',
@@ -42,7 +42,7 @@ export function NamedCodeBlock({ name, children }: PropsWithChildren<{ name: str
         )}
       >
         {name}
-      </span>
+      </div>
       {children}
     </div>
   )

@@ -2697,6 +2697,45 @@ export type V2GetBillingSubscriptionResponse_Output = {
   }
 }
 
+export type V2ListOrganizationInvoicesResponse_Output = {
+  readonly data: globalThis.ReadonlyArray<{
+    readonly type: 'invoice'
+    readonly id: string
+    readonly attributes: {
+      readonly invoice_number: string
+      readonly status: 'open' | 'issued' | 'paid' | 'uncollectible' | 'void'
+      readonly invoice_date: string
+      readonly due_date: string | null
+      readonly subtotal: string
+      readonly total: string
+      readonly amount_due: string
+      readonly prepaid_credits_applied: string
+      readonly amount_refunded: string
+      readonly credit_notes_applied: string
+      readonly payment_attempted: boolean
+      readonly payment_is_processing: boolean
+      readonly payment_details: {
+        readonly type: 'card'
+        readonly card: {
+          readonly brand: string
+          readonly exp_month: number
+          readonly exp_year: number
+          readonly last4: string
+          readonly funding: string
+          readonly fingerprint: string | null
+          readonly country: string | null
+        }
+      } | null
+    }
+  }>
+  readonly links: {
+    readonly first?: string | null
+    readonly prev: string | null
+    readonly next: string | null
+    readonly last?: string | null
+  }
+}
+
 export type V2GetOrganizationUsageMeterResponse_Output = {
   readonly data: {
     readonly type: 'organization_usage_meter'
@@ -2854,6 +2893,14 @@ export type UsageMeterCatalogResponse_Output = {
     }
   }>
 }
+
+export type V2ListOrganizationInvoicesQuery = {
+  readonly end_at?: string
+  readonly page?: { readonly offset?: string; readonly limit?: string }
+  readonly start_at?: string
+}
+
+export type V2ListOrganizationInvoicesPath = { readonly slug: string }
 
 export type V2GetOrganizationBillingSubscriptionPath = { readonly slug: string }
 
@@ -7074,6 +7121,22 @@ export type V2ProjectsRefWebhooksEndpointsIdTestPost500ApplicationJson = {
 }
 
 export interface paths {
+  readonly '/v2/organizations/{slug}/billing/invoices': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get: operations['v2-list-organization-invoices']
+    readonly put?: never
+    readonly post?: never
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
+  }
   readonly '/v2/organizations/{slug}/billing/subscription': {
     readonly parameters: {
       readonly query?: never
@@ -8223,6 +8286,7 @@ export interface components {
     readonly V2ListMaintenanceWindowsResponse_Output: V2ListMaintenanceWindowsResponse_Output
     readonly V2ListMembersResponse_Output: V2ListMembersResponse_Output
     readonly V2ListNotebooksResponse_Output: V2ListNotebooksResponse_Output
+    readonly V2ListOrganizationInvoicesResponse_Output: V2ListOrganizationInvoicesResponse_Output
     readonly V2ListOrganizationUsageMeterTopProjectsResponse_Output: V2ListOrganizationUsageMeterTopProjectsResponse_Output
     readonly V2ListPrivateLinkAssociationsResponse_Output: V2ListPrivateLinkAssociationsResponse_Output
     readonly V2ListProjectsResponse_Output: V2ListProjectsResponse_Output
@@ -8269,6 +8333,57 @@ export interface components {
 export type $defs = Record<string, never>
 
 export interface operations {
+  readonly 'v2-list-organization-invoices': {
+    readonly parameters: {
+      readonly query?: V2ListOrganizationInvoicesQuery
+      readonly header?: never
+      readonly path: V2ListOrganizationInvoicesPath
+      readonly cookie?: never
+    }
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content: {
+          readonly 'application/json': V2ListOrganizationInvoicesResponse_Output
+        }
+      }
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
+        }
+      }
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
+        }
+      }
+      readonly 404: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
+        }
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
+        }
+      }
+    }
+  }
   readonly 'v2-get-organization-billing-subscription': {
     readonly parameters: {
       readonly query?: never

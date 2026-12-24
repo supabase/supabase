@@ -11,6 +11,8 @@ import remotePatterns from './lib/remotePatterns.js'
 
 const require = createRequire(import.meta.url)
 
+const RAW_QUERY = /^\?raw$/
+
 const withBundleAnalyzer = configureBundleAnalyzer({
   enabled: process.env.ANALYZE === 'true',
 })
@@ -63,6 +65,17 @@ const nextConfig = {
       test: /\.include$/,
       type: 'asset/source',
     })
+    // `import markup from './logo.svg?raw'` gives the file's markup as a string, like the .include rule.
+    // next's image loader takes svg too, so it skips this query. The test is a function because next
+    // stops loading svg as images when a rule has a regexp that matches `.svg`, which would affect every svg import.
+    config.module.rules
+      .find((rule) => rule?.loader === 'next-image-loader')
+      ?.resourceQuery?.not?.push(RAW_QUERY)
+    config.module.rules.push({
+      test: (file) => file.endsWith('.svg'),
+      resourceQuery: RAW_QUERY,
+      type: 'asset/source',
+    })
     config.module.rules.push({
       test: /\.toml$/,
       type: 'json',
@@ -75,6 +88,7 @@ const nextConfig = {
   turbopack: {
     rules: {
       '*.include': { type: 'raw' },
+      '*.svg': { condition: { query: '?raw' }, type: 'raw' },
       // next-plugin-yaml only patches webpack, so use its loader here to parse yaml the same way
       '*.{yml,yaml}': {
         loaders: [

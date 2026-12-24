@@ -20,7 +20,6 @@
     "@types/common-tags": "^1.8.4",
     "@types/node": "catalog:",
     "tsconfig": "workspace:*",
-    "@typescript/native": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:",
     "vitest": "catalog:"

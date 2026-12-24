@@ -171,14 +171,18 @@ export const PreviewFilterPanel = ({
                   <Tooltip>
                     <TooltipTrigger asChild>
                       <InputGroupButton
+                        size="tiny"
                         variant="text"
+                        className="p-0 h-5 w-5"
+                        icon={<XIcon />}
+                        aria-label="Clear search"
+                        // Tooltip repeats the label; screen readers would read it twice
+                        aria-describedby={undefined}
                         onClick={() => {
                           setSearch('')
                           handleInputSearch('')
                         }}
-                      >
-                        <XIcon />
-                      </InputGroupButton>
+                      />
                     </TooltipTrigger>
                     <TooltipContent side="bottom">Clear search</TooltipContent>
                   </Tooltip>

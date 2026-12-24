@@ -1,6 +1,5 @@
 import { isEmpty, noop } from 'lodash'
-import { parseAsString, useQueryState } from 'nuqs'
-import { useContext, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { Badge, Checkbox, Input, SidePanel } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
@@ -34,7 +33,6 @@ import { useEnumeratedTypesQuery } from '@/data/enumerated-types/enumerated-type
 import { useCustomContent } from '@/hooks/custom-content/useCustomContent'
 import { useChanged } from '@/hooks/misc/useChanged'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
-import { useQuerySchemaState } from '@/hooks/misc/useSchemaQueryState'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { useVisibleKey } from '@/hooks/ui/useVisibleKey'
 import { useProtectedSchemas } from '@/hooks/useProtectedSchemas'
@@ -42,7 +40,6 @@ import { DOCS_URL } from '@/lib/constants'
 import type { SafePostgresTable } from '@/lib/postgres-types'
 import { useTrack } from '@/lib/telemetry/track'
 import { type PlainObject } from '@/lib/type-helpers'
-import { TableEditorStateContext, useTableEditorStateSnapshot } from '@/state/table-editor'
 
 type SaveTableParamsFor<Action extends SaveTableParams['action']> = Extract<
   SaveTableParams,
@@ -55,6 +52,7 @@ type SaveTablePayloadFor<Action extends SaveTableParams['action']> =
 export interface TableEditorProps {
   table?: SafePostgresTable
   isDuplicating: boolean
+  newTableSchema: string
   templateData?: Partial<TableField>
   visible: boolean
   closePanel: () => void
@@ -90,6 +88,7 @@ export const TableRealtimeToggle = ({ checked, onCheckedChange }: TableRealtimeT
 export const TableEditor = ({
   table,
   isDuplicating,
+  newTableSchema,
   templateData,
   visible = false,
   closePanel = noop,
@@ -98,19 +97,13 @@ export const TableEditor = ({
   apiAccessToggleHandler,
 }: TableEditorProps) => {
   const track = useTrack()
-  const snap = useTableEditorStateSnapshot()
-  const tableEditorApi = useContext(TableEditorStateContext)
   const { realtimeAll: realtimeEnabled } = useIsFeatureEnabled(['realtime:all'])
   const { docsRowLevelSecurityGuidePath } = useCustomContent(['docs:row_level_security_guide_path'])
 
-  const [createParam, setCreateParam] = useQueryState(
-    'create',
-    parseAsString.withOptions({ history: 'replace' })
-  )
   const { data: project } = useSelectedProjectQuery()
-  const { selectedSchema } = useQuerySchemaState()
 
   const isNewRecord = table === undefined
+  const targetSchema = table?.schema ?? newTableSchema
   const visibleChanged = useChanged(visible)
 
   const [errors, setErrors] = useState<PlainObject>({})
@@ -260,7 +253,7 @@ export const TableEditor = ({
         if (isNewRecord) {
           const payload: SaveTablePayloadFor<'create'> = {
             name: tableFields.name.trim(),
-            schema: selectedSchema,
+            schema: targetSchema,
             comment: tableFields.comment?.trim(),
           }
           saveChanges({
@@ -304,13 +297,6 @@ export const TableEditor = ({
       }
     }
   }
-
-  useEffect(() => {
-    if (createParam === 'table' && snap.ui.open === 'none') {
-      tableEditorApi.onAddTable()
-      setCreateParam(null)
-    }
-  }, [tableEditorApi, setCreateParam, snap.ui.open, createParam])
 
   useEffect(() => {
     if (visibleChanged && visible) {
@@ -358,6 +344,7 @@ export const TableEditor = ({
     isDuplicating,
     table,
     visibleChanged,
+    setFkRelations,
     isSuccessForeignKeyMeta,
   ])
 
@@ -397,7 +384,7 @@ export const TableEditor = ({
       const importedColumns = formatImportedContentToColumnFields(importContent)
       onUpdateField({ columns: importedColumns })
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
   }, [importContent])
 
   if (!tableFields) return null
@@ -408,7 +395,7 @@ export const TableEditor = ({
       size="xlarge"
       key="TableEditor"
       visible={visible}
-      header={<HeaderTitle schema={selectedSchema} table={table} isDuplicating={isDuplicating} />}
+      header={<HeaderTitle schema={targetSchema} table={table} isDuplicating={isDuplicating} />}
       className={`transition-all duration-100 ease-in ${isImportingSpreadsheet ? ' mr-32' : ''}`}
       onCancel={closePanel}
       onConfirm={() => (resolve: () => void) => onSaveChanges(resolve)}
@@ -545,6 +532,7 @@ export const TableEditor = ({
         {!isDuplicating && (
           <ColumnManagement
             table={tableFields}
+            schema={targetSchema}
             columns={tableFields?.columns}
             relations={fkRelations}
             enumTypes={enumTypes}
@@ -610,6 +598,7 @@ export const TableEditor = ({
           <SidePanel.Content className="py-6">
             <ForeignKeysManagement
               table={tableFields}
+              schema={targetSchema}
               relations={fkRelations}
               closePanel={closePanel}
               setEditorDirty={() => updateEditorDirty()}
@@ -623,7 +612,7 @@ export const TableEditor = ({
       <SidePanel.Content className="py-6 space-y-6">
         <ApiAccessToggle
           projectRef={project?.ref}
-          schemaName={isNewRecord ? selectedSchema : table?.schema}
+          schemaName={targetSchema}
           tableName={
             isNewRecord || isDuplicating ? tableFields.name : tableFields.name || table?.name
           }

@@ -58,7 +58,10 @@ import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 
 export const ICON_SIZE = 32
 export const ICON_STROKE_WIDTH = 1.5
-export type SidebarBehaviourType = 'expandable' | 'open' | 'closed'
+const SIDEBAR_BEHAVIORS = ['expandable', 'open', 'closed'] as const
+export type SidebarBehaviourType = (typeof SIDEBAR_BEHAVIORS)[number]
+export const isSidebarBehavior = (value: string): value is SidebarBehaviourType =>
+  SIDEBAR_BEHAVIORS.some((behavior) => behavior === value)
 export const DEFAULT_SIDEBAR_BEHAVIOR = 'expandable'
 
 const SidebarMotion = motion.create(SidebarPrimitive) as FC<
@@ -72,6 +75,7 @@ export interface SidebarProps extends ComponentPropsWithoutRef<typeof SidebarPri
 export const Sidebar = ({ className, ...props }: SidebarProps) => {
   const { setOpen } = useSidebar()
   const hideSideBar = useHideSidebar()
+  const track = useTrack()
 
   // useLocalStorageQuery returns data after the first render, so seed it with the stored value
   const [storedBehavior] = useLocalStorage(
@@ -82,6 +86,12 @@ export const Sidebar = ({ className, ...props }: SidebarProps) => {
     LOCAL_STORAGE_KEYS.SIDEBAR_BEHAVIOR,
     storedBehavior
   )
+
+  const handleSidebarBehaviorChange = (value: string) => {
+    if (!isSidebarBehavior(value) || value === sidebarBehaviour) return
+    setSidebarBehaviour(value)
+    track('sidebar_behavior_updated', { behavior: value, source: 'sidebar' })
+  }
 
   // account pages keep the provider but not this component, so a hover-expand choice made there must close it here
   useMountEffect(() => {
@@ -125,7 +135,7 @@ export const Sidebar = ({ className, ...props }: SidebarProps) => {
                 <DropdownMenuContent side="top" align="start" className="w-40">
                   <DropdownMenuRadioGroup
                     value={sidebarBehaviour}
-                    onValueChange={(value) => setSidebarBehaviour(value as SidebarBehaviourType)}
+                    onValueChange={handleSidebarBehaviorChange}
                   >
                     <DropdownMenuLabel>Sidebar control</DropdownMenuLabel>
                     <DropdownMenuSeparator />
@@ -180,7 +190,6 @@ export function SideBarNavLink({
   route,
   active,
   onClick,
-  isLoading,
   ...props
 }: {
   route: Route
@@ -201,7 +210,6 @@ export function SideBarNavLink({
   const buttonProps = {
     disabled: route.disabled,
     isActive: active,
-    isLoading,
     className: 'text-sm',
     size: 'default' as const,
     onClick: onClick,
@@ -270,7 +278,7 @@ const ProjectLinks = () => {
   const pathname = useLocation({ select: (location) => location.pathname })
   const track = useTrack()
   const { ref } = useParams()
-  const { data: project, isPending: isProjectPending } = useSelectedProjectQuery()
+  const { data: project } = useSelectedProjectQuery()
   const { securityLints, errorLints } = useLints()
 
   const activeRoute = pathname.replace(/\/$/, '').split('/')[3]
@@ -323,7 +331,6 @@ const ProjectLinks = () => {
               key={`tools-routes-${i}`}
               route={route}
               active={activeRoute === route.key}
-              isLoading={isProjectPending}
               onClick={
                 route.key === 'explorer' && activeRoute === 'sql'
                   ? () => track('sql_editor_back_explorer_clicked')
@@ -341,7 +348,6 @@ const ProjectLinks = () => {
               key={`product-routes-${i}`}
               route={route}
               active={activeRoute === route.key}
-              isLoading={isProjectPending}
             />
           ))}
         </SidebarMenu>
@@ -359,7 +365,6 @@ const ProjectLinks = () => {
                     activeRoute === route.key ||
                     (route.key === 'issues' && activeRoute === 'advisors')
                   }
-                  isLoading={isProjectPending}
                 >
                   {route.icon}
                   <span>{route.label}</span>
@@ -373,12 +378,7 @@ const ProjectLinks = () => {
               )
             } else {
               return (
-                <SideBarNavLink
-                  key={route.key}
-                  route={route}
-                  active={activeRoute === route.key}
-                  isLoading={isProjectPending}
-                />
+                <SideBarNavLink key={route.key} route={route} active={activeRoute === route.key} />
               )
             }
           })}
@@ -393,7 +393,6 @@ const ProjectLinks = () => {
               key={`settings-routes-${i}`}
               route={route}
               active={activeRoute === route.key}
-              isLoading={isProjectPending}
             />
           ))}
         </SidebarMenu>

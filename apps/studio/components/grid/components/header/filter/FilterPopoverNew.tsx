@@ -1,4 +1,5 @@
 import { format } from 'date-fns'
+import { isEqual } from 'lodash'
 import { Loader2Icon } from 'lucide-react'
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { AiIconAnimation, Button, Calendar } from 'ui'
@@ -18,6 +19,7 @@ import { columnToFilterProperty } from './FilterPopoverNew.utils'
 import { useTableFilter } from '@/components/grid/hooks/useTableFilter'
 import type { Filter } from '@/components/grid/types'
 import { useSqlFilterGenerateMutation } from '@/data/ai/sql-filter-mutation'
+import { useTrack } from '@/lib/telemetry/track'
 import { useTableEditorTableStateSnapshot } from '@/state/table-editor-table'
 
 export interface FilterPopoverProps {
@@ -127,6 +129,7 @@ export const FilterPopoverNew = ({
   const { filters, setFilters } = useTableFilter()
   const snap = useTableEditorTableStateSnapshot()
   const filterBarRef = useRef<FilterBarHandle>(null)
+  const track = useTrack()
 
   const [freeformText, setFreeformText] = useState('')
   const { mutateAsync: generateFilters, isPending: isGenerating } = useSqlFilterGenerateMutation()
@@ -192,9 +195,13 @@ export const FilterPopoverNew = ({
             condition.value != null)
       )
       if (!isValid) return
-      setFilters(filterGroupToFilters(newFilterGroup))
+      const newFilters = filterGroupToFilters(newFilterGroup)
+      if (!isEqual(newFilters, filters)) {
+        track('table_editor_filter_applied', { filterCount: newFilters.length })
+      }
+      setFilters(newFilters)
     },
-    [setFilters]
+    [filters, setFilters, track]
   )
 
   const actions = useMemo(

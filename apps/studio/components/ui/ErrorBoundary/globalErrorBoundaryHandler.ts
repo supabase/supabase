@@ -2,8 +2,8 @@ import * as Sentry from '@sentry/react'
 import type { ErrorInfo } from 'react'
 
 import { getChunkLoadReloadDecision, isChunkLoadError } from '@/lib/chunk-load-error'
-import { METRICS_ENVIRONMENT } from '@/lib/constants'
-import { sendFrontendMetric } from '@/lib/frontend-metrics'
+import { BASE_PATH, METRICS_ENVIRONMENT } from '@/lib/constants'
+import { getMetricFlow, sendFrontendMetric } from '@/lib/frontend-metrics'
 
 const countedErrors = new WeakSet<object>()
 
@@ -18,7 +18,10 @@ export function reportGlobalCrashMetric(error: unknown) {
       if (countedErrors.has(error)) return
       countedErrors.add(error)
     }
-    sendFrontendMetric('global_crash')
+    sendFrontendMetric(
+      'global_crash',
+      getMetricFlow(window.location.pathname.slice(BASE_PATH.length))
+    )
   } catch {
     // Never let metrics break the error handler
   }

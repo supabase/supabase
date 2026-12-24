@@ -15,7 +15,7 @@ type ValueFor<T extends CustomContentKey> = ReturnType<
  * files. Mirrors the `getCustomContent` helper used in TSX code, and follows
  * the same `data`/path-or-render-function pattern as `SharedData`.
  *
- * @param data - The `custom-content.json` key to read, e.g. `navigation:logo`.
+ * @param data - The `custom-content.json` key to read, e.g. `metadata:title`.
  * @param children - How to access the selected value. If it is a render
  *                   function, it takes the value as a param. If it is a
  *                   string, it takes a path through the value, formatted like
@@ -25,11 +25,11 @@ type ValueFor<T extends CustomContentKey> = ReturnType<
  * <CustomContent data="metadata:title" />
  *
  * @example Address a nested field with a path
- * <CustomContent data="navigation:logo">light</CustomContent>
+ * <CustomContent data="mcp:servers">remote</CustomContent>
  *
  * @example Use a render function for richer output
- * <CustomContent data="navigation:logo">
- *   {(logo) => <img src={logo?.light} />}
+ * <CustomContent data="mcp:servers">
+ *   {(servers) => <code>{servers?.remote}</code>}
  * </CustomContent>
  */
 function CustomContent<T extends CustomContentKey>({

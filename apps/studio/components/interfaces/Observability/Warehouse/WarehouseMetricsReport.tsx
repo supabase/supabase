@@ -1,5 +1,4 @@
 import { useIsFetching, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useParams } from 'common'
 import dayjs from 'dayjs'
 import { RefreshCwIcon, WarehouseIcon } from 'lucide-react'
 import { useState } from 'react'
@@ -34,6 +33,7 @@ import { type WarehouseMetricName } from '@/data/warehouse/warehouse-metrics-api
 import type { WarehouseMetricsData } from '@/data/warehouse/warehouse-metrics-query'
 import { warehouseMetricsQueryOptions } from '@/data/warehouse/warehouse-metrics-query'
 import { useWarehouseSetupStatusQuery } from '@/data/warehouse/warehouse-setup-status-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useIsWarehouseEnabled } from '@/hooks/misc/useIsWarehouseEnabled'
 import { useRefreshHandler, useReportDateRange } from '@/hooks/misc/useReportDateRange'
 import { IS_PLATFORM } from '@/lib/constants'
@@ -95,7 +95,7 @@ export const WarehouseMetricsReport = () => {
 }
 
 const WarehouseMetricsReportContent = () => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const queryClient = useQueryClient()
   const [showDatePicker, setShowDatePicker] = useState(false)
   const {
