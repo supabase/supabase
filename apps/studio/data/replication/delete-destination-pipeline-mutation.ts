@@ -1,9 +1,10 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 
 import { invalidateReplicationPipelineQueries } from './invalidate-pipeline-queries'
 import { replicationKeys } from './keys'
 import { pipelineIdSchema } from './pipeline-id'
+import type { ReplicationPipelinesData } from './pipelines-query'
 import { del, handleError } from '@/data/fetchers'
 import type { StudioError } from '@/lib/errors/studio-errors'
 import type { UseCustomMutationOptions } from '@/types'
@@ -40,6 +41,32 @@ async function deleteDestinationPipeline(
 
 type DeleteDestinationPipelineData = Awaited<ReturnType<typeof deleteDestinationPipeline>>
 
+/**
+ * Drops a deleted pipeline from the list at once, rather than after the refetch, when reads of its
+ * status would already fail, then refreshes what depends on it.
+ */
+export async function forgetDeletedPipeline(
+  queryClient: QueryClient,
+  projectRef: string | undefined,
+  clusterId: string | undefined,
+  pipelineId: string
+) {
+  queryClient.setQueryData<ReplicationPipelinesData>(
+    replicationKeys.pipelines(projectRef, clusterId),
+    (pipelines) =>
+      pipelines && {
+        ...pipelines,
+        pipelines: pipelines.pipelines.filter(({ id }) => id !== pipelineId),
+      }
+  )
+  await Promise.all([
+    queryClient.invalidateQueries({
+      queryKey: replicationKeys.destinations(projectRef, clusterId),
+    }),
+    invalidateReplicationPipelineQueries(queryClient, projectRef, clusterId),
+  ])
+}
+
 export const useDeleteDestinationPipelineMutation = ({
   onSuccess,
   onError,
@@ -57,14 +84,12 @@ export const useDeleteDestinationPipelineMutation = ({
   return useMutation<DeleteDestinationPipelineData, StudioError, DeleteDestinationPipelineParams>({
     mutationFn: (vars) => deleteDestinationPipeline(vars),
     async onSuccess(data, variables, context) {
-      const { projectRef } = variables
-      await Promise.all([
-        queryClient.invalidateQueries({
-          queryKey: replicationKeys.destinations(projectRef, variables.clusterId),
-        }),
-        invalidateReplicationPipelineQueries(queryClient, projectRef, variables.clusterId),
-      ])
-
+      await forgetDeletedPipeline(
+        queryClient,
+        variables.projectRef,
+        variables.clusterId,
+        variables.pipelineId
+      )
       await onSuccess?.(data, variables, context)
     },
     async onError(data, variables, context) {

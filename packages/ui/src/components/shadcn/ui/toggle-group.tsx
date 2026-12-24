@@ -136,7 +136,7 @@ const ToggleGroupIndicator = ({
       'w-[var(--active-segment-width,0)] translate-x-[var(--active-segment-left,0)]',
       'transition-none opacity-0',
       'group-data-[segment-indicator-ready]/segmented:opacity-100',
-      'group-data-[segment-indicator-ready]/segmented:transition-[translate,width]',
+      'motion-safe:group-data-[segment-indicator-ready]/segmented:transition-[translate,width]',
       'group-data-[segment-indicator-ready]/segmented:duration-[250ms]',
       'group-data-[segment-indicator-ready]/segmented:ease-move',
       'motion-reduce:transition-none',

@@ -23,7 +23,6 @@ import { useTableApiAccessQuery } from '@/data/privileges/table-api-access-query
 import { useLoadBalancersQuery } from '@/data/read-replicas/load-balancers-query'
 import { useReadReplicasQuery } from '@/data/read-replicas/replicas-query'
 import { useIsSchemaExposed } from '@/hooks/misc/useIsSchemaExposed'
-import { useQuerySchemaState } from '@/hooks/misc/useSchemaQueryState'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import {
   checkDataApiPrivilegesNonEmpty,
@@ -38,6 +37,7 @@ import { useDatabaseSelectorStateSnapshot } from '@/state/database-selector'
 namespace ApiAccessToggleProps {
   type New = {
     type: 'new'
+    schemaName: string
   }
   type Duplicate = {
     type: 'duplicate'
@@ -87,12 +87,8 @@ const useTableApiAccessHandler = (
   const isDuplicate = params.type === 'duplicate'
   const isExisting = params.type === 'edit'
 
-  const { selectedSchema } = useQuerySchemaState()
-  const currentTableSchema = isNewTable
-    ? selectedSchema
-    : isDuplicate
-      ? params.templateSchemaName
-      : params.schemaName
+  const currentTableSchema =
+    params.type === 'duplicate' ? params.templateSchemaName : params.schemaName
 
   const { data: project } = useSelectedProjectQuery({ enabled })
   const schemaExposure = useIsSchemaExposed(
@@ -164,7 +160,7 @@ const useTableApiAccessHandler = (
   })
   useEffect(() => {
     resetState()
-  }, [params.type, selectedSchema, permissionsTemplateSchema, permissionsTemplateTable])
+  }, [params.type, currentTableSchema, permissionsTemplateSchema, permissionsTemplateTable])
 
   const syncDefaultPrivileges = useEffectEvent(() => {
     if (!isNewTable) return

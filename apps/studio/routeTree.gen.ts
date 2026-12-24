@@ -306,6 +306,7 @@ import { Route as ApiPlatformStorageRefVectorBucketsIdIndexRouteImport } from '.
 import { Route as ApiV1ProjectsRefFunctionsSlugIndexRouteImport } from './routes/api/v1/projects/$ref/functions/$slug/index'
 import { Route as ApiV1ProjectsRefFunctionsSlugBodyRouteImport } from './routes/api/v1/projects/$ref/functions/$slug/body'
 import { Route as ProjectRefIntegrationsIdPageIdChildIdIndexRouteImport } from './routes/project/$ref/integrations/$id/$pageId/$childId/index'
+import { Route as ApiPlatformProjectsRefAnalyticsLogDrainsUuidTestRouteImport } from './routes/api/platform/projects/$ref/analytics/log-drains/$uuid/test'
 import { Route as ApiPlatformStorageRefBucketsIdObjectsIndexRouteImport } from './routes/api/platform/storage/$ref/buckets/$id/objects/index'
 import { Route as ApiPlatformStorageRefBucketsIdObjectsListRouteImport } from './routes/api/platform/storage/$ref/buckets/$id/objects/list'
 import { Route as ApiPlatformStorageRefBucketsIdObjectsListV2RouteImport } from './routes/api/platform/storage/$ref/buckets/$id/objects/list-v2'
@@ -1967,6 +1968,12 @@ const ProjectRefIntegrationsIdPageIdChildIdIndexRoute =
     path: '/$id/$pageId/$childId/',
     getParentRoute: () => ProjectRefIntegrationsRoute,
   } as any)
+const ApiPlatformProjectsRefAnalyticsLogDrainsUuidTestRoute =
+  ApiPlatformProjectsRefAnalyticsLogDrainsUuidTestRouteImport.update({
+    id: '/test',
+    path: '/test',
+    getParentRoute: () => ApiPlatformProjectsRefAnalyticsLogDrainsUuidRoute,
+  } as any)
 const ApiPlatformStorageRefBucketsIdObjectsIndexRoute =
   ApiPlatformStorageRefBucketsIdObjectsIndexRouteImport.update({
     id: '/api/platform/storage/$ref/buckets/$id/objects/',
@@ -2318,7 +2325,7 @@ export interface FileRoutesByFullPath {
   '/project/$ref/integrations/$id/$pageId/': typeof ProjectRefIntegrationsIdPageIdIndexRoute
   '/api/platform/auth/$ref/users/$id/factors': typeof ApiPlatformAuthRefUsersIdFactorsRoute
   '/api/platform/projects/$ref/analytics/endpoints/$name': typeof ApiPlatformProjectsRefAnalyticsEndpointsNameRoute
-  '/api/platform/projects/$ref/analytics/log-drains/$uuid': typeof ApiPlatformProjectsRefAnalyticsLogDrainsUuidRoute
+  '/api/platform/projects/$ref/analytics/log-drains/$uuid': typeof ApiPlatformProjectsRefAnalyticsLogDrainsUuidRouteWithChildren
   '/api/platform/projects/$ref/config/secrets/update-status': typeof ApiPlatformProjectsRefConfigSecretsUpdateStatusRoute
   '/api/platform/projects/$ref/content/folders/$id': typeof ApiPlatformProjectsRefContentFoldersIdRoute
   '/api/platform/projects/$ref/content/item/$id': typeof ApiPlatformProjectsRefContentItemIdRoute
@@ -2330,6 +2337,7 @@ export interface FileRoutesByFullPath {
   '/api/platform/storage/$ref/vector-buckets/$id/': typeof ApiPlatformStorageRefVectorBucketsIdIndexRoute
   '/api/v1/projects/$ref/functions/$slug/': typeof ApiV1ProjectsRefFunctionsSlugIndexRoute
   '/project/$ref/integrations/$id/$pageId/$childId/': typeof ProjectRefIntegrationsIdPageIdChildIdIndexRoute
+  '/api/platform/projects/$ref/analytics/log-drains/$uuid/test': typeof ApiPlatformProjectsRefAnalyticsLogDrainsUuidTestRoute
   '/api/platform/storage/$ref/buckets/$id/objects/list': typeof ApiPlatformStorageRefBucketsIdObjectsListRoute
   '/api/platform/storage/$ref/buckets/$id/objects/list-v2': typeof ApiPlatformStorageRefBucketsIdObjectsListV2Route
   '/api/platform/storage/$ref/buckets/$id/objects/move': typeof ApiPlatformStorageRefBucketsIdObjectsMoveRoute
@@ -2609,7 +2617,7 @@ export interface FileRoutesByTo {
   '/project/$ref/integrations/$id/$pageId': typeof ProjectRefIntegrationsIdPageIdIndexRoute
   '/api/platform/auth/$ref/users/$id/factors': typeof ApiPlatformAuthRefUsersIdFactorsRoute
   '/api/platform/projects/$ref/analytics/endpoints/$name': typeof ApiPlatformProjectsRefAnalyticsEndpointsNameRoute
-  '/api/platform/projects/$ref/analytics/log-drains/$uuid': typeof ApiPlatformProjectsRefAnalyticsLogDrainsUuidRoute
+  '/api/platform/projects/$ref/analytics/log-drains/$uuid': typeof ApiPlatformProjectsRefAnalyticsLogDrainsUuidRouteWithChildren
   '/api/platform/projects/$ref/config/secrets/update-status': typeof ApiPlatformProjectsRefConfigSecretsUpdateStatusRoute
   '/api/platform/projects/$ref/content/folders/$id': typeof ApiPlatformProjectsRefContentFoldersIdRoute
   '/api/platform/projects/$ref/content/item/$id': typeof ApiPlatformProjectsRefContentItemIdRoute
@@ -2621,6 +2629,7 @@ export interface FileRoutesByTo {
   '/api/platform/storage/$ref/vector-buckets/$id': typeof ApiPlatformStorageRefVectorBucketsIdIndexRoute
   '/api/v1/projects/$ref/functions/$slug': typeof ApiV1ProjectsRefFunctionsSlugIndexRoute
   '/project/$ref/integrations/$id/$pageId/$childId': typeof ProjectRefIntegrationsIdPageIdChildIdIndexRoute
+  '/api/platform/projects/$ref/analytics/log-drains/$uuid/test': typeof ApiPlatformProjectsRefAnalyticsLogDrainsUuidTestRoute
   '/api/platform/storage/$ref/buckets/$id/objects/list': typeof ApiPlatformStorageRefBucketsIdObjectsListRoute
   '/api/platform/storage/$ref/buckets/$id/objects/list-v2': typeof ApiPlatformStorageRefBucketsIdObjectsListV2Route
   '/api/platform/storage/$ref/buckets/$id/objects/move': typeof ApiPlatformStorageRefBucketsIdObjectsMoveRoute
@@ -2920,7 +2929,7 @@ export interface FileRoutesById {
   '/project/$ref/integrations/$id/$pageId/': typeof ProjectRefIntegrationsIdPageIdIndexRoute
   '/api/platform/auth/$ref/users/$id/factors': typeof ApiPlatformAuthRefUsersIdFactorsRoute
   '/api/platform/projects/$ref/analytics/endpoints/$name': typeof ApiPlatformProjectsRefAnalyticsEndpointsNameRoute
-  '/api/platform/projects/$ref/analytics/log-drains/$uuid': typeof ApiPlatformProjectsRefAnalyticsLogDrainsUuidRoute
+  '/api/platform/projects/$ref/analytics/log-drains/$uuid': typeof ApiPlatformProjectsRefAnalyticsLogDrainsUuidRouteWithChildren
   '/api/platform/projects/$ref/config/secrets/update-status': typeof ApiPlatformProjectsRefConfigSecretsUpdateStatusRoute
   '/api/platform/projects/$ref/content/folders/$id': typeof ApiPlatformProjectsRefContentFoldersIdRoute
   '/api/platform/projects/$ref/content/item/$id': typeof ApiPlatformProjectsRefContentItemIdRoute
@@ -2932,6 +2941,7 @@ export interface FileRoutesById {
   '/api/platform/storage/$ref/vector-buckets/$id/': typeof ApiPlatformStorageRefVectorBucketsIdIndexRoute
   '/api/v1/projects/$ref/functions/$slug/': typeof ApiV1ProjectsRefFunctionsSlugIndexRoute
   '/project/$ref/integrations/$id/$pageId/$childId/': typeof ProjectRefIntegrationsIdPageIdChildIdIndexRoute
+  '/api/platform/projects/$ref/analytics/log-drains/$uuid/test': typeof ApiPlatformProjectsRefAnalyticsLogDrainsUuidTestRoute
   '/api/platform/storage/$ref/buckets/$id/objects/list': typeof ApiPlatformStorageRefBucketsIdObjectsListRoute
   '/api/platform/storage/$ref/buckets/$id/objects/list-v2': typeof ApiPlatformStorageRefBucketsIdObjectsListV2Route
   '/api/platform/storage/$ref/buckets/$id/objects/move': typeof ApiPlatformStorageRefBucketsIdObjectsMoveRoute
@@ -3242,6 +3252,7 @@ export interface FileRouteTypes {
     | '/api/platform/storage/$ref/vector-buckets/$id/'
     | '/api/v1/projects/$ref/functions/$slug/'
     | '/project/$ref/integrations/$id/$pageId/$childId/'
+    | '/api/platform/projects/$ref/analytics/log-drains/$uuid/test'
     | '/api/platform/storage/$ref/buckets/$id/objects/list'
     | '/api/platform/storage/$ref/buckets/$id/objects/list-v2'
     | '/api/platform/storage/$ref/buckets/$id/objects/move'
@@ -3533,6 +3544,7 @@ export interface FileRouteTypes {
     | '/api/platform/storage/$ref/vector-buckets/$id'
     | '/api/v1/projects/$ref/functions/$slug'
     | '/project/$ref/integrations/$id/$pageId/$childId'
+    | '/api/platform/projects/$ref/analytics/log-drains/$uuid/test'
     | '/api/platform/storage/$ref/buckets/$id/objects/list'
     | '/api/platform/storage/$ref/buckets/$id/objects/list-v2'
     | '/api/platform/storage/$ref/buckets/$id/objects/move'
@@ -3843,6 +3855,7 @@ export interface FileRouteTypes {
     | '/api/platform/storage/$ref/vector-buckets/$id/'
     | '/api/v1/projects/$ref/functions/$slug/'
     | '/project/$ref/integrations/$id/$pageId/$childId/'
+    | '/api/platform/projects/$ref/analytics/log-drains/$uuid/test'
     | '/api/platform/storage/$ref/buckets/$id/objects/list'
     | '/api/platform/storage/$ref/buckets/$id/objects/list-v2'
     | '/api/platform/storage/$ref/buckets/$id/objects/move'
@@ -6042,6 +6055,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProjectRefIntegrationsIdPageIdChildIdIndexRouteImport
       parentRoute: typeof ProjectRefIntegrationsRoute
     }
+    '/api/platform/projects/$ref/analytics/log-drains/$uuid/test': {
+      id: '/api/platform/projects/$ref/analytics/log-drains/$uuid/test'
+      path: '/test'
+      fullPath: '/api/platform/projects/$ref/analytics/log-drains/$uuid/test'
+      preLoaderRoute: typeof ApiPlatformProjectsRefAnalyticsLogDrainsUuidTestRouteImport
+      parentRoute: typeof ApiPlatformProjectsRefAnalyticsLogDrainsUuidRoute
+    }
     '/api/platform/storage/$ref/buckets/$id/objects/': {
       id: '/api/platform/storage/$ref/buckets/$id/objects/'
       path: '/api/platform/storage/$ref/buckets/$id/objects'
@@ -6872,14 +6892,29 @@ const ApiV1ProjectsRefApiKeysRouteWithChildren =
     ApiV1ProjectsRefApiKeysRouteChildren,
   )
 
+interface ApiPlatformProjectsRefAnalyticsLogDrainsUuidRouteChildren {
+  ApiPlatformProjectsRefAnalyticsLogDrainsUuidTestRoute: typeof ApiPlatformProjectsRefAnalyticsLogDrainsUuidTestRoute
+}
+
+const ApiPlatformProjectsRefAnalyticsLogDrainsUuidRouteChildren: ApiPlatformProjectsRefAnalyticsLogDrainsUuidRouteChildren =
+  {
+    ApiPlatformProjectsRefAnalyticsLogDrainsUuidTestRoute:
+      ApiPlatformProjectsRefAnalyticsLogDrainsUuidTestRoute,
+  }
+
+const ApiPlatformProjectsRefAnalyticsLogDrainsUuidRouteWithChildren =
+  ApiPlatformProjectsRefAnalyticsLogDrainsUuidRoute._addFileChildren(
+    ApiPlatformProjectsRefAnalyticsLogDrainsUuidRouteChildren,
+  )
+
 interface ApiPlatformProjectsRefAnalyticsLogDrainsRouteChildren {
-  ApiPlatformProjectsRefAnalyticsLogDrainsUuidRoute: typeof ApiPlatformProjectsRefAnalyticsLogDrainsUuidRoute
+  ApiPlatformProjectsRefAnalyticsLogDrainsUuidRoute: typeof ApiPlatformProjectsRefAnalyticsLogDrainsUuidRouteWithChildren
 }
 
 const ApiPlatformProjectsRefAnalyticsLogDrainsRouteChildren: ApiPlatformProjectsRefAnalyticsLogDrainsRouteChildren =
   {
     ApiPlatformProjectsRefAnalyticsLogDrainsUuidRoute:
-      ApiPlatformProjectsRefAnalyticsLogDrainsUuidRoute,
+      ApiPlatformProjectsRefAnalyticsLogDrainsUuidRouteWithChildren,
   }
 
 const ApiPlatformProjectsRefAnalyticsLogDrainsRouteWithChildren =

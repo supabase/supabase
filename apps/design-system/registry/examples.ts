@@ -1274,6 +1274,11 @@ export const examples: Registry = [
   // },
   // fragments
   {
+    name: 'banner-demo',
+    type: 'components:example',
+    files: ['example/banner-demo.tsx'],
+  },
+  {
     name: 'text-confirm-dialog-demo',
     type: 'components:example',
     files: ['example/text-confirm-dialog-demo.tsx'],
@@ -1710,6 +1715,11 @@ export const examples: Registry = [
     name: 'color-usage-surface-studio',
     type: 'docs:example',
     files: ['example/color-usage-surface-studio.tsx'],
+  },
+  {
+    name: 'color-usage-surface-stack',
+    type: 'docs:example',
+    files: ['example/color-usage-surface-stack.tsx'],
   },
   {
     name: 'color-usage-surface-studio-frame',

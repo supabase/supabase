@@ -46,6 +46,7 @@ const ACTION_RESOURCE_TYPES: Partial<Record<TelemetryEvent['action'], TelemetryR
   storage_public_bucket_select_policy_warning_dismiss_button_clicked: 'policy',
   storage_url_signing_key_created: 'key',
   storage_url_signing_key_updated: 'key',
+  storage_url_signing_key_removed: 'key',
   realtime_toggle_table_clicked: 'table',
   database_schema_visualizer_find_table_clicked: 'table',
   start_project_button_clicked: 'project',

@@ -2036,6 +2036,7 @@ export type BulkUpdateFunctionBody = globalThis.ReadonlyArray<{
   readonly entrypoint_path?: string
   readonly import_map_path?: string
   readonly ezbr_sha256?: string
+  readonly source_sha256?: string
 }>
 
 export type BulkUpdateFunctionResponse_Output = {

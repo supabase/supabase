@@ -1,26 +1,63 @@
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, stripSearchParams } from '@tanstack/react-router'
 import { IS_PLATFORM } from 'common'
-import { parseAsArrayOf, parseAsJson, parseAsString, useQueryStates } from 'nuqs'
 import { Admonition } from 'ui-patterns/Admonition'
+import { z } from 'zod'
 
 import { OBSERVABILITY_DOCS_HREFS } from '@/components/interfaces/Observability/Observability.constants'
 import { useIndexAdvisorStatus } from '@/components/interfaces/QueryPerformance/hooks/useIsIndexAdvisorStatus'
 import { useQueryPerformanceSort } from '@/components/interfaces/QueryPerformance/hooks/useQueryPerformanceSort'
 import { QueryPerformance } from '@/components/interfaces/QueryPerformance/QueryPerformance'
+import {
+  QUERY_PERFORMANCE_PRESET_VALUES,
+  QUERY_PERFORMANCE_REPORT_TYPES,
+  QUERY_PERFORMANCE_SORT_COLUMNS,
+  QUERY_PERFORMANCE_SORT_ORDERS,
+  QUERY_SOURCE_VALUES,
+} from '@/components/interfaces/QueryPerformance/QueryPerformance.constants'
 import { type QuerySource } from '@/components/interfaces/QueryPerformance/QueryPerformance.types'
 import { useQueryPerformanceInfiniteQuery } from '@/components/interfaces/QueryPerformance/useQueryPerformanceQuery'
 import { PRESET_CONFIG } from '@/components/interfaces/Reports/Reports.constants'
 import { Presets } from '@/components/interfaces/Reports/Reports.types'
 import { queriesFactory } from '@/components/interfaces/Reports/Reports.utils'
-import {
-  NumericFilter,
-  numericFilterSchema,
-} from '@/components/interfaces/Reports/v2/ReportsNumericFilter'
+import { numericFilterSchema } from '@/components/interfaces/Reports/v2/ReportsNumericFilter'
 import { DatabaseSelector } from '@/components/ui/DatabaseSelector'
 import { DocsButton } from '@/components/ui/DocsButton'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
+import {
+  searchBoolean,
+  searchEnum,
+  searchJsonObject,
+  searchString,
+  searchStringArray,
+} from '@/lib/search-params'
+
+const QUERY_PERFORMANCE_SEARCH_DEFAULTS = {
+  search: '',
+  roles: [] as string[],
+  sources: [] as QuerySource[],
+  indexAdvisor: false,
+  preset: QUERY_PERFORMANCE_REPORT_TYPES.UNIFIED,
+}
+
+const queryPerformanceSearchSchema = z.object({
+  sort: searchEnum(QUERY_PERFORMANCE_SORT_COLUMNS),
+  order: searchEnum(QUERY_PERFORMANCE_SORT_ORDERS),
+  search: searchString(''),
+  roles: searchStringArray([], { acceptLegacyCsv: true }),
+  sources: searchStringArray([], { acceptLegacyCsv: true }).transform((items) =>
+    items.filter((item): item is QuerySource =>
+      (QUERY_SOURCE_VALUES as readonly string[]).includes(item)
+    )
+  ),
+  callsFilter: searchJsonObject(numericFilterSchema),
+  totalTimeFilter: searchJsonObject(numericFilterSchema),
+  indexAdvisor: searchBoolean(false),
+  preset: searchEnum(QUERY_PERFORMANCE_PRESET_VALUES, QUERY_PERFORMANCE_REPORT_TYPES.UNIFIED),
+})
 
 export const Route = createFileRoute('/project/$ref/observability/query-performance')({
+  validateSearch: queryPerformanceSearchSchema,
+  search: { middlewares: [stripSearchParams(QUERY_PERFORMANCE_SEARCH_DEFAULTS)] },
   component: QueryPerformanceReport,
   staticData: {
     observabilityLayoutTitle: 'Query Performance',
@@ -29,39 +66,20 @@ export const Route = createFileRoute('/project/$ref/observability/query-performa
 
 const REPORT_TITLE = 'Query Performance'
 
-const parseNumericFilter = (value: unknown): NumericFilter | null => {
-  const parsed = numericFilterSchema.safeParse(value)
-  return parsed.success ? parsed.data : null
-}
-
 function QueryPerformanceReport() {
   const { ref } = Route.useParams()
   const { data: project, isLoading: isLoadingProject } = useSelectedProjectQuery()
   const { isIndexAdvisorEnabled } = useIndexAdvisorStatus()
   const { sort: sortConfig } = useQueryPerformanceSort()
 
-  const [
-    {
-      search: searchQuery,
-      roles,
-      sources,
-      callsFilter: callsFilterRaw,
-      totalTimeFilter: totalTimeFilterRaw,
-      indexAdvisor,
-    },
-  ] = useQueryStates({
-    sort: parseAsString,
-    order: parseAsString,
-    search: parseAsString.withDefault(''),
-    roles: parseAsArrayOf(parseAsString).withDefault([]),
-    sources: parseAsArrayOf(parseAsString).withDefault([]),
-    callsFilter: parseAsJson(parseNumericFilter),
-    totalTimeFilter: parseAsJson(parseNumericFilter),
-    indexAdvisor: parseAsString.withDefault('false'),
-  })
-
-  const callsFilter = callsFilterRaw ?? undefined
-  const totalTimeFilter = totalTimeFilterRaw ?? undefined
+  const {
+    search: searchQuery,
+    roles,
+    sources,
+    callsFilter,
+    totalTimeFilter,
+    indexAdvisor,
+  } = Route.useSearch()
 
   const config = PRESET_CONFIG[Presets.QUERY_PERFORMANCE]
   const hooks = queriesFactory(config.queries, ref)
@@ -73,11 +91,11 @@ function QueryPerformanceReport() {
     orderBy: sortConfig || undefined,
     preset: 'unified',
     roles,
-    sources: sources as QuerySource[],
+    sources,
     runIndexAdvisor: isIndexAdvisorEnabled,
     callsFilter,
     totalTimeFilter,
-    filterIndexAdvisor: indexAdvisor === 'true',
+    filterIndexAdvisor: indexAdvisor,
   })
 
   if (!isLoadingProject && !project) {

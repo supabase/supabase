@@ -19,6 +19,10 @@ Load the file you need rather than the whole directory. No tool enforces the gui
 
 Load these before working. `pm-the-docs`, `write-the-docs`, `edit-the-docs`, `ask-the-docs`, and `review-the-docs` back the docs authoring process. See `CONTRIBUTING.md` for which stage each covers. They apply the style guide above. For architecture questions (MDX pipeline, GraphQL endpoint, search embeddings, federated docs, build pipeline), `ask-the-docs` has the reference notes.
 
+## Legacy search embeddings
+
+The GraphQL Content API (`searchDocs`) reads `page` / `page_section` (and `_nimbus`), fed by `.github/workflows/search.yml` via `pnpm run embeddings`. This is separate from Search V2. Never run `embeddings*` scripts locally: they upsert into production and call OpenAI. New env vars these scripts read must be added to the `embeddings` task `passThroughEnv` in `turbo.jsonc`.
+
 ## Test requirements
 
 Before running tests for `apps/docs`, ensure local Supabase is available and the DB is in a known state.

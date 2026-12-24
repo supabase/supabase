@@ -223,7 +223,7 @@ export const OverviewMetrics = ({ metrics, isLoading, error }: OverviewMetricsPr
                 search={{
                   its: startDate,
                   ite: endDate,
-                  isHelper: 'true',
+                  isHelper: true,
                   helperText: 'Last 24 hours',
                 }}
                 className="text-foreground underline underline-offset-2 decoration-foreground-muted hover:decoration-foreground transition-all text-sm inline-flex items-center gap-x-1.5"

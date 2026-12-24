@@ -1,5 +1,4 @@
 import { Link } from '@tanstack/react-router'
-import { useParams } from 'common'
 import dayjs from 'dayjs'
 import { useMemo } from 'react'
 import {
@@ -19,6 +18,7 @@ import { AlertError } from '@/components/ui/AlertError'
 import { InlineLink } from '@/components/ui/InlineLink'
 import { useInfraMonitoringAttributesQuery } from '@/data/analytics/infra-monitoring-query'
 import { useMaxConnectionsQuery } from '@/data/database/max-connections-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 
 type DatabaseInfrastructureSectionProps = {
@@ -38,7 +38,7 @@ export const DatabaseInfrastructureSection = ({
   slowQueriesCount = 0,
   slowQueriesLoading = false,
 }: DatabaseInfrastructureSectionProps) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const { data: project } = useSelectedProjectQuery()
 
   // refreshKey forces date recalculation when user clicks refresh button
@@ -138,8 +138,8 @@ export const DatabaseInfrastructureSection = ({
       <div className="grid grid-cols-3 gap-2">
         <Link
           to="/project/$ref/observability/query-performance"
-          params={{ ref: projectRef ?? '_' }}
-          search={{ totalTimeFilter: JSON.stringify({ operator: '>', value: 1000 }) }}
+          params={{ ref: projectRef }}
+          search={{ totalTimeFilter: { operator: '>', value: 1000 } }}
           className="block group"
         >
           <MetricCard isLoading={slowQueriesLoading}>

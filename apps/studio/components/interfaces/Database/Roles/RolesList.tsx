@@ -1,6 +1,5 @@
 import { partition, sortBy } from 'lodash'
 import { PlusIcon, SearchIcon, XIcon } from 'lucide-react'
-import { parseAsBoolean, parseAsString, useQueryState } from 'nuqs'
 import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { Badge, Button, cn, Tooltip, TooltipContent, TooltipTrigger } from 'ui'
@@ -18,11 +17,14 @@ import { SparkBar } from '@/components/ui/SparkBar'
 import { useDatabaseRoleDeleteMutation } from '@/data/database-roles/database-role-delete-mutation'
 import { useDatabaseRolesQuery } from '@/data/database-roles/database-roles-query'
 import { useMaxConnectionsQuery } from '@/data/database/max-connections-query'
+import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { onSearchInputEscape } from '@/lib/keyboard'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 import { useShortcut } from '@/state/shortcuts/useShortcut'
+
+const { useQueryStates } = createQueryHooks('/project/$ref/database/roles')
 
 export const RolesList = () => {
   const { data: project } = useSelectedProjectQuery()
@@ -69,16 +71,13 @@ export const RolesList = () => {
   } = useDatabaseRoleDeleteMutation({
     onSuccess: () => {
       toast.success(`Successfully deleted role`)
-      setSelectedRoleIdToDelete(null)
+      void setRoleQuery({ delete: undefined })
     },
   })
 
-  const [isCreatingRole, setIsCreatingRole] = useQueryState(
-    'new',
-    parseAsBoolean.withDefault(false)
-  )
-
-  const [selectedRoleIdToDelete, setSelectedRoleIdToDelete] = useQueryState('delete', parseAsString)
+  const [{ new: isCreatingRoleFlag, delete: selectedRoleIdToDelete }, setRoleQuery] =
+    useQueryStates(['new', 'delete'])
+  const isCreatingRole = isCreatingRoleFlag === true
   const roles = sortBy(data ?? [], (r) => r.name.toLocaleLowerCase())
   const roleToDelete = roles?.find((role) => role.id.toString() === selectedRoleIdToDelete)
 
@@ -109,9 +108,9 @@ export const RolesList = () => {
   useEffect(() => {
     if (isSuccess && !!selectedRoleIdToDelete && !roleToDelete && !isSuccessDelete) {
       toast('Role cannot be found')
-      setSelectedRoleIdToDelete(null)
+      void setRoleQuery({ delete: undefined })
     }
-  }, [isSuccess, selectedRoleIdToDelete, roleToDelete, isSuccessDelete, setSelectedRoleIdToDelete])
+  }, [isSuccess, selectedRoleIdToDelete, roleToDelete, isSuccessDelete, setRoleQuery])
 
   return (
     <>
@@ -210,13 +209,13 @@ export const RolesList = () => {
             <Shortcut
               id={SHORTCUT_IDS.LIST_PAGE_NEW_ITEM}
               label="Add new role"
-              onTrigger={() => setIsCreatingRole(true)}
+              onTrigger={() => void setRoleQuery({ new: true })}
               side="bottom"
             >
               <Button
                 variant="primary"
                 icon={<PlusIcon size={12} />}
-                onClick={() => setIsCreatingRole(true)}
+                onClick={() => void setRoleQuery({ new: true })}
               >
                 Add role
               </Button>
@@ -255,7 +254,7 @@ export const RolesList = () => {
                   disabled
                   key={role.id}
                   role={role}
-                  onSelectDelete={setSelectedRoleIdToDelete}
+                  onSelectDelete={(id) => void setRoleQuery({ delete: id })}
                 />
               ))}
         </section>
@@ -279,7 +278,7 @@ export const RolesList = () => {
                   key={role.id}
                   disabled={!canUpdateRoles}
                   role={role}
-                  onSelectDelete={setSelectedRoleIdToDelete}
+                  onSelectDelete={(id) => void setRoleQuery({ delete: id })}
                 />
               ))}
         </section>
@@ -289,12 +288,15 @@ export const RolesList = () => {
         <NoSearchResults searchString={filterString} onResetFilter={() => setFilterString('')} />
       )}
 
-      <CreateRolePanel visible={isCreatingRole} onClose={() => setIsCreatingRole(false)} />
+      <CreateRolePanel
+        visible={isCreatingRole}
+        onClose={() => void setRoleQuery({ new: undefined })}
+      />
 
       <ConfirmationModal
         visible={!!roleToDelete}
         loading={isDeleting}
-        onCancel={() => setSelectedRoleIdToDelete(null)}
+        onCancel={() => void setRoleQuery({ delete: undefined })}
         title={`Confirm to delete role "${roleToDelete?.name}"`}
         onConfirm={deleteRole}
       >
