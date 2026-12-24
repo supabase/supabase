@@ -1,0 +1,21 @@
+{
+  "name": "e2e-self-hosted",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test:self-hosted": "vitest run --project smoke",
+    "typecheck": "tsc --noEmit",
+    "lint": "oxlint ."
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "catalog:"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "oxlint": "catalog:",
+    "oxlint-config-supabase": "workspace:*",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}
