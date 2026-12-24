@@ -144,16 +144,24 @@ describe('code block serialization and rendering', () => {
 
   it('falls back to raw code when Twoslash notations are malformed', async () => {
     twoslasher.mockRejectedValueOnce(new Error('Compilation failed'))
+    highlight.mockResolvedValueOnce({
+      tokens: [
+        [{ content: 'const a = 1', offset: 0, type: 0 }],
+        [{ content: '// ---cut-start---', offset: 12, type: 1 }],
+        [{ content: 'const b = 2', offset: 31, type: 0 }],
+      ],
+    })
     const contents = 'const a = 1\n// ---cut-start---\nconst b = 2'
     const block = await CodeBlock({ contents, lang: 'ts' })
 
+    expect(highlight).toHaveBeenCalledWith(contents, 'ts')
     const $ = load(renderToStaticMarkup(block.props.children))
     expect(
       $('.code-line-content')
         .toArray()
         .map((element) => $(element).text())
-    ).toEqual(contents.split('\n'))
-    expect(block.props.controls.props.content).toBe(contents)
+    ).toEqual(['const a = 1', '// ---cut-start---', 'const b = 2'])
+    expect(block.props.controls.props.content).toBe('const a = 1\nconst b = 2')
   })
 
   it('handles a rejected idle close and runs Twoslash again', async () => {
