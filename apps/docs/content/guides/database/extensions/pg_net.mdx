@@ -446,6 +446,36 @@ This doesn't expose request data to unauthenticated or client-side users, for tw
   access or modify its objects through the API.
 - `anon` and `authenticated` are `NOLOGIN` roles, so they can't establish a direct database connection.
 
+On newer hosted Supabase Postgres images (including `supabase/postgres#2628`), the `postgres` role
+holds `WITH GRANT OPTION` on the `net` schema and on `net.http_get`, `net.http_post`, and
+`net.http_delete`, so `postgres` can revoke direct grants from `anon`, `authenticated`, and
+`service_role`. On older un-migrated images, `supabase_admin` owns the `net` schema and all `pg_net`
+objects without granting `GRANT OPTION` to `postgres`, so `REVOKE USAGE` or `REVOKE EXECUTE` run as
+`postgres` completes without an error but does not change effective privileges. Likewise, any
+remaining `PUBLIC` grants owned by `supabase_admin` (such as defaults on `pg_net` versions prior to
+1.0.0) cannot be revoked by `postgres`.
+
+<Admonition type="caution" title="Never expose the net schema through the Data API">
+
+Because `anon` and `authenticated` can inherit or hold `EXECUTE` on `net.http_get`, `net.http_post`,
+and `net.http_delete`, never add `net` to your exposed Data API schemas (`pgrst.db_schemas`).
+Exposing `net` through PostgREST lets unauthenticated callers trigger arbitrary outbound HTTP
+requests (SSRF).
+
+</Admonition>
+
+To confirm `net` is not exposed to PostgREST, inspect the `authenticator` role configuration:
+
+```sql
+select rolconfig from pg_roles where rolname = 'authenticator';
+```
+
+When application logic needs to call `pg_net` from Postgres, wrap the call in a `security definer`
+function placed in a private schema. If the wrapper function must live in an exposed schema, revoke
+`execute` on that wrapper function from `public`, `anon`, and `authenticated` and grant it only to
+`service_role` (or the specific roles that need it). See
+[Function privileges](/docs/guides/database/functions#function-privileges).
+
 ## Troubleshooting
 
 The Security Advisor might report that `pg_net` is installed in the `public` schema. Postgres defines the extension as non-relocatable, so `alter extension pg_net set schema extensions` can't move it. Instead, drop the extension and create it in the `extensions` schema:
