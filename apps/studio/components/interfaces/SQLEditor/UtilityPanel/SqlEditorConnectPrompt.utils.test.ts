@@ -35,7 +35,6 @@ describe('getCreatedPublicTables', () => {
 describe('buildConnectPrompt', () => {
   it('carries the project URL, the key and every created table', () => {
     const prompt = buildConnectPrompt({
-      projectName: 'My project',
       projectUrl: 'https://abcdefgh.supabase.co',
       publishableKey: 'sb_publishable_example',
       tables: ['todos', 'profiles'],

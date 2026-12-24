@@ -11,6 +11,7 @@ import CopyButton from '@/components/ui/CopyButton'
 import { apiKeysQueryOptions, getKeys } from '@/data/api-keys/api-keys-query'
 import { useProjectApiUrl } from '@/data/config/project-endpoint-query'
 import { useProjectRef } from '@/hooks/misc/routeParams'
+import { useIsSchemaExposed } from '@/hooks/misc/useIsSchemaExposed'
 import { useLocalStorageQuery } from '@/hooks/misc/useLocalStorage'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { usePHFlag } from '@/hooks/ui/useFlag'
@@ -56,9 +57,14 @@ export const SqlEditorConnectPrompt = ({ tables }: SqlEditorConnectPromptProps) 
     )
   )
   const publishableKey = apiKeys?.publishableKey?.api_key ?? apiKeys?.anonKey?.api_key
+  const { data: isPublicSchemaExposed } = useIsSchemaExposed(
+    { projectRef, schemaName: 'public' },
+    { enabled: canLoadProjectDetails }
+  )
 
   // Both arms need the same conditions, or the exposed groups stop being comparable.
-  const isEligible = canLoadProjectDetails && !!projectUrl && !!publishableKey
+  const isEligible =
+    canLoadProjectDetails && !!projectUrl && !!publishableKey && isPublicSchemaExposed === true
 
   useEffect(() => {
     if (!isEligible || variant === null || exposedProjectRefs.has(projectRef)) return
@@ -68,12 +74,7 @@ export const SqlEditorConnectPrompt = ({ tables }: SqlEditorConnectPromptProps) 
 
   if (!isEligible || variant !== 'test' || !isDismissalLoaded || isDismissed) return null
 
-  const prompt = buildConnectPrompt({
-    projectName: project.name,
-    projectUrl,
-    publishableKey,
-    tables,
-  })
+  const prompt = buildConnectPrompt({ projectUrl, publishableKey, tables })
 
   return (
     <div className="shrink-0 px-4 py-3">

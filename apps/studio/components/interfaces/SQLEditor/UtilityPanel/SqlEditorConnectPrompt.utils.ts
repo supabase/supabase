@@ -23,21 +23,19 @@ export function getCreatedPublicTables(sql: string): string[] {
 }
 
 type ConnectPromptDetails = {
-  projectName: string
   projectUrl: string
   publishableKey: string
   tables: readonly string[]
 }
 
 export function buildConnectPrompt({
-  projectName,
   projectUrl,
   publishableKey,
   tables,
 }: ConnectPromptDetails): string {
   const qualifiedTables = tables.map((table) => `\`public.${table}\``)
 
-  return `Connect my app to my Supabase project "${projectName}" and make it read from the database. Tell me your plan and wait for my go-ahead before you change my files or my database.
+  return `Connect my app to my Supabase project and make it read from the database. Tell me your plan and wait for my go-ahead before you change my files or my database.
 
 Project details (none of these are secrets):
 - SUPABASE_URL: ${projectUrl}
