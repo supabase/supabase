@@ -36,6 +36,7 @@ export const TypeCard = ({ name, href, summary }: TypeInfo & { name: string }) =
     if (!isOpen || !isHoverOpen.current) return
     // a click keeps a hover card open, so the pointer can leave it
     event.preventDefault()
+    clearTimeout(timer.current)
     isHoverOpen.current = false
   }
 
