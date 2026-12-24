@@ -60,7 +60,7 @@ At the start of a run the suite prints the stack it found: base URL, directory, 
 ## Tiers and flags
 
 - **Black-box.** Needs the base URL and the stack's `.env`. Works against a remote stack when you have a copy of its `.env`.
-- **Docker tier.** Needs Docker on this host and the stack's containers on it: container state, logs, `psql` in the database container. On by default when both are found.
+- **Docker tier.** Needs Docker on this host and the stack's containers and directory on it: container state, logs, `psql` in the database container, a throwaway Edge Function in `volumes/functions`. On by default when they are found.
 - **Disruptive.** Restarts a container or crashes a worker. Off unless `SELF_HOSTED_DISRUPTIVE=1`. Never set it for a stack that serves real users.
 - **Slow.** Takes longer than about 30 seconds. Off unless `SELF_HOSTED_SLOW=1`.
 
@@ -86,14 +86,16 @@ smoke/     tests against a live stack (the `smoke` Vitest project)
 | `helpers/docker.ts`       | Docker tier: `compose()`, `composeOrThrow()`, `stackContainers()`, `declaredServices()`, `psql()`                                                                        |
 | `helpers/ready.ts`        | `waitForGateway()` after a restart or recreate, `waitFor()` for anything that settles a moment later                                                                     |
 | `helpers/names.ts`        | `uniqueName()`, `uniqueSqlName()` and the cleanup registry `onCleanup()`                                                                                                 |
+| `helpers/functions.ts`    | Docker tier: `createFunction()` writes a throwaway Edge Function into the stack's `volumes/functions` and registers its removal                                          |
 | `helpers/global-setup.ts` | Runs once per run: checks that the base URL answers, detects the Docker tier. Read-only                                                                                  |
 | `helpers/setup.ts`        | Runs in every test file: executes the cleanup registry when the file ends                                                                                                |
 
 ## Groups
 
-| Group  | File                   | Covers                                                                                         |
-| ------ | ---------------------- | ---------------------------------------------------------------------------------------------- |
-| Health | `smoke/health.test.ts` | The gateway serves every upstream, Studio's basic auth, every service of the config is healthy |
+| Group  | File                   | Covers                                                                                                                                                                                                                                          |
+| ------ | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Health | `smoke/health.test.ts` | The gateway serves every upstream, Studio's basic auth, every service of the config is healthy                                                                                                                                                  |
+| Logs   | `smoke/logs.test.ts`   | Needs the `analytics` service. Studio's log queries for every table Vector ships to, the arrival of gateway, Auth and Edge Functions logs, requests for analytics end at the dashboard's sign-in, Logflare's health, no batch dropped by Vector |
 
 ## Rules
 
@@ -113,6 +115,7 @@ The legacy JWT keys (`keys.legacy`, `legacyClients`, `legacyKeyHeaders()`) are f
 - Every object a test creates has a name from `uniqueName()` or `uniqueSqlName()`. Both start with `sh-test`.
 - Register the removal with `onCleanup()` right after the object exists, before the first assertion. Removals run when the file ends, newest first, also after a failure. A removal that throws, takes longer than 15 seconds or resolves with an `error` (the way supabase-js reports one) fails the file.
 - Close a connection that removals need with `onCleanup()` too, registered before them, not in an `afterAll` hook: the hooks of a file run before its removals.
+- A throwaway Edge Function comes from `createFunction()`, which names it and registers its removal. Wait until it answers before you assert on it: the first request starts its worker.
 - Don't change a setting or data that the test didn't create.
 - Anything that restarts a container or interrupts a service needs `need.disruptive()`, and it waits with `waitForGateway()` before it returns.
 
@@ -122,6 +125,7 @@ CI logs are public. Tests never print a key, token, password or signed URL, also
 
 - Assert on a status, a length or a boolean, not on a value that contains a secret. `expect(token).toBe(otherToken)` prints both on failure.
 - Text built from a response body, a command line or an error goes through `redact()` first. `addSecret()` registers a value created at run time.
+- Don't put log lines of the stack into an assertion or a message: a logged request can carry a token in its query string. Compare a status, a count, or fields you selected by name.
 - Test data uses made-up values.
 
 ### Skips: requirements, not branches
