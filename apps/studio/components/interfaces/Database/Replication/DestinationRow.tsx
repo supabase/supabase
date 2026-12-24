@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { useParams } from 'common'
-import { ChevronRightIcon, MinusIcon } from 'lucide-react'
+import { ChevronRightIcon } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { cn, TableCell, TableRow } from 'ui'
@@ -118,11 +118,19 @@ export const DestinationRow = ({
   // is still running. Say what's actually happening instead.
   const { syncingCount } = getInitialSyncProgress(tableStatuses)
   const isInitialSyncRunning = syncingCount > 0
-  const isCaughtUp = lagBytes === 0
   // Hide old table errors while an optimistic lifecycle action is displayed.
   const isPipelineStopped = statusName === PipelineStatusName.STOPPED
   const isTransitioning = requestStatus !== PipelineStatusRequestStatus.None
   const hasTableErrors = errorCount > 0 && !isPipelineStopped && !isTransitioning
+  const isLagLive =
+    (lifecycleState === undefined || lifecycleState === 'ready') &&
+    statusName === PipelineStatusName.STARTED &&
+    isPipelineStatusSuccess &&
+    !isTransitioning &&
+    !isReplicationStatusError
+  const isLagLoading =
+    (lifecycleState !== 'moving' && isPipelineStatusLoading && !isReplicationStatusError) ||
+    (isLagLive && isReplicationStatusLoading)
 
   // Check if a newer pipeline version is available (one-time check cached for session)
   const { data: versionData } = useReplicationPipelineVersionQuery({
@@ -175,21 +183,27 @@ export const DestinationRow = ({
     }
   }
 
-  // Five distinct states, so early returns rather than a ternary chain.
   const renderLag = () => {
-    if (isReplicationStatusLoading) return <ShimmeringLoader className="h-5 w-20 py-0" />
-    if (isInitialSyncRunning)
+    if (isLagLoading) return <ShimmeringLoader className="h-5 w-20 py-0" />
+
+    if (isLagLive && isInitialSyncRunning)
       return <span className="text-foreground-light whitespace-nowrap">Initial sync</span>
-    if (isReplicationStatusError || !applyLag)
+
+    if (!isLagLive || typeof lagBytes !== 'number' || !Number.isFinite(lagBytes))
       return (
         <>
-          <MinusIcon size={18} className="text-foreground-light" aria-hidden />
+          <span className="text-foreground-muted/50" aria-hidden>
+            &mdash;
+          </span>
           <span className="sr-only">Lag unavailable</span>
         </>
       )
-    if (isCaughtUp)
-      return <span className="text-foreground-light whitespace-nowrap">Caught up</span>
-    return <span className="text-foreground-light whitespace-nowrap">{lag.display}</span>
+
+    return (
+      <span className="text-foreground-light whitespace-nowrap">
+        {lagBytes === 0 ? 'Caught up' : lag.display}
+      </span>
+    )
   }
 
   return (
@@ -269,7 +283,7 @@ export const DestinationRow = ({
 
           <TableCell>
             <div aria-live="polite" aria-atomic="true">
-              {isReplicationStatusLoading && <span className="sr-only">Loading lag</span>}
+              {isLagLoading && <span className="sr-only">Loading lag</span>}
               {renderLag()}
             </div>
           </TableCell>

@@ -82,6 +82,7 @@ import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganizati
 import { useSelectedOrganizationCreatedAtQuery } from '@/hooks/misc/useSelectedOrganizationCreatedAt'
 import { usePHFlag } from '@/hooks/ui/useFlag'
 import { DOCS_URL, PROJECT_STATUS, PROVIDERS, useDefaultProvider } from '@/lib/constants'
+import { sendFrontendMetric } from '@/lib/frontend-metrics'
 import { getInitialMigrationSQLFromGitHubRepo } from '@/lib/integration-utils'
 import { useProfile } from '@/lib/profile'
 import { trimSafeSqlFragment } from '@/lib/sql'
@@ -423,18 +424,17 @@ export const ProjectCreationForm = ({
       if (surface === 'main') navigate({ to: '/project/$ref', params: { ref: res.ref } })
     },
     onError: (error) => {
+      const classification = classifyApiError('project_creation', error)
+      if (classification.errorReason === 'other') {
+        sendFrontendMetric('project_creation_submit_failed')
+      }
       if (isVercelIntegrationFlow) {
         setProjectCreationError(`Failed to create new project: ${error.message}`)
-        trackFunnelError('project_creation', classifyApiError('project_creation', error), 'form')
+        trackFunnelError('project_creation', classification, 'form')
         return
       }
       const toastId = toast.error(`Failed to create new project: ${error.message}`)
-      trackFunnelError(
-        'project_creation',
-        classifyApiError('project_creation', error),
-        'toast',
-        toastId
-      )
+      trackFunnelError('project_creation', classification, 'toast', toastId)
     },
   })
 
@@ -460,8 +460,11 @@ export const ProjectCreationForm = ({
     }
   }
 
-  const onSubmit = async (values: z.infer<typeof FormSchema>) => {
-    if (!currentOrg) return console.error('Unable to retrieve current organization')
+  const submitProject = async (values: z.infer<typeof FormSchema>) => {
+    if (!currentOrg) {
+      sendFrontendMetric('project_creation_submit_failed')
+      return console.error('Unable to retrieve current organization')
+    }
     setProjectCreationError(undefined)
 
     const {
@@ -649,6 +652,16 @@ export const ProjectCreationForm = ({
     }
 
     createProject(data)
+  }
+
+  const onSubmit = async (values: z.infer<typeof FormSchema>) => {
+    sendFrontendMetric('project_creation_submit')
+    try {
+      await submitProject(values)
+    } catch (error) {
+      sendFrontendMetric('project_creation_submit_failed')
+      throw error
+    }
   }
 
   const hasTrackedFormExposed = useRef(false)

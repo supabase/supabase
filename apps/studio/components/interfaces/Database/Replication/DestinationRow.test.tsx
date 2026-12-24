@@ -4,12 +4,14 @@ import userEvent from '@testing-library/user-event'
 import { platformComponents as components } from 'api-types'
 import { mockAnimationsApi } from 'jsdom-testing-mocks'
 import { http, HttpResponse } from 'msw'
+import type { ComponentProps } from 'react'
 import { Table, TableBody } from 'ui'
 import { describe, expect, test, vi } from 'vitest'
 
 import { DestinationRow as DestinationRowComponent } from './DestinationRow'
 import type { SlotLagMetrics } from './ReplicationPipelineStatus/ReplicationPipelineStatus.types'
 import type { DestinationWireResponse } from '@/data/replication/api-types'
+import { replicationKeys } from '@/data/replication/keys'
 import { API_URL } from '@/lib/constants'
 import { PipelineRequestStatusProvider } from '@/state/replication-pipeline-request-status'
 import { customRender } from '@/tests/lib/custom-render'
@@ -28,7 +30,9 @@ type ReplicationPipelineVersionResponse = components['schemas']['PipelineVersion
 // Tooltip/Popover descendants use Web Animations
 mockAnimationsApi()
 
-const DestinationRow = (props: { destinationId: number; clusterId?: string }) => (
+const DestinationRow = (
+  props: Omit<ComponentProps<typeof DestinationRowComponent>, 'clusterId'> & { clusterId?: string }
+) => (
   <PipelineRequestStatusProvider>
     <DestinationRowComponent clusterId={undefined} {...props} />
   </PipelineRequestStatusProvider>
@@ -491,6 +495,111 @@ describe('DestinationRow', () => {
     expect(lag.closest('[aria-live="polite"]')).toHaveAttribute('aria-atomic', 'true')
   })
 
+  test('shows unavailable lag when a pipeline with a zero reading stops', async () => {
+    addAllMocks()
+    const queryClient = new QueryClient()
+    customRender(
+      <Table>
+        <TableBody>
+          <DestinationRow destinationId={DESTINATION_ID} />
+        </TableBody>
+      </Table>,
+      { queryClient }
+    )
+
+    expect(await screen.findByText('Caught up')).toBeVisible()
+
+    addPipelineStatusMock('stopped')
+    await act(() =>
+      queryClient.invalidateQueries({
+        queryKey: replicationKeys.pipelinesStatus('default', PIPELINE_ID),
+      })
+    )
+
+    expect(await screen.findByText('Stopped')).toBeVisible()
+    expect(screen.getByText('Lag unavailable')).toBeInTheDocument()
+    expect(screen.getByText(/\u2014/)).toBeVisible()
+    expect(screen.queryByText('0 bytes')).not.toBeInTheDocument()
+    expect(screen.queryByText('Caught up')).not.toBeInTheDocument()
+  })
+
+  test('shows unavailable lag while a ready source is moving across clusters', async () => {
+    addAllMocks()
+
+    const renderRow = (lifecycleState?: 'moving') => (
+      <Table>
+        <TableBody>
+          <DestinationRow destinationId={DESTINATION_ID} lifecycleState={lifecycleState} />
+        </TableBody>
+      </Table>
+    )
+    const { rerender } = customRender(renderRow())
+
+    expect(await screen.findByText('Caught up')).toBeVisible()
+
+    rerender(renderRow('moving'))
+
+    expect(await screen.findByText('Moving')).toBeVisible()
+    expect(screen.getByText(/\u2014/)).toBeVisible()
+    expect(screen.getByText('Lag unavailable')).toBeInTheDocument()
+    expect(screen.queryByText('0 bytes')).not.toBeInTheDocument()
+    expect(screen.queryByText('Caught up')).not.toBeInTheDocument()
+  })
+
+  test.each([
+    {
+      endpoint: 'status',
+      queryKey: replicationKeys.pipelinesStatus('default', PIPELINE_ID),
+    },
+    {
+      endpoint: 'replication-status',
+      queryKey: replicationKeys.pipelinesReplicationStatus('default', PIPELINE_ID),
+    },
+  ] as const)(
+    'shows unavailable lag instead of cached initial sync after $endpoint polling fails',
+    async ({ endpoint, queryKey }) => {
+      addAllMocks()
+      addReplicationStatusMock(2048, [
+        {
+          id: 1,
+          schema: 'public',
+          name: 'orders',
+          table_id: 1,
+          table_name: 'public.orders',
+          state: { name: 'copying_table' },
+        },
+      ])
+      const queryClient = new QueryClient()
+      customRender(
+        <Table>
+          <TableBody>
+            <DestinationRow destinationId={DESTINATION_ID} />
+          </TableBody>
+        </Table>,
+        { queryClient }
+      )
+
+      expect(await screen.findByText('Initial sync')).toBeVisible()
+
+      addAPIMock({
+        method: 'get',
+        path: `/platform/replication/:ref/pipelines/:pipeline_id/${endpoint}`,
+        response: () =>
+          HttpResponse.json<APIErrorBody>({ message: 'Pipeline unavailable' }, { status: 500 }),
+      })
+      await act(() =>
+        queryClient.invalidateQueries({
+          queryKey,
+        })
+      )
+
+      expect(await screen.findByText('Lag unavailable')).toBeInTheDocument()
+      expect(screen.getByText(/\u2014/)).toBeVisible()
+      expect(screen.queryByText('2 KB')).not.toBeInTheDocument()
+      expect(screen.queryByText('Initial sync')).not.toBeInTheDocument()
+    }
+  )
+
   test('shows formatted lag value when confirmed_flush_lsn_bytes is non-zero', async () => {
     addSourcesMock()
     addDestinationMock()
@@ -537,7 +646,7 @@ describe('DestinationRow', () => {
 
     customRender(<DestinationRow destinationId={DESTINATION_ID} />)
 
-    expect(await screen.findByText('Unavailable')).toBeInTheDocument()
+    expect(await screen.findByText('Lag unavailable')).toBeInTheDocument()
     expect(screen.queryByText('Caught up')).not.toBeInTheDocument()
   })
 
@@ -563,37 +672,44 @@ describe('DestinationRow', () => {
     expect(await screen.findByText('Initial sync')).toBeInTheDocument()
   })
 
-  test('shows initial sync when apply lag is unavailable', async () => {
-    addSourcesMock()
-    addDestinationMock()
-    addPipelinesMock()
-    addPipelineStatusMock('started')
-    addAPIMock({
-      method: 'get',
-      path: '/platform/replication/:ref/pipelines/:pipeline_id/replication-status',
-      response: () =>
-        HttpResponse.json<ReplicationPipelineReplicationStatusResponse>({
-          pipeline_id: PIPELINE_ID,
-          apply_lag: null,
-          table_statuses: [
-            {
-              id: 1,
-              schema: 'public',
-              name: 'orders',
-              table_id: 1,
-              table_name: 'public.orders',
-              state: { name: 'queued' },
-            },
-          ],
-        }),
-    })
-    addVersionMock()
+  test.each([
+    { status: 'started', expected: 'Initial sync', absent: 'Lag unavailable' },
+    { status: 'stopped', expected: 'Lag unavailable', absent: 'Initial sync' },
+  ] as const)(
+    'shows $expected for a $status pipeline with queued tables and no lag reading',
+    async ({ status, expected, absent }) => {
+      addSourcesMock()
+      addDestinationMock()
+      addPipelinesMock()
+      addPipelineStatusMock(status)
+      addAPIMock({
+        method: 'get',
+        path: '/platform/replication/:ref/pipelines/:pipeline_id/replication-status',
+        response: () =>
+          HttpResponse.json<ReplicationPipelineReplicationStatusResponse>({
+            pipeline_id: PIPELINE_ID,
+            apply_lag: null,
+            table_statuses: [
+              {
+                id: 1,
+                schema: 'public',
+                name: 'orders',
+                table_id: 1,
+                table_name: 'public.orders',
+                state: { name: 'queued' },
+              },
+            ],
+          }),
+      })
+      addVersionMock()
 
-    customRender(<DestinationRow destinationId={DESTINATION_ID} />)
+      customRender(<DestinationRow destinationId={DESTINATION_ID} />)
 
-    expect(await screen.findByText('Initial sync')).toBeInTheDocument()
-    expect(screen.queryByText('Lag unavailable')).not.toBeInTheDocument()
-  })
+      expect(await screen.findByText(expected)).toBeInTheDocument()
+      expect(screen.queryByText(absent)).not.toBeInTheDocument()
+      if (status === 'stopped') expect(screen.getByText(/\u2014/)).toBeVisible()
+    }
+  )
 
   test('announces lag loading and replaces it with the resolved value', async () => {
     let resolveReplicationStatus: (

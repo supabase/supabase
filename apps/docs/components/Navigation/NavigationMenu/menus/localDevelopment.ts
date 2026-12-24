@@ -30,6 +30,7 @@ export const localDevelopment: NavMenuConstant = {
         },
         { name: 'Generate TypeScript types', url: '/guides/api/rest/generating-types' },
         { name: 'Generate Python types', url: '/guides/api/rest/generating-python-types' },
+        { name: 'Generate C# types', url: '/guides/api/rest/generating-csharp-types' },
       ],
     },
     {

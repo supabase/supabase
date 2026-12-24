@@ -46,7 +46,7 @@ export const useGitHubConfigQuery = <TData = GithubConfigQueryResponse>(
   }: UseCustomQueryOptions<GithubConfigQueryResponse, Error, TData> = {}
 ) =>
   useQuery<GithubConfigQueryResponse, Error, TData>({
-    // eslint-disable-next-line @tanstack/query/exhaustive-deps
+    // oxlint-disable-next-line @tanstack/query/exhaustive-deps
     queryKey: githubConfigKeys.connection(variables.connectionId, variables.branch),
     queryFn: ({ signal }) => getGitHubConfig(variables, signal),
     enabled: enabled && typeof variables.connectionId !== 'undefined',

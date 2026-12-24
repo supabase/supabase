@@ -48,6 +48,7 @@
     "shiki": "catalog:",
     "tailwindcss": "catalog:",
     "tsconfig": "workspace:*",
-    "tsx": "catalog:"
+    "tsx": "catalog:",
+    "typescript": "catalog:"
   }
 }

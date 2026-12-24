@@ -13,7 +13,7 @@ Before adding a new lint job or CI check, **scan this list first** — see
 PR opened / updated
     │
     ├── Docs Tests                 (pnpm test:docs on relevant docs code/spec changes)
-    ├── TypeScript & Lint          (tsc + eslint)
+    ├── TypeScript & Lint          (tsc + oxlint)
     ├── Check Code Formatting      (oxfmt format check)
     ├── reviewdog                  (inline annotations)
     ├── Validate pull request      (PR metadata)
@@ -44,7 +44,7 @@ Ubuntu runner with concurrency controls to cancel stale builds.
 
 ### 2. TypeScript & Lint (`typecheck.yml`)
 
-TypeScript type checking and ESLint across the monorepo.
+TypeScript type checking and Oxlint across the monorepo.
 
 ### 3. Check Code Formatting (`prettier.yml`)
 

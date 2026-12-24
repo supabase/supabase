@@ -13389,7 +13389,8 @@
             "import_map": { "type": "boolean" },
             "entrypoint_path": { "type": "string" },
             "import_map_path": { "type": "string" },
-            "ezbr_sha256": { "type": "string" }
+            "ezbr_sha256": { "type": "string" },
+            "source_sha256": { "type": "string" }
           },
           "required": ["id", "slug", "name", "status", "version"]
         },

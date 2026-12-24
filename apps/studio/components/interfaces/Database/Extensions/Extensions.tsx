@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { getRouteApi } from '@tanstack/react-router'
 import { isNull, partition } from 'lodash'
 import { AlertCircleIcon, SearchIcon } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
@@ -27,8 +27,10 @@ import { onSearchInputEscape } from '@/lib/keyboard'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 import { useShortcut } from '@/state/shortcuts/useShortcut'
 
+const extensionsRoute = getRouteApi('/project/$ref/database/extensions')
+
 export const Extensions = () => {
-  const { filter } = useParams()
+  const filter = extensionsRoute.useSearch({ select: (search) => search.filter })
   const { data: project } = useSelectedProjectQuery()
   const [filterString, setFilterString] = useState<string>('')
   const searchInputRef = useRef<HTMLInputElement>(null)
@@ -72,7 +74,7 @@ export const Extensions = () => {
   )
 
   useEffect(() => {
-    if (filter !== undefined) setFilterString(filter as string)
+    if (filter !== undefined) setFilterString(filter)
   }, [filter])
 
   return (

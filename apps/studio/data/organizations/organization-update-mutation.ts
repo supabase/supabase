@@ -13,6 +13,8 @@ export type OrganizationUpdateVariables = {
   billing_email?: string
   additional_billing_emails?: components['schemas']['UpdateOrganizationBody']['additional_billing_emails']
   opt_in_tags?: components['schemas']['UpdateOrganizationBody']['opt_in_tags']
+  /** A contact that is left out stays as it is, and `null` removes it */
+  organization_contacts?: components['schemas']['UpdateOrganizationBody']['organization_contacts']
 }
 
 export async function updateOrganization({
@@ -21,12 +23,15 @@ export async function updateOrganization({
   billing_email,
   opt_in_tags,
   additional_billing_emails,
+  organization_contacts,
 }: OrganizationUpdateVariables) {
   const payload: components['schemas']['UpdateOrganizationBody'] = {
     ...(name ? { name } : {}),
     ...(billing_email ? { billing_email } : {}),
     ...(opt_in_tags ? { opt_in_tags } : {}),
     ...(additional_billing_emails ? { additional_billing_emails } : {}),
+    // `null` removes a contact, so only a left-out value is dropped
+    ...(organization_contacts !== undefined ? { organization_contacts } : {}),
   }
 
   const { data, error } = await patch('/platform/organizations/{slug}', {
@@ -100,6 +105,7 @@ export const useOrganizationUpdateMutation = ({
             name: variables.name || prev.name,
             billing_email: variables.billing_email || prev.billing_email,
             opt_in_tags: variables.opt_in_tags || prev.opt_in_tags,
+            organization_contacts: data.organization_contacts,
           }
         }
       )

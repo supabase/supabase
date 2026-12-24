@@ -80,7 +80,6 @@
     "@types/node": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
-    "@typescript/native": "catalog:",
     "config": "workspace:^",
     "gray-matter": "^4.0.3",
     "lodash": "catalog:",

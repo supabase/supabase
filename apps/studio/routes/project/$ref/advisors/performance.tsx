@@ -2,6 +2,13 @@ import { createFileRoute } from '@tanstack/react-router'
 import { useFlag, useParams } from 'common'
 import { useMemo, useState } from 'react'
 import { LoadingLine } from 'ui'
+import {
+  PageHeader,
+  PageHeaderAside,
+  PageHeaderMeta,
+  PageHeaderSummary,
+  PageHeaderTitle,
+} from 'ui-patterns/PageHeader'
 
 import { IssuesCategoryRedirect } from '@/components/interfaces/Issues/IssuesCategoryRedirect'
 import { LINTER_LEVELS } from '@/components/interfaces/Linter/Linter.constants'
@@ -12,7 +19,7 @@ import { LinterPageFooter } from '@/components/interfaces/Linter/LinterPageFoote
 import { LintPageTabs } from '@/components/interfaces/Linter/LintPageTabs'
 import { useAdvisorPageShortcuts } from '@/components/interfaces/Linter/useAdvisorPageShortcuts'
 import { LegacyAdvisorsLayout } from '@/components/layouts/AdvisorsLayout/LegacyAdvisorsLayout'
-import { FormHeader } from '@/components/ui/Forms/FormHeader'
+import { DocsButton } from '@/components/ui/DocsButton'
 import { Lint, useProjectLintsQuery } from '@/data/lint/lint-query'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { DOCS_URL } from '@/lib/constants'
@@ -79,11 +86,16 @@ const ProjectLints = () => {
 
   return (
     <div className="h-full flex flex-col">
-      <FormHeader
-        className="py-4 px-6 mb-0!"
-        title="Performance Advisor"
-        docsUrl={`${DOCS_URL}/guides/observability/advisors`}
-      />
+      <PageHeader size="full" className="py-4 -mb-px! [&>div]:px-6 [&>div]:xl:px-6">
+        <PageHeaderMeta>
+          <PageHeaderSummary>
+            <PageHeaderTitle>Performance Advisor</PageHeaderTitle>
+          </PageHeaderSummary>
+          <PageHeaderAside>
+            <DocsButton href={`${DOCS_URL}/guides/observability/advisors`} />
+          </PageHeaderAside>
+        </PageHeaderMeta>
+      </PageHeader>
       <LintPageTabs
         activeLints={activeLints}
         isLoading={isLoading}

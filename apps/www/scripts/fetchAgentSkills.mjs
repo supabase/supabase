@@ -8,11 +8,11 @@
  * URLs — no rewriting needed on this side.
  *
  * Spec: https://github.com/agentskills/agentskills/pull/254
- * Uses AGENT_SKILLS_GITHUB_TOKEN if set to avoid GitHub's unauthenticated
- * rate limit (60 req/hr per IP, shared across Vercel build machines).
+ * Uses the release download URL instead of the GitHub API, which needs a token
+ * to avoid the unauthenticated rate limit shared across Vercel build machines.
  *
- * If the fetch fails outside production, the committed index.json is kept so
- * preview and local builds don't break on GitHub rate limits.
+ * If the fetch fails, the committed index.json is kept so builds don't break
+ * when GitHub is unavailable.
  */
 
 import { existsSync, promises as fs } from 'node:fs'
@@ -21,26 +21,16 @@ import { fileURLToPath } from 'node:url'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const OUT_DIR = join(__dirname, '..', 'public', '.well-known', 'agent-skills')
-const REPO = 'supabase/agent-skills'
+const INDEX_URL = 'https://github.com/supabase/agent-skills/releases/latest/download/index.json'
 
 async function fetchJson(url) {
-  const headers = { 'User-Agent': 'supabase-www-build' }
-  if (process.env.AGENT_SKILLS_GITHUB_TOKEN) {
-    headers['Authorization'] = `Bearer ${process.env.AGENT_SKILLS_GITHUB_TOKEN}`
-  }
-  const res = await fetch(url, { headers })
+  const res = await fetch(url, { headers: { 'User-Agent': 'supabase-www-build' } })
   if (!res.ok) throw new Error(`GET ${url} → ${res.status}`)
   return res.json()
 }
 
 async function main() {
-  const release = await fetchJson(`https://api.github.com/repos/${REPO}/releases/latest`)
-  console.log(`Fetching agent-skills release: ${release.tag_name}`)
-
-  const indexAsset = release.assets.find((a) => a.name === 'index.json')
-  if (!indexAsset) throw new Error('No index.json found in release assets')
-
-  const index = await fetchJson(indexAsset.browser_download_url)
+  const index = await fetchJson(INDEX_URL)
 
   await fs.mkdir(OUT_DIR, { recursive: true })
   await fs.writeFile(join(OUT_DIR, 'index.json'), JSON.stringify(index, null, 2) + '\n')
@@ -53,10 +43,7 @@ async function main() {
 
 main().catch((err) => {
   console.error(err)
-  const canFallBack = process.env.VERCEL_ENV !== 'production'
-  const hasPreviousWrite = existsSync(join(OUT_DIR, 'index.json'))
-
-  if (canFallBack && hasPreviousWrite) {
+  if (existsSync(join(OUT_DIR, 'index.json'))) {
     console.warn('Done — keeping committed public/.well-known/agent-skills/index.json')
     process.exit(0)
   }

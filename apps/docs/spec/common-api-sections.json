@@ -245,6 +245,12 @@
         "type": "operation"
       },
       {
+        "id": "v2-list-organization-invoices",
+        "title": "List organization invoices",
+        "slug": "v2-list-organization-invoices",
+        "type": "operation"
+      },
+      {
         "id": "v1-list-project-addons",
         "title": "List project addons",
         "slug": "v1-list-project-addons",

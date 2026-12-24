@@ -1,7 +1,7 @@
 [
-  "react-hooks/exhaustive-deps",
+  "react/exhaustive-deps",
   "@tanstack/query/exhaustive-deps",
-  "@typescript-eslint/no-explicit-any",
+  "typescript/no-explicit-any",
   "no-restricted-exports",
   "react/no-unstable-nested-components",
   "jsx-a11y/control-has-associated-label",

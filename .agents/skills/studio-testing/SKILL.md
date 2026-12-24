@@ -17,7 +17,7 @@ add tests merely because a file changed or to chase coverage percentages.
 ### Step 1 — Do NOT write a test when the change is solely:
 
 - **Static guarantees:** TypeScript types, `satisfies Record<K, V>`
-  exhaustiveness, OpenAPI request/response shapes, ESLint rules, Knip dead-code
+  exhaustiveness, OpenAPI request/response shapes, Oxlint rules, Knip dead-code
   checks, or import paths.
 - **Pass-through or declarative code:** Pure markup, layout, or styling; static
   copy or link-href updates; constant maps not verified against an external
@@ -38,7 +38,7 @@ add tests merely because a file changed or to chase coverage percentages.
 
 | Layer           | Use for                                                                                        |
 | --------------- | ---------------------------------------------------------------------------------------------- |
-| Static analysis | Types, `satisfies`, OpenAPI shapes, ESLint, Knip — no runtime test needed                      |
+| Static analysis | Types, `satisfies`, OpenAPI shapes, Oxlint, Knip — no runtime test needed                      |
 | Unit tests      | Non-trivial pure logic: parsers, SQL/URL builders, scoring, date/state math, permission matrix |
 | Component tests | Consequential UI state machines, form submit/rollback, partial failures, flag/permission gates |
 | E2E tests       | Critical journeys or platform vs self-hosted differences lower layers cannot establish         |
@@ -59,7 +59,7 @@ assertions around observable contracts before deleting a regression's only
 guard):
 
 1. **Static-Analysis Kill:** If breaking the guarded behavior already fails
-   `pnpm typecheck`, ESLint, Knip, or OpenAPI types, delete the test.
+   `pnpm typecheck`, Oxlint, Knip, or OpenAPI types, delete the test.
 2. **Concrete-Regression:** State in one sentence a realistic production bug
    that would ship unnoticed without this test (not "someone edits this string").
    If you cannot, delete it.

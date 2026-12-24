@@ -4,10 +4,12 @@ import { LogoLoader } from 'ui'
 
 import { LogsTableName } from '@/components/interfaces/Settings/Logs/Logs.constants'
 import { LogsPreviewer } from '@/components/interfaces/Settings/Logs/LogsPreviewer'
+import { legacyLogsSearchSchema } from '@/hooks/analytics/useLogsUrlState'
 import { useCheckEntitlements } from '@/hooks/misc/useCheckEntitlements'
 
 export const Route = createFileRoute('/project/$ref/logs/dedicated-pooler-logs')({
   component: LogPage,
+  validateSearch: legacyLogsSearchSchema,
   staticData: { logsLayoutTitle: 'Dedicated Pooler Logs' },
 })
 

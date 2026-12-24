@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { buildAgentSetupPrompt } from 'common/agent-setup-prompt'
+import { buildSelfHostedAgentSetupPrompt } from 'common/agent-setup-prompt-self-hosted'
 import { useMemo } from 'react'
 import { getMcpUrl } from 'ui-patterns/McpUrlBuilder/utils/getMcpUrl'
 
@@ -10,6 +11,7 @@ import {
 } from '@/components/interfaces/ConnectSheet/useConnectionStringDatabases'
 import { JWKS_DISCOVERY_PATH } from '@/components/interfaces/ConnectSheet/useConnectServerEnv'
 import { apiKeysQueryOptions, getKeys } from '@/data/api-keys/api-keys-query'
+import { useDeploymentModeQuery } from '@/data/config/deployment-mode-query'
 import { useProjectApiUrl } from '@/data/config/project-endpoint-query'
 import { useDeploymentMode } from '@/hooks/misc/useDeploymentMode'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
@@ -34,6 +36,10 @@ export function useAgentPrompt() {
   const { data: project, isLoading: isLoadingProject } = useSelectedProjectQuery()
   const projectRef = project?.ref
   const deploymentMode = useDeploymentMode()
+  // Off the platform an unresolved mode reads as the CLI stack, which gets a different prompt.
+  // That covers a failed request too, so the prompt waits for a mode that was actually resolved.
+  const { isSuccess: isDeploymentModeResolved } = useDeploymentModeQuery()
+  const isDeploymentModeUnresolved = !IS_PLATFORM && !isDeploymentModeResolved
 
   const { data: apiUrl, isPending: isPendingApiUrl } = useProjectApiUrl({ projectRef })
   const apiKeysGrant = useGrant('GET /v1/projects/{ref}/api-keys', { projectRef })
@@ -50,6 +56,7 @@ export function useAgentPrompt() {
 
   const isLoading =
     isLoadingProject ||
+    isDeploymentModeUnresolved ||
     // without a project ref the API URL queries are disabled, and a disabled query reports pending
     (!!projectRef && isPendingApiUrl) ||
     apiKeysGrant.status === 'loading' ||
@@ -79,5 +86,20 @@ export function useAgentPrompt() {
     isPlatform: IS_PLATFORM,
   })
 
-  return useMemo(() => ({ prompt, isLoading }), [prompt, isLoading])
+  // a self-hosted project gets its own prompt, built from the same connection details
+  const promptForMode = deploymentMode.isSelfHosted
+    ? buildSelfHostedAgentSetupPrompt({
+        project: {
+          apiUrl,
+          publishableKey,
+          jwksUrl: apiUrl ? new URL(JWKS_DISCOVERY_PATH, apiUrl).href : undefined,
+          // without the API URL, getMcpUrl falls back to the address of a local CLI stack
+          mcpUrl: apiUrl ? mcpUrl : undefined,
+          connectionStrings:
+            primaryConnectionStrings && getCopyableConnectionStrings(primaryConnectionStrings),
+        },
+      })
+    : prompt
+
+  return useMemo(() => ({ prompt: promptForMode, isLoading }), [promptForMode, isLoading])
 }
