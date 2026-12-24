@@ -257,8 +257,22 @@ describe('sanitizeNameForDuplicateInColumn', () => {
 
       const result = sanitizeNameForDuplicateInColumn(state, { name: 'file.txt', autofix: true })
 
-      expect(result).toMatch(/^file \(\d+\)\.txt$/)
+      expect(result).toBe('file (3).txt')
       expect(existingNames).not.toContain(result)
+    })
+
+    it('counts suffixes case-insensitively, matching the clash check', () => {
+      const state = makeState([[{ name: 'file.txt' }, { name: 'file (1).txt' }]])
+      expect(sanitizeNameForDuplicateInColumn(state, { name: 'File.txt', autofix: true })).toBe(
+        'File (2).txt'
+      )
+    })
+
+    it('ignores names that only end with the duplicate pattern', () => {
+      const state = makeState([[{ name: 'file.txt' }, { name: 'myfile (99).txt' }]])
+      expect(sanitizeNameForDuplicateInColumn(state, { name: 'file.txt', autofix: true })).toBe(
+        'file (1).txt'
+      )
     })
 
     it('counts a reserved duplicate, so the suffix skips a name an archived file holds', () => {

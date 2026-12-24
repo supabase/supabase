@@ -137,7 +137,9 @@ export function sanitizeNameForDuplicateInColumn(
       const fileExt = fileNameSegments[fileNameSegments.length - 1]
 
       const dupeNameRegex = new RegExp(
-        `${escapeRegExp(fileName)} \\((?<number>\\d+)\\)${fileExt ? '\\.' + escapeRegExp(fileExt) : ''}$`
+        `^${escapeRegExp(fileName)} \\((?<number>\\d+)\\)${fileExt ? '\\.' + escapeRegExp(fileExt) : ''}$`,
+        // The clash check above ignores case, so the suffix scan has to as well.
+        'i'
       )
       const namesWithSuffix = takenNames
         .map((takenName) => takenName.match(dupeNameRegex))
