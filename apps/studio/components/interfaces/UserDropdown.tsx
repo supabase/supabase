@@ -59,13 +59,7 @@ export function UserDropdown({
   const [isOpen, setIsOpen] = useState(false)
 
   return (
-    <DropdownMenu
-      open={isOpen}
-      onOpenChange={(open) => {
-        setIsOpen(open)
-        if (open) track('header_user_dropdown_opened')
-      }}
-    >
+    <DropdownMenu open={isOpen} onOpenChange={setIsOpen}>
       <DropdownMenuTrigger asChild className={cn('border shrink-0 px-3', triggerClassName)}>
         <ButtonTooltip
           className="[&>span]:flex px-0 py-0 rounded-full overflow-hidden h-8 w-8"

@@ -3,23 +3,25 @@ import { Badge, Tooltip, TooltipContent, TooltipTrigger } from 'ui'
 import { InvoiceStatus } from './Invoices.types'
 import { InlineLink } from '@/components/ui/InlineLink'
 import { DOCS_URL } from '@/lib/constants'
+import { formatCurrency } from '@/lib/helpers'
 
 interface InvoiceStatusBadgeProps {
   status: InvoiceStatus
   paymentAttempted: boolean
   paymentProcessing: boolean
+  amountDueCents: number
+  amountRefundedCents: number
 }
 
-const invoiceStatusMapping: Record<
-  InvoiceStatus,
-  { label: string; badgeVariant: React.ComponentProps<typeof Badge>['variant'] }
-> = {
+type BadgeVariant = React.ComponentProps<typeof Badge>['variant']
+
+const invoiceStatusMapping: Record<InvoiceStatus, { label: string; badgeVariant: BadgeVariant }> = {
   [InvoiceStatus.PAID]: {
     label: 'Paid',
     badgeVariant: 'success',
   },
   [InvoiceStatus.VOID]: {
-    label: 'Forgiven',
+    label: 'Voided',
     badgeVariant: 'warning',
   },
 
@@ -39,17 +41,38 @@ const invoiceStatusMapping: Record<
   },
 }
 
+const getStatusMapping = ({
+  status,
+  paymentProcessing,
+  isRefunded,
+  isFullyRefunded,
+}: {
+  status: InvoiceStatus
+  paymentProcessing: boolean
+  isRefunded: boolean
+  isFullyRefunded: boolean
+}): { label: string; badgeVariant: BadgeVariant } | undefined => {
+  if (paymentProcessing) return { label: 'Processing', badgeVariant: 'warning' }
+  if (isFullyRefunded) return { label: 'Refunded', badgeVariant: 'default' }
+  if (isRefunded) return { label: 'Partial refund', badgeVariant: 'default' }
+  return invoiceStatusMapping[status]
+}
+
 const InvoiceStatusBadge = ({
   status,
   paymentAttempted,
   paymentProcessing,
+  amountDueCents,
+  amountRefundedCents,
 }: InvoiceStatusBadgeProps) => {
-  const statusMapping = paymentProcessing
-    ? {
-        label: 'Processing',
-        badgeVariant: 'warning' as React.ComponentProps<typeof Badge>['variant'],
-      }
-    : invoiceStatusMapping[status]
+  const isRefunded = status === InvoiceStatus.PAID && amountRefundedCents > 0
+  const isFullyRefunded = isRefunded && amountRefundedCents >= amountDueCents
+  const statusMapping = getStatusMapping({
+    status,
+    paymentProcessing,
+    isRefunded,
+    isFullyRefunded,
+  })
 
   return (
     <Tooltip>
@@ -90,12 +113,18 @@ const InvoiceStatusBadge = ({
             </p>
           ))}
 
-        {status === InvoiceStatus.PAID && (
+        {isRefunded && (
+          <p>
+            <span translate="no">{formatCurrency(amountRefundedCents / 100)}</span> refunded
+          </p>
+        )}
+
+        {status === InvoiceStatus.PAID && !isRefunded && (
           <p>The invoice has been paid successfully. No further action is required on your side.</p>
         )}
 
         {status === InvoiceStatus.VOID && (
-          <p>This invoice has been forgiven. No further action is required on your side.</p>
+          <p>This invoice has been voided. No further action is required on your side.</p>
         )}
       </TooltipContent>
     </Tooltip>

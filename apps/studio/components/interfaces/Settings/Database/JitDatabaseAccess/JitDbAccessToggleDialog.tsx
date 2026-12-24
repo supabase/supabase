@@ -63,12 +63,12 @@ export function JitDbAccessToggleDialog({
   const enableDescription =
     (affected
       ? `This lets ${affected} open new database connections using their existing access. Apps may need to finish database setup first.`
-      : 'Allow database connections using access tokens. No members currently have active access rules.') +
+      : 'Members with access rules and approved OAuth apps will be able to connect using access tokens.') +
     appsNotice
   const disableDescription =
     (affected
-      ? `This blocks new database connections using access tokens for ${affected}. Existing connections stay open.`
-      : 'Block new database connections using access tokens. Existing connections stay open.') +
+      ? `${affected} will no longer be able to connect using access tokens. Existing connections will stay open.`
+      : 'Members and apps will no longer be able to connect using access tokens. Existing connections will stay open.') +
     appsNotice
 
   return (

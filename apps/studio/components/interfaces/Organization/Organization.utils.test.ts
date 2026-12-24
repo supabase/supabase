@@ -48,4 +48,34 @@ describe('buildOrgUrl', () => {
       )
     })
   })
+
+  describe('when a hash is present', () => {
+    test('keeps the hash on a sub-path', () => {
+      expect(
+        buildOrgUrl({
+          slug: ['general'],
+          orgSlug: 'my-org',
+          queryString: '',
+          hash: 'data-privacy',
+        })
+      ).toBe('/org/my-org/general#data-privacy')
+    })
+
+    test('puts the hash after the query string', () => {
+      expect(
+        buildOrgUrl({
+          slug: ['general'],
+          orgSlug: 'my-org',
+          queryString: 'foo=bar',
+          hash: '#data-privacy',
+        })
+      ).toBe('/org/my-org/general?foo=bar#data-privacy')
+    })
+
+    test('does not append a bare # when the hash is empty', () => {
+      expect(
+        buildOrgUrl({ slug: ['general'], orgSlug: 'my-org', queryString: '', hash: '' })
+      ).not.toContain('#')
+    })
+  })
 })

@@ -1,25 +1,30 @@
 import { describe, expect, it } from 'vitest'
 
 import { getCrumbName, resolveBreadcrumbs } from './breadcrumbs'
-import * as option1NavItems from '~/features/IaNav/option1.constants'
+import type * as NavItems from '~/components/Navigation/NavigationMenu/NavigationMenu.constants'
 
 describe('resolveBreadcrumbs', () => {
   it('drops a crumb that repeats its parent', () => {
-    const names = resolveBreadcrumbs('/guides/database/connecting-to-postgres').map(getCrumbName)
-    expect(names).toEqual(['Database', 'Fundamentals', 'Connecting to your database'])
+    const url = '/guides/database/connecting-to-postgres'
+    const navItems = {
+      database: {
+        title: 'Database',
+        items: [{ name: 'Connect', url, items: [{ name: 'Connect', url }] }],
+      },
+    } as unknown as typeof NavItems
+
+    expect(resolveBreadcrumbs(url, navItems).map(getCrumbName)).toEqual(['Database', 'Connect'])
   })
 
-  it('finds the trail in the option-1 tree that lists a page outside its url prefix', () => {
-    const names = resolveBreadcrumbs('/guides/platform/read-replicas', option1NavItems).map(
-      getCrumbName
-    )
+  it('finds the trail in the tree that lists a page outside its url prefix', () => {
+    const names = resolveBreadcrumbs('/guides/database/replication/read-replicas').map(getCrumbName)
     expect(names).toEqual(['Database', 'Database replication', 'Read replicas', 'Overview'])
   })
 
   it('names a reference library the way the reference menu does', () => {
     expect(resolveBreadcrumbs('/reference/cli/supabase-init')).toMatchObject([
       { name: 'Home', url: '/reference' },
-      { name: 'CLI Commands', url: '/reference/cli/introduction' },
+      { name: 'CLI commands', url: '/reference/cli/introduction' },
     ])
   })
 

@@ -9,8 +9,10 @@ import { act, render, screen, waitFor } from '@testing-library/react'
 import { FrameworkImage, FrameworkLink, useFramework, useParams } from 'common'
 import { Profiler } from 'react'
 import { describe, expect, it, vi } from 'vitest'
+import { z } from 'zod'
 
 import { StudioFrameworkProvider } from './StudioFrameworkProvider'
+import { searchJsonObject } from '@/lib/search-params'
 import { renderRoute } from '@/tests/lib/route-render'
 
 function ProbeComponent() {
@@ -174,5 +176,36 @@ describe('StudioFrameworkProvider', () => {
       finishPending()
       await navPromise
     })
+  })
+
+  it('serializes validated JSON object search params without throwing on null-prototype objects', async () => {
+    function JsonSearchProbe() {
+      const params = useParams()
+      return <span data-testid="filter">{params.f ?? ''}</span>
+    }
+
+    const JsonSearchRoute = createRoute({
+      getParentRoute: () => createRootRoute(),
+      path: 'project/$ref/logs/edge-logs',
+      validateSearch: z.object({ f: searchJsonObject(z.record(z.unknown())) }),
+      component: JsonSearchProbe,
+    })
+
+    const { router } = await renderRoute(JsonSearchRoute, {
+      routeId: '/project/$ref/logs/edge-logs',
+      url: '/project/my-proj/logs/edge-logs?f=%7B%22status%22%3A%7B%22error%22%3Atrue%7D%7D',
+    })
+
+    expect(screen.getByTestId('filter')).toHaveTextContent('{"status":{"error":true}}')
+
+    await act(async () => {
+      await router.navigate({
+        to: '/project/$ref/logs/edge-logs',
+        params: { ref: 'my-proj' },
+        search: { f: { status: { error: true }, extra: 'ok' } },
+      })
+    })
+
+    expect(screen.getByTestId('filter')).toHaveTextContent('{"status":{"error":true},"extra":"ok"}')
   })
 })

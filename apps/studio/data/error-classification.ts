@@ -10,10 +10,10 @@ import {
   UnclassifiedApiError,
   UnexpectedError,
   UserSqlError,
+  type ErrorMetadata,
   type StudioError,
   type StudioErrorInput,
 } from '@/lib/errors/studio-errors'
-import type { ErrorMetadata } from '@/types/base'
 
 export type RawResponseError = Omit<StudioErrorInput, 'service'>
 

@@ -33,7 +33,7 @@ vi.mock('@/hooks/misc/useSelectedProject', () => ({
   useSelectedProjectQuery: mockUseSelectedProjectQuery,
 }))
 
-const HA_TOOLTIP = 'SSL is always enforced on High Availability projects'
+const HA_TOOLTIP = 'SSL is always enforced on High Availability projects.'
 
 function mockProjectSettings() {
   addAPIMock({
@@ -145,6 +145,54 @@ describe('SSLConfiguration', () => {
     expect(sslSwitch).toBeEnabled()
     expect(screen.getByRole('status')).toBeEmptyDOMElement()
     expect(sslEnforcementRequests.count).toBe(1)
+  })
+
+  it.each([true, false])(
+    'keeps the fetched SSL state (%s) when the latest update did not apply',
+    async (database) => {
+      mockUseHighAvailability.mockReturnValue({ isHighAvailability: false, isPending: false })
+      mockSSLEnforcement({ appliedSuccessfully: false, currentConfig: { database } })
+
+      customRender(<SSLConfiguration />)
+
+      const sslSwitch = await screen.findByRole('switch')
+      if (database) expect(sslSwitch).toBeChecked()
+      else expect(sslSwitch).not.toBeChecked()
+      expect(await screen.findByText('SSL enforcement was not updated successfully')).toBeVisible()
+    }
+  )
+
+  it('explains the locked switch in a keyboard-accessible tooltip while preserving the SSL warning', async () => {
+    mockUseHighAvailability.mockReturnValue({ isHighAvailability: false, isPending: false })
+    mockSSLEnforcement({ appliedSuccessfully: false, currentConfig: { database: true } })
+    addAPIMock({
+      method: 'get',
+      path: '/v1/projects/:ref/jit-access',
+      response: () =>
+        HttpResponse.json<JitAccessConfigResponse>({
+          state: 'enabled',
+          appliedSuccessfully: true,
+        }),
+    })
+
+    customRender(<SSLConfiguration />)
+
+    const sslSwitch = await screen.findByRole('switch')
+    await waitFor(() => expect(sslSwitch).toBeDisabled())
+    expect(sslSwitch).toBeChecked()
+    expect(
+      screen.queryByText('SSL enforcement is required while token access is on')
+    ).not.toBeInTheDocument()
+    expect(screen.getByText('SSL enforcement was not updated successfully')).toBeVisible()
+    const switchWrapper = sslSwitch.parentElement
+    if (!switchWrapper) throw new Error('Expected the disabled switch to have a focusable wrapper')
+    expect(switchWrapper).toHaveAttribute('tabindex', '0')
+    fireEvent.focus(switchWrapper)
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(
+      'Database token access requires SSL enforcement.'
+    )
+    await userEvent.click(sslSwitch)
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
   })
 
   it('opens the confirm dialog from the switch and leaves it unchanged on cancel', async () => {

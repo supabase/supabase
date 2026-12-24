@@ -69,6 +69,15 @@ const config = {
           unit: 'seconds',
         },
       },
+      sms_otp: {
+        /**
+         * Wait time between SMS OTP requests to the same user.
+         */
+        period: {
+          value: 60,
+          unit: 'seconds',
+        },
+      },
       password_reset: {
         /**
          * Wait time between requests.

@@ -93,7 +93,7 @@ const LazyChartWrapper = ({ id, children }: PropsWithChildren<{ id: string }>) =
   }, [])
 
   return (
-    <div ref={ref} id={id} className="scroll-mt-16">
+    <div ref={ref} id={id} className="flex h-full scroll-mt-16 flex-col">
       {React.cloneElement(children as React.ReactElement<{ isVisible: boolean }>, { isVisible })}
     </div>
   )
@@ -279,7 +279,7 @@ const ComposedChartHandler = ({
     return (
       <Card
         className={cn(
-          'flex min-h-[280px] w-full flex-col items-center justify-center gap-y-2',
+          'flex min-h-[280px] w-full flex-1 flex-col items-center justify-center gap-y-2',
           className
         )}
       >
@@ -291,10 +291,15 @@ const ComposedChartHandler = ({
 
   if (!combinedData) {
     return (
-      <div className="flex h-64 w-full flex-col items-center justify-center gap-y-2 border border-dashed rounded-md">
+      <Card
+        className={cn(
+          'flex min-h-[280px] w-full flex-1 flex-col items-center justify-center gap-y-2 border-dashed',
+          className
+        )}
+      >
         <WarningIcon />
         <p className="text-xs text-foreground-lighter">Unable to load data for {label}</p>
-      </div>
+      </Card>
     )
   }
 
@@ -302,10 +307,10 @@ const ComposedChartHandler = ({
     <Panel
       noMargin
       noHideOverflow
-      className={cn('relative w-full', className)}
+      className={cn('relative min-h-[280px] w-full flex-1', className)}
       wrapWithLoading={false}
     >
-      <Panel.Content className="flex flex-col gap-4">
+      <Panel.Content className="flex h-full flex-col gap-4">
         <div className="absolute right-6 z-50 flex justify-between scroll-mt-16">{children}</div>
         <ComposedChart
           attributes={attributes}

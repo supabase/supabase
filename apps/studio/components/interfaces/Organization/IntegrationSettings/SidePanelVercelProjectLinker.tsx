@@ -121,13 +121,11 @@ export const SidePanelVercelProjectLinker = () => {
     >
       <div className="py-6 flex flex-col gap-6 bg-studio h-full">
         <SidePanel.Content>
-          <Markdown
-            content={`
+          <Markdown>{`
 ### Choose repository to connect to
 
 Check the details below before proceeding
-          `}
-          />
+          `}</Markdown>
         </SidePanel.Content>
         <SidePanel.Content className="flex flex-col gap-2">
           <ProjectLinker
@@ -143,15 +141,13 @@ Check the details below before proceeding
             choosePrompt="Choose Vercel Project"
             mode="Vercel"
           />
-          <Markdown
-            content={`
+          <Markdown>{`
 The following environment variables will be added:
 
 ${ENV_VAR_RAW_KEYS.map((x) => {
   return `\n - \`${x}\``
 })}
-`}
-          />
+`}</Markdown>
         </SidePanel.Content>
         <SidePanel.Content>
           <ul>

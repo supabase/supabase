@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
+import { Banner } from 'ui-patterns/Banners/Banner'
 
-import { HeaderBanner } from '@/components/interfaces/Organization/HeaderBanner'
 import { InlineLink } from '@/components/ui/InlineLink'
 import { useClockSkewQuery } from '@/data/misc/clock-skew-query'
 import { DOCS_URL } from '@/lib/constants'
@@ -14,7 +14,7 @@ export const ClockSkewBanner = () => {
   if (!isClockSkewed) return null
 
   return (
-    <HeaderBanner
+    <Banner
       variant="warning"
       title="Your computer’s clock appears to be inaccurate"
       description={

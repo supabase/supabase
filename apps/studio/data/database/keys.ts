@@ -1,3 +1,4 @@
+import type { DbIntegrityOperation } from './db-integrity.schema'
 import { sqlKeys } from '@/data/sql/keys'
 
 export const databaseKeys = {
@@ -35,6 +36,8 @@ export const databaseKeys = {
     ['projects', projectRef, 'view-definition', id, includeCreateStatement ?? false] as const,
   backups: (projectRef: string | undefined) =>
     ['projects', projectRef, 'database', 'backups'] as const,
+  downloadableBackups: (projectRef: string | undefined) =>
+    ['projects', projectRef, 'database', 'downloadable-backups'] as const,
   poolingConfiguration: (projectRef: string | undefined) =>
     ['projects', projectRef, 'database', 'pooling-configuration'] as const,
   indexesFromQuery: (projectRef: string | undefined, query: string) =>
@@ -80,12 +83,12 @@ export const databaseKeys = {
     schema: string | undefined,
     table: string | undefined
   ) => ['projects', projectRef, 'table-index-advisor', schema, table] as const,
-  supamonitorEnabled: (projectRef: string | undefined) =>
-    ['projects', projectRef, 'supamonitor-enabled'] as const,
   databaseActivity: (projectRef: string | undefined) =>
     ['projects', projectRef, 'database-activity'] as const,
   authenticatorRoleConfig: (projectRef: string | undefined) =>
     ['projects', projectRef, 'authenticator-role-config'] as const,
+  dbIntegrity: (projectRef: string | undefined, operation: DbIntegrityOperation) =>
+    ['projects', projectRef, 'db-integrity', operation] as const,
 }
 
 export const getLiveTupleEstimateKey = (

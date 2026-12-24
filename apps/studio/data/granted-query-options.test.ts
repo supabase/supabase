@@ -72,7 +72,7 @@ describe('grantedQueryOptions', () => {
   })
 
   test('carries the brand the type-aware lint rule looks for', () => {
-    // fga/no-spread-granted-query-options detects this exact property name (scripts/eslint-rules/fga.cjs).
+    // scripts/check-granted-query-options.ts detects this exact property name.
     const result = grantedQueryOptions({ queryKey, queryFn })
     expectTypeOf(result).toHaveProperty('__grantedQueryOptions')
   })

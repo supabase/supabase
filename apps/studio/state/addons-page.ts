@@ -10,6 +10,8 @@ export function useAddonsPagePanel() {
     parseAsStringLiteral(ADDONS_PANEL_KEYS_ARRAY).withOptions({ history: 'replace' })
   )
 
+  const [, setSource] = useQueryState('source')
+
   const panel = panelParam ?? undefined
 
   const setPanel = (panel: ADDONS_PANEL_KEYS) => {
@@ -18,6 +20,8 @@ export function useAddonsPagePanel() {
 
   const closePanel = () => {
     setPanelParam(null)
+    // A reopen from the page would otherwise report the link's source as its origin.
+    setSource(null)
   }
 
   return {

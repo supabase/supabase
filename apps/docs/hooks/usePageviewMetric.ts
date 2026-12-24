@@ -3,7 +3,7 @@
 import { usePathname } from 'next/navigation'
 import { useEffect, useRef } from 'react'
 
-import { IS_PREVIEW } from '@/lib/constants'
+import { METRICS_ENVIRONMENT } from '@/lib/constants'
 import { sendFrontendMetric } from '@/lib/frontend-metrics'
 
 /**
@@ -15,7 +15,7 @@ export function usePageviewMetric() {
   const lastSentPathname = useRef<string | null>(null)
 
   useEffect(() => {
-    if (!IS_PREVIEW) return
+    if (METRICS_ENVIRONMENT === undefined) return
     // Guards against the StrictMode effect double-invoke
     if (lastSentPathname.current === pathname) return
     lastSentPathname.current = pathname

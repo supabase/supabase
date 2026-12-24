@@ -1,10 +1,8 @@
 import { SupportCategories } from '@supabase/shared-types/out/constants'
-import { useParams } from 'common'
 import { Loader2Icon } from 'lucide-react'
-import { parseAsBoolean, parseAsString, useQueryState } from 'nuqs'
 import { useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
-import { Button, Card, CardContent, Switch } from 'ui'
+import { Button, Card, CardContent, Switch, Tooltip, TooltipContent, TooltipTrigger } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
 
 import type { JitUserRule, SheetMode } from './JitDbAccess.types'
@@ -23,7 +21,6 @@ import { SSLEnforcementConfirmDialog } from '@/components/interfaces/Settings/Da
 import { getServiceVersionsPath } from '@/components/interfaces/Settings/General/ServiceVersions/ServiceVersions.utils'
 import { SupportLink } from '@/components/interfaces/Support/SupportLink'
 import { AlertError } from '@/components/ui/AlertError'
-import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { DynamicLink } from '@/components/ui/DynamicLink'
 import { InlineLink, InlineLinkClassName } from '@/components/ui/InlineLink'
 import { useDatabaseRolesQuery } from '@/data/database-roles/database-roles-query'
@@ -34,13 +31,17 @@ import { useJitDbAccessUpdateMutation } from '@/data/jit-db-access/jit-db-access
 import { useOrganizationMembersQuery } from '@/data/organizations/organization-members-query'
 import { useProjectMembersQuery } from '@/data/projects/project-members-query'
 import { useSSLEnforcementUpdateMutation } from '@/data/ssl-enforcement/ssl-enforcement-update-mutation'
+import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { DOCS_URL, IS_PLATFORM } from '@/lib/constants'
 
+const { useQueryStates } = createQueryHooks('/project/$ref/database/settings')
+
 export const JitDbAccessConfiguration = () => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const { data: project } = useSelectedProjectQuery()
   const { data: organization } = useSelectedOrganizationQuery()
   const parentProjectRef = project?.parent_project_ref
@@ -58,8 +59,7 @@ export const JitDbAccessConfiguration = () => {
   })
 
   const [enabled, setEnabled] = useState(false)
-  const [, setShowCreateRuleSheet] = useQueryState('jit_new', parseAsBoolean.withDefault(false))
-  const [ruleIdToEdit, setRuleIdToEdit] = useQueryState('jit_edit', parseAsString)
+  const [{ jit_edit: ruleIdToEdit = null }, setRuleQuery] = useQueryStates(['jit_edit', 'jit_new'])
   const [pendingJitEnabled, setPendingJitEnabled] = useState<boolean | null>(null)
   const [toggleJitError, setToggleJitError] = useState<string | null>(null)
   const [selectedUserToDelete, setSelectedUserToDelete] = useState<JitUserRule | null>(null)
@@ -79,7 +79,7 @@ export const JitDbAccessConfiguration = () => {
     isError: isErrorJitDbAccessConfiguration,
     isLoading: isLoadingConfiguration,
     isSuccess: isSuccessConfiguration,
-  } = useJitDbAccessQuery({ projectRef: ref }, { enabled: canUpdateJitDbAccess })
+  } = useJitDbAccessQuery({ projectRef: ref })
 
   const {
     data: jitMembers,
@@ -202,8 +202,7 @@ export const JitDbAccessConfiguration = () => {
   const activeRuleCount = activeUsers.length
 
   const resetSheetState = () => {
-    setShowCreateRuleSheet(false)
-    setRuleIdToEdit(null)
+    void setRuleQuery(null)
   }
 
   const getErrorMessage = (error: unknown) =>
@@ -246,14 +245,12 @@ export const JitDbAccessConfiguration = () => {
 
   const openAddRuleSheet = () => {
     if (!canUpdateJitDbAccess) return
-    setRuleIdToEdit(null)
-    setShowCreateRuleSheet(true)
+    void setRuleQuery({ jit_edit: undefined, jit_new: true })
   }
 
   const openEditRuleSheet = (user: JitUserRule) => {
     if (!canUpdateJitDbAccess) return
-    setShowCreateRuleSheet(false)
-    setRuleIdToEdit(user.id)
+    void setRuleQuery({ jit_new: undefined, jit_edit: user.id })
   }
 
   const openDeleteDialog = (user: JitUserRule) => {
@@ -284,35 +281,35 @@ export const JitDbAccessConfiguration = () => {
     isCheckingApps ||
     !canUpdateJitDbAccess
   const showTokenAccessSwitch =
-    !parentProjectRef &&
-    !isErrorJitDbAccessConfiguration &&
-    !isJitDbAccessUnavailable &&
-    canUpdateJitDbAccess
+    !parentProjectRef && !isErrorJitDbAccessConfiguration && !isJitDbAccessUnavailable
 
   const showToggleFailedWarning =
     isSuccessConfiguration &&
     jitDbAccessConfiguration?.state !== 'unavailable' &&
     !jitDbAccessConfiguration.appliedSuccessfully
 
-  const projectReference = ref ? (
-    <>
-      This project <code>{ref}</code>
-    </>
-  ) : (
-    'This project'
-  )
-  const unavailableTitle =
-    unavailableReason === 'postgres_upgrade_required'
-      ? 'Postgres upgrade required'
-      : unavailableReason === 'ssl_enforcement_required'
-        ? 'SSL enforcement required'
-        : 'Database token access unavailable'
-  const unavailableDescription =
-    unavailableReason === 'postgres_upgrade_required'
-      ? 'must be upgraded to Postgres 17 or later before database token access can be enabled.'
-      : unavailableReason === 'ssl_enforcement_required'
-        ? 'must have SSL enforcement enabled before database token access can be enabled.'
-        : 'This feature is currently unavailable for this project. Contact support if you need help enabling it.'
+  const getUnavailableNotice = () => {
+    if (unavailableReason === 'postgres_upgrade_required') {
+      return {
+        title: 'Postgres upgrade required',
+        description: 'Upgrade to Postgres 17 or later to use token access.',
+      }
+    }
+    if (unavailableReason === 'ssl_enforcement_required') {
+      return {
+        title: 'SSL enforcement required',
+        description: canUpdateSSLEnforcement
+          ? 'Token access requires SSL enforcement so that database connections are encrypted.'
+          : 'Token access is unavailable because SSL enforcement is off. Contact your project’s owner or administrator to turn it on.',
+      }
+    }
+    return {
+      title: 'Database token access unavailable',
+      description:
+        'This feature is currently unavailable for this project. Contact support if you need help enabling it.',
+    }
+  }
+  const unavailableNotice = getUnavailableNotice()
 
   useEffect(() => {
     if (!isLoadingConfiguration && jitDbAccessConfiguration) {
@@ -330,8 +327,8 @@ export const JitDbAccessConfiguration = () => {
                 Token access
               </h3>
               <p id="token-access-description" className="text-sm text-foreground-lighter">
-                Allow members and approved apps to connect using{' '}
-                <InlineLink href={`${DOCS_URL}/guides/platform/token-access`}>
+                Allow members and approved OAuth apps to connect using{' '}
+                <InlineLink href={`${DOCS_URL}/guides/platform/database-token-access`}>
                   access tokens
                 </InlineLink>
                 .
@@ -346,15 +343,26 @@ export const JitDbAccessConfiguration = () => {
                     size={16}
                   />
                 )}
-                <Switch
-                  aria-labelledby="token-access-title"
-                  aria-describedby="token-access-description"
-                  aria-busy={isLoadingConfiguration || isRulesLoading || isCheckingApps}
-                  size="large"
-                  checked={enabled}
-                  onCheckedChange={handleJitToggleChange}
-                  disabled={switchDisabled}
-                />
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <div tabIndex={!canUpdateJitDbAccess ? 0 : undefined}>
+                      <Switch
+                        aria-labelledby="token-access-title"
+                        aria-describedby="token-access-description"
+                        aria-busy={isLoadingConfiguration || isRulesLoading || isCheckingApps}
+                        size="large"
+                        checked={enabled}
+                        onCheckedChange={handleJitToggleChange}
+                        disabled={switchDisabled}
+                      />
+                    </div>
+                  </TooltipTrigger>
+                  {!canUpdateJitDbAccess && (
+                    <TooltipContent side="bottom" className="w-64 text-center">
+                      You need additional permissions to update database token access
+                    </TooltipContent>
+                  )}
+                </Tooltip>
               </div>
             )}
           </CardContent>
@@ -411,6 +419,53 @@ export const JitDbAccessConfiguration = () => {
               error={appsError}
             />
           )}
+          {!parentProjectRef && !isErrorJitDbAccessConfiguration && isJitDbAccessUnavailable && (
+            <Admonition
+              type="note"
+              layout="responsive"
+              title={unavailableNotice.title}
+              description={unavailableNotice.description}
+              className="mb-0 rounded-none border-0"
+              actions={
+                unavailableReason === 'postgres_upgrade_required' && ref ? (
+                  <Button asChild>
+                    <DynamicLink href={getServiceVersionsPath(ref)}>Upgrade Postgres</DynamicLink>
+                  </Button>
+                ) : unavailableReason === 'ssl_enforcement_required' ? (
+                  ref &&
+                  canUpdateSSLEnforcement && (
+                    <SSLEnforcementConfirmDialog
+                      isSubmitting={isEnablingSSLEnforcement}
+                      onConfirm={handleEnableSSLEnforcement}
+                    >
+                      <Button loading={isEnablingSSLEnforcement}>Enable SSL enforcement</Button>
+                    </SSLEnforcementConfirmDialog>
+                  )
+                ) : (
+                  <Button asChild>
+                    <SupportLink
+                      queryParams={{
+                        category: SupportCategories.PROBLEM,
+                        projectRef: ref,
+                        subject: unavailableNotice.title,
+                      }}
+                    >
+                      Contact support
+                    </SupportLink>
+                  </Button>
+                )
+              }
+            />
+          )}
+          {!parentProjectRef && isErrorJitDbAccessConfiguration && (
+            <AlertError
+              projectRef={ref}
+              subject="Failed to load database token access"
+              error={jitDbAccessConfigurationError as { message: string } | null}
+              showInstructions={false}
+              className="mb-0 rounded-none border-0"
+            />
+          )}
         </Card>
 
         {parentProjectRef && (
@@ -426,70 +481,6 @@ export const JitDbAccessConfiguration = () => {
                 </InlineLink>{' '}
                 to manage member access rules.
               </>
-            }
-          />
-        )}
-
-        {!parentProjectRef && isErrorJitDbAccessConfiguration && (
-          <AlertError
-            projectRef={ref}
-            subject="Failed to load database token access"
-            error={jitDbAccessConfigurationError as { message: string } | null}
-            showInstructions={false}
-          />
-        )}
-
-        {!parentProjectRef && !isErrorJitDbAccessConfiguration && isJitDbAccessUnavailable && (
-          <Admonition
-            type="note"
-            layout="responsive"
-            title={unavailableTitle}
-            description={
-              unavailableReason === 'postgres_upgrade_required' ||
-              unavailableReason === 'ssl_enforcement_required' ? (
-                <>
-                  {projectReference} {unavailableDescription}
-                </>
-              ) : (
-                unavailableDescription
-              )
-            }
-            actions={
-              unavailableReason === 'postgres_upgrade_required' && ref ? (
-                <Button asChild>
-                  <DynamicLink href={getServiceVersionsPath(ref)}>Upgrade Postgres</DynamicLink>
-                </Button>
-              ) : unavailableReason === 'ssl_enforcement_required' && ref ? (
-                <SSLEnforcementConfirmDialog
-                  isSubmitting={isEnablingSSLEnforcement}
-                  onConfirm={handleEnableSSLEnforcement}
-                >
-                  <ButtonTooltip
-                    disabled={!canUpdateSSLEnforcement}
-                    loading={isEnablingSSLEnforcement}
-                    tooltip={{
-                      content: {
-                        side: 'bottom',
-                        text: 'You need additional permissions to enable SSL enforcement',
-                      },
-                    }}
-                  >
-                    Enable SSL enforcement
-                  </ButtonTooltip>
-                </SSLEnforcementConfirmDialog>
-              ) : (
-                <Button asChild>
-                  <SupportLink
-                    queryParams={{
-                      category: SupportCategories.PROBLEM,
-                      projectRef: ref,
-                      subject: unavailableTitle,
-                    }}
-                  >
-                    Contact support
-                  </SupportLink>
-                </Button>
-              )
             }
           />
         )}

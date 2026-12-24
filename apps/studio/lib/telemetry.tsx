@@ -6,6 +6,7 @@ import {
   useParams,
   useUser,
 } from 'common'
+import type { TelemetryEvent } from 'common/telemetry-constants'
 import { useEffect, useRef } from 'react'
 import { useConsentToast } from 'ui-patterns/consent'
 
@@ -14,13 +15,21 @@ import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganizati
 import { API_URL, IS_PLATFORM } from '@/lib/constants'
 import { toTelemetryPageTitle } from '@/lib/page-title'
 import { IS_SESSION_REPLAY_ENABLED, SESSION_REPLAY_CONFIG } from '@/lib/session-replay'
+import { getStudioSharedTelemetryProperties } from '@/lib/telemetry/shared-properties'
 
 setTelemetryPageTitleResolver(toTelemetryPageTitle)
+
+const getStudioPageEventSharedProperties = (event: TelemetryEvent, pathname?: string) =>
+  getStudioSharedTelemetryProperties({
+    pathname,
+    action: event.action,
+    properties: 'properties' in event ? event.properties : undefined,
+  })
 
 export function Telemetry() {
   // Although this is "technically" breaking the rules of hooks
   // IS_PLATFORM never changes within a session, so this won't cause any issues
-  // eslint-disable-next-line react-hooks/rules-of-hooks
+  // oxlint-disable-next-line react/rules-of-hooks
   const { hasAcceptedConsent } = IS_PLATFORM ? useConsentToast() : { hasAcceptedConsent: true }
 
   // Get org from selected organization query because it's not
@@ -81,7 +90,9 @@ export function Telemetry() {
       hasAcceptedConsent={hasAcceptedConsent}
       enabled={IS_PLATFORM}
       organizationSlug={organization?.slug}
+      projectRef={projectRef}
       sessionReplay={IS_SESSION_REPLAY_ENABLED ? SESSION_REPLAY_CONFIG : undefined}
+      getEventSharedProperties={getStudioPageEventSharedProperties}
     />
   )
 }

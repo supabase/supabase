@@ -62,6 +62,8 @@ const renderHistory = (props: Partial<ComponentProps<typeof VersionHistory>> = {
       expirationMode="and"
       clearPreview={vi.fn()}
       onEditBucket={vi.fn()}
+      onCopyVersionUrl={vi.fn()}
+      onCustomVersionExpiry={vi.fn()}
       {...props}
     />
   )

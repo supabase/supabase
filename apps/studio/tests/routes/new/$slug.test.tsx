@@ -10,6 +10,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { AUTO_ENABLE_RLS_EVENT_TRIGGER_SQL } from '@/components/interfaces/Database/Triggers/EventTriggersList/EventTriggers.constants'
 import customContent from '@/hooks/custom-content/custom-content.json'
 import { FGA_PERMISSIONS } from '@/hooks/misc/useCheckPermissionsV2'
+import { sendFrontendMetric } from '@/lib/frontend-metrics'
 import type { StatusPageResponse } from '@/lib/status-page/status-page.schema'
 import { Route } from '@/routes/new/$slug'
 import { createMockOrganizationResponse } from '@/tests/helpers'
@@ -64,6 +65,11 @@ vi.mock('@/lib/password-strength', () => ({
 
 vi.mock('@/lib/telemetry/track', () => ({ useTrack: () => vi.fn() }))
 
+vi.mock('@/lib/frontend-metrics', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/frontend-metrics')>()),
+  sendFrontendMetric: vi.fn(),
+}))
+
 // The real usePHFlag returns false outside the platform build, so PostHog flags under test are
 // driven through this map (set per render via `renderWizard({ posthogFlags })`). Flags that
 // aren't set fall through to the real hook so other consumers in the wizard keep working.
@@ -104,7 +110,7 @@ vi.mock('@/components/layouts/DefaultLayout', () => ({
 // keep the wizard column markup but skip the auth guard
 vi.mock(import('@/components/layouts/WizardLayout'), async (importOriginal) => {
   const actual = await importOriginal()
-  return { ...actual, default: actual.WizardLayoutWithoutAuth }
+  return { ...actual, default: actual.WizardLayout }
 })
 
 const ORG_SLUG = 'default-org'
@@ -254,6 +260,8 @@ function mockWizardEndpoints(
       ...(overrides.organizations?.[0] ?? mockOrg()),
       created_at: '2026-01-01T00:00:00Z',
       has_oriole_project: false,
+      organization_contacts: { security: null, abuse: null },
+      is_trusted_partner: false,
     },
   })
   mockPermissions(overrides.permissions ?? ADMIN_PERMISSIONS)
@@ -1751,5 +1759,55 @@ describe('project creation wizard', () => {
         expect.stringContaining('Organization is over quota')
       )
     )
+  })
+
+  describe('frontend metrics', () => {
+    const sentMetrics = () => vi.mocked(sendFrontendMetric).mock.calls.map(([name]) => name)
+
+    const submitNewProject = async () => {
+      const { router } = await renderWizard()
+      await fillProjectName('Metrics Project')
+      await generateAndWaitForStrongPassword()
+      fireEvent.click(screen.getByRole('button', { name: 'Create new project' }))
+      return router
+    }
+
+    beforeEach(() => {
+      vi.mocked(sendFrontendMetric).mockClear()
+      mockWizardEndpoints()
+    })
+
+    test('counts a created project as a submit with no failure', async () => {
+      mockCreateProject()
+
+      const router = await submitNewProject()
+
+      await waitFor(() => expect(router.state.location.pathname).toBe('/project/new-project-ref'))
+      expect(sentMetrics()).toEqual(['project_creation_submit'])
+    })
+
+    test.each([
+      ['a known user error', 400, 'Free plan project limit reached', []],
+      ['a server error', 500, 'Metrics test server error', []],
+      [
+        'a rejection no user mistake explains',
+        400,
+        'Request body has an unexpected field',
+        ['project_creation_submit_failed'],
+      ],
+    ])('counts %s', async (_name, status, message, failures) => {
+      addAPIMock({
+        method: 'post',
+        path: '/platform/projects',
+        response: () => HttpResponse.json<APIErrorBody>({ message }, { status }),
+      })
+
+      await submitNewProject()
+
+      await waitFor(() =>
+        expect(toast.error).toHaveBeenCalledWith(expect.stringContaining(message))
+      )
+      expect(sentMetrics()).toEqual(['project_creation_submit', ...failures])
+    })
   })
 })
