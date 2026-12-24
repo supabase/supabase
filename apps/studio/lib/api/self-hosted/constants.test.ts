@@ -43,7 +43,7 @@ describe('api/self-hosted/constants', () => {
 
     it('should fall back to POSTGRES_PORT when invalid', async () => {
       vi.stubEnv('POSTGRES_PORT', '5433')
-      vi.stubEnv('POSTGRES_PUBLIC_PORT', 'invalid')
+      vi.stubEnv('POSTGRES_PUBLIC_PORT', '54322abc')
       const { POSTGRES_PUBLIC_PORT } = await import('./constants')
       expect(POSTGRES_PUBLIC_PORT).toBe(5433)
     })
