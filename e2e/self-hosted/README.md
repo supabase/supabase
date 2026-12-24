@@ -73,29 +73,43 @@ A test that cannot run is skipped, never failed, and the reason is part of its r
 ## Layout
 
 ```text
-helpers/   shared code: every test file builds on these
-smoke/     tests against a live stack (the `smoke` Vitest project)
+helpers/         shared code: every test file builds on these
+smoke/           tests against a live stack (the `smoke` Vitest project)
+smoke/gateway/   what the API gateway lets through, as tables
 ```
 
-| Helper                    | What it gives you                                                                                                                                                        |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `helpers/env.ts`          | The stack's `.env`, read as written (no variable expansion): `baseUrl`, `keys`, `dashboard`, `ports`, `stackVar()`. Also `flags`, and `redact()` to mask secrets in text |
-| `helpers/clients.ts`      | supabase-js clients (`publishableClient()`, `secretClient()`, `legacyClients`), `gatewayFetch()` for raw requests, header helpers for keys and dashboard basic auth      |
-| `helpers/config.ts`       | The table that maps override files to services, and the `config` derived from it. Update it when a compose file adds or removes a service                                |
-| `helpers/services.ts`     | `config` (services, gateway, pooler, Storage backend), `need.*` requirements, `testWhen()` and `describeWhen()`                                                          |
-| `helpers/docker.ts`       | Docker tier: `compose()`, `composeOrThrow()`, `stackContainers()`, `declaredServices()`, `psql()`                                                                        |
-| `helpers/ready.ts`        | `waitForGateway()` after a restart or recreate, `waitFor()` for anything that settles a moment later                                                                     |
-| `helpers/names.ts`        | `uniqueName()`, `uniqueSqlName()` and the cleanup registry `onCleanup()`                                                                                                 |
-| `helpers/functions.ts`    | Docker tier: `createFunction()` writes a throwaway Edge Function into the stack's `volumes/functions` and registers its removal                                          |
-| `helpers/global-setup.ts` | Runs once per run: checks that the base URL answers, detects the Docker tier. Read-only                                                                                  |
-| `helpers/setup.ts`        | Runs in every test file: executes the cleanup registry when the file ends                                                                                                |
+| Helper                    | What it gives you                                                                                                                                                                                                                                                              |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `helpers/env.ts`          | The stack's `.env`, read as written (no variable expansion): `baseUrl`, `keys`, `dashboard`, `ports`, `stackVar()`. Also `flags`, and `redact()` to mask secrets in text                                                                                                       |
+| `helpers/clients.ts`      | supabase-js clients (`publishableClient()`, `secretClient()`, `legacyClients`), `gatewayFetch()` for raw requests, `upgradeStatus()` for a WebSocket upgrade, header helpers for keys and dashboard basic auth                                                                 |
+| `helpers/config.ts`       | The table that maps override files to services, and the `config` derived from it. Update it when a compose file adds or removes a service                                                                                                                                      |
+| `helpers/services.ts`     | `config` (services, gateway, pooler, Storage backend), `need.*` requirements, `testWhen()` and `describeWhen()`                                                                                                                                                                |
+| `helpers/docker.ts`       | Docker tier: `compose()`, `composeOrThrow()`, `stackContainers()`, `declaredServices()`, `psql()`                                                                                                                                                                              |
+| `helpers/ready.ts`        | `waitForGateway()` after a restart or recreate, `waitFor()` for anything that settles a moment later                                                                                                                                                                           |
+| `helpers/names.ts`        | `uniqueName()`, `uniqueSqlName()` and the cleanup registry `onCleanup()`                                                                                                                                                                                                       |
+| `helpers/functions.ts`    | Docker tier: `createFunction()` writes a throwaway Edge Function into the stack's `volumes/functions` and registers its removal, `waitForFunction()` waits until it answers. Also `routerVerifiesJwt()`, and `answeredBy()`: the gateway, the functions router or the function |
+| `helpers/credentials.ts`  | The named credentials a request can carry (`'publishable'`, `'secret + user'`, `'not a key'`, the legacy keys, HS256 tokens), and `credentialHeaders()`                                                                                                                        |
+| `helpers/tables.ts`       | Table rows for gateway checks: the `Row` type, `routeRows()`, `testRows()`, `check()`, `send()`, the gateway's own answers `REFUSED`, `NOT_FOR_THIS_KEY` and `BLOCKED`, and `PerGateway` values with `forGateway()`                                                            |
+| `helpers/hello.ts`        | `testHello()`: cases for the `hello` function that ships with the stack, by who answers the request                                                                                                                                                                            |
+| `helpers/users.ts`        | `createTestUser()`, `signIn()`, `sessionToken()` for one signed-in user per test file, `testEmail()`, `removeUserOnCleanup()`                                                                                                                                                  |
+| `helpers/jwt.ts`          | `mintHs256()` for legacy HS256 tokens, `jwtAlgorithm()`                                                                                                                                                                                                                        |
+| `helpers/global-setup.ts` | Runs once per run: checks that the base URL answers, detects the Docker tier. Read-only                                                                                                                                                                                        |
+| `helpers/setup.ts`        | Runs in every test file: executes the cleanup registry when the file ends                                                                                                                                                                                                      |
 
 ## Groups
 
-| Group  | File                   | Covers                                                                                                                                                                                                                                          |
-| ------ | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Health | `smoke/health.test.ts` | The gateway serves every upstream, Studio's basic auth, every service of the config is healthy                                                                                                                                                  |
-| Logs   | `smoke/logs.test.ts`   | Needs the `analytics` service. Studio's log queries for every table Vector ships to, the arrival of gateway, Auth and Edge Functions logs, requests for analytics end at the dashboard's sign-in, Logflare's health, no batch dropped by Vector |
+| Group                | File                                | Covers                                                                                                                                                                                                                                          |
+| -------------------- | ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Health               | `smoke/health.test.ts`              | The gateway serves every upstream, Studio's basic auth, every service of the config is healthy                                                                                                                                                  |
+| Gateway: `sb_` keys  | `smoke/gateway/keys.test.ts`        | Route by credential for the `sb_` keys, a signed-in user next to them, and requests without a usable key: REST, Auth, the Auth admin API, Storage, S3, GraphQL, Realtime, the `hello` function, the Realtime WebSocket upgrade                  |
+| Gateway: legacy keys | `smoke/gateway/legacy-keys.test.ts` | The same routes with the legacy JWT keys, and HS256 tokens                                                                                                                                                                                      |
+| Gateway: roles       | `smoke/gateway/roles.test.ts`       | Auth signs sessions with the asymmetric key, the format of `JWT_KEYS`, and the database role PostgREST runs a request as, per credential, for `sb_` keys and for legacy keys                                                                    |
+| Gateway: discovery   | `smoke/gateway/discovery.test.ts`   | What needs no key: JWKS, OIDC and OAuth discovery, the OAuth server's endpoints. The consent endpoints need one                                                                                                                                 |
+| Gateway: routes      | `smoke/gateway/routes.test.ts`      | pg-meta is for admin keys, MCP and Realtime's management API are blocked                                                                                                                                                                        |
+| Gateway: CORS        | `smoke/gateway/cors.test.ts`        | Edge Functions answer CORS themselves, REST gets the gateway's CORS, Studio's routes have none                                                                                                                                                  |
+| Gateway: sandbox     | `smoke/gateway/sandbox.test.ts`     | The sandbox Content-Security-Policy on Storage, Edge Functions and REST responses, with content types kept. Studio keeps its own policy                                                                                                         |
+| Gateway: features    | `smoke/gateway/features.test.ts`    | With supabase-js: the life of an Auth user, public signup when the stack allows it, a PostgREST query under RLS. GraphQL answers in one of its two healthy forms                                                                                |
+| Logs                 | `smoke/logs.test.ts`                | Needs the `analytics` service. Studio's log queries for every table Vector ships to, the arrival of gateway, Auth and Edge Functions logs, requests for analytics end at the dashboard's sign-in, Logflare's health, no batch dropped by Vector |
 
 ## Rules
 
@@ -105,6 +119,32 @@ Tests use `SUPABASE_PUBLISHABLE_KEY` and `SUPABASE_SECRET_KEY`. That is what `ke
 
 The legacy JWT keys (`keys.legacy`, `legacyClients`, `legacyKeyHeaders()`) are for compatibility cases, which say so in their name. A legacy key is sent as `apikey` plus `Authorization: Bearer`.
 
+### Gateway checks: rows in a table
+
+What the gateway does with a request is checked row by row: a route, who the request is from, and the status that has to come back. The rows are data at the top of the files in `smoke/gateway/`, and one test is registered per row.
+
+```ts
+const ROWS: Row[] = [
+  ...routeRows(
+    { route: 'Realtime ping', service: 'realtime', path: '/realtime/v1/api/ping' },
+    { publishable: 200, secret: 200, none: REFUSED }
+  ),
+]
+
+describe('sb_ keys', () => {
+  testRows(ROWS)
+})
+```
+
+- **A new check is a new row**, not a new test. `routeRows()` takes a route and one expectation per credential, and names each row after the route, the credential and the status: `Realtime ping, publishable -> 200`.
+- **Credentials have names.** `helpers/credentials.ts` lists what a request can carry: `'publishable'`, `'secret'`, `'publishable + user'` (a signed-in user of an app), `'none'`, `'unknown sb_ key'`, `'not a key'`, the legacy keys and HS256 tokens minted by the test. Add a credential there when a row needs a new one.
+- **An expectation is a status, or a status with `bodyMatches`** when two parties can answer with the same status. A 401 or a 403 can be the gateway's or the service's: use `REFUSED` (no key the gateway knows), `NOT_FOR_THIS_KEY` (the route is not for this key) and `BLOCKED` (the route is closed to everyone) for the gateway's own answers, so a row fails when the service behind it starts to give the answer.
+- **A difference between the gateways is a value in the row**, with the reason: `{ envoy: 401, kong: 200, why: '...' }`. `forGateway()` picks the one for the running gateway. Test bodies have no `if` on the gateway.
+- **A row names the service it needs** and is skipped, with the reason, in a config without it.
+- **Legacy keys have their own tables**, and every legacy credential has `legacy` in its name: the route table in `legacy-keys.test.ts`, and a group of their own in `roles.test.ts`. A legacy key is sent in `apikey` and in `Authorization`. With `apikey` alone the role of the request depends on the gateway, so an `apikey only` row is for routes where the answer doesn't depend on the role.
+- **Tokens:** HS256 tokens are minted with `mintHs256()`. A token signed with the asymmetric key always comes from Auth, by signing in: `sessionToken()`.
+- A failed row shows the method, the path, the credential's name and the two statuses, never a header or a body.
+
 ### Clients: `fetch` for the gateway, SDKs for features
 
 - When the status code or a header is the contract (routing, auth, CORS, error mapping), use `gatewayFetch()`. It sends one request, follows no redirect, retries nothing and returns status, headers and body.
@@ -112,10 +152,10 @@ The legacy JWT keys (`keys.legacy`, `legacyClients`, `legacyKeyHeaders()`) are f
 
 ### Safety: leave the stack as you found it
 
-- Every object a test creates has a name from `uniqueName()` or `uniqueSqlName()`. Both start with `sh-test`.
+- Every object a test creates has a name from `uniqueName()` or `uniqueSqlName()`. Both start with `sh-test`. A throwaway user comes from `createTestUser()`, or has an address from `testEmail()` and a removal from `removeUserOnCleanup()`.
 - Register the removal with `onCleanup()` right after the object exists, before the first assertion. Removals run when the file ends, newest first, also after a failure. A removal that throws, takes longer than 15 seconds or resolves with an `error` (the way supabase-js reports one) fails the file.
 - Close a connection that removals need with `onCleanup()` too, registered before them, not in an `afterAll` hook: the hooks of a file run before its removals.
-- A throwaway Edge Function comes from `createFunction()`, which names it and registers its removal. Wait until it answers before you assert on it: the first request starts its worker.
+- A throwaway Edge Function comes from `createFunction()`, which names it and registers its removal. Wait until it answers before you assert on it, for example with `waitForFunction()`: the first request starts its worker.
 - Don't change a setting or data that the test didn't create.
 - Anything that restarts a container or interrupts a service needs `need.disruptive()`, and it waits with `waitForGateway()` before it returns.
 
@@ -152,6 +192,8 @@ Expectations that differ between Envoy and Kong belong in the table rows, keyed 
 All files share one stack. Files run one after another in a fixed order: `smoke/health.test.ts` first, then by path. Don't use `test.concurrent` or `describe.concurrent`.
 
 Wait for a condition, not for a duration: `waitFor()` polls until something is true, `waitForGateway()` until the gateway serves every upstream again. `waitForGateway()` only says that the gateway reaches each service. After you restart a service, also wait for what your test needs from it.
+
+Tests are not retried: a test that passes on a second attempt has still shown a problem. The one exception is marked with its ticket in `helpers/hello.ts`. A request to `hello` that gets no answer in time is sent once more, because the runtime can leave a request unanswered at the moment it retires a function's worker. A wrong answer is never tried again.
 
 A `compose()` command is stopped after 25 seconds by default, which is below the default test timeout of 30 seconds, so a command can't outlive its test and overlap with the next one. A test that needs longer raises both: the test's `timeout` and the command's `timeoutMs`.
 

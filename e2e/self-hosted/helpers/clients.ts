@@ -1,3 +1,6 @@
+import { randomBytes } from 'node:crypto'
+import { request as httpRequest } from 'node:http'
+import { request as httpsRequest } from 'node:https'
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 
 import { addSecret, baseUrl, dashboard, keys, redact } from './env.ts'
@@ -98,6 +101,39 @@ export async function gatewayFetch(
     body: new TextDecoder().decode(bytes),
     bytes,
   }
+}
+
+/**
+ * The status a WebSocket upgrade request is answered with: 101 when the gateway
+ * and the service accept it. `fetch` can't send an upgrade request. The
+ * connection is closed right away.
+ */
+export function upgradeStatus(path: string): Promise<number> {
+  const send = baseUrl.startsWith('https:') ? httpsRequest : httpRequest
+  return new Promise((resolve, reject) => {
+    const request = send(baseUrl + path, {
+      headers: {
+        Connection: 'Upgrade',
+        Upgrade: 'websocket',
+        'Sec-WebSocket-Version': '13',
+        'Sec-WebSocket-Key': randomBytes(16).toString('base64'),
+      },
+      signal: AbortSignal.timeout(10_000),
+    })
+    request.on('upgrade', (response, socket) => {
+      socket.destroy()
+      resolve(response.statusCode ?? 0)
+    })
+    request.on('response', (response) => {
+      response.resume()
+      resolve(response.statusCode ?? 0)
+    })
+    // The query string is left out: it carries the key.
+    request.on('error', (error) =>
+      reject(new Error(`Upgrade of ${path.split('?')[0]} got no response: ${describeError(error)}`))
+    )
+    request.end()
+  })
 }
 
 /** Parses a response body as JSON. A body that is not JSON fails with the status and a short excerpt. */
