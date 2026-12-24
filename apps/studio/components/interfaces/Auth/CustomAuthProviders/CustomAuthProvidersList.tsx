@@ -349,7 +349,7 @@ export const CustomAuthProvidersList = () => {
               onSaveFilters={setFilteredEnabledStatuses}
             />
             {hasActiveFilters && (
-              <Button size="tiny" className="px-1" icon={<XIcon />} onClick={handleResetFilters} />
+              <Button size="tiny" className="px-1" icon={<XIcon />} onClick={handleResetFilters} aria-label="Reset filters" />
             )}
           </div>
           <div className="flex items-center gap-x-2">
