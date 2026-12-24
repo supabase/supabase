@@ -31,6 +31,20 @@ const SOURCES = [
   { table: 'function_logs', source: 'deno-subhosting-events' },
 ]
 
+// The queries Studio's pages run for the two Edge Functions tables of a
+// self-hosted stack: `genDefaultQuery` in apps/studio, under
+// components/interfaces/Settings/Logs. Keep them in step with it.
+const STUDIO_INVOCATIONS_SQL =
+  'select id, function_edge_logs.timestamp, event_message from function_edge_logs ' +
+  'order by timestamp desc limit 100'
+const studioFunctionLogsSql = (functionId: string) =>
+  'select id, function_logs.timestamp, event_message, metadata.event_type, ' +
+  'metadata.function_id, metadata.execution_id, metadata.level from function_logs ' +
+  `cross join unnest(metadata) as metadata where (metadata.function_id = '${functionId}') ` +
+  'order by timestamp desc limit 100'
+
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/
+
 const HOUR_MS = 60 * 60 * 1000
 // Logflare's own health path, as its container sees it.
 const HEALTH_URL = 'http://localhost:4000/health'
@@ -220,13 +234,48 @@ describeWhen(need.service('analytics'))('logs', () => {
       )
       expect(rows[0]).toEqual({ path: '/token', status: 400, error_code: 'invalid_credentials' })
     })
+
+    test(
+      'a request for a function that does not exist arrives in function_edge_logs',
+      ARRIVAL_TEST,
+      async () => {
+        // The functions router answers this request itself, and logs it like
+        // any other. So this case needs no function, and no Docker tier.
+        const name = uniqueName('missing')
+        const response = await gatewayFetch(`/functions/v1/${name}`, {
+          headers: apiKeyHeaders(keys.publishable),
+        })
+        expect(response.status).toBe(404)
+
+        // The wait is the assertion: it throws when no such row arrives.
+        await waitForLogs(
+          'the request in function_edge_logs',
+          `select event_message from function_edge_logs where event_message = 'GET /${name} 404'`,
+          anyRows
+        )
+      }
+    )
   })
 
-  // Needs the Docker tier for the throwaway function, which is a directory in
-  // the stack's volumes/functions.
+  // The functions router writes one record per request. A second worker next
+  // to it passes on what a function prints and when it boots or stops. Vector
+  // sends the first kind to function_edge_logs and the second to
+  // function_logs. Needs the Docker tier for the throwaway function, which is
+  // a directory in the stack's volumes/functions.
   describeWhen(need.docker())('Edge Functions logs', () => {
     const message = uniqueName('message')
     let name: string
+
+    // The record of the request that was answered, with its fields by name.
+    const requestRecord = () =>
+      waitForLogs(
+        "the function's request record in function_edge_logs",
+        'select event_message, response.status_code, request.method, request.pathname, ' +
+          'm.function_id, m.execution_id, m.execution_time_ms from function_edge_logs ' +
+          'cross join unnest(metadata) as m cross join unnest(m.response) as response ' +
+          `cross join unnest(m.request) as request where m.function_id = '${name}'`,
+        (rows) => rows.find((row) => row.status_code === 200)
+      )
 
     beforeAll(async () => {
       name = await createFunction(
@@ -253,25 +302,55 @@ describeWhen(need.service('analytics'))('logs', () => {
     })
 
     test("a function's request arrives in function_edge_logs", ARRIVAL_TEST, async () => {
-      // The wait is the assertion: it throws when no such row arrives.
+      // Studio's list of invocations has the request. The wait is the
+      // assertion: it throws when no such row arrives.
       await waitForLogs(
-        "the function's request in function_edge_logs",
-        `select event_message from function_edge_logs where event_message = 'GET /${name} 200'`,
-        anyRows
+        "the function's request in Studio's list of invocations",
+        STUDIO_INVOCATIONS_SQL,
+        (rows) => rows.find((row) => row.event_message === `GET /${name} 200`)
       )
+
+      expect(await requestRecord()).toEqual({
+        event_message: `GET /${name} 200`,
+        status_code: 200,
+        method: 'GET',
+        pathname: `/${name}`,
+        function_id: name,
+        execution_id: expect.stringMatching(UUID),
+        execution_time_ms: expect.any(Number),
+      })
     })
 
     test("a function's console output arrives in function_logs", ARRIVAL_TEST, async () => {
-      // The function also logs when it boots, so the output is picked from
-      // everything the function wrote. console.log ends its line with a
-      // newline, which is stored as part of the message.
-      await waitForLogs(
-        "the function's console output in function_logs",
-        'select t.event_message from function_logs as t ' +
-          `cross join unnest(metadata) as m where m.function_id = '${name}'`,
-        (rows) =>
-          rows.map((row) => String(row.event_message)).find((text) => text.trimEnd() === message)
+      // console.log ends its line with a newline, which is stored as part of
+      // the message.
+      const output = await waitForLogs(
+        "the function's console output in Studio's logs of the function",
+        studioFunctionLogsSql(name),
+        (rows) => rows.find((row) => String(row.event_message).trimEnd() === message)
       )
+      expect({
+        event_type: output.event_type,
+        function_id: output.function_id,
+        level: output.level,
+      }).toEqual({ event_type: 'Log', function_id: name, level: 'info' })
+
+      // One worker ran the function: what it printed and the request it
+      // answered carry the same execution id.
+      expect(output.execution_id).toMatch(UUID)
+      expect(output.execution_id).toBe((await requestRecord()).execution_id)
+    })
+
+    test("a function's boot arrives in function_logs", ARRIVAL_TEST, async () => {
+      const boot = await waitForLogs(
+        "the function's boot in Studio's logs of the function",
+        studioFunctionLogsSql(name),
+        (rows) => rows.find((row) => row.event_type === 'Boot')
+      )
+      expect({ function_id: boot.function_id, level: boot.level }).toEqual({
+        function_id: name,
+        level: 'info',
+      })
     })
   })
 
