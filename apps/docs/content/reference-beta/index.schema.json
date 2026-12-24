@@ -60,6 +60,26 @@
           "extension"
         ]
       }
+    },
+    "type_links": {
+      "description": "Types that come from outside the library, keyed by the type name as written in the definitions, e.g. `Request: { href: https://developer.mozilla.org/en-US/docs/Web/API/Request, summary: An HTTP request from the Fetch API. }`. The type name opens a card with the summary and the link. A definition with the same name shows its own summary and page instead.",
+      "type": "object",
+      "propertyNames": {
+        "type": "string"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "href": {
+            "type": "string",
+            "format": "uri"
+          },
+          "summary": {
+            "type": "string"
+          }
+        },
+        "required": ["href", "summary"]
+      }
     }
   },
   "required": ["title"],

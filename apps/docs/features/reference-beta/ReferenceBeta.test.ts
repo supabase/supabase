@@ -15,6 +15,7 @@ import {
   groupByCategory,
   parameterLabels,
   passingLabel,
+  splitDeprecationNotice,
   type Library,
 } from './ReferenceBeta.utils'
 
@@ -97,6 +98,17 @@ describe('buildNavigationMenu', () => {
         ],
       },
     ])
+  })
+
+  it('marks deprecated definitions, unless the library hides that label', () => {
+    const old = definition('old', 'Auth')
+    const deprecated = { ...old, meta: { ...old.meta, deprecated: true } }
+    const auth = (from: Library) => buildNavigationMenu(from, [deprecated]).items[1].items?.[0]
+
+    expect(auth(library)).toMatchObject({ name: 'old', isDeprecated: true })
+    expect(
+      auth({ ...library, meta: { ...library.meta, hidden_labels: ['deprecated'] } })
+    ).toMatchObject({ isDeprecated: false })
   })
 })
 
@@ -338,5 +350,27 @@ describe('schema', () => {
         `${file} is stale: run \`pnpm run reference-beta:schema\` and \`pnpm format\``
       ).toEqual(JSON.parse(expected))
     }
+  })
+})
+
+describe('splitDeprecationNotice', () => {
+  it('takes the whole blockquote and leaves the rest of the notes', () => {
+    const content =
+      '> **Deprecated:** Removed soon. Use the\n  other one instead.\n>\n> See the guide.\n\nA note.\n\n> A callout.'
+    expect(splitDeprecationNotice(content)).toMatchObject({
+      notice: 'Removed soon. Use the\n  other one instead.\n\nSee the guide.',
+      notes: 'A note.\n\n> A callout.',
+    })
+  })
+
+  it('ends the notice at a heading that has no blank line before it', () => {
+    expect(
+      splitDeprecationNotice('> **Deprecated:** Removed soon.\n## Usage\n\nText.')
+    ).toMatchObject({ notice: 'Removed soon.', notes: '## Usage\n\nText.' })
+  })
+
+  it('keeps notes that do not start with a notice', () => {
+    const content = 'A note.\n\n> **Deprecated:** Something else is.'
+    expect(splitDeprecationNotice(content)).toMatchObject({ notice: undefined, notes: content })
   })
 })

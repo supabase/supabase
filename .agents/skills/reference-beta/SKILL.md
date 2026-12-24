@@ -814,7 +814,7 @@ The schema keeps repeated parts (`Field`, `Parameters`, `Examples`, `Throws`, `T
             "type": "string"
           },
           "description": {
-            "description": "What the example demonstrates, shown between its heading and its code. Markdown syntax is supported.",
+            "description": "What the example demonstrates, shown below its code. Markdown syntax is supported.",
             "type": "string"
           },
           "lang": {
