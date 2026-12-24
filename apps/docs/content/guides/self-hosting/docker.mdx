@@ -258,6 +258,23 @@ Access to Studio (Dashboard) is protected with **HTTP basic authentication**.
 
 In the `.env` file, edit `DASHBOARD_PASSWORD` to change the password, and optionally `DASHBOARD_USERNAME` to change the username.
 
+<Admonition type="danger" title="Never expose Studio port 3000 directly">
+
+  Self-hosted Studio runs with `IS_PLATFORM=false` and relies on the API gateway on port `8000` for authentication. Its internal settings endpoint (`/api/platform/projects/default/settings`) returns project secrets including the JWT secret and service role key without separate Studio user auth.
+
+  Do not publish the `studio` container's port `3000` directly to the host (for example `ports: - 3000:3000`) or point a reverse proxy directly at `studio:3000` without an authentication layer in front of it.
+
+  To verify Studio is only reachable behind gateway auth:
+
+  ```sh
+  curl -s -o /dev/null -w '%{http_code}\n' http://<your-domain>:8000/api/platform/projects/default/settings # expect 401
+  docker ps --filter name=supabase-studio --format '{{.Ports}}' # expect no host port mapping
+  ```
+
+  If Studio was ever exposed without gateway auth, rotate your JWT secret, API keys, and database password immediately. See [Rotating API keys](#rotating-api-keys).
+
+</Admonition>
+
 ## Starting and stopping
 
 Start Supabase from the same directory as your `docker-compose.yml` file:
