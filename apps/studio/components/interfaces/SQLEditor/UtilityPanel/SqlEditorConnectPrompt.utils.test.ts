@@ -22,6 +22,11 @@ describe('getCreatedPublicTables', () => {
     expect(getCreatedPublicTables(sql)).toEqual(['notes'])
   })
 
+  it('leaves out temporary tables', () => {
+    const sql = 'create temp table scratch (id int); create table notes (id int);'
+    expect(getCreatedPublicTables(sql)).toEqual(['notes'])
+  })
+
   it('returns nothing for a run that creates no table', () => {
     expect(getCreatedPublicTables('select * from todos; insert into todos values (1);')).toEqual([])
   })

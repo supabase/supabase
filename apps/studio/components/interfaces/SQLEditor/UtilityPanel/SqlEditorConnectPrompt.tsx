@@ -3,10 +3,10 @@ import { LOCAL_STORAGE_KEYS, useConsentState, useFeatureFlags } from 'common'
 import dayjs from 'dayjs'
 import { XIcon } from 'lucide-react'
 import { useEffect } from 'react'
-import { Button, Tooltip, TooltipContent, TooltipTrigger } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
 
 import { buildConnectPrompt } from './SqlEditorConnectPrompt.utils'
+import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import CopyButton from '@/components/ui/CopyButton'
 import { apiKeysQueryOptions, getKeys } from '@/data/api-keys/api-keys-query'
 import { useProjectApiUrl } from '@/data/config/project-endpoint-query'
@@ -35,7 +35,7 @@ export const SqlEditorConnectPrompt = ({ tables }: SqlEditorConnectPromptProps) 
   const { hasAccepted: hasAcceptedAnalytics } = useConsentState()
   const track = useTrack()
 
-  const [isDismissed, setIsDismissed] = useLocalStorageQuery(
+  const [isDismissed, setIsDismissed, { isSuccess: isDismissalLoaded }] = useLocalStorageQuery(
     LOCAL_STORAGE_KEYS.SQL_EDITOR_CONNECT_PROMPT_DISMISSED(projectRef),
     false
   )
@@ -50,7 +50,10 @@ export const SqlEditorConnectPrompt = ({ tables }: SqlEditorConnectPromptProps) 
   const { data: projectUrl } = useProjectApiUrl({ projectRef }, { enabled: canLoadProjectDetails })
   const apiKeysGrant = useGrant('GET /v1/projects/{ref}/api-keys', { projectRef })
   const { data: apiKeys } = useQuery(
-    apiKeysQueryOptions({ projectRef, grant: apiKeysGrant.grant }, { select: getKeys })
+    apiKeysQueryOptions(
+      { projectRef, grant: apiKeysGrant.grant },
+      { select: getKeys, enabled: canLoadProjectDetails }
+    )
   )
   const publishableKey = apiKeys?.publishableKey?.api_key ?? apiKeys?.anonKey?.api_key
 
@@ -63,7 +66,7 @@ export const SqlEditorConnectPrompt = ({ tables }: SqlEditorConnectPromptProps) 
     track('sql_editor_connect_prompt_experiment_exposed', { variant })
   }, [isEligible, variant, projectRef, track])
 
-  if (!isEligible || variant !== 'test' || isDismissed) return null
+  if (!isEligible || variant !== 'test' || !isDismissalLoaded || isDismissed) return null
 
   const prompt = buildConnectPrompt({
     projectName: project.name,
@@ -74,33 +77,32 @@ export const SqlEditorConnectPrompt = ({ tables }: SqlEditorConnectPromptProps) 
 
   return (
     <div className="shrink-0 px-4 py-3">
-      <Admonition showIcon={false} type="note" className="relative mb-0">
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button
-              variant="text"
-              size="tiny"
-              className="absolute top-2 right-2 px-1"
-              icon={<XIcon />}
-              aria-label="Dismiss"
-              // Tooltip repeats the label; screen readers would read it twice
-              aria-describedby={undefined}
-              onClick={() => setIsDismissed(true)}
-            />
-          </TooltipTrigger>
-          <TooltipContent side="bottom">Dismiss</TooltipContent>
-        </Tooltip>
-        <p className="text-sm">Connect your app to your new tables</p>
-        <p className="text-sm text-foreground-light">
-          Copy a prompt for your AI coding tool. It includes your project URL, publishable key, and
-          the tables you just created: <code>{tables.join(', ')}</code>.
-        </p>
-        <CopyButton
+      <Admonition
+        showIcon={false}
+        type="note"
+        className="relative mb-0"
+        title="Connect your app to your new tables"
+        description="Copy a prompt for your AI coding tool. It includes your project URL, publishable key, and the tables you just created."
+        childProps={{ title: { className: 'pr-8' } }}
+        actions={
+          <CopyButton
+            size="tiny"
+            text={prompt}
+            copyLabel="Copy prompt"
+            onCopied={() => track('sql_editor_connect_prompt_copied')}
+          />
+        }
+      >
+        <ButtonTooltip
+          variant="text"
           size="tiny"
-          className="mt-2"
-          text={prompt}
-          copyLabel="Copy prompt"
-          onCopied={() => track('sql_editor_connect_prompt_copied')}
+          className="absolute top-2 right-2 px-1"
+          icon={<XIcon />}
+          aria-label="Dismiss"
+          // Tooltip repeats the label; screen readers would read it twice
+          aria-describedby={undefined}
+          tooltip={{ content: { side: 'bottom', text: 'Dismiss' } }}
+          onClick={() => setIsDismissed(true)}
         />
       </Admonition>
     </div>
