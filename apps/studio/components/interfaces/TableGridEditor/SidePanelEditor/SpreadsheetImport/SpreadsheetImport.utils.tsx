@@ -204,14 +204,23 @@ const toSignificantDigits = (value: string) => {
   const [mantissa, exponent = '0'] = value.replace(/^-/, '').toLowerCase().split('e')
   const [whole, fraction = ''] = mantissa.split('.')
   const digits = (whole + fraction).replace(/^0+/, '')
-  const significant = digits.replace(/0+$/, '')
-  if (significant.length === 0) return '0'
+  // Not a regex, as /0+$/ is slow on long runs of zeros in the middle
+  let end = digits.length
+  while (digits[end - 1] === '0') end -= 1
+  if (end === 0) return '0'
+  const significant = digits.slice(0, end)
   return `${significant}e${Number(exponent) - fraction.length + digits.length - significant.length}`
 }
 
 /** float8 rounds values with more digits than it can hold, such as 9007199254740993.0. */
-const fitsFloat8 = (cell: string) =>
-  toSignificantDigits(cell) === toSignificantDigits(String(Number(cell)))
+const fitsFloat8 = (cell: string) => {
+  const value = Number(cell)
+  // String() shortens large integers: 1000000000000000100 is stored as 1000000000000000128 but
+  // prints as written. BigInt() gives the stored value.
+  const isPlainInteger = Number.isInteger(value) && !/e/i.test(cell)
+  const stored = isPlainInteger ? BigInt(value).toString() : String(value)
+  return toSignificantDigits(cell) === toSignificantDigits(stored)
+}
 
 const isBlankOrFitsFloat8 = (row: unknown, header: string) => {
   const cell = isObject(row) ? String(row[header] ?? '').trim() : ''

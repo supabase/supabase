@@ -39,6 +39,15 @@ describe('SpreadsheetImport.utils: inferColumnType', () => {
     { description: 'codes that look like an exponent', values: ['1205', '12E5'] },
     { description: 'large IDs next to decimals', values: ['1.5', '1866542978912034817'] },
     { description: 'large integers written as decimals', values: ['1.5', '9007199254740993.0'] },
+    {
+      description: 'integers float8 only prints as written',
+      values: ['2.5', '1000000000000000100'],
+    },
+    {
+      description: 'the same integers with a decimal point',
+      values: ['2.5', '1000000000000000100.0'],
+    },
+    { description: 'integers past the float8 range', values: ['2.5', '9'.repeat(400)] },
     { description: 'fractions too long for float8', values: ['1.5', '0.12345678901234567890'] },
     { description: 'decimals past the float8 range', values: ['1.5', '1.5e400'] },
     { description: 'decimals too small for float8', values: ['1.5', '1.5e-400'] },
@@ -55,10 +64,17 @@ describe('SpreadsheetImport.utils: inferColumnType', () => {
     { values: ['1', '-0.5', '.25'], expected: 'float8' },
     { values: ['1e-05', '1.5E10', '3'], expected: 'float8' },
     { values: ['1.10', '-0.0', '100', '0.30000000000000004'], expected: 'float8' },
+    { values: ['2.5', '9007199254740992', '-1000000000000000128'], expected: 'float8' },
     { values: ['1.5e300', '2.50e-10', '9007199254740992.0'], expected: 'float8' },
   ])('should infer $values as $expected', ({ values, expected }) => {
     const rows = values.map((amount) => ({ amount }))
     expect(inferColumnType('amount', rows)).toBe(expected)
+  })
+  test('should infer a decimal with a long run of zeros quickly', () => {
+    const amount = `1.${'0'.repeat(200_000)}1`
+    const start = performance.now()
+    expect(inferColumnType('amount', [{ amount }])).toBe('text')
+    expect(performance.now() - start).toBeLessThan(2_000)
   })
   test('should infer boolean types correctly', () => {
     const mockData1 = [{ name: 'bob', height: '161.72', isWorking: 'true' }]

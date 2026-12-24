@@ -31,6 +31,21 @@ describe('SpreadsheetImport.utils: parseSpreadsheet', () => {
       expected: 'text',
     },
     {
+      description: 'an integer float8 only prints as written, then a decimal in a later chunk',
+      values: ['1000000000000000100', ...fillChunk('1'), '2.5'],
+      expected: 'text',
+    },
+    {
+      description: 'a decimal, then an integer float8 only prints as written in a later chunk',
+      values: ['2.5', ...fillChunk('1'), '1000000000000000100'],
+      expected: 'text',
+    },
+    {
+      description: 'a large integer float8 holds exactly, then a decimal in a later chunk',
+      values: ['9007199254740992', ...fillChunk('1'), '2.5'],
+      expected: 'float8',
+    },
+    {
       description: 'integers, then a code in a later chunk',
       values: [...fillChunk('1'), '02134'],
       expected: 'text',
