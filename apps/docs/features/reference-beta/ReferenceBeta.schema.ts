@@ -326,7 +326,7 @@ const examples = z
       description: z
         .string()
         .optional()
-        .describe(markdown('What the example demonstrates, shown above its code.')),
+        .describe(markdown('What the example demonstrates, shown below its code.')),
       lang: z
         .string()
         .default('plaintext')

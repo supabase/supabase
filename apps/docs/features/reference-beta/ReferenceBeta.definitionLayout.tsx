@@ -142,7 +142,6 @@ function DefinitionBody({
 }) {
   const properties = (body.properties ?? []).filter((member) => member.location !== 'case')
   const cases = (body.properties ?? []).filter((member) => member.location === 'case')
-  const isSingleExample = body.examples.length === 1
 
   return (
     <>
@@ -278,32 +277,28 @@ function DefinitionBody({
       {children}
 
       {body.examples.length > 0 && (
-        <Section title={isSingleExample ? 'Example' : 'Examples'} anchor="Examples" level={level}>
+        <Section
+          title={body.examples.length === 1 ? 'Example' : 'Examples'}
+          anchor="Examples"
+          level={level}
+        >
           {body.examples.map((example) => (
-            <div
-              key={example.id}
-              id={isSingleExample ? `${level.prefix}example-${example.id}` : undefined}
-              className="scroll-mt-24"
-            >
+            <div key={example.id}>
+              <NamedCodeBlock
+                name={
+                  <Heading
+                    tag={level.sub}
+                    customAnchor={`${level.prefix}example-${example.id}`}
+                    className="scroll-mt-24 font-sans! font-normal! *:[a]:absolute *:[a]:top-0.5 *:[a]:left-full"
+                  >
+                    {example.title}
+                  </Heading>
+                }
+              >
+                <CodeBlock lang={example.lang} contents={example.code} />
+              </NamedCodeBlock>
               {example.description && (
                 <ReferenceBetaMarkdown>{example.description}</ReferenceBetaMarkdown>
-              )}
-              {isSingleExample ? (
-                <CodeBlock lang={example.lang} contents={example.code} />
-              ) : (
-                <NamedCodeBlock
-                  name={
-                    <Heading
-                      tag={level.sub}
-                      customAnchor={`${level.prefix}example-${example.id}`}
-                      className="scroll-mt-24 font-sans! font-normal! *:[a]:absolute *:[a]:top-0.5 *:[a]:left-full"
-                    >
-                      {example.title}
-                    </Heading>
-                  }
-                >
-                  <CodeBlock lang={example.lang} contents={example.code} />
-                </NamedCodeBlock>
               )}
               {example.response && (
                 <>
