@@ -1,6 +1,8 @@
+import { PHASE_PRODUCTION_BUILD } from 'next/constants'
 import { type PropsWithChildren } from 'react'
 import { bundledLanguages, type BundledLanguage } from 'shiki'
-import { createTwoslasherAsync, type ExtraFiles, type NodeHover } from 'twoslash'
+import type { ExtraFiles, NodeHover, TwoslashAsyncInstance } from 'twoslash'
+import { removeTwoslashNotations } from 'twoslash/fallback'
 import { highlightCode } from 'ui-patterns/CodeBlock/CodeBlock.highlight'
 import { getCopyText, getTokenClassName } from 'ui-patterns/CodeBlock/CodeBlock.tokens'
 import {
@@ -13,19 +15,20 @@ import denoTypes from './types/lib.deno.d.ts.include'
 
 const extraFiles: ExtraFiles = { 'deno.d.ts': denoTypes }
 
-const twoslasher = createTwoslasherAsync({
-  extraFiles,
-})
-
 // TypeScript 7's Twoslash session holds a background `tsc --lsp` process open.
 // Reuse it across bursts of code blocks, then close once idle so build workers
 // exit cleanly and dev/server processes don't keep an idle LSP alive.
 const TWOSLASH_IDLE_TIMEOUT_MS = 1_000
+let twoslasher: TwoslashAsyncInstance | undefined
 let activeTwoslashCalls = 0
 let idleCloseTimer: ReturnType<typeof setTimeout> | undefined
 let pendingClose: Promise<void> | undefined
 
 async function runTwoslash(code: string) {
+  if (!twoslasher) {
+    const { createTwoslasherAsync } = await import('twoslash')
+    twoslasher ??= createTwoslasherAsync({ extraFiles })
+  }
   while (pendingClose) {
     await pendingClose
   }
@@ -38,19 +41,23 @@ async function runTwoslash(code: string) {
     return await twoslasher(code)
   } finally {
     activeTwoslashCalls -= 1
-    if (activeTwoslashCalls === 0 && typeof twoslasher.close === 'function') {
-      idleCloseTimer = setTimeout(() => {
-        idleCloseTimer = undefined
-        if (activeTwoslashCalls === 0 && !pendingClose) {
-          pendingClose = twoslasher.close().finally(() => {
-            pendingClose = undefined
-          })
-        }
-      }, TWOSLASH_IDLE_TIMEOUT_MS)
-      idleCloseTimer.unref()
-    }
+    if (activeTwoslashCalls === 0) scheduleClose(twoslasher)
   }
 }
+
+function scheduleClose(instance: TwoslashAsyncInstance) {
+  idleCloseTimer = setTimeout(() => {
+    idleCloseTimer = undefined
+    pendingClose = instance
+      .close()
+      .catch(() => {})
+      .finally(() => {
+        pendingClose = undefined
+      })
+  }, TWOSLASH_IDLE_TIMEOUT_MS)
+  idleCloseTimer.unref()
+}
+
 const TWOSLASHABLE_LANGS: ReadonlyArray<string> = ['js', 'ts', 'javascript', 'typescript']
 
 const BUNDLED_LANGUAGES = Object.keys(bundledLanguages)
@@ -80,13 +87,16 @@ export async function CodeBlock({
 
   let twoslashed = null as null | Map<number, Map<number, Array<NodeHover>>>
   if (!skipTypeGeneration && lang && TWOSLASHABLE_LANGS.includes(lang)) {
-    try {
-      const { code: editedCode, nodes } = await runTwoslash(code)
-      const hoverNodes: Array<NodeHover> = nodes.filter((node) => node.type === 'hover')
-      twoslashed = annotationsByLine(hoverNodes)
-      code = editedCode
-    } catch (_err) {
-      // Type compilation fails when imports aren't defined
+    // Serverless functions may lack the native TypeScript language server.
+    // oxlint-disable-next-line turbo/no-undeclared-env-vars -- Next sets NEXT_PHASE inside the build.
+    const isBuild = process.env.NEXT_PHASE === PHASE_PRODUCTION_BUILD
+    const isProductionRuntime = process.env.NODE_ENV === 'production' && !isBuild
+    const result = isProductionRuntime ? null : await runTwoslash(code).catch(() => null)
+    if (result) {
+      twoslashed = annotationsByLine(result.nodes.filter((node) => node.type === 'hover'))
+      code = result.code
+    } else {
+      code = stripTwoslashNotations(code).trim()
     }
   }
 
@@ -171,6 +181,15 @@ function annotationsByLine(nodes: Array<NodeHover>): Map<number, Map<number, Arr
     result.get(line).get(char).push(node)
   })
   return result
+}
+
+function stripTwoslashNotations(code: string): string {
+  try {
+    return removeTwoslashNotations(code)
+  } catch {
+    // Unmatched cut markers cause twoslash/fallback to throw; render raw code instead.
+    return code
+  }
 }
 
 function tryToBundledLanguage(lang: string): BundledLanguage | null {
