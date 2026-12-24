@@ -54,12 +54,15 @@ export const prettifyJSON = (minifiedJSON: string) => {
 export const removeJSONTrailingComma = (jsonString: string) => {
   /**
    * Remove trailing commas: Delete any comma immediately preceding the closing brace '}' or
-   * bracket ']' using a regular expression. String literals are matched first and kept as is, so
-   * that commas inside of them are never removed.
+   * bracket ']' using a regular expression. Quotes are tracked so that commas inside of strings are
+   * never removed. Matching whole strings in the regular expression instead would be quadratic for
+   * unterminated strings, and can overflow the stack for very long ones.
    */
-  return jsonString.replace(/"[^"\\]*(?:\\.[^"\\]*)*"|,\s*(?=[\}\]])/g, (match) =>
-    match.startsWith('"') ? match : ''
-  )
+  let isInString = false
+  return jsonString.replace(/\\.|"|,\s*(?=[\}\]])/g, (match) => {
+    if (match === '"') isInString = !isInString
+    return !isInString && match.startsWith(',') ? '' : match
+  })
 }
 
 export const timeout = (ms: number) => {
