@@ -311,7 +311,7 @@ export const InputField = ({
     return (
       <DateTimeInput
         name={field.name}
-        copiedDateTime={field.copiedDateTime}
+        dateTimeCopy={field.dateTimeCopy}
         format={field.format}
         value={field.value ?? ''}
         isNullable={field.isNullable}

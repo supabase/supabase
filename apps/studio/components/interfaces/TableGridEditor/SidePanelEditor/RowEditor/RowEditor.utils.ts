@@ -200,7 +200,9 @@ export const generateReusedRowFields = ({
           field.format === 'timestamp' && typeof copiedDateTime === 'string'
             ? copiedDateTime.slice(0, 19).replace(' ', 'T')
             : field.value
-        return { ...field, value, copiedDateTime }
+        if (copiedDateTime !== undefined) {
+          return { ...field, value, dateTimeCopy: { original: copiedDateTime, edited: false } }
+        }
       }
       return field
     }
@@ -343,8 +345,8 @@ export const generateRowObjectFromFields = ({
       (field.isIdentity || field.defaultValue !== null) &&
       !TEXT_TYPES.includes(field.format)
 
-    if (field.copiedDateTime !== undefined) {
-      rowObject[field.name] = field.copiedDateTime
+    if (field.dateTimeCopy && !field.dateTimeCopy.edited) {
+      rowObject[field.name] = field.dateTimeCopy.original
     } else if (shouldUseDefaultValue) {
       rowObject[field.name] = undefined
     } else if (isArray && value !== null) {

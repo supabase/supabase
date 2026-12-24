@@ -140,7 +140,11 @@ export const RowEditor = ({
     const updatedProperties = Object.keys(changes)
     const updatedFields = rowFields.map((field) => {
       if (updatedProperties.includes(field.name)) {
-        return { ...field, value: changes[field.name], copiedDateTime: undefined }
+        return {
+          ...field,
+          value: changes[field.name],
+          dateTimeCopy: field.dateTimeCopy && { ...field.dateTimeCopy, edited: true },
+        }
       } else {
         return field
       }

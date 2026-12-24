@@ -160,7 +160,12 @@ describe('RowEditor', () => {
       })
 
       const input = await screen.findByDisplayValue(/^2026-05-01T10:00/)
+      const notice = screen.getByRole('status')
+      expect(notice).toHaveTextContent('2026-05-01T10:00:00.987654')
+
       fireEvent.change(input, { target: { value: '2026-05-02T12:34:56' } })
+      expect(screen.getByRole('status')).toBe(notice)
+      expect(notice).toHaveTextContent('The original value will no longer be copied.')
       fireEvent.click(screen.getByRole('button', { name: 'Save' }))
 
       expect(saveChanges.mock.calls[0][0]).toEqual({ start: '2026-05-02T12:34:56' })

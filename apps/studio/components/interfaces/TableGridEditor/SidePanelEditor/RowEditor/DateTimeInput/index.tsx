@@ -13,12 +13,13 @@ import {
 } from 'ui'
 import { FormItemLayout } from 'ui-patterns/form/FormItemLayout/FormItemLayout'
 
+import type { RowField } from '../RowEditor.types'
 import { getColumnType } from './DateTimeInput.utils'
 
 interface DateTimeInputProps {
   name: string
   format: string
-  copiedDateTime?: string | null
+  dateTimeCopy?: RowField['dateTimeCopy']
   value: string
   isNullable: boolean
   description: string | ReactNode
@@ -33,7 +34,7 @@ interface DateTimeInputProps {
  */
 export const DateTimeInput = ({
   value,
-  copiedDateTime,
+  dateTimeCopy,
   onChange,
   name,
   isNullable,
@@ -51,14 +52,19 @@ export const DateTimeInput = ({
       description={
         <div className="space-y-1">
           {description}
-          {copiedDateTime !== undefined ? (
-            <p>
-              Leave unchanged to copy <code>{copiedDateTime ?? 'NULL'}</code>.
+          {dateTimeCopy && (
+            <p role="status">
+              {dateTimeCopy.edited ? (
+                'The original value will no longer be copied.'
+              ) : (
+                <>
+                  Leave unchanged to copy <code>{dateTimeCopy.original ?? 'NULL'}</code>.
+                </>
+              )}
             </p>
-          ) : (
-            format.includes('tz') && (
-              <p>Your local timezone will be automatically applied ({dayjs().format('ZZ')})</p>
-            )
+          )}
+          {(!dateTimeCopy || dateTimeCopy.edited) && format.includes('tz') && (
+            <p>Your local timezone will be automatically applied ({dayjs().format('ZZ')})</p>
           )}
         </div>
       }
