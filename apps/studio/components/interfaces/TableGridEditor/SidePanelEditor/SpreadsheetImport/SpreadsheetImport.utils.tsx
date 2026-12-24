@@ -142,6 +142,9 @@ export const parseSpreadsheet = (
             : results.data
 
         headers.forEach((header) => {
+          // A chunk without values says nothing about the type
+          if (data.every((row) => isBlank(getCell(row, header)))) return
+
           const type = inferColumnType(header, data)
           if (type === 'int8' && !data.every((row) => isBlankOrFitsFloat8(row, header))) {
             headersPastFloat8.add(header)
@@ -174,6 +177,10 @@ export const parseSpreadsheet = (
         onProgressUpdate(progress > 1 ? 100 : Number((progress * 100).toFixed(2)))
       },
       complete: () => {
+        headers.forEach((header) => {
+          if (!has(columnTypeMap, header)) columnTypeMap[header] = 'text'
+        })
+
         const data = {
           headers,
           emptyStringAsNullHeaders:
@@ -216,15 +223,21 @@ const toSignificantDigits = (value: string) => {
 const fitsFloat8 = (cell: string) => {
   const value = Number(cell)
   // String() shortens large integers: 1000000000000000100 is stored as 1000000000000000128 but
-  // prints as written. BigInt() gives the stored value.
-  const isPlainInteger = Number.isInteger(value) && !/e/i.test(cell)
-  const stored = isPlainInteger ? BigInt(value).toString() : String(value)
+  // prints as written. BigInt() gives the stored value. Past the int8 range, an exponent means a
+  // measurement such as 1.5e300 rather than an ID, so there it's enough that it prints as written.
+  const isExactInteger =
+    Number.isInteger(value) && (!/e/i.test(cell) || Math.abs(value) <= Number(INT8_MAX))
+  const stored = isExactInteger ? BigInt(value).toString() : String(value)
   return toSignificantDigits(cell) === toSignificantDigits(stored)
 }
 
+const getCell = (row: unknown, header: string) => (isObject(row) ? row[header] : undefined)
+
+const isBlank = (value: unknown) => String(value ?? '').trim().length === 0
+
 const isBlankOrFitsFloat8 = (row: unknown, header: string) => {
-  const cell = isObject(row) ? String(row[header] ?? '').trim() : ''
-  return cell.length === 0 || fitsFloat8(cell)
+  const value = getCell(row, header)
+  return isBlank(value) || fitsFloat8(String(value).trim())
 }
 
 const isNumericType = (type: InferredColumnType) => type === 'int8' || type === 'float8'
@@ -235,10 +248,7 @@ const isNumericType = (type: InferredColumnType) => type === 'int8' || type === 
  * makes the whole column text.
  */
 const inferNumericColumnType = (values: unknown[]): 'int8' | 'float8' | 'text' => {
-  const cells = values
-    .filter((value) => value !== null && value !== undefined)
-    .map((value) => String(value).trim())
-    .filter((cell) => cell.length > 0)
+  const cells = values.filter((value) => !isBlank(value)).map((value) => String(value).trim())
 
   const integers = cells.filter((cell) => INTEGER_REGEX.test(cell))
   if (integers.length === cells.length) {
@@ -254,20 +264,11 @@ const inferNumericColumnType = (values: unknown[]): 'int8' | 'float8' | 'text' =
 }
 
 export const inferColumnType = (column: string, rows: unknown[]): InferredColumnType => {
-  // General strategy is to check the first row first, before checking across all the rows
+  // General strategy is to check the first value first, before checking across all the rows
   // to ensure uniformity in data type. Thinking we do this as an optimization instead of
   // checking all the rows up front.
-
-  // If there are no rows to infer for, default to text
-  if (rows.length === 0) return 'text'
-
-  const firstRow = rows[0]
-  if (!isObject(firstRow)) {
-    return 'text'
-  }
-
-  const columnData = firstRow[column]
-  const columnDataAcrossRows = rows.map((row) => (isObject(row) ? row[column] : undefined))
+  const columnDataAcrossRows = rows.map((row) => getCell(row, column))
+  const columnData = columnDataAcrossRows.find((value) => !isBlank(value))
 
   // Unable to infer any type as there's no data, default to text
   if (columnData === undefined || columnData === null) {

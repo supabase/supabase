@@ -6,7 +6,7 @@ import { parseSpreadsheet } from '@/components/interfaces/TableGridEditor/SidePa
 describe('SpreadsheetImport.utils: parseSpreadsheet', () => {
   // More than one 0.25MB chunk of the same value
   const fillChunk = (value: string) =>
-    Array.from({ length: Math.ceil(300_000 / (value.length + 1)) }, () => value)
+    Array.from({ length: Math.ceil(300_000 / `row,${value}\n`.length) }, () => value)
 
   test.each([
     { description: 'integers', values: [...fillChunk('1'), '2'], expected: 'int8' },
@@ -46,12 +46,24 @@ describe('SpreadsheetImport.utils: parseSpreadsheet', () => {
       expected: 'float8',
     },
     {
+      description: 'integers, then a chunk of empty cells',
+      values: [...fillChunk('1'), ...fillChunk(''), '2'],
+      expected: 'int8',
+    },
+    {
+      description: 'a chunk of empty cells, then decimals',
+      values: [...fillChunk(''), '2.5'],
+      expected: 'float8',
+    },
+    { description: 'only empty cells', values: fillChunk(''), expected: 'text' },
+    {
       description: 'integers, then a code in a later chunk',
       values: [...fillChunk('1'), '02134'],
       expected: 'text',
     },
   ])('should infer $description as $expected across chunks', async ({ values, expected }) => {
-    const file = new File([['amount', ...values].join('\n')], 'amounts.csv', { type: 'text/csv' })
+    const lines = ['name,amount', ...values.map((value) => `row,${value}`)]
+    const file = new File([lines.join('\n')], 'amounts.csv', { type: 'text/csv' })
     let chunkCount = 0
 
     const { columnTypeMap, rowCount } = await parseSpreadsheet(
