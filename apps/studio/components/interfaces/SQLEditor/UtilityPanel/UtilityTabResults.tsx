@@ -2,6 +2,7 @@ import { ExternalLinkIcon, Loader2Icon } from 'lucide-react'
 import { forwardRef } from 'react'
 import { Button, cn, Tooltip, TooltipContent, TooltipTrigger } from 'ui'
 
+import { SqlEditorConnectPrompt } from './SqlEditorConnectPrompt'
 import { useOpenConnectSheet } from '@/components/interfaces/ConnectSheet/useOpenConnectSheet'
 import { AiAssistantDropdown } from '@/components/ui/AiAssistantDropdown'
 import CopyButton from '@/components/ui/CopyButton'
@@ -9,7 +10,7 @@ import { DataGridResults } from '@/components/ui/DataGridResults'
 import { InlineLink, InlineLinkClassName } from '@/components/ui/InlineLink'
 import { getSqlErrorLines } from '@/data/sql/utils'
 import { useProjectRef } from '@/hooks/misc/routeParams'
-import { DOCS_URL } from '@/lib/constants'
+import { DOCS_URL, IS_PLATFORM } from '@/lib/constants'
 import { useDatabaseSelectorStateSnapshot } from '@/state/database-selector'
 import { useSqlEditorSessionSnapshot } from '@/state/sql-editor/sql-editor-session-state'
 
@@ -186,18 +187,31 @@ export const UtilityTabResults = forwardRef<HTMLDivElement, UtilityTabResultsPro
           </p>
         </div>
       )
-    } else if (result.rows.length <= 0) {
+    }
+
+    const connectPrompt =
+      IS_PLATFORM && result.createdTables && result.createdTables.length > 0 ? (
+        <SqlEditorConnectPrompt tables={result.createdTables} />
+      ) : null
+
+    if (result.rows.length <= 0) {
       return (
         <div
           key="no-rows"
           className="bg-table-header-light in-data-[theme*=dark]:bg-table-header-dark overflow-y-auto"
         >
+          {connectPrompt}
           <p className="m-0 border-0 px-6 py-4 font-mono text-sm">Success. No rows returned</p>
         </div>
       )
     }
 
-    return <DataGridResults rows={result.rows} />
+    return (
+      <>
+        {connectPrompt}
+        <DataGridResults rows={result.rows} />
+      </>
+    )
   }
 )
 
