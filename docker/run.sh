@@ -91,8 +91,8 @@ write_compose_file() {
     fi
     new_line="COMPOSE_FILE=$new_value"
     if grep -q '^COMPOSE_FILE=' .env; then
-        sed -i.old -e "s|^COMPOSE_FILE=.*$|$new_line|" .env
-        rm -f .env.old
+        sed -i.tmp -e "s|^COMPOSE_FILE=.*$|$new_line|" .env
+        rm -f .env.tmp
     else
         cat >> .env <<EOF
 
