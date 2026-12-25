@@ -1,4 +1,3 @@
-import { useParams } from 'common'
 import { useMemo, useState } from 'react'
 import { Button, Card, CardContent, CardFooter, CommandGroup } from 'ui'
 import { FormLayout } from 'ui-patterns/form/Layout/FormLayout'
@@ -29,6 +28,7 @@ import { useSchemasQuery } from '@/data/database/schemas-query'
 import { useReplicationPublicationQuery } from '@/data/replication/publication-query'
 import { useReplicationSourcesQuery } from '@/data/replication/sources-query'
 import { useTablesQuery } from '@/data/tables/tables-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { WAREHOUSE_PUBLICATION_NAME } from '@/lib/warehouse'
 
@@ -49,7 +49,7 @@ export const WarehouseSchemaTablePicker = ({
   error,
   initialTables,
 }: WarehouseSchemaTablePickerProps) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const { data: project } = useSelectedProjectQuery()
 
   // `null` until the user touches a checkbox, so the selection seeded from the existing

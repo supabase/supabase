@@ -1,5 +1,4 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useParams } from 'common'
 import { EyeIcon, EyeOffIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { SubmitHandler, useForm } from 'react-hook-form'
@@ -25,6 +24,7 @@ import z from 'zod'
 import { DiscardChangesConfirmationDialog } from '@/components/ui-patterns/Dialogs/DiscardChangesConfirmationDialog'
 import { useSecretsCreateMutation } from '@/data/secrets/secrets-create-mutation'
 import { ProjectSecret } from '@/data/secrets/secrets-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useConfirmOnClose } from '@/hooks/ui/useConfirmOnClose'
 
 const FORM_ID = 'edit-secret-sidepanel'
@@ -43,7 +43,7 @@ interface EditSecretSheetProps {
 }
 
 export function EditSecretSheet({ secret, visible, onClose }: EditSecretSheetProps) {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const secretName = useLatest(secret?.name)
   const [showSecretValue, setShowSecretValue] = useState(false)
 

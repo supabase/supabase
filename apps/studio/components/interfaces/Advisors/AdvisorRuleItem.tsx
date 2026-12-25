@@ -1,4 +1,3 @@
-import { useParams } from 'common'
 import { ChevronRightIcon, TrashIcon } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
@@ -26,6 +25,7 @@ import { DocsButton } from '@/components/ui/DocsButton'
 import { useLintRuleDeleteMutation } from '@/data/lint/delete-lint-rule-mutation'
 import { useProjectLintRulesQuery } from '@/data/lint/lint-rules-query'
 import { useOrganizationMembersQuery } from '@/data/organizations/organization-members-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 
 interface AdvisorRuleItemProps {
@@ -39,7 +39,7 @@ interface AdvisorRuleItemProps {
 const SIMPLIFIED_INTERFACE = true
 
 export const AdvisorRuleItem = ({ lint }: AdvisorRuleItemProps) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const { data: organization } = useSelectedOrganizationQuery()
 
   const [open, setOpen] = useState(false)
@@ -67,7 +67,6 @@ export const AdvisorRuleItem = ({ lint }: AdvisorRuleItemProps) => {
   })
 
   const onDeleteRule = () => {
-    if (!projectRef) return console.error('Project ref is required')
     if (!selectedRuleToDelete) return console.error('No rules selected')
     deleteRule({ projectRef, ids: [selectedRuleToDelete] })
   }

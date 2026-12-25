@@ -23,11 +23,6 @@ vi.mock('sonner', () => ({
   toast: { success: mockToastSuccess, error: mockToastError },
 }))
 
-vi.mock('common', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('common')>()),
-  useParams: () => ({ ref: 'my-project' }),
-}))
-
 vi.mock('@/hooks/misc/useCheckEntitlements', () => ({
   useCheckEntitlements: () => ({ hasAccess: true, isLoading: false }),
 }))
@@ -52,7 +47,9 @@ const testDrain = async (result: BackendConnectionTest) => {
   })
 
   const user = userEvent.setup()
-  customRender(<LogDrains onNewDrainClick={vi.fn()} onUpdateDrainClick={vi.fn()} />)
+  customRender(<LogDrains onNewDrainClick={vi.fn()} onUpdateDrainClick={vi.fn()} />, {
+    initialUrl: '/project/my-project',
+  })
 
   await user.click(await screen.findByRole('button', { name: 'More options' }))
   await user.click(await screen.findByRole('menuitem', { name: 'Test connection' }))

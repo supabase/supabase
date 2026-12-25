@@ -1,5 +1,4 @@
 import { Link } from '@tanstack/react-router'
-import { useParams } from 'common'
 import type { ReactNode } from 'react'
 import {
   BreadcrumbItem,
@@ -10,6 +9,8 @@ import {
 } from 'ui'
 import { PageBreadcrumbs, PageBreadcrumbsActions } from 'ui-patterns/PageBreadcrumbs'
 import { ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
+
+import { useProjectRef } from '@/hooks/misc/routeParams'
 
 interface MarketplaceDetailBreadrumbsProps {
   isLoading?: boolean
@@ -22,7 +23,7 @@ export const MarketplaceDetailBreadrumbs = ({
   title,
   actions,
 }: MarketplaceDetailBreadrumbsProps) => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
 
   return (
     <PageBreadcrumbs
@@ -37,7 +38,7 @@ export const MarketplaceDetailBreadrumbs = ({
       <BreadcrumbList className="flex-1 min-w-0 flex-nowrap [&_li]:text-xs">
         <BreadcrumbItem>
           <BreadcrumbLink asChild>
-            <Link to="/project/$ref/integrations" params={{ ref: ref ?? '_' }}>
+            <Link to="/project/$ref/integrations" params={{ ref }}>
               Integrations
             </Link>
           </BreadcrumbLink>

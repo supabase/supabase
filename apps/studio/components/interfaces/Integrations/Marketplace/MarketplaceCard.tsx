@@ -1,10 +1,10 @@
 import { Link } from '@tanstack/react-router'
-import { useParams } from 'common'
 import { Badge, Card } from 'ui'
 
 import { IntegrationLogo } from '../Integration/IntegrationLogo'
 import { getMarketplaceSource, MarketplaceSourceBadge } from './Marketplace.constants'
 import type { IntegrationDefinition } from '@/components/interfaces/Integrations/Landing/Integrations.constants'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 
 interface MarketplaceCardProps {
   integration: IntegrationDefinition
@@ -12,13 +12,13 @@ interface MarketplaceCardProps {
 }
 
 export const MarketplaceCard = ({ integration, isInstalled }: MarketplaceCardProps) => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const source = getMarketplaceSource(integration)
 
   return (
     <Link
       to="/project/$ref/integrations/$id/$pageId"
-      params={{ ref: ref ?? '_', id: integration.id, pageId: 'overview' }}
+      params={{ ref, id: integration.id, pageId: 'overview' }}
       className="rounded-md focus-ring"
     >
       <Card className="flex min-h-[168px] h-full flex-col gap-2.5 hover:border-stronger p-4">

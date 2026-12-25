@@ -1,4 +1,3 @@
-import { useParams } from 'common'
 import { PlusCircleIcon } from 'lucide-react'
 import { Dispatch, SetStateAction, useEffect, useState } from 'react'
 import {
@@ -22,6 +21,7 @@ import { FilterTable } from './FilterTable'
 import { InlineLink } from '@/components/ui/InlineLink'
 import { ShortcutTooltip } from '@/components/ui/ShortcutTooltip'
 import { useDatabasePublicationsQuery } from '@/data/database-publications/database-publications-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { DOCS_URL } from '@/lib/constants'
 import { useTrack } from '@/lib/telemetry/track'
@@ -56,7 +56,7 @@ export const RealtimeFilterPopover = ({
   const [applyConfigOpen, setApplyConfigOpen] = useState(false)
   const [tempConfig, setTempConfig] = useState(config)
 
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const { data: project } = useSelectedProjectQuery()
   const track = useTrack()
 

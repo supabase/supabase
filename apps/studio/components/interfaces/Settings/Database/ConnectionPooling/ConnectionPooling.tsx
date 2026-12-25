@@ -1,6 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Link } from '@tanstack/react-router'
-import { useParams } from 'common'
 import { capitalize } from 'lodash'
 import { Fragment, useEffect } from 'react'
 import { SubmitHandler, useForm, useWatch } from 'react-hook-form'
@@ -44,6 +43,7 @@ import { useMaxConnectionsQuery } from '@/data/database/max-connections-query'
 import { usePgbouncerConfigQuery } from '@/data/database/pgbouncer-config-query'
 import { usePgbouncerConfigurationUpdateMutation } from '@/data/database/pgbouncer-config-update-mutation'
 import { useProjectAddonsQuery } from '@/data/subscriptions/project-addons-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useCheckEntitlements } from '@/hooks/misc/useCheckEntitlements'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useHighAvailability } from '@/hooks/misc/useHighAvailability'
@@ -66,7 +66,7 @@ const PoolingConfigurationFormSchema = z.object({
  * [Joshen] PgBouncer configuration will be the main endpoint for GET and PATCH of pooling config
  */
 export const ConnectionPooling = () => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const isAws = useIsAwsCloudProvider()
   const { data: project } = useSelectedProjectQuery()
   const { isHighAvailability, isPending: isHighAvailabilityPending } = useHighAvailability()
@@ -135,7 +135,7 @@ export const ConnectionPooling = () => {
     !hasIpv4Addon
 
   const onSubmit: SubmitHandler<z.infer<typeof PoolingConfigurationFormSchema>> = async (data) => {
-    if (!projectRef || isHighAvailability) return
+    if (isHighAvailability) return
 
     const { default_pool_size } = data
     updatePoolerConfig(
@@ -209,7 +209,7 @@ export const ConnectionPooling = () => {
               <Button asChild>
                 <Link
                   to="/project/$ref/settings/addons"
-                  params={{ ref: projectRef ?? '_' }}
+                  params={{ ref: projectRef }}
                   search={{ panel: 'ipv4' }}
                 >
                   Enable IPv4 add-on

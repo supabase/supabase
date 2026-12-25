@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { BarChart2Icon } from 'lucide-react'
 import { useMemo } from 'react'
 import { AWS_REGIONS } from 'shared-data'
@@ -35,7 +35,9 @@ import { getComputeSizeLabel } from '@/lib/compute-labels'
 const attribute = 'physical_replication_lag_physical_replication_lag_seconds'
 
 export const ReadReplicaDetails = () => {
-  const { ref: projectRef, replicaId } = useParams()
+  const { ref: projectRef, replicaId } = useParams({
+    from: '/project/$ref/settings/infrastructure/replica/$replicaId',
+  })
 
   const { data = [], isPending: isLoadingDatabases } = useReadReplicasQuery({ projectRef })
   const replica = data.find((x) => x.identifier === replicaId)

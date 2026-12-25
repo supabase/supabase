@@ -1,5 +1,4 @@
 import { ReactFlowProvider } from '@xyflow/react'
-import { useParams } from 'common'
 import { partition } from 'lodash'
 import { Globe2Icon, Loader2Icon, NetworkIcon } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
@@ -19,6 +18,7 @@ import {
   ReplicaInitializationStatus,
   useReadReplicasStatusesQuery,
 } from '@/data/read-replicas/replicas-status-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useHighAvailability } from '@/hooks/misc/useHighAvailability'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { useIsAwsCloudProvider, useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
@@ -36,7 +36,7 @@ const edgeTypes = {
 }
 
 const InstanceConfigurationUI = () => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const { data: project, isPending: isLoadingProject } = useSelectedProjectQuery()
 
   const isAws = useIsAwsCloudProvider()

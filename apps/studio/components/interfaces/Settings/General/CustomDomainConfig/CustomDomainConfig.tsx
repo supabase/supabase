@@ -1,5 +1,5 @@
 import { SupportCategories } from '@supabase/shared-types/out/constants'
-import { useFlag, useParams } from 'common'
+import { useFlag } from 'common'
 import { AlertCircleIcon } from 'lucide-react'
 import { Card, CardContent } from 'ui'
 import {
@@ -25,12 +25,13 @@ import {
   type CustomDomainsData,
 } from '@/data/custom-domains/custom-domains-query'
 import { useProjectAddonsQuery } from '@/data/subscriptions/project-addons-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useHighAvailability } from '@/hooks/misc/useHighAvailability'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 
 export const CustomDomainConfig = () => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const { data: project } = useSelectedProjectQuery()
   const { isHighAvailability, isPending: isHighAvailabilityPending } = useHighAvailability()
   const { data: organization } = useSelectedOrganizationQuery()
