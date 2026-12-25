@@ -16,13 +16,36 @@ function parseQ(params: string[]): number {
   return 1
 }
 
+// Commas and semicolons inside quoted parameter values are data, not separators.
+// A quoted-pair escapes the next character, including a quote or another backslash.
+function splitUnquoted(value: string, separator: ',' | ';'): string[] {
+  if (!value.includes('"')) return value.split(separator)
+
+  const parts: string[] = []
+  let quoted = false
+  let start = 0
+  for (let i = 0; i < value.length; i++) {
+    const char = value[i]
+    if (quoted && char === '\\') {
+      i++
+    } else if (char === '"') {
+      quoted = !quoted
+    } else if (!quoted && char === separator) {
+      parts.push(value.slice(start, i))
+      start = i + 1
+    }
+  }
+  parts.push(value.slice(start))
+  return parts
+}
+
 // `markdownExplicit` lets callers avoid flipping a bare `Accept: */*` to
 // markdown — generic clients sending */* aren't expressing a preference.
 function parseAccept(header: string) {
   const seen = new Map<Range, number>()
 
-  for (const entry of header.toLowerCase().split(',')) {
-    const [rawType, ...params] = entry.trim().split(';')
+  for (const entry of splitUnquoted(header.toLowerCase(), ',')) {
+    const [rawType, ...params] = splitUnquoted(entry.trim(), ';')
     const range = rawType.trim()
     if (!isRange(range)) continue
     seen.set(range, Math.max(seen.get(range) ?? -1, parseQ(params)))
