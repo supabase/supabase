@@ -1,7 +1,9 @@
+import HCaptcha from '@hcaptcha/react-hcaptcha'
 import { useSendTelemetryEvent } from '~/lib/telemetry'
 import { CircleAlert } from 'lucide-react'
+import { useTheme } from 'next-themes'
 import Link from 'next/link'
-import { FC, useEffect, useState } from 'react'
+import { FC, useEffect, useRef, useState } from 'react'
 import { Alert, Button, cn, Input, Label, Separator, TextArea } from 'ui'
 
 interface FormData {
@@ -105,6 +107,8 @@ const RequestADemoForm: FC<Props> = ({ className }) => {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [success, setSuccess] = useState<string | null>(null)
   const [startTime, setStartTime] = useState<number>(0)
+  const captchaRef = useRef<HCaptcha | null>(null)
+  const { resolvedTheme } = useTheme()
   const sendTelemetryEvent = useSendTelemetryEvent()
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
@@ -165,13 +169,30 @@ const RequestADemoForm: FC<Props> = ({ className }) => {
     setIsSubmitting(true)
     setSuccess(null)
 
+    // Run the invisible captcha on submit, so the token is fresh when the server verifies it
+    let captchaToken: string
+    try {
+      if (!captchaRef.current) throw new Error('Captcha not loaded')
+      const { response } = await captchaRef.current.execute({ async: true })
+      captchaToken = response
+    } catch {
+      setErrors({ general: 'Captcha verification failed. Please try again.' })
+      setIsSubmitting(false)
+      return
+    }
+
     try {
       const response = await fetch('/api-v2/submit-form-contact-sales', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify(formData),
+        body: JSON.stringify({
+          ...formData,
+          honeypot,
+          formMountedAt: startTime,
+          captchaToken,
+        }),
       })
 
       if (response.ok) {
@@ -184,6 +205,7 @@ const RequestADemoForm: FC<Props> = ({ className }) => {
     } catch (error) {
       setErrors({ general: 'An unexpected error occurred. Please try again.' })
     } finally {
+      captchaRef.current?.resetCaptcha()
       setIsSubmitting(false)
     }
   }
@@ -242,15 +264,36 @@ const RequestADemoForm: FC<Props> = ({ className }) => {
               )
             })}
 
-            {/* Spam prevention */}
-            <input
-              type="text"
-              name="honeypot"
-              value={honeypot}
-              onChange={(e: React.ChangeEvent<HTMLInputElement>) => setHoneypot(e.target.value)}
-              style={{ display: 'none' }}
+            {/*
+              Honeypot: positioned off-screen rather than display:none, because bots skip
+              fields hidden with display:none. The server rejects any submission that fills it.
+            */}
+            <div
               aria-hidden="true"
-            />
+              className="absolute left-[-9999px] top-auto h-px w-px overflow-hidden"
+            >
+              <label>
+                Website
+                <input
+                  type="text"
+                  name="website"
+                  tabIndex={-1}
+                  autoComplete="off"
+                  value={honeypot}
+                  onChange={(e: React.ChangeEvent<HTMLInputElement>) => setHoneypot(e.target.value)}
+                />
+              </label>
+            </div>
+
+            {/* Out of the grid flow: the invisible captcha renders an empty container */}
+            <div className="absolute">
+              <HCaptcha
+                sitekey={process.env.NEXT_PUBLIC_HCAPTCHA_SITE_KEY || ''}
+                size="invisible"
+                theme={resolvedTheme}
+                ref={captchaRef}
+              />
+            </div>
 
             <Separator className="col-span-full" />
             <Button

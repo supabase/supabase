@@ -68,7 +68,7 @@ function getScriptSrc(env) {
     'https://js.hsforms.net',
     'https://*.hsforms.net',
     'https://static.hsappstatic.net',
-    // hCaptcha (pages/opt-out/[ref].tsx)
+    // hCaptcha (pages/opt-out/[ref].tsx, components/Forms/RequestADemoForm.tsx)
     'https://js.hcaptcha.com',
     'https://*.hcaptcha.com',
     // Default.com (pages/contact/sales.tsx)
