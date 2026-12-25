@@ -21,6 +21,7 @@ import type { StudioError } from '@/lib/errors/studio-errors'
 import { isStudioError } from '@/lib/errors/studio-errors'
 import { timeout } from '@/lib/helpers'
 import { RoleImpersonationState, wrapWithRoleImpersonation } from '@/lib/role-impersonation'
+import { measureTableEditorOperation } from '@/lib/table-editor-telemetry'
 import { isRoleImpersonationEnabled } from '@/state/role-impersonation-state'
 import { UseCustomQueryOptions } from '@/types'
 
@@ -358,6 +359,43 @@ export type TableRowsData = TableRows
 type TableRowsError = StudioError
 
 async function getTableRows(
+  variables: TableRowsVariables,
+  signal?: AbortSignal,
+  // Kept out of TableRowsVariables: those feed the query key, and a prefetch must share the
+  // cache entry of the real load it warms.
+  { isPrefetch = false }: { isPrefetch?: boolean } = {}
+) {
+  const {
+    filters = [],
+    sorts = [],
+    page,
+    preflightCheck = false,
+    roleImpersonationState,
+  } = variables
+
+  return measureTableEditorOperation(
+    {
+      name: 'table_editor.rows.load',
+      op: 'table_editor.rows.load',
+      attributes: {
+        filter_count: filters.length,
+        sort_count: sorts.length,
+        // `page` is 1-based (see getTableRowsSql)
+        is_first_page: (page ?? 1) <= 1,
+        preflight_check: preflightCheck,
+        role_impersonation: isRoleImpersonationEnabled(roleImpersonationState?.role),
+        is_platform: IS_PLATFORM,
+        is_prefetch: isPrefetch,
+      },
+      signal,
+      classifyContext: { hasFilters: filters.length > 0, hasSorts: sorts.length > 0 },
+      resultAttributes: ({ rows }) => ({ rowCount: rows.length }),
+    },
+    () => fetchTableRows(variables, signal)
+  )
+}
+
+async function fetchTableRows(
   {
     queryClient,
     projectRef,
@@ -484,6 +522,12 @@ export function prefetchTableRows(
       ...args,
     }),
     queryFn: ({ signal }) =>
-      getTableRows({ queryClient: client, projectRef, connectionString, tableId, ...args }, signal),
+      getTableRows(
+        { queryClient: client, projectRef, connectionString, tableId, ...args },
+        signal,
+        {
+          isPrefetch: true,
+        }
+      ),
   })
 }

@@ -1,6 +1,7 @@
 import { joinSqlFragments, safeSql, type SafeSqlFragment } from '@supabase/pg-meta'
 import { wrapWithTransaction } from '@supabase/pg-meta/src/query'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { IS_PLATFORM } from 'common'
 import { toast } from 'sonner'
 
 import { tableRowKeys } from './keys'
@@ -13,6 +14,11 @@ import { unguarded } from '@/data/fetchers'
 import { executeSql } from '@/data/sql/execute-sql-mutation'
 import type { StudioError } from '@/lib/errors/studio-errors'
 import { RoleImpersonationState, wrapWithRoleImpersonation } from '@/lib/role-impersonation'
+import {
+  getSaveAttributes,
+  measureTableEditorOperation,
+  TABLE_EDITOR_SAVE,
+} from '@/lib/table-editor-telemetry'
 import { isRoleImpersonationEnabled } from '@/state/role-impersonation-state'
 import {
   isEditCellContentOperation,
@@ -165,20 +171,45 @@ export async function saveOperationQueue({
   const transactionSql = wrapWithTransaction(safeSql`${joinSqlFragments(statements, ';\n')};`)
 
   const sql = wrapWithRoleImpersonation(transactionSql, roleImpersonationState)
+  const roleImpersonation = isRoleImpersonationEnabled(roleImpersonationState?.role)
 
-  const { result } = await executeSql({
-    projectRef,
-    connectionString,
-    sqlOrigin: 'studio',
-    queryName: 'operation-queue-save',
-    isUserFaultSqlState: isUserFaultForValues,
-    sql,
-    isRoleImpersonationEnabled: isRoleImpersonationEnabled(roleImpersonationState?.role),
-    queryKey: ['operation-queue-save'],
-    grant: unguarded.migrating,
-  })
+  return measureTableEditorOperation(
+    {
+      name: TABLE_EDITOR_SAVE,
+      op: TABLE_EDITOR_SAVE,
+      attributes: getSaveAttributes({
+        saveMode: 'queue',
+        ...countOperationsByType(operations),
+        tableCount: new Set(operations.map((op) => op.tableId)).size,
+        isRoleImpersonation: roleImpersonation,
+        isPlatform: IS_PLATFORM,
+      }),
+    },
+    async () => {
+      const { result } = await executeSql({
+        projectRef,
+        connectionString,
+        sqlOrigin: 'studio',
+        queryName: 'operation-queue-save',
+        isUserFaultSqlState: isUserFaultForValues,
+        sql,
+        isRoleImpersonationEnabled: roleImpersonation,
+        queryKey: ['operation-queue-save'],
+        grant: unguarded.migrating,
+      })
 
-  return { result }
+      return { result }
+    }
+  )
+}
+
+export function countOperationsByType(operations: readonly QueuedOperation[]) {
+  return {
+    editCellCount: operations.filter((op) => op.type === QueuedOperationType.EDIT_CELL_CONTENT)
+      .length,
+    addRowCount: operations.filter((op) => op.type === QueuedOperationType.ADD_ROW).length,
+    deleteRowCount: operations.filter((op) => op.type === QueuedOperationType.DELETE_ROW).length,
+  }
 }
 
 type OperationQueueSaveData = Awaited<ReturnType<typeof saveOperationQueue>>
