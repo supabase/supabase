@@ -188,7 +188,9 @@ function getSavedRecentItems(ref: string): RecentItem[] {
   try {
     const items = JSON.parse(stored ?? '{"items": []}').items
     if (!Array.isArray(items)) return []
-    return [...items].sort((a, b) => (b.timestamp ?? 0) - (a.timestamp ?? 0))
+    return items
+      .filter((item) => item !== null && typeof item === 'object' && !Array.isArray(item))
+      .sort((a, b) => (b.timestamp ?? 0) - (a.timestamp ?? 0))
   } catch (error) {
     return []
   }

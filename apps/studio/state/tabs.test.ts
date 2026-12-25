@@ -195,6 +195,17 @@ describe('tabs recent items', () => {
     expect(recentSqlIds[1]).toBe('sql-sql-1')
   })
 
+  it('keeps valid recent items in timestamp order when storage contains invalid entries', () => {
+    const older = { id: 'sql-1', type: 'sql', label: 'Older', timestamp: 1 }
+    const newer = { id: 'sql-2', type: 'sql', label: 'Newer', timestamp: 2 }
+    localStorage.setItem(
+      'supabase_recent_items_default',
+      JSON.stringify({ items: [older, null, 'invalid', [], newer] })
+    )
+
+    expect(createTabsState('default').recentItems).toEqual([newer, older])
+  })
+
   it('applies the cap when revisiting an existing item from an oversized restored list', () => {
     localStorage.setItem(
       'supabase_recent_items_default',
