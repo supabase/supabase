@@ -20,6 +20,7 @@ import { PROVIDERS_SCHEMAS } from '../AuthProvidersFormValidation'
 import { BanUserModal } from './BanUserModal'
 import { DeleteUserModal } from './DeleteUserModal'
 import { UserFields } from './UserFields'
+import { formatOtpExpiry } from './UserOverview.utils'
 import { PANEL_PADDING } from './Users.constants'
 import { isUserBanned, providerIconMap } from './Users.utils'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
@@ -99,10 +100,8 @@ export const UserOverview = ({ user, onDeleteSuccess }: UserOverviewProps) => {
 
   const { data } = useAuthConfigQuery({ projectRef })
 
-  const mailerOtpExpiry = data?.MAILER_OTP_EXP ?? 0
-  const minutes = Math.floor(mailerOtpExpiry / 60)
-  const seconds = Math.floor(mailerOtpExpiry % 60)
-  const formattedExpiry = `${mailerOtpExpiry > 60 ? `${minutes} minute${minutes > 1 ? 's' : ''} ${seconds > 0 ? 'and' : ''} ` : ''}${seconds > 0 ? `${seconds} second${seconds > 1 ? 's' : ''}` : ''}`
+  const formattedEmailOtpExpiry = formatOtpExpiry(data?.MAILER_OTP_EXP ?? 0)
+  const formattedSmsOtpExpiry = formatOtpExpiry(data?.SMS_OTP_EXP ?? 0)
 
   const { mutate: resetPassword, isPending: isResettingPassword } = useUserResetPasswordMutation({
     onSuccess: (_, vars) => {
@@ -294,7 +293,7 @@ export const UserOverview = ({ user, onDeleteSuccess }: UserOverviewProps) => {
                   successAction === 'send_recovery'
                     ? {
                         title: 'Password recovery sent',
-                        description: `The link in the email is valid for ${formattedExpiry}`,
+                        description: `The link in the email is valid for ${formattedEmailOtpExpiry}`,
                       }
                     : undefined
                 }
@@ -320,7 +319,7 @@ export const UserOverview = ({ user, onDeleteSuccess }: UserOverviewProps) => {
                     ? {
                         title: isVerified ? 'Magic link sent' : 'Confirmation email sent',
                         description: isVerified
-                          ? `The link in the email is valid for ${formattedExpiry}`
+                          ? `The link in the email is valid for ${formattedEmailOtpExpiry}`
                           : 'The confirmation email has been sent to the user',
                       }
                     : undefined
@@ -345,7 +344,7 @@ export const UserOverview = ({ user, onDeleteSuccess }: UserOverviewProps) => {
                 successAction === 'send_otp'
                   ? {
                       title: 'OTP sent',
-                      description: `The link in the OTP SMS is valid for ${formattedExpiry}`,
+                      description: `The link in the OTP SMS is valid for ${formattedSmsOtpExpiry}`,
                     }
                   : undefined
               }
