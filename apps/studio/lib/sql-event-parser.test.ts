@@ -78,9 +78,27 @@ describe('SQL Event Parser', () => {
     "/* it's a note */ CREATE TABLE public.todos (id int);\nSELECT 'done';",
     "SELECT E'\\' --';\nCREATE TABLE public.todos (id int);",
     "-- it's a note\rCREATE TABLE public.todos (id int);",
+    "/* outer /* inner */ don't */\nCREATE TABLE public.todos (id int);\nSELECT 'x';",
+    "SELECT E'a'\n'b\\'';\nCREATE TABLE public.todos (id int);\nSELECT 'x';",
+    "SELECT '$$' AS a, $$b$$;\nCREATE TABLE public.todos (id int);\nSELECT 'x';",
+    "SELECT $é$it's$é$;\nCREATE TABLE public.todos (id int);\nSELECT 'x';",
+    '-- price $$\nCREATE TABLE public.todos (id int);\n-- $$',
   ])('keeps a CREATE TABLE next to comment markers in strings or quotes in comments: %j', (sql) => {
     expect(sqlEventParser.getTableEvents(sql)).toEqual([
       { type: TableCreated, schema: 'public', tableName: 'todos' },
+    ])
+  })
+
+  it('does not read $tag$ inside a name as a dollar quote that joins statements', () => {
+    const sql = [
+      'CREATE TABLE public.todos (id int);',
+      'ALTER TABLE public.todos ADD COLUMN c$a$ int;',
+      'ALTER TABLE public.other ENABLE ROW LEVEL SECURITY;',
+      'ALTER TABLE public.other ADD COLUMN d$b$ int;',
+    ].join('\n')
+    expect(sqlEventParser.getTableEvents(sql)).toEqual([
+      { type: TableCreated, schema: 'public', tableName: 'todos' },
+      { type: TableRLSEnabled, schema: 'public', tableName: 'other' },
     ])
   })
 
@@ -177,6 +195,16 @@ describe('SQL Event Parser', () => {
       expect(results).toEqual([
         { type: TABLE_EVENT_ACTIONS.TableRLSEnabled, schema: undefined, tableName: 'users' },
       ])
+    })
+
+    it.each([
+      ['unclosed block comments', '/* '.repeat(50_000)],
+      ['unclosed dollar tags', Array.from({ length: 10_000 }, (_, i) => `$t${i}$`).join(' ')],
+      ['100 KB of ordinary SQL', "INSERT INTO t VALUES ('a', $$b$$); -- c\n".repeat(2_500)],
+    ])('reads %s in linear time', (_, sql) => {
+      const startTime = Date.now()
+      sqlEventParser.getTableEvents(sql)
+      expect(Date.now() - startTime).toBeLessThan(100)
     })
 
     it('handles mixed quotes and backticks efficiently', () => {
