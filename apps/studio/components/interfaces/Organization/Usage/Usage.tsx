@@ -26,6 +26,7 @@ import { Pipelines } from './Pipelines'
 import SizeAndCounts from './SizeAndCounts'
 import { TotalUsage } from './TotalUsage'
 import { getUsageBranchOptions, resolveUsageProjectRef, usageFilterParsers } from './Usage.utils'
+import { UsageAssistantHeaderAside, UsageAssistantProvider } from './UsageAssistant'
 import { UsageBranchFilter } from './UsageBranchFilter'
 import { UsageFilterNotice } from './UsageFilterNotice'
 import { useShareUsageWithAssistant } from './useShareUsageWithAssistant'
@@ -223,12 +224,20 @@ export const Usage = () => {
   }
 
   return (
-    <>
+    <UsageAssistantProvider
+      startDate={startDate}
+      endDate={endDate}
+      currentBillingCycleSelected={currentBillingCycleSelected}
+      projectName={selectedProject?.name}
+      branchName={selectedBranch?.name}
+      isSelectionReady={canLoadUsage}
+    >
       <PageHeader>
         <PageHeaderMeta>
           <PageHeaderSummary>
             <PageHeaderTitle>Usage</PageHeaderTitle>
           </PageHeaderSummary>
+          <UsageAssistantHeaderAside />
         </PageHeaderMeta>
       </PageHeader>
       <div className="sticky top-0 border-b bg-sidebar z-1">
@@ -507,6 +516,6 @@ export const Usage = () => {
           />
         </>
       )}
-    </>
+    </UsageAssistantProvider>
   )
 }

@@ -4,6 +4,7 @@ import { Badge, Separator } from 'ui'
 import { PageContainer } from 'ui-patterns/PageContainer'
 
 import { CategoryAttribute } from './Usage.constants'
+import { AskAssistantButton } from './UsageAssistant'
 
 export interface SectionContent {
   section: Pick<CategoryAttribute, 'name' | 'description' | 'links'>
@@ -40,6 +41,7 @@ export const SectionContent = ({
                     {descriptionFooter}
                   </div>
                 </div>
+                <AskAssistantButton section={name} />
                 {links && links.length > 0 && (
                   <div className="space-y-2">
                     <p className="text-xs font-mono uppercase text-foreground-lighter mb-2">

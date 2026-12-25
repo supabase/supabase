@@ -3286,6 +3286,25 @@ export interface OrganizationAssistantOpenedEvent {
   groups: Omit<TelemetryGroups, 'project'>
 }
 
+/**
+ * User clicked an "Ask Assistant" entry point on the organization Usage page. `target` says
+ * whether it was a usage section or the whole report, and `section` names the section, which is
+ * fixed product copy, not something the user typed.
+ *
+ * @group Events
+ * @source studio
+ * @page /dashboard/org/{slug}/usage
+ */
+export interface UsageAskAssistantButtonClickedEvent {
+  action: 'usage_ask_assistant_button_clicked'
+  properties: {
+    target: 'section' | 'page'
+    /** Name of the usage section, set when `target` is `section`. */
+    section?: string
+  }
+  groups: Omit<TelemetryGroups, 'project'>
+}
+
 type OrgProjectsViewMode = 'grid' | 'table'
 
 /**
@@ -6679,6 +6698,7 @@ export type TelemetryEvent =
   | SupportAssistantFollowUpCardClickedEvent
   | OrganizationMfaEnforcementUpdatedEvent
   | OrganizationAssistantOpenedEvent
+  | UsageAskAssistantButtonClickedEvent
   | OrgProjectsFilterAppliedEvent
   | OrgProjectsViewModeUpdatedEvent
   | OrgProjectCardActionClickedEvent
