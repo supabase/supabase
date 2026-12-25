@@ -25,6 +25,13 @@ const DEFAULT_PREFERENCES: StoragePreference = {
   showArchivedInline: false,
 }
 
+/** v2's `sortBy.column` has no last-accessed option; a stored preference of it falls back to name */
+export type ListV2SortColumn = Exclude<STORAGE_SORT_BY, STORAGE_SORT_BY.LAST_ACCESSED_AT>
+
+export function toListV2SortColumn(sortBy: STORAGE_SORT_BY): ListV2SortColumn {
+  return sortBy === STORAGE_SORT_BY.LAST_ACCESSED_AT ? STORAGE_SORT_BY.NAME : sortBy
+}
+
 /**
  * Read the current storage preference directly from localStorage.
  * Use this outside of React (e.g. inside Valtio state methods).
@@ -33,7 +40,8 @@ export function getStoragePreference(projectRef: string): StoragePreference {
   try {
     const raw = safeLocalStorage.getItem(LOCAL_STORAGE_KEYS.STORAGE_PREFERENCE(projectRef))
     if (raw) {
-      return { ...DEFAULT_PREFERENCES, ...JSON.parse(raw) }
+      const preference = { ...DEFAULT_PREFERENCES, ...JSON.parse(raw) }
+      return { ...preference, sortBy: toListV2SortColumn(preference.sortBy) }
     }
   } catch {}
   return DEFAULT_PREFERENCES
@@ -82,7 +90,7 @@ export function useStoragePreference(projectRef: string) {
 
   return {
     view: preference.view,
-    sortBy: preference.sortBy,
+    sortBy: toListV2SortColumn(preference.sortBy),
     sortByOrder: preference.sortByOrder,
     sortBucket: preference.sortBucket,
     showArchivedInline: preference.showArchivedInline,
