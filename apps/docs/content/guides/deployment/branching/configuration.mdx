@@ -232,7 +232,6 @@ schemas = ["public", "storage", "graphql_public"]
 
 [db]
 port = 54322
-pool_size = 10
 
 # Staging-specific configuration
 [remotes.staging]
@@ -250,9 +249,6 @@ project_id = "prod-project-ref"
 
 [remotes.production.api]
 max_rows = 500
-
-[remotes.production.db]
-pool_size = 25
 ```
 
 <Admonition type="note">
