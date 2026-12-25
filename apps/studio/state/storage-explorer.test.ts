@@ -390,7 +390,7 @@ describe('fetchMoreFolderContents', () => {
     expect(requestedOffsets).toEqual([0, PAGE_SIZE, PAGE_SIZE])
   })
 
-  it('keeps the manual retry when the next page fails with an empty message', async () => {
+  it('keeps the manual retry when the next page fails with a whitespace-only message', async () => {
     const files = Array.from({ length: PAGE_SIZE + 1 }, (_, i) =>
       makeObject(`file-${String(i).padStart(3, '0')}.txt`)
     )
@@ -408,7 +408,7 @@ describe('fetchMoreFolderContents', () => {
         requestedOffsets.push(options.offset)
         if (options.offset > 0 && failNextPage) {
           failNextPage = false
-          return HttpResponse.json({ message: '' }, { status: 500 })
+          return HttpResponse.json({ message: '   ' }, { status: 500 })
         }
         return HttpResponse.json<StorageObject[]>(
           files.slice(options.offset, options.offset + options.limit)
@@ -429,7 +429,7 @@ describe('fetchMoreFolderContents', () => {
 
     await state.fetchMoreFolderContents({ index: 1, column: state.columns[1]! })
 
-    // An empty message must not clear the error state: scroll-triggered loading stays
+    // A whitespace-only message must not clear the error state: scroll-triggered loading stays
     // paused and the manual Retry stays available until it is clicked.
     expect(state.columns[1]?.isLoadingMoreItems).toBe(false)
     expect(state.columns[1]?.hasMoreItems).toBe(true)
