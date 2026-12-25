@@ -65,6 +65,16 @@ export class SQLEventParser {
     return sql.replace(/(\$[a-zA-Z0-9_]*\$)[\s\S]*?\1/g, '$1$1')
   }
 
+  // Empties single-quoted strings (and E'' strings with backslash escapes) but
+  // keeps double-quoted identifiers, so a value such as
+  // DEFAULT 'ENABLE ROW LEVEL SECURITY' cannot read as a clause or a table.
+  private emptyStringLiterals(sql: string): string {
+    return sql.replace(
+      /"(?:[^"]|"")*"|(?<![A-Za-z0-9_$])[eE]'(?:\\[\s\S]|''|[^'\\])*'|'(?:''|[^'])*'/g,
+      (token) => (token.startsWith('"') ? token : "''")
+    )
+  }
+
   private match(sql: string): TableEventDetails | null {
     for (const { type, patterns } of SQLEventParser.DETECTORS) {
       for (const pattern of patterns) {
@@ -133,7 +143,11 @@ export class SQLEventParser {
     // a function body (which is just literal text in Postgres) isn't treated
     // as a comment by removeComments, and so inner semicolons inside the body
     // can't confuse splitStatements.
-    const statements = this.splitStatements(this.removeComments(this.stripDollarQuoteBodies(sql)))
+    // String contents are emptied too (no detector needs them), before
+    // splitting, since the splitter does not know E'' backslash escapes.
+    const statements = this.splitStatements(
+      this.emptyStringLiterals(this.removeComments(this.stripDollarQuoteBodies(sql)))
+    )
     const results: TableEventDetails[] = []
 
     for (const stmt of statements) {

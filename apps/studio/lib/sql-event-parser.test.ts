@@ -71,11 +71,20 @@ describe('SQL Event Parser', () => {
     expect(sqlEventParser.getTableEvents(sql)).toEqual([{ type, schema, tableName }])
   })
 
+  it('still detects RLS on a quoted table name holding an apostrophe', () => {
+    const sql = "ALTER TABLE \"My 'Table\"\n  ADD COLUMN note text DEFAULT 'x',\n  ENABLE RLS"
+    expect(sqlEventParser.getTableEvents(sql).map((event) => event.type)).toEqual([TableRLSEnabled])
+  })
+
   it.each([
     'SELECT * FROM users',
     'UPDATE users SET name = "John"',
     "COPY users TO '/tmp/users.csv'",
     'ALTER TABLE users DISABLE ROW LEVEL SECURITY',
+    // the clause only appears inside a string value
+    "ALTER TABLE public.todos\n  ADD COLUMN note text DEFAULT 'ENABLE ROW LEVEL SECURITY'",
+    "ALTER TABLE public.todos ADD COLUMN note text DEFAULT 'ENABLE RLS'",
+    "ALTER TABLE public.todos\n  ADD COLUMN note text DEFAULT E'it\\'s ENABLE RLS'",
   ])('returns no events for %s', (sql) => {
     expect(sqlEventParser.getTableEvents(sql)).toEqual([])
   })
