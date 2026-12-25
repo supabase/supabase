@@ -279,6 +279,7 @@ export const auth: NavMenuConstant = {
               url: 'https://supabase.com/kb/guides/migrate-from-firebase-auth',
             },
             { name: 'From Auth0', url: 'https://supabase.com/kb/guides/migrate-from-auth0' },
+            { name: 'Password hash limits', url: '/guides/auth/password-hash-limits' },
           ],
         },
       ],
