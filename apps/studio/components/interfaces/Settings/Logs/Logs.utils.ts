@@ -250,20 +250,14 @@ limit ${limitLit}
   limit ${limitLit}
   `
 
-    case 'pg_cron_logs': {
-      const userClauses = buildWhereClauses(table, filters)
-      const pgCronWhere =
-        userClauses.length > 0
-          ? safeSql`where ${basePgCronConditions} AND ${joinSqlFragments(userClauses, ' and ')}`
-          : basePgCronWhere
+    case 'pg_cron_logs':
       return safeSql`select id, postgres_logs.timestamp, event_message, parsed.error_severity, parsed.query
 from postgres_logs
 ${joins}
-${pgCronWhere}
+${genPgCronWhereStatement(filters)}
 ${orderBy}
 limit ${limitLit}
 `
-    }
 
     default:
       return safeSql`select id, ${LOG_TABLE_SQL[table]}.timestamp, event_message from ${LOG_TABLE_SQL[table]}
@@ -378,7 +372,7 @@ export const genCountQuery = (table: LogsTableName, filters: Filters): SafeLogSq
   let where = genWhereStatement(table, filters)
   if (table === LogsTableName.PG_CRON) {
     table = LogsTableName.POSTGRES
-    where = basePgCronWhere
+    where = genPgCronWhereStatement(filters)
   }
   const joins = genCrossJoinUnnests(table)
   // Pipelines filters read the row through the `t` alias.
@@ -419,7 +413,13 @@ const calcChartStart = (
 const basePgCronConditions: SafeLogSqlFragment = IS_PLATFORM
   ? safeSql`( parsed.application_name = 'pg_cron' or regexp_contains(event_message, 'cron job') )`
   : safeSql`( parsed.application_name = 'pg_cron' or event_message::text LIKE '%cron job%' )`
-const basePgCronWhere: SafeLogSqlFragment = safeSql`where ${basePgCronConditions}`
+
+// pg_cron logs are a subset of postgres logs, so user filters are added on top of the base conditions
+const genPgCronWhereStatement = (filters: Filters): SafeLogSqlFragment =>
+  safeSql`where ${joinSqlFragments(
+    [basePgCronConditions, ...buildWhereClauses(LogsTableName.PG_CRON, filters)],
+    ' and '
+  )}`
 
 const TRUNC_SQL: Record<'minute' | 'hour' | 'day', SafeLogSqlFragment> = {
   minute: safeSql`minute`,
@@ -444,7 +444,7 @@ export const genChartQuery = (
   // to calculate the chart, we need to query postgres logs
   if (table === LogsTableName.PG_CRON) {
     table = LogsTableName.POSTGRES
-    where = basePgCronWhere
+    where = genPgCronWhereStatement(filters)
   }
 
   const joins = genCrossJoinUnnests(table)
