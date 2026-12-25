@@ -397,6 +397,36 @@ describe('Query.utils', () => {
     })
   })
 
+  describe('jsonTextColumns', () => {
+    const jsonTextColumns = ['data']
+
+    test('should embed JSON text without changing its numbers', () => {
+      const value = { data: '{"id":1866542978912034817}', name: '1', note: undefined }
+
+      expect(QueryUtils.insertQuery(table, [value], { jsonTextColumns })).toContain(
+        `'[{"data":{"id":1866542978912034817},"name":"1"}]'`
+      )
+      expect(
+        QueryUtils.updateQuery(table, value, {
+          filters: [{ column: 'id', operator: '=', value: 1 }],
+          jsonTextColumns,
+        })
+      ).toContain(`'{"data":{"id":1866542978912034817},"name":"1"}'`)
+    })
+
+    test('should serialize values that are not text', () => {
+      expect(
+        QueryUtils.insertQuery(table, [{ data: { id: 1 } }, { data: null }], { jsonTextColumns })
+      ).toContain(`'[{"data":{"id":1}},{"data":null}]'`)
+    })
+
+    test('should throw when the text is not valid JSON', () => {
+      expect(() =>
+        QueryUtils.insertQuery(table, [{ data: '1,"name":"injected"' }], { jsonTextColumns })
+      ).toThrow(SyntaxError)
+    })
+  })
+
   describe('Query.utils internal functions', () => {
     describe('applyFilters', () => {
       test('should correctly apply equality filters', () => {

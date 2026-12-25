@@ -10,6 +10,7 @@ import { z } from 'zod'
 
 import { SidePanelEditor } from './SidePanelEditor'
 import type { Schema } from '@/data/database/schemas-query'
+import type { SafePostgresTable } from '@/lib/postgres-types'
 import { searchString } from '@/lib/search-params'
 import {
   createDatabaseSelectorState,
@@ -342,5 +343,48 @@ describe('SidePanelEditor new-table draft schema binding', () => {
     })
 
     expect(await screen.findByRole('dialog')).toHaveTextContent('Create a new table under public')
+  })
+})
+
+describe('SidePanelEditor JSON cell', () => {
+  it('saves large numbers without rounding them', async () => {
+    const user = userEvent.setup()
+    const executedQueries: string[] = []
+    setupApiMocks({ dbSchema: 'public', executedQueries })
+
+    const table = createMockRetrievedTable({ schema: 'public', name: 'customers' })
+    const selectedTable = {
+      ...table,
+      columns: [
+        ...(table.columns ?? []),
+        { ...table.columns![0], id: '99.2', name: 'metadata', data_type: 'jsonb', format: 'jsonb' },
+      ],
+    } as SafePostgresTable
+    const metadata = '{"id": 1866542978912034817}'
+    const tableEditor = createTableEditorState()
+    customRender(
+      <TableEditorStateContext.Provider value={tableEditor}>
+        <TabsStateContext.Provider value={createTabsState('default')}>
+          <SidePanelEditor selectedTable={selectedTable} />
+        </TabsStateContext.Provider>
+      </TableEditorStateContext.Provider>,
+      { router: createEditorRouter('/project/default/editor?schema=public') }
+    )
+    act(() => {
+      tableEditor.onExpandJSONEditor({
+        column: 'metadata',
+        value: metadata,
+        row: { idx: 0, id: 1, metadata },
+      })
+    })
+
+    await user.click(await screen.findByRole('button', { name: 'Save changes' }))
+
+    await waitFor(() => {
+      expect(executedQueries.some((query) => query.includes('update public.customers'))).toBe(true)
+    })
+    expect(executedQueries.find((query) => query.includes('update public.customers'))).toContain(
+      '{"metadata":{"id":1866542978912034817}}'
+    )
   })
 })
