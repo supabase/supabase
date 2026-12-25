@@ -2,8 +2,9 @@ import { createRequire } from 'node:module'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { RuleTester } from 'oxlint/plugins-dev'
-import ts from 'typescript'
-import { describe, expect, it } from 'vitest'
+import { createFileSystemLayer } from 'typescript/fs'
+import { API, ModuleKind, ModuleResolutionKind, ScriptTarget } from 'typescript/sync'
+import { afterAll, describe, expect, it } from 'vitest'
 
 import { checkSourceFileForGrantedQueryOptions } from '../check-granted-query-options'
 
@@ -107,22 +108,36 @@ const FIXTURE_FILE = resolve(FIXTURE_DIR, 'file.ts')
 const FIXTURE_IMPORT = `import { apiKeysQueryOptions } from './granted'\n`
 
 describe('granted query options', () => {
-  const options: ts.CompilerOptions = {
-    target: ts.ScriptTarget.ES2022,
-    module: ts.ModuleKind.ESNext,
-    moduleResolution: ts.ModuleResolutionKind.Bundler,
-    strict: true,
-  }
-  const host = ts.createCompilerHost(options)
-  const readFile = host.readFile
-  let program: ts.Program | undefined
+  const api = new API({ cwd: FIXTURE_DIR })
+
+  afterAll(() => {
+    api.close()
+  })
 
   function runCheck(code: string) {
-    host.readFile = (file) => (file === FIXTURE_FILE ? code : readFile(file))
-    program = ts.createProgram([FIXTURE_FILE], options, host, program)
-    const source = program.getSourceFile(FIXTURE_FILE)
-    if (!source) throw new Error('Missing query options fixture')
-    return checkSourceFileForGrantedQueryOptions(source, program.getTypeChecker())
+    const snapshot = api.createSnapshot({
+      fileSystem: createFileSystemLayer([[FIXTURE_FILE, code]]),
+      createPrograms: [
+        {
+          rootFiles: [FIXTURE_FILE],
+          compilerOptions: {
+            target: ScriptTarget.ES2022,
+            module: ModuleKind.ESNext,
+            moduleResolution: ModuleResolutionKind.Bundler,
+            strict: true,
+          },
+        },
+      ],
+    })
+    try {
+      const project = snapshot.getProjects()[0]
+      if (!project) throw new Error('Missing query options project')
+      const source = project.program.getSourceFile(FIXTURE_FILE)
+      if (!source) throw new Error('Missing query options fixture')
+      return checkSourceFileForGrantedQueryOptions(source, project.checker)
+    } finally {
+      snapshot.dispose()
+    }
   }
 
   it.each([

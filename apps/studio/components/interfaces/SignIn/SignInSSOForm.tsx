@@ -3,17 +3,17 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { LockIcon } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useForm, type SubmitHandler } from 'react-hook-form'
 import { toast } from 'sonner'
-import { Button, Form, FormControl, FormField, Input } from 'ui'
+import { Button, Checkbox, Form, FormControl, FormField, Input } from 'ui'
 import { FormItemLayout } from 'ui-patterns/form/FormItemLayout/FormItemLayout'
 import z from 'zod'
 
 import { LastSignInWrapper } from './LastSignInWrapper'
 import { resolveCaptchaToken } from './SignIn.utils'
 import { useHydratedQuery } from '@/hooks/misc/useHydratedQuery'
-import { useLastSignIn } from '@/hooks/misc/useLastSignIn'
+import { useLastSignIn, useLastSSOSignInEmail } from '@/hooks/misc/useLastSignIn'
 import { BASE_PATH } from '@/lib/constants'
 import { captureCriticalError } from '@/lib/error-reporting'
 import { auth, buildPathWithParams } from '@/lib/gotrue'
@@ -23,6 +23,7 @@ import { useTrackFunnelError } from '@/lib/telemetry/use-track-funnel-error'
 
 const schema = z.object({
   email: z.string().min(1, 'Email is required').email('Must be a valid email'),
+  rememberEmail: z.boolean(),
 })
 
 const formId = 'sso-sign-in-form'
@@ -32,15 +33,16 @@ export const SignInSSOForm = () => {
   const captchaRef = useRef<HCaptcha>(null)
   const [captchaToken, setCaptchaToken] = useState<string | null>(null)
   const [_, setLastSignInUsed] = useLastSignIn()
+  const [lastSSOEmail, setLastSSOEmail] = useLastSSOSignInEmail()
   const track = useTrack()
   const trackFunnelError = useTrackFunnelError()
   const form = useForm<z.infer<typeof schema>>({
     resolver: zodResolver(schema),
-    defaultValues: { email: '' },
+    defaultValues: { email: '', rememberEmail: false },
   })
   const isSubmitting = form.formState.isSubmitting
 
-  const onSubmit: SubmitHandler<z.infer<typeof schema>> = async ({ email }) => {
+  const onSubmit: SubmitHandler<z.infer<typeof schema>> = async ({ email, rememberEmail }) => {
     const toastId = toast.loading('Signing in...')
 
     let token = captchaToken
@@ -74,6 +76,7 @@ export const SignInSSOForm = () => {
     if (!error) {
       await queryClient.resetQueries()
       setLastSignInUsed('sso')
+      setLastSSOEmail(rememberEmail ? email : null)
       if (data) {
         // redirect to SSO identity provider page
         window.location.href = data.url
@@ -86,6 +89,16 @@ export const SignInSSOForm = () => {
       captureCriticalError(error, 'sign in via SSO')
     }
   }
+
+  // Prefill after mount: localStorage is empty on the server, so using it in defaultValues would
+  // trip a hydration mismatch on the input's value
+  useEffect(() => {
+    const result = schema.shape.email.safeParse(lastSSOEmail)
+    if (result.success && form.getValues('email') === '') {
+      form.setValue('email', result.data)
+      form.setValue('rememberEmail', true)
+    }
+  }, [lastSSOEmail, form])
 
   return (
     <Form {...form}>
@@ -108,6 +121,29 @@ export const SignInSSOForm = () => {
             <FormItemLayout label="Email">
               <FormControl>
                 <Input type="email" autoComplete="email" {...field} placeholder="gavin@hooli.com" />
+              </FormControl>
+            </FormItemLayout>
+          )}
+        />
+
+        <FormField
+          name="rememberEmail"
+          control={form.control}
+          render={({ field }) => (
+            <FormItemLayout
+              layout="flex"
+              label="Remember me"
+              description="Fill in this email the next time you sign in with SSO on this device."
+            >
+              <FormControl>
+                <Checkbox
+                  name={field.name}
+                  ref={field.ref}
+                  onBlur={field.onBlur}
+                  checked={field.value}
+                  onCheckedChange={(checked) => field.onChange(checked === true)}
+                  disabled={isSubmitting}
+                />
               </FormControl>
             </FormItemLayout>
           )}

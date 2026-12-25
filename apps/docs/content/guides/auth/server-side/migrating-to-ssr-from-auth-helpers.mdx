@@ -1,12 +1,12 @@
 ---
-title: 'Migrating to the SSR package from Auth Helpers'
-description: 'Step-by-step guide to migrating your app to the new SSR package'
-sidebar_label: 'Migrating to SSR from Auth Helpers'
+title: 'Migrate from Auth Helpers to SSR'
+description: 'Replace the Supabase Auth Helpers packages with @supabase/ssr, then set up browser and server clients that keep the Auth session in cookies in your framework.'
+sidebar_label: 'Migrate from Auth Helpers'
 ---
 
-The new `ssr` package takes the core concepts of the Auth Helpers and makes them available to any server language or framework. This page will guide you through migrating from the Auth Helpers package to `ssr`.
+The `@supabase/ssr` package takes the core concepts of the Auth Helpers and makes them available to any JavaScript framework. This page shows how to migrate from the Auth Helpers packages to `@supabase/ssr`.
 
-## Replacing Supabase packages
+## Replace the Supabase packages [#replacing-supabase-packages]
 
 <Tabs scrollable size="small" type="underlined" defaultActiveId="nextjs" queryGroup="framework">
 
@@ -37,14 +37,16 @@ npm uninstall @supabase/auth-helpers-remix
 npm install @supabase/ssr
 ```
 
-## Creating a client
+## Create a client [#creating-a-client]
 
-The new `ssr` package exports two functions for creating a [Supabase client](/docs/reference/javascript/introduction). The `createBrowserClient` function is used in the client, and the `createServerClient` function is used in the server.
+The `@supabase/ssr` package exports two functions for creating a [Supabase client](/docs/reference/javascript/introduction). Use `createBrowserClient` in code that runs in the browser, and `createServerClient` in code that runs on the server.
 
-Read the [Creating a client](/docs/guides/auth/server-side/creating-a-client) page for examples of creating a client in your framework [and our migration guide](/kb/troubleshooting/how-to-migrate-from-supabase-auth-helpers-to-ssr-package-5NRunM).
+For examples in your framework, see [Create a Supabase client for SSR](/docs/guides/auth/server-side/creating-a-client). For more migration steps in Next.js, see [How to migrate from Supabase Auth Helpers to the SSR package](/kb/troubleshooting/how-to-migrate-from-supabase-auth-helpers-to-ssr-package-5NRunM).
 
 ## Next steps
 
-- Implement [Authentication using Email and Password](/docs/guides/auth/passwords)
-- Implement [Authentication using OAuth](/docs/guides/auth/social-sign-in)
-- [Learn more about SSR](/docs/guides/auth/server-side/advanced-guide)
+After you migrate, add a sign-in method or read how the session flows:
+
+- [Password-based Auth](/docs/guides/auth/passwords): sign users up and in with an email or phone number and a password.
+- [Social sign-in](/docs/guides/auth/social-sign-in): sign users in with an OAuth provider, such as Google or GitHub.
+- [Advanced guide](/docs/guides/auth/server-side/advanced-guide): learn how `@supabase/ssr` keeps the session in cookies, and how to cache responses safely behind a CDN.

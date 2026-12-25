@@ -11,11 +11,11 @@ const trickyName = 'd e+f'
 describe('Linter.utils lintInfoMap link encoding', () => {
   const cases: Array<{ name: string; nameParam?: string; hasSchema: boolean }> = [
     { name: 'unindexed_foreign_keys', hasSchema: true },
-    { name: 'unused_index', nameParam: 'table', hasSchema: true },
+    { name: 'unused_index', nameParam: 'search', hasSchema: true },
     { name: 'multiple_permissive_policies', nameParam: 'search', hasSchema: true },
     { name: 'policy_exists_rls_disabled', nameParam: 'search', hasSchema: true },
     { name: 'rls_enabled_no_policy', nameParam: 'search', hasSchema: true },
-    { name: 'duplicate_index', nameParam: 'table', hasSchema: true },
+    { name: 'duplicate_index', nameParam: 'search', hasSchema: true },
     { name: 'function_search_path_mutable', nameParam: 'search', hasSchema: true },
     { name: 'rls_disabled_in_public', nameParam: 'search', hasSchema: true },
     { name: 'extension_in_public', nameParam: 'filter', hasSchema: false },

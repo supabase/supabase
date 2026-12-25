@@ -30,6 +30,7 @@
 }
 
 @theme {
+  --text-2xs: 0.6875rem;
   --text-sm: 0.8125rem;
   --text-base: 0.9375rem;
   --text-lg: 1rem;

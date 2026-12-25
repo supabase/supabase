@@ -6,7 +6,7 @@ import { useSendTelemetryEvent } from '~/lib/telemetry'
 import { LOCAL_STORAGE_KEYS } from 'common/constants/local-storage'
 import { askAiUrls } from 'common/markdown-affordance'
 import { safeLocalStorage } from 'common/safe-storage'
-import type { PageActionsOrigin } from 'common/telemetry-constants'
+import type { MarkdownAffordancePageType, PageActionsOrigin } from 'common/telemetry-constants'
 import { Chatgpt, Claude } from 'icons'
 import { ChevronDown, Copy, createLucideIcon, Link, type LucideIcon } from 'lucide-react'
 import { usePathname } from 'next/navigation'
@@ -37,6 +37,7 @@ interface MarkdownActionsProps {
   pageUrl: string
   markdownPath: string
   markdownUrl: string
+  pageType: MarkdownAffordancePageType
 }
 
 interface PageActionBase {
@@ -109,10 +110,16 @@ const getLinkTarget = (action: LinkPageAction) =>
 export const PageActionButtons = ({ className }: PageActionButtonsProps) => {
   const pathname = usePathname()
   // a guide missing from the markdown manifest has no markdown version
+  // the reference-beta build writes a markdown file for each library and definition page
   const markdownUrl = pathname.startsWith('/guides/')
     ? mdUrl(pathname.slice('/guides/'.length))
-    : undefined
+    : pathname.startsWith('/reference-beta/')
+      ? `${PROD_URL}${pathname}.md`
+      : undefined
   if (!markdownUrl) return null
+  const pageType: MarkdownAffordancePageType = pathname.startsWith('/guides/')
+    ? 'guide'
+    : 'reference'
 
   return (
     <div className={cn('flex shrink-0 items-center', className)}>
@@ -121,12 +128,18 @@ export const PageActionButtons = ({ className }: PageActionButtonsProps) => {
         pageUrl={`${PROD_URL}${pathname}`}
         markdownPath={`${BASE_PATH}${pathname}.md`}
         markdownUrl={markdownUrl}
+        pageType={pageType}
       />
     </div>
   )
 }
 
-const MarkdownActions = ({ pageUrl, markdownPath, markdownUrl }: MarkdownActionsProps) => {
+const MarkdownActions = ({
+  pageUrl,
+  markdownPath,
+  markdownUrl,
+  pageType,
+}: MarkdownActionsProps) => {
   const sendTelemetryEvent = useSendTelemetryEvent()
   const [isCopied, setIsCopied] = useState(false)
   const [pickedActionId, setPickedActionId] = useState<PageActionId>()
@@ -177,7 +190,7 @@ const MarkdownActions = ({ pageUrl, markdownPath, markdownUrl }: MarkdownActions
     copyToClipboard(loadMarkdown(), () => {
       sendTelemetryEvent({
         action: 'copy_as_markdown_clicked',
-        properties: { pageType: 'guide', origin },
+        properties: { pageType, origin },
       })
       showCopied('copy-page')
     })
@@ -186,7 +199,7 @@ const MarkdownActions = ({ pageUrl, markdownPath, markdownUrl }: MarkdownActions
     copyToClipboard(markdownUrl, () => {
       sendTelemetryEvent({
         action: 'markdown_url_copied',
-        properties: { pageType: 'guide', origin },
+        properties: { pageType, origin },
       })
       showCopied('copy-url')
     })
@@ -194,13 +207,13 @@ const MarkdownActions = ({ pageUrl, markdownPath, markdownUrl }: MarkdownActions
   const handleViewMarkdown = (origin: PageActionsOrigin) =>
     sendTelemetryEvent({
       action: 'view_as_markdown_clicked',
-      properties: { pageType: 'guide', origin },
+      properties: { pageType, origin },
     })
 
   const handleAskAi = (agent: 'chatgpt' | 'claude', origin: PageActionsOrigin) =>
     sendTelemetryEvent({
       action: 'ask_ai_clicked',
-      properties: { agent, pageType: 'guide', origin },
+      properties: { agent, pageType, origin },
     })
 
   const actions: PageAction[] = [

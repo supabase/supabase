@@ -1,7 +1,7 @@
 'use client'
 
 import type { BreadcrumbItem } from '~/lib/breadcrumbs'
-import { createContext, useCallback, useContext, useState, type PropsWithChildren } from 'react'
+import { createContext, use, useCallback, useState, type PropsWithChildren } from 'react'
 
 interface PageCrumbsContextValue {
   crumbs?: BreadcrumbItem[]
@@ -23,10 +23,10 @@ export const PageCrumbsProvider = ({ children }: PropsWithChildren) => {
   )
 }
 
-export const usePageCrumbs = () => useContext(PageCrumbsContext).crumbs
+export const usePageCrumbs = () => use(PageCrumbsContext).crumbs
 
 export const PageCrumbs = ({ crumbs }: PageCrumbsProps) => {
-  const { onCrumbsChange } = useContext(PageCrumbsContext)
+  const { onCrumbsChange } = use(PageCrumbsContext)
 
   const showCrumbs = useCallback(() => {
     onCrumbsChange(crumbs)
