@@ -1,6 +1,6 @@
 import { useFlag } from 'common'
 import { useTheme } from 'next-themes'
-import { ComponentProps, useEffect, useMemo, useState } from 'react'
+import { ComponentProps, useCallback, useContext, useMemo, useRef, useState } from 'react'
 import {
   Area,
   Bar,
@@ -19,14 +19,12 @@ import { CategoricalChartState } from 'recharts/types/chart/types'
 import { cn } from 'ui'
 
 import { ChartHeader, type ChartHeaderProps } from './ChartHeader'
-import { ChartHighlightAction, ChartHighlightActions } from './ChartHighlightActions'
 import {
-  CHART_COLORS,
-  DateTimeFormats,
-  STACKED_CHART_COLORS,
-  STACKED_CHART_FILLS,
-  updateStackedChartColors,
-} from './Charts.constants'
+  ChartHighlightAction,
+  ChartHighlightActions,
+  type UpdateDateRange,
+} from './ChartHighlightActions'
+import { CHART_COLORS, DateTimeFormats, getStackedChartColors } from './Charts.constants'
 import { CommonChartProps, Datum } from './Charts.types'
 import {
   computeYAxisDomain,
@@ -37,6 +35,7 @@ import {
 } from './Charts.utils'
 import {
   calculateTotalChartAggregate,
+  ChartHoverContext,
   CustomLabel,
   CustomTooltip,
   getStackId,
@@ -52,7 +51,7 @@ import {
 import { NoDataPlaceholder } from './NoDataPlaceholder'
 import { ThresholdZoneLine } from './ThresholdZoneLine'
 import { ChartHighlight } from './useChartHighlight'
-import { useChartHoverState } from './useChartHoverState'
+import { clearChartHover, setChartHover } from './useChartHoverState'
 import { formatDateTime, useFormatDateTime } from '@/lib/datetime'
 import { formatBytes, formatBytesMinMB } from '@/lib/helpers'
 
@@ -71,6 +70,8 @@ export interface ComposedChartProps<D = Datum> extends CommonChartProps<D> {
   XAxisProps?: ComponentProps<typeof XAxis>
   YAxisProps?: ComponentProps<typeof YAxis>
   showGrid?: boolean
+  isAnimationActive?: boolean
+  plotGapsAtZero?: boolean
   showTooltip?: boolean
   showTotal?: boolean
   showMaxValue?: boolean
@@ -78,7 +79,7 @@ export interface ComposedChartProps<D = Datum> extends CommonChartProps<D> {
   hideChartType?: boolean
   chartStyle?: string
   onChartStyleChange?: (style: string) => void
-  updateDateRange: any
+  updateDateRange?: UpdateDateRange
   titleTooltip?: string
   hideYAxis?: boolean
   hideHighlightedValue?: boolean
@@ -91,9 +92,11 @@ export interface ComposedChartProps<D = Datum> extends CommonChartProps<D> {
   showNewBadge?: boolean
   getHeaderStats?: ChartHeaderProps['getHeaderStats']
   normalizeVisibleStackToPercent?: boolean
+  tooltipValueFormatter?: ComponentProps<typeof CustomTooltip>['valueFormatter']
 }
 
 interface CustomizedDotProps {
+  activeTooltipIndex?: number
   formattedGraphicalItems?: Array<{
     props?: {
       points?: Array<{ x: number; y: number }>
@@ -107,6 +110,50 @@ interface CustomizedDotProps {
     }
     points?: Array<{ x: number; y: number }>
   }>
+}
+
+const AXIS_LINE = { stroke: CHART_COLORS.AXIS }
+const REFERENCE_LABEL_STYLE = { fill: CHART_COLORS.REFERENCE_LINE_TEXT }
+
+const ChartDots = ({
+  formattedGraphicalItems,
+  activeTooltipIndex,
+  attributes,
+}: CustomizedDotProps & {
+  attributes: { name: string; color: string; fill: string; isolated: number[] }[]
+}) => {
+  const isActiveHoveredChart = useContext(ChartHoverContext)
+  if (!formattedGraphicalItems) return null
+  return (
+    <g>
+      {formattedGraphicalItems.map((item, index) => {
+        const points = item.props?.points || item.item?.props?.points || item.points
+        const dataKey = item.props?.dataKey || item.item?.props?.dataKey
+        const attribute = attributes.find((a) => a.name === dataKey)
+        if (!points || !attribute) return null
+        const active = isActiveHoveredChart ? activeTooltipIndex : undefined
+        const indices =
+          active == null || attribute.isolated.includes(active)
+            ? attribute.isolated
+            : [...attribute.isolated, active]
+        return indices.map((i) => {
+          const point = points[i]
+          if (!point || !Number.isFinite(point.y)) return null
+          const hovered = i === active
+          return (
+            <circle
+              key={`${index}-${i}`}
+              cx={point.x}
+              cy={point.y}
+              r={hovered ? 4 : 2}
+              fill={hovered ? attribute.fill : attribute.color}
+              stroke={attribute.color}
+            />
+          )
+        })
+      })}
+    </g>
+  )
 }
 
 export function ComposedChart({
@@ -134,6 +181,8 @@ export function ComposedChart({
   XAxisProps,
   YAxisProps,
   showGrid = false,
+  isAnimationActive,
+  plotGapsAtZero = false,
   showTooltip = false,
   showTotal = true,
   showMaxValue = false,
@@ -154,23 +203,20 @@ export function ComposedChart({
   showNewBadge,
   getHeaderStats,
   normalizeVisibleStackToPercent = false,
+  tooltipValueFormatter,
 }: ComposedChartProps) {
   const shouldDefaultToLineCharts = useFlag('defaultToLineCharts')
   const effectiveChartStyle = shouldDefaultToLineCharts ? 'line' : chartStyle
   const { resolvedTheme } = useTheme()
-  const { hoveredIndex, syncTooltip, setHover, clearHover } = useChartHoverState(
-    syncId || 'default'
-  )
   const [_showMaxValue, setShowMaxValue] = useState(showMaxValue)
-  const [focusDataIndex, setFocusDataIndex] = useState<number | null>(null)
+  const focusHeader = useRef<((index: number | null) => void) | null>(null)
   const [isActiveHoveredChart, setIsActiveHoveredChart] = useState(false)
   const [hiddenAttributes, setHiddenAttributes] = useState<Set<string>>(new Set())
   const isDarkMode = resolvedTheme?.includes('dark')
 
-  useEffect(() => {
-    updateStackedChartColors(isDarkMode ?? false)
-  }, [isDarkMode])
+  const { colors, fills } = getStackedChartColors(isDarkMode ?? false)
 
+  const chartRef = useRef<HTMLDivElement>(null)
   const { Container } = useChartSize(size)
 
   // When `displayDateInUtc` is set the chart explicitly wants UTC labels.
@@ -194,17 +240,23 @@ export function ComposedChart({
     return formatChartDate(ts)
   }
 
-  const _XAxisProps = XAxisProps || {
-    interval: data.length - 2,
-    angle: 0,
-    tick: false,
-  }
+  const _XAxisProps = useMemo(
+    () => ({
+      dataKey: xAxisKey,
+      ...(XAxisProps || { interval: data.length - 2, angle: 0, tick: false }),
+    }),
+    [xAxisKey, XAxisProps, data.length]
+  )
 
-  const _YAxisProps = YAxisProps || {
-    tickFormatter: (value) => numberFormatter(value, valuePrecision),
-    tick: false,
-    width: 0,
-  }
+  const _YAxisProps = useMemo<ComponentProps<typeof YAxis>>(
+    () =>
+      YAxisProps || {
+        tickFormatter: (value: number) => numberFormatter(value, valuePrecision),
+        tick: false,
+        width: 0,
+      },
+    [YAxisProps, valuePrecision]
+  )
   const yAxisPadding = useMemo(() => {
     const needsTopPadding = normalizeVisibleStackToPercent && effectiveChartStyle !== 'bar'
     if (!needsTopPadding) return _YAxisProps.padding
@@ -215,24 +267,7 @@ export function ComposedChart({
     }
   }, [_YAxisProps.padding, effectiveChartStyle, normalizeVisibleStackToPercent])
 
-  function getHeaderLabel() {
-    if (!xAxisIsDate) {
-      if (!focusDataIndex) return highlightedLabel
-      return data[focusDataIndex]?.[xAxisKey]
-    }
-    return (
-      (focusDataIndex !== null &&
-        data &&
-        data[focusDataIndex] !== undefined &&
-        (() => {
-          const ts = data[focusDataIndex][xAxisKey]
-          return formatTimestamp(ts)
-        })()) ||
-      highlightedLabel
-    )
-  }
-
-  function formatHighlightedValue(value: any) {
+  function formatHighlightedValue(value: number | string | undefined) {
     if (typeof value !== 'number') {
       return value
     }
@@ -243,9 +278,9 @@ export function ComposedChart({
 
     if (shouldFormatBytes) {
       const bytesValue = isNetworkChart ? Math.abs(value) : value
-      const formatted = isMemoryChart
-        ? formatBytesMinMB(bytesValue, valuePrecision)
-        : formatBytes(bytesValue, valuePrecision)
+      if (isMemoryChart) return formatBytesMinMB(bytesValue, valuePrecision)
+      if (isDBSizeChart) return formatBytes(bytesValue, valuePrecision)
+      const formatted = formatBytes(bytesValue, valuePrecision)
       return format === 'bytes-per-second' ? `${formatted}/s` : formatted
     }
 
@@ -264,66 +299,30 @@ export function ComposedChart({
     return formatted
   }
 
-  function computeHighlightedValue() {
-    const activePoint = data[focusDataIndex ?? data.length - 1]
-    if (thresholdZoneAttribute && !Number.isFinite(activePoint?.[thresholdZoneAttribute])) {
+  function computeHighlightedValue(index: number | null) {
+    const point = data[index ?? data.length - 1]
+    if (thresholdZoneAttribute && !Number.isFinite(point?.[thresholdZoneAttribute])) {
       return 'Unavailable'
     }
+    if (!showTotal && index === null) return highlightedValue
+    if (!showTotal && attributes.length === 1) return point?.[yAxisKey] ?? '—'
+    if (!point) return highlightedValue
 
-    const referenceLines = attributes.filter(
-      (attribute) => attribute?.provider === 'reference-line'
-    )
-
-    const attributesToIgnore =
-      attributes?.filter((a) => a.omitFromTotal)?.map((a) => a.attribute) ?? []
-    const attributesToIgnoreFromTotal = [
-      ...attributesToIgnore,
-      ...(referenceLines?.map((a: MultiAttribute) => a.attribute) ?? []),
-      ...(maxAttribute?.attribute ? [maxAttribute?.attribute] : []),
-      ...Array.from(hiddenAttributes),
-    ]
-
-    const lastDataPoint = data[data.length - 1]
-      ? Object.entries(data[data.length - 1])
-          .map(([key, value]) => ({
-            dataKey: key,
-            value: value as number,
-          }))
-          .filter(
-            (entry) =>
-              entry.dataKey !== 'timestamp' &&
-              entry.dataKey !== 'period_start' &&
-              attributes.some((attr) => attr.attribute === entry.dataKey && attr.enabled !== false)
-          )
-      : undefined
-
-    if (focusDataIndex !== null) {
-      const focusedDataPoint = data[focusDataIndex]
-        ? Object.entries(data[focusDataIndex])
-            .map(([key, value]) => ({
-              dataKey: key,
-              value: value as number,
-            }))
-            .filter(
-              (entry) =>
-                entry.dataKey !== 'timestamp' &&
-                entry.dataKey !== 'period_start' &&
-                attributes.some(
-                  (attr) => attr.attribute === entry.dataKey && attr.enabled !== false
-                )
-            )
-        : undefined
-
-      return showTotal
-        ? calculateTotalChartAggregate(focusedDataPoint ?? [], attributesToIgnoreFromTotal)
-        : data[focusDataIndex]?.[yAxisKey]
-    }
-
-    if (showTotal && lastDataPoint) {
-      return calculateTotalChartAggregate(lastDataPoint, attributesToIgnoreFromTotal)
-    }
-
-    return highlightedValue
+    const metrics = Object.entries(point)
+      .filter(
+        ([key, value]) =>
+          typeof value === 'number' &&
+          key !== 'timestamp' &&
+          key !== 'period_start' &&
+          attributes.some((attr) => attr.attribute === key && attr.enabled !== false)
+      )
+      .map(([dataKey, value]) => ({ dataKey, value: value as number }))
+    return calculateTotalChartAggregate(metrics, [
+      ...attributes.filter((attr) => attr.omitFromTotal).map((attr) => attr.attribute),
+      ...referenceLines.map((attr) => attr.attribute),
+      ...(maxAttribute ? [maxAttribute.attribute] : []),
+      ...hiddenAttributes,
+    ])
   }
 
   const maxAttribute = attributes.find((a) => a.isMaxValue)
@@ -332,28 +331,30 @@ export function ComposedChart({
     color: resolveChartColor(maxAttribute?.color, isDarkMode) ?? CHART_COLORS.REFERENCE_LINE,
   }
 
-  const referenceLines = attributes.filter((attribute) => {
-    return attribute?.provider === 'reference-line'
-  })
-
-  const resolvedHighlightedLabel = getHeaderLabel()
-
-  const resolvedHighlightedValue = computeHighlightedValue()
+  const referenceLines = useMemo(
+    () => attributes.filter((attribute) => attribute?.provider === 'reference-line'),
+    [attributes]
+  )
 
   const showHighlightActions =
     chartHighlight?.coordinates.left &&
     chartHighlight?.coordinates.right &&
     chartHighlight?.coordinates.left !== chartHighlight?.coordinates.right
 
-  const firstChartPoint = { ...data[0] }
-  if (thresholdZoneAttribute && !(thresholdZoneAttribute in firstChartPoint)) {
-    const firstMetricPoint = data.find((point) => thresholdZoneAttribute in point)
-    if (firstMetricPoint)
-      firstChartPoint[thresholdZoneAttribute] = firstMetricPoint[thresholdZoneAttribute]
-  }
+  const chartData = useMemo(() => {
+    const firstChartPoint = { ...data[0] }
+    // A series can start after the first bucket, especially for sparse gauges.
+    for (const { attribute } of attributes) {
+      if (attribute in firstChartPoint) continue
+      if (plotGapsAtZero) {
+        firstChartPoint[attribute] = 0
+        continue
+      }
+      const firstMetricPoint = data.find((point) => attribute in point)
+      if (firstMetricPoint) firstChartPoint[attribute] = firstMetricPoint[attribute]
+    }
 
-  const chartData =
-    data && !!data[0]
+    return data && !!data[0]
       ? Object.entries(firstChartPoint)
           ?.map(([key, value]) => ({
             name: key,
@@ -364,42 +365,74 @@ export function ComposedChart({
               att.name !== 'timestamp' &&
               att.name !== 'period_start' &&
               att.name !== maxAttribute?.attribute &&
-              !referenceLines.map((a) => a.attribute).includes(att.name) &&
+              !referenceLines.some((a) => a.attribute === att.name) &&
               attributes.some((attr) => attr.attribute === att.name && attr.enabled !== false)
           )
           .map((att, index) => {
             const attribute = attributes.find((attr) => attr.attribute === att.name)
+            // A line has no visible segment when both neighboring samples are missing.
+            const isolated: number[] = []
+            if (!plotGapsAtZero && effectiveChartStyle !== 'bar') {
+              data.forEach((point, i) => {
+                if (
+                  point[att.name] != null &&
+                  data[i - 1]?.[att.name] == null &&
+                  data[i + 1]?.[att.name] == null
+                ) {
+                  isolated.push(i)
+                }
+              })
+            }
             return {
               ...att,
+              isolated,
               color:
-                resolveChartColor(attribute?.color, isDarkMode) ??
-                STACKED_CHART_COLORS[index % STACKED_CHART_COLORS.length],
-              fill:
-                resolveChartColor(attribute?.fill, isDarkMode) ??
-                STACKED_CHART_FILLS[index % STACKED_CHART_FILLS.length],
+                resolveChartColor(attribute?.color, isDarkMode) ?? colors[index % colors.length],
+              fill: resolveChartColor(attribute?.fill, isDarkMode) ?? fills[index % fills.length],
             }
           })
       : []
-
-  const stackedAttributes = chartData.filter((att) => {
-    const attribute = attributes.find((attr) => attr.attribute === att.name)
-    return !attribute?.isMaxValue
-  })
+  }, [
+    data,
+    effectiveChartStyle,
+    plotGapsAtZero,
+    maxAttribute?.attribute,
+    referenceLines,
+    attributes,
+    isDarkMode,
+    colors,
+    fills,
+  ])
 
   const visibleAttributes = useMemo(
-    () => stackedAttributes.filter((att) => !hiddenAttributes.has(att.name)),
-    [stackedAttributes, hiddenAttributes]
-  )
-  const displayData = useMemo(
     () =>
-      normalizeVisibleStackToPercent
-        ? normalizeStackedSeriesData({
-            data,
-            attributeNames: visibleAttributes.map((attribute) => attribute.name),
-          })
-        : data,
-    [data, normalizeVisibleStackToPercent, visibleAttributes]
+      chartData.filter(
+        (att) =>
+          !hiddenAttributes.has(att.name) &&
+          !attributes.some((attribute) => attribute.attribute === att.name && attribute.isMaxValue)
+      ),
+    [chartData, hiddenAttributes, attributes]
   )
+  const displayData = useMemo(() => {
+    if (normalizeVisibleStackToPercent) {
+      return normalizeStackedSeriesData({
+        data,
+        attributeNames: visibleAttributes.map((attribute) => attribute.name),
+      })
+    }
+    if (!plotGapsAtZero || effectiveChartStyle === 'bar') return data
+
+    // Only the line gets zeroes. Headers and tooltips read the original measurements.
+    return data.map((point) => {
+      let plotted = point
+      for (const { name } of visibleAttributes) {
+        if (point[name] != null) continue
+        if (plotted === point) plotted = { ...point }
+        plotted[name] = 0
+      }
+      return plotted
+    })
+  }, [data, normalizeVisibleStackToPercent, visibleAttributes, plotGapsAtZero, effectiveChartStyle])
 
   const thresholdZoneChart = useMemo(
     () => getThresholdZoneChart(data, thresholdZones, thresholdZoneAttribute),
@@ -451,6 +484,81 @@ export function ComposedChart({
     ]
   )
 
+  const chartDots = useMemo(() => <ChartDots attributes={visibleAttributes} />, [visibleAttributes])
+  const renderTooltip = useCallback(
+    (props: ComponentProps<typeof CustomTooltip>) =>
+      showTooltip && !showHighlightActions ? (
+        <CustomTooltip
+          {...props}
+          plotGapsAtZero={plotGapsAtZero}
+          chartRef={chartRef}
+          data={data}
+          thresholdZones={thresholdZoneChart.zones}
+          format={format}
+          isPercentage={isPercentage}
+          attributes={attributes}
+          xAxisKey={xAxisKey}
+          valuePrecision={valuePrecision}
+          showTotal={showTotal}
+          valueFormatter={tooltipValueFormatter}
+          syncId={syncId}
+        />
+      ) : null,
+    [
+      showTooltip,
+      showHighlightActions,
+      plotGapsAtZero,
+      data,
+      thresholdZoneChart.zones,
+      format,
+      isPercentage,
+      attributes,
+      xAxisKey,
+      valuePrecision,
+      showTotal,
+      tooltipValueFormatter,
+      syncId,
+    ]
+  )
+  const tooltipCursor = useMemo(
+    () => ({
+      stroke: isDarkMode ? 'rgba(255, 255, 255, 0.5)' : 'rgba(0, 0, 0, 0.5)',
+      strokeWidth: 1,
+    }),
+    [isDarkMode]
+  )
+  const thresholdAreas = useMemo(
+    () =>
+      thresholdZoneChart.zones.flatMap((zone) =>
+        zone.runs.map((run, index) => {
+          const yBounds = getThresholdZoneYBounds(run, zone.runs[index - 1])
+          const hasVisibleBars = effectiveChartStyle === 'bar' && visibleAttributes.length > 0
+          return (
+            <ReferenceArea
+              key={`${zone.label}-${run.startIndex}`}
+              {...getThresholdZoneXBounds(run, data, hasVisibleBars, _XAxisProps.dataKey)}
+              {...yBounds}
+              fill="none"
+              stroke={zone.color}
+              shape={
+                <ThresholdZoneLine
+                  isRising={yBounds.y1 > yBounds.y2}
+                  label={zone.isAlwaysVisible ? zone.label : undefined}
+                />
+              }
+            />
+          )
+        })
+      ),
+    [
+      thresholdZoneChart.zones,
+      effectiveChartStyle,
+      visibleAttributes.length,
+      data,
+      _XAxisProps.dataKey,
+    ]
+  )
+
   if (data.length === 0) {
     return (
       <NoDataPlaceholder
@@ -470,20 +578,25 @@ export function ComposedChart({
   return (
     <div className={cn('flex flex-col gap-y-3', className)}>
       <ChartHeader
-        thresholdZoneAttribute={thresholdZoneAttribute}
         thresholdZoneWarning={thresholdZoneChart.selectedZone}
         hideHighlightedValue={hideHighlightedValue}
         title={title}
         showNewBadge={showNewBadge}
         getHeaderStats={getHeaderStats}
-        focusedIndex={focusDataIndex}
+        ref={focusHeader}
+        getFocusedHighlight={(index) => {
+          const label = data[index]?.[xAxisKey]
+          return {
+            value: formatHighlightedValue(computeHighlightedValue(index)),
+            label: xAxisIsDate ? formatTimestamp(label) || highlightedLabel : label,
+          }
+        }}
         format={format}
         hideHighlightedLabel={hideHighlightedLabel}
         hideHighlightArea={hideHighlightArea}
         titleTooltip={titleTooltip}
-        customDateFormat={customDateFormat}
-        highlightedValue={formatHighlightedValue(resolvedHighlightedValue)}
-        highlightedLabel={resolvedHighlightedLabel}
+        highlightedValue={formatHighlightedValue(computeHighlightedValue(null))}
+        highlightedLabel={highlightedLabel}
         minimalHeader={minimalHeader}
         hideChartType={hideChartType || shouldDefaultToLineCharts}
         chartStyle={effectiveChartStyle}
@@ -494,273 +607,197 @@ export function ComposedChart({
         syncId={syncId}
         data={data}
         xAxisKey={xAxisKey}
-        yAxisKey={yAxisKey}
-        xAxisIsDate={xAxisIsDate}
-        displayDateInUtc={displayDateInUtc}
         valuePrecision={valuePrecision}
-        shouldFormatBytes={shouldFormatBytes}
-        isNetworkChart={isNetworkChart}
-        isMemoryChart={isMemoryChart}
-        attributes={attributes}
         sql={sql}
       />
-      <Container className="relative z-10">
-        <RechartComposedChart
-          data={displayData}
-          syncId={syncId}
-          style={{ cursor: 'crosshair' }}
-          onMouseMove={({ activeLabel, activeTooltipIndex }) => {
-            if (activeTooltipIndex === undefined || activeTooltipIndex === null) return
+      <ChartHoverContext.Provider value={isActiveHoveredChart}>
+        <Container ref={chartRef} className="relative z-10">
+          <RechartComposedChart
+            data={displayData}
+            syncId={syncId}
+            syncMethod="value"
+            style={{ cursor: 'crosshair' }}
+            onMouseMove={({ activeLabel, activeTooltipIndex }) => {
+              if (activeTooltipIndex === undefined || activeTooltipIndex === null) return
 
-            setIsActiveHoveredChart(true)
-            if (activeTooltipIndex !== focusDataIndex) {
-              setFocusDataIndex(activeTooltipIndex)
-            }
+              setIsActiveHoveredChart(true)
+              focusHeader.current?.(activeTooltipIndex)
 
-            setHover(activeTooltipIndex)
+              const activeTimestamp =
+                data[activeTooltipIndex]?.[xAxisKey] ?? data[activeTooltipIndex]?.timestamp
+              setChartHover(syncId || 'default', activeTooltipIndex, activeTimestamp)
+              chartHighlight?.handleMouseMove({
+                activeLabel: activeTimestamp?.toString(),
+                coordinates: activeLabel,
+              })
+            }}
+            onMouseDown={({ activeLabel, activeTooltipIndex }) => {
+              if (activeTooltipIndex === undefined || activeTooltipIndex === null) return
 
-            const activeTimestamp =
-              data[activeTooltipIndex]?.[xAxisKey] ?? data[activeTooltipIndex]?.timestamp
-            chartHighlight?.handleMouseMove({
-              activeLabel: activeTimestamp?.toString(),
-              coordinates: activeLabel,
-            })
-          }}
-          onMouseDown={({ activeLabel, activeTooltipIndex }) => {
-            if (activeTooltipIndex === undefined || activeTooltipIndex === null) return
+              const activeTimestamp =
+                data[activeTooltipIndex]?.[xAxisKey] ?? data[activeTooltipIndex]?.timestamp
 
-            const activeTimestamp =
-              data[activeTooltipIndex]?.[xAxisKey] ?? data[activeTooltipIndex]?.timestamp
+              const next = data[activeTooltipIndex + 1]
+              const prev = data[activeTooltipIndex - 1]
+              const prevTimestamp = prev?.[xAxisKey] ?? prev?.timestamp
+              const nextTimestamp =
+                next?.[xAxisKey] ??
+                next?.timestamp ??
+                (prevTimestamp != null && activeTimestamp != null
+                  ? Number(activeTimestamp) + (Number(activeTimestamp) - Number(prevTimestamp))
+                  : undefined)
 
-            const next = data[activeTooltipIndex + 1]
-            const prev = data[activeTooltipIndex - 1]
-            const prevTimestamp = prev?.[xAxisKey] ?? prev?.timestamp
-            const nextTimestamp =
-              next?.[xAxisKey] ??
-              next?.timestamp ??
-              (prevTimestamp != null && activeTimestamp != null
-                ? Number(activeTimestamp) + (Number(activeTimestamp) - Number(prevTimestamp))
-                : undefined)
+              chartHighlight?.handleMouseDown({
+                activeLabel: activeTimestamp?.toString(),
+                coordinates: activeLabel,
+                nextLabel: nextTimestamp?.toString(),
+                nextCoordinate: nextTimestamp,
+              })
+            }}
+            onMouseUp={chartHighlight?.handleMouseUp}
+            onMouseLeave={() => {
+              setIsActiveHoveredChart(false)
+              focusHeader.current?.(null)
 
-            chartHighlight?.handleMouseDown({
-              activeLabel: activeTimestamp?.toString(),
-              coordinates: activeLabel,
-              nextLabel: nextTimestamp?.toString(),
-              nextCoordinate: nextTimestamp,
-            })
-          }}
-          onMouseUp={chartHighlight?.handleMouseUp}
-          onMouseLeave={() => {
-            setIsActiveHoveredChart(false)
-            setFocusDataIndex(null)
+              clearChartHover()
+            }}
+            onClick={(tooltipData) => {
+              const datum = tooltipData?.activePayload?.[0]?.payload
+              if (onBarClick) onBarClick(datum, tooltipData)
+            }}
+          >
+            {showGrid && <CartesianGrid stroke={CHART_COLORS.AXIS} />}
+            <YAxis
+              {..._YAxisProps}
+              hide={hideYAxis}
+              axisLine={AXIS_LINE}
+              tickLine={AXIS_LINE}
+              domain={_YAxisProps.domain ?? yAxisDomain}
+              padding={yAxisPadding}
+              key={yAxisKey}
+            />
+            <XAxis
+              {..._XAxisProps}
+              axisLine={AXIS_LINE}
+              tickLine={AXIS_LINE}
+              tickMargin={8}
+              minTickGap={3}
+              key={xAxisKey}
+            />
 
-            clearHover()
-          }}
-          onClick={(tooltipData) => {
-            const datum = tooltipData?.activePayload?.[0]?.payload
-            if (onBarClick) onBarClick(datum, tooltipData)
-          }}
-        >
-          {showGrid && <CartesianGrid stroke={CHART_COLORS.AXIS} />}
-          <YAxis
-            {..._YAxisProps}
-            hide={hideYAxis}
-            axisLine={{ stroke: CHART_COLORS.AXIS }}
-            tickLine={{ stroke: CHART_COLORS.AXIS }}
-            domain={_YAxisProps.domain ?? yAxisDomain}
-            padding={yAxisPadding}
-            key={yAxisKey}
-          />
-          <XAxis
-            {..._XAxisProps}
-            axisLine={{ stroke: CHART_COLORS.AXIS }}
-            tickLine={{ stroke: CHART_COLORS.AXIS }}
-            tickMargin={8}
-            minTickGap={3}
-            key={xAxisKey}
-          />
-
-          <defs>
-            {visibleAttributes.map((attribute) => (
-              <linearGradient
-                key={`gradient-${attribute.name}`}
-                id={`gradient-${attribute.name}`}
-                x1="0"
-                y1="0"
-                x2="0"
-                y2="1"
-              >
-                <stop offset="5%" stopColor={attribute.color} stopOpacity={0.15} />
-                <stop offset="95%" stopColor={isDarkMode ? '#131313' : '#FFFFFF'} stopOpacity={0} />
-              </linearGradient>
-            ))}
-          </defs>
-
-          {effectiveChartStyle === 'bar'
-            ? visibleAttributes.map((attribute) => (
-                <Bar
-                  key={attribute.name}
-                  dataKey={attribute.name}
-                  stackId={getStackId(attributes, attribute?.name, '1')}
-                  fill={attribute.color}
-                  radius={0.75}
-                  opacity={1}
-                  name={
-                    attributes?.find((a) => a.attribute === attribute?.name)?.label ||
-                    attribute?.name
-                  }
-                  maxBarSize={24}
-                />
-              ))
-            : visibleAttributes.map((attribute) => (
-                <Area
-                  key={attribute.name}
-                  type="linear"
-                  dataKey={attribute.name}
-                  stackId={getStackId(attributes, attribute.name, attribute.name)}
-                  fill={`url(#gradient-${attribute.name})`}
-                  fillOpacity={1}
-                  stroke={attribute.color}
-                  radius={20}
-                  animationDuration={375}
-                  name={
-                    attributes?.find((a) => a.attribute === attribute.name)?.label || attribute.name
-                  }
-                  dot={false}
-                  activeDot={false}
-                />
+            <defs>
+              {visibleAttributes.map((attribute) => (
+                <linearGradient
+                  key={`gradient-${attribute.name}`}
+                  id={`gradient-${attribute.name}`}
+                  x1="0"
+                  y1="0"
+                  x2="0"
+                  y2="1"
+                >
+                  <stop offset="5%" stopColor={attribute.color} stopOpacity={0.15} />
+                  <stop
+                    offset="95%"
+                    stopColor={isDarkMode ? '#131313' : '#FFFFFF'}
+                    stopOpacity={0}
+                  />
+                </linearGradient>
               ))}
-          {thresholdZoneChart.zones.flatMap((zone) =>
-            zone.runs.map((run, index) => {
-              const yBounds = getThresholdZoneYBounds(run, zone.runs[index - 1])
-              const hasVisibleBars = chartStyle === 'bar' && visibleAttributes.length > 0
-              return (
-                <ReferenceArea
-                  key={`${zone.label}-${run.startIndex}`}
-                  {...getThresholdZoneXBounds(run, data, hasVisibleBars, _XAxisProps.dataKey)}
-                  {...yBounds}
-                  fill="none"
-                  stroke={zone.color}
-                  shape={
-                    <ThresholdZoneLine
-                      isRising={yBounds.y1 > yBounds.y2}
-                      label={zone.isAlwaysVisible ? zone.label : undefined}
-                    />
-                  }
-                />
-              )
-            })
-          )}
+            </defs>
 
-          {/* Max value, if available */}
-          {maxAttribute && _showMaxValue && (
-            <Line
-              key={maxAttribute.attribute}
-              type="linear"
-              dataKey={maxAttribute.attribute}
-              stroke={
-                resolveChartColor(maxAttribute.color, isDarkMode) ?? CHART_COLORS.REFERENCE_LINE
-              }
-              strokeWidth={2}
-              strokeDasharray={maxAttribute.strokeDasharray ?? '3 3'}
-              dot={false}
-              name={maxAttribute.label}
-            />
-          )}
-          {referenceLines
-            .filter((line) => {
-              return line.isReferenceLine
-            })
-            .map((line) => (
-              <ReferenceLine
-                key={line.attribute}
-                y={line.value}
-                strokeWidth={1}
-                stroke={resolveChartColor(line.color, isDarkMode)}
-                strokeDasharray={line.strokeDasharray ?? '3 3'}
-                label={undefined}
-              >
-                <Label
-                  value={line.label}
-                  position="insideTopRight"
-                  fill={CHART_COLORS.REFERENCE_LINE_TEXT}
-                  className="text-xs"
-                  style={{ fill: CHART_COLORS.REFERENCE_LINE_TEXT }}
-                />
-              </ReferenceLine>
-            ))}
+            {effectiveChartStyle === 'bar'
+              ? visibleAttributes.map((attribute) => (
+                  <Bar
+                    isAnimationActive={isAnimationActive}
+                    key={attribute.name}
+                    dataKey={attribute.name}
+                    stackId={getStackId(attributes, attribute?.name, '1')}
+                    fill={attribute.color}
+                    radius={0.75}
+                    opacity={1}
+                    name={
+                      attributes?.find((a) => a.attribute === attribute?.name)?.label ||
+                      attribute?.name
+                    }
+                    maxBarSize={24}
+                  />
+                ))
+              : visibleAttributes.map((attribute) => (
+                  <Area
+                    isAnimationActive={isAnimationActive}
+                    key={attribute.name}
+                    type="linear"
+                    dataKey={attribute.name}
+                    stackId={getStackId(attributes, attribute.name, attribute.name)}
+                    fill={`url(#gradient-${attribute.name})`}
+                    fillOpacity={1}
+                    stroke={attribute.color}
+                    radius={20}
+                    animationDuration={375}
+                    name={
+                      attributes?.find((a) => a.attribute === attribute.name)?.label ||
+                      attribute.name
+                    }
+                    dot={false}
+                    activeDot={false}
+                  />
+                ))}
+            {thresholdAreas}
 
-          {/* Selection highlight */}
-          {showHighlightActions && (
-            <ReferenceArea
-              x1={chartHighlight?.coordinates.left}
-              x2={chartHighlight?.coordinates.right}
-              strokeOpacity={0.5}
-              stroke={isDarkMode ? '#FFFFFF' : '#0C3925'}
-              fill={isDarkMode ? '#FFFFFF' : '#0C3925'}
-              fillOpacity={0.2}
-            />
-          )}
-          <Tooltip
-            content={(props) =>
-              showTooltip && !showHighlightActions ? (
-                <CustomTooltip
-                  {...props}
-                  data={data}
-                  thresholdZones={thresholdZoneChart.zones}
-                  format={format}
-                  isPercentage={isPercentage}
-                  label={resolvedHighlightedLabel}
-                  attributes={attributes}
-                  xAxisKey={xAxisKey}
-                  valuePrecision={valuePrecision}
-                  showTotal={showTotal}
-                  isActiveHoveredChart={
-                    isActiveHoveredChart || (!!syncId && syncTooltip && hoveredIndex !== null)
-                  }
-                />
-              ) : null
-            }
-            cursor={{
-              stroke: isDarkMode ? 'rgba(255, 255, 255, 0.5)' : 'rgba(0, 0, 0, 0.5)',
-              strokeWidth: 1,
-            }}
-          />
-          <Customized
-            component={(props: CustomizedDotProps) => {
-              const { formattedGraphicalItems } = props
-              if (!formattedGraphicalItems || focusDataIndex === null) return null
+            {/* Max value, if available */}
+            {maxAttribute && _showMaxValue && (
+              <Line
+                isAnimationActive={isAnimationActive}
+                key={maxAttribute.attribute}
+                type="linear"
+                dataKey={maxAttribute.attribute}
+                stroke={
+                  resolveChartColor(maxAttribute.color, isDarkMode) ?? CHART_COLORS.REFERENCE_LINE
+                }
+                strokeWidth={2}
+                strokeDasharray={maxAttribute.strokeDasharray ?? '3 3'}
+                dot={false}
+                name={maxAttribute.label}
+              />
+            )}
+            {referenceLines
+              .filter((line) => {
+                return line.isReferenceLine
+              })
+              .map((line) => (
+                <ReferenceLine
+                  key={line.attribute}
+                  y={line.value}
+                  strokeWidth={1}
+                  stroke={resolveChartColor(line.color, isDarkMode)}
+                  strokeDasharray={line.strokeDasharray ?? '3 3'}
+                  label={undefined}
+                >
+                  <Label
+                    value={line.label}
+                    position="insideTopRight"
+                    fill={CHART_COLORS.REFERENCE_LINE_TEXT}
+                    className="text-xs"
+                    style={REFERENCE_LABEL_STYLE}
+                  />
+                </ReferenceLine>
+              ))}
 
-              return (
-                <g>
-                  {formattedGraphicalItems.map((item, index: number) => {
-                    const points = item.props?.points || item.item?.props?.points || item.points
-                    const dataKey = item.props?.dataKey || item.item?.props?.dataKey
-
-                    if (!points || !points[focusDataIndex]) return null
-
-                    const point = points[focusDataIndex]
-                    const attribute = visibleAttributes.find((a) => a.name === dataKey)
-                    if (!attribute) return null
-
-                    return (
-                      <circle
-                        key={`custom-dot-${dataKey}-${index}`}
-                        cx={point.x}
-                        cy={point.y}
-                        r={4}
-                        fill={attribute.fill}
-                        stroke={attribute.color}
-                        strokeWidth={1}
-                      />
-                    )
-                  })}
-                </g>
-              )
-            }}
-          />
-        </RechartComposedChart>
-      </Container>
+            {showHighlightActions && (
+              <ReferenceArea
+                x1={chartHighlight?.coordinates.left}
+                x2={chartHighlight?.coordinates.right}
+                strokeOpacity={0.5}
+                stroke={isDarkMode ? '#FFFFFF' : '#0C3925'}
+                fill={isDarkMode ? '#FFFFFF' : '#0C3925'}
+                fillOpacity={0.2}
+              />
+            )}
+            <Tooltip content={renderTooltip} cursor={tooltipCursor} />
+            <Customized component={chartDots} />
+          </RechartComposedChart>
+        </Container>
+      </ChartHoverContext.Provider>
       <ChartHighlightActions
         chartHighlight={chartHighlight}
         updateDateRange={updateDateRange}

@@ -145,12 +145,11 @@ export const ChartConfig = ({
               angle: 0,
               interval: 'preserveStart',
               hide: !config.showLabels,
-              tickFormatter: (idx: string) => {
-                const value = resultToRender[+idx][config.xKey]
+              tickFormatter: (value: string | number) => {
                 if (xKeyDateFormat === 'date') {
                   return dayjs(value).format('MMM D YYYY HH:mm')
                 }
-                return value
+                return String(value)
               },
             }}
             YAxisProps={{

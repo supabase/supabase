@@ -6,7 +6,6 @@ import type { AnalyticsData, AnalyticsInterval, DataPoint } from './constants'
 import type {
   InfraMonitoringAttribute,
   InfraMonitoringMultiResponse,
-  InfraMonitoringSingleResponse,
 } from './infra-monitoring-query'
 import {
   InfraMonitoringError,
@@ -55,13 +54,23 @@ export function useInfraMonitoringQueries(
       interval,
       databaseIdentifier,
     },
-    { enabled: shouldFetch && hasAttributes }
+    {
+      enabled: shouldFetch && hasAttributes,
+    }
   )
 
+  // Chart configs rebuild the attribute array on each render.
+  const attributeKey = attributes.join(',')
   const seriesByAttribute = useMemo(() => {
-    if (!query.data) return undefined
-    return mapResponseToAnalyticsData(query.data, attributes, undefined, preserveMissingAttribute)
-  }, [query.data, attributes, preserveMissingAttribute])
+    if (!query.data || !attributeKey) return undefined
+    return mapResponseToAnalyticsData(
+      query.data,
+      attributeKey.split(',') as InfraMonitoringAttribute[],
+      null,
+      preserveMissingAttribute,
+      { shareRows: true }
+    )
+  }, [query.data, attributeKey, preserveMissingAttribute])
 
   if (!hasAttributes) {
     return []
@@ -81,32 +90,24 @@ export function useInfraMonitoringQueries(
   })
 }
 
-type AggregatedBucket = {
-  period_start: string
-  periodStartFormatted: string
-  _counts: Record<string, number>
-  _missingAttributes: Set<string>
-  [key: string]: string | number | Set<string> | Record<string, number>
-}
-
-type DataPointWithFormatted = DataPoint & {
-  periodStartFormatted: string
-}
-
 function shouldPreserveMissingAttribute(attribute: string, preserveMissingAttribute?: string) {
   return attribute === 'ram_commit_limit' || attribute === preserveMissingAttribute
 }
 
 export const aggregate1MinTo2Min = (
   dataPoints: DataPoint[],
-  preserveMissingAttribute?: string
-): DataPointWithFormatted[] => {
-  const aggregated = new Map<string, AggregatedBucket>()
+  preserveMissingAttribute?: string,
+  dateFormat: string | null = DEFAULT_DATE_FORMAT
+): DataPoint[] => {
+  const buckets = new Map<number, DataPoint[]>()
   const valueKeys = new Set<string>()
+  for (const point of dataPoints) {
+    const start = Math.floor(dayjs(point.period_start).valueOf() / 120_000) * 120_000
+    const bucket = buckets.get(start)
+    if (bucket) bucket.push(point)
+    else buckets.set(start, [point])
 
-  // Collect all value keys
-  dataPoints.forEach((point) => {
-    Object.keys(point).forEach((key) => {
+    for (const key of Object.keys(point)) {
       if (
         key !== 'period_start' &&
         key !== 'periodStartFormatted' &&
@@ -114,146 +115,82 @@ export const aggregate1MinTo2Min = (
       ) {
         valueKeys.add(key)
       }
-    })
-  })
-
-  // Aggregate by 2min buckets (average the 1min values)
-  dataPoints.forEach((point) => {
-    const timestamp = dayjs(point.period_start)
-    const twoMinBucket = timestamp.startOf('minute').subtract(timestamp.minute() % 2, 'minute')
-    const bucketKey = twoMinBucket.toISOString()
-
-    if (!aggregated.has(bucketKey)) {
-      const initialBucket: AggregatedBucket = {
-        period_start: bucketKey,
-        periodStartFormatted: twoMinBucket.format('HH:mm DD MMM'),
-        _counts: Object.fromEntries(Array.from(valueKeys).map((key) => [key, 0])),
-        _missingAttributes: new Set(),
-      }
-      // Initialize all value keys to 0
-      valueKeys.forEach((key) => {
-        initialBucket[key] = 0
-      })
-      aggregated.set(bucketKey, initialBucket)
     }
+  }
 
-    const bucket = aggregated.get(bucketKey)!
-    valueKeys.forEach((key) => {
-      const value = point[key]
-      if (
-        shouldPreserveMissingAttribute(key, preserveMissingAttribute) &&
-        typeof value !== 'number'
-      ) {
-        bucket._missingAttributes.add(key)
+  return Array.from(buckets)
+    .sort(([a], [b]) => a - b)
+    .map(([start, points]) => {
+      const row: DataPoint = { period_start: new Date(start).toISOString() }
+      if (dateFormat !== null) row.periodStartFormatted = dayjs(start).format(dateFormat)
+      for (const key of valueKeys) {
+        let sum = 0
+        let count = 0
+        for (const point of points) {
+          const value = point[key]
+          if (typeof value !== 'number') continue
+          sum += value
+          count++
+        }
+        if (count < points.length && shouldPreserveMissingAttribute(key, preserveMissingAttribute))
+          continue
+        row[key] = count ? sum / count : sum
       }
-      if (typeof value === 'number') {
-        const currentValue = typeof bucket[key] === 'number' ? bucket[key] : 0
-        bucket[key] = currentValue + value
-        bucket._counts[key] = (bucket._counts[key] || 0) + 1
-      }
+      return row
     })
-  })
-
-  // Calculate averages
-  const result: DataPointWithFormatted[] = Array.from(aggregated.values()).map((bucket) => {
-    const { _counts, _missingAttributes, period_start, periodStartFormatted, ...rest } = bucket
-    const averaged: DataPointWithFormatted = {
-      period_start,
-      periodStartFormatted,
-    }
-    valueKeys.forEach((key) => {
-      if (
-        shouldPreserveMissingAttribute(key, preserveMissingAttribute) &&
-        (_missingAttributes.has(key) || _counts[key] === 0)
-      )
-        return
-      if (_counts[key] > 0) {
-        const restValue = rest[key]
-        averaged[key] = typeof restValue === 'number' ? restValue / _counts[key] : 0
-      } else {
-        averaged[key] = typeof rest[key] === 'number' ? rest[key] : 0
-      }
-    })
-    return averaged
-  })
-
-  return result.sort((a, b) => dayjs(a.period_start).valueOf() - dayjs(b.period_start).valueOf())
 }
 
 export function mapResponseToAnalyticsData(
   response: InfraMonitoringMultiData,
   attributes: InfraMonitoringAttribute[],
-  dateFormat: string = DEFAULT_DATE_FORMAT,
-  preserveMissingAttribute?: string
+  dateFormat: string | null = DEFAULT_DATE_FORMAT,
+  preserveMissingAttribute?: string,
+  { shareRows = false } = {}
 ): Record<string, AnalyticsData> {
   const needs2MinAggregation = (response as { _originalInterval?: '2m' })._originalInterval === '2m'
 
-  // Handle multi-attribute response format
-  if (isMultiResponse(response)) {
-    return attributes.reduce<Record<string, AnalyticsData>>((acc, attribute) => {
-      const metadata = response.series?.[attribute]
-      if (!metadata) return acc
+  const multi = isMultiResponse(response)
+  const metrics = multi
+    ? attributes.filter((key) => response.series?.[key])
+    : attributes.slice(0, 1)
+  if (!metrics.length) return {}
 
-      let dataPoints = response.data.map((point) => {
-        const value = point.values?.[attribute]
-        const dataPoint: DataPointWithFormatted = {
-          period_start: point.period_start,
-          periodStartFormatted: dayjs(point.period_start).format(dateFormat),
-        }
-        const numericValue = Number(value ?? 0)
-        const isMissingPreservedValue =
-          shouldPreserveMissingAttribute(attribute, preserveMissingAttribute) &&
-          (value == null || !Number.isFinite(numericValue))
-        if (!isMissingPreservedValue) dataPoint[attribute] = numericValue
-        return dataPoint
-      })
-
-      if (needs2MinAggregation) {
-        dataPoints = aggregate1MinTo2Min(dataPoints, preserveMissingAttribute)
-      }
-
-      acc[attribute] = {
-        data: dataPoints,
-        format: metadata.format,
-        total: metadata.total,
-        yAxisLimit: metadata.yAxisLimit,
-      }
-
-      return acc
-    }, {})
-  }
-
-  // TODO(raulb): Remove single-attribute response handling once API always returns multi-attribute format.
-  // Handle single-attribute response format
-  // API returns this format when only 1 attribute is requested
-  const singleResponse = response as InfraMonitoringSingleResponse
-  const attribute = attributes[0]
-  if (!attribute) return {}
-
-  let dataPoints = singleResponse.data.map((point) => {
-    const value = point[attribute]
-    const dataPoint: DataPointWithFormatted = {
-      period_start: point.period_start,
-      periodStartFormatted: dayjs(point.period_start).format(dateFormat),
+  // All metrics share timestamps. Bucket and format each row once before splitting series.
+  const rows = response.data.map(({ period_start }, index) => {
+    const row: DataPoint = { period_start }
+    if (!needs2MinAggregation && dateFormat !== null) {
+      row.periodStartFormatted = dayjs(period_start).format(dateFormat)
     }
-    const numericValue = Number(value ?? 0)
-    const isMissingPreservedValue =
-      shouldPreserveMissingAttribute(attribute, preserveMissingAttribute) &&
-      (value == null || !Number.isFinite(numericValue))
-    if (!isMissingPreservedValue) dataPoint[attribute] = numericValue
-    return dataPoint
+    const values = multi ? response.data[index].values : response.data[index]
+    for (const key of metrics) {
+      const value = values?.[key]
+      const numeric = Number(value ?? 0)
+      if (
+        shouldPreserveMissingAttribute(key, preserveMissingAttribute) &&
+        (value == null || !Number.isFinite(numeric))
+      )
+        continue
+      row[key] = numeric
+    }
+    return row
   })
+  const points = needs2MinAggregation
+    ? aggregate1MinTo2Min(rows, preserveMissingAttribute, dateFormat)
+    : rows
 
-  if (needs2MinAggregation) {
-    dataPoints = aggregate1MinTo2Min(dataPoints, preserveMissingAttribute)
-  }
-
-  return {
-    [attribute]: {
-      data: dataPoints,
-      format: singleResponse.format,
-      total: singleResponse.total,
-      yAxisLimit: singleResponse.yAxisLimit,
-    },
-  }
+  return metrics.reduce<Record<string, AnalyticsData>>((acc, key) => {
+    const { format, total, yAxisLimit } = multi ? response.series[key] : response
+    const data =
+      shareRows || metrics.length === 1
+        ? points
+        : points.map((row) => {
+            const point: DataPoint = { period_start: row.period_start }
+            if (row.periodStartFormatted !== undefined)
+              point.periodStartFormatted = row.periodStartFormatted
+            if (key in row) point[key] = row[key]
+            return point
+          })
+    acc[key] = { data, format, total, yAxisLimit }
+    return acc
+  }, {})
 }
