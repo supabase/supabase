@@ -12,9 +12,10 @@ SELECT
   END AS enabled_mode,
   -- Arguments are stored NUL-separated in a bytea. Once every backslash is
   -- written as \\134, a \\000 can only be a separator, and decoding each part
-  -- restores the exact text, including non-ASCII characters and backslashes.
+  -- restores the exact text in the database encoding, including non-ASCII
+  -- characters and backslashes.
   ARRAY(
-    SELECT CONVERT_FROM(DECODE(arg, 'escape'), 'UTF8')
+    SELECT CONVERT_FROM(DECODE(arg, 'escape'), GETDATABASEENCODING())
     FROM UNNEST(
       (
         STRING_TO_ARRAY(
