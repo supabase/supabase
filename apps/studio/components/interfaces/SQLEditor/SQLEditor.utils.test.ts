@@ -469,6 +469,9 @@ describe('SQLEditor.utils:isUpdateWithoutWhere', () => {
     // an E'' string continued on the next line keeps its backslash escapes
     `UPDATE t SET x = E'a'\n'b\\'c where';`,
     `UPDATE t SET x = E'a'\n\v'b\\'c where';`,
+    `UPDATE t SET x = E'a' -- c\n'b\\' where ';`,
+    `UPDATE t SET x = E'a'-- c\n'\\' WHERE ';`,
+    `UPDATE t SET a = t1.where;`,
     // `where` as a column label or a field name is not a where clause
     `UPDATE t SET a = 1 RETURNING a AS where;`,
     `UPDATE t SET a = 1 RETURNING id, a AS where, x;`,
@@ -499,6 +502,9 @@ describe('SQLEditor.utils:isUpdateWithoutWhere', () => {
     `UPDATE t SET x = E'a'\n  -- note\n'b\\'c' WHERE id = 1;`,
     `UPDATE t SET x = 'a'\n'b\\' WHERE id = 1;`,
     `UPDATE t SET a = 1 WHERE id = 1 RETURNING a AS where;`,
+    // `1.` is a number, so the WHERE after it is the update's own
+    `UPDATE t SET a = 1. WHERE id = 1;`,
+    `UPDATE t SET a = 1./**/WHERE id = 1;`,
   ])('does not flag update with a where clause: %s', (sql) => {
     expect(isUpdateWithoutWhere(sql)).toBe(false)
   })

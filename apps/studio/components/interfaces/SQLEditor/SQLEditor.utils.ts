@@ -134,11 +134,27 @@ export function checkDestructiveQuery(sql: string) {
 // identifiers and dollar-quote tags.
 const IDENTIFIER_CHAR = /[A-Za-z0-9_$\u0080-\uFFFF]/
 const DOLLAR_QUOTE_TAG = /\$(?:[A-Za-z_\u0080-\uFFFF][A-Za-z0-9_\u0080-\uFFFF]*)?\$/y
-// `where` after a dot is a field name (`t.where`), and the update's own WHERE
-// always comes before RETURNING, where `AS where` is only an output label.
-const WHERE_KEYWORD = /(?<![A-Za-z0-9_$\u0080-\uFFFF]|\.\s*)where(?![A-Za-z0-9_$\u0080-\uFFFF])/i
-const RETURNING_KEYWORD =
-  /(?<![A-Za-z0-9_$\u0080-\uFFFF]|\.\s*)returning(?![A-Za-z0-9_$\u0080-\uFFFF])/i
+const WHERE_KEYWORD = /(?<![A-Za-z0-9_$\u0080-\uFFFF])where(?![A-Za-z0-9_$\u0080-\uFFFF])/gi
+const RETURNING_KEYWORD = /(?<![A-Za-z0-9_$\u0080-\uFFFF])returning(?![A-Za-z0-9_$\u0080-\uFFFF])/gi
+
+// A word after a dot is a field name (`t.where`, `(t).where`), unless the dot
+// ends a number (`1. WHERE`).
+const isFieldName = (text: string, index: number) => {
+  let i = index - 1
+  while (i >= 0 && /\s/.test(text[i])) i--
+  if (text[i] !== '.') return false
+  let j = i - 1
+  while (j >= 0 && text[j] >= '0' && text[j] <= '9') j--
+  const endsNumber = j < i - 1 && (j < 0 || !IDENTIFIER_CHAR.test(text[j]))
+  return !endsNumber
+}
+
+const keywordIndex = (text: string, keyword: RegExp) => {
+  for (const match of text.matchAll(keyword)) {
+    if (!isFieldName(text, match.index)) return match.index
+  }
+  return -1
+}
 
 const lineEnd = (sql: string, start: number) => {
   for (let i = start; i < sql.length; i++) {
@@ -160,7 +176,7 @@ const continuationQuote = (sql: string, start: number) => {
       i++
     } else if (char === ' ' || char === '\t' || char === '\f' || char === '\v') {
       i++
-    } else if (hasNewline && sql.startsWith('--', i)) {
+    } else if (sql.startsWith('--', i)) {
       i = lineEnd(sql, i)
     } else {
       break
@@ -252,16 +268,22 @@ const topLevelSql = (sql: string) => {
   return out
 }
 
+// `$` is part of an unquoted identifier in Postgres, so `where$x` is not
+// `where`. The update's own WHERE always comes before RETURNING, where
+// `AS where` is only an output label.
+const hasTopLevelWhere = (statement: string) => {
+  const text = topLevelSql(statement)
+  const returning = keywordIndex(text, RETURNING_KEYWORD)
+  return keywordIndex(returning === -1 ? text : text.slice(0, returning), WHERE_KEYWORD) !== -1
+}
+
 // Function to check for UPDATE queries without WHERE clause
 export function isUpdateWithoutWhere(sql: string): boolean {
   const updateStatements = sql
     .split(';')
     .filter((statement) => statement.trim().toLowerCase().startsWith('update'))
   return updateStatements.some(
-    (statement) =>
-      updateWithoutWhereRegex.test(statement) &&
-      // `$` is part of an unquoted identifier in Postgres, so `where$x` is not `where`
-      !WHERE_KEYWORD.test(topLevelSql(statement).split(RETURNING_KEYWORD)[0])
+    (statement) => updateWithoutWhereRegex.test(statement) && !hasTopLevelWhere(statement)
   )
 }
 
