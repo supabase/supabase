@@ -1,4 +1,3 @@
-import { useQuery } from '@tanstack/react-query'
 import { useParams } from 'common'
 import dayjs from 'dayjs'
 import {
@@ -15,7 +14,8 @@ import type { ProjectServiceStatus } from './ServiceStatus.utils'
 import { DynamicLink } from '@/components/ui/DynamicLink'
 import { InlineLink } from '@/components/ui/InlineLink'
 import { SingleStat } from '@/components/ui/SingleStat'
-import { branchesQueryOptions } from '@/data/branches/branches-query'
+import { getActionRunStatus } from '@/data/actions/action-detail-query'
+import { useActionsQuery, type ActionsData } from '@/data/actions/action-runs-query'
 import { useEdgeFunctionServiceStatusQuery } from '@/data/service-status/edge-functions-status-query'
 import {
   useProjectServiceStatusQuery,
@@ -24,7 +24,6 @@ import {
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { DOCS_URL } from '@/lib/constants'
-import { useGrant } from '@/lib/grants'
 
 const SERVICE_STATUS_THRESHOLD = 5 // minutes
 
@@ -90,6 +89,20 @@ const extractDbSchema = (response: ServiceHealthResponse | undefined) => {
   return undefined
 }
 
+const getMigrationsStatus = (latestRun?: ActionsData[number]): ProjectServiceStatus => {
+  if (!latestRun) return 'ACTIVE_HEALTHY'
+
+  const migrateStep = latestRun.run_steps.find((step) => step.name === 'migrate')
+  if (migrateStep?.status === 'DEAD') return 'UNHEALTHY'
+  if (migrateStep?.status === 'EXITED' || migrateStep?.status === 'PAUSED') return 'ACTIVE_HEALTHY'
+
+  // The migrate step stays CREATED when an earlier step fails, so an unfinished one follows the run
+  const runStatus = getActionRunStatus(latestRun.run_steps)
+  if (runStatus === 'FAILED') return 'UNHEALTHY'
+  if (runStatus === 'RUNNING') return 'COMING_UP'
+  return 'ACTIVE_HEALTHY'
+}
+
 /**
  * [Joshen] JFYI before we go live with this, we need to revisit the migrations section
  * as I don't think it should live in the ServiceStatus component since its not indicative
@@ -127,26 +140,6 @@ export const ServiceStatus = () => {
 
   const isBranch = project?.parentRef !== project?.ref
 
-  // Get branches data when on a branch
-  const branchesProjectRef = isBranch ? project?.parentRef : undefined
-  const branchesGrant = useGrant('GET /v1/projects/{ref}/branches', {
-    projectRef: branchesProjectRef,
-  })
-  const { data: branches, isPending: isBranchesPending } = useQuery(
-    branchesQueryOptions(
-      { projectRef: branchesProjectRef, grant: branchesGrant.grant },
-      { enabled: isBranch }
-    )
-  )
-  const isBranchesLoading =
-    isBranch &&
-    (branchesGrant.status === 'loading' ||
-      (branchesGrant.status === 'granted' && isBranchesPending))
-
-  const currentBranch = isBranch
-    ? branches?.find((branch) => branch.project_ref === ref)
-    : undefined
-
   // [Joshen] Need pooler service check eventually
   const { data: status, isPending: isLoading } = useProjectServiceStatusQuery(
     { projectRef: ref },
@@ -172,19 +165,20 @@ export const ServiceStatus = () => {
     { projectRef: ref },
     { refetchInterval: (query) => (!query.state.data?.healthy ? 5000 : false) }
   )
+  const { data: workflowRuns, isPending: isLoadingWorkflowRuns } = useActionsQuery(
+    { ref: ref ?? '' },
+    {
+      enabled: isBranch,
+      refetchInterval: (query) =>
+        getMigrationsStatus(query.state.data?.[0]) === 'COMING_UP' ? 5000 : false,
+    }
+  )
 
   const authStatus = status?.find((service) => service.name === 'auth')
   const restStatus = status?.find((service) => service.name === 'rest')
   const realtimeStatus = status?.find((service) => service.name === 'realtime')
   const storageStatus = status?.find((service) => service.name === 'storage')
   const dbStatus = status?.find((service) => service.name === 'db')
-
-  const isMigrationLoading =
-    project?.status === 'COMING_UP' ||
-    (isBranch &&
-      (isBranchesLoading ||
-        currentBranch?.status === 'CREATING_PROJECT' ||
-        currentBranch?.status === 'RUNNING_MIGRATIONS'))
 
   // [Joshen] Need individual troubleshooting docs for each service eventually for users to self serve
   const services: {
@@ -276,17 +270,8 @@ export const ServiceStatus = () => {
             name: 'Migrations',
             error: undefined,
             docsUrl: undefined,
-            isLoading: isBranchesLoading,
-            status: isBranch
-              ? currentBranch?.status === 'FUNCTIONS_DEPLOYED'
-                ? ('ACTIVE_HEALTHY' as const)
-                : currentBranch?.status === 'FUNCTIONS_FAILED' ||
-                    currentBranch?.status === 'MIGRATIONS_FAILED'
-                  ? ('UNHEALTHY' as const)
-                  : ('COMING_UP' as const)
-              : isMigrationLoading
-                ? 'COMING_UP'
-                : 'ACTIVE_HEALTHY',
+            isLoading: isLoadingWorkflowRuns,
+            status: isLoadingWorkflowRuns ? 'COMING_UP' : getMigrationsStatus(workflowRuns?.[0]),
             logsUrl: isBranch ? '/branches' : '/logs/database-logs',
           },
         ]
@@ -302,11 +287,7 @@ export const ServiceStatus = () => {
   // Check if project or branch is in a startup state
   const isProjectNew =
     dayjs.utc().diff(dayjs.utc(project?.inserted_at), 'minute') < SERVICE_STATUS_THRESHOLD ||
-    project?.status === 'COMING_UP' ||
-    (isBranch &&
-      (currentBranch?.status === 'CREATING_PROJECT' ||
-        currentBranch?.status === 'RUNNING_MIGRATIONS' ||
-        isMigrationLoading))
+    project?.status === 'COMING_UP'
 
   const isProjectComingUp = ['COMING_UP', 'UNKNOWN'].includes(project?.status ?? '')
 

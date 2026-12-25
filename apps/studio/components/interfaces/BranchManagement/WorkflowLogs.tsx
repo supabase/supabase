@@ -18,9 +18,8 @@ import { GenericSkeletonLoader } from 'ui-patterns/ShimmeringLoader'
 import { TimestampInfo } from 'ui-patterns/TimestampInfo'
 
 import { ActionStatusBadge, ActionStatusBadgeCondensed, STATUS_TO_LABEL } from './ActionStatusBadge'
-import BranchStatusBadge from './BranchStatusBadge'
 import { AlertError } from '@/components/ui/AlertError'
-import { ActionRunData } from '@/data/actions/action-detail-query'
+import { getActionRunStatus, type ActionRunData } from '@/data/actions/action-detail-query'
 import { useActionRunLogsQuery } from '@/data/actions/action-logs-query'
 import {
   useActionsQuery,
@@ -33,13 +32,8 @@ interface WorkflowLogsProps {
   branch: Branch
 }
 
-type StatusType = Branch['status']
-
-const HEALTHY_STATUSES: StatusType[] = ['FUNCTIONS_DEPLOYED', 'MIGRATIONS_PASSED']
-const UNHEALTHY_STATUSES: StatusType[] = ['MIGRATIONS_FAILED', 'FUNCTIONS_FAILED']
-
 export const WorkflowLogs = ({ branch }: WorkflowLogsProps) => {
-  const { project_ref: projectRef, status, name } = branch
+  const { project_ref: projectRef, name } = branch
   const [isOpen, setIsOpen] = useState(false)
 
   const {
@@ -48,7 +42,8 @@ export const WorkflowLogs = ({ branch }: WorkflowLogsProps) => {
     isPending: isWorkflowRunsLoading,
     isError: isWorkflowRunsError,
     error: workflowRunsError,
-  } = useActionsQuery({ ref: projectRef }, { enabled: isOpen })
+    refetch: refetchWorkflowRuns,
+  } = useActionsQuery({ ref: projectRef })
 
   const [selectedWorkflowRun, setSelectedWorkflowRun] = useState<ActionRunData>()
 
@@ -63,18 +58,21 @@ export const WorkflowLogs = ({ branch }: WorkflowLogsProps) => {
     { enabled: isOpen && Boolean(selectedWorkflowRun) }
   )
 
-  const showStatusIcon = !HEALTHY_STATUSES.includes(status)
-  const isUnhealthy = UNHEALTHY_STATUSES.includes(status)
+  const latestWorkflowRun = workflowRuns?.[0]
+  const isLatestRunFailed =
+    latestWorkflowRun !== undefined && getActionRunStatus(latestWorkflowRun.run_steps) === 'FAILED'
 
   return (
-    <Dialog open={isOpen} onOpenChange={setIsOpen}>
+    <Dialog
+      open={isOpen}
+      onOpenChange={(open) => {
+        setIsOpen(open)
+        if (open) refetchWorkflowRuns()
+      }}
+    >
       <DialogTrigger asChild>
         <Button
-          icon={
-            showStatusIcon ? (
-              <StatusIcon variant={isUnhealthy ? 'destructive' : 'default'} hideBackground />
-            ) : undefined
-          }
+          icon={isLatestRunFailed ? <StatusIcon variant="destructive" hideBackground /> : undefined}
           onClick={(e) => e.stopPropagation()}
         >
           View Logs
@@ -120,10 +118,8 @@ export const WorkflowLogs = ({ branch }: WorkflowLogsProps) => {
                           className="flex items-center gap-2 w-full justify-between"
                         >
                           <div className="flex items-center gap-4">
-                            {workflowRun.run_steps.length > 0 ? (
+                            {workflowRun.run_steps.length > 0 && (
                               <RunSteps steps={workflowRun.run_steps} />
-                            ) : (
-                              <BranchStatusBadge status={status} />
                             )}
 
                             <TimestampInfo
