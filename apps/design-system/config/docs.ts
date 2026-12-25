@@ -138,6 +138,11 @@ export const docsConfig: DocsConfig = {
           items: [],
         },
         {
+          title: 'Image',
+          href: '/docs/fragments/image',
+          items: [],
+        },
+        {
           title: 'Collapsible Card Section',
           href: '/docs/fragments/collapsible-card-section',
           items: [],

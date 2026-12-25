@@ -78,6 +78,11 @@ export const examples: Registry = [
     files: ['example/code-block-plain.tsx'],
   },
   {
+    name: 'image-demo',
+    type: 'components:example',
+    files: ['example/image-demo.tsx'],
+  },
+  {
     name: 'collapsible-card-section-demo',
     type: 'components:example',
     registryDependencies: ['collapsible-card-section'],

@@ -18,6 +18,11 @@ const nextConfig = {
         protocol: 'https',
         hostname: 'pbs.twimg.com',
       },
+      {
+        protocol: 'https',
+        hostname: 'supabase.com',
+        pathname: '/docs/img/**',
+      },
     ],
   },
   async redirects() {
