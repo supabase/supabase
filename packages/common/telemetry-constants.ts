@@ -176,6 +176,72 @@ export interface SignUpSubmittedEvent {
 }
 
 /**
+ * Triggered when the invisible hCaptcha on the email sign-up form opens a challenge window.
+ * Visitors who pass without a puzzle never send it. Abandonment is an opened event with no
+ * completed, failed or closed event after it in the same session.
+ *
+ * @group Events
+ * @source studio
+ * @page /sign-up
+ */
+export interface SignUpCaptchaOpenedEvent {
+  action: 'sign_up_captcha_opened'
+}
+
+/**
+ * Triggered when the sign-up hCaptcha returns a token, before the sign-up request is sent.
+ * The server can still reject the token, which sends sign_up_captcha_failed with stage server.
+ *
+ * @group Events
+ * @source studio
+ * @page /sign-up
+ */
+export interface SignUpCaptchaCompletedEvent {
+  action: 'sign_up_captcha_completed'
+  properties: {
+    /** Whether a challenge window opened during this run, false when the visitor passed without one */
+    challengeShown: boolean
+  }
+}
+
+/**
+ * Triggered when the sign-up hCaptcha fails on the client, or the sign-up request is rejected
+ * because of the captcha.
+ *
+ * @group Events
+ * @source studio
+ * @page /sign-up
+ */
+export interface SignUpCaptchaFailedEvent {
+  action: 'sign_up_captcha_failed'
+  properties: {
+    /** client: hCaptcha rejected the challenge. server: the sign-up API rejected the token */
+    stage: 'client' | 'server'
+    /** The hCaptcha error code for client failures, captcha_failed for server failures */
+    reason:
+      | 'challenge-expired'
+      | 'challenge-error'
+      | 'network-error'
+      | 'rate-limited'
+      | 'invalid-data'
+      | 'internal-error'
+      | 'captcha_failed'
+      | 'unknown'
+  }
+}
+
+/**
+ * Triggered when the visitor closes the sign-up hCaptcha challenge window without solving it.
+ *
+ * @group Events
+ * @source studio
+ * @page /sign-up
+ */
+export interface SignUpCaptchaClosedEvent {
+  action: 'sign_up_captcha_closed'
+}
+
+/**
  * Triggered when a user signs in with an OAuth provider, Email and Password, or SSO.
  *
  * Some unintuitive behavior:
@@ -6496,6 +6562,10 @@ export type TelemetryEvent =
   | ExplorerNotebookUpdatedEvent
   | SignUpEvent
   | SignUpSubmittedEvent
+  | SignUpCaptchaOpenedEvent
+  | SignUpCaptchaCompletedEvent
+  | SignUpCaptchaFailedEvent
+  | SignUpCaptchaClosedEvent
   | SignInEvent
   | SignInSubmittedEvent
   | ConnectionStringCopiedEvent
