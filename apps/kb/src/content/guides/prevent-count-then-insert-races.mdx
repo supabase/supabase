@@ -1,0 +1,163 @@
+---
+title: 'Prevent count-then-insert races'
+description: 'Fix a Postgres race condition that lets concurrent inserts create more rows than allowed by an item or seat limit, or create duplicate rows for one owner.'
+topics: ['Database', 'Troubleshooting']
+lastEdited: 2026-12-02
+---
+
+Enforce item or seat limits in Postgres so concurrent requests respect them. If an account ends up with more rows than allowed, check whether your app counts rows before inserting. Two requests can both see room for one more item and both insert. The app might show its “limit exceeded” message only on the next request. The same pattern can create duplicate rows if both requests check that a row is missing.
+
+## Why both requests pass the check
+
+At Read Committed, the default isolation level, a query sees rows committed before it starts. If two requests count one row against a limit of two, both can decide to insert before either commit is visible. Putting the count and insert in a transaction still allows this. Even a single `insert ... select ... where (select count(*) ...) < 2` can use the same count in two concurrent transactions. See [Read Committed in the Postgres documentation](https://www.postgresql.org/docs/current/transaction-iso.html#XACT-READ-COMMITTED).
+
+## Reproduce the extra row
+
+The example starts with one item for owner `1` and an application limit of two items per owner. Use a disposable local Postgres database and two `psql` sessions.
+
+1. Connect both sessions to the same database. In session A, run the following SQL to set up the example.
+
+   ```sql
+   create schema quota_demo;
+
+   create table quota_demo.items (
+     id bigint generated always as identity primary key,
+     owner_id integer not null,
+     name text not null
+   );
+
+   create index items_owner_id_idx on quota_demo.items (owner_id);
+
+   insert into quota_demo.items (owner_id, name) values (1, 'Existing');
+   ```
+
+2. Run the following SQL in both sessions before running either insert. Each session returns `1`.
+
+   ```sql
+   begin isolation level read committed;
+
+   select count(*) from quota_demo.items where owner_id = 1;
+   ```
+
+3. In session A, run the following SQL to insert and commit.
+
+   ```sql
+   insert into quota_demo.items (owner_id, name) values (1, 'Request A');
+   commit;
+   ```
+
+4. In session B, use the count you already read and run the following SQL to insert, commit, and check the final count. The result is `3`.
+
+   ```sql
+   insert into quota_demo.items (owner_id, name) values (1, 'Request B');
+   commit;
+
+   select count(*) from quota_demo.items where owner_id = 1;
+   ```
+
+## Enforce the limit in Postgres
+
+Choose a fix that matches the rule you need to enforce. Before trying each example, run the following SQL in `psql` to reset the local sample table to one item.
+
+```sql
+truncate quota_demo.items;
+insert into quota_demo.items (owner_id, name) values (1, 'Existing');
+```
+
+### Take a transaction-level advisory lock before counting
+
+If you want to enforce a limit using the existing rows, run the following SQL in `psql`. The function acquires the lock in one PL/pgSQL statement, then counts and inserts in the next.
+
+```sql
+create function quota_demo.add_item_with_lock(p_owner_id integer, p_name text)
+returns bigint
+language plpgsql
+volatile
+security invoker
+set search_path = ''
+as $$
+declare
+  new_id bigint;
+begin
+  perform pg_advisory_xact_lock(78123, p_owner_id);
+
+  insert into quota_demo.items (owner_id, name)
+  select p_owner_id, p_name
+  where (select count(*) from quota_demo.items where owner_id = p_owner_id) < 2
+  returning id into new_id;
+
+  return new_id;
+end;
+$$;
+```
+
+Reserve the first lock key (`78123` here) for this rule and use the owner ID as the second key. Calls for the same owner wait until the transaction holding the lock commits or rolls back. At Read Committed, the insert statement inside the `volatile` function takes a fresh snapshot after the lock is acquired. Keep the lock and insert in separate statements so the count sees the first transaction's committed row. See [advisory locks in the Postgres documentation](https://www.postgresql.org/docs/current/explicit-locking.html#ADVISORY-LOCKS).
+
+The function returns the new ID on success and `null` when the owner is at the limit. Every path that can add items to an owner's quota, including a move from another owner, must acquire the same lock and enforce the limit.
+
+### Update a counter row and insert in one statement
+
+If you want to store a limit per owner and avoid counting items on each insert, use a counter row. Run the following SQL in `psql` to create the counter and initialize `used` from the existing items. In your app, create one counter row per owner and pause existing writes during the backfill and cutover.
+
+```sql
+create table quota_demo.item_quotas (
+  owner_id integer primary key,
+  used integer not null check (used >= 0),
+  max_items integer not null check (max_items >= used)
+);
+
+insert into quota_demo.item_quotas (owner_id, used, max_items)
+select 1, count(*)::integer, 2
+from quota_demo.items
+where owner_id = 1;
+
+create function quota_demo.add_item_with_counter(p_owner_id integer, p_name text)
+returns bigint
+language sql
+volatile
+security invoker
+set search_path = ''
+as $$
+  with claimed as (
+    update quota_demo.item_quotas
+    set used = used + 1
+    where owner_id = p_owner_id and used < max_items
+    returning owner_id
+  )
+  insert into quota_demo.items (owner_id, name)
+  select owner_id, p_name from claimed
+  returning id;
+$$;
+```
+
+At Read Committed, the second update to the same counter row waits, then rechecks `used < max_items` against the updated row. The function returns `null` when no counter row qualifies, including when the owner has no counter row. If the insert fails, Postgres rolls back the increment with it. When you delete, transfer, or restore items, keep the counter and items in sync in the same transaction.
+
+### Use a unique constraint to prevent duplicates
+
+If your rule is one row per key, such as one item with a given name per owner, use a unique constraint. Resolve any existing duplicate keys before adding the constraint. Run the following SQL in `psql`.
+
+```sql
+alter table quota_demo.items
+  add constraint items_owner_name_key unique (owner_id, name);
+```
+
+Run the following SQL in `psql` to insert a new item. If another transaction commits an insert with the same key first, this statement skips the insert and returns zero rows.
+
+```sql
+insert into quota_demo.items (owner_id, name)
+values (1, 'New item')
+on conflict on constraint items_owner_name_key do nothing
+returning id;
+```
+
+Different names for the same owner have different keys. For a total limit across names, use the advisory lock or the counter row. See [unique constraints in the Postgres documentation](https://www.postgresql.org/docs/current/ddl-constraints.html#DDL-CONSTRAINTS-UNIQUE-CONSTRAINTS).
+
+## Verify the fix
+
+Use the same two `psql` sessions to check the result of each fix.
+
+1. Reset the demo to one item. If you use the counter, reset `used` to `1` for owner `1` as well.
+2. Start a Read Committed transaction in each session. In session A, call the quota function you chose for owner `1` with the name `Request A`. In session B, call the same function with the name `Request B`. For the unique constraint, run the `New item` insert in both sessions instead. In either case, keep session A's transaction open until session B is waiting.
+3. Commit session A, then commit session B after its statement finishes. Expect one new ID and two committed items. With either quota function, session B returns `null`. With the counter, `used` is `2`. With the unique constraint, session B returns zero rows and the new key appears once.
+
+When adapting the functions to an app, resolve the owner from the authenticated caller in your trusted write path. Make sure the role that counts items can see all rows that count toward the quota, and restrict writes that could bypass quota enforcement. See [Database functions](/docs/guides/database/functions#function-privileges) and [Row Level Security](/docs/guides/database/postgres/row-level-security).
