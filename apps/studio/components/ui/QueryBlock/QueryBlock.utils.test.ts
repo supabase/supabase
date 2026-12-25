@@ -1,6 +1,18 @@
 import { describe, expect, it } from 'vitest'
 
-import { computeYAxisWidth, formatYAxisTick } from './QueryBlock.utils'
+import { computeYAxisWidth, formatYAxisTick, getCumulativeResults } from './QueryBlock.utils'
+
+describe('getCumulativeResults', () => {
+  it('keeps chart totals independent of the original query rows and previous calculations', () => {
+    const rows = Object.freeze([Object.freeze({ count: 2 }), Object.freeze({ count: 3 })])
+    const first = getCumulativeResults({ rows }, { yKey: 'count' })
+    first[0].count = 100
+
+    const second = getCumulativeResults({ rows }, { yKey: 'count' })
+    expect(second).toEqual([{ count: 2 }, { count: 5 }])
+    expect(first[0].count).toBe(100)
+  })
+})
 
 describe('formatYAxisTick', () => {
   it('returns integers as-is when below 1000', () => {
