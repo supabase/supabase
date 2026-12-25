@@ -1,7 +1,9 @@
-import { clientSdkIds } from '~/content/navigation.references'
+import { clientSdkIds, REFERENCES } from '~/content/navigation.references'
+import { resolveReferenceSectionSlug } from '~/features/docs/Reference.legacySlug'
 import { BASE_PATH, PROD_URL } from '~/lib/constants'
 import { MARKDOWN_CONTENT_TYPE } from '~/lib/md-alternates'
 import MARKDOWN_SLUGS from '~/public/markdown/manifest.json'
+import REFERENCE_SECTIONS from '~/public/reference-sections.json'
 import { LLMS_TXT_URL } from 'common/markdown-affordance'
 import { negotiateMarkdown } from 'common/markdown-negotiation'
 import { isbot } from 'isbot'
@@ -12,6 +14,21 @@ const GUIDES_PATH = `${BASE_PATH ?? ''}/guides`
 const GUIDES_MARKDOWN_SLUGS = new Set(MARKDOWN_SLUGS)
 const REFERENCE_MARKDOWN_LIBS = new Set([...clientSdkIds, 'cli', 'api'])
 const LLMS_FILE_NAMES: Record<string, string> = { javascript: 'js' }
+const REFERENCE_SECTIONS_BY_KEY = new Map(
+  Object.entries(REFERENCE_SECTIONS).map(([key, slugs]) => [key, new Set(slugs)])
+)
+
+function isValidReferenceSection(
+  key: string,
+  lib: string,
+  version: string,
+  section: string | undefined
+) {
+  const slugs = REFERENCE_SECTIONS_BY_KEY.get(key)
+  if (!slugs) return false
+  if (!section) return true
+  return resolveReferenceSectionSlug(lib, version, slugs, section) !== undefined
+}
 
 function markdownUrl(section: string, lib: string | undefined) {
   if (section !== 'reference' || !lib || !REFERENCE_MARKDOWN_LIBS.has(lib)) {
@@ -95,9 +112,14 @@ export function proxy(request: NextRequest) {
     }
   }
 
-  const [, lib, maybeVersion] = pathname.replace(REFERENCE_PATH, '').split('/')
+  const [, lib, maybeVersion, ...slug] = pathname.replace(REFERENCE_PATH, '').split('/')
 
   if (lib === 'cli') {
+    // Unknown sections fall through to the catch-all route, which 404s because
+    // `dynamicParams = false` only pre-renders known reference roots.
+    if (!isValidReferenceSection('cli', 'cli', 'latest', maybeVersion)) {
+      return NextResponse.next()
+    }
     const rewritePath = [REFERENCE_PATH, 'cli'].join('/')
     return NextResponse.rewrite(new URL(rewritePath, request.url))
   }
@@ -111,13 +133,31 @@ export function proxy(request: NextRequest) {
   }
 
   if (lib?.startsWith('self-hosting-')) {
+    if (!isValidReferenceSection(lib, lib, 'latest', maybeVersion)) {
+      return NextResponse.next()
+    }
     const rewritePath = [REFERENCE_PATH, lib].join('/')
     return NextResponse.rewrite(new URL(rewritePath, request.url))
   }
 
   if (clientSdkIds.includes(lib)) {
-    const version = /^v\d+$/.test(maybeVersion) ? maybeVersion : null
-    const rewritePath = [REFERENCE_PATH, lib, version].filter(Boolean).join('/')
+    const hasVersion = /^v\d+$/.test(maybeVersion)
+    const version = hasVersion ? maybeVersion : REFERENCES[lib].versions[0]
+    const section = hasVersion
+      ? slug[0] === 'crawlers'
+        ? slug[1]
+        : slug[0]
+      : maybeVersion === 'crawlers'
+        ? slug[0]
+        : maybeVersion
+
+    if (!isValidReferenceSection(`${lib}-${version}`, lib, version, section)) {
+      return NextResponse.next()
+    }
+
+    const rewritePath = [REFERENCE_PATH, lib, hasVersion ? maybeVersion : null]
+      .filter(Boolean)
+      .join('/')
     return NextResponse.rewrite(new URL(rewritePath, request.url))
   }
 

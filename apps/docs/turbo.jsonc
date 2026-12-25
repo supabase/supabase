@@ -37,9 +37,21 @@
         "features/docs/generated/*.endpointsById.json",
       ],
     },
-    // No script: runs both reference codegen steps.
+    // Reads both codegen outputs above and writes the proxy's section allowlist.
+    "codegen:references:sections": {
+      "dependsOn": ["codegen:references:new", "codegen:references:legacy"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        {
+          "mode": "jit",
+          "globs": ["content/reference/**", "features/docs/generated/**"],
+        },
+      ],
+      "outputs": ["public/reference-sections.json"],
+    },
+    // No script: runs both reference codegen steps and builds the section allowlist.
     "codegen:references": {
-      "dependsOn": ["codegen:references:legacy", "codegen:references:new"],
+      "dependsOn": ["codegen:references:sections"],
     },
 
     // Fetches remote (GitHub) content and the JSON artifacts the markdown generator reads.
