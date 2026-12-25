@@ -426,15 +426,67 @@ limit 100`,
 }
 
 /**
+ * Self-hosted Logflare's `logs.all` endpoint has no `auth_audit_logs` source, but
+ * GoTrue also writes its audit events to `auth_logs`, tagged with `auth_audit_event`.
+ */
+export const SELF_HOSTED_AUTH_AUDIT_LOGS_QUERY = safeSql`select
+  timestamp,
+  event_message,
+  metadata
+from auth_logs
+where regexp_contains(event_message, 'auth_audit_event')
+order by timestamp desc
+limit 10`
+
+const SELF_HOSTED_TEMPLATE_SEARCH_STRINGS: Record<string, string> = {
+  'Auth Audit Logs': SELF_HOSTED_AUTH_AUDIT_LOGS_QUERY,
+}
+
+/**
+ * Templates that fail on self-hosted Logflare's Postgres backend, which can't
+ * translate `cast(... as datetime)` or column aliases used in `where`,
+ * `group by` and `order by` (Logflare/logflare#4378).
+ */
+const TEMPLATES_UNSUPPORTED_ON_SELF_HOSTED = new Set([
+  'Metadata IP',
+  'Requests by Geography',
+  'Slow Response Time',
+  '500 Request Codes',
+  'Top Paths',
+  'REST Requests',
+  'Errors',
+  'Error Count by User',
+  'Storage Object Requests',
+  'Storage Egress Requests',
+  'Storage Top Cache Misses',
+])
+
+/**
  * Returns the log templates for the active engine. On the OTEL/ClickHouse engine
  * the custom templates, written for BigQuery, are swapped for their ClickHouse
- * rewrites; everything else is returned unchanged.
+ * rewrites. On self-hosted, templates the self-hosted Logflare backend can't run
+ * are dropped, and Auth Audit Logs is swapped for an `auth_logs` query.
  */
-export function getLogsTemplates(useOtel: boolean): LogTemplate[] {
-  if (!useOtel) return TEMPLATES
-  return TEMPLATES.map((template) => {
-    const otelSearchString = template.label && OTEL_TEMPLATE_SEARCH_STRINGS[template.label]
-    return otelSearchString ? { ...template, searchString: otelSearchString } : template
+export function getLogsTemplates(
+  useOtel: boolean,
+  isPlatform: boolean = IS_PLATFORM
+): LogTemplate[] {
+  if (useOtel) return replaceTemplateSearchStrings(TEMPLATES, OTEL_TEMPLATE_SEARCH_STRINGS)
+  if (isPlatform) return TEMPLATES
+
+  const selfHostedTemplates = TEMPLATES.filter(
+    (template) => !template.label || !TEMPLATES_UNSUPPORTED_ON_SELF_HOSTED.has(template.label)
+  )
+  return replaceTemplateSearchStrings(selfHostedTemplates, SELF_HOSTED_TEMPLATE_SEARCH_STRINGS)
+}
+
+function replaceTemplateSearchStrings(
+  templates: LogTemplate[],
+  searchStrings: Record<string, string>
+): LogTemplate[] {
+  return templates.map((template) => {
+    const searchString = template.label && searchStrings[template.label]
+    return searchString ? { ...template, searchString } : template
   })
 }
 
@@ -597,6 +649,18 @@ export const LOGS_SOURCE_DESCRIPTION = {
   [LogsTableName.PIPELINES]: 'Logs from Pipelines replicating data to your destinations',
   [LogsTableName.MULTIGRES]: 'Logs from the Multigres high availability service',
 }
+
+/**
+ * Sources that self-hosted Logflare's `logs.all` endpoint doesn't define, so
+ * querying them on self-hosted always fails.
+ */
+export const LOGS_SOURCES_UNAVAILABLE_ON_SELF_HOSTED: ReadonlySet<LogsTableName> = new Set([
+  LogsTableName.AUTH_AUDIT,
+  LogsTableName.SUPAVISOR,
+  LogsTableName.PG_UPGRADE,
+  LogsTableName.PIPELINES,
+  LogsTableName.MULTIGRES,
+])
 
 export const FILTER_OPTIONS: FilterTableSet = {
   // Postgres logs
