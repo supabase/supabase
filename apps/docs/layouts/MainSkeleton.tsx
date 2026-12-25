@@ -23,7 +23,7 @@ import { DOCS_CONTENT_CONTAINER_ID } from '~/features/ui/helpers.constants'
 import { menuState, useMenuMobileOpen } from '~/hooks/useMenuState'
 import { HeadingSlotProvider } from '~/layouts/HeadingSlot'
 import { MobileHeaderSlotsContext } from '~/layouts/MobileHeaderSlots'
-import { RightRailProvider } from '~/layouts/RightRail'
+import { RightRailFrame, RightRailProvider } from '~/layouts/RightRail'
 import { UpdatedAtSlotProvider } from '~/layouts/UpdatedAtSlot'
 // End of third-party imports
 
@@ -171,6 +171,7 @@ interface SkeletonProps extends PropsWithChildren {
   NavigationMenu?: ReactNode
   hideFooter?: boolean
   className?: string
+  contentClassName?: string
   additionalNavItems?: Record<string, Partial<NavMenuSection>[]>
 }
 
@@ -191,17 +192,7 @@ const SkeletonSideNav = ({
 const SkeletonRightRail = ({ hasRightRail, onTargetChange }: SkeletonRightRailProps) => {
   if (!hasRightRail) return null
 
-  return (
-    <aside
-      data-docs-right-rail
-      className="hidden lg:block w-(--docs-side-column-width) shrink-0 border-l"
-    >
-      <div
-        ref={onTargetChange}
-        className="sticky top-(--header-height) flex h-[calc(100vh-var(--header-height))] flex-col"
-      />
-    </aside>
-  )
+  return <RightRailFrame contentRef={onTargetChange} />
 }
 
 function TopNavSkeleton({ children }: PropsWithChildren) {
@@ -228,6 +219,7 @@ function SidebarSkeleton({
   NavigationMenu,
   hideFooter = !footerEnabled,
   className,
+  contentClassName,
   hideSideNav,
   hasRightRail = false,
   additionalNavItems,
@@ -307,7 +299,7 @@ function SidebarSkeleton({
           </div>
           <div className="grow flex flex-col">
             <MobileHeaderSlotsContext value={{ tocSlot, onTitleScroll: setScrolledTitle }}>
-              <div className="grow">{children}</div>
+              <div className={cn('grow', contentClassName)}>{children}</div>
             </MobileHeaderSlotsContext>
             {hideFooter ? null : <Footer className="mt-16" />}
           </div>
