@@ -90,6 +90,7 @@ import { toUnixSecondsString } from '@/lib/configcat-attributes'
 import { configureMonacoLoader } from '@/lib/configure-monaco-loader'
 import { API_URL, BASE_PATH, IS_PLATFORM, useDefaultProvider } from '@/lib/constants'
 import { TimezoneProvider, useTimezone } from '@/lib/datetime'
+import { LocaleProvider } from '@/lib/i18n/LocaleProvider'
 import { splitInternalUrl } from '@/lib/internal-url'
 // Custom adapter instead of `nuqs/adapters/tanstack-router` — the stock one
 // injects a trailing slash before the query on every nuqs write (see module).
@@ -384,45 +385,47 @@ function RootComponent() {
           <AuthProvider>
             <FeatureFlagProviderWithOrgContext API_URL={API_URL} enabled={IS_PLATFORM}>
               <ProfileProvider>
-                <TimezoneProvider>
-                  <TimestampInfoTimezoneBridge>
-                    <DynamicTitle />
-                    <TooltipProvider>
-                      <RouteValidationWrapper>
-                        <ThemeProvider>
-                          <DevToolbarProvider apiUrl={API_URL}>
-                            <AiAssistantStateContextProvider>
-                              <CommandProvider>
-                                <BannerStackProvider>
-                                  <FeaturePreviewContextProvider>
-                                    <MainScrollContainerProvider>
-                                      <HashScrollController />
-                                      <RecoveryReminderController href={location.href}>
-                                        {canRenderPage ? <Outlet /> : <ShellFallback />}
-                                      </RecoveryReminderController>
-                                    </MainScrollContainerProvider>
-                                    <GlobalShortcuts />
-                                    <StudioCommandMenu />
-                                    <FeaturePreviewModal />
-                                    <IndirectTaxDeclarationModal />
-                                  </FeaturePreviewContextProvider>
-                                </BannerStackProvider>
-                                <Toaster />
-                                <ToastErrorTracker />
-                                <MutationTelemetry />
-                                <MonacoThemeProvider />
-                                <AppearanceSettingsProvider />
-                              </CommandProvider>
-                            </AiAssistantStateContextProvider>
-                            <DevToolbar extraTabs={devToolbarExtraTabs} />
-                            <DevToolbarTrigger />
-                          </DevToolbarProvider>
-                        </ThemeProvider>
-                      </RouteValidationWrapper>
-                    </TooltipProvider>
-                    <Telemetry />
-                  </TimestampInfoTimezoneBridge>
-                </TimezoneProvider>
+                <LocaleProvider>
+                  <TimezoneProvider>
+                    <TimestampInfoTimezoneBridge>
+                      <DynamicTitle />
+                      <TooltipProvider>
+                        <RouteValidationWrapper>
+                          <ThemeProvider>
+                            <DevToolbarProvider apiUrl={API_URL}>
+                              <AiAssistantStateContextProvider>
+                                <CommandProvider>
+                                  <BannerStackProvider>
+                                    <FeaturePreviewContextProvider>
+                                      <MainScrollContainerProvider>
+                                        <HashScrollController />
+                                        <RecoveryReminderController href={location.href}>
+                                          {canRenderPage ? <Outlet /> : <ShellFallback />}
+                                        </RecoveryReminderController>
+                                      </MainScrollContainerProvider>
+                                      <GlobalShortcuts />
+                                      <StudioCommandMenu />
+                                      <FeaturePreviewModal />
+                                      <IndirectTaxDeclarationModal />
+                                    </FeaturePreviewContextProvider>
+                                  </BannerStackProvider>
+                                  <Toaster />
+                                  <ToastErrorTracker />
+                                  <MutationTelemetry />
+                                  <MonacoThemeProvider />
+                                  <AppearanceSettingsProvider />
+                                </CommandProvider>
+                              </AiAssistantStateContextProvider>
+                              <DevToolbar extraTabs={devToolbarExtraTabs} />
+                              <DevToolbarTrigger />
+                            </DevToolbarProvider>
+                          </ThemeProvider>
+                        </RouteValidationWrapper>
+                      </TooltipProvider>
+                      <Telemetry />
+                    </TimestampInfoTimezoneBridge>
+                  </TimezoneProvider>
+                </LocaleProvider>
               </ProfileProvider>
             </FeatureFlagProviderWithOrgContext>
           </AuthProvider>
