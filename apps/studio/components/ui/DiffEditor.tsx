@@ -1,6 +1,8 @@
 import { DiffEditor as BaseDiffEditor } from '@monaco-editor/react'
 import type { editor as monacoEditor } from 'monaco-editor'
 
+import { useSupabaseMonacoTheme } from './CodeEditor/CodeEditor.theme'
+
 interface DiffViewerProps {
   /** Original/left hand side content (optional) */
   original?: string
@@ -36,19 +38,24 @@ export const DiffEditor = ({
   height = '100%',
   options,
   onMount,
-}: DiffViewerProps) => (
-  <BaseDiffEditor
-    // [Joshen] These ones are meant to solve a UI issue that seems to only be happening locally
-    // Happens when you use the inline assistant in the SQL Editor and accept the suggestion
-    // Error: TextModel got disposed before DiffEditorWidget model got reset
-    keepCurrentOriginalModel
-    keepCurrentModifiedModel
-    theme="supabase"
-    language={language}
-    height={height}
-    original={original}
-    modified={modified}
-    options={{ ...DEFAULT_OPTIONS, ...options }}
-    onMount={onMount}
-  />
-)
+}: DiffViewerProps) => {
+  const beforeMount = useSupabaseMonacoTheme()
+
+  return (
+    <BaseDiffEditor
+      // [Joshen] These ones are meant to solve a UI issue that seems to only be happening locally
+      // Happens when you use the inline assistant in the SQL Editor and accept the suggestion
+      // Error: TextModel got disposed before DiffEditorWidget model got reset
+      keepCurrentOriginalModel
+      keepCurrentModifiedModel
+      theme="supabase"
+      beforeMount={beforeMount}
+      language={language}
+      height={height}
+      original={original}
+      modified={modified}
+      options={{ ...DEFAULT_OPTIONS, ...options }}
+      onMount={onMount}
+    />
+  )
+}

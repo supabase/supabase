@@ -6,6 +6,7 @@ import { RefObject, useEffect, useRef, useState } from 'react'
 import { cn } from 'ui'
 import { useSetCommandMenuOpen } from 'ui-patterns/CommandMenu'
 
+import { useSupabaseMonacoTheme } from './CodeEditor.theme'
 import {
   alignEditor,
   BASE_MONACO_EDITOR_OPTIONS,
@@ -88,6 +89,7 @@ export const CodeEditor = ({
   onMount: onMountProps,
 }: CodeEditorProps) => {
   const monaco = useMonaco()
+  const beforeMount = useSupabaseMonacoTheme()
   const { data: project } = useSelectedProjectQuery()
 
   const hasValue = useRef<editor.IContextKey<boolean>>(null)
@@ -255,6 +257,7 @@ export const CodeEditor = ({
       <Editor
         path={id}
         theme="supabase"
+        beforeMount={beforeMount}
         // `h-full` keeps this wrapper filling its container even if a global `.monaco-editor`
         // rule flips it to `position: absolute` (which happens after visiting GraphiQL, since it
         // injects a second copy of Monaco's CSS onto the shared instance). Without an explicit

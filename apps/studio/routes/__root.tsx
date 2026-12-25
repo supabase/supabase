@@ -62,7 +62,6 @@ import { FeaturePreviewContextProvider } from '@/components/interfaces/App/Featu
 import { FeaturePreviewModal } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewModal'
 import { HashScrollController } from '@/components/interfaces/App/HashScrollController'
 import { IndirectTaxDeclarationModal } from '@/components/interfaces/App/IndirectTaxDeclarationModal'
-import { MonacoThemeProvider } from '@/components/interfaces/App/MonacoThemeProvider'
 import { NotFoundPage } from '@/components/interfaces/App/NotFoundPage'
 import { RouteValidationWrapper } from '@/components/interfaces/App/RouteValidationWrapper'
 import { ServerErrorPage } from '@/components/interfaces/App/ServerErrorPage'
@@ -410,7 +409,6 @@ function RootComponent() {
                                 <Toaster />
                                 <ToastErrorTracker />
                                 <MutationTelemetry />
-                                <MonacoThemeProvider />
                                 <AppearanceSettingsProvider />
                               </CommandProvider>
                             </AiAssistantStateContextProvider>
