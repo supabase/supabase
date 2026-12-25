@@ -6,6 +6,7 @@ import {
   getDatabaseFunctionsHref,
   type PostgresTrigger,
 } from './TriggerList.utils'
+import { formatSql } from '@/lib/formatSql'
 
 const makeTrigger = (overrides: Partial<PostgresTrigger> = {}) =>
   ({
@@ -25,29 +26,52 @@ const makeTrigger = (overrides: Partial<PostgresTrigger> = {}) =>
     ...overrides,
   }) as PostgresTrigger
 
+const expectSql = (actual: string, expected: string) =>
+  expect(formatSql(actual)).toBe(formatSql(expected))
+
 describe('TriggerList.utils: generateTriggerCreateSQL', () => {
   it('quotes each saved argument as a string literal', () => {
-    const sql = generateTriggerCreateSQL(
-      makeTrigger({ function_args: ['a b', "it's", 'https://x.io/h?a=1'] })
+    expectSql(
+      generateTriggerCreateSQL(
+        makeTrigger({ function_args: ['a b', "it's", 'https://x.io/h?a=1'] })
+      ),
+      `DROP TRIGGER IF EXISTS on_insert ON public.orders;
+       CREATE TRIGGER on_insert AFTER INSERT ON public.orders FOR EACH ROW
+       EXECUTE FUNCTION public.notify('a b', 'it''s', 'https://x.io/h?a=1');`
     )
-    expect(sql).toContain(`EXECUTE FUNCTION public.notify('a b', 'it''s', 'https://x.io/h?a=1');`)
   })
 
   it('keeps an argument that looks like SQL inside one literal', () => {
-    const sql = generateTriggerCreateSQL(makeTrigger({ function_args: ['x); drop table t; --'] }))
-    expect(sql).toContain(`EXECUTE FUNCTION public.notify('x); drop table t; --');`)
+    expectSql(
+      generateTriggerCreateSQL(makeTrigger({ function_args: ['x); drop table t; --'] })),
+      `DROP TRIGGER IF EXISTS on_insert ON public.orders;
+       CREATE TRIGGER on_insert AFTER INSERT ON public.orders FOR EACH ROW
+       EXECUTE FUNCTION public.notify('x); drop table t; --');`
+    )
+  })
+
+  it('writes non-ASCII characters and backslashes as they are', () => {
+    expectSql(
+      generateTriggerCreateSQL(makeTrigger({ function_args: ['café', 'a\\b'] })),
+      `DROP TRIGGER IF EXISTS on_insert ON public.orders;
+       CREATE TRIGGER on_insert AFTER INSERT ON public.orders FOR EACH ROW
+       EXECUTE FUNCTION public.notify('café', E'a\\\\b');`
+    )
   })
 
   it('writes empty parentheses when there are no arguments', () => {
-    const sql = generateTriggerCreateSQL(
-      makeTrigger({
-        events: [safeSql`INSERT`, safeSql`UPDATE`],
-        condition: safeSql`(new.total > 0)`,
-      })
+    expectSql(
+      generateTriggerCreateSQL(
+        makeTrigger({
+          events: [safeSql`INSERT`, safeSql`UPDATE`],
+          condition: safeSql`(new.total > 0)`,
+        })
+      ),
+      `DROP TRIGGER IF EXISTS on_insert ON public.orders;
+       CREATE TRIGGER on_insert AFTER INSERT OR UPDATE ON public.orders FOR EACH ROW
+       WHEN ((new.total > 0))
+       EXECUTE FUNCTION public.notify();`
     )
-    expect(sql).toContain('AFTER INSERT OR UPDATE\nON public.orders\nFOR EACH ROW\n')
-    expect(sql).toContain(' WHEN ((new.total > 0))\n')
-    expect(sql).toContain(' EXECUTE FUNCTION public.notify();')
   })
 })
 

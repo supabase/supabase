@@ -269,6 +269,36 @@ withTestDatabase('multi event', async ({ executeQuery }) => {
   expect(result).toBeUndefined()
 })
 
+withTestDatabase(
+  'arguments keep non-ASCII characters and backslashes',
+  async ({ executeQuery }) => {
+    const functionArgs = ['café', 'a\\b', 'x\\000y', '', '{"x":"é"}']
+    const { sql: createSql } = pgMeta.triggers.create({
+      name: 'test_args_trigger',
+      schema: 'public',
+      table: 'users_audit',
+      function_schema: 'public',
+      function_name: 'audit_action',
+      function_args: functionArgs,
+      activation: 'AFTER',
+      events: ['insert'],
+      orientation: 'ROW',
+    })
+    await executeQuery(createSql)
+
+    const { sql: retrieveSql, zod: retrieveZod } = pgMeta.triggers.retrieve({
+      name: 'test_args_trigger',
+      table: 'users_audit',
+      schema: 'public',
+    })
+    const trigger = retrieveZod.parse((await executeQuery(retrieveSql))[0])
+    expect(trigger?.function_args).toEqual(functionArgs)
+
+    const { sql: removeSql } = pgMeta.triggers.remove(trigger!)
+    await executeQuery(removeSql)
+  }
+)
+
 withTestDatabase('triggers with the same name on different schemas', async ({ executeQuery }) => {
   // Create test schemas and triggers
   await executeQuery(`
