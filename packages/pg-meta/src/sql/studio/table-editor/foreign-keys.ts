@@ -7,28 +7,25 @@ export const getAddForeignKeySQL = ({
   table: { schema: string; name: string }
   foreignKeys: Array<ForeignKey>
 }): SafeSqlFragment => {
-  const getOnDeleteSql = (action: string): SafeSqlFragment =>
-    action === FOREIGN_KEY_CASCADE_ACTION.CASCADE
-      ? safeSql`ON DELETE CASCADE`
-      : action === FOREIGN_KEY_CASCADE_ACTION.RESTRICT
-        ? safeSql`ON DELETE RESTRICT`
-        : action === FOREIGN_KEY_CASCADE_ACTION.SET_DEFAULT
-          ? safeSql`ON DELETE SET DEFAULT`
-          : action === FOREIGN_KEY_CASCADE_ACTION.SET_NULL
-            ? safeSql`ON DELETE SET NULL`
-            : safeSql``
-
-  const getOnUpdateSql = (action: string): SafeSqlFragment =>
-    action === FOREIGN_KEY_CASCADE_ACTION.CASCADE
-      ? safeSql`ON UPDATE CASCADE`
-      : action === FOREIGN_KEY_CASCADE_ACTION.RESTRICT
-        ? safeSql`ON UPDATE RESTRICT`
-        : safeSql``
+  const actionSql = (event: SafeSqlFragment, action: string): SafeSqlFragment => {
+    switch (action) {
+      case FOREIGN_KEY_CASCADE_ACTION.CASCADE:
+        return safeSql`${event} CASCADE`
+      case FOREIGN_KEY_CASCADE_ACTION.RESTRICT:
+        return safeSql`${event} RESTRICT`
+      case FOREIGN_KEY_CASCADE_ACTION.SET_DEFAULT:
+        return safeSql`${event} SET DEFAULT`
+      case FOREIGN_KEY_CASCADE_ACTION.SET_NULL:
+        return safeSql`${event} SET NULL`
+      default:
+        return safeSql``
+    }
+  }
 
   const stmts = foreignKeys.map((relation) => {
     const { deletionAction, updateAction } = relation
-    const onDeleteSql = getOnDeleteSql(deletionAction)
-    const onUpdateSql = getOnUpdateSql(updateAction)
+    const onDeleteSql = actionSql(safeSql`ON DELETE`, deletionAction)
+    const onUpdateSql = actionSql(safeSql`ON UPDATE`, updateAction)
     const sourceCols = joinSqlFragments(
       relation.columns.map((column) => ident(column.source)),
       ', '
