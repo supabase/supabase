@@ -1,0 +1,8 @@
+# Per-OS build zips made by the packaging steps in game-server/README.md
+game-server/*.zip
+# Game server binaries: build or supply your own (see game-server/README.md)
+game-server/wrapper
+game-server/wrapper.exe
+game-server/gameserver/
+# Written by the wrapper when run locally
+game-server/game-server-logs/

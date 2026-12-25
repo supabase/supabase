@@ -1,0 +1,147 @@
+{
+  "AWSTemplateFormatVersion": "2010-09-09",
+  "Description": "gamelift-events Lambda: consumes GameLift events from the eventbridge stack's SQS queue and writes them to Supabase. Supabase connection settings are read from Secrets Manager.",
+  "Parameters": {
+    "FunctionName": {
+      "Type": "String",
+      "Default": "gamelift-events",
+      "Description": "Name of the Lambda function."
+    },
+    "LambdaRoleName": {
+      "Type": "String",
+      "Default": "gamelift-events-lambda-role",
+      "Description": "Execution role created by the gamelift-iam stack (GameLiftEventsLambdaRole)."
+    },
+    "EventsQueueName": {
+      "Type": "String",
+      "Default": "eventbridge-gamelift-events-queue",
+      "Description": "SQS queue created by the eventbridge stack (<stack name>-gamelift-events-queue)."
+    },
+    "CodeS3Bucket": {
+      "Type": "String",
+      "Default": "supabase-gamelift-events-lambda",
+      "Description": "Bucket holding the Lambda deployment package (the gamelift-iam build bucket)."
+    },
+    "CodeS3Key": {
+      "Type": "String",
+      "Description": "Key of the deployment package (dist/function.zip). Use a new key per upload so the stack update deploys the new code, e.g. lambda/gamelift-events/20261207-1200.zip."
+    },
+    "SecretName": {
+      "Type": "String",
+      "Default": "gamelift-events/supabase",
+      "Description": "Name of the Secrets Manager secret holding SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY."
+    },
+    "BatchSize": {
+      "Type": "Number",
+      "Default": 10,
+      "MinValue": 1,
+      "MaxValue": 10,
+      "Description": "Maximum SQS messages per invocation."
+    }
+  },
+  "Resources": {
+    "SupabaseSecret": {
+      "Type": "AWS::SecretsManager::Secret",
+      "DeletionPolicy": "Retain",
+      "UpdateReplacePolicy": "Retain",
+      "Properties": {
+        "Name": {
+          "Ref": "SecretName"
+        },
+        "Description": "Supabase connection settings for the gamelift-events Lambda. Created with placeholders: set the real values with 'aws secretsmanager put-secret-value'. Stack updates don't overwrite them while this placeholder stays unchanged.",
+        "SecretString": "{\"SUPABASE_URL\":\"\",\"SUPABASE_SERVICE_ROLE_KEY\":\"\"}"
+      }
+    },
+    "LambdaRoleReadSecretPolicy": {
+      "Type": "AWS::IAM::RolePolicy",
+      "Properties": {
+        "RoleName": {
+          "Ref": "LambdaRoleName"
+        },
+        "PolicyName": "read-supabase-secret",
+        "PolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Sid": "ReadSupabaseSecret",
+              "Effect": "Allow",
+              "Action": "secretsmanager:GetSecretValue",
+              "Resource": {
+                "Ref": "SupabaseSecret"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "GameLiftEventsFunction": {
+      "Type": "AWS::Lambda::Function",
+      "DependsOn": "LambdaRoleReadSecretPolicy",
+      "Properties": {
+        "FunctionName": {
+          "Ref": "FunctionName"
+        },
+        "Description": "Processes GameLift matchmaking and queue placement events from SQS",
+        "Runtime": "nodejs26.x",
+        "Handler": "index.handler",
+        "Architectures": ["x86_64"],
+        "MemorySize": 256,
+        "Timeout": 30,
+        "Role": {
+          "Fn::Sub": "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/${LambdaRoleName}"
+        },
+        "Code": {
+          "S3Bucket": {
+            "Ref": "CodeS3Bucket"
+          },
+          "S3Key": {
+            "Ref": "CodeS3Key"
+          }
+        },
+        "Environment": {
+          "Variables": {
+            "SUPABASE_SECRET_ID": {
+              "Ref": "SupabaseSecret"
+            }
+          }
+        }
+      }
+    },
+    "GameLiftEventsQueueMapping": {
+      "Type": "AWS::Lambda::EventSourceMapping",
+      "Properties": {
+        "FunctionName": {
+          "Ref": "GameLiftEventsFunction"
+        },
+        "EventSourceArn": {
+          "Fn::Sub": "arn:${AWS::Partition}:sqs:${AWS::Region}:${AWS::AccountId}:${EventsQueueName}"
+        },
+        "BatchSize": {
+          "Ref": "BatchSize"
+        },
+        "FunctionResponseTypes": ["ReportBatchItemFailures"],
+        "Enabled": true
+      }
+    }
+  },
+  "Outputs": {
+    "FunctionName": {
+      "Description": "Name of the gamelift-events Lambda",
+      "Value": {
+        "Ref": "GameLiftEventsFunction"
+      }
+    },
+    "FunctionArn": {
+      "Description": "ARN of the gamelift-events Lambda",
+      "Value": {
+        "Fn::GetAtt": ["GameLiftEventsFunction", "Arn"]
+      }
+    },
+    "SupabaseSecretArn": {
+      "Description": "Secret to populate with SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY",
+      "Value": {
+        "Ref": "SupabaseSecret"
+      }
+    }
+  }
+}

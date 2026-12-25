@@ -1,0 +1,33 @@
+{
+  "name": "lambda",
+  "version": "1.0.0",
+  "description": "",
+  "type": "module",
+  "main": "index.js",
+  "engines": {
+    "node": ">=26"
+  },
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "debug": "npx tsx --env-file=.env local-test.ts",
+    "poll": "npx tsx --env-file=.env poll-queue.ts",
+    "typecheck": "tsc --noEmit",
+    "build": "node build.mjs",
+    "package": "npm run build && node zip.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "devDependencies": {
+    "@aws-sdk/client-secrets-manager": "^3.1185.0",
+    "@aws-sdk/client-sqs": "^3.1190.0",
+    "@types/aws-lambda": "^8.10.164",
+    "@types/node": "^26.6.11",
+    "esbuild": "^0.28.2",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.120.0"
+  }
+}
