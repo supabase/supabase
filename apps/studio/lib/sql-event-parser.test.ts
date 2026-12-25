@@ -59,6 +59,14 @@ describe('SQL Event Parser', () => {
       'public',
       'users',
     ],
+    ['ALTER TABLE public.users\n  ENABLE ROW LEVEL SECURITY', TableRLSEnabled, 'public', 'users'],
+    ['alter table users\n  enable rls', TableRLSEnabled, undefined, 'users'],
+    [
+      'ALTER TABLE users\n  ADD COLUMN test INT,\n  ENABLE ROW LEVEL SECURITY',
+      TableRLSEnabled,
+      undefined,
+      'users',
+    ],
   ])('detects %s', (sql, type, schema, tableName) => {
     expect(sqlEventParser.getTableEvents(sql)).toEqual([{ type, schema, tableName }])
   })
@@ -133,6 +141,20 @@ describe('SQL Event Parser', () => {
         schema: undefined,
         tableName: 'users',
       })
+    })
+
+    it('handles a multi-line ALTER TABLE with many operations between', () => {
+      const manyOperations = 'ADD COLUMN test INT,\n'.repeat(1000)
+      const sql = `ALTER TABLE users\n${manyOperations}ENABLE ROW LEVEL SECURITY`
+
+      const startTime = Date.now()
+      const results = sqlEventParser.getTableEvents(sql)
+      const duration = Date.now() - startTime
+
+      expect(duration).toBeLessThan(100)
+      expect(results).toEqual([
+        { type: TABLE_EVENT_ACTIONS.TableRLSEnabled, schema: undefined, tableName: 'users' },
+      ])
     })
 
     it('handles mixed quotes and backticks efficiently', () => {

@@ -467,6 +467,13 @@ describe('SQLEditor.utils:isUpdateWithoutWhere', () => {
 })
 
 describe('SQLEditor.utils:getCreateTablesMissingRLS', () => {
+  it('accepts an ALTER TABLE ... ENABLE ROW LEVEL SECURITY split across lines', () => {
+    const result = getCreateTablesMissingRLS(
+      'create table public.todos (id int8 primary key);\nalter table public.todos\n  enable row level security;'
+    )
+    expect(result).toEqual([])
+  })
+
   it('flags a basic CREATE TABLE without RLS', () => {
     const result = getCreateTablesMissingRLS('create table foo (id int8 primary key);')
     expect(result).toEqual([{ schema: undefined, tableName: 'foo' }])
