@@ -83,6 +83,7 @@ describe('SQL Event Parser', () => {
     "SELECT '$$' AS a, $$b$$;\nCREATE TABLE public.todos (id int);\nSELECT 'x';",
     "SELECT $é$it's$é$;\nCREATE TABLE public.todos (id int);\nSELECT 'x';",
     '-- price $$\nCREATE TABLE public.todos (id int);\n-- $$',
+    "SELECT E'it' -- note\n'\\'s ok';\nCREATE TABLE public.todos (id int);",
   ])('keeps a CREATE TABLE next to comment markers in strings or quotes in comments: %j', (sql) => {
     expect(sqlEventParser.getTableEvents(sql)).toEqual([
       { type: TableCreated, schema: 'public', tableName: 'todos' },
@@ -99,6 +100,14 @@ describe('SQL Event Parser', () => {
     expect(sqlEventParser.getTableEvents(sql)).toEqual([
       { type: TableCreated, schema: 'public', tableName: 'todos' },
       { type: TableRLSEnabled, schema: 'public', tableName: 'other' },
+    ])
+  })
+
+  it('does not read RLS from a string continued after a comment', () => {
+    const sql =
+      "CREATE TABLE public.todos (id int);\nSELECT E'a' -- c\n'\\'; ALTER TABLE public.todos ENABLE ROW LEVEL SECURITY; ';"
+    expect(sqlEventParser.getTableEvents(sql)).toEqual([
+      { type: TableCreated, schema: 'public', tableName: 'todos' },
     ])
   })
 

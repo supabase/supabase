@@ -42,7 +42,7 @@ const continuationQuote = (sql: string, start: number) => {
       i++
     } else if (char === ' ' || char === '\t' || char === '\f' || char === '\v') {
       i++
-    } else if (hasNewline && sql.startsWith('--', i)) {
+    } else if (sql.startsWith('--', i)) {
       i = lineEnd(sql, i)
     } else {
       break
