@@ -171,10 +171,15 @@ export default defineConfig({
       [
         rehypeAutolinkHeadings,
         {
-          properties: {
+          properties: (node) => ({
             className: ['subheading-anchor'],
             ariaLabel: 'Link to section',
-          },
+            // existing links to the standalone steps still use #installation
+            ...(node.properties.id === 'standalone-installation' && {
+              id: 'installation',
+              className: ['subheading-anchor', 'scroll-m-20'],
+            }),
+          }),
         },
       ],
     ],

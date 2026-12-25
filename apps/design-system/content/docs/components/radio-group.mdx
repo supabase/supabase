@@ -12,7 +12,32 @@ source:
 
 <ComponentPreview name="radio-group-demo" peekCode wide />
 
-## Installation
+## Usage
+
+```tsx
+import { Label, RadioGroup, RadioGroupItem } from 'ui'
+```
+
+```tsx
+<RadioGroup defaultValue="option-one" aria-label="Options">
+  <div className="flex items-center space-x-2">
+    <RadioGroupItem value="option-one" id="option-one" />
+    <Label htmlFor="option-one">Option One</Label>
+  </div>
+  <div className="flex items-center space-x-2">
+    <RadioGroupItem value="option-two" id="option-two" />
+    <Label htmlFor="option-two">Option Two</Label>
+  </div>
+</RadioGroup>
+```
+
+## Examples
+
+### Form
+
+<ComponentPreview name="radio-group-form" />
+
+## Standalone installation
 
 <Tabs defaultValue="cli">
 
@@ -49,29 +74,3 @@ npm install @radix-ui/react-radio-group
 </TabsContent>
 
 </Tabs>
-
-## Usage
-
-```tsx
-import { Label } from '@/components/ui/label'
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
-```
-
-```tsx
-<RadioGroup defaultValue="option-one" aria-label="Options">
-  <div className="flex items-center space-x-2">
-    <RadioGroupItem value="option-one" id="option-one" />
-    <Label htmlFor="option-one">Option One</Label>
-  </div>
-  <div className="flex items-center space-x-2">
-    <RadioGroupItem value="option-two" id="option-two" />
-    <Label htmlFor="option-two">Option Two</Label>
-  </div>
-</RadioGroup>
-```
-
-## Examples
-
-### Form
-
-<ComponentPreview name="radio-group-form" />

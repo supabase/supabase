@@ -8,12 +8,6 @@ source:
 
 <ComponentPreview name="combobox-demo" peekCode />
 
-## Installation
-
-The Combobox is built using a composition of the `<Popover />` and the `<Command />` components.
-
-See installation instructions for the [Popover](/docs/components/popover#installation) and the [Command](/docs/components/command#installation) components.
-
 ## Usage
 
 ```tsx
@@ -22,6 +16,7 @@ See installation instructions for the [Popover](/docs/components/popover#install
 import { Check } from 'lucide-react'
 import * as React from 'react'
 import {
+  cn,
   ComboboxTrigger,
   Command,
   CommandEmpty,
@@ -33,8 +28,6 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from 'ui'
-
-import { cn } from '@/lib/utils'
 
 const frameworks = [
   {
@@ -138,3 +131,7 @@ You can create a responsive combobox by using the `<Popover />` on desktop and t
 When users can create an option while choosing one, give the action a clear verb label and place it at the bottom of the list, separated from the existing options. Keep the current selection in place while they create the new option.
 
 <ComponentPreview name="combobox-create-option" peekCode wide />
+
+## Standalone installation
+
+Install [Popover](./popover#standalone-installation) and [Command](./command#installation).

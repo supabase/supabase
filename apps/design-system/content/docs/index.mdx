@@ -1,23 +1,21 @@
 ---
 title: Introduction
-description: Components and patterns that you can copy and paste into Supabase apps. Accessible. Customizable. Open Source.
+description: Shared components and patterns for Supabase interfaces
 ---
 
-Welcome to the Supabase Design System!
+Find a <Link href="/docs/components/introduction">component</Link>, <Link href="/docs/fragments/introduction">fragment</Link>, or <Link href="/docs/ui-patterns/introduction">UI pattern</Link> for your task.
 
 ## FAQ
 
 <Accordion type="multiple">
 <AccordionItem value="faq-1">
 	<AccordionTrigger>
-		Why copy/paste and not packaged as a dependency?
+		How do I use these examples?
 	</AccordionTrigger>
 	<AccordionContent>
-The idea behind this is to give you ownership and control over the code, allowing you to decide how the components are built and styled.
+In the Supabase repository, import components from `ui` and fragments from paths such as `ui-patterns/CodeBlock`.
 
-Start with some sensible defaults, then customize the components to your needs.
-
-One of the drawback of packaging the components in an npm package is that the style is coupled with the implementation. _The design of your components should be separate from their implementation._
+In a standalone project, follow the **Standalone installation** steps if the page includes them. Import the component from its local file, such as `@/components/ui/checkbox`.
 
 </AccordionContent>
 </AccordionItem>
@@ -33,8 +31,9 @@ One of the drawback of packaging the components in an npm package is that the st
 		- [lucide-react](https://lucide.dev)
 		- [react-hook-form](https://react-hook-form.com)
 
-    	You can find the full list of dependencies in the [package.json](https://github.com/supabase/design-system/blob/main/package.json) file.
-    </AccordionContent>
+Check the dependencies in the app’s `package.json`.
+
+</AccordionContent>
 
 </AccordionItem>
 <AccordionItem value="faq-3">
