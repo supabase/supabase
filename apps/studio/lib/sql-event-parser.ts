@@ -65,13 +65,19 @@ export class SQLEventParser {
     return sql.replace(/(\$[a-zA-Z0-9_]*\$)[\s\S]*?\1/g, '$1$1')
   }
 
-  // Empties single-quoted strings (and E'' strings with backslash escapes) but
-  // keeps double-quoted identifiers, so a value such as
-  // DEFAULT 'ENABLE ROW LEVEL SECURITY' cannot read as a clause or a table.
-  private emptyStringLiterals(sql: string): string {
+  // One left-to-right pass, so a comment marker inside a string and a quote
+  // inside a comment are each read as what they are. Comments go away and
+  // single-quoted strings (E'' ones with backslash escapes too) are emptied, so
+  // a value such as DEFAULT 'ENABLE ROW LEVEL SECURITY' cannot read as a clause
+  // or a table. Double-quoted identifiers are kept.
+  private removeCommentsAndStringContents(sql: string): string {
     return sql.replace(
-      /"(?:[^"]|"")*"|(?<![A-Za-z0-9_$])[eE]'(?:\\[\s\S]|''|[^'\\])*'|'(?:''|[^'])*'/g,
-      (token) => (token.startsWith('"') ? token : "''")
+      /"(?:[^"]|"")*"|(?<![A-Za-z0-9_$])[eE]'(?:\\[\s\S]|''|[^'\\])*'|'(?:''|[^'])*'|--[^\r\n]*|\/\*[\s\S]*?\*\//g,
+      (token) => {
+        if (token.startsWith('"')) return token
+        if (token.startsWith('--') || token.startsWith('/*')) return ' '
+        return "''"
+      }
     )
   }
 
@@ -132,21 +138,14 @@ export class SQLEventParser {
     })
   }
 
-  private removeComments(sql: string): string {
-    return sql
-      .replace(/--.*?$/gm, '') // line comments
-      .replace(/\/\*[\s\S]*?\*\//g, '') // block comments
-  }
-
   getTableEvents(sql: string): TableEventDetails[] {
     // Order matters: strip dollar-quote bodies first so comment syntax inside
     // a function body (which is just literal text in Postgres) isn't treated
-    // as a comment by removeComments, and so inner semicolons inside the body
-    // can't confuse splitStatements.
-    // String contents are emptied too (no detector needs them), before
-    // splitting, since the splitter does not know E'' backslash escapes.
+    // as a comment, and so inner semicolons inside the body can't confuse
+    // splitStatements. String contents are emptied before splitting too, since
+    // the splitter does not know E'' backslash escapes.
     const statements = this.splitStatements(
-      this.emptyStringLiterals(this.removeComments(this.stripDollarQuoteBodies(sql)))
+      this.removeCommentsAndStringContents(this.stripDollarQuoteBodies(sql))
     )
     const results: TableEventDetails[] = []
 

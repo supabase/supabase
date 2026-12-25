@@ -71,6 +71,19 @@ describe('SQL Event Parser', () => {
     expect(sqlEventParser.getTableEvents(sql)).toEqual([{ type, schema, tableName }])
   })
 
+  it.each([
+    "SELECT '--';\nCREATE TABLE public.todos (id int);\nSELECT 'done';",
+    "SELECT '/*';\nCREATE TABLE public.todos (id int);\nSELECT '*/';",
+    "-- it's a note\nCREATE TABLE public.todos (id int);\nSELECT 'done';",
+    "/* it's a note */ CREATE TABLE public.todos (id int);\nSELECT 'done';",
+    "SELECT E'\\' --';\nCREATE TABLE public.todos (id int);",
+    "-- it's a note\rCREATE TABLE public.todos (id int);",
+  ])('keeps a CREATE TABLE next to comment markers in strings or quotes in comments: %j', (sql) => {
+    expect(sqlEventParser.getTableEvents(sql)).toEqual([
+      { type: TableCreated, schema: 'public', tableName: 'todos' },
+    ])
+  })
+
   it('still detects RLS on a quoted table name holding an apostrophe', () => {
     const sql = "ALTER TABLE \"My 'Table\"\n  ADD COLUMN note text DEFAULT 'x',\n  ENABLE RLS"
     expect(sqlEventParser.getTableEvents(sql).map((event) => event.type)).toEqual([TableRLSEnabled])
