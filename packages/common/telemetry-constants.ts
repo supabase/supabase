@@ -4117,6 +4117,37 @@ export interface HomeAgentPromptExperimentExposedEvent {
 }
 
 /**
+ * User saw the result of a SQL Editor run that created tables in a project created in the last
+ * 10 days, while enrolled in the sqlEditorConnectPrompt experiment: control shows the result
+ * alone, test adds a callout with a copyable prompt for connecting an app to those tables.
+ *
+ * @group Events
+ * @source studio
+ * @page /project/{ref}/sql/{id}
+ */
+export interface SqlEditorConnectPromptExperimentExposedEvent {
+  action: 'sql_editor_connect_prompt_experiment_exposed'
+  properties: {
+    /** The experiment variant the user is enrolled in */
+    variant: 'control' | 'test'
+  }
+  groups: TelemetryGroups
+}
+
+/**
+ * User copied the connect prompt from the callout shown in the SQL Editor results after a run
+ * that created tables.
+ *
+ * @group Events
+ * @source studio
+ * @page /project/{ref}/sql/{id}
+ */
+export interface SqlEditorConnectPromptCopiedEvent {
+  action: 'sql_editor_connect_prompt_copied'
+  groups: TelemetryGroups
+}
+
+/**
  * User clicked a connect action tile in the Connect section on the project homepage.
  *
  * @group Events
@@ -6707,6 +6738,8 @@ export type TelemetryEvent =
   | HomeConnectActionClickedEvent
   | HomeAgentPromptCopiedEvent
   | HomeAgentPromptExperimentExposedEvent
+  | SqlEditorConnectPromptExperimentExposedEvent
+  | SqlEditorConnectPromptCopiedEvent
   | ConnectSheetOpenedEvent
   | HomeSectionRowsUpdatedEvent
   | HomeActivityStatClickedEvent
