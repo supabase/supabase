@@ -87,6 +87,41 @@ const schemas: LogSchema[] = [
       { path: 'metadata.response.headers.content_range', type: 'string' },
       { path: 'metadata.response.headers.content_type', type: 'string' },
       { path: 'metadata.response.headers.date', type: 'string' },
+      {
+        path: 'metadata.response.headers.sb_auth_refresh_token_counter',
+        type: 'string',
+        description: 'Number of times the session refresh token has been issued',
+      },
+      {
+        path: 'metadata.response.headers.sb_auth_refresh_token_prefix',
+        type: 'string',
+        description: 'First five characters of the refresh token in the response',
+      },
+      {
+        path: 'metadata.response.headers.sb_auth_refresh_token_reuse',
+        type: 'string',
+        description: '`false` when the request used the current refresh token',
+      },
+      {
+        path: 'metadata.response.headers.sb_auth_refresh_token_reuse_cause',
+        type: 'string',
+        description: 'Comma-separated reasons that a used refresh token was seen again',
+      },
+      {
+        path: 'metadata.response.headers.sb_auth_refresh_token_rotated',
+        type: 'string',
+        description: '`true` when Auth ended the session because of refresh token reuse',
+      },
+      {
+        path: 'metadata.response.headers.sb_auth_session_id',
+        type: 'string',
+        description: 'ID of the session',
+      },
+      {
+        path: 'metadata.response.headers.sb_auth_user_id',
+        type: 'string',
+        description: 'ID of the user the session belongs to',
+      },
       { path: 'metadata.response.headers.sb_gateway_version', type: 'string' },
       { path: 'metadata.response.headers.transfer_encoding', type: 'string' },
       { path: 'metadata.response.headers.x_kong_proxy_latency', type: 'string' },
