@@ -432,6 +432,20 @@ describe('ProjectLayout title', () => {
     )
   })
 
+  it('renders the product menu before project details have loaded', async () => {
+    mockProjectState.current = undefined as unknown as typeof mockProjectState.current
+
+    await renderWithRouter(
+      <MobileSheetProvider>
+        <ProjectLayout product="Database" productMenu={<a href="/tables">Tables</a>}>
+          <div />
+        </ProjectLayout>
+      </MobileSheetProvider>
+    )
+
+    expect(screen.getByRole('link', { name: 'Tables' })).toBeInTheDocument()
+  })
+
   it('renders the paused state for a paused project', async () => {
     mockProjectState.current = { ...mockProjectState.current, status: 'INACTIVE' }
 

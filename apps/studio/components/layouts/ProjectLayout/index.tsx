@@ -64,16 +64,6 @@ import { buildStudioPageTitle } from '@/lib/page-title'
 import { useAppStateSnapshot } from '@/state/app-state'
 import { useDatabaseSelectorStateSnapshot } from '@/state/database-selector'
 
-// [Joshen] This is temporary while we unblock users from managing their project
-// if their project is not responding well for any reason. Eventually needs a bit of an overhaul
-const routesToIgnoreProjectDetailsRequest = [
-  '/project/$ref/settings/infrastructure',
-  '/project/$ref/settings/addons',
-  '/project/$ref/settings/general',
-  '/project/$ref/database/settings',
-  '/project/$ref/storage/settings',
-]
-
 const routesToIgnoreDBConnection = [
   '/project/$ref/branches',
   '/project/$ref/database/backups',
@@ -427,18 +417,11 @@ const MenuBarWrapper = ({
   productMenu,
   children,
 }: MenuBarWrapperProps) => {
-  const routePattern = useRoutePattern()
-  const { data: selectedProject } = useSelectedProjectQuery()
-  const requiresProjectDetails = !routesToIgnoreProjectDetailsRequest.includes(routePattern)
-
   if (!isBlocking) {
     return children
   }
 
-  const showMenuBar =
-    !requiresProjectDetails || (requiresProjectDetails && selectedProject !== undefined)
-
-  return !isLoading && productMenu && showMenuBar ? children : null
+  return !isLoading && productMenu ? children : null
 }
 
 interface ContentWrapperProps {
