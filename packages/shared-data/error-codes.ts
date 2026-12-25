@@ -424,9 +424,6 @@ export const ERROR_CODES: Record<ErrorCodeService, Record<string, ErrorCodeDefin
     ConnectionRateLimitReached: {
       description: 'The number of connected clients has reached its limit.',
     },
-    ClientJoinRateLimitReached: {
-      description: 'The rate of joins per second from your clients has reached the channel limits.',
-    },
     RealtimeDisabledForTenant: {
       description: 'Realtime has been disabled for the tenant.',
       resolution:
