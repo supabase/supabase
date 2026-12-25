@@ -11,8 +11,10 @@ import { HttpResponse } from 'msw'
 import type { ComponentProps } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 
+import { FeatureFlagProviderWithOrgContext } from '@/components/interfaces/App/FeatureFlagProviderWithOrgContext'
 import { API_URL } from '@/lib/constants'
 import { createMockAuthContext, createMockSession } from '@/tests/lib/auth-helpers'
+import { customRender } from '@/tests/lib/custom-render'
 import { addAPIMock, type APIErrorBody } from '@/tests/lib/msw'
 
 type AuthContextValue = ComponentProps<typeof AuthContext.Provider>['value']
@@ -127,5 +129,33 @@ describe('FeatureFlagProvider PostHog flags for a user with MFA enabled', () => 
     })
 
     await waitFor(() => expect(flags.posthog).toEqual({ someExperiment: 'variant' }))
+  })
+})
+
+describe('FeatureFlagProviderWithOrgContext route org slug fallback', () => {
+  it('sends the route organization_slug on the initial flag fetch while selected organization is pending', async () => {
+    const requestedOrgSlugs: Array<string | null> = []
+    addAPIMock({
+      method: 'get',
+      path: '/platform/telemetry/feature-flags',
+      response: ({ request }) => {
+        requestedOrgSlugs.push(new URL(request.url).searchParams.get('organization_slug'))
+        return HttpResponse.json<CallFeatureFlagsResponse>({ orgScopedFlag: true })
+      },
+    })
+
+    customRender(
+      <FeatureFlagProviderWithOrgContext API_URL={API_URL} enabled={{ cc: false, ph: true }}>
+        <FlagsProbe />
+      </FeatureFlagProviderWithOrgContext>,
+      {
+        initialUrl: '/org/acme-org/billing',
+        authContext: createMockAuthContext(),
+      }
+    )
+
+    await flagsLoaded()
+    expect(requestedOrgSlugs[0]).toBe('acme-org')
+    expect(flags.posthog).toEqual({ orgScopedFlag: true })
   })
 })

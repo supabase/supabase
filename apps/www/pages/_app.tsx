@@ -38,6 +38,12 @@ import { API_URL, APP_NAME, DEFAULT_META_DESCRIPTION } from '@/lib/constants'
 
 export default function App({ Component, pageProps }: AppProps) {
   const router = useRouter()
+  const projectRef =
+    router.pathname === '/opt-out/[ref]' &&
+    typeof router.query.ref === 'string' &&
+    /^[a-zA-Z]{20}$/.test(router.query.ref)
+      ? router.query.ref
+      : undefined
   const { hasAcceptedConsent } = useConsentToast()
   const { onTelemetry } = useWwwCommandMenuTelemetry()
 
@@ -120,6 +126,7 @@ export default function App({ Component, pageProps }: AppProps) {
                       <PageTelemetry
                         API_URL={API_URL}
                         platform="www"
+                        projectRef={projectRef}
                         hasAcceptedConsent={hasAcceptedConsent}
                         enabled={IS_PLATFORM}
                       />
