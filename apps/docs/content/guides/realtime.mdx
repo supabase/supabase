@@ -11,7 +11,7 @@ Supabase provides a globally distributed [Realtime](https://github.com/supabase/
 
 - [Broadcast](/docs/guides/realtime/broadcast): Send low-latency messages between clients. Perfect for real-time messaging, database changes, cursor tracking, game events, and custom notifications.
 - [Presence](/docs/guides/realtime/presence): Track and synchronize user state across clients. Ideal for showing who's online, or active participants.
-- [Postgres Changes](/docs/guides/realtime/postgres-changes): Listen to database changes in real-time.
+- [Postgres Changes](/docs/guides/realtime/postgres-changes): Listen to database changes in real time.
 
 Realtime is enabled by default for every project, and the **Enable Realtime service** toggle in [Realtime Settings](/docs/guides/realtime/settings#enable-realtime-service) turns Realtime off and on.
 
@@ -24,6 +24,17 @@ Broadcast and Presence work on public channels with no setup, and private channe
 - **Live dashboards** - Real-time data visualization and monitoring
 - **Multiplayer games** - Synchronized game state and player interactions
 - **Social features** - Live notifications, reactions, and user activity feeds
+
+## Voice and video calls
+
+Realtime doesn't stream audio or video. It sends messages and state between clients over WebSockets, through Supabase's Realtime servers. It has no media transport: it doesn't route WebRTC media, run STUN or TURN servers, or use UDP.
+
+For a call, send the audio and video through a WebRTC media service, and use Realtime for the signaling around it:
+
+- Broadcast carries call invites and accepts, and the WebRTC session descriptions and ICE candidates that peers exchange to connect.
+- Presence tracks who is online and who is in a call.
+
+Broadcast and Presence messages each have a per-second limit on your plan and count toward your billed Realtime messages. Each Broadcast payload also has a size limit. For the numbers, see [Realtime limits](/docs/guides/realtime/limits#limits-by-plan) and [Realtime pricing](/docs/guides/realtime/pricing#messages).
 
 <ContentListings id="realtime-get-started" />
 

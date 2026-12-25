@@ -43,7 +43,7 @@ When this limit is reached, the `new` and `old` record payloads only include the
 
 ## Presence key size limit
 
-A presence key can be up to 1,024 bytes on every plan and project.. Realtime counts bytes, not characters, so a character such as `é` uses 2 or more bytes.
+A presence key can be up to 1,024 bytes on every plan and project. Realtime counts bytes, not characters, so a character such as `é` uses 2 or more bytes.
 
 When the key is larger than the limit, Realtime refuses the Channel join and the WebSocket connection stays open. The join reply has a `reason` that starts with `PresenceKeyTooLarge`.
 
