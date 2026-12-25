@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { http, HttpResponse } from 'msw'
+import { toast } from 'sonner'
 import { beforeEach, describe, expect, it } from 'vitest'
 
 import { createStorageExplorerState } from './storage-explorer'
@@ -347,21 +348,55 @@ describe('fetchMoreFolderContents', () => {
   })
 })
 
-describe('selectRangeItems', () => {
-  function makeFile(id: string): StorageItem {
-    return {
-      id,
-      name: `${id}.png`,
-      type: STORAGE_ROW_TYPES.FILE,
-      status: STORAGE_ROW_STATUS.READY,
-      metadata: null,
-      created_at: null,
-      updated_at: null,
-      last_accessed_at: null,
-      isCorrupted: false,
-    }
+function makeFile(id: string): StorageItem {
+  return {
+    id,
+    name: `${id}.png`,
+    type: STORAGE_ROW_TYPES.FILE,
+    status: STORAGE_ROW_STATUS.READY,
+    metadata: null,
+    created_at: null,
+    updated_at: null,
+    last_accessed_at: null,
+    isCorrupted: false,
   }
+}
 
+describe('deleteFiles', () => {
+  it.for([
+    { isArchive: false, names: ['a'], title: 'Failed to delete 1 file' },
+    { isArchive: true, names: ['a', 'b'], title: 'Failed to archive 2 files' },
+  ])(
+    'keeps "$title" and its cause available until dismissed',
+    async ({ isArchive, names, title }, { onTestFinished }) => {
+      addAPIMock({
+        method: 'delete',
+        path: '/platform/storage/:ref/buckets/:id/objects',
+        response: () => HttpResponse.json({ message: 'Storage unavailable' }, { status: 503 }),
+      })
+      const state = createState(makeBucket('bucket-a'))
+      const files = names.map((name) => ({ ...makeFile(name), columnIndex: 0 }))
+
+      await state.deleteFiles({ files, isArchive })
+
+      const error = toast.getToasts().at(-1)
+      if (error) {
+        onTestFinished(() => {
+          toast.dismiss(error.id)
+        })
+      }
+      expect(error).toMatchObject({
+        type: 'error',
+        title,
+        description: 'Storage unavailable',
+        closeButton: true,
+        duration: Infinity,
+      })
+    }
+  )
+})
+
+describe('selectRangeItems', () => {
   function createStateWithColumn(items: StorageItem[]) {
     const state = createState(makeBucket('bucket-a'))
     state.columns = [
