@@ -369,6 +369,31 @@ describe('ExplorerNotebookTab', () => {
       expect(queries[0]).toContain('select 1')
       expect(queries.some((query) => query.includes('delete from foo'))).toBe(false)
     })
+
+    it('asks once for a delete inside a WITH query and skips it with the other mutations', async () => {
+      seedNotebook([
+        readOnlyCell,
+        createQueryCellSkeleton({
+          title: 'Clean up',
+          sql: 'with gone as (delete from foo returning *) select count(*) from gone',
+        }),
+      ])
+      const queries = mockDatabaseQueryRequests()
+
+      renderNotebookTab()
+
+      await userEvent.click(await screen.findByRole('button', { name: 'Run notebook' }))
+      const dialog = await screen.findByRole('dialog', { name: 'Confirm to run notebook' })
+      expect(within(dialog).getByText('Clean up')).toBeInTheDocument()
+      expect(within(dialog).getByText('Destructive')).toBeInTheDocument()
+      expect(queries).toHaveLength(0)
+
+      await userEvent.click(within(dialog).getByRole('checkbox', { name: 'Skip these queries' }))
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Run read-only cells' }))
+
+      await waitFor(() => expect(queries).toHaveLength(1))
+      expect(queries[0]).toContain('select 1')
+    })
   })
 
   it('disables "Run notebook" when the notebook has no database or log cells', async () => {

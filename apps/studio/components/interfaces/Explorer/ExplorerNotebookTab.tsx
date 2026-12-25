@@ -213,7 +213,8 @@ export const ExplorerNotebookTab = () => {
       getLiveSql: (cellId) => queryCellRefs.current.get(cellId)?.getSql(),
       matchers: {
         destructiveQueries: checkDestructiveQuery,
-        mutatingQueries: isMutatingSql,
+        // isMutatingSql only reads the first keyword, so it misses a WITH ... DELETE
+        mutatingQueries: (sql) => isMutatingSql(sql) || checkDestructiveQuery(sql),
       },
     })
     if (mutatingQueries.length === 0) {
