@@ -28,7 +28,6 @@ import useSingleLog from '@/hooks/analytics/useSingleLog'
 import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
 import { useCheckEntitlements } from '@/hooks/misc/useCheckEntitlements'
 import { useRoutePattern } from '@/hooks/misc/useRoutePattern'
-import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { useUpgradePrompt } from '@/hooks/misc/useUpgradePrompt'
 import { useDatabaseSelectorStateSnapshot } from '@/state/database-selector'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
@@ -72,7 +71,6 @@ export const LogsPreviewer = ({
     'iso_timestamp_start',
     'iso_timestamp_end',
   ])
-  const { data: organization } = useSelectedOrganizationQuery()
   const state = useDatabaseSelectorStateSnapshot()
 
   const searchInputRef = useRef<HTMLInputElement>(null)
@@ -187,26 +185,13 @@ export const LogsPreviewer = ({
     } else if (event === 'datepicker-change') {
       const shouldShowUpgradePrompt = isStartOutsideRetention(from || '', entitledToAuditLogDays)
       if (shouldShowUpgradePrompt) {
-        setShowUpgradePrompt(!showUpgradePrompt)
+        setShowUpgradePrompt(true)
       } else {
         setSelectedLogId(null)
         setTimeRange(from || '', to || '')
       }
     }
   }
-
-  // Show the prompt on page load based on query params
-  useEffect(() => {
-    if (timestampStart) {
-      const shouldShowUpgradePrompt = isStartOutsideRetention(
-        timestampStart,
-        entitledToAuditLogDays
-      )
-      if (shouldShowUpgradePrompt) {
-        setShowUpgradePrompt(!showUpgradePrompt)
-      }
-    }
-  }, [timestampStart, organization])
 
   useEffect(() => {
     if (db !== undefined) {
