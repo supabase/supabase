@@ -157,6 +157,8 @@ Pipelines creates DuckLake columns with these mappings:
 
 DuckDB decimals support precision from `1` to `38` and a scale between `0` and the precision. Postgres `numeric` values declared outside that range, unconstrained `numeric`, and numeric types with unsupported modifiers are stored as `varchar` to preserve their serialized value.
 
+A `decimal` column cannot store Postgres `NaN` or infinity. If replication fails on one of these values, correct the source data. Include the table in **Initial sync** and [reset it](/docs/guides/database/replication/pipelines-monitoring#restarting-tables) to copy the corrected rows. Retrying the same change will fail again.
+
 Numeric arrays use `varchar[]`, even when their declared precision and scale would fit a scalar DuckLake decimal.
 
 ## Schema change support
@@ -170,7 +172,9 @@ Pipelines supports:
 
 New columns are created as nullable so existing destination rows remain valid. Adding `NOT NULL` keeps an existing destination column nullable. Supported defaults are stored in DuckLake metadata; other defaults are skipped. Postgres still supplies the source values through replication.
 
-After a source type change, Pipelines logs a warning and keeps the existing DuckLake column type. Later writes can fail if the new values are incompatible with that type. Use [**Reset table**](/docs/guides/database/replication/pipelines-monitoring#restarting-tables) to rebuild the affected table.
+DuckLake can widen a column without copying existing rows again. For example, you can change `integer` to `bigint` or `numeric(8,2)` to `numeric(9,3)` in Postgres. Changing `numeric(8,2)` to `numeric(9,4)` stops the pipeline because it leaves only five digits before the decimal point instead of six.
+
+After an unsupported type change, use [**Reset table**](/docs/guides/database/replication/pipelines-monitoring#restarting-tables) with **Initial sync** enabled to copy the affected table again.
 
 ## Troubleshooting
 
