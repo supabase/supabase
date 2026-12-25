@@ -1,7 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { literal, safeSql } from '@supabase/pg-meta'
 import { PlusIcon, Trash2Icon } from 'lucide-react'
-import { parseAsBoolean, useQueryState } from 'nuqs'
 import { useEffect } from 'react'
 import { SubmitHandler, useFieldArray, useForm } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -32,10 +31,13 @@ import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { DocsButton } from '@/components/ui/DocsButton'
 import { useFDWImportForeignSchemaMutation } from '@/data/fdw/fdw-import-foreign-schema-mutation'
 import { useVectorBucketIndexCreateMutation } from '@/data/storage/vector-bucket-index-create-mutation'
+import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useDeploymentMode } from '@/hooks/misc/useDeploymentMode'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { DOCS_URL } from '@/lib/constants'
+
+const { useQueryState } = createQueryHooks('/project/$ref/storage/vectors/buckets/$bucketId')
 
 const isStagingLocal = process.env.NEXT_PUBLIC_ENVIRONMENT !== 'prod'
 
@@ -106,10 +108,10 @@ export const CreateVectorTableSheet = ({ bucketName }: CreateVectorTableSheetPro
   const { data: project } = useSelectedProjectQuery()
   const { isCli } = useDeploymentMode()
 
-  const [visible, setVisible] = useQueryState(
-    'newTable',
-    parseAsBoolean.withDefault(false).withOptions({ history: 'push', clearOnDefault: true })
-  )
+  const [visible = false, setTableVisible] = useQueryState('newTable', { history: 'push' })
+  const setVisible = (nextVisible: boolean) => {
+    void setTableVisible(nextVisible || undefined)
+  }
   const { can: canCreateBuckets } = useAsyncCheckPermissionsV2(
     FGA_PERMISSIONS.PROJECT.STORAGE_WRITE
   )
