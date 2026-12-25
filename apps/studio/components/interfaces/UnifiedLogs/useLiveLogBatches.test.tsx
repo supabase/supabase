@@ -36,6 +36,13 @@ function setup(firstPage: typeof initialPage | undefined = initialPage) {
 }
 
 describe('useLiveLogBatches', () => {
+  it('keeps the result stable when returned values do not change', () => {
+    const { result, rerender, props } = setup()
+    const current = result.current
+    rerender(props)
+    expect(result.current).toBe(current)
+  })
+
   it('ignores failed, empty, duplicate and stale older pages', async () => {
     const { result, props, rerender, fetchNextPage: fetch } = setup()
     const older = { data: [{ id: 'initial' }, { id: 'older' }] }
