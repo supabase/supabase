@@ -2203,4 +2203,84 @@ describe('Table Row Query', () => {
       expect(sql).toContain(`order by test_sort_no_pk.name asc nulls last limit 10 offset 0`)
     }
   )
+
+  withTestDatabase(
+    'should not use INCLUDE columns of the primary key as sort tie-breakers',
+    async (db) => {
+      await db.executeQuery(`
+        CREATE TABLE test_sort_pk_include (
+          id INT,
+          tier TEXT,
+          payload JSON,
+          PRIMARY KEY (id) INCLUDE (payload)
+        );
+      `)
+
+      const { sql: tablesSql, zod: tablesZod } = pgMeta.tables.list()
+      const tables = tablesZod.parse(await db.executeQuery(tablesSql))
+      const testTable = tables.find((table) => table.name === 'test_sort_pk_include')
+      expect(testTable).toBeDefined()
+
+      // The metadata contains only the real key column
+      expect(testTable!.primary_keys.map((pk) => pk.name)).toEqual(['id'])
+
+      const sql = getTableRowsSql({
+        table: testTable!,
+        sorts: [
+          { column: 'tier', table: 'test_sort_pk_include', ascending: true, nullsFirst: false },
+        ],
+        page: 1,
+        limit: 10,
+      })
+
+      expect(sql).toContain(
+        `order by test_sort_pk_include.tier asc nulls last, test_sort_pk_include.id asc nulls last limit 10 offset 0`
+      )
+
+      // Postgres must accept the query (ordering by a json column would fail)
+      await expect(db.executeQuery(sql)).resolves.toEqual([])
+    }
+  )
+
+  withTestDatabase(
+    'should keep every column of a composite primary key once and skip INCLUDE columns',
+    async (db) => {
+      await db.executeQuery(`
+        CREATE TABLE test_sort_composite_include (
+          a INT,
+          b INT,
+          label TEXT,
+          payload JSON,
+          PRIMARY KEY (a, b) INCLUDE (payload)
+        );
+      `)
+
+      const { sql: tablesSql, zod: tablesZod } = pgMeta.tables.list()
+      const tables = tablesZod.parse(await db.executeQuery(tablesSql))
+      const testTable = tables.find((table) => table.name === 'test_sort_composite_include')
+      expect(testTable).toBeDefined()
+
+      // Exact array: fails on [a, a, b, b] and on [a, b, payload]
+      expect(testTable!.primary_keys.map((pk) => pk.name)).toEqual(['a', 'b'])
+
+      const sql = getTableRowsSql({
+        table: testTable!,
+        sorts: [
+          {
+            column: 'label',
+            table: 'test_sort_composite_include',
+            ascending: true,
+            nullsFirst: false,
+          },
+        ],
+        page: 1,
+        limit: 10,
+      })
+
+      expect(sql).toContain(
+        `order by test_sort_composite_include.label asc nulls last, test_sort_composite_include.a asc nulls last, test_sort_composite_include.b asc nulls last limit 10 offset 0`
+      )
+      await expect(db.executeQuery(sql)).resolves.toEqual([])
+    }
+  )
 })
