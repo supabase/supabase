@@ -90,7 +90,7 @@ vi.mock('ui-patterns/ShimmeringLoader', () => ({
   GenericSkeletonLoader: () => <div>Loading service versions</div>,
 }))
 
-vi.mock('../../Infrastructure/UpgradeWarnings', () => ({
+vi.mock('../Infrastructure/UpgradeWarnings', () => ({
   ReadReplicasWarning: ({ latestPgVersion }: { latestPgVersion?: string }) => (
     <div>Read replicas block upgrade to {latestPgVersion}</div>
   ),
@@ -102,7 +102,7 @@ vi.mock('../../Infrastructure/UpgradeWarnings', () => ({
   ),
 }))
 
-vi.mock('../Infrastructure/ProjectUpgradeAlert', () => ({
+vi.mock('../General/Infrastructure/ProjectUpgradeAlert', () => ({
   ProjectUpgradeAlert: () => <div>Project upgrade available</div>,
 }))
 

@@ -16,19 +16,18 @@ import { FormItemLayout } from 'ui-patterns/form/FormItemLayout/FormItemLayout'
 import {
   PageSection,
   PageSectionContent,
-  PageSectionDescription,
   PageSectionMeta,
   PageSectionSummary,
   PageSectionTitle,
 } from 'ui-patterns/PageSection'
 import { GenericSkeletonLoader } from 'ui-patterns/ShimmeringLoader'
 
+import { ProjectUpgradeAlert } from '../General/Infrastructure/ProjectUpgradeAlert'
 import {
   ReadReplicasWarning,
   ValidationErrorsWarning,
   ValidationWarningsAdmonition,
-} from '../../Infrastructure/UpgradeWarnings'
-import { ProjectUpgradeAlert } from '../Infrastructure/ProjectUpgradeAlert'
+} from '../Infrastructure/UpgradeWarnings'
 import { AlertError } from '@/components/ui/AlertError'
 import { InlineLink } from '@/components/ui/InlineLink'
 import { useProjectUpgradeEligibilityQuery } from '@/data/config/project-upgrade-eligibility-query'
@@ -102,10 +101,7 @@ export const ServiceVersionsSection = () => {
     <PageSection id="service-versions">
       <PageSectionMeta>
         <PageSectionSummary>
-          <PageSectionTitle>Service versions</PageSectionTitle>
-          <PageSectionDescription>
-            Service versions and upgrade eligibility for your provisioned instance.
-          </PageSectionDescription>
+          <PageSectionTitle>Installed</PageSectionTitle>
         </PageSectionSummary>
       </PageSectionMeta>
       <PageSectionContent>
