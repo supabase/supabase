@@ -132,12 +132,28 @@ describe('PlatformWebhooksPage (project scope)', () => {
     expect(await screen.findByText('https://hooks.example.com/project')).toBeInTheDocument()
   })
 
+  test.each([
+    ['https://hooks.example.com:8443/project?source=webhooks', 'hooks.example.com'],
+    ['invalid-url', 'Endpoint'],
+  ])('renders the endpoint at %s with the heading %s', async (url, heading) => {
+    mockEndpointsList([
+      { id: ENDPOINT_ID, type: 'endpoint', attributes: { ...ENDPOINT_ATTRIBUTES, url } },
+    ])
+    mockDeliveriesList()
+
+    renderPage(ENDPOINT_ID)
+
+    expect(await screen.findByRole('heading', { level: 1, name: heading })).toBeInTheDocument()
+    expect(screen.getByText(url)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Copy endpoint URL' })).toBeInTheDocument()
+  })
+
   test('shows an empty state when there are no endpoints', async () => {
     mockEndpointsList([])
 
     renderPage()
 
-    expect(await screen.findByText('Create endpoint')).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'No endpoints yet' })).toBeInTheDocument()
   })
 
   test('creates an endpoint and sends the correctly shaped request body', async () => {
@@ -161,14 +177,14 @@ describe('PlatformWebhooksPage (project scope)', () => {
 
     renderPage()
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Create endpoint' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Add endpoint' }))
 
     const urlInput = await screen.findByPlaceholderText('https://api.example.com/webhooks/supabase')
     await userEvent.click(urlInput)
     await userEvent.paste('https://hooks.example.com/project')
     await userEvent.click(screen.getByRole('checkbox', { name: /subscribe to all events/i }))
 
-    fireEvent.click(screen.getByRole('button', { name: 'Create endpoint' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Add endpoint' }))
 
     await waitFor(() => expect(requests).toHaveLength(1))
     expect(requests[0].ref).toBe('default')
@@ -326,8 +342,8 @@ describe('PlatformWebhooksPage (project scope)', () => {
     renderPage(ENDPOINT_ID)
 
     await userEvent.click(await waitFor(() => findMoreActionsButton()))
-    fireEvent.click(await screen.findByText('Delete endpoint'))
-    fireEvent.click(await screen.findByRole('button', { name: 'Delete endpoint' }))
+    fireEvent.click(await screen.findByText('Remove endpoint'))
+    fireEvent.click(await screen.findByRole('button', { name: 'Remove endpoint' }))
 
     await waitFor(() => expect(deleteCalled).toBe(true))
   })
@@ -560,7 +576,7 @@ describe('PlatformWebhooksPage (project scope)', () => {
       const { getRequests } = mockDeliveries(() => [delivery('success')])
 
       renderPage(ENDPOINT_ID)
-      await screen.findByText('success')
+      await screen.findByText('Success')
 
       // Longer than the 5s polling interval
       await skipPollingInterval()
@@ -571,7 +587,7 @@ describe('PlatformWebhooksPage (project scope)', () => {
       const { getRequests } = mockDeliveries(() => [delivery('success')])
 
       renderPage(ENDPOINT_ID)
-      await screen.findByText('success')
+      await screen.findByText('Success')
 
       await userEvent.setup().click(screen.getByRole('button', { name: 'Refresh deliveries' }))
 
@@ -583,7 +599,7 @@ describe('PlatformWebhooksPage (project scope)', () => {
       const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
 
       renderPage(ENDPOINT_ID)
-      await screen.findByText('success')
+      await screen.findByText('Success')
 
       const liveButton = screen.getByRole('button', { name: 'Live' })
       await user.click(liveButton)
@@ -602,10 +618,10 @@ describe('PlatformWebhooksPage (project scope)', () => {
       mockDeliveries((requests) => [delivery(requests === 1 ? 'pending' : 'success')])
 
       renderPage(ENDPOINT_ID)
-      await screen.findByText('pending')
+      await screen.findByText('Pending')
 
       await skipPollingInterval()
-      expect(await screen.findByText('success')).toBeInTheDocument()
+      expect(await screen.findByText('Success')).toBeInTheDocument()
     })
 
     test('Live keeps working after a failed first load', async () => {
@@ -638,7 +654,7 @@ describe('PlatformWebhooksPage (project scope)', () => {
         .click(screen.getByRole('button', { name: 'Live' }))
 
       await skipPollingInterval()
-      expect(await screen.findByText('success')).toBeInTheDocument()
+      expect(await screen.findByText('Success')).toBeInTheDocument()
       expect(screen.queryByText('Failed to retrieve deliveries')).not.toBeInTheDocument()
     })
 
@@ -665,7 +681,7 @@ describe('PlatformWebhooksPage (project scope)', () => {
       // Two polls: the first still shows no rows, the second shows the delivery
       await skipPollingInterval()
       await skipPollingInterval()
-      expect(await screen.findByText('success')).toBeInTheDocument()
+      expect(await screen.findByText('Success')).toBeInTheDocument()
     })
   })
 
