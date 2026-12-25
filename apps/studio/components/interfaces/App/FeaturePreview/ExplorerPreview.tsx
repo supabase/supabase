@@ -1,11 +1,10 @@
-import { useParams } from 'common'
-
 import { useIsExplorerEnabled } from './FeaturePreviewContext'
 import { InlineLink } from '@/components/ui/InlineLink'
+import { useOptionalProjectRef } from '@/hooks/misc/routeParams'
 import { BASE_PATH } from '@/lib/constants'
 
 export const ExplorerPreview = () => {
-  const { ref } = useParams()
+  const ref = useOptionalProjectRef() ?? '_'
   const isExplorerEnabled = useIsExplorerEnabled()
 
   return (

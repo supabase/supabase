@@ -1,27 +1,14 @@
 import { QueryClient } from '@tanstack/react-query'
-import { waitFor } from '@testing-library/react'
+import { act, waitFor } from '@testing-library/react'
 import type { components } from 'api-types'
 import { HttpResponse } from 'msw'
 import { useEffect, useState } from 'react'
 import { useCommandMenuOpen, useSetCommandMenuOpen } from 'ui-patterns/CommandMenu'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { useQueryTableCommands } from './SqlEditor.Commands'
 import { customRender } from '@/tests/lib/custom-render'
 import { addAPIMock } from '@/tests/lib/msw'
-
-const routeParams = vi.hoisted(() => {
-  const current: { ref: string } = { ref: 'default' }
-  return { current }
-})
-
-vi.mock('common', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('common')>()
-  return {
-    ...actual,
-    useParams: () => routeParams.current,
-  }
-})
 
 type ProjectDetailResponse = components['schemas']['ProjectDetailResponse_Output']
 
@@ -121,14 +108,6 @@ function renderMountedMenu() {
 }
 
 describe('useQueryTableCommands', () => {
-  let releaseProject = () => {}
-
-  afterEach(() => {
-    releaseProject()
-    releaseProject = () => {}
-    routeParams.current = { ref: 'default' }
-  })
-
   it('prefetches tables when the menu mounts already open', async () => {
     mockProjectDetail(() => HttpResponse.json<ProjectDetailResponse>(PROJECT))
     const prefetchQuery = renderOpenMenu()
@@ -196,14 +175,14 @@ describe('useQueryTableCommands', () => {
     )
   })
 
-  it('prefetches tables when the project changes while the menu is open', async () => {
+  it('prefetches tables for the new project after navigating to another project', async () => {
     addAPIMock({
       method: 'get',
       path: '/platform/projects/:ref',
       response: ({ params }) =>
         HttpResponse.json<ProjectDetailResponse>(projectWithRef(String(params.ref))),
     })
-    const { prefetchQuery, rerender } = renderMountedMenu()
+    const { prefetchQuery, rerender, router } = renderMountedMenu()
 
     rerender(<MenuToggle open />)
 
@@ -213,7 +192,12 @@ describe('useQueryTableCommands', () => {
       )
     })
 
-    routeParams.current = { ref: OTHER_REF }
+    await act(async () => {
+      await router.navigate({ to: '/project/$ref', params: { ref: OTHER_REF } })
+    })
+
+    // CloseOnNavigation closes the menu on route change; reopening prefetches the new project.
+    rerender(<MenuToggle open={false} />)
     rerender(<MenuToggle open />)
 
     await waitFor(() => {

@@ -1,7 +1,6 @@
 import HCaptcha from '@hcaptcha/react-hcaptcha'
 import { Elements } from '@stripe/react-stripe-js'
 import { loadStripe, PaymentMethod, StripeElementsOptions } from '@stripe/stripe-js'
-import { useParams } from 'common'
 import { LoaderIcon, PlusIcon } from 'lucide-react'
 import { useTheme } from 'next-themes'
 import {
@@ -43,6 +42,7 @@ import { useOrganizationPaymentMethodsQuery } from '@/data/organizations/organiz
 import { useOrganizationTaxIdQuery } from '@/data/organizations/organization-tax-id-query'
 import type { CustomerAddress, CustomerTaxId } from '@/data/organizations/types'
 import { SetupIntentResponse } from '@/data/stripe/setup-intent-mutation'
+import { useOrganizationSlug } from '@/hooks/misc/routeParams'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { STRIPE_PUBLIC_KEY } from '@/lib/constants'
 
@@ -100,7 +100,7 @@ const PaymentMethodSelection = forwardRef(function PaymentMethodSelection(
   }: PaymentMethodSelectionProps,
   ref
 ) {
-  const { slug } = useParams()
+  const slug = useOrganizationSlug()
   const { data: selectedOrganization } = useSelectedOrganizationQuery()
   const [captchaToken, setCaptchaToken] = useState<string | null>(null)
   const [captchaRef, setCaptchaRef] = useState<HCaptcha | null>(null)

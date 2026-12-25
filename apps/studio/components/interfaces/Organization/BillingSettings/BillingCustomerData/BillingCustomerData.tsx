@@ -1,7 +1,6 @@
 import { Elements } from '@stripe/react-stripe-js'
 import { loadStripe, StripeAddressElement, StripeElementsOptions } from '@stripe/stripe-js'
 import { useQueryClient } from '@tanstack/react-query'
-import { useParams } from 'common'
 import { useTheme } from 'next-themes'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useInView } from 'react-intersection-observer'
@@ -31,6 +30,7 @@ import { isPartnerBillingOrganization } from '@/data/organizations/managed-by-ut
 import { useOrganizationCustomerProfileQuery } from '@/data/organizations/organization-customer-profile-query'
 import { useOrganizationCustomerProfileUpdateMutation } from '@/data/organizations/organization-customer-profile-update-mutation'
 import { useOrganizationTaxIdQuery } from '@/data/organizations/organization-tax-id-query'
+import { useOrganizationSlug } from '@/hooks/misc/routeParams'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { STRIPE_PUBLIC_KEY } from '@/lib/constants'
@@ -38,7 +38,7 @@ import { STRIPE_PUBLIC_KEY } from '@/lib/constants'
 const stripePromise = loadStripe(STRIPE_PUBLIC_KEY)
 
 export const BillingCustomerData = () => {
-  const { slug } = useParams()
+  const slug = useOrganizationSlug()
   const queryClient = useQueryClient()
   const { resolvedTheme } = useTheme()
   const { data: selectedOrganization } = useSelectedOrganizationQuery()

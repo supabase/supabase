@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { platformComponents as components } from 'api-types'
 import { LOCAL_STORAGE_KEYS, safeLocalStorage } from 'common'
 import { HttpResponse } from 'msw'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 
 import { NewOrgForm } from './NewOrgForm'
 import { useLocalStorageQuery } from '@/hooks/misc/useLocalStorage'
@@ -16,12 +16,6 @@ type OrganizationResponse = components['schemas']['OrganizationResponse_Output']
 type CreateOrganizationBody = components['schemas']['CreateOrganizationBody']
 type OnboardingSurveyBody = components['schemas']['OnboardingSurveyBody']
 type ProjectsResponse = components['schemas']['ListProjectsPaginatedResponse_Output']
-
-// No project is in scope on the new-org page
-vi.mock(import('common'), async (importOriginal) => {
-  const actual = await importOriginal()
-  return { ...actual, useParams: () => ({}) }
-})
 
 const PROFILE_ID = 'user-1'
 const NEW_ORG_SLUG = 'new-org'

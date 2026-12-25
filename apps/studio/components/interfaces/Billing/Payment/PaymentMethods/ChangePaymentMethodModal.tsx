@@ -1,4 +1,3 @@
-import { useParams } from 'common'
 import { toast } from 'sonner'
 import {
   AlertDialog,
@@ -13,6 +12,7 @@ import {
 
 import { useOrganizationPaymentMethodMarkAsDefaultMutation } from '@/data/organizations/organization-payment-method-default-mutation'
 import type { OrganizationPaymentMethod } from '@/data/organizations/organization-payment-methods-query'
+import { useOrganizationSlug } from '@/hooks/misc/routeParams'
 
 export interface ChangePaymentMethodModalProps {
   selectedPaymentMethod?: OrganizationPaymentMethod
@@ -23,7 +23,7 @@ const ChangePaymentMethodModal = ({
   selectedPaymentMethod,
   onClose,
 }: ChangePaymentMethodModalProps) => {
-  const { slug } = useParams()
+  const slug = useOrganizationSlug()
   const { mutateAsync: markAsDefault } = useOrganizationPaymentMethodMarkAsDefaultMutation({
     onSuccess: () => {
       toast.success(
@@ -39,7 +39,6 @@ const ChangePaymentMethodModal = ({
   })
 
   const onConfirmUpdate = async () => {
-    if (!slug) return console.error('Slug is required')
     if (!selectedPaymentMethod) return console.error('Card ID is required')
 
     await markAsDefault({

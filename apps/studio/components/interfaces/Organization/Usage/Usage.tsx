@@ -1,5 +1,4 @@
 import { useQuery } from '@tanstack/react-query'
-import { useParams } from 'common'
 import dayjs from 'dayjs'
 import { ChartAreaIcon, CheckIcon, ChevronDownIcon } from 'lucide-react'
 import { useMemo, useState } from 'react'
@@ -37,6 +36,7 @@ import { branchesQueryOptions } from '@/data/branches/branches-query'
 import { useProjectDetailQuery } from '@/data/projects/project-detail-query'
 import { useOrgSubscriptionQuery } from '@/data/subscriptions/org-subscription-query'
 import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
+import { useOrganizationSlug } from '@/hooks/misc/routeParams'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { resolveHighAvailability } from '@/hooks/misc/useHighAvailability'
 import { TIME_PERIODS_BILLING, TIME_PERIODS_REPORTS } from '@/lib/constants/metrics'
@@ -45,7 +45,7 @@ import { useGrant } from '@/lib/grants'
 const { useQueryStates } = createQueryHooks('/_app/org/$slug/usage')
 
 export const Usage = () => {
-  const { slug } = useParams()
+  const slug = useOrganizationSlug()
 
   const [dateRange, setDateRange] = useState<any>()
 
@@ -428,7 +428,7 @@ export const Usage = () => {
           )}
 
           <TotalUsage
-            orgSlug={slug as string}
+            orgSlug={slug}
             projectRef={usageProjectRef}
             subscription={subscription}
             startDate={startDate}
@@ -451,7 +451,7 @@ export const Usage = () => {
           )}
 
           <Egress
-            orgSlug={slug as string}
+            orgSlug={slug}
             projectRef={usageProjectRef}
             subscription={subscription}
             currentBillingCycleSelected={currentBillingCycleSelected}
@@ -462,7 +462,7 @@ export const Usage = () => {
           />
 
           <SizeAndCounts
-            orgSlug={slug as string}
+            orgSlug={slug}
             projectRef={usageProjectRef}
             subscription={subscription}
             currentBillingCycleSelected={currentBillingCycleSelected}
@@ -473,7 +473,7 @@ export const Usage = () => {
           />
 
           <Activity
-            orgSlug={slug as string}
+            orgSlug={slug}
             projectRef={usageProjectRef}
             subscription={subscription}
             startDate={startDate}
@@ -484,7 +484,7 @@ export const Usage = () => {
           />
 
           <OrgLogUsage
-            orgSlug={slug as string}
+            orgSlug={slug}
             projectRef={usageProjectRef}
             subscription={subscription}
             startDate={startDate}
@@ -495,7 +495,7 @@ export const Usage = () => {
           />
 
           <Pipelines
-            orgSlug={slug as string}
+            orgSlug={slug}
             projectRef={usageProjectRef}
             subscription={subscription}
             startDate={startDate}

@@ -6,7 +6,6 @@ import {
   type RowSelectionState,
   type SortingState,
 } from '@tanstack/react-table'
-import { useParams } from 'common'
 import dayjs from 'dayjs'
 import { RefreshCwIcon } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -56,6 +55,7 @@ import {
 } from '@/data/organizations/organization-audit-logs-query'
 import { useOrganizationMembersQuery } from '@/data/organizations/organization-members-query'
 import { useOrgProjectsInfiniteQuery } from '@/data/projects/org-projects-infinite-query'
+import { useOrganizationSlug } from '@/hooks/misc/routeParams'
 import { useCheckEntitlements } from '@/hooks/misc/useCheckEntitlements'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
@@ -66,7 +66,7 @@ const CONTENT_PADDING = 'w-full px-6 xl:px-9'
 const logsUpgradeError = 'upgrade to Team or Enterprise Plan to access audit logs.'
 
 export const AuditLogs = () => {
-  const { slug } = useParams()
+  const slug = useOrganizationSlug()
 
   const [dateRange, setDateRange] = useState(getDefaultAuditLogRange)
   const [selectedLog, setSelectedLog] = useState<AuditLog>()

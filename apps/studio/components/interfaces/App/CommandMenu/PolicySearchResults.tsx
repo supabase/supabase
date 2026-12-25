@@ -1,4 +1,3 @@
-import { useParams } from 'common'
 import { Auth } from 'icons'
 import { Loader2Icon } from 'lucide-react'
 import { useMemo } from 'react'
@@ -17,8 +16,8 @@ interface PolicySearchResultsProps {
 }
 
 export function PolicySearchResults({ query }: PolicySearchResultsProps) {
-  const { ref: projectRef } = useParams()
   const { data: project } = useSelectedProjectQuery()
+  const projectRef = project?.ref
 
   const trimmedQuery = query.trim()
 
@@ -28,11 +27,11 @@ export function PolicySearchResults({ query }: PolicySearchResultsProps) {
     isError: isErrorPolicies,
   } = useDatabasePoliciesQuery(
     {
-      projectRef: project?.ref,
+      projectRef,
       connectionString: project?.connectionString,
     },
     {
-      enabled: !!project?.ref,
+      enabled: !!projectRef,
     }
   )
 
@@ -140,7 +139,7 @@ export function PolicySearchResults({ query }: PolicySearchResultsProps) {
           getRoute={(result) => {
             const policy = policies?.find((p) => String(p.id) === result.id)
             if (!policy || !projectRef)
-              return `/project/${projectRef}/database/policies` as `/${string}`
+              return `/project/${projectRef ?? '_'}/database/policies` as `/${string}`
 
             const params = new URLSearchParams()
             params.set('edit', String(policy.id))

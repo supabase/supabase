@@ -1,4 +1,3 @@
-import { useParams } from 'common'
 import { LockIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import {
@@ -19,18 +18,11 @@ import type { AuthorizedApp } from '@/data/oauth/authorized-apps-query'
 
 export interface RevokeAppModalProps {
   selectedApp?: AuthorizedApp
-  /** Optional Organization slug override for routes without a `slug` param (e.g. project integrations). */
-  orgSlug?: string
+  orgSlug: string | undefined
   onClose: () => void
 }
 
-export const RevokeAppModal = ({
-  selectedApp,
-  orgSlug: slugOverride,
-  onClose,
-}: RevokeAppModalProps) => {
-  const { slug: slugParam } = useParams()
-  const orgSlug = slugOverride ?? slugParam
+export const RevokeAppModal = ({ selectedApp, orgSlug, onClose }: RevokeAppModalProps) => {
   const { mutateAsync: revokeAuthorizedApp } = useAuthorizedAppRevokeMutation({
     onSuccess: () => {
       toast.success(`Successfully revoked the app "${selectedApp?.name}"`)

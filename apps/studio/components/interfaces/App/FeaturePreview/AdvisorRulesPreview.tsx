@@ -1,11 +1,12 @@
-import { useFlag, useParams } from 'common'
+import { useFlag } from 'common'
 
 import { useIsAdvisorRulesEnabled } from './FeaturePreviewContext'
 import { InlineLink } from '@/components/ui/InlineLink'
+import { useOptionalProjectRef } from '@/hooks/misc/routeParams'
 import { BASE_PATH } from '@/lib/constants'
 
 export const AdvisorRulesPreview = () => {
-  const { ref } = useParams()
+  const ref = useOptionalProjectRef() ?? '_'
   const isIssuesInboxEnabled = useFlag('issuesInbox')
   const isAdvisorRulesEnabled = useIsAdvisorRulesEnabled()
   const overviewHref = isIssuesInboxEnabled

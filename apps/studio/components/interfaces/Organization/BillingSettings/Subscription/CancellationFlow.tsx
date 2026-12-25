@@ -1,4 +1,3 @@
-import { useParams } from 'common'
 import { ComponentProps, useEffect, useMemo, useState } from 'react'
 
 import { DowngradeModal } from './DowngradeModal'
@@ -8,6 +7,7 @@ import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { useFreeProjectLimitCheckQuery } from '@/data/organizations/free-project-limit-check-query'
 import { useOrgProjectsInfiniteQuery } from '@/data/projects/org-projects-infinite-query'
 import { useOrgSubscriptionQuery } from '@/data/subscriptions/org-subscription-query'
+import { useOrganizationSlug } from '@/hooks/misc/routeParams'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { MANAGED_BY } from '@/lib/constants'
@@ -26,7 +26,7 @@ type CancellationFlowState =
   | 'show-exit-survey'
 
 export const CancellationFlow = (props: CancellationFlowProps) => {
-  const { slug } = useParams()
+  const slug = useOrganizationSlug()
   const track = useTrack()
 
   const [flowState, setFlowState] = useState<CancellationFlowState>(
@@ -121,7 +121,7 @@ type InitiateCancellationFlowButtonProps = Pick<
 >
 
 export const InitiateCancellationFlowButton = (props: InitiateCancellationFlowButtonProps) => {
-  const { slug } = useParams()
+  const slug = useOrganizationSlug()
   const track = useTrack()
 
   const { data: selectedOrganization } = useSelectedOrganizationQuery()

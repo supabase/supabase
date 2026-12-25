@@ -1,5 +1,5 @@
 import { useNavigate } from '@tanstack/react-router'
-import { LOCAL_STORAGE_KEYS, useParams } from 'common'
+import { LOCAL_STORAGE_KEYS } from 'common'
 import { EllipsisVerticalIcon, PencilIcon, RotateCwIcon, SendIcon, Trash2Icon } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
@@ -81,6 +81,7 @@ import { useWebhookEndpointUpdateMutation } from '@/data/platform-webhooks/platf
 import { useWebhookEndpointsQuery } from '@/data/platform-webhooks/platform-webhook-endpoints-query'
 import type { WebhookScopeParams } from '@/data/platform-webhooks/platform-webhooks-fetchers'
 import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
+import { useOptionalOrganizationSlug, useOptionalProjectRef } from '@/hooks/misc/routeParams'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { navigateToUrl } from '@/lib/navigation'
 import { searchEnum, searchString, searchStringArray } from '@/lib/search-params'
@@ -120,7 +121,8 @@ interface PlatformWebhooksPageProps {
 
 export const PlatformWebhooksPage = ({ scope, endpointId }: PlatformWebhooksPageProps) => {
   const navigate = useNavigate()
-  const { slug, ref } = useParams()
+  const slug = useOptionalOrganizationSlug()
+  const ref = useOptionalProjectRef()
   const { data: selectedOrganization } = useSelectedOrganizationQuery({
     enabled: scope === 'project',
   })

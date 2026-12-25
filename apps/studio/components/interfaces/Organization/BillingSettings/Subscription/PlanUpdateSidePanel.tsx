@@ -1,6 +1,6 @@
 import { getRouteApi } from '@tanstack/react-router'
 import { useDebounce } from '@uidotdev/usehooks'
-import { useFlag, useParams } from 'common'
+import { useFlag } from 'common'
 import { isEqual } from 'lodash'
 import { useCallback, useEffect, useEffectEvent, useMemo, useState } from 'react'
 import { plans as subscriptionsPlans } from 'shared-data/plans'
@@ -25,6 +25,7 @@ import { useOrgPlansQuery } from '@/data/subscriptions/org-plans-query'
 import { useOrgSubscriptionQuery } from '@/data/subscriptions/org-subscription-query'
 import type { OrgPlan } from '@/data/subscriptions/types'
 import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
+import { useOrganizationSlug } from '@/hooks/misc/routeParams'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { MANAGED_BY } from '@/lib/constants/infrastructure'
@@ -121,7 +122,7 @@ const parseUpgradedFromPlanId = (planId: string | undefined): UpgradedFromPlanId
   UPGRADED_FROM_PLAN_IDS.find((id) => id === planId)
 
 export const PlanUpdateSidePanel = () => {
-  const { slug } = useParams()
+  const slug = useOrganizationSlug()
   const { data: selectedOrganization } = useSelectedOrganizationQuery()
   const isPartnerBilledOrganization = isPartnerBillingOrganization(
     selectedOrganization?.billing_partner
@@ -320,7 +321,7 @@ export const PlanUpdateSidePanel = () => {
 
   return (
     <>
-      {isUpgradeComplete && upgradedPlanId && slug && (
+      {isUpgradeComplete && upgradedPlanId && (
         <PlanUpgradeSuccessView
           planId={upgradedPlanId}
           previousPlanId={upgradedFromPlanId}
