@@ -477,8 +477,7 @@ describe('Logs.utils', () => {
       ]
 
       for (const sql of build({ search_query: 'vacuum' })) {
-        expect(sql).toContain("parsed.application_name = 'pg_cron'")
-        expect(sql).toContain('vacuum')
+        expect(sql).toMatch(/where \( parsed\.application_name = 'pg_cron' or .+ \) and .*vacuum/)
       }
       for (const sql of build({})) {
         expect(sql).toContain("parsed.application_name = 'pg_cron'")
