@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import type { CustomOAuthProvider } from '@supabase/auth-js'
 import { useParams } from 'common'
 import { XIcon } from 'lucide-react'
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 import {
@@ -33,6 +33,13 @@ import { Input as PasswordInput } from 'ui-patterns/DataInputs/Input'
 import { FormItemLayout } from 'ui-patterns/form/FormItemLayout/FormItemLayout'
 import * as z from 'zod'
 
+import {
+  formatClaimList,
+  getClaimListChange,
+  getClaimListError,
+  parseClaimList,
+  parseCommaList,
+} from './customProviders.utils'
 import { DiscardChangesConfirmationDialog } from '@/components/ui-patterns/Dialogs/DiscardChangesConfirmationDialog'
 import { FormSectionLabel } from '@/components/ui/Forms/FormSection'
 import { useProjectApiUrl } from '@/data/config/project-endpoint-query'
@@ -66,8 +73,15 @@ const SharedFormSchema = z.object({
   client_secret: z.string().min(1, 'Please provide a client secret').trim(),
   email_optional: z.boolean().default(false),
   issuer: z.string().url('Please provide a valid URL').trim(),
-  // comma-separated scopes in the form, will be transformed to array when sending
+  // comma-separated lists in the form, will be transformed to arrays when sending
   scopes: z.string().default(''),
+  custom_claims_allowlist: z
+    .string()
+    .superRefine((value, ctx) => {
+      const message = getClaimListError(value)
+      if (message) ctx.addIssue({ code: z.ZodIssueCode.custom, message })
+    })
+    .default(''),
 })
 
 const OidcSchema = SharedFormSchema.extend({
@@ -100,6 +114,7 @@ const initialValues = {
   jwks_uri: '',
   discovery_url: '',
   scopes: '',
+  custom_claims_allowlist: '',
   client_id: '',
   client_secret: '',
   email_optional: false,
@@ -119,38 +134,43 @@ export const CreateOrUpdateCustomProviderSheet = ({
     resolver: zodResolver(FormSchema),
     defaultValues: initialValues,
   })
+  const { isDirty } = form.formState
+  // Which provider the open sheet was filled for, to tell opening it from a refresh of the data
+  const filledProviderRef = useRef<string | undefined>(undefined)
 
   useEffect(() => {
+    const openProviderId = visible ? providerToEdit?.id : undefined
+    const isRefresh = openProviderId !== undefined && filledProviderRef.current === openProviderId
+    filledProviderRef.current = openProviderId
+
     if (visible) {
       if (providerToEdit) {
-        if (providerToEdit.provider_type === 'oidc') {
-          form.reset({
+        const { defaultValues, dirtyFields } = form.formState
+        // The claims an edit started from are needed on save to tell what was added and removed
+        const editedClaimsBefore =
+          isRefresh && dirtyFields.custom_claims_allowlist
+            ? defaultValues?.custom_claims_allowlist
+            : undefined
+        form.reset(
+          {
             name: providerToEdit.name,
             identifier: providerToEdit.identifier.replace('custom:', ''),
             provider_type: providerToEdit.provider_type,
             client_id: providerToEdit.client_id,
             client_secret: 'placeholder',
-            email_optional: providerToEdit.email_optional,
-            issuer: providerToEdit.issuer,
-            discovery_url: providerToEdit.discovery_url,
-            scopes: (providerToEdit.scopes || []).join(', '),
-          })
-        } else {
-          form.reset({
-            name: providerToEdit.name,
-            identifier: providerToEdit.identifier.replace('custom:', ''),
-            provider_type: providerToEdit.provider_type,
-            client_id: providerToEdit.client_id,
-            client_secret: 'placeholder',
-            email_optional: providerToEdit.email_optional,
-            issuer: providerToEdit.issuer,
-            authorization_url: providerToEdit.authorization_url,
-            token_url: providerToEdit.token_url,
-            userinfo_url: providerToEdit.userinfo_url,
-            jwks_uri: providerToEdit.jwks_uri,
-            scopes: (providerToEdit.scopes || []).join(', '),
-          })
-        }
+            email_optional: providerToEdit.email_optional ?? false,
+            issuer: providerToEdit.issuer ?? '',
+            discovery_url: providerToEdit.discovery_url ?? '',
+            authorization_url: providerToEdit.authorization_url ?? '',
+            token_url: providerToEdit.token_url ?? '',
+            userinfo_url: providerToEdit.userinfo_url ?? '',
+            jwks_uri: providerToEdit.jwks_uri ?? '',
+            scopes: (providerToEdit.scopes ?? []).join(', '),
+            custom_claims_allowlist:
+              editedClaimsBefore ?? formatClaimList(providerToEdit.custom_claims_allowlist ?? []),
+          },
+          { keepDirtyValues: isRefresh }
+        )
       } else {
         form.reset(initialValues)
       }
@@ -171,15 +191,18 @@ export const CreateOrUpdateCustomProviderSheet = ({
         onClose()
       },
     })
+  const isSaving = isCreating || isUpdating
 
   const onSubmit = async (values: z.infer<typeof FormSchema>) => {
     const identifierValue = (values.identifier || '').replace(/^custom:/i, '').trim()
     const identifier = identifierValue ? `custom:${identifierValue}` : ''
 
+    const scopes = parseCommaList(values.scopes)
+    const customClaims = parseClaimList(values.custom_claims_allowlist)
+
     let payload: Partial<OAuthCustomProviderUpdateVariables> = {}
     if (values.provider_type === 'oidc') {
       payload = {
-        skip_nonce_check: false,
         discovery_url:
           values.discovery_url ||
           `${values.issuer.replace(/\/$/, '')}/.well-known/openid-configuration`,
@@ -200,19 +223,34 @@ export const CreateOrUpdateCustomProviderSheet = ({
       if (values.client_secret !== 'placeholder') {
         payload.client_secret = values.client_secret
       }
+      const customClaimsBefore = form.formState.defaultValues?.custom_claims_allowlist ?? ''
+      if (customClaims.length === 0 && customClaimsBefore !== '') {
+        payload.custom_claims_allowlist = []
+      } else {
+        payload.customClaimsChange = getClaimListChange(
+          customClaimsBefore,
+          values.custom_claims_allowlist
+        )
+      }
+      // PKCE and the nonce check have no field in this form, so they are left out to keep what is saved
       updateCustomProvider({
         identifier,
         projectRef,
         clientEndpoint: endpointData,
         name: values.name,
         client_id: values.client_id,
-        scopes: values.scopes.split(',').map((s) => s.trim()),
+        scopes,
         issuer: values.issuer,
-        pkce_enabled: true,
         email_optional: values.email_optional,
         ...payload,
       })
     } else {
+      if (values.provider_type === 'oidc') {
+        payload.skip_nonce_check = false
+      }
+      if (customClaims.length > 0) {
+        payload.custom_claims_allowlist = customClaims
+      }
       createCustomProvider({
         identifier,
         projectRef,
@@ -221,7 +259,7 @@ export const CreateOrUpdateCustomProviderSheet = ({
         name: values.name,
         client_id: values.client_id,
         client_secret: values.client_secret,
-        scopes: values.scopes.split(',').map((s) => s.trim()),
+        scopes,
         issuer: values.issuer,
         pkce_enabled: true,
         enabled: true,
@@ -239,7 +277,7 @@ export const CreateOrUpdateCustomProviderSheet = ({
     handleOpenChange,
     modalProps: closeConfirmationModalProps,
   } = useConfirmOnClose({
-    checkIsDirty: () => form.formState.isDirty,
+    checkIsDirty: () => isDirty,
     onClose: () => {
       form.reset(initialValues)
       onClose()
@@ -249,11 +287,12 @@ export const CreateOrUpdateCustomProviderSheet = ({
   const issuerUrlValue = useWatch({ control: form.control, name: 'issuer' })
 
   return (
-    <Sheet open={visible} onOpenChange={handleOpenChange}>
+    <Sheet open={visible} onOpenChange={(open) => !isSaving && handleOpenChange(open)}>
       <SheetContent size="lg" showClose={false} className="flex flex-col gap-0">
         <SheetHeader>
           <div className="flex flex-row gap-3 items-center">
             <SheetClose
+              disabled={isSaving}
               className={cn(
                 'text-muted hover:text hover:opacity-100 focus-ring',
                 'disabled:pointer-events-none data-[state=open]:bg-secondary'
@@ -268,7 +307,12 @@ export const CreateOrUpdateCustomProviderSheet = ({
           </div>
         </SheetHeader>
         <Form {...form}>
-          <form className="grow overflow-auto" onSubmit={form.handleSubmit(onSubmit)} id={FORM_ID}>
+          <form
+            className="grow overflow-auto"
+            onSubmit={form.handleSubmit(onSubmit)}
+            id={FORM_ID}
+            inert={isSaving}
+          >
             <SheetSection className="grow px-5 space-y-4">
               <FormField
                 control={form.control}
@@ -478,6 +522,21 @@ export const CreateOrUpdateCustomProviderSheet = ({
               />
               <FormField
                 control={form.control}
+                name="custom_claims_allowlist"
+                render={({ field }) => (
+                  <FormItemLayout
+                    layout="horizontal"
+                    label="Custom claims"
+                    description="Comma-separated claim names to keep from the provider's ID token or userinfo response. Case-sensitive. Saved under custom_claims in the user's identity data. Leave empty to keep only standard claims."
+                  >
+                    <FormControl>
+                      <Input {...field} placeholder="groups, org_id" />
+                    </FormControl>
+                  </FormItemLayout>
+                )}
+              />
+              <FormField
+                control={form.control}
                 name="email_optional"
                 render={({ field }) => (
                   <FormItemLayout
@@ -511,8 +570,10 @@ export const CreateOrUpdateCustomProviderSheet = ({
           </form>
         </Form>
         <SheetFooter>
-          <Button onClick={confirmOnClose}>Cancel</Button>
-          <Button variant="primary" type="submit" form={FORM_ID} loading={isCreating || isUpdating}>
+          <Button disabled={isSaving} onClick={confirmOnClose}>
+            Cancel
+          </Button>
+          <Button variant="primary" type="submit" form={FORM_ID} loading={isSaving}>
             {isEditMode ? 'Update provider' : 'Create and enable provider'}
           </Button>
         </SheetFooter>

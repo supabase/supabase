@@ -1,5 +1,6 @@
 import type { UpdateCustomProviderParams } from '@supabase/auth-js'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { difference, union } from 'lodash'
 import { toast } from 'sonner'
 
 import { oAuthCustomProvidersKeys } from './keys'
@@ -12,12 +13,15 @@ export type OAuthCustomProviderUpdateVariables = UpdateCustomProviderParams & {
   identifier: string | undefined
   projectRef: string | undefined
   clientEndpoint: string | undefined
+  /** Applied to the claims saved in Auth at that point, so that changes made elsewhere are kept */
+  customClaimsChange?: { added: string[]; removed: string[] }
 }
 
 export async function updateOAuthCustomProvider({
   identifier,
   projectRef,
   clientEndpoint,
+  customClaimsChange,
   ...params
 }: OAuthCustomProviderUpdateVariables) {
   if (!projectRef) throw new Error('Project reference is required')
@@ -25,10 +29,18 @@ export async function updateOAuthCustomProvider({
   if (!identifier) throw new Error('Provider identifier is required')
 
   const supabaseClient = await createProjectSupabaseClient(projectRef, clientEndpoint)
-  const { data, error } = await supabaseClient.auth.admin.customProviders.updateProvider(
-    identifier,
-    params
-  )
+  const { customProviders } = supabaseClient.auth.admin
+  const { added = [], removed = [] } = customClaimsChange ?? {}
+
+  if (added.length > 0 || removed.length > 0) {
+    const { data, error } = await customProviders.getProvider(identifier)
+    if (error) handleError(error)
+
+    const savedClaims = data!.custom_claims_allowlist ?? []
+    params.custom_claims_allowlist = union(difference(savedClaims, removed), added)
+  }
+
+  const { data, error } = await customProviders.updateProvider(identifier, params)
 
   if (error) handleError(error)
   return data!
