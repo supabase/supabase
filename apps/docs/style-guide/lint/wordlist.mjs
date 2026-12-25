@@ -1,0 +1,86 @@
+// PROTOTYPE (DOCS-1942): WORD_LIST.md entries that a pattern can check in prose.
+// Each entry is [anchor in WORD_LIST.md, pattern, what to write instead].
+// Strict entries have no exceptions in prose. Conditional entries usually need a rewrite but have exceptions.
+
+export const STRICT = [
+  ['backend', /\bback[- ]ends?\b/gi, 'backend'],
+  ['frontend', /\bfront[- ]ends?\b/gi, 'frontend'],
+  ['codebase', /\bcode bases?\b/gi, 'codebase'],
+  ['data-center', /\bdatacenters?\b/gi, 'data center'],
+  ['data-type', /\bdatatypes?\b/gi, 'data type'],
+  ['email', /\be-mails?\b/gi, 'email'],
+  ['endpoint', /\bend points?\b/gi, 'endpoint'],
+  ['filename', /\bfile names?\b/gi, 'filename'],
+  ['file-system', /\bfilesystems?\b/gi, 'file system'],
+  ['hardcode-and-hardcoded', /\bhard[- ]cod(e|ed|es|ing)\b/gi, 'hardcode'],
+  ['https', /\bHTTPs\b/g, 'HTTPS'],
+  ['id', /\bId\b/g, 'ID'],
+  ['inline', /\bin-line\b/gi, 'inline'],
+  ['key-value-pair', /\bkey[/ ]value pairs?\b/gi, 'key-value pair'],
+  ['lifecycle', /\blife[- ]cycles?\b/gi, 'lifecycle'],
+  ['microservices', /\bmicro-services?\b/gi, 'microservices'],
+  ['multigres', /\b(MultiGres|multi-gres)\b/g, 'Multigres'],
+  ['oauth-20', /\b(OAuth2|OAuth 2(?!\.\d)|Oauth)\b/g, 'OAuth 2.0'],
+  ['on-premises', /\bon[- ]prem(ise)?\b(?!s)/gi, 'on-premises'],
+  ['timestamp', /\btime stamps?\b/gi, 'timestamp'],
+  ['versus', /\bvs\.(?=\s)/g, 'versus'],
+  ['dropdown', /\bdrop-downs?\b/gi, 'dropdown'],
+  ['dialog', /\bdialogues?\b/gi, 'dialog'],
+  ['popup', /\bpop-?ups?\b/gi, 'dialog, menu, or window'],
+  ['click', /\bclick on\b/gi, 'click'],
+  ['click-here', /\bclick here\b/gi, 'descriptive link text'],
+  ['login-and-log-in', /\b(log[- ]?ins?|log[- ]?outs?|logged (in|out)|logging (in|out))\b/gi, 'sign in or sign-in'],
+  ['dedicated-pooler', /\b(Dedicated Pooler|PgBouncer pooler)\b/g, 'dedicated pooler'],
+  ['shared-pooler', /\b(Shared Pooler|Supavisor pooler)\b/g, 'shared pooler'],
+  ['supabase', /(?<![\w./@-])supabase(?![\w./-])|\bSupabase platform\b/g, 'Supabase, Supabase Platform'],
+  ['console-and-dashboard', /\bSupabase dashboard\b/g, 'Supabase Dashboard'],
+  ['internet', /(?<=[a-z,] )Internet\b/g, 'internet'],
+  ['third-party-and-third-party', /\b3rd[- ]part(y|ies)\b/gi, 'third party'],
+  ['spin-up', /\b(spin(s|ning)?|spun) up\b/gi, 'create or start'],
+  ['sanity-check', /\bsanity[- ]checks?\b/gi, 'preliminary check'],
+  ['allows-you-to', /\ballows? you to\b/gi, 'lets you'],
+  ['andor', /\band\/or\b/gi, 'and, or'],
+  ['etc', /\betc\.?(?=\W|$)|\band so on\b/gi, 'such as, including'],
+  ['sql', /\ban SQL\b/g, 'a SQL'],
+  ['ssh', /\bSSH(ed|ing)? (in)?to\b/gi, 'connect by using SSH'],
+  ['setup-and-set-up', /\b(to|can|you|must|then|and|will) setup\b/gi, 'set up'],
+  ['client', /\bconcurrent clients\b/gi, 'concurrent connections'],
+  ['paid-plan', /\bpaid plans?\b/gi, 'Pro Plan and above'],
+  ['media-type', /\bMIME types?\b/g, 'media type'],
+  ['authentication-and-authorization', /\bauth[NZ]\b/g, 'authentication, authorization'],
+  ['numbers-in-product-versions', /\b(v?\d+(\.\d+)*|versions?)\s+(or|and) (higher|newer|above|greater|lower|older)\b|(?<![\d,])\b\d+\.\d+(\.\d+)?\+(?=[\s.,)]|$)|\b(Postgres|PostgreSQL|Node(\.js)?|Python|Deno|iOS|Android|version|v)\s?\d+\+/gi, 'or later'],
+  ['dummy', /\bdummy\b/gi, 'placeholder or sample'],
+  ['master-and-slave', /\bslaves?\b/gi, 'primary and replica'],
+  ['group-inclusive-language', /\b(mankind|man-?made|middleman|blacklist\w*|whitelist\w*)\b/gi, 'denylist, allowlist'],
+  ['singular-they', /\b(s\/he|he\/she|\(s\)he|him\/her)\b/gi, 'they'],
+  ['slang-abbreviations', /\b(tl;dr|ymmv|rtfm|imo|fwiw)\b/gi, 'write it out'],
+  ['realtime', /\brealtime\b/g, 'Realtime or real-time'],
+  ['read-only', /\bread only\b/gi, 'read-only'],
+  ['checkboxes', /\b(uncheck(ed|s)?|deselect(ed|s)?)\b/gi, 'select, clear'],
+  ['numbers', /\b\d+(st|nd|rd|th)\b|(?<![\d.$,/-])\b[1-9] (options|steps|items|ways|types|methods|tables|rows|columns|files|users|environments|organizations|providers|phases|roles|apps|projects|pages|sections|teams|domains)\b/gi, 'spell out zero through nine and ordinals'],
+]
+
+export const CONDITIONAL = [
+  ['can-may-might-must-and-should', /\bshould\b/gi, 'must, can, or we recommend'],
+  ['once', /(^|[.:]\s+|\d\.\s+)Once (you|the|it|your|a|an|all|each)\b/g, 'after'],
+  ['impact', /\b(impacted|impacting|(can|could|will|may|might|to|not|does|doesn't|won't) impact)\b/gi, 'affect'],
+  ['admin', /\badmins?\b/gi, 'administrator'],
+  ['config', /\bconfigs?\b/gi, 'configuration'],
+  ['docs', /\bdocs\b/g, 'documentation'],
+  ['abort', /\b(abort|kill|terminate)(s|ed|ing)?\b/gi, 'stop, cancel, end'],
+  ['as-and-since', /(^|\.\s+)(Since|As) (the|you|your|it|this|there|all|each)\b/g, 'because'],
+  ['access', /\baccess(es|ing)? (the|your|a) (\w+ )?(page|settings|dashboard|section|tab|file|editor|panel)\b/gi, 'open, view, find'],
+  ['this-and-that', /(^|[.:]\s+)(This|That) (is|means|lets|makes|ensures|allows|helps|creates|requires|prevents|keeps|can|will|gives)\b/g, 'add a noun after this or that'],
+  ['vague-verbs', /\b(handle errors|manage tables|work with data)\b/gi, 'name the concrete action'],
+  ['execute', /\bexecut(e|es|ed|ing)\b/gi, 'run'],
+]
+
+// Mixed forms that must not share a page. Bold UI labels are stripped before matching.
+export const FAMILIES = [
+  'Edge Functions?', 'Row Level Security', 'Supabase Dashboard', 'Supabase CLI', 'SQL Editor', 'Table Editor',
+  'Management API', 'Data API', 'Read Replicas?', 'Log Explorer', 'Database Webhooks?', 'Point-in-Time Recovery',
+  'single sign-on', 'identity provider', 'service provider', 'access token', 'API keys?', 'project ref(erence)?',
+]
+
+// Pairs where a spaced and a closed or hyphenated form are different parts of speech.
+export const PAIR_OK = new Set('set up|setup|sign in|sign-in|signin|sign up|sign-up|sign out|sign-out|log in|login|time out|timeout|start up|startup|fail over|failover|back up|backup|roll back|rollback|check out|checkout|clean up|cleanup|look up|lookup|follow up|follow-up|opt in|opt-in|opt out|opt-out|run time|runtime|plain text|plaintext|third party|third-party|built in|built-in|every day|everyday|any one|anyone|may be|maybe|in to|into|on to|onto|some time|sometime|some one|someone|real time|real-time|work flow|workflow|roll out|rollout|break down|breakdown|log out|logout|pick up|pickup|set-up|sign on|sign-on|single sign on|tear down|teardown|wake up|wakeup|cut over|cutover|drop down|dropdown|pop up|popup|hand off|handoff|write up|writeup|walk through|walkthrough|turn over|turnover|fall back|fallback|break glass|break-glass|hard code|hard-code|re-run|rerun|re run'.split('|'))

@@ -1,0 +1,12 @@
+A/R1 original
+A/R2 v2-one-liners-2
+A/R3 baseline-2
+A/R4 v5-none-2
+A/R5 v6-micro-2
+A/R6 v4-lint-only-2
+B/R1 v6-micro-1
+B/R2 v5-none-1
+B/R3 original
+B/R4 baseline-1
+B/R5 v2-one-liners-1
+B/R6 v4-lint-only-1

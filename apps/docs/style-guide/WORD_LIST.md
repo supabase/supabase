@@ -928,17 +928,11 @@ Where a group entry and its alphabetical entry differ, the alphabetical entry go
 
 ### Group: Filler
 
-Don't use _actually_, _easily_, _easy_, _just_, _let's_, _obviously_,
-_of course_, _please_, _quickly_, _simple_, _simply_, or _that's it_. Remove the term or state the intended meaning directly.
-_please_ is the exception: keep it when asking permission, apologizing for an
-inconvenience, or requesting an action that primarily benefits Supabase.
+_Linted: `filler`. See [Lint the page](./README.md#lint-the-page)._
 
 ### Group: Marketing language
 
-Don't use _best in class_, _best-in-class_, _cutting edge_,
-_cutting-edge_, _effortlessly_, _game changer_, _game-changer_, _hassle free_,
-_hassle-free_, _powerful_, or _seamlessly_. Describe specific behavior or
-measurable results instead.
+_Linted: `marketing`. See [Lint the page](./README.md#lint-the-page)._
 
 ### Group: Vague verbs
 
@@ -948,65 +942,35 @@ different precise replacement when none of these match the operation.
 
 ### Group: Apologies
 
-Don't use _oops_ or _sorry_. State what happened directly. Apologize
-only when an apology is genuinely useful to the reader.
+_Linted: `filler`. See [Lint the page](./README.md#lint-the-page)._
 
 ### Group: First person
 
-Don't use _I_, _I'm_, _me_, _my_, or _mine_. Address the
-reader as _you_ and use an explicit noun for other actors. Use _we_ only when it
-clearly refers to Supabase. See [first person](#first-person) for the full rule.
+_Linted: `first-person`. See [Lint the page](./README.md#lint-the-page)._
 
 ### Group: Gender-neutral pronouns
 
-Don't use _s/he_, _he/she_, _(s)he_, or _him/her_. Use the
-singular _they_ or rewrite the sentence.
+_Linted: `first-person`. See [Lint the page](./README.md#lint-the-page)._
 
 ### Group: Inclusive language
 
-Don't use these terms:
-
-- _mankind_: use _humankind_ or _people_
-- _manmade_: use _manufactured_, _artificial_, or _synthetic_
-- _middleman_: use _intermediary_
-- _blacklist_: use _denylist_ or a more precise term
-- _whitelist_: use _allowlist_ or a more precise term
+_Linted: `concise`. See [Lint the page](./README.md#lint-the-page)._
 
 ### Group: Abbreviations
 
-Write _e.g._ with both periods, not _eg._ or _eg_. Replace _i.e._, _ie._, and
-_ie_ with _that is_. Prefer _for example_ and _that is_ in prose when space
-allows. See [abbreviations](#abbreviations) for when to spell one out on first use.
+_Linted: `abbreviations`. See [Lint the page](./README.md#lint-the-page)._
 
 ### Group: Powered by
 
-Don't use _powered by_. Use _with_, _by_, or _through_, depending on the
-relationship.
+_Linted: `concise`. See [Lint the page](./README.md#lint-the-page)._
 
 ### Group: Preferred usage
 
-Use:
-
-- _Postgres_ for _PostgreSQL_
-- _concurrent connections_ for _concurrent clients_
-- _use_ for _utilize_ and _utilise_
-- _uses_ for _utilizes_ and _utilises_
-- _using_ for _utilizing_ and _utilising_
+_Linted: `concise`. See [Lint the page](./README.md#lint-the-page)._
 
 ### Group: Direct, concise language
 
-Don't use these phrases:
-
-- _aforementioned_: name the item
-- _amongst_: use _among_
-- _endeavor_ or _endeavour_: use _try_
-- _facilitate_: use _help_ or describe the action
-- _for the purpose of_: use _to_
-- _in order to_: use _to_
-- _leverage_: use _use_ or a more precise verb
-- _prior to_: use _before_
-- _subsequent to_: use _after_
-- _whilst_: use _while_
+_Linted: `concise`. See [Lint the page](./README.md#lint-the-page)._
 
 ### Group: Version comparisons
 
@@ -1024,8 +988,7 @@ See [later and earlier](#later-and-earlier) and
 
 ### Group: Internet slang
 
-Don't use _tl;dr_, _ymmv_, _rtfm_, _imo_, or _fwiw_. Write out the
-meaning or remove the aside.
+_Linted: `filler`. See [Lint the page](./README.md#lint-the-page)._
 
 ## Further reference
 

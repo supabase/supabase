@@ -1,0 +1,308 @@
+{
+  "page-1": {
+    "J1": {
+      "score": 2,
+      "why": "Opens 'This tutorial teaches you how to build a Telegram bot that transcribes...' then Learn how to."
+    },
+    "J2": {
+      "score": 2,
+      "why": "Full template: prefix, description, timeEstimate, intro, prerequisites, five ID'd phases, Result, Next steps."
+    },
+    "J3": {
+      "score": 1,
+      "why": "Phase 1 list follows context, not a lead-in: 'Telegram gives each bot a secret token that your Edge Function uses...'"
+    },
+    "J4": {
+      "score": 2,
+      "why": "Numbered imperative steps throughout; condition first, e.g. 'If you use VS Code or Cursor, select y'."
+    },
+    "J5": { "score": 2, "why": "No admonitions." },
+    "J6": { "score": 2, "why": "Present tense and you throughout." },
+    "J7": { "score": 2, "why": "Tight prose, no repeats or mannered sentences." },
+    "J8": {
+      "score": 1,
+      "why": "Bare URL as link text: 'send a message to [t.me/ElevenLabsScribeBot]'."
+    },
+    "J9": {
+      "score": 2,
+      "why": "Explanations sit before or after procedures; flag note is a one-sentence ride-along."
+    },
+    "J10": { "score": 2, "why": "No parenthetical or dash asides." },
+    "J11": { "score": 2, "why": "YOUR_ placeholders in .env and webhook URL." },
+    "J12": { "score": 2, "why": "Alt text describes each image; results restated in body text." }
+  },
+  "page-2": {
+    "J1": {
+      "score": 1,
+      "why": "Value statement sits under '## Introduction': 'In this tutorial you will learn how to build...'"
+    },
+    "J2": {
+      "score": 0,
+      "why": "No Tutorial: prefix, timeEstimate, Learn how to, numbered phases, Result, or Next steps."
+    },
+    "J3": { "score": 1, "why": "'## Requirements' list has no lead-in sentence." },
+    "J4": {
+      "score": 0,
+      "why": "All actions in prose: 'Run the /newbot command and follow the instructions... Note it down securely'."
+    },
+    "J5": {
+      "score": 1,
+      "why": "Decorative note with no so-what: 'Find the example project on GitHub.'"
+    },
+    "J6": {
+      "score": 0,
+      "why": "Repeated will: 'you will receive', 'This will create', 'will look like'."
+    },
+    "J7": {
+      "score": 0,
+      "why": "Wordy: 'Now that you have all your secrets set locally, you can run the following command'."
+    },
+    "J8": {
+      "score": 0,
+      "why": "Bare URL '[t.me/ElevenLabsScribeBot]', vague '[import]', origin in '[Supabase](https://supabase.com)'."
+    },
+    "J9": {
+      "score": 1,
+      "why": "Results and asides blended into actions: 'Make a note of the function URL as you'll need it later'."
+    },
+    "J10": {
+      "score": 0,
+      "why": "Actions in parentheses: '(Replacing `<...>` with respective values)', '(you can sign up ... via database.new)'."
+    },
+    "J11": {
+      "score": 0,
+      "why": "'your_api_key', 'random_secret', '<PROJECT_REFERENCE>', '<TELEGRAM_BOT_TOKEN>'."
+    },
+    "J12": { "score": 0, "why": "Topic-name alt text: 'BotFather', 'Empty table', 'Test the bot'." }
+  },
+  "page-3": {
+    "J1": {
+      "score": 1,
+      "why": "Value statement under '## Introduction' heading, not an opening sentence."
+    },
+    "J2": {
+      "score": 0,
+      "why": "No Tutorial: prefix, timeEstimate, Learn how to, numbered phases, Result, or Next steps."
+    },
+    "J3": { "score": 1, "why": "'## Prerequisites' list has no lead-in sentence." },
+    "J4": {
+      "score": 0,
+      "why": "No numbered steps: 'Run the `/newbot` command and follow the prompts... Store it securely'."
+    },
+    "J5": {
+      "score": 1,
+      "why": "Decorative note with no so-what: 'Find the example project on GitHub.'"
+    },
+    "J6": { "score": 2, "why": "Present tense: 'In this tutorial, you build'." },
+    "J7": { "score": 2, "why": "Concise, no repeated points." },
+    "J8": {
+      "score": 1,
+      "why": "Vague '[import](...)' link text; origin in '[Supabase](https://supabase.com)'."
+    },
+    "J9": { "score": 2, "why": "Context kept short and next to the action it qualifies." },
+    "J10": { "score": 2, "why": "No parenthetical or dash asides." },
+    "J11": {
+      "score": 0,
+      "why": "'your_api_key', 'random_secret', '<TELEGRAM_BOT_TOKEN>', '<PROJECT_REFERENCE>'."
+    },
+    "J12": { "score": 1, "why": "setWebhook response 'Webhook was set' appears only in the image." }
+  },
+  "page-4": {
+    "J1": {
+      "score": 2,
+      "why": "Opens with 'This tutorial teaches you how to build a Telegram bot...' and Learn how to."
+    },
+    "J2": { "score": 1, "why": "Missing timeEstimate, '## Result', and '## Next steps'." },
+    "J3": { "score": 2, "why": "Every list has a lead-in sentence." },
+    "J4": {
+      "score": 1,
+      "why": "Setup and deploy actions spread across unnumbered subsections instead of numbered steps."
+    },
+    "J5": { "score": 2, "why": "No admonitions." },
+    "J6": { "score": 2, "why": "Present tense and you throughout." },
+    "J7": { "score": 2, "why": "Tight prose." },
+    "J8": {
+      "score": 1,
+      "why": "Vague link text: '[import them](https://docs.deno.com/examples/npm/)'."
+    },
+    "J9": {
+      "score": 2,
+      "why": "Flag explanation is a one-sentence ride-along before the command."
+    },
+    "J10": { "score": 2, "why": "No parenthetical or dash asides." },
+    "J11": { "score": 2, "why": "YOUR_ placeholders throughout." },
+    "J12": { "score": 2, "why": "Descriptive alt text; results stated in body." }
+  },
+  "page-5": {
+    "J1": { "score": 2, "why": "Opens with value statement naming the bot, then Learn how to." },
+    "J2": { "score": 2, "why": "Full template with six ID'd phases, Result, and Next steps." },
+    "J3": { "score": 2, "why": "Every list and procedure has a colon lead-in." },
+    "J4": {
+      "score": 2,
+      "why": "Numbered steps; 'If you don't have a Supabase project yet, create one' puts condition first."
+    },
+    "J5": { "score": 2, "why": "No admonitions." },
+    "J6": { "score": 2, "why": "Present tense and you throughout." },
+    "J7": { "score": 2, "why": "No repeats or mannered prose." },
+    "J8": { "score": 1, "why": "Bare URL '[t.me/ElevenLabsScribeBot]' and vague '[import them]'." },
+    "J9": {
+      "score": 2,
+      "why": "One-sentence facts ride along in steps; explanation follows the code."
+    },
+    "J10": { "score": 2, "why": "No parenthetical or dash asides." },
+    "J11": { "score": 1, "why": ".env uses 'your_api_key', 'your_bot_token', 'random_secret'." },
+    "J12": { "score": 2, "why": "Descriptive alt text; results in body." }
+  },
+  "page-6": {
+    "J1": { "score": 2, "why": "Opens with value statement and Learn how to." },
+    "J2": { "score": 1, "why": "Missing timeEstimate, '## Result', and '## Next steps'." },
+    "J3": {
+      "score": 1,
+      "why": "Phase 1 list follows context: 'BotFather gives you the token that your function uses to reply'."
+    },
+    "J4": {
+      "score": 1,
+      "why": "Condition after instruction: 'Link the local project... If you don't have a project yet, create one'."
+    },
+    "J5": { "score": 2, "why": "No admonitions." },
+    "J6": { "score": 2, "why": "Present tense and you throughout." },
+    "J7": { "score": 2, "why": "Tight prose." },
+    "J8": {
+      "score": 1,
+      "why": "Vague link text: '[import them](/docs/guides/functions/dependencies)'."
+    },
+    "J9": { "score": 2, "why": "Context separated from steps." },
+    "J10": { "score": 2, "why": "No parenthetical or dash asides." },
+    "J11": { "score": 2, "why": "YOUR_ placeholders throughout." },
+    "J12": { "score": 2, "why": "Descriptive alt text; webhook response given as text." }
+  },
+  "page-7": {
+    "J1": {
+      "score": 2,
+      "why": "Opens 'This tutorial teaches you how to build a Telegram bot that transcribes...'"
+    },
+    "J2": {
+      "score": 0,
+      "why": "No description, timeEstimate, Learn how to, What you'll build, numbered phases, Result, Next steps."
+    },
+    "J3": { "score": 2, "why": "Every list has a lead-in sentence." },
+    "J4": {
+      "score": 1,
+      "why": "Condition after instruction: 'First, link your local project... If you don't have a project, create one'."
+    },
+    "J5": { "score": 2, "why": "No admonitions." },
+    "J6": { "score": 2, "why": "Present tense and you throughout." },
+    "J7": { "score": 2, "why": "Concise." },
+    "J8": { "score": 2, "why": "Descriptive, introduced links, e.g. '[import npm packages]'." },
+    "J9": { "score": 2, "why": "Explanations are short ride-alongs before commands." },
+    "J10": { "score": 2, "why": "No parenthetical or dash asides." },
+    "J11": { "score": 2, "why": "YOUR_ placeholders throughout." },
+    "J12": { "score": 2, "why": "Descriptive alt text; results in body." }
+  },
+  "page-8": {
+    "J1": { "score": 2, "why": "Opens with value statement and Learn how to." },
+    "J2": { "score": 2, "why": "Full template with six ID'd phases, Result, and Next steps." },
+    "J3": { "score": 2, "why": "Every list has a lead-in sentence." },
+    "J4": { "score": 2, "why": "Numbered imperative steps; conditions first." },
+    "J5": { "score": 2, "why": "No admonitions." },
+    "J6": { "score": 2, "why": "Present tense and you throughout." },
+    "J7": { "score": 2, "why": "Tight prose." },
+    "J8": {
+      "score": 1,
+      "why": "Vague link text: '[import them](https://docs.deno.com/examples/npm/)'."
+    },
+    "J9": { "score": 2, "why": "Flag note placed after command as a ride-along fact." },
+    "J10": { "score": 2, "why": "No parenthetical or dash asides." },
+    "J11": { "score": 2, "why": "YOUR_ placeholders throughout." },
+    "J12": { "score": 2, "why": "Descriptive alt text; webhook response as text." }
+  },
+  "page-9": {
+    "J1": {
+      "score": 2,
+      "why": "Opens 'Build a Telegram bot that transcribes audio and video messages in 99 languages...'"
+    },
+    "J2": {
+      "score": 2,
+      "why": "Full template: frontmatter, intro, four ID'd phases, Result, Next steps."
+    },
+    "J3": { "score": 2, "why": "Every list has a lead-in sentence." },
+    "J4": {
+      "score": 0,
+      "why": "No numbered steps: 'Run the `/newbot` command and follow the prompts... Store it securely'."
+    },
+    "J5": { "score": 2, "why": "No admonitions." },
+    "J6": { "score": 2, "why": "Present tense and you throughout." },
+    "J7": { "score": 2, "why": "Concise." },
+    "J8": { "score": 2, "why": "Link text names destinations; links introduced." },
+    "J9": {
+      "score": 2,
+      "why": "JWT context precedes the deploy command, not threaded through steps."
+    },
+    "J10": { "score": 2, "why": "No parenthetical or dash asides." },
+    "J11": { "score": 2, "why": "YOUR_ placeholders throughout." },
+    "J12": { "score": 2, "why": "Descriptive alt text; results in body." }
+  },
+  "page-10": {
+    "J1": { "score": 2, "why": "Opens with value statement and Learn how to." },
+    "J2": { "score": 2, "why": "Full template with five ID'd phases, Result, and Next steps." },
+    "J3": { "score": 2, "why": "Every list has a lead-in, including Result's 'you practiced:'." },
+    "J4": {
+      "score": 1,
+      "why": "Condition after instruction: 'Link your local project... If you don't have a project, create one'."
+    },
+    "J5": { "score": 2, "why": "No admonitions." },
+    "J6": { "score": 2, "why": "Present tense and you throughout." },
+    "J7": { "score": 2, "why": "No repeats or mannered prose." },
+    "J8": {
+      "score": 1,
+      "why": "Vague link text: '[import them](https://docs.deno.com/examples/npm/)'."
+    },
+    "J9": { "score": 2, "why": "Explanations are one-sentence ride-alongs in steps." },
+    "J10": { "score": 2, "why": "No parenthetical or dash asides." },
+    "J11": { "score": 2, "why": "YOUR_ placeholders throughout." },
+    "J12": { "score": 2, "why": "Descriptive alt text; results in body." }
+  },
+  "page-11": {
+    "J1": { "score": 2, "why": "Opens with value statement and Learn how to." },
+    "J2": {
+      "score": 1,
+      "why": "Test steps placed under '## Result'; leftover subtitle; says 'At the end of this phase'."
+    },
+    "J3": {
+      "score": 1,
+      "why": "Phase 1 list follows context: 'Your Edge Function uses the token to download files and send replies.'"
+    },
+    "J4": { "score": 2, "why": "Numbered steps; conditions first." },
+    "J5": { "score": 2, "why": "No admonitions." },
+    "J6": { "score": 2, "why": "Present tense and you throughout." },
+    "J7": { "score": 2, "why": "Concise." },
+    "J8": {
+      "score": 1,
+      "why": "Vague '[import them]'; long '[example project in the ElevenLabs repository on GitHub]'."
+    },
+    "J9": { "score": 2, "why": "Context separated from steps." },
+    "J10": { "score": 2, "why": "No parenthetical or dash asides." },
+    "J11": { "score": 2, "why": "YOUR_ placeholders throughout." },
+    "J12": { "score": 2, "why": "Descriptive alt text; results in body." }
+  },
+  "page-12": {
+    "J1": { "score": 2, "why": "Opens with value statement and Learn how to." },
+    "J2": { "score": 1, "why": "Missing timeEstimate, '## Result', and '## Next steps'." },
+    "J3": { "score": 2, "why": "Every list has a lead-in sentence." },
+    "J4": {
+      "score": 1,
+      "why": "Most actions in unnumbered subsections; webhook 'Replace...' comes after the URL to open."
+    },
+    "J5": { "score": 2, "why": "No admonitions." },
+    "J6": { "score": 2, "why": "Present tense and you throughout." },
+    "J7": { "score": 2, "why": "Concise." },
+    "J8": {
+      "score": 1,
+      "why": "Vague link text: '[import them](https://docs.deno.com/examples/npm/)'."
+    },
+    "J9": { "score": 2, "why": "Context brief and placed before commands." },
+    "J10": { "score": 2, "why": "No parenthetical or dash asides." },
+    "J11": { "score": 2, "why": "YOUR_ placeholders throughout." },
+    "J12": { "score": 2, "why": "Descriptive alt text; results in body." }
+  }
+}
