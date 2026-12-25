@@ -246,29 +246,54 @@ const isNumericType = (type: InferredColumnType) => type === 'int8' || type === 
  * makes the whole column text.
  */
 const inferNumericColumnType = (values: unknown[]): 'int8' | 'float8' | 'text' => {
-  const cells = values.filter((value) => !isNil(value)).map((value) => String(value).trim())
+  const cells = values.map((value) => String(value).trim())
 
   const integers = cells.filter((cell) => INTEGER_REGEX.test(cell))
-  if (integers.length === cells.length) {
-    const fitsInt8 = integers.every((cell) => {
-      const value = BigInt(cell)
-      return value >= INT8_MIN && value <= INT8_MAX
-    })
-    return fitsInt8 ? 'int8' : 'text'
-  }
+  const fitsInt8 = integers.every((cell) => {
+    const value = BigInt(cell)
+    return value >= INT8_MIN && value <= INT8_MAX
+  })
+  // Also next to decimals, as an integer this long is more likely an ID than a quantity
+  if (!fitsInt8) return 'text'
+  if (integers.length === cells.length) return 'int8'
 
   const isAllNumeric = cells.every((cell) => INTEGER_REGEX.test(cell) || DECIMAL_REGEX.test(cell))
   return isAllNumeric && cells.every(fitsFloat8) ? 'float8' : 'text'
+}
+
+const DATE_REGEXES = [
+  // 2022-12-25
+  /^\d{4}[-/]\d{1,2}[-/]\d{1,2}(?!\d)/,
+  // 12/25/2022, 12-25-2022, 12.25.2022
+  /^\d{1,2}([-/.])\d{1,2}\1\d{4}(?!\d)/,
+  // 12/25/22
+  /^\d{1,2}\/\d{1,2}\/\d{2}(?!\d)/,
+  // 25 Dec 2022, 25-Dec-2022, Sun, 25 Dec 2022
+  /^(?:(?:mon|tue|wed|thu|fri|sat|sun)[a-z]*,? +)?\d{1,2}[ -](?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*[ -]\d{4}(?!\d)/i,
+  // Dec 25 2022, December 25, 2022, Sun Dec 25 2022
+  /^(?:(?:mon|tue|wed|thu|fri|sat|sun)[a-z]*,? +)?(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]* +\d{1,2},? +\d{4}(?!\d)/i,
+]
+
+/**
+ * `Date.parse()` and dayjs also accept text that isn't a date, such as `Item 1`, `SKU-12` or the
+ * version `1.2.3`, so text has to start with a full date as well.
+ */
+const isTimestamp = (value: unknown) => {
+  if (typeof value === 'string' && !DATE_REGEXES.some((regex) => regex.test(value.trim()))) {
+    return false
+  }
+  return dayjs(String(value), 'YYYY-MM-DD hh:mm:ss').isValid()
 }
 
 export const inferColumnType = (column: string, rows: unknown[]): InferredColumnType => {
   // General strategy is to check the first value first, before checking across all the rows
   // to ensure uniformity in data type. Thinking we do this as an optimization instead of
   // checking all the rows up front.
-  const columnDataAcrossRows = rows.map((row) => getCell(row, column))
+  //
   // Only null cells are skipped. An empty string or a cell of spaces is inserted as it is, which
   // a numeric column would reject.
-  const columnData = columnDataAcrossRows.find((value) => !isNil(value))
+  const values = rows.map((row) => getCell(row, column)).filter((value) => !isNil(value))
+  const columnData = values[0]
 
   // Unable to infer any type as there's no data, default to text
   if (isNil(columnData)) {
@@ -277,17 +302,14 @@ export const inferColumnType = (column: string, rows: unknown[]): InferredColumn
 
   // Infer numerical data type (defaults to either int8 or float8)
   if (!Number.isNaN(Number(columnData))) {
-    return inferNumericColumnType(columnDataAcrossRows)
+    return inferNumericColumnType(values)
   }
 
   // Infer boolean type
-  const firstCellLowerCase = columnData.toString().toLowerCase()
+  const firstCellLowerCase = String(columnData).toLowerCase()
   if (firstCellLowerCase === 'true' || firstCellLowerCase === 'false') {
-    const isAllBoolean = columnDataAcrossRows.every((item) => {
-      if (item === null || item === undefined) {
-        return true
-      }
-      const cellLowerCase = item.toString().toLowerCase()
+    const isAllBoolean = values.every((item) => {
+      const cellLowerCase = String(item).toLowerCase()
       return cellLowerCase === 'true' || cellLowerCase === 'false'
     })
     if (isAllBoolean) {
@@ -297,7 +319,7 @@ export const inferColumnType = (column: string, rows: unknown[]): InferredColumn
 
   // Infer json type
   if (tryParseJson(columnData)) {
-    const isAllJson = columnDataAcrossRows.every((item) => tryParseJson(item))
+    const isAllJson = values.every((item) => tryParseJson(item))
     if (isAllJson) {
       return 'jsonb'
     }
@@ -305,10 +327,7 @@ export const inferColumnType = (column: string, rows: unknown[]): InferredColumn
 
   // Infer datetime type
   if (Date.parse(String(columnData))) {
-    const isAllTimestamptz = columnDataAcrossRows.every((item) =>
-      dayjs(String(item), 'YYYY-MM-DD hh:mm:ss').isValid()
-    )
-
+    const isAllTimestamptz = values.every(isTimestamp)
     if (isAllTimestamptz) {
       return 'timestamptz'
     }

@@ -57,6 +57,16 @@ describe('SpreadsheetImport.utils: parseSpreadsheet', () => {
     },
     { description: 'only empty cells', values: fillChunk(''), expected: 'text' },
     {
+      description: 'dates, then a chunk of empty cells and a date',
+      values: [...fillChunk('2022-12-25'), ...fillChunk(''), '2022-12-26'],
+      expected: 'timestamptz',
+    },
+    {
+      description: 'an integer past int8, then a decimal in a later chunk',
+      values: ['9223372036854775808', ...fillChunk('1'), '1.5'],
+      expected: 'text',
+    },
+    {
       description: 'integers, then a code in a later chunk',
       values: [...fillChunk('1'), '02134'],
       expected: 'text',
@@ -82,6 +92,12 @@ describe('SpreadsheetImport.utils: parseSpreadsheet', () => {
   test.each([
     { description: 'an empty first cell', cells: ['', '1', '2'], expected: 'int8' },
     { description: 'a cell of spaces', cells: ['', '1', ' '], expected: 'text' },
+    { description: 'JSON and empty cells', cells: ['{}', '', '[]'], expected: 'jsonb' },
+    {
+      description: 'dates and empty cells',
+      cells: ['', '2022-12-25', '', '2022-12-26'],
+      expected: 'timestamptz',
+    },
     {
       description: 'empty cells that are kept as empty strings',
       cells: ['', '1.5'],
