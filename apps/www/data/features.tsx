@@ -3282,7 +3282,7 @@ Use the Supabase Kotlin SDK, \`supabase-kt\`, to sign in users, query Postgres, 
 Postgrest, Storage, Realtime, and Functions support JVM, Android, JS, Wasm, Apple, Windows, and Linux targets. Auth supports the same targets, with built-in OAuth on JVM, Android, JS, Wasm, iOS, and macOS. On Linux, Auth doesn't keep the session after a restart.
 
 ## Get started
-Add \`io.supabase:bom:4.0.0-alpha-1\`, the modules your app calls, and a Ktor 3 client engine for each target to your Gradle build. [Installing](https://supabase.com/docs/reference/kotlin/v4/installing) lists the modules, and the [Kotlin reference](https://supabase.com/docs/reference/kotlin/v4/introduction) covers each one. To move an app from 3.x, follow the [migration guide](https://github.com/supabase/supabase-kt/blob/master/MIGRATION.md#migrating-from-version-3x-to-400).
+Add \`io.supabase:bom:4.0.0-alpha-2\`, the modules your app calls, and a Ktor 3 client engine for each target to your Gradle build. [Installing](https://supabase.com/docs/reference/kotlin/v4/installing) lists the modules, and the [Kotlin reference](https://supabase.com/docs/reference/kotlin/v4/introduction) covers each one. To move an app from 3.x, follow the [migration guide](https://github.com/supabase/supabase-kt/blob/master/MIGRATION.md#migrating-from-version-3x-to-400).
 `,
     icon: KotlinIcon,
     products: [ADDITIONAL_PRODUCTS.PLATFORM],
