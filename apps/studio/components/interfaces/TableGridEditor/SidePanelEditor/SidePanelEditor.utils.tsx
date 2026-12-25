@@ -46,7 +46,8 @@ import {
   updateTable as updateTableMutation,
 } from '@/data/tables/table-update-mutation'
 import { getTables } from '@/data/tables/tables-query'
-import { isObject, isObjectContainingKeys, timeout, tryParseJson } from '@/lib/helpers'
+import { getErrorMessage } from '@/lib/get-error-message'
+import { isObject, timeout, tryParseJson } from '@/lib/helpers'
 import type { SafePostgresColumn } from '@/lib/postgres-types'
 import { RoleImpersonationState, wrapWithRoleImpersonation } from '@/lib/role-impersonation'
 import type { useTrack } from '@/lib/telemetry/track'
@@ -55,6 +56,7 @@ import { isRoleImpersonationEnabled } from '@/state/role-impersonation-state'
 import type { SidePanel } from '@/state/table-editor'
 
 const BATCH_SIZE = 1000
+const INSERT_TIMEOUT_MS = 30_000
 const CHUNK_SIZE = 1024 * 1024 * 0.1 // 0.1MB
 
 type Track = ReturnType<typeof useTrack>
@@ -649,6 +651,8 @@ export const createTable = async ({
     }
   )
 
+  let importError: unknown
+
   // If the user is importing data via a spreadsheet
   if (importContent !== undefined) {
     await Sentry.startSpan(
@@ -662,7 +666,7 @@ export const createTable = async ({
 
         if (importContent.file && importContent.rowCount > 0) {
           // Via a CSV file
-          const { error } = await insertRowsViaSpreadsheet({
+          const result = await insertRowsViaSpreadsheet({
             projectRef,
             connectionString,
             file: importContent.file,
@@ -687,19 +691,10 @@ export const createTable = async ({
             },
             emptyStringAsNullHeaders: importContent.emptyStringAsNullHeaders,
           })
-
-          if (error !== undefined) {
-            span.setAttribute('import.error', 1)
-            toast.error('Do check your spreadsheet if there are any discrepancies.')
-            const message = isObjectContainingKeys(error, ['message'])
-              ? String(error.message)
-              : 'An unknown error occurred during data import.'
-            toast.error(message)
-            console.error('Error:', { error, message })
-          }
+          importError = result.error
         } else {
           // Via text copy and paste
-          await insertTableRows({
+          const result = await insertTableRows({
             projectRef,
             connectionString,
             table,
@@ -723,6 +718,11 @@ export const createTable = async ({
             },
             emptyStringAsNullHeaders: importContent.emptyStringAsNullHeaders,
           })
+          importError = result.error
+        }
+
+        if (importError !== undefined) {
+          span.setAttribute('import.error', 1)
         }
 
         // For identity columns, manually raise the sequences (batched for performance)
@@ -738,15 +738,26 @@ export const createTable = async ({
             ),
             ';\n'
           )
-          await executeSql({
-            projectRef,
-            connectionString,
-            sqlOrigin: 'studio',
-            queryName: 'sequences-update-batch-create-table',
-            sql: updateSequenceSQL,
-            queryKey: ['sequences', 'update-batch'],
-            grant: unguarded.migrating,
-          })
+          try {
+            await executeSql({
+              projectRef,
+              connectionString,
+              sqlOrigin: 'studio',
+              queryName: 'sequences-update-batch-create-table',
+              sql: updateSequenceSQL,
+              queryKey: ['sequences', 'update-batch'],
+              grant: unguarded.migrating,
+            })
+          } catch (error) {
+            // The table exists at this point, so report this along with any import error
+            const sequenceMessage = `Failed to update the identity sequence: ${getErrorMessage(error, 'Unknown error')}`
+            importError = new Error(
+              importError === undefined
+                ? sequenceMessage
+                : `${getErrorMessage(importError, 'An unknown error occurred during import')} (${sequenceMessage})`
+            )
+            span.setAttribute('import.error', 1)
+          }
         }
       }
     )
@@ -764,8 +775,8 @@ export const createTable = async ({
     }
   )
 
-  // Finally, return the created table
-  return { table }
+  // Finally, return the created table, along with the error if importing its data failed
+  return { table, importError }
 }
 
 /** TODO: Refactor to do in a single transaction */
@@ -1361,6 +1372,7 @@ export async function insertRowsViaSpreadsheet({
 
         resolve({ error: insertError })
       },
+      error: (error) => resolve({ error }),
     })
   })
 }
@@ -1421,7 +1433,12 @@ export async function insertTableRows({
           insertProgress = insertProgress + batch.length / rows.length
           resolve({})
         }),
-        timeout(30_000),
+        timeout(INSERT_TIMEOUT_MS).then(() => {
+          // The request isn't cancelled, so the database can still commit these rows
+          throw new Error(
+            `The insert didn't finish within ${INSERT_TIMEOUT_MS / 1000} seconds and may still add rows. Refresh the table and check its rows before importing again.`
+          )
+        }),
       ])
     }
   })

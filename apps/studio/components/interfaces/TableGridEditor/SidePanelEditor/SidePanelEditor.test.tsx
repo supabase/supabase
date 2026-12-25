@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event'
 import { LOCAL_STORAGE_KEYS } from 'common'
 import { mockAnimationsApi } from 'jsdom-testing-mocks'
 import { http, HttpResponse } from 'msw'
+import { toast } from 'sonner'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 
@@ -96,10 +97,12 @@ const setupApiMocks = ({
   dbSchema,
   executedQueries,
   executedQueryKeys,
+  insertErrorMessage,
 }: {
   dbSchema: string
   executedQueries: string[]
   executedQueryKeys?: string[]
+  insertErrorMessage?: string
 }) => {
   mockProjectGrantContext({ ref: 'default' })
   mockProjectSettings()
@@ -125,6 +128,10 @@ const setupApiMocks = ({
       const body = (await request.json()) as { query: string }
       const query = body.query
       executedQueries.push(query)
+
+      if (insertErrorMessage && /^insert into/i.test(query.trim())) {
+        return HttpResponse.json({ message: insertErrorMessage }, { status: 400 })
+      }
 
       if (key === 'schemas') {
         return HttpResponse.json<Schema[]>([
@@ -342,5 +349,61 @@ describe('SidePanelEditor new-table draft schema binding', () => {
     })
 
     expect(await screen.findByRole('dialog')).toHaveTextContent('Create a new table under public')
+  })
+})
+
+describe('SidePanelEditor new table from pasted data', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it('reports an error instead of success when the rows fail to insert', async () => {
+    const user = userEvent.setup()
+    const toastSuccess = vi.spyOn(toast, 'success')
+    const toastError = vi.spyOn(toast, 'error')
+    const onTableCreated = vi.fn()
+    setupApiMocks({
+      dbSchema: 'public',
+      executedQueries: [],
+      insertErrorMessage: 'value is out of range for type bigint',
+    })
+
+    const tableEditor = createTableEditorState()
+    customRender(
+      <TableEditorStateContext.Provider value={tableEditor}>
+        <TabsStateContext.Provider value={createTabsState('default')}>
+          <SidePanelEditor onTableCreated={onTableCreated} />
+        </TabsStateContext.Provider>
+      </TableEditorStateContext.Provider>,
+      { router: createEditorRouter('/project/default/editor?schema=public') }
+    )
+    act(() => {
+      tableEditor.onAddTable()
+    })
+
+    await user.click(await screen.findByTestId('table-name-input'))
+    await user.paste('payments')
+
+    await user.click(screen.getByRole('button', { name: 'Import data from CSV' }))
+    await user.click(await screen.findByRole('tab', { name: 'Paste text' }))
+    await user.click(within(screen.getByRole('tabpanel')).getByRole('textbox'))
+    await user.paste('customer,amount\nacme,42')
+    await screen.findByText(/Your table will have 1 rows/)
+    const saveButtons = screen.getAllByRole('button', { name: 'Save' })
+    await user.click(saveButtons[saveButtons.length - 1])
+    await waitFor(() => {
+      expect(screen.queryByRole('tab', { name: 'Paste text' })).not.toBeInTheDocument()
+    })
+
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+
+    await waitFor(() => {
+      expect(onTableCreated).toHaveBeenCalled()
+    })
+    expect(toastError).toHaveBeenCalledWith(
+      'Created table payments, but there was an error importing its data: value is out of range for type bigint',
+      expect.anything()
+    )
+    expect(toastSuccess).not.toHaveBeenCalled()
   })
 })
