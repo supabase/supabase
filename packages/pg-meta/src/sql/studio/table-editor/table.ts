@@ -97,9 +97,11 @@ export const getTableEditorSql = ({ id }: { id?: number }): SafeSqlFragment => {
         from pg_index i
         join pg_class c on i.indrelid = c.oid
         join pg_namespace n on c.relnamespace = n.oid
-		join pg_attribute a on a.attrelid = c.oid and a.attnum = any(i.indkey)
+        cross join lateral unnest(i.indkey::int2[]) with ordinality as k(attnum, ord)
+		join pg_attribute a on a.attrelid = c.oid and a.attnum = k.attnum
         where i.indisprimary
             and i.indrelid = ${literal(id)}
+            and k.ord <= i.indnkeyatts
         group by i.indrelid
     ),
     index_cols as (

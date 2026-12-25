@@ -2047,4 +2047,240 @@ describe('Table Row Query', () => {
     expect(queryResultWithFilter.length).toBe(1)
     expect(queryResultWithFilter[0].collation).toBe('value2')
   })
+
+  withTestDatabase(
+    'should append the primary key as a tie-breaker when sorting by a non-unique column',
+    async (db) => {
+      await db.executeQuery(`
+          CREATE TABLE test_sort_tiebreaker (
+            id SERIAL PRIMARY KEY,
+            title TEXT NOT NULL,
+            tier TEXT
+          );
+
+          INSERT INTO test_sort_tiebreaker (title, tier)
+          SELECT 'Film ' || g, 'medium' FROM generate_series(1, 250) AS g;
+        `)
+
+      const { sql: tablesSql, zod: tablesZod } = pgMeta.tables.list()
+      const tables = tablesZod.parse(await db.executeQuery(tablesSql))
+      const testTable = tables.find((table) => table.name === 'test_sort_tiebreaker')
+      expect(testTable).toBeDefined()
+
+      const sorts: Sort[] = [
+        { column: 'tier', table: 'test_sort_tiebreaker', ascending: false, nullsFirst: false },
+      ]
+      const filters: Filter[] = [{ column: 'tier', operator: '~~*', value: 'med' }]
+
+      const buildSql = (page: number) =>
+        getTableRowsSql({ table: testTable!, filters, sorts, page, limit: 100 })
+
+      // The primary key is appended after the user's sort
+      expect(buildSql(1)).toContain(
+        `order by test_sort_tiebreaker.tier desc nulls last, test_sort_tiebreaker.id asc nulls last limit 100 offset 0`
+      )
+
+      // Every row appears on exactly one page, in a stable order
+      const pages = [
+        await db.executeQuery(buildSql(1)),
+        await db.executeQuery(buildSql(2)),
+        await db.executeQuery(buildSql(3)),
+      ]
+      expect(pages.map((rows: any[]) => rows.length)).toEqual([100, 100, 50])
+
+      const ids = pages.flatMap((rows: any[]) => rows.map((row) => row.id))
+      expect(new Set(ids).size).toBe(250)
+      expect(ids).toEqual(Array.from({ length: 250 }, (_, i) => i + 1))
+      expect(pages[0].at(-1).id).toBe(100)
+      expect(pages[1].at(-1).id).toBe(200)
+    }
+  )
+
+  withTestDatabase(
+    'should not repeat the primary key when it is already part of the sort',
+    async (db) => {
+      await db.executeQuery(`
+          CREATE TABLE test_sort_pk_only (
+            id SERIAL PRIMARY KEY,
+            name TEXT
+          );
+        `)
+
+      const { sql: tablesSql, zod: tablesZod } = pgMeta.tables.list()
+      const tables = tablesZod.parse(await db.executeQuery(tablesSql))
+      const testTable = tables.find((table) => table.name === 'test_sort_pk_only')
+      expect(testTable).toBeDefined()
+
+      const sql = getTableRowsSql({
+        table: testTable!,
+        sorts: [{ column: 'id', table: 'test_sort_pk_only', ascending: false, nullsFirst: false }],
+        page: 1,
+        limit: 10,
+      })
+
+      expect(sql).toContain(`order by test_sort_pk_only.id desc nulls last limit 10 offset 0`)
+      expect(sql.match(/test_sort_pk_only\.id/g)).toHaveLength(1)
+    }
+  )
+
+  withTestDatabase(
+    'should append the remaining columns of a composite primary key as tie-breakers',
+    async (db) => {
+      await db.executeQuery(`
+          CREATE TABLE test_sort_composite_pk (
+            tenant_id INT,
+            item_id INT,
+            label TEXT,
+            PRIMARY KEY (tenant_id, item_id)
+          );
+        `)
+
+      const { sql: tablesSql, zod: tablesZod } = pgMeta.tables.list()
+      const tables = tablesZod.parse(await db.executeQuery(tablesSql))
+      const testTable = tables.find((table) => table.name === 'test_sort_composite_pk')
+      expect(testTable).toBeDefined()
+
+      // Sorting by a column that is part of the key only appends the other key column
+      const sqlByKeyColumn = getTableRowsSql({
+        table: testTable!,
+        sorts: [
+          {
+            column: 'tenant_id',
+            table: 'test_sort_composite_pk',
+            ascending: true,
+            nullsFirst: false,
+          },
+        ],
+        page: 1,
+        limit: 10,
+      })
+      expect(sqlByKeyColumn).toContain(
+        `order by test_sort_composite_pk.tenant_id asc nulls last, test_sort_composite_pk.item_id asc nulls last limit 10 offset 0`
+      )
+
+      // Sorting by a non-key column appends the whole key
+      const sqlByLabel = getTableRowsSql({
+        table: testTable!,
+        sorts: [
+          {
+            column: 'label',
+            table: 'test_sort_composite_pk',
+            ascending: true,
+            nullsFirst: false,
+          },
+        ],
+        page: 1,
+        limit: 10,
+      })
+      expect(sqlByLabel).toContain(
+        `order by test_sort_composite_pk.label asc nulls last, test_sort_composite_pk.tenant_id asc nulls last, test_sort_composite_pk.item_id asc nulls last limit 10 offset 0`
+      )
+    }
+  )
+
+  withTestDatabase(
+    'should leave the sort untouched for tables without a primary key',
+    async (db) => {
+      await db.executeQuery(`
+          CREATE TABLE test_sort_no_pk (
+            name TEXT,
+            value INTEGER
+          );
+        `)
+
+      const { sql: tablesSql, zod: tablesZod } = pgMeta.tables.list()
+      const tables = tablesZod.parse(await db.executeQuery(tablesSql))
+      const testTable = tables.find((table) => table.name === 'test_sort_no_pk')
+      expect(testTable).toBeDefined()
+
+      const sql = getTableRowsSql({
+        table: testTable!,
+        sorts: [{ column: 'name', table: 'test_sort_no_pk', ascending: true, nullsFirst: false }],
+        page: 1,
+        limit: 10,
+      })
+
+      expect(sql).toContain(`order by test_sort_no_pk.name asc nulls last limit 10 offset 0`)
+    }
+  )
+
+  withTestDatabase(
+    'should not use INCLUDE columns of the primary key as sort tie-breakers',
+    async (db) => {
+      await db.executeQuery(`
+        CREATE TABLE test_sort_pk_include (
+          id INT,
+          tier TEXT,
+          payload JSON,
+          PRIMARY KEY (id) INCLUDE (payload)
+        );
+      `)
+
+      const { sql: tablesSql, zod: tablesZod } = pgMeta.tables.list()
+      const tables = tablesZod.parse(await db.executeQuery(tablesSql))
+      const testTable = tables.find((table) => table.name === 'test_sort_pk_include')
+      expect(testTable).toBeDefined()
+
+      // The metadata contains only the real key column
+      expect(testTable!.primary_keys.map((pk) => pk.name)).toEqual(['id'])
+
+      const sql = getTableRowsSql({
+        table: testTable!,
+        sorts: [
+          { column: 'tier', table: 'test_sort_pk_include', ascending: true, nullsFirst: false },
+        ],
+        page: 1,
+        limit: 10,
+      })
+
+      expect(sql).toContain(
+        `order by test_sort_pk_include.tier asc nulls last, test_sort_pk_include.id asc nulls last limit 10 offset 0`
+      )
+
+      // Postgres must accept the query (ordering by a json column would fail)
+      await expect(db.executeQuery(sql)).resolves.toEqual([])
+    }
+  )
+
+  withTestDatabase(
+    'should keep every column of a composite primary key once and skip INCLUDE columns',
+    async (db) => {
+      await db.executeQuery(`
+        CREATE TABLE test_sort_composite_include (
+          a INT,
+          b INT,
+          label TEXT,
+          payload JSON,
+          PRIMARY KEY (a, b) INCLUDE (payload)
+        );
+      `)
+
+      const { sql: tablesSql, zod: tablesZod } = pgMeta.tables.list()
+      const tables = tablesZod.parse(await db.executeQuery(tablesSql))
+      const testTable = tables.find((table) => table.name === 'test_sort_composite_include')
+      expect(testTable).toBeDefined()
+
+      // Exact array: fails on [a, a, b, b] and on [a, b, payload]
+      expect(testTable!.primary_keys.map((pk) => pk.name)).toEqual(['a', 'b'])
+
+      const sql = getTableRowsSql({
+        table: testTable!,
+        sorts: [
+          {
+            column: 'label',
+            table: 'test_sort_composite_include',
+            ascending: true,
+            nullsFirst: false,
+          },
+        ],
+        page: 1,
+        limit: 10,
+      })
+
+      expect(sql).toContain(
+        `order by test_sort_composite_include.label asc nulls last, test_sort_composite_include.a asc nulls last, test_sort_composite_include.b asc nulls last limit 10 offset 0`
+      )
+      await expect(db.executeQuery(sql)).resolves.toEqual([])
+    }
+  )
 })

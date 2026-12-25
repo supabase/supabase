@@ -74,15 +74,17 @@ FROM
           'table_name', c.relname,
           'name', a.attname
         )
-        order by array_position(i.indkey, a.attnum)
+        order by k.ord
       ) as primary_keys
     from
       pg_index i
       join pg_class c on i.indrelid = c.oid
       join pg_namespace n on c.relnamespace = n.oid
-      join pg_attribute a on a.attrelid = c.oid and a.attnum = any(i.indkey)
+      cross join lateral unnest(i.indkey::int2[]) with ordinality as k(attnum, ord)
+      join pg_attribute a on a.attrelid = c.oid and a.attnum = k.attnum
     where
       i.indisprimary${pkScope}
+      and k.ord <= i.indnkeyatts
     group by c.oid
   ) as pk
   on pk.table_id = c.oid
