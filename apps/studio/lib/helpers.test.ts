@@ -12,7 +12,6 @@ import {
   getBasePathURL,
   getDatabaseMajorVersion,
   getDistanceLatLonKM,
-  getSemanticVersion,
   getURL,
   isValidHttpUrl,
   makeRandomString,
@@ -490,32 +489,6 @@ SELECT * FROM users
 SELECT * FROM users
         `)
   })
-})
-
-describe('getSemanticVersion', () => {
-  it('should return the semantic version', () => {
-    const result = getSemanticVersion('supabase-postgres-14.1.0.88')
-
-    expect(result).toEqual(141088)
-  })
-
-  it.each(['arm', 'arm64', 'x86_64', 'aarch64', 'amd64'])(
-    'should handle the %s architecture prefix',
-    (arch) => {
-      expect(getSemanticVersion(`supabase-postgres-${arch}-17.9.0.019`)).toEqual(1790019)
-    }
-  )
-
-  it('should handle a release suffix', () => {
-    expect(getSemanticVersion('supabase-postgres-14.1.0.99-vault-rc1')).toEqual(141099)
-  })
-
-  it.each(['supabase-postgres-custom-123', 'CUSTOM_AMI_SENTINEL'])(
-    'should return 0 for the non-version string %s',
-    (version) => {
-      expect(getSemanticVersion(version)).toEqual(0)
-    }
-  )
 })
 
 describe('getDatabaseMajorVersion', () => {

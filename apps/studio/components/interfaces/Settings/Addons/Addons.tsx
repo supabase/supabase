@@ -40,6 +40,7 @@ import {
   getPitrDisabledReason,
   isAdvancedDiskEnabled,
   isComputeAddonEnabled,
+  isPitrVersionSupported,
   LOG_DRAIN_PRICE_LABEL,
   PIPELINES_PRICE_LABEL,
   SMS_MFA_PRICE_LABEL,
@@ -79,7 +80,6 @@ import {
 } from '@/hooks/misc/useSelectedProject'
 import { getComputeSizeLabel } from '@/lib/compute-labels'
 import { DOCS_URL } from '@/lib/constants'
-import { getDatabaseMajorVersion, getSemanticVersion } from '@/lib/helpers'
 import { useTrack } from '@/lib/telemetry/track'
 import { useAddonsPagePanel } from '@/state/addons-page'
 
@@ -254,12 +254,7 @@ export const Addons = () => {
   const projectUpdateDisabled = useFlag('disableProjectCreationAndUpdate')
   const hasHipaaAddon = subscriptionHasHipaaAddon(subscription) && settings?.is_sensitive === true
 
-  // Only projects of version greater than supabase-postgrest-14.1.0.44 can use PITR
-  const hasSufficientPgVersion =
-    // introduced as generatedSemantic version could be < 141044 even if actual version is indeed past it
-    // eg. 15.1.1.2 leads to 15112
-    getDatabaseMajorVersion(selectedProject?.dbVersion ?? '') > 14 ||
-    getSemanticVersion(selectedProject?.dbVersion ?? '') >= 141044
+  const hasSufficientPgVersion = isPitrVersionSupported(selectedProject?.dbVersion)
 
   const {
     data: addons,
