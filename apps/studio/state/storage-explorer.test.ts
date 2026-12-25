@@ -390,6 +390,61 @@ describe('fetchMoreFolderContents', () => {
     expect(requestedOffsets).toEqual([0, PAGE_SIZE, PAGE_SIZE])
   })
 
+  it('keeps the manual retry when the next page fails with an empty message', async () => {
+    const files = Array.from({ length: PAGE_SIZE + 1 }, (_, i) =>
+      makeObject(`file-${String(i).padStart(3, '0')}.txt`)
+    )
+    const requestedOffsets: number[] = []
+    let failNextPage = true
+    addAPIMock({
+      method: 'post',
+      path: '/platform/storage/:ref/buckets/:id/objects/list',
+      response: async ({ request }) => {
+        const { path, options } = (await request.json()) as {
+          path: string
+          options: { offset: number; limit: number }
+        }
+        if (path !== '') return HttpResponse.json<StorageObject[]>([])
+        requestedOffsets.push(options.offset)
+        if (options.offset > 0 && failNextPage) {
+          failNextPage = false
+          return HttpResponse.json({ message: '' }, { status: 500 })
+        }
+        return HttpResponse.json<StorageObject[]>(
+          files.slice(options.offset, options.offset + options.limit)
+        )
+      },
+    })
+
+    const state = createState(makeBucket('bucket-a'))
+    state.columns = [
+      { id: null, name: 'bucket-a', path: '', status: STORAGE_ROW_STATUS.READY, items: [] },
+    ]
+    await state.fetchFolderContents({
+      bucketId: 'bucket-a',
+      folderId: null,
+      folderName: 'docs',
+      index: 0,
+    })
+
+    await state.fetchMoreFolderContents({ index: 1, column: state.columns[1]! })
+
+    // An empty message must not clear the error state: scroll-triggered loading stays
+    // paused and the manual Retry stays available until it is clicked.
+    expect(state.columns[1]?.isLoadingMoreItems).toBe(false)
+    expect(state.columns[1]?.hasMoreItems).toBe(true)
+    expect(state.columns[1]?.loadMoreError).toBe('Failed to load more items')
+    expect(requestedOffsets).toEqual([0, PAGE_SIZE])
+
+    await state.fetchMoreFolderContents({ index: 1, column: state.columns[1]! })
+
+    expect(state.columns[1]?.items.map((item) => item.name)).toEqual(
+      files.map((file) => file.name)
+    )
+    expect(state.columns[1]?.loadMoreError).toBeUndefined()
+    expect(requestedOffsets).toEqual([0, PAGE_SIZE, PAGE_SIZE])
+  })
+
   it('does not settle a failed next page onto a replacement column', async () => {
     const files = Array.from({ length: PAGE_SIZE + 1 }, (_, i) =>
       makeObject(`file-${String(i).padStart(3, '0')}.txt`)

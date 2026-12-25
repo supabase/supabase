@@ -482,7 +482,7 @@ export function createStorageExplorerState({
           isLoadingMoreItems: false,
           loadMoreError: isRequestAborted(error)
             ? 'Loading more items was cancelled'
-            : error.message,
+            : error?.message?.trim() || 'Failed to load more items',
         }))
         if (!isRequestAborted(error)) {
           toast.error(`Failed to retrieve more folder contents: ${error.message}`)
