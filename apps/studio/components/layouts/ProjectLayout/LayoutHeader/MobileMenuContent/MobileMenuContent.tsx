@@ -1,5 +1,5 @@
 import { useLocation } from '@tanstack/react-router'
-import { useFlag, useParams } from 'common'
+import { useFlag } from 'common'
 import { Home } from 'icons'
 import { ChevronLeftIcon } from 'lucide-react'
 import React, { useMemo } from 'react'
@@ -19,6 +19,7 @@ import {
 } from '@/components/layouts/Navigation/NavigationBar/NavigationBar.utils'
 import { ProductMenuBarHeader } from '@/components/layouts/Navigation/ProductMenuBar'
 import type { Route } from '@/components/ui/ui.types'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { getPathSegment } from '@/lib/pathname.utils'
@@ -39,7 +40,7 @@ export function MobileMenuContent({
   onCloseSheet,
 }: MobileMenuContentProps) {
   const pathname = useLocation({ select: (location) => location.pathname })
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const { data: project } = useSelectedProjectQuery()
   const isIssuesInboxEnabled = useFlag('issuesInbox')
   const sectionKey = getPathSegment(pathname, 3)
@@ -66,7 +67,7 @@ export function MobileMenuContent({
   const authOverviewPageEnabled = useFlag('authOverviewPage')
   const computeEnabled = useFlag('compute')
 
-  const toolRoutes = useGenerateToolRoutes()
+  const toolRoutes = useGenerateToolRoutes(ref)
   const productRoutes = useMemo(
     () =>
       generateProductRoutes(ref, project, {
@@ -88,7 +89,7 @@ export function MobileMenuContent({
       computeEnabled,
     ]
   )
-  const otherRoutes = useGenerateOtherRoutes()
+  const otherRoutes = useGenerateOtherRoutes(ref)
   const settingsRoutes = useMemo(() => generateSettingsRoutes(ref), [ref])
 
   const homeRoute: Route = useMemo(
@@ -96,7 +97,7 @@ export function MobileMenuContent({
       key: 'HOME',
       label: 'Project Overview',
       icon: <Home size={ICON_SIZE} strokeWidth={ICON_STROKE_WIDTH} />,
-      link: ref ? `/project/${ref}` : undefined,
+      link: `/project/${ref}`,
     }),
     [ref]
   )

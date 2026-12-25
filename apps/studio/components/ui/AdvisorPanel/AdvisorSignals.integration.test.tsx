@@ -6,7 +6,7 @@ import { SIDEBAR_KEYS } from '@/components/layouts/ProjectLayout/LayoutSidebar/L
 import { AdvisorPanel } from '@/components/ui/AdvisorPanel/AdvisorPanel'
 import { advisorState } from '@/state/advisor-state'
 import { sidebarManagerState } from '@/state/sidebar-manager-state'
-import { render } from '@/tests/helpers'
+import { customRender } from '@/tests/lib/custom-render'
 
 const {
   mockUseProjectLintsQuery,
@@ -23,15 +23,6 @@ const {
   mockUseNotificationsV2UpdateMutation: vi.fn(),
   mockUseTrack: vi.fn(),
 }))
-
-vi.mock('common', async () => {
-  const actual = await vi.importActual<typeof import('common')>('common')
-
-  return {
-    ...actual,
-    useParams: () => ({ ref: 'project-ref' }),
-  }
-})
 
 vi.mock('@/data/lint/lint-query', () => ({
   useProjectLintsQuery: mockUseProjectLintsQuery,
@@ -152,7 +143,7 @@ describe('Advisor signals integration', () => {
 
   it('renders and dismisses signal items in the panel', async () => {
     sidebarManagerState.openSidebar(SIDEBAR_KEYS.ADVISOR_PANEL)
-    render(<AdvisorPanel />)
+    customRender(<AdvisorPanel />, { initialUrl: '/project/project-ref' })
     expect(screen.getByText('Banned IP address')).toBeInTheDocument()
     expect(screen.getAllByText('Critical lint detail').length).toBeGreaterThan(0)
     await userEvent.click(screen.getByText('Banned IP address'))

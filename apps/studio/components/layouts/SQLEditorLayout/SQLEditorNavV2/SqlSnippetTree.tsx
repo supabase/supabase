@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { TreeView } from 'ui'
 
 import type { TreeViewItemProps } from './SQLEditorNav.utils'
@@ -55,7 +55,7 @@ export const SqlSnippetTree = ({
   onSelectShare,
   onSelectUnshare,
 }: SqlSnippetTreeProps) => {
-  const { id } = useParams()
+  const id = useParams({ strict: false, shouldThrow: false, select: (p) => p?.id })
   const tabs = useTabsStateSnapshot()
 
   return (

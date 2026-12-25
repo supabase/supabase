@@ -1,4 +1,3 @@
-import { useParams } from 'common'
 import { ExternalLinkIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Badge, Tooltip, TooltipContent, TooltipTrigger } from 'ui'
@@ -17,6 +16,7 @@ import { formatRoundedCurrency } from '@/components/interfaces/Organization/Bill
 import { InlineLink } from '@/components/ui/InlineLink'
 import { useOrgProjectsInfiniteQuery } from '@/data/projects/org-projects-infinite-query'
 import { useProjectAddonsQuery } from '@/data/subscriptions/project-addons-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { DOCS_URL, PROJECT_STATUS } from '@/lib/constants'
@@ -103,7 +103,7 @@ const CreditNote = ({
 )
 
 export const ResumeProjectCost = () => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const { data: project } = useSelectedProjectQuery()
   const { data: organization } = useSelectedOrganizationQuery()
 

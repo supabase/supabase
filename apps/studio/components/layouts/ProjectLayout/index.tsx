@@ -1,5 +1,5 @@
 import { useLocation, useNavigate } from '@tanstack/react-router'
-import { LOCAL_STORAGE_KEYS, mergeRefs, useFlag, useParams } from 'common'
+import { LOCAL_STORAGE_KEYS, mergeRefs, useFlag } from 'common'
 import { XIcon } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import {
@@ -52,6 +52,7 @@ import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import PartnerIcon from '@/components/ui/PartnerIcon'
 import { ResourceExhaustionWarningBanner } from '@/components/ui/ResourceExhaustionWarningBanner/ResourceExhaustionWarningBanner'
 import { useCustomContent } from '@/hooks/custom-content/useCustomContent'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useLocalStorageQuery } from '@/hooks/misc/useLocalStorage'
 import { useRoutePattern } from '@/hooks/misc/useRoutePattern'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
@@ -460,7 +461,7 @@ interface ContentWrapperProps {
 const ContentWrapper = ({ children }: ContentWrapperProps) => {
   const navigate = useNavigate()
   const routePattern = useRoutePattern()
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const state = useDatabaseSelectorStateSnapshot()
   const { data: selectedProject } = useSelectedProjectQuery()
   const isBackupsPage = routePattern.includes('/project/$ref/database/backups')
@@ -493,13 +494,13 @@ const ContentWrapper = ({ children }: ContentWrapperProps) => {
   const shouldShowBuildingState = isProjectBuilding && requiresDbConnection && !isHomePage
 
   useEffect(() => {
-    if (shouldRedirectToHomeForBuilding && ref) {
+    if (shouldRedirectToHomeForBuilding) {
       void navigate({ to: '/project/$ref', params: { ref }, replace: true })
     }
   }, [shouldRedirectToHomeForBuilding, ref, navigate])
 
   useEffect(() => {
-    if (ref) state.setSelectedDatabaseId(ref)
+    state.setSelectedDatabaseId(ref)
   }, [ref])
 
   if (isRestarting && !isBackupsPage) {

@@ -16,7 +16,7 @@ import { mockProjectGrantContext } from '@/tests/lib/project-grant-mocks'
 
 vi.mock('common', async () => {
   const actual = await vi.importActual<Record<string, unknown>>('common')
-  return { ...actual, useIsLoggedIn: () => true, useParams: () => ({ ref: 'default' }) }
+  return { ...actual, useIsLoggedIn: () => true }
 })
 const withoutKeysRead = (): PermissionsV2Response => ({
   organizations: [
@@ -91,7 +91,12 @@ const mockAddons = () =>
     response: { selected_addons: [], available_addons: [], ref: 'default' },
   })
 
-const renderDocs = () => customRender(<ProjectAPIDocs />, { profileContext })
+const renderDocs = () =>
+  customRender(<ProjectAPIDocs />, {
+    initialUrl: '/project/default',
+    routeId: '/project/$ref/',
+    profileContext,
+  })
 
 describe('ProjectAPIDocs', () => {
   beforeEach(() => {

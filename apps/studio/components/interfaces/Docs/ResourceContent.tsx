@@ -1,4 +1,3 @@
-import { useParams } from 'common'
 import { Table2Icon } from 'lucide-react'
 
 import { DocSection } from './DocSection'
@@ -9,6 +8,7 @@ import Snippets from '@/components/interfaces/Docs/Snippets'
 import { InlineLink } from '@/components/ui/InlineLink'
 import { useProjectApiUrl } from '@/data/config/project-endpoint-query'
 import { useProjectJsonSchemaQuery } from '@/data/docs/project-json-schema-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { DOCS_URL } from '@/lib/constants'
 
@@ -27,7 +27,7 @@ export const ResourceContent = ({
   showApiKey,
   refreshDocs,
 }: ResourceContentProps) => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const { realtimeAll: realtimeEnabled } = useIsFeatureEnabled(['realtime:all'])
 
   const { data: jsonSchema } = useProjectJsonSchemaQuery({ projectRef: ref })

@@ -1,10 +1,9 @@
-import { useParams } from 'common'
-
 import CodeSnippet from '../CodeSnippet'
 import { DocSection } from '../DocSection'
 import Snippets from '../Snippets'
 import { InlineLink } from '@/components/ui/InlineLink'
 import { useProjectSettingsV2Query } from '@/data/config/project-settings-v2-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { DOCS_URL } from '@/lib/constants'
 import { makeRandomString } from '@/lib/helpers'
@@ -17,7 +16,7 @@ interface UserManagementProps {
 }
 
 export const UserManagement = ({ selectedLang, showApiKey }: UserManagementProps) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const keyToShow = showApiKey ? showApiKey : 'SUPABASE_KEY'
 
   const { authenticationSignInProviders } = useIsFeatureEnabled([

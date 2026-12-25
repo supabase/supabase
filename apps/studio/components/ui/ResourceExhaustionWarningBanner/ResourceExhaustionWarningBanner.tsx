@@ -1,4 +1,3 @@
-import { useParams } from 'common'
 import {
   AlertTriangleIcon,
   BookOpenIcon,
@@ -37,6 +36,7 @@ import {
 import { SIDEBAR_KEYS } from '@/components/layouts/ProjectLayout/LayoutSidebar/LayoutSidebarProvider'
 import { DynamicLink } from '@/components/ui/DynamicLink'
 import { useResourceWarningsQuery } from '@/data/usage/resource-warnings-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useProjectDiskLimits } from '@/hooks/misc/useProjectDiskLimits'
 import { useRoutePattern } from '@/hooks/misc/useRoutePattern'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
@@ -99,7 +99,7 @@ const TroubleshootMenuItem = ({
 }
 
 export const ResourceExhaustionWarningBanner = () => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const routePattern = useRoutePattern()
   const { data: organization, isLoading: isOrgLoading } = useSelectedOrganizationQuery()
   const { limits: diskLimits } = useProjectDiskLimits()
@@ -113,7 +113,7 @@ export const ResourceExhaustionWarningBanner = () => {
   const aiSnap = useAiAssistantStateSnapshot()
   const track = useTrack()
   const showBurstBalanceChart = useShowDiskIOBurstBalanceChart()
-  const { data: resourceWarnings } = useResourceWarningsQuery({ ref: ref })
+  const { data: resourceWarnings } = useResourceWarningsQuery({ ref })
   // [Joshen Cleanup] JFYI this client side filtering can be cleaned up once BE changes are live which will only return the warnings based on the provided ref
   const projectResourceWarnings = (resourceWarnings ?? [])?.find(
     (warning) => warning.project === ref
@@ -212,7 +212,7 @@ export const ResourceExhaustionWarningBanner = () => {
 
   const troubleshootItems = getTroubleshootItems({
     activeWarnings,
-    projectRef: ref ?? 'default',
+    projectRef: ref,
     aiPrompt,
     showBurstBalanceChart,
   })

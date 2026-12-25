@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { ChevronRightIcon, PlusIcon, SquareCodeIcon } from 'lucide-react'
 import { motion } from 'motion/react'
 import { ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
@@ -17,6 +17,7 @@ import { ExplorerSqlEditorFooter } from './ExplorerSqlEditorFooter'
 import { useCreateQuery } from '@/components/interfaces/Explorer/hooks'
 import { useContentCountQuery } from '@/data/content/content-count-query'
 import { useNotebooksInfiniteQuery } from '@/data/content/notebooks/notebooks-infinite-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useAiAssistantChatList } from '@/state/ai-assistant-state'
 import { createTabId, useTabsStateSnapshot } from '@/state/tabs'
 
@@ -25,7 +26,8 @@ export const ExplorerNavHome = ({
 }: {
   onSelectSection: (section: ExplorerResourceType) => void
 }) => {
-  const { id, ref } = useParams()
+  const ref = useProjectRef()
+  const id = useParams({ strict: false, shouldThrow: false, select: (p) => p?.id })
   const tabs = useTabsStateSnapshot()
 
   const { createQuery } = useCreateQuery()

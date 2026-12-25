@@ -26,7 +26,7 @@ const ORG_SLUG = 'test-org'
 
 vi.mock('common', async (importOriginal) => {
   const actual = (await importOriginal()) as typeof import('common')
-  return { ...actual, useParams: () => ({ slug: ORG_SLUG }), useIsLoggedIn: () => true }
+  return { ...actual, useIsLoggedIn: () => true }
 })
 
 vi.mock('@/lib/constants', async (importOriginal) => {
@@ -109,7 +109,11 @@ function Harness({
 }
 
 function renderHarness(props: Parameters<typeof Harness>[0] = {}) {
-  return customRender(<Harness {...props} />, { profileContext: createMockProfileContext() })
+  return customRender(<Harness {...props} />, {
+    initialUrl: `/org/${ORG_SLUG}/general`,
+    routeId: '/_app/org/$slug/general',
+    profileContext: createMockProfileContext(),
+  })
 }
 
 async function openDropdown() {

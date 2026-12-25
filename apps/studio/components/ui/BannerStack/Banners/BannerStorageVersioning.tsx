@@ -1,5 +1,5 @@
 import { useLocation } from '@tanstack/react-router'
-import { LOCAL_STORAGE_KEYS, useParams } from 'common'
+import { LOCAL_STORAGE_KEYS } from 'common'
 import { CircleHelpIcon, FileIcon, MoreVerticalIcon, RotateCcwIcon } from 'lucide-react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -14,16 +14,17 @@ import {
 import { BroomSparklesIcon } from '@/components/interfaces/Storage/BroomSparklesIcon'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { useProjectStorageConfigQuery } from '@/data/config/project-storage-config-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useLocalStorageQuery } from '@/hooks/misc/useLocalStorage'
 
 export const BannerStorageVersioningManager = () => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const pathname = useLocation({ select: (location) => location.pathname })
   const { isInitialized } = useFeaturePreviewContext()
   const { data } = useProjectStorageConfigQuery({ projectRef: ref })
   const isObjectVersioningAvailable = !!data?.capabilities?.object_versioning
   const [isDismissed, setIsDismissed] = useLocalStorageQuery(
-    LOCAL_STORAGE_KEYS.STORAGE_VERSIONING_PREVIEW_BANNER_DISMISSED(ref ?? '_'),
+    LOCAL_STORAGE_KEYS.STORAGE_VERSIONING_PREVIEW_BANNER_DISMISSED(ref),
     false
   )
   const { addBanner, dismissBanner } = useBannerStack()

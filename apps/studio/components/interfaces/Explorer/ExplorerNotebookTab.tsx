@@ -13,7 +13,8 @@ import {
 } from '@dnd-kit/sortable'
 import { acceptUntrustedSql } from '@supabase/pg-meta'
 import { useQueryClient } from '@tanstack/react-query'
-import { LOCAL_STORAGE_KEYS, useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
+import { LOCAL_STORAGE_KEYS } from 'common'
 import {
   CheckIcon,
   CopyIcon,
@@ -95,7 +96,7 @@ import { useShortcut } from '@/state/shortcuts/useShortcut'
 import { createTabId, useTabsStateSnapshot } from '@/state/tabs'
 
 export const ExplorerNotebookTab = () => {
-  const { id, ref } = useParams()
+  const { id, ref } = useParams({ from: '/project/$ref/explorer/notebook/$id' })
   const tabs = useTabsStateSnapshot()
   const snap = useNotebooksStateSnapshot()
   const queryClient = useQueryClient()
@@ -149,7 +150,7 @@ export const ExplorerNotebookTab = () => {
         { project: variables.projectRef }
       )
 
-      if (id && content === savedContentRef.current) {
+      if (content === savedContentRef.current) {
         snap.markSaved({ id, updatedAt: data?.updated_at })
         toast.success('Successfully saved notebook!')
         if (isSaveBeforeAnalyzeOpen) {
@@ -175,7 +176,7 @@ export const ExplorerNotebookTab = () => {
   const handleSaveTitle = (titleValue: string) => {
     persistNotebookTab()
     const trimmedName = titleValue.trim()
-    if (id && trimmedName && trimmedName !== name) {
+    if (trimmedName && trimmedName !== name) {
       snap.renameNotebook({ id, name: trimmedName })
       tabs.updateTab(createTabId('notebook', { id }), { label: trimmedName })
     }
@@ -201,7 +202,7 @@ export const ExplorerNotebookTab = () => {
   }
 
   const getFreshCells = () => {
-    const freshNotebook = id ? getNotebooksStateSnapshot().notebooks[id] : undefined
+    const freshNotebook = getNotebooksStateSnapshot().notebooks[id]
     if (!freshNotebook || freshNotebook.projectRef !== ref) return cells
     return freshNotebook.notebook.content?.cells ?? []
   }
@@ -240,7 +241,7 @@ export const ExplorerNotebookTab = () => {
 
   const persistNotebook = () => {
     const notebookId = currentNotebook?.notebook.id
-    if (!ref || !notebookId || !name || !content) return
+    if (!notebookId || !name || !content) return
 
     persistNotebookTab()
 
@@ -308,8 +309,6 @@ export const ExplorerNotebookTab = () => {
   }
 
   const handleDiscardNotebookChanges = async () => {
-    if (!ref || !id) return
-
     const wasDeletedOnServer = snap.serverDivergedWhileDirty.get(id) === 'deleted'
     setIsSaveConflictOpen(false)
     const evicted = await evictNotebookFromCaches({ queryClient, projectRef: ref, id })
@@ -366,7 +365,7 @@ export const ExplorerNotebookTab = () => {
     persistNotebookTab()
 
     const { active, over } = event
-    if (!id || !over || active.id === over.id) return
+    if (!over || active.id === over.id) return
 
     snap.reorderCells({ id, activeCellId: active.id, overCellId: over.id })
   }
@@ -384,7 +383,7 @@ export const ExplorerNotebookTab = () => {
   }
 
   const scrollToBottomIfPending = useEffectEvent(() => {
-    if (!id || snap.pendingScrollToBottom !== id || !scrollContainerRef.current) return
+    if (snap.pendingScrollToBottom !== id || !scrollContainerRef.current) return
 
     scrollContainerRef.current.scrollTo({
       top: scrollContainerRef.current.scrollHeight,
@@ -488,7 +487,7 @@ export const ExplorerNotebookTab = () => {
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
                   className="gap-x-2"
-                  onClick={() => id && onSelectDelete({ id, type: 'notebook', name: name ?? '' })}
+                  onClick={() => onSelectDelete({ id, type: 'notebook', name: name ?? '' })}
                 >
                   <TrashIcon size={14} />
                   <span>Delete notebook</span>
@@ -603,14 +602,14 @@ export const ExplorerNotebookTab = () => {
         title="Notebook changed on the server"
         additionalActionLabel="Discard changes"
         confirmLabel={
-          id && snap.serverDivergedWhileDirty.get(id) === 'deleted' ? 'Recreate' : 'Save anyway'
+          snap.serverDivergedWhileDirty.get(id) === 'deleted' ? 'Recreate' : 'Save anyway'
         }
         onAdditionalAction={handleDiscardNotebookChanges}
         onCancel={() => setIsSaveConflictOpen(false)}
         onConfirm={handleSaveAnyway}
       >
         <p className="text-sm">
-          {id && snap.serverDivergedWhileDirty.get(id) === 'deleted'
+          {snap.serverDivergedWhileDirty.get(id) === 'deleted'
             ? 'This notebook was deleted on the server after your local changes. Saving will recreate it.'
             : 'This notebook changed on the server after your local changes. Saving will overwrite those changes.'}
         </p>

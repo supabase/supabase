@@ -1,5 +1,5 @@
 import { getRouteApi, useLocation, useNavigate } from '@tanstack/react-router'
-import { LOCAL_STORAGE_KEYS, useFlag, useIsMFAEnabled, useMountEffect, useParams } from 'common'
+import { LOCAL_STORAGE_KEYS, useFlag, useIsMFAEnabled, useMountEffect } from 'common'
 import { Home } from 'icons'
 import { isUndefined } from 'lodash'
 import {
@@ -46,6 +46,7 @@ import {
 import { ORG_SETTINGS_ROUTES } from '@/components/layouts/OrganizationLayout/OrganizationLayout.utils'
 import { DynamicLink } from '@/components/ui/DynamicLink'
 import { ProjectIndexPageLink } from '@/data/prefetchers/project.$ref'
+import { useOptionalOrganizationSlug, useOptionalProjectRef } from '@/hooks/misc/routeParams'
 import { useHideSidebar } from '@/hooks/misc/useHideSidebar'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { useLints } from '@/hooks/misc/useLints'
@@ -156,7 +157,7 @@ export const Sidebar = ({ className, ...props }: SidebarProps) => {
 }
 
 export const SidebarContent = ({ footer }: { footer?: ReactNode }) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useOptionalProjectRef()
 
   return (
     <>
@@ -164,7 +165,7 @@ export const SidebarContent = ({ footer }: { footer?: ReactNode }) => {
         <SidebarContentPrimitive>
           {projectRef ? (
             <motion.nav key="project-links">
-              <ProjectLinks />
+              <ProjectLinks projectRef={projectRef} />
             </motion.nav>
           ) : (
             <motion.nav
@@ -274,12 +275,11 @@ const ActiveDot = ({ hasErrors, hasWarnings }: { hasErrors: boolean; hasWarnings
   )
 }
 
-const ProjectLinks = () => {
+const ProjectLinks = ({ projectRef: ref }: { projectRef: string }) => {
   const pathname = useLocation({ select: (location) => location.pathname })
   const track = useTrack()
-  const { ref } = useParams()
   const { data: project } = useSelectedProjectQuery()
-  const { securityLints, errorLints } = useLints()
+  const { securityLints, errorLints } = useLints(ref)
 
   const activeRoute = pathname.replace(/\/$/, '').split('/')[3]
 
@@ -298,7 +298,7 @@ const ProjectLinks = () => {
   const authOverviewPageEnabled = useFlag('authOverviewPage')
   const computeEnabled = useFlag('compute')
 
-  const toolRoutes = useGenerateToolRoutes()
+  const toolRoutes = useGenerateToolRoutes(ref)
   const productRoutes = generateProductRoutes(ref, project, {
     auth: authEnabled,
     edgeFunctions: edgeFunctionsEnabled,
@@ -307,7 +307,7 @@ const ProjectLinks = () => {
     authOverviewPage: authOverviewPageEnabled,
     compute: computeEnabled,
   })
-  const otherRoutes = useGenerateOtherRoutes()
+  const otherRoutes = useGenerateOtherRoutes(ref)
   const settingsRoutes = generateSettingsRoutes(ref)
 
   return (
@@ -316,7 +316,7 @@ const ProjectLinks = () => {
         <SidebarMenu>
           <SideBarNavLink
             key="home"
-            active={isUndefined(activeRoute) && !isUndefined(ref)}
+            active={isUndefined(activeRoute)}
             route={{
               key: 'HOME',
               label: 'Project Overview',
@@ -405,7 +405,7 @@ const rootRouteApi = getRouteApi('__root__')
 
 const OrganizationLinks = () => {
   const pathname = useLocation({ select: (location) => location.pathname })
-  const { slug } = useParams()
+  const slug = useOptionalOrganizationSlug()
   const orgSlug = rootRouteApi.useSearch({ select: (s) => s.orgSlug })
 
   const organizationSlug: string = slug ?? orgSlug ?? ''

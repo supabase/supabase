@@ -1,4 +1,3 @@
-import { useParams } from 'common'
 import { useEffect } from 'react'
 import { Badge, Card, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from 'ui'
 
@@ -7,10 +6,11 @@ import ResourceContent from '../ResourceContent'
 import type { ContentProps } from './Content.types'
 import { useProjectJsonSchemaQuery } from '@/data/docs/project-json-schema-query'
 import { useOpenAPISpecQuery } from '@/data/open-api/api-spec-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useAppStateSnapshot } from '@/state/app-state'
 
 export const RPC = ({ language }: ContentProps) => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const snap = useAppStateSnapshot()
 
   const { data: jsonSchema, refetch: refetchJsonSchema } = useProjectJsonSchemaQuery({
