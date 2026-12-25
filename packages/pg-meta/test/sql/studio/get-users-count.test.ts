@@ -8,6 +8,28 @@ afterAll(async () => {
   await cleanupRoot()
 })
 
+test('improved email search count uses plain email and raw bounds', () => {
+  const sql = getUsersCountSQL({
+    keywords: 'John',
+    column: 'email',
+    improvedSearchEnabled: true,
+    forceExactCount: true,
+  })
+  expect(sql).toContain(`email >= 'John'`)
+  expect(sql).toContain(`email < 'Joho'`)
+  expect(sql).not.toContain('lower(email)')
+})
+
+test('legacy email search count uses lower(email) and lowercased bounds', () => {
+  const sql = getUsersCountSQL({
+    keywords: 'John',
+    column: 'email',
+    forceExactCount: true,
+  })
+  expect(sql).toContain(`lower(email) >= 'john'`)
+  expect(sql).toContain(`lower(email) < 'joho'`)
+})
+
 const withTestDatabase = (
   name: string,
   fn: (db: Awaited<ReturnType<typeof createTestDatabase>>) => Promise<void>
@@ -255,4 +277,23 @@ withTestDatabase('handles SAML provider filtering', async ({ executeQuery }) => 
   const samlSql = getUsersCountSQL({ providers: ['saml 2.0'], forceExactCount: true })
   const result = await executeQuery<Array<{ count: number }>>(samlSql)
   expect(result[0].count).toBe(2)
+})
+
+// Pure SQL-string tests: no database needed. The optimized email search
+// compares lower(email) against the keyword range, so the bounds must be
+// lowercased too: an uppercase letter in the keyword made the range empty
+// under bytewise collation (lower(email) starts lowercase, the upper bound
+// starts with the same uppercase letter).
+test('optimized email search lowercases the keyword bounds', () => {
+  const sql = getUsersCountSQL({ column: 'email', keywords: 'John', forceExactCount: true })
+  expect(sql).toContain("lower(email) >= 'john'")
+  expect(sql).toContain("lower(email) < 'joho'")
+  expect(sql).not.toContain("'John'")
+})
+
+test('optimized id search lowercases an uppercase hex prefix', () => {
+  const sql = getUsersCountSQL({ column: 'id', keywords: 'AB12', forceExactCount: true })
+  expect(sql).toContain("id >= 'ab120000-0000-4000-8000-000000000000'")
+  expect(sql).toContain("id < 'ab12ffff-ffff-4fff-bfff-ffffffffffff'")
+  expect(sql).not.toContain("'AB12")
 })
