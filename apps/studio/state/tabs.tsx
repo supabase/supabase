@@ -1,6 +1,5 @@
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { safeLocalStorage } from 'common'
-import { partition } from 'lodash'
 import {
   createContext,
   PropsWithChildren,
@@ -181,13 +180,29 @@ export interface RecentItem {
 const RECENT_ITEMS_STORAGE_KEY = 'supabase_recent_items'
 const getRecentItemsStorageKey = (ref: string) => `${RECENT_ITEMS_STORAGE_KEY}_${ref}`
 
+function capRecentItems(items: RecentItem[]) {
+  const counts = new Map<string, number>()
+  const groups = Object.entries(editorEntityTypes)
+  return items.filter(({ type }) => {
+    const group = groups.find(([, types]) => types.includes(type))?.[0] ?? type
+    const count = (counts.get(group) ?? 0) + 1
+    counts.set(group, count)
+    return count <= MAX_RECENT_ITEMS
+  })
+}
+
 function getSavedRecentItems(ref: string): RecentItem[] {
   if (!ref) return []
 
   const stored = safeLocalStorage.getItem(getRecentItemsStorageKey(ref))
 
   try {
-    return JSON.parse(stored ?? '{"items": []}').items
+    const items = JSON.parse(stored ?? '{"items": []}').items
+    if (!Array.isArray(items)) return []
+    const sorted = items
+      .filter((item) => Number.isFinite(item?.timestamp))
+      .sort((a, b) => b.timestamp - a.timestamp)
+    return capRecentItems(sorted)
   } catch (error) {
     return []
   }
@@ -265,26 +280,27 @@ export function createTabsState(projectRef: string) {
         // If it exists, update its timestamp
         existingItem.timestamp = Date.now()
         syncRecentItemWithTab(existingItem, tab)
-        return // Exit the function
+
+        // Move the revisited item to the front to keep newest-first order
+        store.recentItems = [
+          existingItem,
+          ...store.recentItems.filter((item) => item.id !== tab.id),
+        ]
+      } else {
+        // If it doesn't exist, create and add a new item
+        const recentItem: RecentItem = {
+          id: tab.id, // Set the ID
+          type: tab.type, // Set the type
+          label: getRecentItemLabel(tab), // Set the label or default to 'Untitled'
+          timestamp: Date.now(), // Set the current timestamp
+          metadata: tab.metadata, // Set the metadata
+        }
+
+        // Add the new recent item to the beginning of the list
+        store.recentItems.unshift(recentItem)
       }
 
-      // If it doesn't exist, create and add a new item
-      const recentItem: RecentItem = {
-        id: tab.id, // Set the ID
-        type: tab.type, // Set the type
-        label: getRecentItemLabel(tab), // Set the label or default to 'Untitled'
-        timestamp: Date.now(), // Set the current timestamp
-        metadata: tab.metadata, // Set the metadata
-      }
-
-      // Add the new recent item to the beginning of the list
-      store.recentItems.unshift(recentItem)
-
-      // Ensure that there's only up to max of MAX_RECENT_ITEMS items per tab type
-      const [itemsOfSameType, itemsOfDifferentType] = partition(store.recentItems, (item) => {
-        if (editorEntityTypes.table.includes(item.type)) return item
-      })
-      store.recentItems = [...itemsOfSameType.slice(0, MAX_RECENT_ITEMS), ...itemsOfDifferentType]
+      store.recentItems = capRecentItems(store.recentItems)
     },
     clearRecentItems: () => {
       store.recentItems = []
@@ -716,7 +732,16 @@ export const TabsStateContextProvider = ({
 
   useEffect(() => {
     if (typeof window !== 'undefined' && !!projectRef) {
-      setState(createTabsState(projectRef))
+      const restored = createTabsState(projectRef)
+      setState(restored)
+
+      // Legacy lists can exceed the cap even if the user never opens that editor again.
+      const key = getRecentItemsStorageKey(projectRef)
+      const saved = safeLocalStorage.getItem(key)
+      if (saved && restored.recentItems.length > 0) {
+        const normalized = JSON.stringify({ items: restored.recentItems })
+        if (saved !== normalized) safeLocalStorage.setItem(key, normalized)
+      }
     }
   }, [projectRef])
 
