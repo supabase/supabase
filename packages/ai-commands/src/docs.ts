@@ -2,7 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { codeBlock, oneLine } from 'common-tags'
 import type OpenAI from 'openai'
 
-import { ApplicationError, UserError } from './errors'
+import { ApplicationError, QUESTION_TOO_LONG_ERROR_CODE, UserError } from './errors'
 import { estimateTokenCount, getChatRequestTokenCount, getMaxTokenCount } from './tokenizer'
 import type { Message } from './types'
 
@@ -26,106 +26,13 @@ interface ClippyOpenAI {
   }
 }
 
-export async function clippy(
-  openai: ClippyOpenAI,
-  supabaseClient: SupabaseClient<any, 'public', any>,
-  messages: Message[],
-  options?: { useAltSearchIndex?: boolean }
-) {
-  // TODO: better sanitization
-  const contextMessages = messages.map(({ role, content }) => {
-    if (!['user', 'assistant'].includes(role)) {
-      throw new Error(`Invalid message role '${role}'`)
-    }
-
-    return {
-      role,
-      content: content.trim(),
-    }
-  })
-
-  const [userMessage] = contextMessages.filter(({ role }) => role === 'user').slice(-1)
-
-  if (!userMessage) {
-    throw new Error("No message with role 'user'")
-  }
-
-  // Moderate the content to comply with OpenAI T&C
-  const moderationResponses = await Promise.all(
-    contextMessages.map((message) => openai.moderations.create({ input: message.content }))
-  )
-
-  for (const moderationResponse of moderationResponses) {
-    const [results] = moderationResponse.results
-
-    if (results.flagged) {
-      throw new UserError('Flagged content', {
-        flagged: true,
-        categories: results.categories,
-      })
-    }
-  }
-
-  const embeddingResponse = await openai.embeddings
-    .create({
-      model: 'text-embedding-ada-002',
-      input: userMessage.content.replaceAll('\n', ' '),
-    })
-    .catch((error: any) => {
-      throw new ApplicationError('Failed to create embedding for query', error)
-    })
-
-  const [{ embedding }] = embeddingResponse.data
-
-  const searchFunction = options?.useAltSearchIndex
-    ? 'match_page_sections_v2_nimbus'
-    : 'match_page_sections_v2'
-  const joinedTable = options?.useAltSearchIndex ? 'page_nimbus' : 'page'
-
-  const { error: matchError, data: pageSections } = (await supabaseClient
-    .rpc(searchFunction, {
-      embedding,
-      match_threshold: 0.78,
-      min_content_length: 50,
-    })
-    .neq('rag_ignore', true)
-    .select(`content,${joinedTable}!inner(path),rag_ignore`)
-    .limit(10)) as { error: any; data: PageSection[] | null }
-
-  if (matchError || !pageSections) {
-    throw new ApplicationError('Failed to match page sections', matchError)
-  }
-
-  let tokenCount = 0
-  let contextText = ''
-  const sourcesMap = new Map<string, string>() // Map of path to content for deduplication
-  let sourceIndex = 1
-
-  for (let i = 0; i < pageSections.length; i++) {
-    const pageSection = pageSections[i]
-    const content = pageSection.content
-    tokenCount += estimateTokenCount(content)
-
-    if (tokenCount >= 1500) {
-      break
-    }
-
-    const pagePath = options?.useAltSearchIndex
-      ? // @ts-ignore
-        pageSection.page_nimbus.path
-      : pageSection.page.path
-
-    // Include source reference with each section
-    contextText += `[Source ${sourceIndex}: ${pagePath}]\n${content.trim()}\n---\n`
-
-    // Track sources for later reference
-    if (!sourcesMap.has(pagePath)) {
-      sourcesMap.set(pagePath, content)
-      sourceIndex++
-    }
-  }
-
-  const initMessages: OpenAI.Chat.Completions.ChatCompletionMessageParam[] = [
+/**
+ * The instructions and documentation sent before the conversation.
+ */
+function getInitMessages(
+  contextText: string
+): OpenAI.Chat.Completions.ChatCompletionMessageParam[] {
+  return [
     {
       role: 'system',
       content: codeBlock`
@@ -193,10 +100,133 @@ export async function clippy(
         `,
     },
   ]
+}
+
+export async function clippy(
+  openai: ClippyOpenAI,
+  supabaseClient: SupabaseClient<any, 'public', any>,
+  messages: Message[],
+  options?: { useAltSearchIndex?: boolean }
+) {
+  // TODO: better sanitization
+  const contextMessages = messages.map(({ role, content }) => {
+    if (!['user', 'assistant'].includes(role)) {
+      throw new Error(`Invalid message role '${role}'`)
+    }
+
+    return {
+      role,
+      content: content.trim(),
+    }
+  })
+
+  const [userMessage] = contextMessages.filter(({ role }) => role === 'user').slice(-1)
+
+  if (!userMessage) {
+    throw new Error("No message with role 'user'")
+  }
 
   const model = 'gpt-6-luna'
   // Allow room for reasoning and code examples while limiting cost on the public endpoint.
   const maxCompletionTokenCount = 2048
+  const maxTotalTokenCount = getMaxTokenCount(model)
+
+  // Tokens the request needs for the instructions and the question, before any docs are added.
+  // Earlier messages in the conversation can be dropped, but the question cannot.
+  const requiredTokenCount =
+    getChatRequestTokenCount([...getInitMessages(''), userMessage], model) + maxCompletionTokenCount
+
+  // Checked before moderation and embedding, so a question that can never be sent
+  // does not cost those calls.
+  if (requiredTokenCount >= maxTotalTokenCount) {
+    throw new UserError('Question too long', { code: QUESTION_TOO_LONG_ERROR_CODE })
+  }
+
+  // Moderate the content to comply with OpenAI T&C
+  const moderationResponses = await Promise.all(
+    contextMessages.map((message) => openai.moderations.create({ input: message.content }))
+  )
+
+  for (const moderationResponse of moderationResponses) {
+    const [results] = moderationResponse.results
+
+    if (results.flagged) {
+      throw new UserError('Flagged content', {
+        flagged: true,
+        categories: results.categories,
+      })
+    }
+  }
+
+  const embeddingResponse = await openai.embeddings
+    .create({
+      model: 'text-embedding-ada-002',
+      input: userMessage.content.replaceAll('\n', ' '),
+    })
+    .catch((error: any) => {
+      throw new ApplicationError('Failed to create embedding for query', error)
+    })
+
+  const [{ embedding }] = embeddingResponse.data
+
+  const searchFunction = options?.useAltSearchIndex
+    ? 'match_page_sections_v2_nimbus'
+    : 'match_page_sections_v2'
+  const joinedTable = options?.useAltSearchIndex ? 'page_nimbus' : 'page'
+
+  const { error: matchError, data: pageSections } = (await supabaseClient
+    .rpc(searchFunction, {
+      embedding,
+      match_threshold: 0.78,
+      min_content_length: 50,
+    })
+    .neq('rag_ignore', true)
+    .select(`content,${joinedTable}!inner(path),rag_ignore`)
+    .limit(10)) as { error: any; data: PageSection[] | null }
+
+  if (matchError || !pageSections) {
+    throw new ApplicationError('Failed to match page sections', matchError)
+  }
+
+  let tokenCount = 0
+  let contextText = ''
+  // A long question leaves less room, so it gets fewer sections instead of being dropped
+  let contextTokenRoom = maxTotalTokenCount - requiredTokenCount - 1
+  const sourcesMap = new Map<string, string>() // Map of path to content for deduplication
+  let sourceIndex = 1
+
+  for (let i = 0; i < pageSections.length; i++) {
+    const pageSection = pageSections[i]
+    const content = pageSection.content
+    tokenCount += estimateTokenCount(content)
+
+    if (tokenCount >= 1500) {
+      break
+    }
+
+    const pagePath = options?.useAltSearchIndex
+      ? // @ts-ignore
+        pageSection.page_nimbus.path
+      : pageSection.page.path
+
+    // Include source reference with each section
+    const section = `[Source ${sourceIndex}: ${pagePath}]\n${content.trim()}\n---\n`
+    contextTokenRoom -= estimateTokenCount(section)
+
+    if (contextTokenRoom < 0) {
+      break
+    }
+
+    contextText += section
+
+    // Track sources for later reference
+    if (!sourcesMap.has(pagePath)) {
+      sourcesMap.set(pagePath, content)
+      sourceIndex++
+    }
+  }
+
+  const initMessages = getInitMessages(contextText)
 
   const completionMessages: OpenAI.Chat.Completions.ChatCompletionMessageParam[] = capMessages(
     initMessages,
@@ -236,6 +266,7 @@ export async function clippy(
  * the max total token count for that model.
  *
  * Accounts for both message and completion token counts.
+ * Never removes the last message, which is the question being asked.
  */
 function capMessages(
   initMessages: OpenAI.Chat.Completions.ChatCompletionMessageParam[],
@@ -250,7 +281,7 @@ function capMessages(
     maxCompletionTokenCount
 
   // Remove earlier context messages until we fit
-  while (tokenCount >= maxTotalTokenCount) {
+  while (tokenCount >= maxTotalTokenCount && cappedContextMessages.length > 1) {
     cappedContextMessages.shift()
     tokenCount =
       getChatRequestTokenCount([...initMessages, ...cappedContextMessages], model) +

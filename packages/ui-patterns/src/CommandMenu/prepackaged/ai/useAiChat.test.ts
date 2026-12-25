@@ -247,4 +247,26 @@ describe('useAiChat', () => {
     expect(onAnswerComplete).toHaveBeenCalledTimes(2)
     expect(onAnswerError).not.toHaveBeenCalled()
   })
+
+  it('keeps the error code that the API sends with a failed answer', () => {
+    const { result } = renderHook(() => useAiChat({}))
+
+    act(() => void result.current.submit('first question'))
+    act(() =>
+      streams[0]?.emit(
+        'error',
+        JSON.stringify({ error: 'Question too long', data: { code: 'question_too_long' } })
+      )
+    )
+    act(() => void result.current.submit('second question'))
+    act(() => streams[1]?.emit('error', 'Bad Gateway'))
+
+    expect(result.current.hasError).toBe(true)
+    expect(result.current.messages.map(({ errorCode }) => errorCode)).toEqual([
+      undefined,
+      'question_too_long',
+      undefined,
+      undefined,
+    ])
+  })
 })
