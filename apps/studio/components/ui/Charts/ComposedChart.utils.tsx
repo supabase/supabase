@@ -82,6 +82,7 @@ export type MultiAttribute = {
   isMaxValue?: boolean
   type?: 'line' | 'area-bar'
   omitFromTotal?: boolean
+  sortTooltipByValue?: boolean
   tooltip?: string
   customValue?: number
   [key: string]: any
@@ -183,7 +184,7 @@ export const calculateTotalChartAggregate = (
 
 export const CustomTooltip = ({
   active,
-  payload,
+  payload: entries,
   label: _label,
   attributes,
   data,
@@ -195,6 +196,11 @@ export const CustomTooltip = ({
   showTotal,
   isActiveHoveredChart,
 }: TooltipProps) => {
+  // Tooltip rows render in reverse series order. Keep the legend and Recharts payload stable.
+  const payload =
+    active && attributes?.[0]?.sortTooltipByValue
+      ? entries?.slice().sort((a, b) => a.value - b.value)
+      : entries
   const formatDateTime = useFormatDateTime()
   const { timezone } = useTimezone()
   if (active && payload && payload.length) {
@@ -316,7 +322,14 @@ export const CustomTooltip = ({
       >
         <p className="text-foreground-light text-xs">{localTimeZone}</p>
         <p className="font-medium">{formatDateTime(timestamp, DateTimeFormats.FULL_SECONDS)}</p>
-        <div className="grid gap-0">
+        <div
+          className={cn(
+            'grid gap-0',
+            attributes?.[0]?.sortTooltipByValue &&
+              payload.length > 8 &&
+              'grid-flow-col grid-rows-8 gap-x-4'
+          )}
+        >
           {[...payload].reverse().map((entry: any, index: number) => (
             <LabelItem key={`${entry.name}-${index}`} entry={entry} />
           ))}

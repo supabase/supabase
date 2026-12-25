@@ -19,6 +19,7 @@ export interface ReportDataProvider<FiltersType> {
   ): Promise<{
     data: any
     attributes?: ReportDataProviderAttribute[]
+    defaultHighlight?: number | null
     query?: string // The SQL used to fetch the data if any
   }>
 }
