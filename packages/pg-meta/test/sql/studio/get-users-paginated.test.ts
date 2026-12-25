@@ -1,7 +1,10 @@
 import { randomUUID } from 'crypto'
-import { afterAll, expect, test } from 'vitest'
+import { afterAll, describe, expect, test } from 'vitest'
 
-import { getPaginatedUsersSQL } from '../../../src/sql/studio/auth/get-users-paginated'
+import {
+  getPaginatedUsersSQL,
+  type UsersCursor,
+} from '../../../src/sql/studio/auth/get-users-paginated'
 import { cleanupRoot, createDatabaseWithAuthSchema, createTestDatabase } from '../../db/utils'
 
 afterAll(async () => {
@@ -340,4 +343,116 @@ withTestDatabase('includes provider information from identities', async ({ execu
   expect(result[0].providers).toHaveLength(2)
   expect(result[0].providers).toContain('google')
   expect(result[0].providers).toContain('github')
+})
+
+describe('improved search pages through users without a sort value', () => {
+  type SortColumn = 'last_sign_in_at' | 'phone' | 'email' | 'created_at'
+  type UserRow = { id: string } & Record<SortColumn, string | null>
+  type SearchOptions = Pick<
+    Parameters<typeof getPaginatedUsersSQL>[0],
+    'column' | 'keywords' | 'verified' | 'order'
+  > & { sort: SortColumn }
+
+  const userId = (n: number) => `00000000-0000-4000-8000-00000000000${n}`
+
+  /** Users 1, 4 and 6 have no phone, email, created_at or last_sign_in_at, and 2 and 7 share the same values */
+  const insertUsers = async (
+    executeQuery: Awaited<ReturnType<typeof createTestDatabase>>['executeQuery']
+  ) => {
+    const row = (n: number, value?: number) =>
+      value === undefined
+        ? `('${userId(n)}', NULL, NULL, NULL, NULL)`
+        : `('${userId(n)}', 'user${value}@supabase.io', '+123${value}', '2026-01-0${value} 10:00:00+00', '2026-02-0${value} 10:00:00+00')`
+
+    await executeQuery(`
+      INSERT INTO auth.users (id, email, phone, created_at, last_sign_in_at)
+      VALUES ${[row(1), row(2, 3), row(3, 1), row(4), row(5, 2), row(6), row(7, 3)].join(', ')}
+    `)
+  }
+
+  /** Follows the cursor the way Studio does: until a page comes back with fewer rows than the limit */
+  const getAllPages = async (
+    executeQuery: Awaited<ReturnType<typeof createTestDatabase>>['executeQuery'],
+    { limit, ...options }: SearchOptions & { limit: number }
+  ) => {
+    const ids: string[] = []
+    let cursor: UsersCursor | undefined
+
+    // One request per user is more than any page size needs, so a cursor that loops still ends
+    for (let request = 0; request < 8; request++) {
+      const page = await executeQuery<UserRow[]>(
+        getPaginatedUsersSQL({ ...options, limit, cursor, improvedSearchEnabled: true })
+      )
+      ids.push(...page.map((user) => user.id))
+      if (page.length < limit) break
+
+      const lastUser = page[page.length - 1]
+      cursor = { sort: lastUser[options.sort], id: lastUser.id }
+    }
+
+    return ids
+  }
+
+  const ascending = [3, 5, 2, 7, 1, 4, 6].map(userId)
+
+  for (const sort of ['last_sign_in_at', 'phone', 'email', 'created_at'] as const) {
+    for (const order of ['asc', 'desc'] as const) {
+      withTestDatabase(`sorted by ${sort} ${order}`, async ({ executeQuery }) => {
+        await insertUsers(executeQuery)
+        const expected = order === 'asc' ? ascending : [...ascending].reverse()
+
+        // Limits that end a page on a value, on a NULL and between two NULLs
+        for (const limit of [1, 2, 3, 5]) {
+          expect(await getAllPages(executeQuery, { sort, order, limit })).toEqual(expected)
+        }
+      })
+    }
+  }
+
+  withTestDatabase('starts reading the sort index at the cursor', async ({ executeQuery }) => {
+    await executeQuery(`
+      INSERT INTO auth.users (id, last_sign_in_at)
+      SELECT gen_random_uuid(), CASE WHEN n % 4 > 0 THEN now() - n * interval '1 minute' END
+      FROM generate_series(1, 5000) n;
+      CREATE INDEX ON auth.users (last_sign_in_at DESC);
+      ANALYZE auth.users;
+    `)
+    const [cursor] = await executeQuery<{ sort: string; id: string }[]>(`
+      SELECT last_sign_in_at AS sort, id FROM auth.users
+      WHERE last_sign_in_at IS NOT NULL ORDER BY last_sign_in_at, id OFFSET 2500 LIMIT 1
+    `)
+
+    for (const order of ['asc', 'desc'] as const) {
+      const sql = getPaginatedUsersSQL({
+        sort: 'last_sign_in_at',
+        order,
+        cursor,
+        improvedSearchEnabled: true,
+      })
+      const plan = await executeQuery(`EXPLAIN ${sql}`)
+
+      expect(JSON.stringify(plan)).toMatch(/Index Cond: \(last_sign_in_at [<>]=/)
+    }
+  })
+
+  withTestDatabase('keeps applying the other filters on later pages', async ({ executeQuery }) => {
+    await insertUsers(executeQuery)
+    await executeQuery(`
+      UPDATE auth.users SET email_confirmed_at = NOW()
+      WHERE id IN ('${userId(4)}', '${userId(5)}')
+    `)
+
+    for (const order of ['asc', 'desc'] as const) {
+      const expected = [3, 2, 7, 1, 6].map(userId)
+
+      expect(
+        await getAllPages(executeQuery, {
+          sort: 'last_sign_in_at',
+          order,
+          limit: 1,
+          verified: 'unverified',
+        })
+      ).toEqual(order === 'asc' ? expected : expected.reverse())
+    }
+  })
 })

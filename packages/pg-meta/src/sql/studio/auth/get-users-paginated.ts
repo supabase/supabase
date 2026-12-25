@@ -10,7 +10,8 @@ import { prefixToUUID, stringRange } from './get-users-common'
 import { OptimizedSearchColumns } from './get-users-types'
 
 export interface UsersCursor {
-  sort: string
+  /** Value of the sort column in the last row of the previous page, null if the row has none */
+  sort: string | null
   id: string
 }
 
@@ -269,32 +270,53 @@ export const getImprovedPaginatedUsersSQL = ({
   const sortOn = keyword(sort) ?? safeSql`created_at`
   const sortOrder = keyword(order) ?? safeSql`desc`
 
+  // When sorting by id, no need for a tie breaker since id is already unique
+  const sortColumn = ident(sortOn)
+  const orderBy =
+    sortOn === 'id'
+      ? safeSql`${sortColumn} ${sortOrder}`
+      : safeSql`${sortColumn} ${sortOrder}, id ${sortOrder}`
+
+  // The rows of the page, as one or more parts that follow each other
+  let parts: { condition?: SafeSqlFragment; orderBy: SafeSqlFragment }[] = [{ orderBy }]
+
   // Cursor-based pagination: fetch rows after the cursor position
   if (cursor) {
     const operator = sortOrder === 'desc' ? safeSql`<` : safeSql`>`
-    // When sorting by id, no need for a composite cursor since id is already unique
+    const isAfterId = safeSql`id ${operator} ${literal(cursor.id)}::uuid`
+
     if (sortOn === 'id') {
-      conditions.push(safeSql`id ${operator} ${literal(cursor.id)}::uuid`)
+      parts = [{ condition: isAfterId, orderBy }]
     } else {
-      conditions.push(
-        safeSql`(${ident(sortOn)}, id) ${operator} (${literal(cursor.sort)}, ${literal(cursor.id)}::uuid)`
-      )
+      // A comparison with NULL never matches, so users without a sort value are a part of their
+      // own. Postgres puts them last when ascending and first when descending.
+      const isNull = safeSql`${sortColumn} IS NULL`
+      const orderNullsBy = safeSql`id ${sortOrder}`
+
+      if (cursor.sort === null) {
+        parts = [{ condition: safeSql`${isNull} AND ${isAfterId}`, orderBy: orderNullsBy }]
+        if (sortOrder === 'desc') {
+          parts.push({ condition: safeSql`${sortColumn} IS NOT NULL`, orderBy })
+        }
+      } else {
+        const isAfterCursor = safeSql`(${sortColumn}, id) ${operator} (${literal(cursor.sort)}, ${literal(cursor.id)}::uuid)`
+        parts = [{ condition: isAfterCursor, orderBy }]
+        if (sortOrder !== 'desc') parts.push({ condition: isNull, orderBy: orderNullsBy })
+      }
     }
   }
 
-  const combinedConditions = joinSqlFragments(
-    conditions.map((x) => safeSql`(${x})`),
-    ' AND '
-  )
-  const whereClause = conditions.length > 0 ? safeSql`WHERE ${combinedConditions}` : safeSql``
+  const selectPart = (part: (typeof parts)[number]) => {
+    const partConditions = part.condition ? [...conditions, part.condition] : conditions
+    const whereClause =
+      partConditions.length > 0
+        ? safeSql`WHERE ${joinSqlFragments(
+            partConditions.map((x) => safeSql`(${x})`),
+            ' AND '
+          )}`
+        : safeSql``
 
-  // Order by sort column, with id as tie breaker (unless already sorting by id)
-  const orderByClause =
-    sortOn === 'id'
-      ? safeSql`${ident(sortOn)} ${sortOrder}`
-      : safeSql`${ident(sortOn)} ${sortOrder}, id ${sortOrder}`
-
-  const usersData = safeSql`
+    return safeSql`
     SELECT
       auth.users.id,
       auth.users.email,
@@ -313,7 +335,21 @@ export const getImprovedPaginatedUsersSQL = ({
       auth.users
     ${whereClause}
     ORDER BY
-      ${orderByClause}
+      ${part.orderBy}
+    LIMIT
+      ${literal(limit)}`
+  }
+
+  // UNION ALL instead of an OR in one query, which would stop the sort index from starting at the
+  // cursor. The LIMIT in each part keeps Postgres from running them in parallel, so their rows come
+  // back in order, and the second part is skipped when the first fills the page.
+  const usersData =
+    parts.length === 1
+      ? selectPart(parts[0])
+      : safeSql`${joinSqlFragments(
+          parts.map((part) => safeSql`(${selectPart(part)})`),
+          ' UNION ALL '
+        )}
     LIMIT
       ${literal(limit)}`
 
