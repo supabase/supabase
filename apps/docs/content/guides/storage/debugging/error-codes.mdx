@@ -56,7 +56,7 @@ except Exception as error:
 ```c#
 try
 {
-    var bytes = await supabase.Storage.From("avatars").Download("avatar.png");
+    var bytes = await supabase.Storage.From("avatars").DownloadAsync("avatar.png");
 }
 catch (SupabaseStorageException error)
 {

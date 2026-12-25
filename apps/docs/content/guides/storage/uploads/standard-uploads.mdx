@@ -350,10 +350,12 @@ response = supabase.storage.from_('YOUR_BUCKET').create_signed_upload_url(
 <$Show if="sdk:csharp">
 <TabPanel id="csharp" label="C#">
 
-The C# client can't set `upsert` on a signed upload URL. To replace a file, [remove it](/docs/reference/csharp/storage-from-remove) before you create the URL.
+In C#, set `upsert` with the `x-upsert` header:
 
 ```c#
-var signedUrl = await supabase.Storage.From("YOUR_BUCKET").CreateUploadSignedUrl("YOUR_FILE_PATH");
+var signedUrl = await supabase.Storage.From("YOUR_BUCKET")
+    .SetHeader("x-upsert", "true")
+    .CreateUploadSignedUrlAsync("YOUR_FILE_PATH");
 
 // Pass signedUrl to the client
 ```

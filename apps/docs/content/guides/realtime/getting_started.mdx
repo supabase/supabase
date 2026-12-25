@@ -234,10 +234,8 @@ channel = supabase.channel('room:lobby:messages', params={'config': {'private': 
 <TabPanel id="csharp" label="C#">
 
 ```c#
-// Create a channel with a descriptive topic name.
-// Note: The C# SDK does not yet support private channel configuration,
-// so this connects to a public channel.
-var channel = supabase.Realtime.Channel("room:lobby:messages");
+// Create a channel with a descriptive topic name
+var channel = supabase.Realtime.PrivateChannel("room:lobby:messages");
 ```
 
 </TabPanel>
@@ -372,15 +370,17 @@ channel.send_broadcast_message(
 <TabPanel id="csharp" label="C#">
 
 ```c#
-class MessageBroadcast : BaseBroadcast
+class MessageBroadcast : BaseBroadcast<Message> { }
+
+class Message
 {
-    [JsonProperty("text")]
+    [JsonPropertyName("text")]
     public string Text { get; set; }
 
-    [JsonProperty("user")]
+    [JsonPropertyName("user")]
     public string User { get; set; }
 
-    [JsonProperty("timestamp")]
+    [JsonPropertyName("timestamp")]
     public string Timestamp { get; set; }
 }
 
@@ -388,7 +388,7 @@ class MessageBroadcast : BaseBroadcast
 var broadcast = channel.Register<MessageBroadcast>();
 broadcast.AddBroadcastEventHandler((sender, _) =>
 {
-    Console.WriteLine($"New message: {broadcast.Current()}");
+    Console.WriteLine($"New message: {broadcast.Current().Payload.Text}");
 });
 
 await channel.Subscribe();
@@ -396,9 +396,12 @@ await channel.Subscribe();
 // Send a message
 await broadcast.Send("message_sent", new MessageBroadcast
 {
-    Text = "Hello, world!",
-    User = "john_doe",
-    Timestamp = DateTime.UtcNow.ToString("o")
+    Payload = new Message
+    {
+        Text = "Hello, world!",
+        User = "john_doe",
+        Timestamp = DateTime.UtcNow.ToString("o")
+    }
 });
 ```
 

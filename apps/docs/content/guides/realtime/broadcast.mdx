@@ -277,9 +277,11 @@ Binary payloads (`ArrayBuffer` / `ArrayBufferView`) are received automatically f
   <TabPanel id="csharp" label="C#">
 
     ```c#
-    class ShoutBroadcast : BaseBroadcast
+    class ShoutBroadcast : BaseBroadcast<Shout> { }
+
+    class Shout
     {
-        [JsonProperty("message")]
+        [JsonPropertyName("message")]
         public string Message { get; set; }
     }
 
@@ -290,7 +292,7 @@ Binary payloads (`ArrayBuffer` / `ArrayBufferView`) are received automatically f
     var broadcast = myChannel.Register<ShoutBroadcast>();
     broadcast.AddBroadcastEventHandler((sender, _) =>
     {
-        Console.WriteLine(broadcast.Current());
+        Console.WriteLine(broadcast.Current().Payload.Message);
     });
 
     // Subscribe to the channel
@@ -500,7 +502,7 @@ Broadcast payloads can be binary (`ArrayBuffer` or `ArrayBufferView`, e.g. `Uint
     await myChannel.Subscribe();
 
     // Send a broadcast message over the WebSocket
-    await broadcast.Send("shout", new ShoutBroadcast { Message = "Hi" });
+    await broadcast.Send("shout", new ShoutBroadcast { Payload = new Shout { Message = "Hi" } });
     ```
 
   </TabPanel>
@@ -799,12 +801,12 @@ With self-send enabled, each message delivered back to the sender is billed as a
     var broadcast = myChannel.Register<ShoutBroadcast>(broadcastSelf: true);
     broadcast.AddBroadcastEventHandler((sender, _) =>
     {
-        Console.WriteLine(broadcast.Current());
+        Console.WriteLine(broadcast.Current().Payload.Message);
     });
 
     await myChannel.Subscribe();
 
-    await broadcast.Send("test-my-messages", new ShoutBroadcast { Message = "talking to myself" });
+    await broadcast.Send("test-my-messages", new ShoutBroadcast { Payload = new Shout { Message = "talking to myself" } });
     ```
 
   </TabPanel>
@@ -927,7 +929,7 @@ With self-send enabled, each message delivered back to the sender is billed as a
 
     await myChannel.Subscribe();
 
-    var acknowledged = await broadcast.Send("acknowledge", new ShoutBroadcast { Message = "Hi" });
+    var acknowledged = await broadcast.Send("acknowledge", new ShoutBroadcast { Payload = new Shout { Message = "Hi" } });
     Console.WriteLine(acknowledged);
     ```
 
