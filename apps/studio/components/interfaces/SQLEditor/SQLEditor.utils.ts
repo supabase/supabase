@@ -130,8 +130,40 @@ export function checkDestructiveQuery(sql: string) {
   return destructiveSqlRegex.some((regex) => regex.test(cleanedSql))
 }
 
-const IDENTIFIER_CHAR = /[A-Za-z0-9_$]/
-const DOLLAR_QUOTE_TAG = /\$(?:[A-Za-z_][A-Za-z0-9_]*)?\$/y
+// As in the Postgres lexer, any non-ASCII character counts as a letter in
+// identifiers and dollar-quote tags.
+const IDENTIFIER_CHAR = /[A-Za-z0-9_$\u0080-\uFFFF]/
+const DOLLAR_QUOTE_TAG = /\$(?:[A-Za-z_\u0080-\uFFFF][A-Za-z0-9_\u0080-\uFFFF]*)?\$/y
+const WHERE_KEYWORD = /(?:^|[^A-Za-z0-9_$\u0080-\uFFFF])where(?:[^A-Za-z0-9_$\u0080-\uFFFF]|$)/i
+
+const lineEnd = (sql: string, start: number) => {
+  for (let i = start; i < sql.length; i++) {
+    if (sql[i] === '\n' || sql[i] === '\r') return i
+  }
+  return sql.length
+}
+
+// 'a'<newline>'b' is one string in Postgres, and an E'' string keeps its
+// backslash escapes in the continuation. Returns the continuation's opening
+// quote, or -1.
+const continuationQuote = (sql: string, start: number) => {
+  let i = start
+  let hasNewline = false
+  while (i < sql.length) {
+    const char = sql[i]
+    if (char === '\n' || char === '\r') {
+      hasNewline = true
+      i++
+    } else if (char === ' ' || char === '\t' || char === '\f') {
+      i++
+    } else if (hasNewline && sql.startsWith('--', i)) {
+      i = lineEnd(sql, i)
+    } else {
+      break
+    }
+  }
+  return hasNewline && sql[i] === "'" ? i : -1
+}
 
 const skipQuoted = (sql: string, start: number, quote: string, backslashEscapes: boolean) => {
   let i = start + 1
@@ -139,8 +171,13 @@ const skipQuoted = (sql: string, start: number, quote: string, backslashEscapes:
     if (backslashEscapes && sql[i] === '\\') {
       i += 2
     } else if (sql[i] === quote) {
-      if (sql[i + 1] !== quote) return i + 1
-      i += 2
+      if (sql[i + 1] === quote) {
+        i += 2
+        continue
+      }
+      const next = quote === "'" ? continuationQuote(sql, i + 1) : -1
+      if (next === -1) return i + 1
+      i = next + 1
     } else {
       i++
     }
@@ -180,8 +217,7 @@ const topLevelSql = (sql: string) => {
     let end = i + 1
 
     if (sql.startsWith('--', i)) {
-      const newline = sql.indexOf('\n', i)
-      end = newline === -1 ? sql.length : newline
+      end = lineEnd(sql, i)
     } else if (sql.startsWith('/*', i)) {
       end = skipBlockComment(sql, i)
     } else if (char === "'") {
@@ -221,7 +257,7 @@ export function isUpdateWithoutWhere(sql: string): boolean {
     (statement) =>
       updateWithoutWhereRegex.test(statement) &&
       // `$` is part of an unquoted identifier in Postgres, so `where$x` is not `where`
-      !/(?:^|[^A-Za-z0-9_$])where(?:[^A-Za-z0-9_$]|$)/i.test(topLevelSql(statement))
+      !WHERE_KEYWORD.test(topLevelSql(statement))
   )
 }
 

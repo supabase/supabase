@@ -463,6 +463,11 @@ describe('SQLEditor.utils:isUpdateWithoutWhere', () => {
     `UPDATE t SET where$foo = 1;`,
     `UPDATE t SET x = $$where$$;`,
     `UPDATE t SET x = $body$ where $body$;`,
+    // Postgres identifiers and dollar tags may hold non-ASCII letters
+    `UPDATE t SET caféwhere = 1;`,
+    `UPDATE t SET x = $é$ where true $é$;`,
+    // an E'' string continued on the next line keeps its backslash escapes
+    `UPDATE t SET x = E'a'\n'b\\'c where';`,
   ])('flags update without a where clause: %s', (sql) => {
     expect(isUpdateWithoutWhere(sql)).toBe(true)
   })
@@ -480,6 +485,12 @@ describe('SQLEditor.utils:isUpdateWithoutWhere', () => {
     `UPDATE t SET x = E'a\\'b' WHERE id = 1;`,
     `UPDATE t SET x = 1 /* note */ WHERE id = 1;`,
     `UPDATE t SET x = 1 /* outer /* inner */ still comment */ WHERE id = 1;`,
+    `UPDATE t SET x = $é$'$é$ WHERE id = 1;`,
+    `UPDATE t SET café$tag$ = 1 WHERE id = 1;`,
+    `UPDATE t SET x = 1 -- note\rWHERE id = 1;`,
+    `UPDATE t SET x = E'a'\n'b\\'c' WHERE id = 1;`,
+    `UPDATE t SET x = E'a'\n  -- note\n'b\\'c' WHERE id = 1;`,
+    `UPDATE t SET x = 'a'\n'b\\' WHERE id = 1;`,
   ])('does not flag update with a where clause: %s', (sql) => {
     expect(isUpdateWithoutWhere(sql)).toBe(false)
   })
