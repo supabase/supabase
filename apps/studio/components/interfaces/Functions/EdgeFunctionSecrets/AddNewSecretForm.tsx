@@ -80,7 +80,9 @@ export const AddNewSecretForm = () => {
       const index = parseInt(indexStr)
       form.setValue(
         `secrets.${index}.${field}` as `secrets.${number}.name` | `secrets.${number}.value`,
-        text.trim()
+        text.trim(),
+        // The native paste is prevented, so this update must clear a stale error itself
+        { shouldValidate: true }
       )
       return true
     }
