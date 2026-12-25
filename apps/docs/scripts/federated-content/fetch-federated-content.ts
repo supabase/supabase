@@ -2,7 +2,7 @@ import '../utils/dotenv'
 
 import { mkdir, readdir, writeFile } from 'node:fs/promises'
 import { dirname, isAbsolute, join, relative } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import { BASE_PATH } from '~/lib/constants'
 import { GENERATED_DIRECTORY, GUIDES_DIRECTORY } from '~/lib/docs'
 import remarkMkDocsAdmonition from '~/lib/mdx/plugins/remarkAdmonition'
@@ -47,7 +47,7 @@ async function loadSources(): Promise<FederatedContentSource[]> {
 
   return Promise.all(
     files.map(async (file) => {
-      const mod = await import(join(SOURCES_DIR, file))
+      const mod = await import(pathToFileURL(join(SOURCES_DIR, file)).href)
       return mod.default as FederatedContentSource
     })
   )
