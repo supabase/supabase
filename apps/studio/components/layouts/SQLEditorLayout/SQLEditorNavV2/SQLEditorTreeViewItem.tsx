@@ -1,24 +1,11 @@
 import { keepPreviousData } from '@tanstack/react-query'
-import { Link, useNavigate } from '@tanstack/react-router'
-import { IS_PLATFORM } from 'common'
+import { useNavigate } from '@tanstack/react-router'
 import { useParams } from 'common/hooks/useParams'
 import type { SqlEditorSnippetActionClickedEvent } from 'common/telemetry-constants'
-import {
-  CopyIcon,
-  DownloadIcon,
-  EditIcon,
-  ExternalLinkIcon,
-  HeartIcon,
-  LockIcon,
-  MoveIcon,
-  PlusIcon,
-  ShareIcon,
-  TrashIcon,
-} from 'lucide-react'
+import { EditIcon, MoveIcon, PlusIcon, TrashIcon } from 'lucide-react'
 import { ComponentProps, useEffect } from 'react'
 import {
   Button,
-  cn,
   ContextMenu,
   ContextMenuContent,
   ContextMenuItem,
@@ -27,10 +14,13 @@ import {
   TreeViewItem,
 } from 'ui'
 
+import { SnippetContextMenuItems } from './SnippetContextMenuItems'
 import { getSnippetSource } from '@/components/interfaces/SQLEditor/querySource'
-import { createSqlSnippetSkeletonV2 } from '@/components/interfaces/SQLEditor/SQLEditor.utils'
+import {
+  useDuplicateSnippet,
+  useToggleSnippetFavorite,
+} from '@/components/interfaces/SQLEditor/useSnippetActions'
 import { LogsSnippetIcon } from '@/components/ui/EntityTypeIcon'
-import { getContentById, getSqlSnippetById } from '@/data/content/content-id-query'
 import { useSQLSnippetFolderContentsQuery } from '@/data/content/sql-folder-contents-query'
 import { Snippet } from '@/data/content/sql-folders-query'
 import {
@@ -38,7 +28,6 @@ import {
   useAsyncCheckUserContentPermissions,
 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useLatest } from '@/hooks/misc/useLatest'
-import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { navigateToUrl } from '@/lib/navigation'
 import { useProfile } from '@/lib/profile'
 import { useTrack } from '@/lib/telemetry/track'
@@ -47,7 +36,6 @@ import {
   isFolderSaving,
   type FolderStatus,
 } from '@/state/sql-editor/sql-editor-lifecycle'
-import { useSqlEditorSaveCoordinator } from '@/state/sql-editor/sql-editor-save-coordinator'
 import { useSqlEditorV2StateSnapshot } from '@/state/sql-editor/sql-editor-state'
 
 interface SQLEditorTreeViewItemProps extends Omit<
@@ -109,10 +97,10 @@ export const SQLEditorTreeViewItem = ({
   const navigate = useNavigate()
   const { id, ref: projectRef } = useParams()
   const { profile } = useProfile()
-  const { data: project } = useSelectedProjectQuery()
   const { className, onClick } = getNodeProps()
   const snapV2 = useSqlEditorV2StateSnapshot()
-  const { saveFavorite } = useSqlEditorSaveCoordinator()
+  const { toggleFavorite } = useToggleSnippetFavorite()
+  const { duplicateSnippet } = useDuplicateSnippet()
   const track = useTrack()
 
   const trackAction = (
@@ -123,7 +111,6 @@ export const SQLEditorTreeViewItem = ({
   }
 
   const isOwner = profile?.id === element?.metadata.owner_id
-  const isSharedSnippet = element.metadata.visibility === 'project'
   const isFavorite = element.metadata.favorite
 
   const isLogsSnippet = getSnippetSource(element.metadata) === 'logs'
@@ -199,54 +186,15 @@ export const SQLEditorTreeViewItem = ({
     }
   }
 
-  const onToggleFavorite = async () => {
+  const onToggleFavorite = () => {
     const snippetId = element.metadata.id
     if (!snippetId) return
-    if (!projectRef) return console.error('Project ref is required')
-
-    // Persisting a favorite goes through the full content upsert, so the
-    // snippet's content must be loaded first — otherwise the PUT endpoint
-    // rejects the update. Snippets listed in the nav that have never been
-    // opened have no content loaded yet, so fetch it before toggling.
-    const storeSnippet = snapV2.snippets[snippetId]
-    if (!storeSnippet?.snippet.content) {
-      const snippet = await getSqlSnippetById({ projectRef, id: snippetId })
-      snapV2.setSnippet(projectRef, snippet)
-    }
-
-    saveFavorite(snippetId, !isFavorite)
+    void toggleFavorite({ id: snippetId, favorite: !isFavorite })
   }
 
   const onSelectDuplicate = async () => {
-    if (!profile) return console.error('Profile is required')
-    if (!project) return console.error('Project is required')
-    if (!projectRef) return console.error('Project ref is required')
-    if (!id) return console.error('Snippet ID is required')
-
-    const snippet = element.metadata
-    let sql: string = ''
-
-    if (snippet.content && snippet.content.unchecked_sql) {
-      sql = snippet.content.unchecked_sql
-    } else {
-      // Fetch the content first
-      const { content } = await getContentById({ projectRef, id: snippet.id })
-      if ('unchecked_sql' in content) {
-        sql = content.unchecked_sql
-      }
-    }
-
-    const snippetCopy = createSqlSnippetSkeletonV2({
-      name: `${snippet.name} (Duplicate)`,
-      sql,
-      owner_id: profile?.id,
-      project_id: project?.id,
-      source: getSnippetSource(snippet),
-    })
-
-    snapV2.addSnippet({ projectRef, snippet: snippetCopy })
-    snapV2.addNeedsSaving(snippetCopy.id!)
-    void navigateToUrl(navigate, `/project/${projectRef}/sql/${snippetCopy.id}`)
+    const copyId = await duplicateSnippet(element.metadata)
+    if (copyId) void navigateToUrl(navigate, `/project/${projectRef}/sql/${copyId}`)
   }
 
   return (
@@ -376,146 +324,21 @@ export const SQLEditorTreeViewItem = ({
               )}
             </>
           ) : (
-            <>
-              <ContextMenuItem
-                asChild
-                className="gap-x-2"
-                onSelect={() => trackAction('open_new_tab')}
-                onFocusCapture={(e) => e.stopPropagation()}
-              >
-                <Link
-                  target="_self"
-                  rel="noreferrer"
-                  to="/project/$ref/sql/$id"
-                  params={{ ref: projectRef ?? '_', id: String(element.id) }}
-                >
-                  <ExternalLinkIcon size={14} />
-                  Open in new tab
-                </Link>
-              </ContextMenuItem>
-              <ContextMenuSeparator />
-              {onSelectRename !== undefined && isOwner && (
-                <ContextMenuItem
-                  className="gap-x-2"
-                  onSelect={() => {
-                    trackAction('rename')
-                    onSelectRename()
-                  }}
-                  onFocusCapture={(e) => e.stopPropagation()}
-                >
-                  <EditIcon size={14} />
-                  Rename query
-                </ContextMenuItem>
-              )}
-              {onSelectMove !== undefined && isOwner && (
-                <ContextMenuItem
-                  className="gap-x-2"
-                  onSelect={() => {
-                    trackAction('move')
-                    onSelectMove()
-                  }}
-                  onFocusCapture={(e) => e.stopPropagation()}
-                >
-                  <MoveIcon size={14} />
-                  Move query
-                </ContextMenuItem>
-              )}
-              {onSelectShare !== undefined &&
-                !isSharedSnippet &&
-                canCreateSQLSnippet &&
-                IS_PLATFORM && (
-                  <ContextMenuItem
-                    className="gap-x-2"
-                    onSelect={() => {
-                      trackAction('share')
-                      onSelectShare()
-                    }}
-                    onFocusCapture={(e) => e.stopPropagation()}
-                  >
-                    <ShareIcon size={14} />
-                    Share query with team
-                  </ContextMenuItem>
-                )}
-              {onSelectUnshare !== undefined && isSharedSnippet && isOwner && (
-                <ContextMenuItem
-                  className="gap-x-2"
-                  onSelect={() => {
-                    trackAction('unshare')
-                    onSelectUnshare()
-                  }}
-                  onFocusCapture={(e) => e.stopPropagation()}
-                >
-                  <LockIcon size={14} />
-                  Unshare query with team
-                </ContextMenuItem>
-              )}
-              {onSelectDuplicate !== undefined && canCreateSQLSnippet && (
-                <ContextMenuItem
-                  className="gap-x-2"
-                  onSelect={() => {
-                    trackAction('duplicate')
-                    onSelectDuplicate()
-                  }}
-                  onFocusCapture={(e) => e.stopPropagation()}
-                >
-                  <CopyIcon size={14} />
-                  Duplicate query
-                </ContextMenuItem>
-              )}
-              {IS_PLATFORM && (
-                <ContextMenuItem
-                  className="gap-x-2"
-                  onSelect={() => {
-                    trackAction(isFavorite ? 'unfavorite' : 'favorite')
-                    onToggleFavorite()
-                  }}
-                  onFocusCapture={(e) => e.stopPropagation()}
-                >
-                  <HeartIcon
-                    size={14}
-                    className={cn(
-                      isFavorite
-                        ? 'fill-primary-bright stroke-none'
-                        : 'fill-none stroke-foreground-light'
-                    )}
-                  />
-                  <span>
-                    {isFavorite ? <span>Remove from</span> : <span>Add to</span>}{' '}
-                    <span>favorites</span>
-                  </span>
-                </ContextMenuItem>
-              )}
-              {onSelectDownload !== undefined &&
-                IS_PLATFORM &&
-                getSnippetSource(element.metadata) !== 'logs' && (
-                  <ContextMenuItem
-                    className="gap-x-2"
-                    onSelect={() => {
-                      trackAction('export')
-                      onSelectDownload()
-                    }}
-                    onFocusCapture={(e) => e.stopPropagation()}
-                  >
-                    <DownloadIcon size={14} />
-                    Export query
-                  </ContextMenuItem>
-                )}
-              {onSelectDelete !== undefined && isOwner && (
-                <>
-                  <ContextMenuSeparator />
-                  <ContextMenuItem
-                    className="gap-x-2"
-                    onSelect={() => {
-                      trackAction('delete')
-                      onSelectDelete()
-                    }}
-                  >
-                    <TrashIcon size={14} />
-                    Delete query
-                  </ContextMenuItem>
-                </>
-              )}
-            </>
+            <SnippetContextMenuItems
+              snippet={element.metadata}
+              href={`/project/${projectRef}/sql/${element.id}`}
+              isFavorite={isFavorite}
+              canCreateSnippet={canCreateSQLSnippet}
+              onAction={trackAction}
+              onToggleFavorite={onToggleFavorite}
+              onSelectRename={onSelectRename}
+              onSelectMove={onSelectMove}
+              onSelectShare={onSelectShare}
+              onSelectUnshare={onSelectUnshare}
+              onSelectDuplicate={onSelectDuplicate}
+              onSelectDownload={onSelectDownload}
+              onSelectDelete={onSelectDelete}
+            />
           )}
         </ContextMenuContent>
       </ContextMenu>

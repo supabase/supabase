@@ -17,7 +17,7 @@ import {
 import { DeleteSnippetsModal } from './DeleteSnippetsModal'
 import { LogsSnippetsSection } from './LogsSnippetsSection'
 import { ReferenceSnippetsSection } from './ReferenceSnippetsSection'
-import { ShareSnippetModal } from './ShareSnippetModal'
+import { SnippetActionModals, type SnippetAction } from './SnippetActionModals'
 import { SQLEditorLoadingSnippets } from './SQLEditorLoadingSnippets'
 import { DEFAULT_SECTION_STATE, type SectionState } from './SQLEditorNav.constants'
 import {
@@ -27,11 +27,8 @@ import {
   withActiveSnippet,
 } from './SQLEditorNav.utils'
 import { SQLEditorTreeViewItem } from './SQLEditorTreeViewItem'
-import { UnshareSnippetModal } from './UnshareSnippetModal'
-import { DownloadSnippetModal } from '@/components/interfaces/SQLEditor/DownloadSnippetModal'
 import { MoveQueryModal } from '@/components/interfaces/SQLEditor/MoveQueryModal'
 import { getSnippetSource } from '@/components/interfaces/SQLEditor/querySource'
-import { RenameQueryModal } from '@/components/interfaces/SQLEditor/RenameQueryModal'
 import { generateSnippetTitle } from '@/components/interfaces/SQLEditor/SQLEditor.constants'
 import { createSqlSnippetSkeletonV2 } from '@/components/interfaces/SQLEditor/SQLEditor.utils'
 import { EmptyPrivateQueriesPanel } from '@/components/layouts/SQLEditorLayout/PrivateSqlSnippetEmpty'
@@ -88,10 +85,7 @@ export const SQLEditorNav = ({ sort = 'inserted_at' }: SQLEditorNavProps) => {
 
   const [expandedFolderIds, setExpandedFolderIds] = useState<string[]>([])
   const [selectedSnippets, setSelectedSnippets] = useState<Snippet[]>([])
-  const [selectedSnippetToShare, setSelectedSnippetToShare] = useState<Snippet>()
-  const [selectedSnippetToUnshare, setSelectedSnippetToUnshare] = useState<Snippet>()
-  const [selectedSnippetToRename, setSelectedSnippetToRename] = useState<Snippet>()
-  const [selectedSnippetToDownload, setSelectedSnippetToDownload] = useState<Snippet>()
+  const [snippetAction, setSnippetAction] = useState<SnippetAction>()
   const [selectedFolderToDelete, setSelectedFolderToDelete] = useState<SnippetFolder>()
 
   const snippet = snapV2.snippets[id as string]?.snippet
@@ -574,13 +568,16 @@ export const SQLEditorNav = ({ sort = 'inserted_at' }: SQLEditorNavProps) => {
                           setSelectedSnippets([element.metadata as unknown as Snippet])
                         }}
                         onSelectRename={() => {
-                          setSelectedSnippetToRename(element.metadata as Snippet)
+                          setSnippetAction({ type: 'rename', snippet: element.metadata as Snippet })
                         }}
                         onSelectDownload={() => {
-                          setSelectedSnippetToDownload(element.metadata as Snippet)
+                          setSnippetAction({ type: 'export', snippet: element.metadata as Snippet })
                         }}
                         onSelectUnshare={() => {
-                          setSelectedSnippetToUnshare(element.metadata as Snippet)
+                          setSnippetAction({
+                            type: 'unshare',
+                            snippet: element.metadata as Snippet,
+                          })
                         }}
                         isLastItem={projectSnippetsLastItemIds.has(element.id as string)}
                         hasNextPage={hasMoreSharedSqlSnippets}
@@ -655,14 +652,19 @@ export const SQLEditorNav = ({ sort = 'inserted_at' }: SQLEditorNavProps) => {
                           setSelectedSnippets([element.metadata as unknown as Snippet])
                         }}
                         onSelectRename={() => {
-                          setSelectedSnippetToRename(element.metadata as Snippet)
+                          setSnippetAction({ type: 'rename', snippet: element.metadata as Snippet })
                         }}
                         onSelectDownload={() => {
-                          setSelectedSnippetToDownload(element.metadata as Snippet)
+                          setSnippetAction({ type: 'export', snippet: element.metadata as Snippet })
                         }}
-                        onSelectShare={() => setSelectedSnippetToShare(element.metadata as Snippet)}
+                        onSelectShare={() =>
+                          setSnippetAction({ type: 'share', snippet: element.metadata as Snippet })
+                        }
                         onSelectUnshare={() => {
-                          setSelectedSnippetToUnshare(element.metadata as Snippet)
+                          setSnippetAction({
+                            type: 'unshare',
+                            snippet: element.metadata as Snippet,
+                          })
                         }}
                         isLastItem={favoriteSnippetsLastItemIds.has(element.id as string)}
                         hasNextPage={hasMoreFavoriteSqlSnippets}
@@ -762,7 +764,7 @@ export const SQLEditorNav = ({ sort = 'inserted_at' }: SQLEditorNavProps) => {
                       if (props.isBranch) {
                         snapV2.editFolder(element.id as string)
                       } else {
-                        setSelectedSnippetToRename(element.metadata as Snippet)
+                        setSnippetAction({ type: 'rename', snippet: element.metadata as Snippet })
                       }
                     }}
                     onSelectMove={() => {
@@ -772,9 +774,11 @@ export const SQLEditorNav = ({ sort = 'inserted_at' }: SQLEditorNavProps) => {
                       }
                     }}
                     onSelectDownload={() =>
-                      setSelectedSnippetToDownload(element.metadata as Snippet)
+                      setSnippetAction({ type: 'export', snippet: element.metadata as Snippet })
                     }
-                    onSelectShare={() => setSelectedSnippetToShare(element.metadata as Snippet)}
+                    onSelectShare={() =>
+                      setSnippetAction({ type: 'share', snippet: element.metadata as Snippet })
+                    }
                     onEditSave={(name: string) => {
                       // [Joshen] Inline editing only for folders for now
                       const folderId = element.id as string
@@ -824,7 +828,7 @@ export const SQLEditorNav = ({ sort = 'inserted_at' }: SQLEditorNavProps) => {
               setSelectedSnippets([snippet])
             }}
             onSelectRename={(snippet) => {
-              setSelectedSnippetToRename(snippet)
+              setSnippetAction({ type: 'rename', snippet })
             }}
           />
 
@@ -836,13 +840,6 @@ export const SQLEditorNav = ({ sort = 'inserted_at' }: SQLEditorNavProps) => {
 
       <InnerSideMenuSeparator />
 
-      <RenameQueryModal
-        snippet={selectedSnippetToRename}
-        visible={!!selectedSnippetToRename}
-        onCancel={() => setSelectedSnippetToRename(undefined)}
-        onComplete={() => setSelectedSnippetToRename(undefined)}
-      />
-
       <MoveQueryModal
         snippets={selectedSnippets}
         visible={showMoveModal}
@@ -852,22 +849,11 @@ export const SQLEditorNav = ({ sort = 'inserted_at' }: SQLEditorNavProps) => {
         }}
       />
 
-      <DownloadSnippetModal
-        id={selectedSnippetToDownload?.id ?? ''}
-        open={selectedSnippetToDownload !== undefined}
-        onOpenChange={() => setSelectedSnippetToDownload(undefined)}
-      />
-
-      <ShareSnippetModal
-        snippet={selectedSnippetToShare}
-        onClose={() => setSelectedSnippetToShare(undefined)}
-        onSuccess={() => setSectionVisibility({ ...sectionVisibility, shared: true })}
-      />
-
-      <UnshareSnippetModal
-        snippet={selectedSnippetToUnshare}
-        onClose={() => setSelectedSnippetToUnshare(undefined)}
-        onSuccess={() => setSectionVisibility({ ...sectionVisibility, private: true })}
+      <SnippetActionModals
+        action={snippetAction}
+        onClose={() => setSnippetAction(undefined)}
+        onShareSuccess={() => setSectionVisibility({ ...sectionVisibility, shared: true })}
+        onUnshareSuccess={() => setSectionVisibility({ ...sectionVisibility, private: true })}
       />
 
       <DeleteSnippetsModal

@@ -14,10 +14,16 @@ export const DeleteSnippetsModal = ({
   snippets,
   visible,
   onClose,
+  onDeleted,
 }: {
   visible: boolean
   snippets: Snippet[]
   onClose: () => void
+  /**
+   * Runs once the snippets are gone, in place of the default, which moves the SQL Editor
+   * to another open snippet when the one on screen was deleted.
+   */
+  onDeleted?: (ids: string[]) => void
 }) => {
   const navigate = useNavigate()
   const { ref: projectRef, id } = useParams()
@@ -30,7 +36,9 @@ export const DeleteSnippetsModal = ({
     // to the SQL editor doesn't redirect back to a deleted snippet
     clearSnippetsFromHistory(ids)
 
-    if (!!id && ids.includes(id)) {
+    if (onDeleted) {
+      onDeleted(ids)
+    } else if (!!id && ids.includes(id)) {
       const openedSQLTabs = tabs.openTabs.filter((x) => x.startsWith('sql-') && !x.includes(id))
       if (openedSQLTabs.length > 0) {
         // [Joshen] For simplicity, just opening the first tab for now
