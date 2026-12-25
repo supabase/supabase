@@ -75,7 +75,7 @@ flowchart TB
 Published guide sections: `ai`, `api`, `auth`, `cron`, `database`, `deployment`,
 `functions`, `getting-started`, `integrations`, `local-development`, `platform`,
 `queues`, `realtime`, `resources`, `security`, `self-hosting`, `storage`,
-`telemetry`. Each has its own `layout.tsx` for sidebar navigation.
+`telemetry`. Sections with custom sidebar navigation define it in a `layout.tsx`.
 
 ## Content types
 
