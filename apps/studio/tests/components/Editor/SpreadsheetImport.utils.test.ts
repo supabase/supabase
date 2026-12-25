@@ -1,7 +1,9 @@
-import { describe, expect, test } from 'vitest'
+import Papa from 'papaparse'
+import { describe, expect, test, vi } from 'vitest'
 
 import {
   inferColumnType,
+  parseSpreadsheet,
   parseSpreadsheetText,
 } from '@/components/interfaces/TableGridEditor/SidePanelEditor/SpreadsheetImport/SpreadsheetImport.utils'
 
@@ -54,6 +56,31 @@ describe('SpreadsheetImport.utils: inferColumnType', () => {
     const type = inferColumnType('metadata', mockData)
     expect(type).toBe('jsonb')
   })
+  test.each(['1970-01-01T00:00:00.000Z', '1969-12-31T19:00:00-05:00'])(
+    'should infer the Unix epoch timestamp as timestamptz: %s',
+    (date) => {
+      expect(inferColumnType('date', [{ date }])).toBe('timestamptz')
+    }
+  )
+  test.each([
+    '2022-99-99 99:99:99',
+    '2023-02-29T12:00:00Z',
+    '2022-04-31',
+    '2022-12-25T24:01:00Z',
+    '2022-12-25T00:00:00+16:00',
+  ])('should keep an epoch-first column as text when a later date is invalid: %s', (date) => {
+    expect(inferColumnType('date', [{ date: '1970-01-01T00:00:00.000Z' }, { date }])).toBe('text')
+  })
+  test('should infer valid mixed ISO-style dates in an epoch-first column', () => {
+    expect(
+      inferColumnType('date', [
+        { date: '1970-01-01T00:00:00.000Z' },
+        { date: '2024-02-29' },
+        { date: '2022-12-25 17:45:23 UTC' },
+        { date: '1969-12-31T19:00:00-05:00' },
+      ])
+    ).toBe('timestamptz')
+  })
   test('should infer date type correctly', () => {
     const mockData4 = [
       { event: 'christmas', date: '2022-12-25 17:45:23 UTC' },
@@ -67,6 +94,75 @@ describe('SpreadsheetImport.utils: inferColumnType', () => {
     ]
     const type4 = inferColumnType('date', mockData4)
     expect(type4).toBe('timestamptz')
+  })
+})
+
+describe('SpreadsheetImport.utils: parseSpreadsheet', () => {
+  const epoch = '1970-01-01T00:00:00.000Z'
+  const valid = '2024-02-29T00:00:00.000Z'
+  const invalid = '2022-99-99 99:99:99'
+
+  test.each([
+    {
+      chunks: [
+        [epoch, epoch],
+        [valid, invalid],
+      ],
+      expected: 'text',
+    },
+    {
+      chunks: [
+        [valid, invalid],
+        [epoch, epoch],
+      ],
+      expected: 'text',
+    },
+    {
+      chunks: [
+        [epoch, epoch],
+        [valid, valid],
+      ],
+      expected: 'timestamptz',
+    },
+  ])('infers date columns across chunk boundaries: $expected', async ({ chunks, expected }) => {
+    // Deliver the same row batches as the file worker without relying on browser APIs.
+    const mockParse = (_file: File, config: Papa.ParseLocalConfig<unknown, File>) => {
+      for (const dates of chunks) {
+        config.chunk?.(
+          {
+            data: dates.map((date) => ({ date })),
+            errors: [],
+            meta: {
+              delimiter: ',',
+              linebreak: '\n',
+              aborted: false,
+              truncated: false,
+              cursor: 0,
+              fields: ['date'],
+            },
+          },
+          {} as Papa.Parser
+        )
+      }
+      config.complete?.(
+        {
+          data: [],
+          errors: [],
+          meta: { delimiter: ',', linebreak: '\n', aborted: false, truncated: false, cursor: 0 },
+        },
+        _file
+      )
+    }
+    const parse = vi.spyOn(Papa, 'parse').mockImplementationOnce(mockParse as typeof Papa.parse)
+
+    try {
+      const file = new File(['date'], 'dates.csv', { type: 'text/csv' })
+      const result = await parseSpreadsheet(file, () => {}, undefined)
+      expect(result.columnTypeMap.date).toBe(expected)
+      expect(result.rowCount).toBe(4)
+    } finally {
+      parse.mockRestore()
+    }
   })
 })
 
