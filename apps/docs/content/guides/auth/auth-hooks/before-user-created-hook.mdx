@@ -344,7 +344,7 @@ revoke execute
 </TabPanel>
 
 <TabPanel id="sql-allow-deny-by-cidr" label="Allow/Deny by IP or CIDR">
-This example shows how you might restrict sign up from a single IP address or a range of them using [Postgres’s built-in](https://www.postgresql.org/docs/current/datatype-net-types.html) `inet` and `<<` operators for [CIDR](https://en.wikipedia.org/wiki/Classless_Inter-Domain_Routing) -- a method of representing IP address ranges.
+This example shows how you might restrict sign up from a single IP address or a range of them using [Postgres’s built-in](https://www.postgresql.org/docs/current/datatype-net-types.html) `inet` and `<<=` operators for [CIDR](https://en.wikipedia.org/wiki/Classless_Inter-Domain_Routing) -- a method of representing IP address ranges.
 For instance: `123.123.123.123/32` represents only a single IP address, while `123.123.123.0/24` means all IP addresses starting with `123.123.123.`.
 
 The `before-user-created` hook solves this by:
@@ -599,7 +599,7 @@ Deno.serve(async (req) => {
 </TabPanel>
 
 <TabPanel id="http-allow-deny-by-cidr" label="Allow/Deny by IP or CIDR">
-This example shows how you might restrict sign up from a single IP address or a range of them using [Postgres’s built-in](https://www.postgresql.org/docs/current/datatype-net-types.html) `inet` and `<<` operators for [CIDR](https://en.wikipedia.org/wiki/Classless_Inter-Domain_Routing) -- a method of representing IP address ranges.
+This example shows how you might restrict sign up from a single IP address or a range of them using [Postgres’s built-in](https://www.postgresql.org/docs/current/datatype-net-types.html) `inet` and `<<=` operators for [CIDR](https://en.wikipedia.org/wiki/Classless_Inter-Domain_Routing) -- a method of representing IP address ranges.
 For instance: `123.123.123.123/32` represents only a single IP address, while `123.123.123.0/24` means all IP addresses starting with `123.123.123.`.
 
 The `before-user-created` hook solves this by:
@@ -628,6 +628,10 @@ create table if not exists public.signup_networks (
 grant all
   on table public.signup_networks
   to supabase_auth_admin;
+
+grant select
+  on table public.signup_networks
+  to service_role;
 
 revoke all
   on table public.signup_networks
@@ -659,7 +663,7 @@ begin
   -- Step 1: Check for explicit allow
   select count(*) into allow_count
   from public.signup_networks
-  where type = 'allow' and ip::inet << cidr;
+  where type = 'allow' and ip::inet <<= cidr;
 
   if allow_count > 0 then
     -- If explicitly allowed, allow signup
@@ -669,7 +673,7 @@ begin
   -- Step 2: Check for explicit deny
   select count(*) into deny_count
   from public.signup_networks
-  where type = 'deny' and ip::inet << cidr;
+  where type = 'deny' and ip::inet <<= cidr;
 
   if deny_count > 0 then
     return jsonb_build_object(
@@ -689,6 +693,10 @@ $$;
 grant execute
   on function public.hook_restrict_signup_by_network
   to supabase_auth_admin;
+
+grant execute
+  on function public.hook_restrict_signup_by_network
+  to service_role;
 
 revoke execute
   on function public.hook_restrict_signup_by_network
