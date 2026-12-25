@@ -267,6 +267,7 @@ let response = try await supabase
   .from("leaderboard")
   .select()
   .order("score", ascending: false)
+  .execute()
 ```
 
 </TabPanel>
