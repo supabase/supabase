@@ -36,6 +36,7 @@ export function buildConnectPrompt({
   tables,
 }: ConnectPromptDetails): string {
   const qualifiedTables = tables.map((table) => `\`public.${table}\``)
+  const tableNameLiterals = tables.map((table) => `'${table.toLowerCase()}'`)
 
   return `Connect my app to my Supabase project and make it read from the database. Tell me your plan and wait for my go-ahead before you change my files or my database.
 
@@ -45,10 +46,12 @@ Project details (none of these are secrets):
 - Tables I just created: ${qualifiedTables.join(', ')}
 
 Do this:
-1. Install the Supabase client library for my app's language and create a client with the URL and key above. Keep them in environment variables.
-2. Add one query that reads from ${qualifiedTables[0]} and run it. Postgres lowercases unquoted names, so if the table is not found, try the name in lowercase.
-3. An empty result is fine: the table is new. If the query returns a permission error, the table is missing a grant or a Row Level Security policy for the role my app uses. Ask me who should be able to read the table, then show me SQL that gives only them access. Do not disable Row Level Security or allow public reads unless I tell you the data is public.
-4. I may have created these tables without Row Level Security. Remind me to check before I put real data in them.
+1. Before you connect anything, check Row Level Security on the tables above. If you can query my database yourself, run the SQL below. If you cannot, ask me to run it in the Supabase SQL Editor and paste the result.
+   select tablename, rowsecurity from pg_tables where schemaname = 'public' and lower(tablename) in (${tableNameLiterals.join(', ')});
+   If rowsecurity is false for a table, stop and tell me: without Row Level Security, anyone who has the publishable key may be able to read and change every row in it. Ask me who should have access, then show me SQL that enables Row Level Security and adds policies for only them. Continue once I have run it, or once I tell you the data is public.
+2. Install the Supabase client library for my app's language and create a client with the URL and key above. Keep them in environment variables.
+3. Add one query that reads from ${qualifiedTables[0]} and run it. Postgres lowercases unquoted names, so if the table is not found, try the name in lowercase.
+4. An empty result is fine: the table is new. If the query returns a permission error, the table is missing a grant or a Row Level Security policy for the role my app uses. Ask me who should be able to read the table, then show me SQL that gives only them access. Do not disable Row Level Security or allow public reads unless I tell you the data is public.
 5. Tell me what you changed and show me the query result.
 
 Do not ask me for my database password or a secret key.`

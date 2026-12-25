@@ -57,4 +57,16 @@ describe('buildConnectPrompt', () => {
     expect(prompt).toContain('Tables I just created: `public.todos`, `public.profiles`')
     expect(prompt).toContain('reads from `public.todos` and run it')
   })
+
+  it('has the Row Level Security check cover every created table, before the connect step', () => {
+    const prompt = buildConnectPrompt({
+      projectUrl: 'https://abcdefgh.supabase.co',
+      publishableKey: 'sb_publishable_example',
+      tables: ['Todos', 'profiles'],
+    })
+
+    const rlsCheck = prompt.indexOf("lower(tablename) in ('todos', 'profiles')")
+    expect(rlsCheck).toBeGreaterThan(-1)
+    expect(rlsCheck).toBeLessThan(prompt.indexOf('Install the Supabase client library'))
+  })
 })
