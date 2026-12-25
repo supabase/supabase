@@ -54,11 +54,13 @@ The Supabase MCP server provides tools organized into feature groups. Groups tha
 - `list_migrations` - List database migrations
 - `apply_migration` - Apply a database migration
 - `execute_sql` - Execute SQL queries
+- `show_query` - Show the results of a read-only SQL query as a table or chart. Available only in clients with [interactive views](#interactive-views).
 
 ### Debugging
 
 - `query_logs` - Run a read-only SQL query against project logs to filter, aggregate, or join across log fields. See [Query logs with SQL](/docs/guides/observability/advanced-log-filtering).
 - `get_issues` - List security and performance issues, plus health issues where supported
+- `show_issues` - Show security and performance warnings and errors, plus health issues where supported. Available only in clients with [interactive views](#interactive-views).
 - `get_advisors` - Get security and performance advisors
 
 ### Development
@@ -126,6 +128,20 @@ Available only on hosted connections. Not available in the MCP server for local 
 - `create_notebook` - Create a notebook with Markdown, database, and log cells
 - `run_notebook` - Run up to 50 query cells in a notebook, or only selected cells
 - `delete_notebook` - Delete a notebook. See [Notebook confirmations](#notebook-confirmations).
+
+## Interactive views
+
+Some tools return a view that you can use in the chat. To open one, ask your assistant for what you want to see, such as "Show me the security issues in my project."
+
+The following tools return a view:
+
+- `show_issues` - Browse your project's security and performance issues, and select the ones you want your assistant to review
+- `show_query` - Read query results in a table, switch to a bar or line chart, or run the query again
+- `create_project` / `create_branch` - Follow the setup progress of a new project or branch on a card
+
+The hosted Supabase MCP server offers interactive views in Claude.ai and Claude Desktop. Clients without interactive views keep the standard tools and text results.
+
+If views don't appear on an existing connection, refresh the tool list in Claude's connector settings and start a new conversation. On Claude Desktop, disconnect the Supabase connector and connect it again.
 
 ## Elicitations
 
