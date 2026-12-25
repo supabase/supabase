@@ -25,6 +25,7 @@ import { generateAssistantResponse } from '@/lib/ai/generate-assistant-response'
 import { isExplorerEnabled } from '@/lib/ai/is-explorer-enabled'
 import { getModel } from '@/lib/ai/model'
 import { ASSISTANT_CHAT_MODEL } from '@/lib/ai/model.utils'
+import { orgUsageContextSchema } from '@/lib/ai/org-usage-context'
 import { getTools } from '@/lib/ai/tools'
 import { encodeNotebookToolError } from '@/lib/ai/tools/notebook-tool-error'
 import type { ToolScope } from '@/lib/ai/tools/types'
@@ -45,6 +46,7 @@ const requestBodySchema = z.object({
   chatName: z.string().optional(),
   supportMode: z.boolean().optional(),
   orgSlug: z.string().optional(),
+  orgUsage: orgUsageContextSchema.optional().catch(undefined),
 })
 
 async function handlePost({ request, claims }: ApiHandlerContext) {
@@ -73,6 +75,7 @@ async function handlePost({ request, claims }: ApiHandlerContext) {
     projectRef: rawProjectRef,
     connectionString,
     orgSlug: rawOrgSlug,
+    orgUsage,
     chatId,
     chatName,
     supportMode,
@@ -176,6 +179,7 @@ async function handlePost({ request, claims }: ApiHandlerContext) {
 
   try {
     const tools = await getTools({
+      orgSlug,
       projectRef,
       connectionString,
       authorization,
@@ -230,6 +234,7 @@ async function handlePost({ request, claims }: ApiHandlerContext) {
       aiOptInLevel,
       getSchemas: aiOptInLevel !== 'disabled' && projectRef ? getSchemas : undefined,
       scope,
+      orgUsage: scope === 'org' ? orgUsage : undefined,
       projectRef,
       projectRegion,
       chatId,

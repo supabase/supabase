@@ -27,6 +27,7 @@ export const contract = {
 - \`rls\` — Row Level Security policies for database tables.
 - \`storage\` — Supabase Storage buckets, public/private bucket access, and \`storage.objects\` policies. Always load before creating Storage buckets or \`storage.objects\` policies.
 - \`edge_functions\` — Supabase Edge Functions
-- \`realtime\` — Supabase Realtime`,
+- \`realtime\` — Supabase Realtime
+- \`billing\` — Usage, quotas, overage, spend cap and billing cycle. Always load before explaining organization usage or billing.`,
   toModelOutput: (output: string) => output,
 } as const satisfies ToolContract

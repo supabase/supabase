@@ -1,3 +1,4 @@
+import type { OrgUsageContext } from './org-usage-context'
 import type { ToolScope } from './tools/types'
 import type { AiOptInLevel } from '@/hooks/misc/useOrgOptedIntoAi'
 import {
@@ -36,6 +37,25 @@ function buildLogsSnippetContext(): string {
 }
 
 /**
+ * Describes the Usage page's selection so the model can default \`get_org_usage\` to the
+ * range the user is looking at. Every value reaching here has been validated, so none can
+ * carry free text into the message.
+ */
+function buildOrgUsagePageContext(
+  { startDate, endDate, currentBillingCycleSelected, projectRef }: OrgUsageContext,
+  now: Date
+): string {
+  const range =
+    startDate && endDate
+      ? `${startDate} to ${endDate} (UTC)${currentBillingCycleSelected ? ', which is the current billing cycle' : ', a custom range'}`
+      : 'the current billing cycle'
+  const scope = projectRef
+    ? `filtered to the project ${projectRef}`
+    : 'across all projects in the organization'
+  return `The user is looking at the organization's Usage page. It shows usage for ${range}, ${scope}. When they say "this month", "this period" or "here", they mean this selection, so use it as the default range and project for get_org_usage unless they ask for something else. The current time is ${now.toISOString()} (UTC).`
+}
+
+/**
  * Assemble the context messages that precede the conversation: what project and
  * chat this is, whether it's a support chat, and which backend the open SQL editor
  * snippet targets. Pure and per-request — see {@link AssistantContextMessage} for
@@ -44,6 +64,7 @@ function buildLogsSnippetContext(): string {
 export function buildAssistantContextMessages({
   scope = 'project',
   orgSlug,
+  orgUsage,
   projectRef,
   chatName,
   schemasString,
@@ -55,6 +76,8 @@ export function buildAssistantContextMessages({
   /** `org` for a chat on an organization page, where no project is selected. */
   scope?: ToolScope
   orgSlug?: string
+  /** What the Usage page is showing, when the chat is open on it. Only used in `org` scope. */
+  orgUsage?: OrgUsageContext
   projectRef?: string
   chatName?: string
   schemasString: string
@@ -71,8 +94,12 @@ export function buildAssistantContextMessages({
   if (scope === 'org') {
     messages.push({
       role: 'assistant',
-      content: `This chat is scoped to the organization ${orgSlug || 'unknown'}, not to a project. The user is on an organization page, such as usage or billing. No project is selected, so you have no access to any database, logs, schemas or project settings, and you must not offer to query them. Help with questions about the organization, its plan, billing and usage, based on documentation. If the user needs something that belongs to a specific project, tell them to open that project and ask the Assistant there.`,
+      content: `This chat is scoped to the organization ${orgSlug || 'unknown'}, not to a project. The user is on an organization page, such as usage or billing. No project is selected, so you have no access to any database, logs, schemas or project settings, and you must not offer to query them. Help with questions about the organization, its plan, billing and usage, using your tools and the documentation. If the user needs something that belongs to a specific project, tell them to open that project and ask the Assistant there.`,
     })
+  }
+
+  if (scope === 'org' && orgUsage) {
+    messages.push({ role: 'assistant', content: buildOrgUsagePageContext(orgUsage, now) })
   }
 
   const hasProjectContext =

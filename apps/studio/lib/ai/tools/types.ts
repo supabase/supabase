@@ -4,6 +4,8 @@ import type { z } from 'zod'
 import type { AiOptInLevel } from '@/hooks/misc/useOrgOptedIntoAi'
 
 export type ToolContext = {
+  /** The organization the request was verified against, never the raw request value. */
+  orgSlug?: string
   projectRef?: string
   connectionString?: string
   authorization?: string

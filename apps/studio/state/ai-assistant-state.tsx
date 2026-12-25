@@ -8,6 +8,7 @@ import {
   PropsWithChildren,
   useContext,
   useEffect,
+  useEffectEvent,
   useReducer,
   useRef,
   useState,
@@ -20,13 +21,13 @@ import type { AiSupportStatus } from '@/data/feedback/ai-chat-front-sync'
 import { constructHeaders } from '@/data/fetchers'
 import { getQueryClient } from '@/data/query-client'
 import { useAssistantScope } from '@/hooks/misc/useAssistantScope'
-import { useLatest } from '@/hooks/misc/useLatest'
 import { getAssistantScopeStorageKey } from '@/lib/ai/assistant-scope'
 import { prepareMessagesForAPI } from '@/lib/ai/message-utils'
 import {
   applyNotebookCacheEffects,
   collectNotebookCacheEffects,
 } from '@/lib/ai/notebook-cache-invalidation'
+import type { OrgUsageContext } from '@/lib/ai/org-usage-context'
 import type { contract as renameChatContract } from '@/lib/ai/tools/rename-chat'
 import type { ToolContractInput } from '@/lib/ai/tools/types'
 import { BASE_PATH, IS_PLATFORM } from '@/lib/constants'
@@ -87,6 +88,8 @@ export type AiAssistantContext = {
   projectRef?: string
   orgSlug?: string
   connectionString?: string
+  /** What the organization Usage page is showing; set only while that page is mounted. */
+  orgUsage?: OrgUsageContext
 }
 
 type AiAssistantData = {
@@ -339,6 +342,7 @@ function createChatInstance(
             chatName: chat?.name,
             supportMode: chat?.supportMetadata?.isSupportChat ?? false,
             orgSlug: context.orgSlug,
+            orgUsage: context.orgUsage,
             context,
             ...opts.body,
           },
@@ -746,7 +750,9 @@ export const AiAssistantStateContextProvider = ({ children }: PropsWithChildren)
   // Initialize state. createAiAssistantState now just sets defaults.
   const [state] = useState(() => createAiAssistantState())
   const previousStorageKeyRef = useRef<string | undefined>(undefined)
-  const latestStorageKey = useLatest(storageKey)
+  // Reads the scope the component has moved to. The save effect's cleanup runs for the scope it
+  // is leaving, and needs the next one to tell a switch from sign-out or unmount.
+  const getLatestStorageKey = useEffectEvent(() => storageKey)
 
   // Effect to load state from IndexedDB on mount or projectRef change
   useEffect(() => {
@@ -861,8 +867,8 @@ export const AiAssistantStateContextProvider = ({ children }: PropsWithChildren)
         // ones. Leaving for no scope, or unmounting, cancels instead, so a write can't land after
         // sign-out clears storage. `isInitialized` still describes the outgoing scope here: the
         // next load effect hasn't run yet.
-        const isSwitchingScope =
-          !!latestStorageKey.current && latestStorageKey.current !== storageKey
+        const latestStorageKey = getLatestStorageKey()
+        const isSwitchingScope = !!latestStorageKey && latestStorageKey !== storageKey
         if (isSwitchingScope && state.isInitialized) {
           debouncedSaveAiState.flush()
         } else {
@@ -872,7 +878,7 @@ export const AiAssistantStateContextProvider = ({ children }: PropsWithChildren)
       }
     }
     return undefined
-  }, [state, storageKey, latestStorageKey])
+  }, [state, storageKey])
 
   return (
     <AiAssistantStateContext.Provider value={state}>{children}</AiAssistantStateContext.Provider>

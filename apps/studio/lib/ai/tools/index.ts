@@ -8,6 +8,7 @@ import type { ToolRequirement, ToolScope } from './types'
 import { AiOptInLevel } from '@/hooks/misc/useOrgOptedIntoAi'
 
 export const getTools = async ({
+  orgSlug,
   projectRef,
   connectionString,
   authorization,
@@ -18,6 +19,8 @@ export const getTools = async ({
   isExplorerEnabled,
   signal,
 }: {
+  /** The organization the request was verified against. Org-scoped tools read it. */
+  orgSlug?: string
   /** Omit for an org-scoped chat, which only gets tools that need no project. */
   projectRef?: string
   connectionString?: string
@@ -44,7 +47,7 @@ export const getTools = async ({
   if (baseUrl) satisfied.add('baseUrl')
 
   const localTools = buildLocalTools(
-    { projectRef, connectionString, authorization, aiOptInLevel, baseUrl },
+    { orgSlug, projectRef, connectionString, authorization, aiOptInLevel, baseUrl },
     { environment: IS_PLATFORM ? 'platform' : 'self-hosted', scope, satisfied }
   )
 

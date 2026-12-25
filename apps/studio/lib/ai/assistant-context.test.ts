@@ -140,5 +140,51 @@ describe('buildAssistantContextMessages', () => {
       expect(messages).toHaveLength(2)
       expect(messages[1].content).toContain('disabled')
     })
+
+    describe('usage page context', () => {
+      const orgUsage = {
+        startDate: '2025-12-01T00:00:00Z',
+        endDate: '2025-12-31T23:59:59Z',
+        currentBillingCycleSelected: true,
+        projectRef: 'abcdefghijklmnopqrst',
+      }
+
+      it('describes the selected range and project so the model defaults to them', () => {
+        const messages = buildAssistantContextMessages({
+          scope: 'org',
+          orgSlug: 'acme',
+          orgUsage,
+          schemasString: NO_SCHEMA_ACCESS_MESSAGE,
+        })
+
+        const content = messages.map((message) => message.content).join('\n')
+        expect(content).toContain('2025-12-01T00:00:00Z to 2025-12-31T23:59:59Z')
+        expect(content).toContain('current billing cycle')
+        expect(content).toContain('abcdefghijklmnopqrst')
+      })
+
+      it('says a custom range is not the billing cycle, and that no project means all of them', () => {
+        const messages = buildAssistantContextMessages({
+          scope: 'org',
+          orgSlug: 'acme',
+          orgUsage: { ...orgUsage, currentBillingCycleSelected: false, projectRef: undefined },
+          schemasString: NO_SCHEMA_ACCESS_MESSAGE,
+        })
+
+        const content = messages.map((message) => message.content).join('\n')
+        expect(content).toContain('a custom range')
+        expect(content).toContain('across all projects')
+      })
+
+      it('ignores usage context outside the org scope', () => {
+        const messages = buildAssistantContextMessages({
+          projectRef: 'abcdefghijklmnopqrst',
+          orgUsage,
+          schemasString: 'public',
+        })
+
+        expect(messages.map((message) => message.content).join('\n')).not.toContain('Usage page')
+      })
+    })
   })
 })
