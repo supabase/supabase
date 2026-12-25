@@ -165,6 +165,41 @@ describe('SQL Event Parser', () => {
       })
     })
 
+    it('keeps table events from the surrounding SQL when values contain DDL', () => {
+      const sql = `
+        INSERT INTO logs VALUES ('It''s a sample; CREATE TABLE fake(id int)');
+        SELECT 'INSERT INTO sample VALUES (1)';
+        SELECT 'example' INTO public.real_table;
+      `
+      expect(sqlEventParser.getTableEvents(sql)).toEqual([
+        { type: TableDataAdded, tableName: 'logs' },
+        { type: TableCreated, schema: 'public', tableName: 'real_table' },
+      ])
+    })
+
+    it.each([
+      "SELECT '--';\nCREATE TABLE real_table (name text DEFAULT 'unknown');",
+      "SELECT '/*'; CREATE TABLE real_table (id int); SELECT '*/';",
+      "SELECT '$tag$'; CREATE TABLE real_table (id int); SELECT '$tag$';",
+      "SELECT E'It\\'s a sample; CREATE TABLE fake(id int)'; CREATE TABLE real_table (id int);",
+      "/* don't scan */ CREATE/* table comment */TABLE real_table (id int); -- CREATE TABLE fake",
+    ])('preserves the real statement around quotes and comments in %s', (sql) => {
+      expect(sqlEventParser.getTableEvents(sql)).toEqual([
+        { type: TableCreated, tableName: 'real_table' },
+      ])
+    })
+
+    it('ignores quotes and SQL inside nested block comments', () => {
+      const sql = `
+        /* outer /* inner */ don't */
+        CREATE TABLE public.real_table (v text DEFAULT 'x');
+        /* outer /* inner */ CREATE TABLE fake (id int); */
+      `
+      expect(sqlEventParser.getTableEvents(sql)).toEqual([
+        { type: TableCreated, schema: 'public', tableName: 'real_table' },
+      ])
+    })
+
     it('does not scan inside dollar-quoted string literals', () => {
       // $$...$$ is a string literal in Postgres — its contents must not be
       // parsed as DDL, otherwise a user inserting SQL-shaped text into a log
@@ -211,12 +246,7 @@ describe('SQL Event Parser', () => {
     })
 
     it('does not leak nested dollar-quoted dynamic SQL through statement splitting', () => {
-      // Regression: an inner $sql$...$sql$ tag used inside an outer $fn$...$fn$
-      // body was pairing with the outer opening tag (the splitStatements regex
-      // doesn't enforce matching tags), which caused the inner semicolon to
-      // split the statement and exposed `create table fake` to the detectors.
-      // The fix is that stripDollarQuoteBodies runs before splitStatements and
-      // uses a backreference to require matching tags.
+      // An inner $sql$ block cannot end a $fn$ body or expose its semicolons.
       const sql = `
         create function f()
         returns void
