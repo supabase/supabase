@@ -367,9 +367,12 @@ export const getPhoneProviderValidationSchema = (config: ProjectAuthConfigData) 
         smsProviderEnabledSchema.passthrough(),
       ])
       // Trick: use superRefine to conditionally parse the enabled schema
-      .superRefine((values) => {
+      .superRefine((values, ctx) => {
         if (values.EXTERNAL_PHONE_ENABLED === true) {
-          return enabledSchema.parse(values)
+          const result = enabledSchema.safeParse(values)
+          if (!result.success) {
+            result.error.issues.forEach((issue) => ctx.addIssue(issue))
+          }
         }
       })
       // Trick: use transform to ensure the correct shape when EXTERNAL_PHONE_ENABLED is true.
@@ -377,7 +380,10 @@ export const getPhoneProviderValidationSchema = (config: ProjectAuthConfigData) 
       // to keep the flag in the submitted payload.
       .transform((values) => {
         if (values.EXTERNAL_PHONE_ENABLED === true) {
-          return { ...enabledSchema.parse(values), EXTERNAL_PHONE_ENABLED: true as const }
+          const result = enabledSchema.safeParse(values)
+          return result.success
+            ? { ...result.data, EXTERNAL_PHONE_ENABLED: true as const }
+            : values
         }
         return values
       })
