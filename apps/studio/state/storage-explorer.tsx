@@ -1811,16 +1811,17 @@ export function createStorageExplorerState({
 
       state.clearSelectedItems()
 
+      const fileCount = `${prefixes.length} ${prefixes.length === 1 ? 'file' : 'files'}`
       const copy = isArchive
         ? {
-            loading: `Archiving ${prefixes.length} file(s)...`,
-            success: `Successfully archived ${prefixes.length} file(s)`,
-            error: `Failed to archive ${prefixes.length} file(s)`,
+            loading: `Archiving ${fileCount}...`,
+            success: `Successfully archived ${fileCount}`,
+            error: `Failed to archive ${fileCount}`,
           }
         : {
-            loading: `Deleting ${prefixes.length} file(s)...`,
-            success: `Successfully deleted ${prefixes.length} file(s)`,
-            error: `Failed to delete ${prefixes.length} file(s)`,
+            loading: `Deleting ${fileCount}...`,
+            success: `Successfully deleted ${fileCount}`,
+            error: `Failed to delete ${fileCount}`,
           }
 
       const toastId = toast.loading(copy.loading)
@@ -1860,7 +1861,7 @@ export function createStorageExplorerState({
           toast.error(copy.error, {
             id: toastId,
             closeButton: true,
-            duration: SONNER_DEFAULT_DURATION,
+            duration: Infinity,
             description: (err as StudioError).message,
           })
 
