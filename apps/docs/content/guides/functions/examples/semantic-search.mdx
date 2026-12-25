@@ -82,6 +82,7 @@ create or replace function query_embeddings(embedding extensions.vector(384), ma
 returns setof embeddings
 language plpgsql
 as $$
+#variable_conflict use_variable
 begin
   return query
   select *
