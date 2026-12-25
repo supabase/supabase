@@ -13,6 +13,7 @@ export interface RowField {
   format: string
   enums: string[]
   value: string | null | undefined
+  dateTimeCopy?: { original: string | null; edited: boolean }
   defaultValue: string | null
   foreignKey?: PGTableRelationship
   isNullable: boolean
