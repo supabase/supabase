@@ -134,7 +134,11 @@ export function checkDestructiveQuery(sql: string) {
 // identifiers and dollar-quote tags.
 const IDENTIFIER_CHAR = /[A-Za-z0-9_$\u0080-\uFFFF]/
 const DOLLAR_QUOTE_TAG = /\$(?:[A-Za-z_\u0080-\uFFFF][A-Za-z0-9_\u0080-\uFFFF]*)?\$/y
-const WHERE_KEYWORD = /(?:^|[^A-Za-z0-9_$\u0080-\uFFFF])where(?:[^A-Za-z0-9_$\u0080-\uFFFF]|$)/i
+// `where` after a dot is a field name (`t.where`), and the update's own WHERE
+// always comes before RETURNING, where `AS where` is only an output label.
+const WHERE_KEYWORD = /(?<![A-Za-z0-9_$\u0080-\uFFFF]|\.\s*)where(?![A-Za-z0-9_$\u0080-\uFFFF])/i
+const RETURNING_KEYWORD =
+  /(?<![A-Za-z0-9_$\u0080-\uFFFF]|\.\s*)returning(?![A-Za-z0-9_$\u0080-\uFFFF])/i
 
 const lineEnd = (sql: string, start: number) => {
   for (let i = start; i < sql.length; i++) {
@@ -154,7 +158,7 @@ const continuationQuote = (sql: string, start: number) => {
     if (char === '\n' || char === '\r') {
       hasNewline = true
       i++
-    } else if (char === ' ' || char === '\t' || char === '\f') {
+    } else if (char === ' ' || char === '\t' || char === '\f' || char === '\v') {
       i++
     } else if (hasNewline && sql.startsWith('--', i)) {
       i = lineEnd(sql, i)
@@ -257,7 +261,7 @@ export function isUpdateWithoutWhere(sql: string): boolean {
     (statement) =>
       updateWithoutWhereRegex.test(statement) &&
       // `$` is part of an unquoted identifier in Postgres, so `where$x` is not `where`
-      !WHERE_KEYWORD.test(topLevelSql(statement))
+      !WHERE_KEYWORD.test(topLevelSql(statement).split(RETURNING_KEYWORD)[0])
   )
 }
 
