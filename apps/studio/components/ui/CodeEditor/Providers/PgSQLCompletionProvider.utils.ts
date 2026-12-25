@@ -224,7 +224,7 @@ export function resolveTablesForIdent<T extends { schemaname: string; tablename:
     const candidate = ref.alias ?? ref.name
     return ident.isQuoted
       ? candidate === ident.name
-      : candidate.toLocaleLowerCase() === ident.name.toLocaleLowerCase()
+      : candidate.toLowerCase() === ident.name.toLowerCase()
   })
   if (matchingRefs.length === 0) return []
 
