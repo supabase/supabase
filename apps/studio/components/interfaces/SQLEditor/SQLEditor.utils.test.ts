@@ -452,6 +452,10 @@ describe('SQLEditor.utils:isUpdateWithoutWhere', () => {
     `UPDATE "where table" SET id = 1;`,
     `UPDATE messages SET name = 'where x';`,
     `delete from countries; update countries set name = 'hello';`,
+    // a where clause inside a subquery does not limit the update
+    `UPDATE orders SET total = (SELECT sum(amount) FROM items WHERE items.order_id = orders.id);`,
+    `UPDATE products SET price = 0 FROM (SELECT id FROM promo WHERE active) p;`,
+    `UPDATE t SET somewhere = 1;`,
   ])('flags update without a where clause: %s', (sql) => {
     expect(isUpdateWithoutWhere(sql)).toBe(true)
   })
@@ -461,6 +465,9 @@ describe('SQLEditor.utils:isUpdateWithoutWhere', () => {
     `UPDATE "public"."countries" SET name = 'New Name' WHERE id = 1;`,
     `UPDATE "messages" SET id = 1 WHERE id = 2;`,
     `UPDATE messages SET name = 'where x' WHERE id = 1;`,
+    `UPDATE t SET x = (SELECT 1 WHERE true) WHERE id = 1;`,
+    `UPDATE t SET x = 1 WHERE id IN (SELECT id FROM s WHERE y);`,
+    `UPDATE t SET x = 1 WHERE(id = 1);`,
   ])('does not flag update with a where clause: %s', (sql) => {
     expect(isUpdateWithoutWhere(sql)).toBe(false)
   })

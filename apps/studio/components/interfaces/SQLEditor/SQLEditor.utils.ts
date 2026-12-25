@@ -138,6 +138,14 @@ export function checkDestructiveQuery(sql: string) {
 const stripQuotedSpans = (sql: string) =>
   sql.replace(/'(?:''|[^'])*'/g, "''").replace(/"(?:""|[^"])*"/g, '""')
 
+// A `where` inside parentheses belongs to a subquery and does not limit the
+// update, so nested groups are removed from the inside out before the scan.
+const stripParenthesizedGroups = (sql: string) => {
+  let stripped = sql
+  while (/\([^()]*\)/.test(stripped)) stripped = stripped.replace(/\([^()]*\)/g, '')
+  return stripped
+}
+
 // Function to check for UPDATE queries without WHERE clause
 export function isUpdateWithoutWhere(sql: string): boolean {
   const updateStatements = sql
@@ -145,7 +153,8 @@ export function isUpdateWithoutWhere(sql: string): boolean {
     .filter((statement) => statement.trim().toLowerCase().startsWith('update'))
   return updateStatements.some(
     (statement) =>
-      updateWithoutWhereRegex.test(statement) && !/where\s/i.test(stripQuotedSpans(statement))
+      updateWithoutWhereRegex.test(statement) &&
+      !/\bwhere\b/i.test(stripParenthesizedGroups(stripQuotedSpans(statement)))
   )
 }
 
