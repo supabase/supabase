@@ -282,6 +282,22 @@ describe('DocsSidebarNav', () => {
     }
   )
 
+  it('marks a reference with one html the same way on the library path and a section url', () => {
+    const getJavaScriptMarks = (pathname: string) => {
+      navigation.pathname = pathname
+      renderSidebar(MenuId.RefJavaScriptV2)
+      const marks = screen
+        .getAllByRole('link', { name: 'JavaScript' })
+        .map((link) => link.getAttribute('aria-current'))
+      cleanup()
+      return marks
+    }
+
+    expect(getJavaScriptMarks('/reference/javascript')).toEqual(
+      getJavaScriptMarks('/reference/javascript/select')
+    )
+  })
+
   it('opens a reference with its nav in the sidebar as a level under the reference list', () => {
     navigation.pathname = '/reference/api/introduction'
 

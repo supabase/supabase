@@ -26,6 +26,7 @@ export function ReferenceBetaPageTemplate({
     <TocAnchorsProvider>
       {backdrop}
       <div className="grid grid-cols-12 relative gap-4">
+        <GuidesSidebar />
         <div
           className={cn(
             'relative',
@@ -45,7 +46,6 @@ export function ReferenceBetaPageTemplate({
             {children}
           </article>
         </div>
-        <GuidesSidebar />
       </div>
     </TocAnchorsProvider>
   )

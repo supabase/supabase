@@ -1,7 +1,8 @@
 @import 'config/tailwind.config.css';
 @import 'config/inline-code.css';
 @import 'ui-patterns/CodeBlock/code-block.css';
-@import 'ui-patterns/Toc/toc-menu.css';
+/* the layer puts the reel rules below the utilities, so a utility class on a reel can change them */
+@import 'ui-patterns/Toc/toc-menu.css' layer(components);
 @import 'ui-patterns/Notch/notch.css';
 @import './code-block.css';
 @import './reference.css';

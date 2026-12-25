@@ -4,7 +4,7 @@ import { Feedback } from '~/components/Feedback'
 import { GuideToc } from '~/components/GuidesSidebar'
 import { useTocAnchors } from '~/features/docs/GuidesMdx.state'
 import { MdxAnchor } from '~/features/docs/MdxAnchor'
-import { RightRailPortal } from '~/layouts/RightRail'
+import { RightRail } from '~/layouts/RightRail'
 import { isFeatureEnabled } from 'common'
 import { usePathname } from 'next/navigation'
 import { TocPrimitive } from 'ui-patterns/Toc'
@@ -45,7 +45,7 @@ export const ReferenceSidebar = ({ links = [] }: ReferenceSidebarProps) => {
   const showFeedback = isFeatureEnabled('feedback:docs')
 
   return (
-    <RightRailPortal>
+    <RightRail>
       <div className="flex min-h-0 flex-1 flex-col gap-8 px-6 pt-6">
         {toc.length !== 0 ? <GuideToc toc={toc} activeUrl={toc[activeIndex]?.url} /> : null}
         {links.length !== 0 ? <ReferenceLinks links={links} className="pb-6" /> : null}
@@ -57,6 +57,6 @@ export const ReferenceSidebar = ({ links = [] }: ReferenceSidebarProps) => {
           </div>
         </footer>
       ) : null}
-    </RightRailPortal>
+    </RightRail>
   )
 }

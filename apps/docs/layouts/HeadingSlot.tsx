@@ -33,7 +33,11 @@ export const HeadingSlotCrumb = ({ heading, index }: HeadingSlotCrumbProps) =>
   heading ? (
     <HeadingSlotPortal>
       <span aria-hidden className="size-1 shrink-0 bg-foreground-muted" />
-      <HeadingReel id={heading.url} index={index} className="h-4.5 overflow-hidden text-foreground">
+      <HeadingReel
+        id={heading.url}
+        index={index}
+        className="h-4.5 overflow-hidden text-foreground *:only:transition-none"
+      >
         {heading.title}
       </HeadingReel>
     </HeadingSlotPortal>

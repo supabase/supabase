@@ -7,7 +7,10 @@ import { HeaderBreadcrumbs } from './HeaderBreadcrumbs'
 
 const navigation = vi.hoisted(() => ({ pathname: '/guides/auth/passwords' }))
 
-vi.mock('next/navigation', () => ({ usePathname: () => navigation.pathname }))
+vi.mock('next/navigation', () => ({
+  usePathname: () => navigation.pathname,
+  useRouter: () => ({ push: vi.fn() }),
+}))
 
 const getCurrentCrumbNames = () =>
   [
@@ -47,6 +50,17 @@ describe('HeaderBreadcrumbs', () => {
     expect(getCurrentCrumbNames()).toEqual(['Database replication'])
     expect(screen.queryByText('Overview')).toBeNull()
   })
+
+  it.each(['/reference/javascript', '/reference/javascript/select'])(
+    'marks no crumb as current on %s, because every section url gets the same html',
+    (pathname) => {
+      navigation.pathname = pathname
+
+      render(<HeaderBreadcrumbs />)
+
+      expect(getCurrentCrumbNames()).toEqual([])
+    }
+  )
 
   it('shows the crumbs of a page outside the nav tree', () => {
     navigation.pathname = '/reference-beta/server/server-ident'

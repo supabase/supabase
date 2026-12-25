@@ -2,8 +2,10 @@ import { MenuId } from '~/components/Navigation/NavigationMenu/NavigationMenu'
 import { reference_api } from '~/components/Navigation/NavigationMenu/NavigationMenu.constants'
 import { GuideTocMenu, TocAnchorsProvider } from '~/features/docs/GuidesMdx.client'
 import { getSectionsBySlug } from '~/features/docs/Reference.generated.singleton'
-import { getRefFrontmatter } from '~/features/docs/Reference.mdx'
-import { ReferenceNavigation } from '~/features/docs/Reference.navigation'
+import { preprocessMdxWithDefaults } from '~/features/directives/utils'
+import { getMdxToc } from '~/features/docs/MdxBase.toc'
+import { getRefFrontmatter, getRefMarkdown } from '~/features/docs/Reference.mdx'
+import { ReferenceHeadingCrumb, ReferenceNavigation } from '~/features/docs/Reference.navigation'
 import { ReferenceContentScrollHandler } from '~/features/docs/Reference.navigation.client'
 import { SectionSwitch } from '~/features/docs/Reference.sections'
 import {
@@ -46,9 +48,13 @@ async function ApiOperationPage({ operationSlug }: { operationSlug: string }) {
   }
 
   const isIntroduction = section.type === 'markdown'
-  const additionalLinks = isIntroduction
-    ? (((await getRefFrontmatter(`api/${section.id}`)).links as ReferenceLink[] | undefined) ?? [])
+  const [frontmatter, introduction] = isIntroduction
+    ? await Promise.all([
+        getRefFrontmatter(`api/${section.id}`),
+        getRefMarkdown(`api/${section.id}`).then(preprocessMdxWithDefaults),
+      ])
     : []
+  const additionalLinks = (frontmatter?.links as ReferenceLink[] | undefined) ?? []
 
   const title = section.title ?? operationSlug
   const techArticleJsonLd = serializeJsonLd(
@@ -71,12 +77,13 @@ async function ApiOperationPage({ operationSlug }: { operationSlug: string }) {
         NavigationMenu={<ReferenceNavigation {...navigationProps} />}
       >
         <LayoutMainContent className="mx-0 pt-6">
+          <ReferenceHeadingCrumb {...navigationProps} />
           <script
             type="application/ld+json"
             dangerouslySetInnerHTML={{ __html: techArticleJsonLd }}
           />
           {isIntroduction ? (
-            <TocAnchorsProvider>
+            <TocAnchorsProvider serverToc={getMdxToc(introduction ?? '')}>
               <div className="grid grid-cols-12 relative gap-4">
                 <article
                   id="sb-docs-guide-main-article"

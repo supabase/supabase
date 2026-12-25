@@ -28,7 +28,7 @@ import {
   type DocsSidebarNavState,
   type SidebarLevel,
 } from './DocsSidebarNavContext'
-import { isActiveHref, isReferencePath } from './DocsSidebarNav.utils'
+import { isActiveHref, isReferencePath, isSharedReferencePath } from './DocsSidebarNav.utils'
 import { MenuItem, MenuItemLabel } from './GlobalNavigationMenu'
 import MenuIconPicker from './MenuIconPicker'
 import * as NavItems from './NavigationMenu.constants'
@@ -159,7 +159,7 @@ const getAriaCurrent = ({
   pathname,
   isActive,
 }: AriaCurrentOptions): 'page' | 'true' | undefined => {
-  if (href === pathname) return 'page'
+  if (href === pathname && !isSharedReferencePath(pathname)) return 'page'
   return isActive ? 'true' : undefined
 }
 
