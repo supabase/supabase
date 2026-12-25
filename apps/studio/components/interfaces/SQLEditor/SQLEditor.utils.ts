@@ -130,20 +130,86 @@ export function checkDestructiveQuery(sql: string) {
   return destructiveSqlRegex.some((regex) => regex.test(cleanedSql))
 }
 
-// Replace the contents of single-quoted string literals and double-quoted
-// identifiers with empty quotes, so a downstream `where` scan can't be fooled
-// by tokens like `UPDATE "where table" SET ...` or `SET name = 'where x'`.
-// Postgres uses doubled quotes to escape, so `''` and `""` are matched as
-// part of the same span rather than terminating it.
-const stripQuotedSpans = (sql: string) =>
-  sql.replace(/'(?:''|[^'])*'/g, "''").replace(/"(?:""|[^"])*"/g, '""')
+const IDENTIFIER_CHAR = /[A-Za-z0-9_$]/
+const DOLLAR_QUOTE_TAG = /\$(?:[A-Za-z_][A-Za-z0-9_]*)?\$/y
 
-// A `where` inside parentheses belongs to a subquery and does not limit the
-// update, so nested groups are removed from the inside out before the scan.
-const stripParenthesizedGroups = (sql: string) => {
-  let stripped = sql
-  while (/\([^()]*\)/.test(stripped)) stripped = stripped.replace(/\([^()]*\)/g, '')
-  return stripped
+const skipQuoted = (sql: string, start: number, quote: string, backslashEscapes: boolean) => {
+  let i = start + 1
+  while (i < sql.length) {
+    if (backslashEscapes && sql[i] === '\\') {
+      i += 2
+    } else if (sql[i] === quote) {
+      if (sql[i + 1] !== quote) return i + 1
+      i += 2
+    } else {
+      i++
+    }
+  }
+  return i
+}
+
+const skipBlockComment = (sql: string, start: number) => {
+  let nesting = 0
+  let i = start
+  while (i < sql.length) {
+    if (sql.startsWith('/*', i)) {
+      nesting++
+      i += 2
+    } else if (sql.startsWith('*/', i)) {
+      nesting--
+      i += 2
+      if (nesting === 0) return i
+    } else {
+      i++
+    }
+  }
+  return i
+}
+
+// Keeps only the top-level text of a statement, in one pass: quoted strings and
+// identifiers, dollar-quoted bodies, comments and anything inside parentheses
+// (a subquery's `where` does not limit the update) become spaces, so they can
+// neither hide nor join the keywords around them.
+const topLevelSql = (sql: string) => {
+  let out = ''
+  let depth = 0
+  let i = 0
+  while (i < sql.length) {
+    const char = sql[i]
+    const previous = sql[i - 1] ?? ''
+    let end = i + 1
+
+    if (sql.startsWith('--', i)) {
+      const newline = sql.indexOf('\n', i)
+      end = newline === -1 ? sql.length : newline
+    } else if (sql.startsWith('/*', i)) {
+      end = skipBlockComment(sql, i)
+    } else if (char === "'") {
+      const isEscapeString = /[eE]/.test(previous) && !IDENTIFIER_CHAR.test(sql[i - 2] ?? '')
+      end = skipQuoted(sql, i, "'", isEscapeString)
+    } else if (char === '"') {
+      end = skipQuoted(sql, i, '"', false)
+    } else if (char === '$' && !IDENTIFIER_CHAR.test(previous)) {
+      DOLLAR_QUOTE_TAG.lastIndex = i
+      const tag = DOLLAR_QUOTE_TAG.exec(sql)?.[0]
+      if (tag) {
+        const close = sql.indexOf(tag, i + tag.length)
+        end = close === -1 ? sql.length : close + tag.length
+      }
+    } else if (char === '(') {
+      depth++
+    } else if (char === ')') {
+      depth = Math.max(0, depth - 1)
+    } else if (depth === 0) {
+      out += char
+      i++
+      continue
+    }
+
+    out += ' '
+    i = end
+  }
+  return out
 }
 
 // Function to check for UPDATE queries without WHERE clause
@@ -154,7 +220,8 @@ export function isUpdateWithoutWhere(sql: string): boolean {
   return updateStatements.some(
     (statement) =>
       updateWithoutWhereRegex.test(statement) &&
-      !/\bwhere\b/i.test(stripParenthesizedGroups(stripQuotedSpans(statement)))
+      // `$` is part of an unquoted identifier in Postgres, so `where$x` is not `where`
+      !/(?:^|[^A-Za-z0-9_$])where(?:[^A-Za-z0-9_$]|$)/i.test(topLevelSql(statement))
   )
 }
 
