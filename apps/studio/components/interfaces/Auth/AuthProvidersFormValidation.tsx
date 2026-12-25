@@ -255,7 +255,7 @@ const smsProviderDisabledSchema = z
   // A previously saved out-of-range length must not block disabling phone login.
   .merge(
     z.object({
-      SMS_OTP_LENGTH: preprocessEmptyNumberInput(z.coerce.number()).optional(),
+      SMS_OTP_LENGTH: preprocessEmptyNumberInput(z.coerce.number().optional()),
     })
   )
 

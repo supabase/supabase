@@ -109,4 +109,9 @@ describe('AuthProvidersFormValidation: SMS OTP length', () => {
     ).toBe(true)
   })
 
+  it('allows disabling phone login when the length field is empty', () => {
+    expect(
+      schema.safeParse({ ...values, EXTERNAL_PHONE_ENABLED: false, SMS_OTP_LENGTH: '' }).success
+    ).toBe(true)
+  })
 })
