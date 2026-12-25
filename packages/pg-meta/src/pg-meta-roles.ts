@@ -1,5 +1,6 @@
 import { z } from 'zod'
 
+import { getDoBlockDelimiter } from './helpers'
 import { ident, joinSqlFragments, literal, safeSql, type SafeSqlFragment } from './pg-format'
 import { ROLES_SQL } from './sql/roles'
 
@@ -187,8 +188,19 @@ function update(identifier: RoleIdentifier, params: RoleUpdateParams): { sql: Sa
     password,
     validUntil,
   } = params
+  // The identifier, new name, password and valid-until flow into the DO block
+  // body, so the delimiter must not appear in any of them (e.g. a password
+  // containing `$$` would otherwise terminate a `$$`-quoted block early).
+  const doBlockDelimiter = getDoBlockDelimiter(
+    [
+      'name' in identifier ? identifier.name : undefined,
+      newName,
+      password,
+      validUntil,
+    ].filter((v): v is string => typeof v === 'string')
+  )
   const sql = safeSql`
-do $$
+do ${doBlockDelimiter}
 declare
   old record;
 begin
@@ -222,7 +234,7 @@ begin
   `
   }
 end
-$$;
+${doBlockDelimiter};
 `
   return { sql }
 }
@@ -234,8 +246,16 @@ function remove(
   identifier: RoleIdentifier,
   { ifExists = false }: RoleRemoveParams = {}
 ): { sql: SafeSqlFragment } {
+  // The identifier flows into the DO block body, so the delimiter must not
+  // appear in it (e.g. a role named `weird$$name` would otherwise terminate
+  // a `$$`-quoted block early).
+  const doBlockDelimiter = getDoBlockDelimiter(
+    ['name' in identifier ? identifier.name : undefined].filter(
+      (v): v is string => typeof v === 'string'
+    )
+  )
   const sql = safeSql`
-do $$
+do ${doBlockDelimiter}
 declare
   old record;
 begin
@@ -247,7 +267,7 @@ begin
 
   execute format('drop role ${ifExists ? safeSql`if exists` : safeSql``} %I;', old.name);
 end
-$$;
+${doBlockDelimiter};
 `
   return { sql }
 }
