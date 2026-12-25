@@ -252,6 +252,12 @@ const smsProviderDisabledSchema = z
   .merge(getMessagebirdPhoneProviderSchema(true).partial())
   .merge(getVonagePhoneProviderSchema(true).partial())
   .merge(getTextlocalPhoneProviderSchema(true).partial())
+  // A previously saved out-of-range length must not block disabling phone login.
+  .merge(
+    z.object({
+      SMS_OTP_LENGTH: preprocessEmptyNumberInput(z.coerce.number()).optional(),
+    })
+  )
 
 // When the SMS hook is enabled, the validation for the SMS provider selected should be disabled
 // as the SMS hook will be used in place of the configured SMS provider
@@ -363,9 +369,12 @@ export const getPhoneProviderValidationSchema = (config: ProjectAuthConfigData) 
         smsProviderEnabledSchema.passthrough(),
       ])
       // Trick: use superRefine to conditionally parse the enabled schema
-      .superRefine((values) => {
+      .superRefine((values, ctx) => {
         if (values.EXTERNAL_PHONE_ENABLED === true) {
-          return enabledSchema.parse(values)
+          const result = enabledSchema.safeParse(values)
+          if (!result.success) {
+            result.error.issues.forEach((issue) => ctx.addIssue(issue))
+          }
         }
       })
       // Trick: use transform to ensure the correct shape when EXTERNAL_PHONE_ENABLED is true.
@@ -373,7 +382,10 @@ export const getPhoneProviderValidationSchema = (config: ProjectAuthConfigData) 
       // to keep the flag in the submitted payload.
       .transform((values) => {
         if (values.EXTERNAL_PHONE_ENABLED === true) {
-          return { ...enabledSchema.parse(values), EXTERNAL_PHONE_ENABLED: true as const }
+          const result = enabledSchema.safeParse(values)
+          return result.success
+            ? { ...result.data, EXTERNAL_PHONE_ENABLED: true as const }
+            : values
         }
         return values
       })

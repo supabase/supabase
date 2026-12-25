@@ -103,4 +103,10 @@ describe('AuthProvidersFormValidation: SMS OTP length', () => {
       )
     }
   })
+  it('allows disabling phone login with a previously saved length above the maximum', () => {
+    expect(
+      schema.safeParse({ ...values, EXTERNAL_PHONE_ENABLED: false, SMS_OTP_LENGTH: 11 }).success
+    ).toBe(true)
+  })
+
 })
