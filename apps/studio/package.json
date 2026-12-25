@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "preinstall": "npx only-allow pnpm",
-    "dev": "NODE_OPTIONS=--max-old-space-size=8192 vite dev --port ${STUDIO_PORT:-8082}",
+    "dev": "node --max-old-space-size=8192 ./node_modules/vite/bin/vite.js dev",
     "build": "maybe-turbo vite build --mode ${MODE:-production}",
     "start": "node --env-file-if-exists=.env --env-file-if-exists=.env.local --env-file-if-exists=.env.${MODE:-production} --env-file-if-exists=.env.${MODE:-production}.local .output/server/index.mjs",
     "lint": "maybe-turbo oxlint .",
