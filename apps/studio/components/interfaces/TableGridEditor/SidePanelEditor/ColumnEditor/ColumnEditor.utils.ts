@@ -131,7 +131,7 @@ export const generateCreateColumnPayload = (
   field: ColumnField
 ): CreateColumnPayload => {
   const isIdentity = field.format.includes('int') ? field.isIdentity : false
-  const defaultValue = field.defaultValue
+  const defaultValue = getDefaultValue(field)
   const payload: CreateColumnPayload = {
     schema: table.schema,
     table: table.name,
@@ -145,10 +145,7 @@ export const generateCreateColumnPayload = (
     isUnique: field.isUnique,
     isPrimaryKey: field.isPrimaryKey,
     ...(!field.isPrimaryKey && !isIdentity && { isNullable: field.isNullable }),
-    ...(!isIdentity && {
-      defaultValue:
-        field.isArray && defaultValue ? formatArrayToPostgresArray(defaultValue) : defaultValue,
-    }),
+    ...(!isIdentity && { defaultValue }),
     ...(!isIdentity &&
       defaultValue && {
         defaultValueFormat:
@@ -198,7 +195,7 @@ export const generateUpdateColumnPayload = (
   }
 
   if (originalColumn.default_value !== field.defaultValue) {
-    const defaultValue = field.defaultValue
+    const defaultValue = getDefaultValue(field)
     payload.defaultValue = defaultValue as unknown as Record<string, never> | undefined
     payload.defaultValueFormat =
       isNull(defaultValue) || isSQLExpression(defaultValue) ? 'expression' : 'literal'
@@ -257,10 +254,14 @@ export const getColumnForeignKey = (
   }
 }
 
-// Assumes arrayString is a stringified array (e.g "[1, 2, 3]")
-const formatArrayToPostgresArray = (arrayString: string) => {
-  if (!arrayString) return null
-  return arrayString.replaceAll('[', '{').replaceAll(']', '}')
+// Only stringified arrays (e.g "[1, 2, 3]") need converting. Postgres array literals and
+// expressions such as "(ARRAY[1, 2, 3])" are already valid
+const getDefaultValue = ({ defaultValue, isArray }: ColumnField) => {
+  if (!isArray || !defaultValue || !/^\s*\[.*\]\s*$/s.test(defaultValue)) return defaultValue
+  // Brackets inside quoted elements (e.g '["a[b]"]') are part of the value
+  return defaultValue.replace(/"(?:\\.|[^"\\])*"|[[\]]/gs, (match) =>
+    match === '[' ? '{' : match === ']' ? '}' : match
+  )
 }
 
 export const getForeignKeyCascadeAction = (action?: string) => {
