@@ -70,6 +70,8 @@ All standard configuration options are available in a `remotes` entry. This incl
 - [Edge Functions](/docs/guides/functions) configuration
 - And more
 
+The `configure` step applies the `db`, `api`, `auth`, `storage`, and `experimental` sections to the branch. The migrate, seed, and deploy steps read the other sections, such as `functions` and `db.seed`. See [What runs on each push](/docs/guides/deployment/branching/github-integration#what-runs-on-each-push).
+
 You can use this to maintain different configurations for different environments while keeping them all in version control.
 
 ## Managing secrets for branches
