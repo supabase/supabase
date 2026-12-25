@@ -1,5 +1,4 @@
 import { Link } from '@tanstack/react-router'
-import { useFlag } from 'common'
 import { geoCentroid } from 'd3-geo'
 import sumBy from 'lodash/sumBy'
 import { ChevronRightIcon } from 'lucide-react'
@@ -43,7 +42,7 @@ import {
   TextFormatter,
 } from '@/components/interfaces/Settings/Logs/LogsFormatters'
 import { AlertError } from '@/components/ui/AlertError'
-import BarChart from '@/components/ui/Charts/BarChart'
+import { ComposedChart } from '@/components/ui/Charts/ComposedChart'
 import { DataTableColumnStatusCode } from '@/components/ui/DataTable/DataTableColumn/DataTableColumnStatusCode'
 import { useFillTimeseriesSorted } from '@/hooks/analytics/useFillTimeseriesSorted'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
@@ -56,7 +55,6 @@ export const NetworkTrafficRenderer = (
     ingress: number
   }>
 ) => {
-  const shouldDefaultToLineCharts = useFlag('defaultToLineCharts')
   const { data: organization } = useSelectedOrganizationQuery({ enabled: IS_PLATFORM })
   const { data, error, isError } = useFillTimeseriesSorted({
     data: props.data,
@@ -90,8 +88,12 @@ export const NetworkTrafficRenderer = (
 
   return (
     <div className="flex flex-col gap-12 w-full">
-      <BarChart
-        chartStyle={shouldDefaultToLineCharts ? 'line' : 'bar'}
+      <ComposedChart
+        chartStyle="bar"
+        hideChartType
+        showTooltip
+        showTotal={false}
+        attributes={[{ attribute: 'ingress_mb', label: 'Ingress' }]}
         size="small"
         title="Ingress"
         highlightedValue={sumBy(props.data, 'ingress_mb')}
@@ -128,7 +130,6 @@ export const TotalRequestsChartRenderer = (
     count: number
   }>
 ) => {
-  const shouldDefaultToLineCharts = useFlag('defaultToLineCharts')
   const total = props.data.reduce((acc, datum) => {
     return acc + datum.count
   }, 0)
@@ -157,8 +158,12 @@ export const TotalRequestsChartRenderer = (
   }
 
   return (
-    <BarChart
-      chartStyle={shouldDefaultToLineCharts ? 'line' : 'bar'}
+    <ComposedChart
+      chartStyle="bar"
+      hideChartType
+      showTooltip
+      showTotal={false}
+      attributes={[{ attribute: 'count', label: props.title }]}
       size="small"
       minimalHeader
       highlightedValue={total}
@@ -249,7 +254,6 @@ export const ErrorCountsChartRenderer = (
     count: number
   }>
 ) => {
-  const shouldDefaultToLineCharts = useFlag('defaultToLineCharts')
   const total = props.data.reduce((acc, datum) => {
     return acc + datum.count
   }, 0)
@@ -279,8 +283,12 @@ export const ErrorCountsChartRenderer = (
   }
 
   return (
-    <BarChart
-      chartStyle={shouldDefaultToLineCharts ? 'line' : 'bar'}
+    <ComposedChart
+      chartStyle="bar"
+      hideChartType
+      showTooltip
+      showTotal={false}
+      attributes={[{ attribute: 'count', label: props.title }]}
       size="small"
       minimalHeader
       className="w-full"
@@ -298,7 +306,6 @@ export const ResponseSpeedChartRenderer = (
     avg: number
   }>
 ) => {
-  const shouldDefaultToLineCharts = useFlag('defaultToLineCharts')
   const transformedData = props.data.map((datum) => ({
     timestamp: datum.timestamp,
     avg: datum.avg,
@@ -331,8 +338,12 @@ export const ResponseSpeedChartRenderer = (
   }
 
   return (
-    <BarChart
-      chartStyle={shouldDefaultToLineCharts ? 'line' : 'bar'}
+    <ComposedChart
+      chartStyle="bar"
+      hideChartType
+      showTooltip
+      showTotal={false}
+      attributes={[{ attribute: 'avg', label: props.title }]}
       size="small"
       highlightedValue={lastAvg}
       format="ms"

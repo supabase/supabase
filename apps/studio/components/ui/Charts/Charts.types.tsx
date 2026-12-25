@@ -14,14 +14,6 @@ export interface CommonChartProps<D> extends Pick<
   size?: 'tiny' | 'small' | 'normal' | 'large'
 }
 
-export interface StackedChartProps<D> extends CommonChartProps<D> {
-  xAxisKey: string
-  xAxisFormatAsDate?: boolean
-  dateFormat?: string
-  yAxisKey: string
-  stackKey: string
-}
-
 export type HeaderType<D> = {
   attribute: string
   focus: number | null

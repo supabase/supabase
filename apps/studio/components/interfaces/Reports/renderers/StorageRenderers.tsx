@@ -1,10 +1,11 @@
-import { useFlag } from 'common'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from 'ui'
 
 import { safeDecodeURIComponent } from '../Reports.utils'
 import { ReportWidgetProps, ReportWidgetRendererProps } from '../ReportWidget'
 import { TextFormatter } from '@/components/interfaces/Settings/Logs/LogsFormatters'
-import StackedBarChart from '@/components/ui/Charts/StackedBarChart'
+import { genStackColorScales } from '@/components/ui/Charts/Charts.constants'
+import { precisionFormatter } from '@/components/ui/Charts/Charts.utils'
+import { ComposedChart } from '@/components/ui/Charts/ComposedChart'
 
 export const CacheHitRateChartRenderer = (
   props: ReportWidgetProps<{
@@ -13,30 +14,48 @@ export const CacheHitRateChartRenderer = (
     miss_count: number
   }>
 ) => {
-  const shouldDefaultToLineCharts = useFlag('defaultToLineCharts')
-  const stackedData = props.data.flatMap((datum) => [
-    {
-      timestamp: +datum.timestamp / 1000,
-      count: datum.hit_count,
-      type: 'hit',
-    },
-    {
-      timestamp: +datum.timestamp / 1000,
-      count: datum.miss_count,
-      type: 'miss',
-    },
-  ])
-
+  const [hitColors, missColors] = genStackColorScales(['brand', 'amber'])
+  const chartData = props.data
+    .map((datum) => {
+      const hitCount = Number(datum.hit_count)
+      const missCount = Number(datum.miss_count)
+      const total = hitCount + missCount
+      return {
+        timestamp: Number(datum.timestamp) / 1000,
+        hit_count: hitCount,
+        miss_count: missCount,
+        hit: total > 0 ? (hitCount / total) * 100 : 0,
+        miss: total > 0 ? (missCount / total) * 100 : 0,
+      }
+    })
+    .sort((a, b) => a.timestamp - b.timestamp)
   return (
-    <StackedBarChart
-      chartStyle={shouldDefaultToLineCharts ? 'line' : 'bar'}
-      hideHeader
-      variant="percentages"
-      data={stackedData}
+    <ComposedChart
+      chartStyle="bar"
+      hideChartType
+      hideHighlightArea
+      data={chartData}
       xAxisKey="timestamp"
-      yAxisKey="count"
-      stackKey="type"
-      stackColors={['brand', 'amber']}
+      yAxisKey="hit"
+      YAxisProps={{
+        domain: [0, 100],
+        ticks: [0, 50, 100],
+        tickFormatter: (value) => `${value}%`,
+        width: 48,
+      }}
+      attributes={[
+        { attribute: 'hit', label: 'hit', color: hitColors.base },
+        { attribute: 'miss', label: 'miss', color: missColors.base },
+      ]}
+      format="%"
+      showLegend
+      showTooltip
+      showTotal={false}
+      hideHighlightedValue
+      hideHighlightedLabel
+      tooltipValueFormatter={(value, attribute, point) =>
+        `${precisionFormatter(value, 1)}% (${point[`${attribute}_count`]})`
+      }
     />
   )
 }
