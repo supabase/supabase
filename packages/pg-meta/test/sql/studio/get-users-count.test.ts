@@ -142,6 +142,25 @@ withTestDatabase('searches by keywords across multiple fields', async ({ execute
   expect(idResult[0].count).toBe(1)
 })
 
+withTestDatabase('searches user metadata names by keywords', async ({ executeQuery }) => {
+  await executeQuery(`
+    INSERT INTO auth.users (id, email, instance_id, raw_user_meta_data, created_at)
+    VALUES 
+      ('${randomUUID()}', 'ada@supabase.io', '00000000-0000-0000-0000-000000000000', '{"full_name": "Ada Lovelace"}', NOW()),
+      ('${randomUUID()}', 'grace@supabase.io', '00000000-0000-0000-0000-000000000000', '{"display_name": "Grace Hopper"}', NOW())
+  `)
+
+  // The users list searches full_name, first_name, last_name and display_name,
+  // so the count must match the same fields or the footer disagrees with the grid
+  const fullNameSql = getUsersCountSQL({ keywords: 'lovelace', forceExactCount: true })
+  const fullNameResult = await executeQuery<Array<{ count: number }>>(fullNameSql)
+  expect(fullNameResult[0].count).toBe(1)
+
+  const displayNameSql = getUsersCountSQL({ keywords: 'hopper', forceExactCount: true })
+  const displayNameResult = await executeQuery<Array<{ count: number }>>(displayNameSql)
+  expect(displayNameResult[0].count).toBe(1)
+})
+
 withTestDatabase('filters by provider correctly', async ({ executeQuery }) => {
   await executeQuery(`
     INSERT INTO auth.users (id, email, instance_id, raw_app_meta_data, created_at)
@@ -216,6 +235,20 @@ withTestDatabase('optimized phone search works correctly', async ({ executeQuery
   const phoneSql = getUsersCountSQL({ column: 'phone', keywords: '+1234', forceExactCount: true })
   const result = await executeQuery<Array<{ count: number }>>(phoneSql)
   expect(result[0].count).toBe(2)
+})
+
+withTestDatabase('optimized name search works correctly', async ({ executeQuery }) => {
+  await executeQuery(`
+    INSERT INTO auth.users (id, email, instance_id, raw_user_meta_data, created_at)
+    VALUES 
+      ('${randomUUID()}', 'ada@supabase.io', '00000000-0000-0000-0000-000000000000', '{"name": "Ada Lovelace"}', NOW()),
+      ('${randomUUID()}', 'grace@supabase.io', '00000000-0000-0000-0000-000000000000', '{"name": "Grace Hopper"}', NOW())
+  `)
+
+  // Optimized search by name prefix
+  const nameSql = getUsersCountSQL({ column: 'name', keywords: 'Ada', forceExactCount: true })
+  const result = await executeQuery<Array<{ count: number }>>(nameSql)
+  expect(result[0].count).toBe(1)
 })
 
 withTestDatabase('optimized id search works correctly', async ({ executeQuery }) => {
