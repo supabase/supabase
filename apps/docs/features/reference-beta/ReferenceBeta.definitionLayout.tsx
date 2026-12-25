@@ -22,12 +22,15 @@ import {
 } from './ReferenceBeta.fieldList'
 import { HoverDetails } from './ReferenceBeta.hoverDetails'
 import { ReferenceBetaMarkdown } from './ReferenceBeta.markdown'
+import { ReferenceBetaPageNav } from './ReferenceBeta.pageNav'
 import { ReferenceBetaPageTemplate } from './ReferenceBeta.pageTemplate'
 import type { Method } from './ReferenceBeta.schema'
 import type { TypeInfo } from './ReferenceBeta.typeCard'
 import {
+  buildNavigationMenu,
   definitionLabels,
   getDefinitions,
+  getNeighborLinks,
   referenceBetaHref,
   splitDeprecationNotice,
   type Definition,
@@ -362,6 +365,10 @@ export async function ReferenceBetaDefinitionLayout({ definition }: { definition
   ])
   const summaries = new Map(Object.entries(library.meta.type_summaries ?? {}))
   const summaryOf: SummaryOf = (type) => summaries.get(type)
+  const { previous, next } = getNeighborLinks({
+    menu: buildNavigationMenu(library, definitions),
+    url: referenceBetaHref(library.slug, meta.id),
+  })
   const symbolLabel = meta.symbol && meta.symbol !== meta.title
   const isDeprecated = meta.deprecated && !hidden.has('deprecated')
   const labels = definitionLabels(meta, hidden).filter((label) => label !== 'deprecated')
@@ -497,6 +504,7 @@ export async function ReferenceBetaDefinitionLayout({ definition }: { definition
           </Section>
         )}
       </DefinitionBody>
+      <ReferenceBetaPageNav previous={previous} next={next} className="mt-16" />
     </ReferenceBetaPageTemplate>
   )
 }

@@ -102,3 +102,24 @@
 [data-property-tree] > li:last-child > [data-property-tree] {
   padding-bottom: 8px;
 }
+
+@utility reference-page-tab {
+  clip-path: polygon(
+    0 5px,
+    44.34px 5px,
+    46.66px 5.44px,
+    48.61px 6.77px,
+    71.08px 29.23px,
+    73.03px 30.56px,
+    75.34px 31px,
+    calc(100% - 4px) 31px,
+    calc(100% - 1px) 32px,
+    100% 35px,
+    100% calc(100% - 4px),
+    calc(100% - 1px) calc(100% - 1px),
+    calc(100% - 4px) 100%,
+    4px 100%,
+    1px calc(100% - 1px),
+    0 calc(100% - 4px)
+  );
+}
