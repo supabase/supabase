@@ -180,6 +180,17 @@ export interface RecentItem {
 const RECENT_ITEMS_STORAGE_KEY = 'supabase_recent_items'
 const getRecentItemsStorageKey = (ref: string) => `${RECENT_ITEMS_STORAGE_KEY}_${ref}`
 
+function capRecentItems(items: RecentItem[]) {
+  const counts = new Map<string, number>()
+  const groups = Object.entries(editorEntityTypes)
+  return items.filter(({ type }) => {
+    const group = groups.find(([, types]) => types.includes(type))?.[0] ?? type
+    const count = (counts.get(group) ?? 0) + 1
+    counts.set(group, count)
+    return count <= MAX_RECENT_ITEMS
+  })
+}
+
 function getSavedRecentItems(ref: string): RecentItem[] {
   if (!ref) return []
 
@@ -188,9 +199,10 @@ function getSavedRecentItems(ref: string): RecentItem[] {
   try {
     const items = JSON.parse(stored ?? '{"items": []}').items
     if (!Array.isArray(items)) return []
-    return items
-      .filter((item) => item !== null && typeof item === 'object' && !Array.isArray(item))
-      .sort((a, b) => (b.timestamp ?? 0) - (a.timestamp ?? 0))
+    const sorted = items
+      .filter((item) => Number.isFinite(item?.timestamp))
+      .sort((a, b) => b.timestamp - a.timestamp)
+    return capRecentItems(sorted)
   } catch (error) {
     return []
   }
@@ -288,16 +300,7 @@ export function createTabsState(projectRef: string) {
         store.recentItems.unshift(recentItem)
       }
 
-      // Cap recent items at MAX_RECENT_ITEMS per editor type group while preserving recency order
-      const sameEditorTypes = Object.values(editorEntityTypes).find((types) =>
-        types.includes(tab.type)
-      ) ?? [tab.type]
-      let sameGroupCount = 0
-      store.recentItems = store.recentItems.filter((item) => {
-        if (!sameEditorTypes.includes(item.type)) return true
-        sameGroupCount += 1
-        return sameGroupCount <= MAX_RECENT_ITEMS
-      })
+      store.recentItems = capRecentItems(store.recentItems)
     },
     clearRecentItems: () => {
       store.recentItems = []
@@ -729,7 +732,16 @@ export const TabsStateContextProvider = ({
 
   useEffect(() => {
     if (typeof window !== 'undefined' && !!projectRef) {
-      setState(createTabsState(projectRef))
+      const restored = createTabsState(projectRef)
+      setState(restored)
+
+      // Legacy lists can exceed the cap even if the user never opens that editor again.
+      const key = getRecentItemsStorageKey(projectRef)
+      const saved = safeLocalStorage.getItem(key)
+      if (saved && restored.recentItems.length > 0) {
+        const normalized = JSON.stringify({ items: restored.recentItems })
+        if (saved !== normalized) safeLocalStorage.setItem(key, normalized)
+      }
     }
   }, [projectRef])
 

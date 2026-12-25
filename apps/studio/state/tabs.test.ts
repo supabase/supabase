@@ -1,7 +1,15 @@
 // @vitest-environment jsdom
+import { render } from '@testing-library/react'
+import { createElement } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { createTabId, createTabsState, type Tab, type TabRouter } from './tabs'
+import {
+  createTabId,
+  createTabsState,
+  TabsStateContextProvider,
+  type Tab,
+  type TabRouter,
+} from './tabs'
 import { ENTITY_TYPE } from '@/data/entity-types/entity-type-constants'
 
 const fakeRouter = (): TabRouter => ({ query: { ref: 'default' }, push: vi.fn() })
@@ -200,42 +208,41 @@ describe('tabs recent items', () => {
     const newer = { id: 'sql-2', type: 'sql', label: 'Newer', timestamp: 2 }
     localStorage.setItem(
       'supabase_recent_items_default',
-      JSON.stringify({ items: [older, null, 'invalid', [], newer] })
+      JSON.stringify({
+        items: [
+          older,
+          null,
+          'invalid',
+          [],
+          { ...older, timestamp: '123' },
+          { ...older, timestamp: { toString: null, valueOf: null } },
+          newer,
+        ],
+      })
     )
 
     expect(createTabsState('default').recentItems).toEqual([newer, older])
   })
 
-  it('applies the cap when revisiting an existing item from an oversized restored list', () => {
-    localStorage.setItem(
-      'supabase_recent_items_default',
-      JSON.stringify({
-        items: Array.from({ length: 12 }, (_, i) => ({
-          id: `sql-sql-${i + 1}`,
-          type: 'sql',
-          label: `Snippet ${i + 1}`,
-          timestamp: 1000 + i,
-        })),
-      })
-    )
+  it('caps each legacy group on mount and persists the result without a new visit', () => {
+    const key = 'supabase_recent_items_default'
+    const items = Array.from({ length: 10 }, (_, i) =>
+      ['sql', i % 2 ? 'query' : 'chat'].map((type) => ({
+        id: `${type}-${i}`,
+        type,
+        label: String(i),
+        timestamp: i,
+      }))
+    ).flat()
+    const table = { id: 'r-1', type: 'r', label: 'Table', timestamp: 0 }
+    localStorage.setItem(key, JSON.stringify({ items: [table, ...items] }))
 
-    const store = createTabsState('default')
-    expect(store.recentItems).toHaveLength(12)
-
-    // Revisit item 1
-    store.addRecentItem(sqlTab('sql-1'))
-
-    expect(store.recentItems).toHaveLength(8)
-    expect(store.recentItems.map((item) => item.id)).toEqual([
-      'sql-sql-1',
-      'sql-sql-12',
-      'sql-sql-11',
-      'sql-sql-10',
-      'sql-sql-9',
-      'sql-sql-8',
-      'sql-sql-7',
-      'sql-sql-6',
-    ])
+    const expected = [...items].sort((a, b) => b.timestamp - a.timestamp).slice(0, 16)
+    expected.push(table)
+    expect(createTabsState('default').recentItems).toEqual(expected)
+    const view = render(createElement(TabsStateContextProvider, { projectRef: 'default' }))
+    expect(JSON.parse(localStorage.getItem(key) ?? '{}').items).toEqual(expected)
+    view.unmount()
   })
 
   it('orders legacy restored items by timestamp before capping so recently visited items are not dropped', () => {
