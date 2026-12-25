@@ -128,7 +128,7 @@ export const JsonEditor = <TRow, TSummaryRow = unknown>({
     (newValue: string | null) => {
       const updatedValue = newValue !== null ? removeJSONTrailingComma(newValue) : newValue
       if (updatedValue !== value) {
-        commitChange(newValue)
+        commitChange(updatedValue)
       } else {
         setIsPopoverOpen(false)
       }
