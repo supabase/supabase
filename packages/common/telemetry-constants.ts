@@ -5747,8 +5747,9 @@ export interface AccessTokenCopiedEvent {
 }
 
 /**
- * Triggered once per CLI sign-in session, when opening the `supabase login` link authorizes the
- * session and the dashboard issues the verification code. Not sent when the request fails.
+ * Triggered once per CLI sign-in session, when the dashboard authorizes the session and issues the
+ * verification code. That happens after the user clicks Authorize, or on load when the
+ * `cliLoginAuthorizeStep` flag is off for the user. Not sent when the request fails.
  *
  * @group Events
  * @source studio
