@@ -474,10 +474,8 @@ export const getFolders = async (folderId: string | null = null): Promise<Folder
 export async function createFolder(_folderName: string): Promise<Folder> {
   const folderName = sanitizeName(_folderName)
 
-  const entries = await getFilesystemEntries()
-  const existingFolder = entries.find((folder) => folder.name === folderName)
-
-  if (existingFolder) {
+  const folders = await getFolders()
+  if (folders.some((folder) => folder.name === folderName)) {
     throw new Error(`Folder with name ${folderName} already exists`)
   }
 
