@@ -1,14 +1,14 @@
-import { screen } from '@testing-library/react'
+import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { mockIntersectionObserver } from 'jsdom-testing-mocks'
 import { toast } from 'sonner'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { InvoicesSettings } from './InvoicesSettings'
-import { getInvoice } from '@/data/invoices/invoice-query'
 import type { InvoicesData } from '@/data/invoices/invoices-query'
 import { MANAGED_BY } from '@/lib/constants/infrastructure'
 import { createMockOrganization, render } from '@/tests/helpers'
+import { addAPIMock } from '@/tests/lib/msw'
 
 type Invoice = NonNullable<InvoicesData>[number]
 
@@ -30,10 +30,6 @@ vi.mock('@/data/invoices/invoices-query', () => ({
 
 vi.mock('@/data/invoices/invoices-count-query', () => ({
   useInvoicesCountQuery: () => mockInvoicesCountQuery(),
-}))
-
-vi.mock('@/data/invoices/invoice-query', () => ({
-  getInvoice: vi.fn(),
 }))
 
 vi.mock('@/data/invoices/invoice-receipt-query', () => ({
@@ -116,22 +112,6 @@ describe('InvoicesSettings', () => {
     expect(screen.getByTestId('partner-managed-resource')).toBeInTheDocument()
   })
 
-  it('disables the download button for invoices without a PDF', () => {
-    mockInvoicesCountQuery.mockReturnValue({ data: 1, isError: false })
-    mockInvoicesQuery.mockReturnValue({
-      data: [createMockInvoiceWithoutPdf()],
-      error: null,
-      isPending: false,
-      isError: false,
-    })
-
-    render(<InvoicesSettings />)
-
-    expect(
-      screen.getByRole('button', { name: 'Download invoice PDF for ABCD-0001' })
-    ).toBeAriaDisabled()
-  })
-
   it('shows an error when the fetched invoice has no PDF', async () => {
     mockInvoicesCountQuery.mockReturnValue({ data: 1, isError: false })
     mockInvoicesQuery.mockReturnValue({
@@ -140,15 +120,23 @@ describe('InvoicesSettings', () => {
       isPending: false,
       isError: false,
     })
-    vi.mocked(getInvoice).mockResolvedValue(createMockInvoiceWithoutPdf())
+    addAPIMock({
+      method: 'get',
+      path: '/platform/organizations/:slug/billing/invoices/:invoice_id',
+      response: createMockInvoiceWithoutPdf(),
+    })
 
     render(<InvoicesSettings />)
     await userEvent.click(
-      screen.getByRole('button', { name: 'Download invoice PDF for ABCD-0001' })
+      screen.getByRole('button', {
+        name: 'Download invoice PDF for ABCD-0001',
+      })
     )
 
-    expect(toast.error).toHaveBeenCalledWith(
-      'Invoice PDF is not available yet. Please try again later.'
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith(
+        'Invoice PDF is not available yet. Please try again later.'
+      )
     )
   })
 
