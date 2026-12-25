@@ -472,6 +472,8 @@ describe('SQLEditor.utils:isUpdateWithoutWhere', () => {
     `UPDATE t SET x = E'a' -- c\n'b\\' where ';`,
     `UPDATE t SET x = E'a'-- c\n'\\' WHERE ';`,
     `UPDATE t SET a = t1.where;`,
+    `UPDATE t SET a = a_1.where;`,
+    `UPDATE t SET a = _1.where;`,
     // `where` as a column label or a field name is not a where clause
     `UPDATE t SET a = 1 RETURNING a AS where;`,
     `UPDATE t SET a = 1 RETURNING id, a AS where, x;`,
@@ -505,6 +507,7 @@ describe('SQLEditor.utils:isUpdateWithoutWhere', () => {
     // `1.` is a number, so the WHERE after it is the update's own
     `UPDATE t SET a = 1. WHERE id = 1;`,
     `UPDATE t SET a = 1./**/WHERE id = 1;`,
+    `UPDATE t SET a = 1_000. WHERE id = 1;`,
   ])('does not flag update with a where clause: %s', (sql) => {
     expect(isUpdateWithoutWhere(sql)).toBe(false)
   })

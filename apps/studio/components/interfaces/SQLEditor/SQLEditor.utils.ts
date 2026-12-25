@@ -138,15 +138,15 @@ const WHERE_KEYWORD = /(?<![A-Za-z0-9_$\u0080-\uFFFF])where(?![A-Za-z0-9_$\u0080
 const RETURNING_KEYWORD = /(?<![A-Za-z0-9_$\u0080-\uFFFF])returning(?![A-Za-z0-9_$\u0080-\uFFFF])/gi
 
 // A word after a dot is a field name (`t.where`, `(t).where`), unless the dot
-// ends a number (`1. WHERE`).
+// ends a number (`1. WHERE`, `1_000. WHERE`): a token that starts with a digit.
 const isFieldName = (text: string, index: number) => {
   let i = index - 1
   while (i >= 0 && /\s/.test(text[i])) i--
   if (text[i] !== '.') return false
-  let j = i - 1
-  while (j >= 0 && text[j] >= '0' && text[j] <= '9') j--
-  const endsNumber = j < i - 1 && (j < 0 || !IDENTIFIER_CHAR.test(text[j]))
-  return !endsNumber
+  let start = i
+  while (start > 0 && IDENTIFIER_CHAR.test(text[start - 1])) start--
+  const token = text.slice(start, i)
+  return !/^[0-9][0-9_]*$/.test(token)
 }
 
 const keywordIndex = (text: string, keyword: RegExp) => {
