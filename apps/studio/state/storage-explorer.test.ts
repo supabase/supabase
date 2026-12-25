@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { http, HttpResponse } from 'msw'
+import { toast } from 'sonner'
 import { beforeEach, describe, expect, it } from 'vitest'
 
 import { createStorageExplorerState } from './storage-explorer'
@@ -133,6 +134,65 @@ describe('refetchAllOpenedFolders', () => {
     await state.refetchAllOpenedFolders()
 
     expect(queryClient.getQueryState(key)?.isInvalidated).toBe(true)
+  })
+})
+
+describe('moveFiles', () => {
+  it.each([
+    {
+      outcome: 'all files move',
+      conflicts: [],
+      type: 'success',
+      title: 'Successfully moved 2 files to destination',
+    },
+    {
+      outcome: 'one file fails to move',
+      conflicts: ['report.txt'],
+      type: 'warning',
+      title: 'Moved 1 of 2 files to destination',
+    },
+    {
+      outcome: 'no files move',
+      conflicts: ['report.txt', 'notes.txt'],
+      type: 'error',
+      title: 'Failed to move files',
+    },
+  ])('reports the batch outcome when $outcome', async ({ conflicts, type, title }) => {
+    addAPIMock({
+      method: 'post',
+      path: '/platform/storage/:ref/buckets/:id/objects/move',
+      response: async ({ request }) => {
+        const { from } = (await request.json()) as { from: string }
+        return conflicts.includes(from)
+          ? HttpResponse.json({ message: 'The resource already exists' }, { status: 409 })
+          : new HttpResponse(null, { status: 201 })
+      },
+    })
+    addAPIMock({
+      method: 'post',
+      path: '/platform/storage/:ref/buckets/:id/objects/list',
+      response: [],
+    })
+
+    const state = createState(makeBucket('bucket-a'))
+    state.setSelectedItemsToMove(
+      ['report.txt', 'notes.txt'].map((name) => ({
+        id: name,
+        name,
+        columnIndex: 0,
+        type: STORAGE_ROW_TYPES.FILE,
+        status: STORAGE_ROW_STATUS.READY,
+        metadata: null,
+        created_at: null,
+        updated_at: null,
+        last_accessed_at: null,
+        isCorrupted: false,
+      }))
+    )
+
+    await state.moveFiles('destination')
+
+    expect(toast.getToasts().at(-1)).toMatchObject({ type, title })
   })
 })
 
