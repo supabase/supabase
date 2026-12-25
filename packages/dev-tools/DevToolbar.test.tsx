@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -176,6 +176,36 @@ describe('DevToolbar', () => {
         expect(screen.getByRole('tab', { name: /Events/i })).toBeInTheDocument()
         expect(screen.getByRole('tab', { name: /Flags/i })).toBeInTheDocument()
       })
+    })
+
+    it('switches every skeleton to the selected variant live', async () => {
+      vi.resetModules()
+      const user = userEvent.setup()
+      await renderFullToolbar()
+
+      await user.click(screen.getByRole('button'))
+      await user.click(await screen.findByRole('tab', { name: /Skeletons/i }))
+
+      const variants = await screen.findByRole('navigation', { name: 'Skeleton variants' })
+      const skeletonVariants = () =>
+        Array.from(document.querySelectorAll('[data-slot="skeleton"]')).map((element) =>
+          element.getAttribute('data-skeleton-variant')
+        )
+
+      expect(skeletonVariants().length).toBeGreaterThan(0)
+      expect(new Set(skeletonVariants())).toEqual(new Set(['gif']))
+
+      const insetButton = within(variants).getByRole('button', { name: /^Hatched inset/ })
+      await user.click(insetButton)
+
+      expect(insetButton).toHaveAttribute('aria-pressed', 'true')
+      expect(new Set(skeletonVariants())).toEqual(new Set(['hatched-inset']))
+      expect(localStorage.getItem('skeleton-variant')).toBe('hatched-inset')
+
+      await user.click(screen.getByRole('button', { name: 'Reset to default' }))
+
+      expect(new Set(skeletonVariants())).toEqual(new Set(['gif']))
+      expect(localStorage.getItem('skeleton-variant')).toBeNull()
     })
   })
 
