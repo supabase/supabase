@@ -33,7 +33,8 @@ export const Route = createFileRoute('/project/$ref/observability/api-overview')
 const REPORT_TITLE = 'API Gateway'
 
 function ApiReport() {
-  const report = useApiReport()
+  const { ref } = Route.useParams()
+  const report = useApiReport({ projectRef: ref })
 
   const {
     data,

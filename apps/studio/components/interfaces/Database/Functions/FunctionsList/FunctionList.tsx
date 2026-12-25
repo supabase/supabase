@@ -1,6 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
-import { useParams } from 'common'
 import { noop } from 'lodash'
 import {
   CopyIcon,
@@ -36,6 +35,7 @@ import {
   databaseFunctionsQueryOptions,
   type SavedDatabaseFunction,
 } from '@/data/database-functions/database-functions-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useQuerySchemaState } from '@/hooks/misc/useSchemaQueryState'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { useGrant } from '@/lib/grants'
@@ -63,7 +63,7 @@ export const FunctionList = ({
   deleteFunction = noop,
 }: FunctionListProps) => {
   const navigate = useNavigate()
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const { data: project } = useSelectedProjectQuery()
   const { selectedSchema: schema } = useQuerySchemaState()
   const aiSnap = useAiAssistantStateSnapshot()

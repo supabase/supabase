@@ -8,12 +8,6 @@ import {
   seedSnippet,
 } from '@/tests/lib/sql-editor-test-utils'
 
-/**
- * `useParams` is globally stubbed to `{ ref: 'default' }` (no snippet id), so
- * these tests exercise the generated-id branch. The pure id/loading derivation
- * itself is proven exhaustively against `deriveSnippetIdentity` in
- * `SQLEditor.utils.test`; here we assert the hook wires the store in.
- */
 describe('useSnippetIdentity', () => {
   beforeEach(() => {
     resetSqlEditorStores()

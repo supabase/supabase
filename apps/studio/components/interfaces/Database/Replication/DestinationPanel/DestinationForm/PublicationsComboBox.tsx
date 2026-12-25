@@ -1,4 +1,3 @@
-import { useParams } from 'common'
 import { CheckIcon, PlusIcon } from 'lucide-react'
 import { useState } from 'react'
 import { ControllerRenderProps } from 'react-hook-form'
@@ -26,6 +25,7 @@ import {
   useRefreshOnOpen,
 } from './useRefreshOnOpen'
 import { useReplicationPublicationNamesQuery } from '@/data/replication/publication-names-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 
 interface PublicationsComboBoxProps {
   sourceId?: number
@@ -40,7 +40,7 @@ export const PublicationsComboBox = ({
   field,
   onNewPublicationClick,
 }: PublicationsComboBoxProps) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
 
   const [searchTerm, setSearchTerm] = useState('')
   const [isDropdownOpen, setIsDropdownOpen] = useState(false)
@@ -56,7 +56,7 @@ export const PublicationsComboBox = ({
   const isLoadingStateVisible = isMetadataListLoading(isPending || isFetching, publications.length)
   const isErrorStateVisible = isMetadataListErrorVisible(isError, publications.length)
   const { handleOpenChange: handleRefreshPublicationsOnOpen } = useRefreshOnOpen({
-    isEnabled: projectRef !== undefined && sourceId !== undefined,
+    isEnabled: sourceId !== undefined,
     refetch: refetchPublications,
   })
 

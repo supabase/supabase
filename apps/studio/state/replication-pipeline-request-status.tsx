@@ -1,8 +1,8 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { useParams } from 'common'
 import { createContext, useContext, useState, type ReactNode } from 'react'
 
 import { replicationPipelineStatusQueryOptions } from '@/data/replication/pipeline-status-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 
 export enum PipelineStatusRequestStatus {
   None = 'None',
@@ -38,7 +38,7 @@ const PipelineRequestStatusContext = createContext<PipelineRequestStatusContextT
 )
 
 export const PipelineRequestStatusProvider = ({ children }: { children: ReactNode }) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const queryClient = useQueryClient()
   const [requests, setRequests] = useState<Record<string, PipelineRequest>>({})
 

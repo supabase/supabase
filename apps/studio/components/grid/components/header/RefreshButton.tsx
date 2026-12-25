@@ -1,11 +1,11 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { useParams } from 'common'
 import { RefreshCwIcon } from 'lucide-react'
 import { Button } from 'ui'
 
 import { useTableIndexAdvisor } from '@/components/grid/context/TableIndexAdvisorContext'
 import { Shortcut } from '@/components/ui/Shortcut'
 import { tableRowKeys } from '@/data/table-rows/keys'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 
 export type RefreshButtonProps = {
@@ -14,7 +14,7 @@ export type RefreshButtonProps = {
 }
 
 export const RefreshButton = ({ tableId, isRefetching }: RefreshButtonProps) => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const queryClient = useQueryClient()
   const { invalidate: invalidateIndexAdvisor } = useTableIndexAdvisor()
   const queryKey = tableRowKeys.tableRowsAndCount(ref, tableId)

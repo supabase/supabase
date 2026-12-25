@@ -1,4 +1,3 @@
-import { useParams } from 'common'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import {
@@ -18,6 +17,7 @@ import type { ReplicationCluster } from './useReplicationClusters'
 import { AlertError } from '@/components/ui/AlertError'
 import { classifyError } from '@/data/error-classification'
 import { useDeleteReplicationTenantMutation } from '@/data/replication/delete-tenant-mutation'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import type { StudioError } from '@/lib/errors/studio-errors'
 
 interface DisablePipelinesDialogProps {
@@ -45,7 +45,7 @@ export const DisablePipelinesDialog = ({
   canConfirm = true,
   hasPipelines,
 }: DisablePipelinesDialogProps) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const [failure, setFailure] = useState<DisableFailure | null>(null)
   const { mutateAsync: deleteReplicationTenant } = useDeleteReplicationTenantMutation({
     onError: () => {},
@@ -70,15 +70,6 @@ export const DisablePipelinesDialog = ({
         name:
           regionName ?? (clusterId === undefined ? 'the default region' : `region ${clusterId}`),
       }))
-
-    if (!projectRef) {
-      const error = classifyError(new Error('Project ref is required'))
-      setFailure({
-        regions: targetRegions.map((region) => ({ ...region, error })),
-        hasPartialSuccess,
-      })
-      throw error
-    }
 
     const failedRegions: DisableFailure['regions'] = []
     let firstError: StudioError | undefined
