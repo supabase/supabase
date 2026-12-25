@@ -2,6 +2,9 @@
   "$schema": "./../../node_modules/turbo/schema.json",
   "extends": ["//"],
   "tasks": {
+    "dev": {
+      "passThroughEnv": ["STUDIO_PORT"],
+    },
     // The grant check requires TypeScript's type checker and must ignore inline lint directives.
     "lint": {
       "dependsOn": ["lint:type-checks"],
