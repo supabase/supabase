@@ -369,6 +369,30 @@ describe('ExplorerNotebookTab', () => {
       expect(queries[0]).toContain('select 1')
       expect(queries.some((query) => query.includes('delete from foo'))).toBe(false)
     })
+
+    it('skips a data-modifying CTE when "Skip these queries" is checked', async () => {
+      const cteSql =
+        'with stale as (select 2 as id) delete from foo where id in (select id from stale)'
+      seedNotebook([
+        readOnlyCell,
+        mutatingCell,
+        createQueryCellSkeleton({ title: 'Prune stale rows', sql: cteSql }),
+      ])
+      const queries = mockDatabaseQueryRequests()
+
+      renderNotebookTab()
+
+      await userEvent.click(await screen.findByRole('button', { name: 'Run notebook' }))
+      const dialog = await screen.findByRole('dialog', { name: 'Confirm to run notebook' })
+      expect(within(dialog).getByText('Prune stale rows')).toBeInTheDocument()
+
+      await userEvent.click(screen.getByRole('checkbox', { name: 'Skip these queries' }))
+      await userEvent.click(screen.getByRole('button', { name: 'Run read-only cells' }))
+
+      await waitFor(() => expect(queries).toHaveLength(1))
+      expect(queries[0]).toContain('select 1')
+      expect(queries.some((query) => query.includes('delete from foo'))).toBe(false)
+    })
   })
 
   it('disables "Run notebook" when the notebook has no database or log cells', async () => {
