@@ -15,6 +15,7 @@ import { InlineEditorButton } from '@/components/layouts/AppLayout/InlineEditorB
 import { SIDEBAR_KEYS } from '@/components/layouts/ProjectLayout/LayoutSidebar/LayoutSidebarProvider'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { HelpButton } from '@/components/ui/HelpPanel/HelpButton'
+import { useAssistantScope } from '@/hooks/misc/useAssistantScope'
 
 export const FloatingMobileToolbar = ({ hideMobileMenu }: { hideMobileMenu?: boolean }) => {
   const navRef = useRef<HTMLElement | null>(null)
@@ -34,6 +35,8 @@ export const FloatingMobileToolbar = ({ hideMobileMenu }: { hideMobileMenu?: boo
   })
 
   const { ref: projectRef } = useParams()
+  const assistantScope = useAssistantScope()
+  const canShowAssistantButton = !!projectRef || assistantScope.type === 'org'
 
   return (
     <nav
@@ -89,14 +92,14 @@ export const FloatingMobileToolbar = ({ hideMobileMenu }: { hideMobileMenu?: boo
             <AdvisorButton projectRef={projectRef} />
           </span>
           {!!projectRef && (
-            <>
-              <span key="editor" data-sidebar-id={SIDEBAR_KEYS.EDITOR_PANEL}>
-                <InlineEditorButton />
-              </span>
-              <span key="assistant" data-sidebar-id={SIDEBAR_KEYS.AI_ASSISTANT}>
-                <AssistantButton />
-              </span>
-            </>
+            <span key="editor" data-sidebar-id={SIDEBAR_KEYS.EDITOR_PANEL}>
+              <InlineEditorButton />
+            </span>
+          )}
+          {canShowAssistantButton && (
+            <span key="assistant" data-sidebar-id={SIDEBAR_KEYS.AI_ASSISTANT}>
+              <AssistantButton />
+            </span>
           )}
           {sheet.showMenuButton && sheet.isSheetOpen && (
             <Button

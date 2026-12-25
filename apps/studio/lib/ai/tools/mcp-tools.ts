@@ -4,7 +4,8 @@ import type { ToolSet } from 'ai'
 
 import { createSupabaseMCPClient } from '../supabase-mcp'
 import { filterToolsByOptInLevel, toolSetValidationSchema } from '../tool-filter'
-import { REMOTE_TOOL_CONTRACTS } from './registry'
+import { isToolInScope, REMOTE_TOOL_CONTRACTS } from './registry'
+import type { ToolScope } from './types'
 import type { AiOptInLevel } from '@/hooks/misc/useOrgOptedIntoAi'
 
 /**
@@ -20,23 +21,33 @@ type SupabaseMcpToolName = keyof typeof SupabaseMcp.supabaseMcpToolSchemas
 // `SupabaseMcpToolName` makes an upstream rename/removal a compile-time failure; the runtime
 // check below also catches a deployed server that returns fewer tools (feature flags / version
 // skew).
-const EXPECTED_MCP_TOOLS: readonly SupabaseMcpToolName[] = Object.values(REMOTE_TOOL_CONTRACTS).map(
-  ({ name }) => name
-)
+const getExpectedMcpTools = (scope: ToolScope): readonly SupabaseMcpToolName[] =>
+  Object.values(REMOTE_TOOL_CONTRACTS)
+    .filter(({ availability }) => isToolInScope(availability, scope))
+    .map(({ name }) => name)
 
 export const getMcpTools = async ({
   accessToken,
   projectRef,
+  scope,
   aiOptInLevel,
   signal,
 }: {
   accessToken: string
-  projectRef: string
+  /** Required for `project` scope. An `org` scope has none, which limits the connection to docs. */
+  projectRef: string | undefined
+  scope: ToolScope
   aiOptInLevel: AiOptInLevel
   // Required: the remote client holds an HTTP connection that must be torn down
   // when the request ends. The caller owns that lifecycle via this signal.
   signal: AbortSignal
 }) => {
+  // A project chat without a project would otherwise fall through to the docs-only connection
+  // and silently lose its tools, so fail loudly instead.
+  if (scope === 'project' && !projectRef) {
+    throw new Error('A project ref is required to fetch MCP tools for a project chat')
+  }
+
   // Connect to the remote MCP server over HTTP and fetch its tools, replacing
   // the local tools. A remote failure (outage, timeout, auth) degrades to the
   // remaining tools in `getTools` rather than breaking the assistant.
@@ -72,6 +83,9 @@ export const getMcpTools = async ({
     // filter alone would let the remote versions in.
     const availableMcpTools: ToolSet = {}
     for (const contract of Object.values(REMOTE_TOOL_CONTRACTS)) {
+      // The connection for an org scope is already limited to docs, but the allowlist is
+      // the control: a tool outside the scope never reaches the model.
+      if (!isToolInScope(contract.availability, scope)) continue
       if (!(contract.name in remoteTools)) continue
       // Reject a malformed entry here: if the opt-in filter below stubbed it, the spread would
       // turn it into an object and it would pass validation.
@@ -83,12 +97,14 @@ export const getMcpTools = async ({
       availableMcpTools[contract.name] = { ...remoteTool, needsApproval: contract.needsApproval }
     }
 
-    // Runtime drift detection: `EXPECTED_MCP_TOOLS` is compile-time-checked
+    // Runtime drift detection: `getExpectedMcpTools` is compile-time-checked
     // against the pinned package (see its declaration), but the *deployed* remote
     // server can still return fewer tools than the pinned types — feature flags,
     // killswitches, or version skew during a bump. A missing tool just drops
     // out of the selection above, so warn to make that observable.
-    const missingExpectedTools = EXPECTED_MCP_TOOLS.filter((name) => !(name in availableMcpTools))
+    const missingExpectedTools = getExpectedMcpTools(scope).filter(
+      (name) => !(name in availableMcpTools)
+    )
     if (missingExpectedTools.length > 0) {
       console.error(
         `Remote MCP server is missing expected tools: ${missingExpectedTools.join(', ')}. ` +

@@ -27,6 +27,7 @@ import { getModel } from '@/lib/ai/model'
 import { ASSISTANT_CHAT_MODEL } from '@/lib/ai/model.utils'
 import { getTools } from '@/lib/ai/tools'
 import { encodeNotebookToolError } from '@/lib/ai/tools/notebook-tool-error'
+import type { ToolScope } from '@/lib/ai/tools/types'
 import { parseJsonBody } from '@/lib/api/apiHelpers'
 import { createApiHandlers, type ApiHandlerContext } from '@/lib/api/apiWrapper'
 import { executeQuery } from '@/lib/api/self-hosted/query'
@@ -35,8 +36,9 @@ import { trustedUserEmail } from '@/lib/server/configcat'
 
 const requestBodySchema = z.object({
   messages: z.array(z.any()),
-  projectRef: z.string(),
-  connectionString: z.string(),
+  // Both are omitted for an org-scoped chat, which is tied to `orgSlug` instead of a project.
+  projectRef: z.string().optional(),
+  connectionString: z.string().optional(),
   schema: z.string().optional(),
   table: z.string().optional(),
   chatId: z.string().optional(),
@@ -68,13 +70,29 @@ async function handlePost({ request, claims }: ApiHandlerContext) {
 
   const {
     messages: rawMessages,
-    projectRef,
+    projectRef: rawProjectRef,
     connectionString,
     orgSlug: rawOrgSlug,
     chatId,
     chatName,
     supportMode,
   } = data
+
+  // An empty ref is the same as no project, so it can't pass as a project-scoped request.
+  const projectRef = rawProjectRef || undefined
+  const scope: ToolScope = projectRef ? 'project' : 'org'
+
+  // An org-scoped chat exists only on the hosted platform, and only for a named org: that's
+  // what its access check runs against.
+  if (scope === 'org' && (!IS_PLATFORM || !rawOrgSlug)) {
+    return Response.json(
+      {
+        error: 'Invalid request body',
+        message: 'A project ref or an organization slug is required',
+      },
+      { status: 400 }
+    )
+  }
 
   const messagesValidation = await safeValidateUIMessages({
     messages: rawMessages,
@@ -104,7 +122,7 @@ async function handlePost({ request, claims }: ApiHandlerContext) {
     aiOptInLevel = 'schema'
   }
 
-  if (IS_PLATFORM && rawOrgSlug && authorization && projectRef) {
+  if (IS_PLATFORM && rawOrgSlug && authorization) {
     try {
       const aiDetails = await getAIDetails({
         orgSlug: rawOrgSlug,
@@ -122,6 +140,15 @@ async function handlePost({ request, claims }: ApiHandlerContext) {
       return Response.json(
         { error: 'There was an error fetching your organization details' },
         { status: 400 }
+      )
+    }
+
+    // A project chat that doesn't match its org falls back to the restrictive posture. An org
+    // chat has nothing but the org to authorize against, so it's refused instead.
+    if (scope === 'org' && orgId === undefined) {
+      return Response.json(
+        { error: 'You do not have access to this organization' },
+        { status: 403 }
       )
     }
   }
@@ -187,6 +214,13 @@ async function handlePost({ request, claims }: ApiHandlerContext) {
         : NO_SCHEMA_ACCESS_MESSAGE
     }
 
+    // Tracing exports the prompt. A project request is bound to its org by getAIDetails; an org
+    // chat has only membership, so it also needs the org's AI data-sharing opt-in.
+    const canTrace =
+      IS_TRACING_ENABLED &&
+      orgId !== undefined &&
+      (scope === 'project' || aiOptInLevel !== 'disabled')
+
     let braintrustSpanId: string | undefined
 
     const result = await generateAssistantResponse({
@@ -194,13 +228,14 @@ async function handlePost({ request, claims }: ApiHandlerContext) {
       ...modelParams,
       tools,
       aiOptInLevel,
-      getSchemas: aiOptInLevel !== 'disabled' ? getSchemas : undefined,
+      getSchemas: aiOptInLevel !== 'disabled' && projectRef ? getSchemas : undefined,
+      scope,
       projectRef,
       projectRegion,
       chatId,
       chatName,
       // A defined orgId means getAIDetails confirmed the project belongs to the organization.
-      allowTracing: IS_TRACING_ENABLED && orgId !== undefined,
+      allowTracing: canTrace,
       supportMode,
       userId,
       orgId,

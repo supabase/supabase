@@ -32,6 +32,7 @@ import type {
   ToolContract,
   ToolEnvironment,
   ToolRequirement,
+  ToolScope,
 } from './types'
 import { contract as updateNotebook } from './update-notebook'
 import { contract as updateOptInLevel } from './update-opt-in-level'
@@ -120,17 +121,32 @@ export function sanitizeContractPart<Part extends ToolUIPart>(
   }
 }
 
-/** Whether a tool is offered in `environment`, given the requirements the request satisfies. */
+const DEFAULT_TOOL_SCOPES: ReadonlySet<ToolScope> = new Set(['project'])
+
+/** Whether a tool is offered in `scope`. A contract that doesn't list `scopes` is project-only. */
+export function isToolInScope(availability: ToolAvailability, scope: ToolScope): boolean {
+  return (availability.scopes ?? DEFAULT_TOOL_SCOPES).has(scope)
+}
+
+/**
+ * Whether a tool is offered in `environment` and `scope`, given the requirements the request
+ * satisfies.
+ */
 export function isToolAvailable(
   availability: ToolAvailability,
-  { environment, satisfied }: ToolRequest
+  { environment, scope, satisfied }: ToolRequest
 ): boolean {
   if (!availability.environments.has(environment)) return false
+  if (!isToolInScope(availability, scope)) return false
   return [...(availability.requires ?? [])].every((requirement) => satisfied.has(requirement))
 }
 
-/** The request conditions that decide which tools exist: the environment and the requirements met. */
+/**
+ * The request conditions that decide which tools exist: the environment, the scope, and the
+ * requirements met.
+ */
 export type ToolRequest = {
   environment: ToolEnvironment
+  scope: ToolScope
   satisfied: ReadonlySet<ToolRequirement>
 }

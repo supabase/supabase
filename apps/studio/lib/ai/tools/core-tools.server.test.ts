@@ -311,7 +311,7 @@ describe('ai/tools update_opt_in_level', () => {
   it('is registered on platform for the level', () => {
     const tools = buildLocalTools(
       { aiOptInLevel: 'schema' },
-      { environment: 'platform', satisfied: new Set() }
+      { environment: 'platform', scope: 'project', satisfied: new Set() }
     )
 
     expect(Object.keys(tools)).toContain('update_opt_in_level')
@@ -320,9 +320,25 @@ describe('ai/tools update_opt_in_level', () => {
   it('is not registered when self-hosted', () => {
     const tools = buildLocalTools(
       { aiOptInLevel: 'schema' },
-      { environment: 'self-hosted', satisfied: new Set() }
+      { environment: 'self-hosted', scope: 'project', satisfied: new Set() }
     )
 
     expect(Object.keys(tools)).not.toContain('update_opt_in_level')
+  })
+})
+
+describe('ai/tools org scope', () => {
+  it('builds only the tools that opt in to org scope', () => {
+    const tools = buildLocalTools(
+      { aiOptInLevel: 'disabled' },
+      {
+        environment: 'platform',
+        scope: 'org',
+        // Every requirement met, so only scope can be what keeps a tool out
+        satisfied: new Set(['explorer', 'supportMode', 'baseUrl']),
+      }
+    )
+
+    expect(Object.keys(tools)).toEqual(['load_knowledge'])
   })
 })

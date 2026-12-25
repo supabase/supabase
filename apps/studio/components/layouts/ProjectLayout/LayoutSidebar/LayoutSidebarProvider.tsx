@@ -4,6 +4,7 @@ import { lazy, Suspense, useEffect, useEffectEvent, useRef, type PropsWithChildr
 import { getSupportLinkQueryParams } from '@/components/ui/HelpPanel/HelpPanel.utils'
 import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
 import { useOptionalProjectRef } from '@/hooks/misc/routeParams'
+import { useAssistantScope } from '@/hooks/misc/useAssistantScope'
 import { useLatest } from '@/hooks/misc/useLatest'
 import { useLocalStorageQuery } from '@/hooks/misc/useLocalStorage'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
@@ -52,6 +53,7 @@ export const LayoutSidebarProvider = ({ children }: PropsWithChildren) => {
   const ref = useOptionalProjectRef()
   const { data: project } = useSelectedProjectQuery()
   const { data: org } = useSelectedOrganizationQuery()
+  const assistantScope = useAssistantScope()
   const track = useTrack()
   const { openSidebar, closeSidebar, activeSidebar } = useSidebarManagerSnapshot()
 
@@ -72,7 +74,7 @@ export const LayoutSidebarProvider = ({ children }: PropsWithChildren) => {
       </Suspense>
     ),
     {},
-    !!project
+    assistantScope.type !== 'none'
   )
   useRegisterSidebar(
     SIDEBAR_KEYS.EDITOR_PANEL,
@@ -122,6 +124,10 @@ export const LayoutSidebarProvider = ({ children }: PropsWithChildren) => {
     }
   )
 
+  const onOrgAssistantOpened = useEffectEvent(() => {
+    track('organization_assistant_opened')
+  })
+
   const previousSidebarIdRef = useRef<string | undefined>(undefined)
 
   useEffect(() => {
@@ -138,6 +144,11 @@ export const LayoutSidebarProvider = ({ children }: PropsWithChildren) => {
     }
 
     if (!project) {
+      // An org page has no project, so it sends its own event (`sidebar_opened` is project-scoped)
+      // and never writes the per-project last-opened sidebar.
+      if (assistantScope.type === 'org' && activeSidebar?.id === SIDEBAR_KEYS.AI_ASSISTANT) {
+        onOrgAssistantOpened()
+      }
       return
     }
 

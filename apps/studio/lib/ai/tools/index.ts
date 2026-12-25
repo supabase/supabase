@@ -4,7 +4,7 @@ import { IS_PLATFORM } from 'common'
 import { filterToolsByOptInLevel } from '../tool-filter'
 import { getMcpTools } from './mcp-tools'
 import { buildLocalTools } from './registry.server'
-import type { ToolRequirement } from './types'
+import type { ToolRequirement, ToolScope } from './types'
 import { AiOptInLevel } from '@/hooks/misc/useOrgOptedIntoAi'
 
 export const getTools = async ({
@@ -18,8 +18,9 @@ export const getTools = async ({
   isExplorerEnabled,
   signal,
 }: {
-  projectRef: string
-  connectionString: string
+  /** Omit for an org-scoped chat, which only gets tools that need no project. */
+  projectRef?: string
+  connectionString?: string
   authorization?: string
   aiOptInLevel: AiOptInLevel
   accessToken?: string
@@ -33,6 +34,10 @@ export const getTools = async ({
   // that is closed when this signal aborts (i.e. when the request ends).
   signal: AbortSignal
 }) => {
+  // No project means an org-scoped chat. Deriving the scope here, rather than trusting the
+  // caller to pass it, means a request that lost its project can't get project tools.
+  const scope: ToolScope = projectRef ? 'project' : 'org'
+
   const satisfied = new Set<ToolRequirement>()
   if (isExplorerEnabled) satisfied.add('explorer')
   if (supportMode) satisfied.add('supportMode')
@@ -40,7 +45,7 @@ export const getTools = async ({
 
   const localTools = buildLocalTools(
     { projectRef, connectionString, authorization, aiOptInLevel, baseUrl },
-    { environment: IS_PLATFORM ? 'platform' : 'self-hosted', satisfied }
+    { environment: IS_PLATFORM ? 'platform' : 'self-hosted', scope, satisfied }
   )
 
   let tools: ToolSet = {}
@@ -50,6 +55,7 @@ export const getTools = async ({
       tools = await getMcpTools({
         accessToken,
         projectRef,
+        scope,
         aiOptInLevel,
         signal,
       })

@@ -21,7 +21,7 @@ import {
   prepareMessagesForModel,
 } from '@/lib/ai/generate-assistant-response.utils'
 import type { contract as renameChatContract } from '@/lib/ai/tools/rename-chat'
-import type { ToolContractInput } from '@/lib/ai/tools/types'
+import type { ToolContractInput, ToolScope } from '@/lib/ai/tools/types'
 
 const { streamText: tracedStreamText } = wrapAISDK(ai)
 
@@ -31,6 +31,7 @@ export async function generateAssistantResponse({
   tools,
   aiOptInLevel = 'schema',
   getSchemas,
+  scope,
   projectRef,
   projectRegion,
   chatId,
@@ -55,6 +56,8 @@ export async function generateAssistantResponse({
   tools: ToolSet
   aiOptInLevel?: AiOptInLevel
   getSchemas?: () => Promise<string>
+  /** `org` for a chat on an organization page with no project. Defaults to `project`. */
+  scope?: ToolScope
   projectRef?: string
   projectRegion?: string
   chatId?: string
@@ -104,6 +107,8 @@ export async function generateAssistantResponse({
 
     const coreMessages: ModelMessage[] = [
       ...buildAssistantContextMessages({
+        scope,
+        orgSlug,
         projectRef,
         chatName,
         schemasString,

@@ -19,6 +19,12 @@ const DEFAULT_MCP_URL = 'http://localhost:8080/mcp'
 const SOURCE_NAME = 'supabase-studio'
 
 /**
+ * The MCP feature groups an org-scoped (project-less) connection may use. Only documentation
+ * search: every other group reads or acts on projects.
+ */
+const ORG_SCOPE_MCP_FEATURES = 'docs'
+
+/**
  * Builds the remote MCP endpoint URL for the dashboard assistant.
  *
  * Points at the remote MCP server configured via `NEXT_PUBLIC_MCP_URL` (e.g.
@@ -28,15 +34,22 @@ const SOURCE_NAME = 'supabase-studio'
  * sync. The assistant only performs read operations, so `read_only` is always
  * set.
  *
+ * Without a project ref the remote server scopes the connection to every project in the
+ * user's account, which is far wider than an organization page should reach. So a missing
+ * ref never produces an unscoped URL: it limits the connection to the `docs` feature group
+ * (documentation search) instead. This is what the org-scoped assistant connects with.
+ *
  * Note: the assistant only talks to the remote MCP server on the hosted platform
  * (see `getTools` / `getMcpTools`), so no self-hosted branch is needed here.
  */
-function getRemoteMcpUrl(projectRef: string) {
+function getRemoteMcpUrl(projectRef: string | undefined) {
   // `||` (not `??`) so an empty-string env var falls back instead of producing
   // an invalid `new URL('')`.
   const url = new URL(process.env.NEXT_PUBLIC_MCP_URL || DEFAULT_MCP_URL)
   if (projectRef) {
     url.searchParams.set('project_ref', projectRef)
+  } else {
+    url.searchParams.set('features', ORG_SCOPE_MCP_FEATURES)
   }
   url.searchParams.set('read_only', 'true')
 
@@ -58,7 +71,8 @@ export async function createSupabaseMCPClient({
   projectRef,
 }: {
   accessToken: string
-  projectRef: string
+  /** Omit for an org-scoped chat; the connection is then limited to documentation search. */
+  projectRef: string | undefined
 }) {
   // Identifies the deployed build in the MCP server's `source_version` log field.
   const sourceVersion = process.env.VERCEL_GIT_COMMIT_SHA

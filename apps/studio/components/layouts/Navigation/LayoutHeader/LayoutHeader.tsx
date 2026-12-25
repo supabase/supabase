@@ -28,6 +28,7 @@ import { HelpButton } from '@/components/ui/HelpPanel/HelpButton'
 import { getResourcesExceededLimitsOrg } from '@/components/ui/OveragesBanner/OveragesBanner.utils'
 import { useOrgUsageQuery } from '@/data/usage/org-usage-query'
 import { useOptionalOrganizationSlug, useOptionalProjectRef } from '@/hooks/misc/routeParams'
+import { useAssistantScope } from '@/hooks/misc/useAssistantScope'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { IS_PLATFORM } from '@/lib/constants'
@@ -51,6 +52,9 @@ export const LayoutHeader = ({
   const pathname = useLocation({ select: (location) => location.pathname })
   const projectRef = useOptionalProjectRef()
   const slug = useOptionalOrganizationSlug()
+  const assistantScope = useAssistantScope()
+  // On a project page the button shows as soon as the route has a ref, before the project loads
+  const canShowAssistantButton = !!projectRef || assistantScope.type === 'org'
   const { data: selectedProject } = useSelectedProjectQuery()
   const { data: selectedOrganization } = useSelectedOrganizationQuery()
   const track = useTrack()
@@ -230,12 +234,8 @@ export const LayoutHeader = ({
                   <HelpButton />
                   <AdvisorButton projectRef={projectRef} />
                   <AnimatePresence initial={false}>
-                    {!!projectRef && (
-                      <>
-                        <InlineEditorButton />
-                        <AssistantButton />
-                      </>
-                    )}
+                    {!!projectRef && <InlineEditorButton />}
+                    {canShowAssistantButton && <AssistantButton />}
                   </AnimatePresence>
                 </div>
                 <UserDropdown triggerClassName="hidden md:flex" />
@@ -258,12 +258,8 @@ export const LayoutHeader = ({
                   <HelpButton />
                   <AdvisorButton projectRef={projectRef} />
                   <AnimatePresence initial={false}>
-                    {!!projectRef && (
-                      <>
-                        <InlineEditorButton />
-                        <AssistantButton />
-                      </>
-                    )}
+                    {!!projectRef && <InlineEditorButton />}
+                    {canShowAssistantButton && <AssistantButton />}
                   </AnimatePresence>
                 </div>
                 <LocalDropdown triggerClassName="hidden md:flex" />

@@ -1,8 +1,11 @@
 import {
   BookOpenIcon,
   BugIcon,
+  CircleDollarSignIcon,
   DatabaseIcon,
   GaugeIcon,
+  GlobeIcon,
+  HardDriveIcon,
   NotebookTextIcon,
   ShieldCheckIcon,
   type LucideIcon,
@@ -29,6 +32,24 @@ export const CHAT_TEMPLATES: ChatTemplate[] = [
     title: 'Build a notebook',
     icon: NotebookTextIcon,
     initialMessage: 'Build me a notebook that tracks weekly signups and active users.',
+  },
+]
+
+export const ORG_CHAT_TEMPLATES: ChatTemplate[] = [
+  {
+    title: 'How egress is billed',
+    icon: GlobeIcon,
+    initialMessage: 'How is egress billed, and what counts toward it?',
+  },
+  {
+    title: 'Database size limits',
+    icon: HardDriveIcon,
+    initialMessage: 'What counts toward database size, and what happens when I go over my plan?',
+  },
+  {
+    title: 'Spend cap and add-ons',
+    icon: CircleDollarSignIcon,
+    initialMessage: 'How do the spend cap and add-ons affect my bill?',
   },
 ]
 

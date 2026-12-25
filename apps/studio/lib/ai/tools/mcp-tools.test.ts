@@ -11,6 +11,7 @@ vi.mock('../supabase-mcp', () => ({
 const BASE_PARAMS = {
   accessToken: 'token',
   projectRef: 'abcdefghijklmnopqrst',
+  scope: 'project' as const,
   aiOptInLevel: 'schema_and_log_and_data' as const,
   // A fresh, non-aborted signal by default; lifecycle tests override it
   signal: new AbortController().signal,
@@ -37,6 +38,7 @@ describe('ai/tools/mcp-tools getMcpTools', () => {
   let consoleErrorSpy: ReturnType<typeof vi.spyOn>
 
   beforeEach(() => {
+    vi.mocked(createSupabaseMCPClient).mockClear()
     consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
     close = vi.fn().mockResolvedValue(undefined)
     tools = vi.fn().mockResolvedValue({ ...FULL_REMOTE_TOOLS })
@@ -144,5 +146,47 @@ describe('ai/tools/mcp-tools getMcpTools', () => {
       'MCP tools validation failed'
     )
     expect(close).toHaveBeenCalledTimes(1)
+  })
+
+  describe('org scope', () => {
+    const ORG_PARAMS = { ...BASE_PARAMS, projectRef: undefined, scope: 'org' as const }
+
+    it('connects without a project ref', async () => {
+      await getMcpTools(ORG_PARAMS)
+
+      expect(createSupabaseMCPClient).toHaveBeenCalledWith({
+        accessToken: 'token',
+        projectRef: undefined,
+      })
+    })
+
+    it('exposes only documentation search, even if the server returns more', async () => {
+      const result = await getMcpTools(ORG_PARAMS)
+
+      expect(Object.keys(result)).toEqual(['search_docs'])
+    })
+
+    it('does not warn about project tools it was never going to expose', async () => {
+      tools.mockResolvedValue({ search_docs: { description: 'docs' } })
+
+      await getMcpTools(ORG_PARAMS)
+
+      expect(consoleErrorSpy).not.toHaveBeenCalled()
+    })
+
+    it('warns when documentation search is missing', async () => {
+      tools.mockResolvedValue({ list_tables: { description: 'list tables' } })
+
+      await getMcpTools(ORG_PARAMS)
+
+      expect(consoleErrorSpy).toHaveBeenCalledWith(expect.stringContaining('search_docs'))
+    })
+  })
+
+  it('refuses a project chat with no project ref', async () => {
+    await expect(getMcpTools({ ...BASE_PARAMS, projectRef: undefined })).rejects.toThrow(
+      'A project ref is required'
+    )
+    expect(createSupabaseMCPClient).not.toHaveBeenCalled()
   })
 })

@@ -9,6 +9,7 @@ import {
   useContext,
   useEffect,
   useReducer,
+  useRef,
   useState,
 } from 'react'
 import { v4 as uuidv4 } from 'uuid'
@@ -18,7 +19,9 @@ import type { SqlSnippetSource } from '@/components/interfaces/SQLEditor/querySo
 import type { AiSupportStatus } from '@/data/feedback/ai-chat-front-sync'
 import { constructHeaders } from '@/data/fetchers'
 import { getQueryClient } from '@/data/query-client'
-import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
+import { useAssistantScope } from '@/hooks/misc/useAssistantScope'
+import { useLatest } from '@/hooks/misc/useLatest'
+import { getAssistantScopeStorageKey } from '@/lib/ai/assistant-scope'
 import { prepareMessagesForAPI } from '@/lib/ai/message-utils'
 import {
   applyNotebookCacheEffects,
@@ -102,6 +105,8 @@ type NewChatOptions = CreateChatOptions &
 
 // Data structure stored in IndexedDB
 type StoredAiAssistantState = {
+  // The store's key. A project ref for a project's chats, `org:<slug>` for an org's (see
+  // `getAssistantScopeStorageKey`). Named for what it first held, to avoid a DB migration.
   projectRef: string
   activeChatId?: string
   chats: Record<string, ChatSession>
@@ -254,6 +259,9 @@ async function tryMigrateFromLocalStorage(
   return null
 }
 
+// Org chats are stored under `org:<slug>`; see `getAssistantScopeStorageKey`.
+const isOrgStorageKey = (key: string) => key.startsWith('org:')
+
 // Helper function to ensure an active chat exists or initialize a new one
 function ensureActiveChatOrInitialize(state: AiAssistantState) {
   // Ensure an active chat exists after loading/migration
@@ -266,8 +274,14 @@ function ensureActiveChatOrInitialize(state: AiAssistantState) {
           (state.chats[b].updatedAt?.getTime() || 0) - (state.chats[a].updatedAt?.getTime() || 0)
       )[0]
     } else {
-      // If loaded/migrated state had no chats, create a new one
-      state.newChat()
+      // If loaded/migrated state had no chats, create a new one. newChat clears the composer, so
+      // hand back what an action may have queued before history finished loading.
+      state.newChat({
+        initialInput: state.initialInput,
+        sqlSnippets: state.sqlSnippets,
+        suggestions: state.suggestions,
+        tables: state.tables,
+      })
     }
   }
 }
@@ -305,25 +319,27 @@ function createChatInstance(
       },
       async prepareSendMessagesRequest({ messages, ...opts }) {
         const cleanedMessages = prepareMessagesForAPI(messages)
+
+        // Read the scope and chat before awaiting the session headers. The user can switch
+        // scope while those load, and the request must stay with the conversation it started in.
+        const context = { ...state.context }
+        const chat = state.chats[options.id]
+        requestProjectRef = context.projectRef
+
         const headerData = await constructHeaders()
         const authorizationHeader = headerData.get('Authorization')
-
-        // Get the chat specific to this request to ensure we have the correct name
-        const chat = state.chats[options.id]
-
-        requestProjectRef = state.context.projectRef
 
         return {
           ...opts,
           body: {
             messages: cleanedMessages,
-            projectRef: state.context.projectRef,
-            connectionString: state.context.connectionString,
+            projectRef: context.projectRef,
+            connectionString: context.connectionString,
             chatId: options.id,
             chatName: chat?.name,
             supportMode: chat?.supportMetadata?.isSupportChat ?? false,
-            orgSlug: state.context.orgSlug,
-            context: state.context,
+            orgSlug: context.orgSlug,
+            context,
             ...opts.body,
           },
           ...(IS_PLATFORM ? { headers: { Authorization: authorizationHeader ?? '' } } : {}),
@@ -725,38 +741,75 @@ export type AiAssistantState = AiAssistantData & {
 export const AiAssistantStateContext = createContext<AiAssistantState>(createAiAssistantState())
 
 export const AiAssistantStateContextProvider = ({ children }: PropsWithChildren) => {
-  const { data: project } = useSelectedProjectQuery()
+  // Chats are stored per scope: a project's chats under its ref, an org's under `org:<slug>`
+  const storageKey = getAssistantScopeStorageKey(useAssistantScope())
   // Initialize state. createAiAssistantState now just sets defaults.
   const [state] = useState(() => createAiAssistantState())
+  const previousStorageKeyRef = useRef<string | undefined>(undefined)
+  const latestStorageKey = useLatest(storageKey)
 
   // Effect to load state from IndexedDB on mount or projectRef change
   useEffect(() => {
     let isMounted = true
     state.isInitialized = false
 
+    // Leaving one scope for another drops the outgoing chats right away, not after the async
+    // load below: otherwise they'd be saved under the new scope's key, and a reset once the load
+    // finishes would delete a chat the user started in the meantime. Skipped on first mount,
+    // where components have already queued input for this scope. `context` belongs to mounted
+    // components rather than to stored history. The composer's pending input (an "Explain with
+    // AI" prompt and its SQL attachment) is typically set by the action that caused the switch,
+    // so it survives a switch between projects. Organization chats take no SQL attachments, so
+    // nothing crosses into, out of or between them.
+    const previousStorageKey = previousStorageKeyRef.current
+    previousStorageKeyRef.current = storageKey
+    if (previousStorageKey && storageKey && previousStorageKey !== storageKey) {
+      const { context, initialInput, sqlSnippets, suggestions } = state
+      const keepsComposer = !isOrgStorageKey(previousStorageKey) && !isOrgStorageKey(storageKey)
+      state.resetAiAssistantPanel()
+      state.context = { ...context }
+      if (keepsComposer) {
+        state.initialInput = initialInput
+        state.sqlSnippets = sqlSnippets
+        state.suggestions = suggestions
+      }
+    }
+
     async function loadAndInitializeState() {
-      if (!project?.ref || typeof window === 'undefined') {
-        if (project?.ref === undefined) {
+      if (!storageKey || typeof window === 'undefined') {
+        if (storageKey === undefined) {
           state.resetAiAssistantPanel()
         }
-        return // Don't load if no projectRef or not in browser
+        return // Don't load if there's no scope or not in browser
       }
 
       let loadedState: StoredAiAssistantState | null = null
 
       // 1. Try loading from IndexedDB
-      loadedState = await loadFromIndexedDB(project?.ref)
+      loadedState = await loadFromIndexedDB(storageKey)
 
       // 2. If not in IndexedDB, try migrating from localStorage
       if (!loadedState) {
-        loadedState = await tryMigrateFromLocalStorage(project?.ref)
+        loadedState = await tryMigrateFromLocalStorage(storageKey)
       }
 
       if (!isMounted) return // Component unmounted during async operations
 
       // 3. If state was loaded or migrated, update the valtio state
-      if (loadedState) {
+      // A record with no chats is the same as no record: loading it would only create an empty
+      // chat, which clears the composer before the merge below.
+      if (loadedState && Object.keys(loadedState.chats).length > 0) {
+        // Chats started while this scope's history was loading come first: loading replaces
+        // `chats`, which would otherwise drop them while leaving their composer input behind.
+        const chatsStartedDuringLoad = { ...state.chats }
+        const activeChatIdDuringLoad = state.activeChatId
         state.loadPersistedState(loadedState)
+        if (Object.keys(chatsStartedDuringLoad).length > 0) {
+          state.chats = { ...state.chats, ...chatsStartedDuringLoad }
+          if (activeChatIdDuringLoad && chatsStartedDuringLoad[activeChatIdDuringLoad]) {
+            state.activeChatId = activeChatIdDuringLoad
+          }
+        }
       }
 
       // 4. Ensure an active chat exists and handle URL overrides
@@ -769,11 +822,11 @@ export const AiAssistantStateContextProvider = ({ children }: PropsWithChildren)
     return () => {
       isMounted = false
     }
-  }, [project?.ref, state])
+  }, [storageKey, state])
 
   // Effect to save state to IndexedDB on changes
   useEffect(() => {
-    if (typeof window !== 'undefined' && project?.ref) {
+    if (typeof window !== 'undefined' && storageKey) {
       // Create a debounced version of saveAiState
       const debouncedSaveAiState = debounce(saveAiState, 500)
 
@@ -782,7 +835,7 @@ export const AiAssistantStateContextProvider = ({ children }: PropsWithChildren)
 
         // Prepare state for IndexedDB
         const stateToSave: StoredAiAssistantState = {
-          projectRef: project?.ref,
+          projectRef: storageKey,
           activeChatId: snap.activeChatId,
           chats: snap.chats
             ? (Object.entries(snap.chats) as Array<[string, ChatSession]>).reduce(
@@ -801,14 +854,25 @@ export const AiAssistantStateContextProvider = ({ children }: PropsWithChildren)
         }
         debouncedSaveAiState(stateToSave)
       })
-      // Clean up subscription and cancel any pending saves on unmount or projectRef change
       return () => {
-        debouncedSaveAiState.cancel()
+        // Leaving for another scope writes the outgoing scope's last change under its own key,
+        // since the load effect drops those chats from memory. Not while its history is still
+        // loading, when the snapshot holds only chats started since and would replace the saved
+        // ones. Leaving for no scope, or unmounting, cancels instead, so a write can't land after
+        // sign-out clears storage. `isInitialized` still describes the outgoing scope here: the
+        // next load effect hasn't run yet.
+        const isSwitchingScope =
+          !!latestStorageKey.current && latestStorageKey.current !== storageKey
+        if (isSwitchingScope && state.isInitialized) {
+          debouncedSaveAiState.flush()
+        } else {
+          debouncedSaveAiState.cancel()
+        }
         unsubscribe()
       }
     }
     return undefined
-  }, [state, project?.ref])
+  }, [state, storageKey, latestStorageKey])
 
   return (
     <AiAssistantStateContext.Provider value={state}>{children}</AiAssistantStateContext.Provider>

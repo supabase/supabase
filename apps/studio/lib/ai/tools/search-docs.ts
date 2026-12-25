@@ -5,6 +5,7 @@ export const contract = {
   minOptInLevel: null,
   availability: {
     environments: new Set(['platform']),
+    scopes: new Set(['project', 'org']),
   },
   needsApproval: false,
   promptGuidance: `- When users ask about Supabase features, limitations, or capabilities, or for tasks (e.g. "How do I...", "Can Supabase...", "Is it possible to..."), use \`search_docs\` FIRST, before making claims, attempting database operations, or gathering database context.
