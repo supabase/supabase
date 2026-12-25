@@ -32,6 +32,8 @@ File operations need policies on `storage.objects` only. In a public bucket, dow
 
 Copying over an existing file also needs `UPDATE`. In a bucket with object versioning, a move needs the copy permissions and `DELETE` on the source. For details, see [Copy and move permissions](/docs/guides/storage/management/copy-move-objects#permissions).
 
+On the hosted platform, downloading a file from a private bucket is also checked under the `object.get_authenticated_info` operation before the file contents are served. A `SELECT` policy that limits access to downloads must therefore admit both `object.get_authenticated_info` and `object.get_authenticated`, for example with `storage.allow_any_operation(array['object.get_authenticated_info', 'object.get_authenticated'])`. A policy that admits only `storage.object.get_authenticated` serves downloads on a local or self-hosted Storage service but refuses them on hosted projects.
+
 `getPublicUrl()` builds the URL in the client without a request, so it needs no permissions.
 
 ## Bucket operations
