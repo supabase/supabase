@@ -653,6 +653,12 @@ export const libraryIndexFrontmatterSchema = z
       .describe(
         'Types that come from outside the library, keyed by the type name as written in the definitions, e.g. `Request: { href: https://developer.mozilla.org/en-US/docs/Web/API/Request, summary: An HTTP request from the Fetch API. }`. The type name opens a card with the summary and the link. A definition with the same name shows its own summary and page instead.'
       ),
+    type_summaries: z
+      .record(z.string(), z.string())
+      .optional()
+      .describe(
+        'Plain-language readings of types that are slow to read, keyed by the type exactly as written in the definitions, e.g. `string | string[]: one or more strings`. Wrap type names in backticks so they link to their page. Every field and return of that type shows the reading in place of the type, with the exact type on hover.'
+      ),
   })
   .describe(
     "Frontmatter of a library's `index.md`. The Markdown body below it is the introduction, followed by the list of definitions."
