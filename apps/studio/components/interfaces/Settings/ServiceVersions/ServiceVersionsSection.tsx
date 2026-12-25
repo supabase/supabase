@@ -13,21 +13,12 @@ import {
 } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
 import { FormItemLayout } from 'ui-patterns/form/FormItemLayout/FormItemLayout'
-import {
-  PageSection,
-  PageSectionContent,
-  PageSectionMeta,
-  PageSectionSummary,
-  PageSectionTitle,
-} from 'ui-patterns/PageSection'
+import { PageSection, PageSectionTitle } from 'ui-patterns/PageSection'
 import { GenericSkeletonLoader } from 'ui-patterns/ShimmeringLoader'
 
-import { ProjectUpgradeAlert } from '../General/Infrastructure/ProjectUpgradeAlert'
-import {
-  ReadReplicasWarning,
-  ValidationErrorsWarning,
-  ValidationWarningsAdmonition,
-} from '../Infrastructure/UpgradeWarnings'
+import { ReadReplicasWarning, ValidationErrorsWarning } from '../Infrastructure/UpgradeWarnings'
+import { ProjectUpgradeAlert } from './ProjectUpgradeAlert'
+import { hasNewerProjectImage } from './ServiceVersions.utils'
 import { AlertError } from '@/components/ui/AlertError'
 import { InlineLink } from '@/components/ui/InlineLink'
 import { useProjectUpgradeEligibilityQuery } from '@/data/config/project-upgrade-eligibility-query'
@@ -97,14 +88,55 @@ export const ServiceVersionsSection = () => {
   const canShowLatestVersionHint =
     isOnLatestVersion && showDatabaseUpgrades && !isAwsK8s && !hasUpgradeAlertOrWarning
 
+  const hasAvailableUpgradeNotice = data?.eligible
+    ? !isAwsK8s
+    : hasNewerProjectImage(data) || (data?.validation_errors ?? []).length > 0
+
   return (
-    <PageSection id="service-versions">
-      <PageSectionMeta>
-        <PageSectionSummary>
-          <PageSectionTitle>Installed</PageSectionTitle>
-        </PageSectionSummary>
-      </PageSectionMeta>
-      <PageSectionContent>
+    <div id="service-versions">
+      {showDatabaseUpgrades && !isInactive && isSuccessUpgradeEligibility && (
+        <PageSection
+          role={hasAvailableUpgradeNotice ? 'region' : undefined}
+          aria-label={hasAvailableUpgradeNotice ? 'Available' : undefined}
+          className="empty:hidden"
+        >
+          {hasAvailableUpgradeNotice && <PageSectionTitle>Available</PageSectionTitle>}
+          {showDatabaseUpgrades && data && data.eligible && !isAwsK8s ? (
+            hasReadReplicas ? (
+              <ReadReplicasWarning latestPgVersion={latestPgVersion} />
+            ) : (
+              <ProjectUpgradeAlert />
+            )
+          ) : null}
+
+          {showDatabaseUpgrades && data && !data.eligible && (
+            <ValidationErrorsWarning
+              targetPgVersion={hasNewerProjectImage(data) ? latestPgVersion : undefined}
+              validationErrors={data.validation_errors}
+            />
+          )}
+
+          {!data?.eligible &&
+            hasNewerProjectImage(data) &&
+            data?.validation_errors.length === 0 && (
+              <Admonition
+                type="note"
+                title="A newer version of Postgres is available"
+                description={
+                  <>
+                    Postgres {latestPgVersion} is available. Review the upgrade guide for
+                    requirements and version-specific changes.{' '}
+                    <InlineLink href={`${DOCS_URL}/guides/platform/upgrading`}>
+                      Read upgrade guide
+                    </InlineLink>
+                  </>
+                }
+              />
+            )}
+        </PageSection>
+      )}
+      <PageSection>
+        <PageSectionTitle>Installed</PageSectionTitle>
         <Card>
           <CardContent className="flex flex-col gap-6">
             {isInactive ? (
@@ -217,29 +249,13 @@ export const ServiceVersionsSection = () => {
                         </FormItemLayout>
                       </>
                     )}
-
-                    {showDatabaseUpgrades && data && data.eligible && !isAwsK8s ? (
-                      hasReadReplicas ? (
-                        <ReadReplicasWarning latestPgVersion={latestPgVersion} />
-                      ) : (
-                        <ProjectUpgradeAlert />
-                      )
-                    ) : null}
-
-                    {showDatabaseUpgrades && data && !data.eligible && (
-                      <ValidationErrorsWarning validationErrors={data.validation_errors} />
-                    )}
-
-                    {showDatabaseUpgrades && data && data.warnings && (
-                      <ValidationWarningsAdmonition warnings={data.warnings} />
-                    )}
                   </>
                 )}
               </>
             )}
           </CardContent>
         </Card>
-      </PageSectionContent>
-    </PageSection>
+      </PageSection>
+    </div>
   )
 }

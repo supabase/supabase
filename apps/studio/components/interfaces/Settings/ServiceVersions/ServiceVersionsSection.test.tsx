@@ -97,12 +97,9 @@ vi.mock('../Infrastructure/UpgradeWarnings', () => ({
   ValidationErrorsWarning: ({ validationErrors }: { validationErrors?: string[] }) => (
     <div>Validation errors: {validationErrors?.join(', ')}</div>
   ),
-  ValidationWarningsAdmonition: ({ warnings }: { warnings?: string[] }) => (
-    <div>Validation warnings: {warnings?.join(', ')}</div>
-  ),
 }))
 
-vi.mock('../General/Infrastructure/ProjectUpgradeAlert', () => ({
+vi.mock('./ProjectUpgradeAlert', () => ({
   ProjectUpgradeAlert: () => <div>Project upgrade available</div>,
 }))
 
@@ -231,6 +228,35 @@ describe('ServiceVersionsSection', () => {
     expect(screen.getByText('Project upgrade available')).toBeInTheDocument()
   })
 
+  it('offers upgrade guidance when a newer image has no reported blockers or dashboard action', () => {
+    mockUseUpgradeEligibility.mockReturnValue({
+      ...latestVersionEligibility,
+      data: {
+        ...latestVersionEligibility.data,
+        latest_app_version: 'supabase-postgres-17.12.0.012',
+      },
+    })
+    render(<ServiceVersionsSection />)
+    expect(screen.getByRole('heading', { name: 'Available' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Installed' })).toBeInTheDocument()
+    expect(screen.getByText('A newer version of Postgres is available')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Read upgrade guide' })).toHaveAttribute(
+      'href',
+      expect.stringContaining('/guides/platform/upgrading')
+    )
+    expect(screen.queryByText('Project upgrade available')).not.toBeInTheDocument()
+  })
+
+  it('labels blockers even when the reported versions match', () => {
+    mockUseUpgradeEligibility.mockReturnValue({
+      ...latestVersionEligibility,
+      data: { ...latestVersionEligibility.data, validation_errors: ['Remove read replicas'] },
+    })
+    render(<ServiceVersionsSection />)
+    expect(screen.getByText('Validation errors: Remove read replicas')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Available' })).toBeInTheDocument()
+  })
+
   it('shows the read-replica upgrade block instead of the upgrade action', () => {
     mockUseReadReplicas.mockReturnValue({
       data: [{ identifier: 'project-ref' }, { identifier: 'replica-1' }],
@@ -243,7 +269,7 @@ describe('ServiceVersionsSection', () => {
     expect(screen.queryByText(LATEST_VERSION_HINT, { exact: false })).not.toBeInTheDocument()
   })
 
-  it('renders upgrade validation errors and warnings for an ineligible project', () => {
+  it('shows blockers without preparation warnings for an ineligible project', () => {
     mockUseUpgradeEligibility.mockReturnValue({
       data: {
         current_app_version: 'supabase-postgres-15.8.1.060',
@@ -262,8 +288,8 @@ describe('ServiceVersionsSection', () => {
 
     expect(screen.getByText('Validation errors: Remove read replicas')).toBeInTheDocument()
     expect(
-      screen.getByText('Validation warnings: Review extension compatibility')
-    ).toBeInTheDocument()
+      screen.queryByText('Validation warnings: Review extension compatibility')
+    ).not.toBeInTheDocument()
     expect(screen.queryByText('Project upgrade available')).not.toBeInTheDocument()
     expect(screen.queryByText(LATEST_VERSION_HINT, { exact: false })).not.toBeInTheDocument()
   })
@@ -319,6 +345,8 @@ describe('ServiceVersionsSection', () => {
 
     render(<ServiceVersionsSection />)
 
+    expect(screen.queryByRole('heading', { name: 'Available' })).not.toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Installed' })).toBeInTheDocument()
     expect(screen.getByText(LATEST_VERSION_HINT, { exact: false })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Learn more' })).toHaveAttribute(
       'href',
