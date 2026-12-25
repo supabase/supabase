@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { PROVIDERS_SCHEMAS } from './AuthProvidersFormValidation'
+import { getPhoneProviderValidationSchema, PROVIDERS_SCHEMAS } from './AuthProvidersFormValidation'
 
 const URL_FIELDS = [
   {
@@ -73,5 +73,34 @@ describe('AuthProvidersFormValidation: provider URL fields', () => {
     })
 
     expect(result.success).toBe(false)
+  })
+})
+
+describe('AuthProvidersFormValidation: SMS OTP length', () => {
+  const schema = getPhoneProviderValidationSchema({ HOOK_SEND_SMS_ENABLED: false } as never)
+  const values = {
+    EXTERNAL_PHONE_ENABLED: true,
+    SMS_PROVIDER: 'twilio',
+    SMS_TWILIO_ACCOUNT_SID: 'account-sid',
+    SMS_TWILIO_AUTH_TOKEN: 'auth-token',
+    SMS_TWILIO_MESSAGE_SERVICE_SID: 'message-service-sid',
+    SMS_OTP_EXP: 60,
+    SMS_TEMPLATE: 'Your code is {{ .Code }}',
+    SMS_TEST_OTP: '',
+  }
+
+  it('accepts the maximum length supported by Auth', () => {
+    expect(schema.safeParse({ ...values, SMS_OTP_LENGTH: 10 }).success).toBe(true)
+  })
+
+  it('rejects lengths above the maximum supported by Auth', () => {
+    const result = schema.safeParse({ ...values, SMS_OTP_LENGTH: 11 })
+
+    expect(result.success).toBe(false)
+    if (!result.success) {
+      expect(result.error.issues).toContainEqual(
+        expect.objectContaining({ path: ['SMS_OTP_LENGTH'], message: 'Must be 10 or smaller' })
+      )
+    }
   })
 })

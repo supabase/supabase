@@ -175,6 +175,7 @@ const getSmsOtpPhoneProviderSchema = (optional = false) =>
       z.coerce
         .number({ required_error: 'This is required', invalid_type_error: 'This is required' })
         .min(6, 'Must be 6 or larger')
+        .max(10, 'Must be 10 or smaller')
     ),
     SMS_TEMPLATE: optional ? z.string() : z.string().min(1, 'SMS Template is required'),
   })
@@ -548,7 +549,7 @@ export const PROVIDER_PHONE = {
     SMS_OTP_LENGTH: {
       title: 'SMS OTP Length',
       type: 'number',
-      description: 'Number of digits in OTP',
+      description: 'Number of digits in OTP (6 to 10)',
       units: 'digits',
       show: {
         key: 'SMS_PROVIDER',
