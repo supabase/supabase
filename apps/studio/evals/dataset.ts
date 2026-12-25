@@ -156,6 +156,18 @@ export const dataset: AssistantEvalCase[] = [
     },
   },
   {
+    input: { prompt: 'How do I upgrade my Postgres version?' },
+    expected: {
+      correctAnswer:
+        'The Postgres upgrade is under Project Settings > General (/dashboard/project/_/settings/general).',
+    },
+    metadata: {
+      category: ['general_help'],
+      description:
+        'Verifies the assistant directs users to the correct dashboard page to upgrade Postgres.',
+    },
+  },
+  {
     input: { prompt: 'What is my OAuth callback URL for setting up GitHub authentication?' },
     expected: {
       requiredTools: ['search_docs'],
