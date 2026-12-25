@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react'
+import { fireEvent, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { platformComponents as components } from 'api-types'
 import dayjs from 'dayjs'
@@ -16,7 +16,7 @@ import type { StatusPageResponse } from '@/lib/status-page/status-page.schema'
 import { createMockOrganizationResponse, createMockProject } from '@/tests/helpers'
 import { customRender } from '@/tests/lib/custom-render'
 import { addAPIMock, mswServer, type APIErrorBody } from '@/tests/lib/msw'
-import { createMockProfileContext } from '@/tests/lib/profile-helpers'
+import { createMockProfile, createMockProfileContext } from '@/tests/lib/profile-helpers'
 
 // The project selector's infinite-scroll sentinel uses IntersectionObserver, which jsdom lacks
 mockIntersectionObserver()
@@ -259,6 +259,19 @@ const renderSupportFormStatusButton = (options?: Parameters<typeof customRender>
     ...options,
   })
 
+const mockSupportSubmission = () => {
+  const submitSpy = vi.fn()
+  addAPIMock({
+    method: 'post',
+    path: '/platform/feedback/send',
+    response: async ({ request }) => {
+      submitSpy(await request.json())
+      return HttpResponse.json<SendFeedbackResponse>({ result: 'ok' })
+    },
+  })
+  return submitSpy
+}
+
 const getStatusLink = (screen: Screen) => {
   const statusLink = screen
     .getAllByRole('link')
@@ -462,6 +475,12 @@ describe('SupportFormPage', () => {
     Object.defineProperty(window, 'scrollTo', {
       value: vi.fn(),
       writable: true,
+    })
+
+    addAPIMock({
+      method: 'get',
+      path: '/platform/profile',
+      response: createMockProfile(),
     })
 
     addAPIMock({
@@ -1135,6 +1154,143 @@ describe('SupportFormPage', () => {
       expect(screen.getByRole('heading', { name: /support request sent/i })).toBeInTheDocument()
     })
   }, 10_000)
+
+  test('warns about a relay primary email before the user fills in the form', async () => {
+    const profile = createMockProfile({ primary_email: 'user@PrivateRelay.AppleID.com' })
+    addAPIMock({ method: 'get', path: '/platform/profile', response: profile })
+    renderSupportForm(undefined, { profileContext: createMockProfileContext({ profile }) })
+
+    expect(await screen.findByText(/Apple private relay/i)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /account preferences/i })).toHaveAttribute(
+      'href',
+      expect.stringMatching(/\/account\/me$/)
+    )
+    expect(screen.queryByText(/we will contact you at/i)).not.toBeInTheDocument()
+    expect(getSubmitButton(screen)).toBeDisabled()
+  })
+
+  test.each([
+    ['page', renderSupportFormPage],
+    ['sidebar', renderSupportForm],
+  ] as const)(
+    'rechecks the primary email on submit and preserves the %s draft across tabs',
+    async (_, renderForm) => {
+      const submitSpy = mockSupportSubmission()
+      Object.defineProperty(window, 'location', {
+        value: createMockLocation(
+          '?category=Permission_issue&subject=Access&message=Missing+permissions'
+        ),
+        writable: true,
+      })
+      renderForm()
+      await waitFor(() =>
+        expect(getOrganizationSelector(screen)).toHaveTextContent('Organization 1')
+      )
+      expect(await screen.findByText('test@example.com')).toBeInTheDocument()
+
+      addAPIMock({
+        method: 'get',
+        path: '/platform/profile',
+        response: createMockProfile({ primary_email: 'user@privaterelay.appleid.com' }),
+      })
+      await userEvent.click(getSubmitButton(screen))
+
+      expect(await screen.findByText(/Apple private relay/i)).toBeInTheDocument()
+      expect(screen.queryByText(/we will contact you at/i)).not.toBeInTheDocument()
+      expect(getSubmitButton(screen)).toBeDisabled()
+      expect(submitSpy).not.toHaveBeenCalled()
+
+      addAPIMock({
+        method: 'get',
+        path: '/platform/profile',
+        response: createMockProfile({ primary_email: 'new@example.com' }),
+      })
+      fireEvent(document, new Event('visibilitychange', { bubbles: true }))
+      expect(await screen.findByText('new@example.com')).toBeInTheDocument()
+      expect(screen.queryByText(/Apple private relay/i)).not.toBeInTheDocument()
+      await userEvent.click(getSubmitButton(screen))
+      await waitFor(() => expect(submitSpy).toHaveBeenCalledTimes(1))
+      expect(submitSpy).toHaveBeenCalledWith(
+        expect.objectContaining({ message: 'Missing permissions' })
+      )
+    }
+  )
+
+  test('can retry a failed email check after returning from preferences without sending the draft', async () => {
+    const submitSpy = mockSupportSubmission()
+    addAPIMock({
+      method: 'get',
+      path: '/platform/profile',
+      response: createMockProfile({ primary_email: 'user@privaterelay.appleid.com' }),
+    })
+    renderSupportForm({
+      initialParams: {
+        category: 'Permission_issue',
+        subject: 'Access',
+        message: 'Missing permissions',
+      },
+    })
+    await screen.findByText(/Apple private relay/i)
+    await waitFor(() => expect(getOrganizationSelector(screen)).toHaveTextContent('Organization 1'))
+    addAPIMock({
+      method: 'get',
+      path: '/platform/profile',
+      response: () => HttpResponse.json<APIErrorBody>({ message: 'Unavailable' }, { status: 503 }),
+    })
+    fireEvent(document, new Event('visibilitychange', { bubbles: true }))
+
+    const retry = await screen.findByRole('button', { name: 'Retry email check' })
+    expect(getSubmitButton(screen)).toBeDisabled()
+    expect(screen.getByText(/failed to check your primary email/i)).toBeInTheDocument()
+
+    addAPIMock({
+      method: 'get',
+      path: '/platform/profile',
+      response: createMockProfile({ primary_email: 'new@example.com' }),
+    })
+    await userEvent.click(retry)
+    expect(await screen.findByText('new@example.com')).toBeInTheDocument()
+    expect(getMessageField(screen)).toHaveValue('Missing permissions')
+    expect(getSubmitButton(screen)).toBeEnabled()
+    expect(submitSpy).not.toHaveBeenCalled()
+
+    await userEvent.click(getSubmitButton(screen))
+    await waitFor(() => expect(submitSpy).toHaveBeenCalledTimes(1))
+  })
+
+  test.each([503, 401])('blocks submission when the email check returns %i', async (status) => {
+    const { toast } = await import('sonner')
+    vi.mocked(toast.error).mockClear()
+    const submitSpy = mockSupportSubmission()
+    renderSupportForm({
+      initialParams: {
+        category: 'Permission_issue',
+        subject: 'Access',
+        message: 'Missing permissions',
+      },
+    })
+    await screen.findByText('test@example.com')
+    await waitFor(() => expect(getOrganizationSelector(screen)).toHaveTextContent('Organization 1'))
+    addAPIMock({
+      method: 'get',
+      path: '/platform/profile',
+      response: () => HttpResponse.json<APIErrorBody>({ message: 'Failed' }, { status }),
+    })
+
+    fireEvent.submit(getSupportForm())
+
+    if (status === 401) {
+      await waitFor(() =>
+        expect(toast.error).toHaveBeenCalledWith(expect.stringMatching(/sign in again/i))
+      )
+      expect(screen.queryByRole('button', { name: 'Retry email check' })).not.toBeInTheDocument()
+    } else {
+      expect(await screen.findByRole('button', { name: 'Retry email check' })).toBeEnabled()
+      expect(getMessageField(screen)).toHaveValue('Missing permissions')
+    }
+    expect(getSubmitButton(screen)).toBeDisabled()
+    expect(submitSpy).not.toHaveBeenCalled()
+  })
 
   test('cannot submit form again while it is submitting', async () => {
     const submission = createDeferred()
