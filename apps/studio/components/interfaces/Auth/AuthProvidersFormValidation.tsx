@@ -107,18 +107,21 @@ const PROVIDER_EMAIL = {
       MAILER_OTP_EXP: preprocessEmptyNumberInput(
         z.coerce
           .number({ required_error: 'This is required', invalid_type_error: 'This is required' })
+          .int('Must be a whole number')
           .min(0, 'Must be greater or equal to 0')
           .max(86400, 'Must be no more than 86400')
       ),
       MAILER_OTP_LENGTH: preprocessEmptyNumberInput(
         z.coerce
           .number({ required_error: 'This is required', invalid_type_error: 'This is required' })
+          .int('Must be a whole number')
           .min(6, 'Must be greater or equal to 6')
           .max(10, 'Must be no more than 10')
       ),
       PASSWORD_MIN_LENGTH: preprocessEmptyNumberInput(
         z.coerce
           .number({ required_error: 'This is required', invalid_type_error: 'This is required' })
+          .int('Must be a whole number')
           .min(6, 'Must be greater or equal to 6')
       ),
       PASSWORD_REQUIRED_CHARACTERS: z.string(),
@@ -169,11 +172,13 @@ const getSmsOtpPhoneProviderSchema = (optional = false) =>
     SMS_OTP_EXP: preprocessEmptyNumberInput(
       z.coerce
         .number({ required_error: 'This is required', invalid_type_error: 'This is required' })
+        .int('Must be a whole number')
         .min(0, 'Must be 0 or larger')
     ),
     SMS_OTP_LENGTH: preprocessEmptyNumberInput(
       z.coerce
         .number({ required_error: 'This is required', invalid_type_error: 'This is required' })
+        .int('Must be a whole number')
         .min(6, 'Must be 6 or larger')
     ),
     SMS_TEMPLATE: optional ? z.string() : z.string().min(1, 'SMS Template is required'),
