@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from '@tanstack/react-router'
+import { createFileRoute, Link, stripSearchParams } from '@tanstack/react-router'
 import { PlusIcon, SearchIcon } from 'lucide-react'
 import { useState } from 'react'
 import { Button, Skeleton } from 'ui'
@@ -14,6 +14,10 @@ import { PageSection } from 'ui-patterns/PageSection'
 import { useDebouncedCallback } from 'use-debounce'
 
 import { NoOrganizationsState } from '@/components/interfaces/Home/ProjectList/EmptyStates'
+import {
+  PROJECT_LIST_SEARCH_DEFAULTS,
+  projectListSearchSchema,
+} from '@/components/interfaces/Home/ProjectList/ProjectListSort.utils'
 import { OrganizationCard } from '@/components/interfaces/Organization/OrganizationCard'
 import { AlertError } from '@/components/ui/AlertError'
 import { NoSearchResults } from '@/components/ui/NoSearchResults'
@@ -26,6 +30,10 @@ import { buildStudioPageTitle } from '@/lib/page-title'
 import { useTrack } from '@/lib/telemetry/track'
 
 export const Route = createFileRoute('/_app/organizations')({
+  validateSearch: projectListSearchSchema,
+  search: {
+    middlewares: [stripSearchParams(PROJECT_LIST_SEARCH_DEFAULTS)],
+  },
   component: Organizations,
   staticData: {
     defaultLayoutHeaderTitle: 'Organizations',
