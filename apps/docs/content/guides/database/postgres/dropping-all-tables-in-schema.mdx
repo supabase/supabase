@@ -9,7 +9,7 @@ Replace `my-schema-name` with the name of your schema. In Supabase, the default 
 
 <Admonition type="caution">
 
-This deletes all tables and their associated data. Ensure you have a recent [backup](/docs/guides/platform/backups) before proceeding.
+This deletes all tables and their associated data. Because the query uses `cascade`, it also drops views and inherited child tables that depend on those tables, even in other schemas. It also removes foreign keys in other tables that reference them. Partitions are always dropped with their parent table. Ensure you have a recent [backup](/docs/guides/platform/backups) before proceeding.
 
 </Admonition>
 
@@ -19,8 +19,8 @@ Run the following SQL using the [SQL Editor](/dashboard/project/_/sql) in the Su
 do $$ declare
     r record;
 begin
-    for r in (select tablename from pg_tables where schemaname = 'my-schema-name') loop
-        execute 'drop table if exists ' || quote_ident(r.tablename) || ' cascade';
+    for r in (select schemaname, tablename from pg_tables where schemaname = 'my-schema-name') loop
+        execute 'drop table if exists ' || quote_ident(r.schemaname) || '.' || quote_ident(r.tablename) || ' cascade';
     end loop;
 end $$;
 ```
