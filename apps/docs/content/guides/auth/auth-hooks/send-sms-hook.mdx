@@ -313,8 +313,10 @@ create table job_queue (
 
 Create the hook:
 
+If you created this function from an earlier version of this example, drop the old function first and then run this block again, so its grants and hook configuration are restored for the new return type: `drop function if exists public.send_sms(jsonb);`
+
 ```sql
-create or replace function send_sms(event jsonb) returns void as $$
+create or replace function send_sms(event jsonb) returns jsonb as $$
 declare
     job_data jsonb;
     scheduled_time timestamp;
@@ -333,18 +335,22 @@ begin
     priority := extract('epoch' from (scheduled_time - now()))::int;
 
     -- insert the job into the job_queue table
-    insert into job_queue (job_data, priority, scheduled_at, max_retries)
+    insert into public.job_queue (job_data, priority, scheduled_at, max_retries)
     values (job_data, priority, scheduled_time, 2);
+
+    return '{}'::jsonb;
 end;
 $$ language plpgsql;
 
-grant all
-  on table public.job_queue
+grant execute
+  on function public.send_sms(jsonb)
   to supabase_auth_admin;
 
-revoke all
-  on table public.job_queue
+revoke execute
+  on function public.send_sms(jsonb)
   from authenticated, anon;
+
+If you previously configured the hook through the `GOTRUE_HOOK_SEND_SMS` environment variable or through the Supabase Dashboard, capture that configuration before dropping the old function and restore it after recreating the function. Hook configuration is not part of the SQL block and must be set separately.
 ```
 
 Create a function to periodically run and dequeue all jobs
