@@ -1,10 +1,10 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 
 import { useIsAnalyticsBucketsEnabled } from '@/data/config/project-storage-config-query'
 import { useAnalyticsBucketsQuery } from '@/data/storage/analytics-buckets-query'
 
 export const useSelectedAnalyticsBucket = () => {
-  const { ref, bucketId } = useParams()
+  const { ref, bucketId } = useParams({ from: '/project/$ref/storage/analytics/buckets/$bucketId' })
   const hasIcebergEnabled = useIsAnalyticsBucketsEnabled({ projectRef: ref })
 
   return useAnalyticsBucketsQuery(

@@ -5,7 +5,6 @@ import {
   safeSql,
   type SafeSqlFragment,
 } from '@supabase/pg-meta/src/pg-format'
-import { useParams } from 'common'
 import { useEffect, useMemo } from 'react'
 import { SubmitHandler, useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -44,6 +43,7 @@ import { AuthConfigResponse } from '@/data/auth/auth-config-query'
 import { useAuthHooksUpdateMutation } from '@/data/auth/auth-hooks-update-mutation'
 import { unguarded } from '@/data/fetchers'
 import { executeSql } from '@/data/sql/execute-sql-mutation'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { useConfirmOnClose } from '@/hooks/ui/useConfirmOnClose'
 import { DOCS_URL } from '@/lib/constants'
@@ -121,7 +121,7 @@ export const CreateHookSheet = ({
   onClose,
   onDelete,
 }: CreateHookSheetProps) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const { data: project } = useSelectedProjectQuery()
 
   const definition = useMemo(
@@ -255,7 +255,7 @@ revoke execute on function ${ident(schema)}.${ident(functionName)} from authenti
       [secretsLabel]: values.selectedType === 'https' ? values.httpsValues.secret : null,
     }
 
-    updateAuthHooks({ projectRef: projectRef!, config: payload })
+    updateAuthHooks({ projectRef, config: payload })
   }
 
   useEffect(() => {

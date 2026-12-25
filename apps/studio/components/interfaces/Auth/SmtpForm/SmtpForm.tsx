@@ -1,5 +1,4 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useParams } from 'common'
 import { useEffect, useState } from 'react'
 import { SubmitHandler, useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -31,6 +30,7 @@ import { NoPermission } from '@/components/ui/NoPermission'
 import { useAuthConfigQuery } from '@/data/auth/auth-config-query'
 import { useAuthConfigUpdateMutation } from '@/data/auth/auth-config-update-mutation'
 import { useAuthTemplateResetMutation } from '@/data/auth/auth-template-reset-mutation'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { preprocessEmptyNumberInput } from '@/lib/forms/zod-number-input'
@@ -76,7 +76,7 @@ const smtpSchema = z.discriminatedUnion('ENABLE_SMTP', [smtpEnabledSchema, smtpD
 type SmtpFormValues = z.infer<typeof smtpSchema>
 
 export const SmtpForm = () => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const {
     data: authConfig,
     error: authConfigError,
@@ -166,7 +166,7 @@ export const SmtpForm = () => {
     }
 
     updateAuthConfig(
-      { projectRef: projectRef!, config: payload as any },
+      { projectRef, config: payload as any },
       {
         onError: (error) => {
           toast.error(`Failed to update settings: ${error.message}`)
@@ -202,7 +202,7 @@ export const SmtpForm = () => {
   }
 
   const handleConfirmDisable = (): Promise<void> => {
-    if (!pendingValues || !projectRef) return Promise.resolve()
+    if (!pendingValues) return Promise.resolve()
 
     return new Promise<void>((resolve, reject) => {
       doUpdate({

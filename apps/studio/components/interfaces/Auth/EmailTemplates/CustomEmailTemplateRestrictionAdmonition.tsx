@@ -1,5 +1,4 @@
 import { Link } from '@tanstack/react-router'
-import { useParams } from 'common'
 import { ChevronDownIcon } from 'lucide-react'
 import {
   Button,
@@ -11,10 +10,11 @@ import {
 } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
 
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 
 export const CustomEmailTemplateRestrictionAdmonition = () => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const { data: selectedOrganization } = useSelectedOrganizationQuery()
   const organizationSlug = selectedOrganization?.slug ?? '_'
 
@@ -27,7 +27,7 @@ export const CustomEmailTemplateRestrictionAdmonition = () => {
       actions={
         <SplitButtonGroup className="w-full @lg:w-auto">
           <Button asChild className="flex-1 px-3 @lg:flex-none">
-            <Link to="/project/$ref/auth/smtp" params={{ ref: projectRef ?? '_' }}>
+            <Link to="/project/$ref/auth/smtp" params={{ ref: projectRef }}>
               Set up SMTP
             </Link>
           </Button>
@@ -57,7 +57,7 @@ export const CustomEmailTemplateRestrictionAdmonition = () => {
               <DropdownMenuItem asChild>
                 <Link
                   to="/project/$ref/auth/hooks"
-                  params={{ ref: projectRef ?? '_' }}
+                  params={{ ref: projectRef }}
                   search={{ hook: 'send-email' }}
                 >
                   <div className="flex flex-col gap-y-0.5">

@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { MoreVerticalIcon, TrashIcon } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { toast } from 'sonner'
@@ -45,7 +45,9 @@ export const NamespaceWithTables = ({
   tables,
   wrapperValues,
 }: NamespaceWithTablesProps) => {
-  const { ref: projectRef, bucketId } = useParams()
+  const { ref: projectRef, bucketId } = useParams({
+    from: '/project/$ref/storage/analytics/buckets/$bucketId',
+  })
   const { data: project } = useSelectedProjectQuery()
   const [showConfirmDeleteNamespace, setShowConfirmDeleteNamespace] = useState(false)
   const [isDeletingNamespace, setIsDeletingNamespace] = useState(false)
@@ -101,8 +103,6 @@ export const NamespaceWithTables = ({
   }, [schema, namespace])
 
   const onConfirmDeleteNamespace = async () => {
-    if (!bucketId) return console.error('Bucket ID is required')
-
     try {
       setIsDeletingNamespace(true)
 

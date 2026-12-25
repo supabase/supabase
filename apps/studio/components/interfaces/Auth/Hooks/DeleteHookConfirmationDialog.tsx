@@ -1,5 +1,4 @@
 import { joinSqlFragments } from '@supabase/pg-meta'
-import { useParams } from 'common'
 import { toast } from 'sonner'
 import {
   AlertDialog,
@@ -23,6 +22,7 @@ import { useAuthConfigQuery } from '@/data/auth/auth-config-query'
 import { useAuthHooksUpdateMutation } from '@/data/auth/auth-hooks-update-mutation'
 import { unguarded } from '@/data/fetchers'
 import { executeSql } from '@/data/sql/execute-sql-mutation'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 
@@ -37,7 +37,7 @@ export const DeleteHookConfirmationDialog = ({
   onOpenChange,
   onDeleteSuccess,
 }: DeleteHookConfirmationDialogProps) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const { data: project } = useSelectedProjectQuery()
   const { data: selectedOrganization } = useSelectedOrganizationQuery()
   const { data: authConfig } = useAuthConfigQuery({ projectRef })
@@ -86,7 +86,7 @@ export const DeleteHookConfirmationDialog = ({
   const handleDeleteSendEmailHook = async (): Promise<void> => {
     if (!hook) return
     updateAuthHooks({
-      projectRef: projectRef!,
+      projectRef,
       config: {
         [hook.enabledKey]: false,
         [hook.uriKey]: null,

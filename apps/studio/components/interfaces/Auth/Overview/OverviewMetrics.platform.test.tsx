@@ -1,10 +1,4 @@
 import { QueryClient } from '@tanstack/react-query'
-import {
-  createMemoryHistory,
-  createRootRoute,
-  createRouter,
-  RouterContextProvider,
-} from '@tanstack/react-router'
 import { act, screen, waitFor } from '@testing-library/react'
 import type { platformComponents } from 'api-types'
 import { LOCAL_STORAGE_KEYS } from 'common'
@@ -26,7 +20,6 @@ import {
   parseUnifiedLogsFilterParam,
 } from '@/components/interfaces/UnifiedLogs/UnifiedLogs.constants'
 import { parseLogsFilterUrlParams } from '@/components/interfaces/UnifiedLogs/UnifiedLogs.filters'
-import { parseSearch, stringifySearch } from '@/lib/router-search-params'
 import { customRender } from '@/tests/lib/custom-render'
 import { addAPIMock, type APIErrorBody } from '@/tests/lib/msw'
 
@@ -38,7 +31,6 @@ vi.mock('common', async (importOriginal) => {
   const actual = await importOriginal<typeof import('common')>()
   return {
     ...actual,
-    useParams: () => ({ ref: 'default' }),
     useFlag: (name: string) => name === 'otelLegacyLogs' && flags.otelLegacyLogs,
   }
 })
@@ -81,23 +73,12 @@ const mockEmptyLogs = () => {
   })
 }
 
-const renderMetrics = (component: ReactElement, queryClient?: QueryClient) => {
-  const router = createRouter({
-    routeTree: createRootRoute(),
-    history: createMemoryHistory({ initialEntries: ['/project/default/auth'] }),
-    parseSearch,
-    stringifySearch,
+const renderMetrics = (component: ReactElement, queryClient?: QueryClient) =>
+  customRender(component, {
+    queryClient,
+    initialUrl: '/project/default/auth/overview',
+    routeId: '/project/$ref/auth/overview',
   })
-  const result = customRender(
-    <RouterContextProvider router={router}>{component}</RouterContextProvider>,
-    { queryClient }
-  )
-  return {
-    ...result,
-    rerender: (next: ReactElement) =>
-      result.rerender(<RouterContextProvider router={router}>{next}</RouterContextProvider>),
-  }
-}
 
 beforeEach(() => {
   localStorage.removeItem(LOCAL_STORAGE_KEYS.UI_PREVIEW_UNIFIED_LOGS)
