@@ -1,6 +1,5 @@
 import dayjs from 'dayjs'
 import { TextSearchIcon } from 'lucide-react'
-import { parseAsInteger, useQueryState } from 'nuqs'
 import { UIEvent, useMemo, useRef } from 'react'
 import DataGrid, { Column, DataGridHandle, Row } from 'react-data-grid'
 import { Badge, Button, cn, ResizableHandle, ResizablePanel, ResizablePanelGroup } from 'ui'
@@ -9,6 +8,7 @@ import { GenericSkeletonLoader } from 'ui-patterns/ShimmeringLoader'
 import { DATE_FORMAT, MessageDetailsPanel } from './MessageDetailsPanel'
 import { AlertError } from '@/components/ui/AlertError'
 import { PostgresQueueMessage } from '@/data/database-queues/database-queue-messages-infinite-query'
+import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
 import type { StudioError } from '@/lib/errors/studio-errors'
 
 interface QueueDataGridProps {
@@ -129,6 +129,8 @@ const columns = messagesCols.map((col) => {
   return result
 })
 
+const { useQueryState } = createQueryHooks('/project/$ref/integrations/$id/$pageId/$childId/')
+
 export const QueueMessagesDataGrid = ({
   error,
   isLoading,
@@ -137,8 +139,7 @@ export const QueueMessagesDataGrid = ({
   fetchNextPage,
 }: QueueDataGridProps) => {
   const gridRef = useRef<DataGridHandle>(null)
-
-  const [selectedMessageId, setSelectedMessageId] = useQueryState('messageId', parseAsInteger)
+  const [selectedMessageId = null, setSelectedMessageId] = useQueryState('messageId')
 
   const handleScroll = (event: UIEvent<HTMLDivElement>) => {
     if (isLoading || !isAtBottom(event)) return

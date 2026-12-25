@@ -1,5 +1,4 @@
-import { useParams } from 'common'
-import { parseAsBoolean, useQueryState } from 'nuqs'
+import { useParams } from '@tanstack/react-router'
 import { useCallback, useState } from 'react'
 import { Sheet, SheetContent } from 'ui'
 
@@ -11,26 +10,27 @@ import { wrapperMetaComparator } from './Wrappers.utils'
 import { WrapperTable } from './WrapperTable'
 import { DiscardChangesConfirmationDialog } from '@/components/ui-patterns/Dialogs/DiscardChangesConfirmationDialog'
 import { useFDWsQuery } from '@/data/fdw/fdws-query'
+import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { useConfirmOnClose } from '@/hooks/ui/useConfirmOnClose'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 import { useShortcut } from '@/state/shortcuts/useShortcut'
 
+const { useQueryState } = createQueryHooks()
+
 export const WrappersTab = () => {
-  const { id } = useParams()
+  const id = useParams({ strict: false, shouldThrow: false, select: (p) => p?.id })
   const { data: project } = useSelectedProjectQuery()
 
-  const [isCreating, setIsCreating] = useQueryState(
-    'new',
-    parseAsBoolean.withDefault(false).withOptions({ clearOnDefault: true })
-  )
+  const [create, setCreateWrapper] = useQueryState('new')
+  const isCreating = create === true
 
   const { can: canCreateWrapper } = useAsyncCheckPermissionsV2(
     FGA_PERMISSIONS.PROJECT.DATABASE_WRITE
   )
 
-  useShortcut(SHORTCUT_IDS.LIST_PAGE_NEW_ITEM, () => setIsCreating(true), {
+  useShortcut(SHORTCUT_IDS.LIST_PAGE_NEW_ITEM, () => void setCreateWrapper(true), {
     label: 'Add new wrapper',
     enabled: canCreateWrapper,
   })
@@ -50,9 +50,9 @@ export const WrappersTab = () => {
   const { confirmOnClose, handleOpenChange, modalProps } = useConfirmOnClose({
     checkIsDirty: useCallback(() => isDirty, [isDirty]),
     onClose: useCallback(() => {
-      setIsCreating(null)
+      void setCreateWrapper(null)
       setIsDirty(false)
-    }, [setIsCreating]),
+    }, [setCreateWrapper]),
   })
 
   const CreateWrapperSheetComponent = !wrapperMeta
@@ -92,7 +92,7 @@ export const WrappersTab = () => {
               wrapperMeta={wrapperMeta}
               onDirty={setIsDirty}
               onClose={() => {
-                setIsCreating(null)
+                void setCreateWrapper(null)
                 setIsDirty(false)
               }}
               onCloseWithConfirmation={confirmOnClose}

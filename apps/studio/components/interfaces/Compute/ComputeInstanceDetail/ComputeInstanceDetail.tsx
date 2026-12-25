@@ -1,8 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
-import { Link } from '@tanstack/react-router'
-import { useParams } from 'common'
+import { getRouteApi, Link } from '@tanstack/react-router'
 import { ContainerIcon, PackageIcon } from 'lucide-react'
-import { parseAsStringEnum, useQueryState } from 'nuqs'
 import {
   BreadcrumbItem,
   BreadcrumbLink,
@@ -39,8 +37,10 @@ import type { ComputeInstanceLogStream } from '@/data/compute/compute-instance-l
 import { computeInstanceQueryOptions } from '@/data/compute/compute-instance-query'
 import { PRODUCT_NAME } from '@/lib/constants/compute'
 
-type ComputeInstanceTab = 'overview' | 'invocations' | 'logs' | 'activity'
-const COMPUTE_INSTANCE_TABS: ComputeInstanceTab[] = ['overview', 'invocations', 'logs', 'activity']
+const computeInstanceRouteApi = getRouteApi('/project/$ref/compute/$name')
+
+export const COMPUTE_INSTANCE_TABS = ['overview', 'invocations', 'logs', 'activity'] as const
+export type ComputeInstanceTab = (typeof COMPUTE_INSTANCE_TABS)[number]
 
 const TAB_LABEL: Record<ComputeInstanceTab, string> = {
   overview: 'Overview',
@@ -56,14 +56,8 @@ const TAB_STREAM: Partial<Record<ComputeInstanceTab, ComputeInstanceLogStream>> 
 }
 
 export const ComputeInstanceDetail = () => {
-  const { ref: projectRef, name: instanceName } = useParams()
-
-  const [tab, setTab] = useQueryState(
-    'tab',
-    parseAsStringEnum<ComputeInstanceTab>(COMPUTE_INSTANCE_TABS)
-      .withDefault('overview')
-      .withOptions({ history: 'push' })
-  )
+  const { ref: projectRef, name: instanceName } = computeInstanceRouteApi.useParams()
+  const tab = computeInstanceRouteApi.useSearch({ select: (s) => s.tab })
 
   const {
     data: instance,
@@ -72,7 +66,6 @@ export const ComputeInstanceDetail = () => {
     isError,
   } = useQuery(computeInstanceQueryOptions({ projectRef, name: instanceName }))
 
-  if (!projectRef) return null
   if (isPending) {
     return (
       <ComputeInstanceDetailSkeleton>
@@ -90,7 +83,7 @@ export const ComputeInstanceDetail = () => {
           Instance "{instanceName}" does not exist in this project
         </p>
         <Button asChild>
-          <Link to="/project/$ref/compute" params={{ ref: projectRef ?? '_' }}>
+          <Link to="/project/$ref/compute" params={{ ref: projectRef }}>
             Back to {PRODUCT_NAME}
           </Link>
         </Button>
@@ -106,7 +99,7 @@ export const ComputeInstanceDetail = () => {
         <BreadcrumbList>
           <BreadcrumbItem>
             <BreadcrumbLink asChild>
-              <Link to="/project/$ref/compute" params={{ ref: projectRef ?? '_' }}>
+              <Link to="/project/$ref/compute" params={{ ref: projectRef }}>
                 {PRODUCT_NAME}
               </Link>
             </BreadcrumbLink>
@@ -144,9 +137,13 @@ export const ComputeInstanceDetail = () => {
         <NavMenu>
           {COMPUTE_INSTANCE_TABS.map((item) => (
             <NavMenuItem key={item} active={tab === item}>
-              <button type="button" tabIndex={0} onClick={() => setTab(item)}>
+              <Link
+                from="/project/$ref/compute/$name"
+                search={(prev) => ({ ...prev, tab: item })}
+                resetScroll={false}
+              >
                 {TAB_LABEL[item]}
-              </button>
+              </Link>
             </NavMenuItem>
           ))}
         </NavMenu>
