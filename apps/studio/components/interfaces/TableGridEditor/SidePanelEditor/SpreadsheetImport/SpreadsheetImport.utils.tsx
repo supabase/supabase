@@ -1,5 +1,5 @@
 import dayjs from 'dayjs'
-import { has } from 'lodash'
+import { has, isNil } from 'lodash'
 import { ExternalLinkIcon } from 'lucide-react'
 import Papa from 'papaparse'
 import { toast } from 'sonner'
@@ -42,15 +42,6 @@ export function parseSpreadsheetText({
         const rows = results.data
         const errors = results.errors.map((error) => ({ ...error, data: results.data[error.row] }))
 
-        headers.forEach((header) => {
-          const type = inferColumnType(header, results.data)
-          if (!has(columnTypeMap, header)) {
-            columnTypeMap[header] = type
-          } else if (columnTypeMap[header] !== type) {
-            columnTypeMap[header] = 'text'
-          }
-        })
-
         const resolvedEmptyStringAsNullHeaders = emptyStringAsNullHeaders
           ? emptyStringAsNullHeaders.filter((header) => headers.includes(header))
           : headers
@@ -67,6 +58,15 @@ export function parseSpreadsheetText({
                 )
               })
             : rows
+
+        headers.forEach((header) => {
+          const type = inferColumnType(header, transformedRows)
+          if (!has(columnTypeMap, header)) {
+            columnTypeMap[header] = type
+          } else if (columnTypeMap[header] !== type) {
+            columnTypeMap[header] = 'text'
+          }
+        })
 
         previewRows = transformedRows.slice(0, 20)
         resolve({
@@ -105,6 +105,8 @@ export const parseSpreadsheet = (
   let previewRows: Array<unknown> = []
 
   const columnTypeMap: Record<string, InferredColumnType> = {}
+  // Headers with an int8 chunk that float8 would round
+  const headersPastFloat8 = new Set<string>()
   const errors: (Papa.ParseError & { data: unknown })[] = []
 
   return new Promise((resolve) => {
@@ -140,11 +142,20 @@ export const parseSpreadsheet = (
             : results.data
 
         headers.forEach((header) => {
+          // A chunk without values says nothing about the type
+          if (data.every((row) => isNil(getCell(row, header)))) return
+
           const type = inferColumnType(header, data)
+          if (type === 'int8' && !data.every((row) => isNilOrFitsFloat8(row, header))) {
+            headersPastFloat8.add(header)
+          }
+
           if (!has(columnTypeMap, header)) {
             columnTypeMap[header] = type
           } else if (columnTypeMap[header] !== type) {
-            columnTypeMap[header] = 'text'
+            // Integers in one chunk and decimals in another still make a numeric column
+            const isNumeric = isNumericType(columnTypeMap[header]) && isNumericType(type)
+            columnTypeMap[header] = isNumeric && !headersPastFloat8.has(header) ? 'float8' : 'text'
           }
         })
 
@@ -166,6 +177,10 @@ export const parseSpreadsheet = (
         onProgressUpdate(progress > 1 ? 100 : Number((progress * 100).toFixed(2)))
       },
       complete: () => {
+        headers.forEach((header) => {
+          if (!has(columnTypeMap, header)) columnTypeMap[header] = 'text'
+        })
+
         const data = {
           headers,
           emptyStringAsNullHeaders:
@@ -183,47 +198,118 @@ export const parseSpreadsheet = (
 
 export type InferredColumnType = 'int8' | 'float8' | 'bool' | 'jsonb' | 'timestamptz' | 'text'
 
+const INT8_MIN = BigInt('-9223372036854775808')
+const INT8_MAX = BigInt('9223372036854775807')
+
+const INTEGER_REGEX = /^-?(?:0|[1-9]\d*)$/
+// An exponent only counts with a decimal point or a sign (1.5E10, 1e-05). Without either, it's more
+// likely part of a code such as 12E5.
+const DECIMAL_REGEX = /^-?(?:(?:0|[1-9]\d*)?\.\d+(?:e[+-]?\d+)?|(?:0|[1-9]\d*)e[+-]\d+)$/i
+
+/** Writes a number as its significant digits and an exponent, so that 1.50 and 15e-1 compare equal. */
+const toSignificantDigits = (value: string) => {
+  const [mantissa, exponent = '0'] = value.replace(/^-/, '').toLowerCase().split('e')
+  const [whole, fraction = ''] = mantissa.split('.')
+  const digits = (whole + fraction).replace(/^0+/, '')
+  // Not a regex, as /0+$/ is slow on long runs of zeros in the middle
+  let end = digits.length
+  while (digits[end - 1] === '0') end -= 1
+  if (end === 0) return '0'
+  const significant = digits.slice(0, end)
+  return `${significant}e${Number(exponent) - fraction.length + digits.length - significant.length}`
+}
+
+/** float8 rounds values with more digits than it can hold, such as 9007199254740993.0. */
+const fitsFloat8 = (cell: string) => {
+  const value = Number(cell)
+  // String() shortens large integers: 1000000000000000100 is stored as 1000000000000000128 but
+  // prints as written. BigInt() gives the stored value. Past the int8 range, an exponent means a
+  // measurement such as 1.5e300 rather than an ID, so there it's enough that it prints as written.
+  const isExactInteger =
+    Number.isInteger(value) && (!/e/i.test(cell) || Math.abs(value) <= Number(INT8_MAX))
+  const stored = isExactInteger ? BigInt(value).toString() : String(value)
+  return toSignificantDigits(cell) === toSignificantDigits(stored)
+}
+
+const getCell = (row: unknown, header: string) => (isObject(row) ? row[header] : undefined)
+
+const isNilOrFitsFloat8 = (row: unknown, header: string) => {
+  const value = getCell(row, header)
+  return isNil(value) || fitsFloat8(String(value).trim())
+}
+
+const isNumericType = (type: InferredColumnType) => type === 'int8' || type === 'float8'
+
+/**
+ * `Number()` also accepts text that isn't a quantity, such as the ZIP code 02134 or the phone number
+ * +15551234567. A numeric column would drop the zero and the plus sign, so a single cell like that
+ * makes the whole column text.
+ */
+const inferNumericColumnType = (values: unknown[]): 'int8' | 'float8' | 'text' => {
+  const cells = values.map((value) => String(value).trim())
+
+  const integers = cells.filter((cell) => INTEGER_REGEX.test(cell))
+  const fitsInt8 = integers.every((cell) => {
+    const value = BigInt(cell)
+    return value >= INT8_MIN && value <= INT8_MAX
+  })
+  // Also next to decimals, as an integer this long is more likely an ID than a quantity
+  if (!fitsInt8) return 'text'
+  if (integers.length === cells.length) return 'int8'
+
+  const isAllNumeric = cells.every((cell) => INTEGER_REGEX.test(cell) || DECIMAL_REGEX.test(cell))
+  return isAllNumeric && cells.every(fitsFloat8) ? 'float8' : 'text'
+}
+
+const DATE_REGEXES = [
+  // 2022-12-25
+  /^\d{4}[-/]\d{1,2}[-/]\d{1,2}(?!\d)/,
+  // 12/25/2022, 12-25-2022, 12.25.2022
+  /^\d{1,2}([-/.])\d{1,2}\1\d{4}(?!\d)/,
+  // 12/25/22
+  /^\d{1,2}\/\d{1,2}\/\d{2}(?!\d)/,
+  // 25 Dec 2022, 25-Dec-2022, Sun, 25 Dec 2022
+  /^(?:(?:mon|tue|wed|thu|fri|sat|sun)[a-z]*,? +)?\d{1,2}[ -](?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*[ -]\d{4}(?!\d)/i,
+  // Dec 25 2022, December 25, 2022, Sun Dec 25 2022
+  /^(?:(?:mon|tue|wed|thu|fri|sat|sun)[a-z]*,? +)?(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]* +\d{1,2},? +\d{4}(?!\d)/i,
+]
+
+/**
+ * `Date.parse()` and dayjs also accept text that isn't a date, such as `Item 1`, `SKU-12` or the
+ * version `1.2.3`, so text has to start with a full date as well.
+ */
+const isTimestamp = (value: unknown) => {
+  if (typeof value === 'string' && !DATE_REGEXES.some((regex) => regex.test(value.trim()))) {
+    return false
+  }
+  return dayjs(String(value), 'YYYY-MM-DD hh:mm:ss').isValid()
+}
+
 export const inferColumnType = (column: string, rows: unknown[]): InferredColumnType => {
-  // General strategy is to check the first row first, before checking across all the rows
+  // General strategy is to check the first value first, before checking across all the rows
   // to ensure uniformity in data type. Thinking we do this as an optimization instead of
   // checking all the rows up front.
-
-  // If there are no rows to infer for, default to text
-  if (rows.length === 0) return 'text'
-
-  const firstRow = rows[0]
-  if (!isObject(firstRow)) {
-    return 'text'
-  }
-
-  const columnData = firstRow[column]
-  const columnDataAcrossRows = rows.map((row) => (isObject(row) ? row[column] : undefined))
+  //
+  // Only null cells are skipped. An empty string or a cell of spaces is inserted as it is, which
+  // a numeric column would reject.
+  const values = rows.map((row) => getCell(row, column)).filter((value) => !isNil(value))
+  const columnData = values[0]
 
   // Unable to infer any type as there's no data, default to text
-  if (columnData === undefined || columnData === null) {
+  if (isNil(columnData)) {
     return 'text'
   }
 
   // Infer numerical data type (defaults to either int8 or float8)
-  const columnAsNumber = Number(columnData)
-  if (!Number.isNaN(columnAsNumber)) {
-    const columnNumberCheck = rows.map((row) => (isObject(row) ? Number(row[column]) : NaN))
-    if (columnNumberCheck.includes(NaN)) {
-      return 'text'
-    } else {
-      const columnFloatCheck = columnNumberCheck.map((num: number) => num % 1)
-      return columnFloatCheck.every((item) => item === 0) ? 'int8' : 'float8'
-    }
+  if (!Number.isNaN(Number(columnData))) {
+    return inferNumericColumnType(values)
   }
 
   // Infer boolean type
-  const firstCellLowerCase = columnData.toString().toLowerCase()
+  const firstCellLowerCase = String(columnData).toLowerCase()
   if (firstCellLowerCase === 'true' || firstCellLowerCase === 'false') {
-    const isAllBoolean = columnDataAcrossRows.every((item) => {
-      if (item === null || item === undefined) {
-        return true
-      }
-      const cellLowerCase = item.toString().toLowerCase()
+    const isAllBoolean = values.every((item) => {
+      const cellLowerCase = String(item).toLowerCase()
       return cellLowerCase === 'true' || cellLowerCase === 'false'
     })
     if (isAllBoolean) {
@@ -233,7 +319,7 @@ export const inferColumnType = (column: string, rows: unknown[]): InferredColumn
 
   // Infer json type
   if (tryParseJson(columnData)) {
-    const isAllJson = columnDataAcrossRows.every((item) => tryParseJson(item))
+    const isAllJson = values.every((item) => tryParseJson(item))
     if (isAllJson) {
       return 'jsonb'
     }
@@ -241,10 +327,7 @@ export const inferColumnType = (column: string, rows: unknown[]): InferredColumn
 
   // Infer datetime type
   if (Date.parse(String(columnData))) {
-    const isAllTimestamptz = columnDataAcrossRows.every((item) =>
-      dayjs(String(item), 'YYYY-MM-DD hh:mm:ss').isValid()
-    )
-
+    const isAllTimestamptz = values.every(isTimestamp)
     if (isAllTimestamptz) {
       return 'timestamptz'
     }
