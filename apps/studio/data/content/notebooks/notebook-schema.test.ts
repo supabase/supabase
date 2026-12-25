@@ -219,6 +219,19 @@ describe('timeRangeSchema', () => {
     }
   })
 
+  it('rejects a nonexistent calendar day even when rollover would leave the range ordered', () => {
+    const result = notebookSchema.safeParse(
+      logCell({
+        _tag: 'absolute_time_range',
+        start: '2025-02-29T00:00:00.000Z',
+        end: '2025-03-02T00:00:00.000Z',
+      })
+    )
+
+    expect(result.success).toBe(false)
+    expect(result.error?.issues[0].path).toEqual(['cells', 0, 'time_range', 'start'])
+  })
+
   it('rejects an absolute_time_range that does not move forward in time', () => {
     const equal = timeRangeSchema.safeParse({
       _tag: 'absolute_time_range',
