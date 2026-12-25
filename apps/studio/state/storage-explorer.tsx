@@ -872,7 +872,19 @@ export function createStorageExplorerState({
       const toastId = toast.loading('Retrieving files from folder...')
 
       try {
-        const files = await state.getAllItemsAlongFolder(folder)
+        // The placeholder only keeps an empty folder in place, and is hidden in the explorer
+        const files = (await state.getAllItemsAlongFolder(folder)).filter(
+          (file) => file.name !== EMPTY_FOLDER_PLACEHOLDER_FILE_NAME
+        )
+
+        if (files.length === 0) {
+          toast.info(`Folder "${folder.name}" has no files to download`, {
+            id: toastId,
+            closeButton: true,
+            duration: SONNER_DEFAULT_DURATION,
+          })
+          return
+        }
 
         toast(
           <SonnerProgress
@@ -965,16 +977,17 @@ export function createStorageExplorerState({
           >([])
         )
 
-        const zipFileWriter = new BlobWriter('application/zip')
-        const zipWriter = new ZipWriter(zipFileWriter, { bufferedWrite: true })
-
         if (downloadedFiles.length === 0) {
           toast.error(`Failed to download files from "${folder.name}"`, {
             id: toastId,
             closeButton: true,
             duration: SONNER_DEFAULT_DURATION,
           })
+          return
         }
+
+        const zipFileWriter = new BlobWriter('application/zip')
+        const zipWriter = new ZipWriter(zipFileWriter, { bufferedWrite: true })
 
         downloadedFiles.forEach((file) => {
           if (file.blob) zipWriter.add(`${file.prefix}/${file.name}`, new BlobReader(file.blob))
@@ -988,14 +1001,18 @@ export function createStorageExplorerState({
         link.click()
         link.parentNode?.removeChild(link)
 
-        toast.success(
-          downloadedFiles.length === files.length
-            ? `Successfully downloaded folder "${folder.name}"`
-            : `Downloaded folder "${folder.name}". However, ${
-                files.length - downloadedFiles.length
-              } files did not download successfully.`,
-          { id: toastId, closeButton: true, duration: SONNER_DEFAULT_DURATION }
-        )
+        if (downloadedFiles.length === files.length) {
+          toast.success(`Successfully downloaded folder "${folder.name}"`, {
+            id: toastId,
+            closeButton: true,
+            duration: SONNER_DEFAULT_DURATION,
+          })
+        } else {
+          toast.warning(
+            `Downloaded ${downloadedFiles.length} out of ${files.length} files from folder "${folder.name}". Try again to get the missing files.`,
+            { id: toastId, closeButton: true, duration: SONNER_DEFAULT_DURATION }
+          )
+        }
       } catch (error: any) {
         toast.error(`Failed to download folder: ${error.message}`, {
           id: toastId,
@@ -1997,6 +2014,15 @@ export function createStorageExplorerState({
         return previousResults.concat(batchResults.map((x: any) => x.value).filter(Boolean))
       }, Promise.resolve<{ name: string; blob: Blob }[]>([]))
 
+      if (downloadedFiles.length === 0) {
+        toast.error(`Failed to download ${files.length} file${files.length > 1 ? 's' : ''}`, {
+          id: toastId,
+          closeButton: true,
+          duration: SONNER_DEFAULT_DURATION,
+        })
+        return
+      }
+
       const zipFileWriter = new BlobWriter('application/zip')
       const zipWriter = new ZipWriter(zipFileWriter, { bufferedWrite: true })
       downloadedFiles.forEach((file) => {
@@ -2011,11 +2037,18 @@ export function createStorageExplorerState({
       link.click()
       link.parentNode?.removeChild(link)
 
-      toast.success(`Successfully downloaded ${downloadedFiles.length} files`, {
-        id: toastId,
-        closeButton: true,
-        duration: SONNER_DEFAULT_DURATION,
-      })
+      if (downloadedFiles.length === files.length) {
+        toast.success(`Successfully downloaded ${downloadedFiles.length} files`, {
+          id: toastId,
+          closeButton: true,
+          duration: SONNER_DEFAULT_DURATION,
+        })
+      } else {
+        toast.warning(
+          `Downloaded ${downloadedFiles.length} out of ${files.length} files. Try again to get the missing files.`,
+          { id: toastId, closeButton: true, duration: SONNER_DEFAULT_DURATION }
+        )
+      }
     },
 
     renameFile: async (file: StorageItem, newName: string, columnIndex: number) => {
