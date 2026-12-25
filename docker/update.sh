@@ -435,6 +435,9 @@ take_backup() {
     tar czf "$_backup" \
         --exclude='./backups' \
         --exclude='./volumes/db/data' \
+        --exclude='./volumes/db/data.bak.*' \
+        --exclude='./volumes/db/data_migration' \
+        --exclude='./volumes/db/pg17_upgrade_bin_*.tar.gz' \
         --exclude='./volumes/storage' \
         . 2>/dev/null || warn "Backup archive reported errors; review $_backup before relying on it."
     warn "This does NOT back up your database. Back it up separately before updating."
