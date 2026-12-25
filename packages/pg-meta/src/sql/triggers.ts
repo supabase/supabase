@@ -10,11 +10,13 @@ SELECT
     WHEN pg_t.tgenabled = 'R' THEN 'REPLICA'
     WHEN pg_t.tgenabled = 'A' THEN 'ALWAYS'
   END AS enabled_mode,
-  (
-    STRING_TO_ARRAY(
-      ENCODE(pg_t.tgargs, 'escape'), '\\000'
-    )
-  )[:pg_t.tgnargs] AS function_args,
+  -- tgargs holds NUL-terminated strings, split on the zero byte in hex so that any argument decodes back exactly
+  ARRAY(
+    SELECT CONVERT_FROM(DECODE(arg, 'hex'), CURRENT_SETTING('server_encoding'))
+    FROM UNNEST(
+      (STRING_TO_ARRAY(REGEXP_REPLACE(ENCODE(pg_t.tgargs, 'hex'), '..', '\\& ', 'g'), '00 '))[:pg_t.tgnargs]
+    ) AS arg
+  ) AS function_args,
   is_t.trigger_name AS name,
   is_t.event_object_table AS table,
   is_t.event_object_schema AS schema,
