@@ -395,7 +395,7 @@ index.put(batch)
 
 # Good - Filter metadata before query
 results = index.query(
-    query_vector=query_vector,
+    query_vector={'float32': query_vector},
     topK=5,
     filter={'category': 'electronics'}
 )
@@ -406,9 +406,8 @@ for vector in vectors:
 
 # Avoid - Returning unnecessary data
 results = index.query(
-    query_vector=query_vector,
+    query_vector={'float32': query_vector},
     topK=1000,  # Too many results
-    return_data=True  # Include large embeddings
 )
 ```
 

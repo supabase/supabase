@@ -117,6 +117,7 @@ Get the Project URL and key from [the project's **Connect** dialog](/dashboard/p
 
     ```python
     import asyncio
+    from realtime import RealtimeSubscribeStates
     from supabase import acreate_client
 
     URL = "https://<project>.supabase.co"
@@ -266,9 +267,11 @@ Binary payloads (`ArrayBuffer` / `ArrayBufferView`) are received automatically f
       print(f"Broadcast received: {payload}")
 
     # Subscribe to the Channel
-    await my_channel
+    await (
+      my_channel
       .on_broadcast('shout', message_received) # Listen for "shout". Can be "*" to listen to all events
       .subscribe()
+    )
     ```
 
   </TabPanel>
@@ -779,12 +782,12 @@ With self-send enabled, each message delivered back to the sender is billed as a
         return
 
       # Send a message once the client is subscribed
-      asyncio.create_task(channel_b.send_broadcast(
+      asyncio.create_task(my_channel.send_broadcast(
         'test-my-messages',
         { "message": 'talking to myself' },
       ))
 
-    my_channel.subscribe(on_subscribe)
+    await my_channel.subscribe(on_subscribe)
     ```
 
   </TabPanel>
@@ -1445,7 +1448,7 @@ Replay returns only messages that Realtime still stores and whose `ttl` hasn't p
     </Admonition>
     ```python
     # Configure broadcast with replay
-    channel = client.channel('room:1', {
+    channel = supabase.channel('room:1', {
         'config': {
             "private": True,
             'broadcast': {
@@ -1464,7 +1467,7 @@ Replay returns only messages that Realtime still stores and whose `ttl` hasn't p
         if payload.get('meta', {}).get('replayed'):
             print(f"Replayed message: {payload['meta']['id']}")
 
-    await channel.on_broadcast('message', on_broadcast)
+    channel.on_broadcast('message', on_broadcast)
     await channel.subscribe()
     ```
 

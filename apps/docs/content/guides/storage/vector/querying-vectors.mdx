@@ -223,7 +223,7 @@ import os
 supabase = create_client(...)
 openai = OpenAI(api_key=os.environ.get('OPENAI_API_KEY'))
 
-async def semantic_search(query, top_k=5):
+def semantic_search(query, top_k=5):
     # Embed the query
     query_embedding = openai.embeddings.create(
         model='text-embedding-3-small',
@@ -247,7 +247,7 @@ async def semantic_search(query, top_k=5):
         {
             'id': result.key,
             'title': result.metadata.get('title') if result.metadata else None,
-            'similarity': 1 - result.distance if result.distance else 0,  # Convert distance to similarity (0-1)
+            'similarity': 1 - result.distance if result.distance is not None else 0,  # Convert distance to similarity (0-1)
             'metadata': result.metadata
         }
         for result in results.vectors
@@ -580,15 +580,15 @@ def hybrid_search(query_vector, filters):
     )
 
     # Get additional details from relational database
-    doc_ids = [v.metadata.get('doc_id') for v in vector_results.vectors if v.metadata and v.metadata.get('doc_id')]
+    doc_ids = [v.metadata.get('doc_id') for v in vector_results.vectors if v.metadata and v.metadata.get('doc_id') is not None]
     details_response = supabase.table('documents').select('*').in_('id', doc_ids).execute()
     details = details_response.data if details_response.data else []
 
     # Merge results
     return [
         {
-            **vector.__dict__ if hasattr(vector, '__dict__') else {},
-            **next((d for d in details if d['id'] == vector.metadata.get('doc_id')), {})
+            **vector.model_dump(),
+            **next((d for d in details if d['id'] == (vector.metadata or {}).get('doc_id')), {})
         }
         for vector in vector_results.vectors
     ]
@@ -690,7 +690,7 @@ async function retrieveContextForLLM(userQuery) {
 from openai import OpenAI
 from supabase import create_client
 
-async def retrieve_context_for_llm(user_query):
+def retrieve_context_for_llm(user_query):
     supabase = create_client(...)
     openai = OpenAI()
 
@@ -798,7 +798,7 @@ def recommend_products(user_embedding, top_k=5):
             'id': result.metadata.get('product_id') if result.metadata else None,
             'name': result.metadata.get('name') if result.metadata else None,
             'price': result.metadata.get('price') if result.metadata else None,
-            'similarity': 1 - result.distance if result.distance else 0
+            'similarity': 1 - result.distance if result.distance is not None else 0
         }
         for result in results.vectors
     ]
@@ -837,7 +837,7 @@ const { data } = await index.queryVectors({
 ```python
 # Use metadata filters to reduce search scope
 results = index.query(
-    query_vector=query_vector,
+    query_vector={'float32': query_vector},
     topK=100,
     filter={'category': 'electronics'}  # Pre-filter by category
 )
