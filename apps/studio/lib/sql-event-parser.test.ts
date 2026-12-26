@@ -47,6 +47,12 @@ describe('SQL Event Parser', () => {
       undefined,
       'new_users',
     ],
+    [
+      "SELECT 'it''s insert into logs' AS note INTO new_users FROM users",
+      TableCreated,
+      undefined,
+      'new_users',
+    ],
     ['CREATE TABLE new_users AS SELECT * FROM users', TableCreated, undefined, 'new_users'],
     [
       'CREATE TABLE IF NOT EXISTS new_users AS SELECT * FROM users WHERE active = true',
