@@ -30,4 +30,13 @@ describe('convertArgumentTypes', () => {
       { name: 'a', type: 'character varying', defaultValue: "'x'::character varying" },
     ])
   })
+
+  it('keeps the name and type when the default value has a line break', () => {
+    const { value } = convertArgumentTypes({
+      type: 'function',
+      value: "a text DEFAULT 'hello\nworld'::text",
+    })
+
+    expect(value).toEqual([{ name: 'a', type: 'text', defaultValue: "'hello\nworld'::text" }])
+  })
 })

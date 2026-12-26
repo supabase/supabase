@@ -26,7 +26,7 @@ export function convertArgumentTypes({
 
   const temp = items
     .map((x) => {
-      const regex = /(\w+)\s+(.+?)(?:\s+DEFAULT\s+(.*))?$/i
+      const regex = /(\w+)\s+(.+?)(?:\s+DEFAULT\s+(.*))?$/is
       const match = x.match(regex)
       if (match) {
         const [, name, type, defaultValue] = match
