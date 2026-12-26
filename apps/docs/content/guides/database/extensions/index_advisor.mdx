@@ -38,8 +38,10 @@ from
 To get started, enable index_advisor by running
 
 ```sql
-create extension index_advisor;
+create extension index_advisor cascade;
 ```
+
+`index_advisor` depends on the [`hypopg`](/docs/guides/database/extensions/hypopg) extension. With `cascade`, Postgres enables `hypopg` too.
 
 ## API
 
