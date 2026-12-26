@@ -30,6 +30,15 @@ describe('SQL Event Parser', () => {
     ['SELECT id, name INTO public.new_users FROM users', TableCreated, 'public', 'new_users'],
     ['SELECT * INTO "backup"."users_2024" FROM users', TableCreated, 'backup', 'users_2024'],
     ['CREATE TABLE new_users AS SELECT * FROM users', TableCreated, undefined, 'new_users'],
+    // a SELECT inside a CTE must not turn the following INSERT INTO into a
+    // SELECT INTO table creation
+    [
+      'WITH fixture AS (SELECT 1 AS id) INSERT INTO public.example_fixture(id) SELECT id FROM fixture',
+      TableDataAdded,
+      'public',
+      'example_fixture',
+    ],
+    ['WITH x AS (SELECT 1 AS id) SELECT * INTO new_t FROM x', TableCreated, undefined, 'new_t'],
     [
       'CREATE TABLE IF NOT EXISTS new_users AS SELECT * FROM users WHERE active = true',
       TableCreated,
@@ -68,6 +77,7 @@ describe('SQL Event Parser', () => {
     'UPDATE users SET name = "John"',
     "COPY users TO '/tmp/users.csv'",
     'ALTER TABLE users DISABLE ROW LEVEL SECURITY',
+    'WITH x AS (SELECT 1 AS id) MERGE INTO public.t USING x ON t.id = x.id WHEN MATCHED THEN DO NOTHING',
   ])('returns no events for %s', (sql) => {
     expect(sqlEventParser.getTableEvents(sql)).toEqual([])
   })
