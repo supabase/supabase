@@ -30216,6 +30216,10 @@
                     "type": "string",
                     "description": "Ref of the project it branches from."
                   },
+                  "region": {
+                    "type": "string",
+                    "description": "Region of the branch database."
+                  },
                   "is_default": {
                     "type": "boolean",
                     "description": "Whether this is the default branch of the project."
@@ -30252,6 +30256,7 @@
                   "name",
                   "project_ref",
                   "parent_project_ref",
+                  "region",
                   "is_default",
                   "persistent",
                   "with_data",

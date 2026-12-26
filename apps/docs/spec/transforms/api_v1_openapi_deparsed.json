@@ -1142,16 +1142,20 @@
             "name": "target_flow",
             "required": false,
             "in": "query",
+            "description": "Partner sign-in hint sent by ChatGPT",
             "schema": {
-              "type": "string"
+              "type": "string",
+              "enum": ["chatgpt_siwc"]
             }
           },
           {
             "name": "idp_hint",
             "required": false,
             "in": "query",
+            "description": "Partner sign-in hint sent by Claude",
             "schema": {
-              "type": "string"
+              "type": "string",
+              "enum": ["claude"]
             }
           },
           {
@@ -12316,6 +12320,10 @@
           "ref": {
             "type": "string"
           },
+          "region": {
+            "type": "string",
+            "description": "Region of the branch database."
+          },
           "postgres_version": {
             "type": "string"
           },
@@ -12368,6 +12376,7 @@
         },
         "required": [
           "ref",
+          "region",
           "postgres_version",
           "postgres_engine",
           "release_channel",
@@ -12437,6 +12446,10 @@
           },
           "parent_project_ref": {
             "type": "string"
+          },
+          "region": {
+            "type": "string",
+            "description": "Region of the branch database."
           },
           "is_default": {
             "type": "boolean"
@@ -12526,6 +12539,7 @@
           "name",
           "project_ref",
           "parent_project_ref",
+          "region",
           "is_default",
           "persistent",
           "status",
