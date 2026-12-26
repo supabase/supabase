@@ -4,6 +4,7 @@ import { useIsLoggedIn } from 'common'
 import type jsonLogic from 'json-logic-js'
 
 import { permissionKeys } from './keys'
+import { isAuthFailure } from '@/data/error-classification'
 import { get, handleError } from '@/data/fetchers'
 import { IS_PLATFORM } from '@/lib/constants'
 import type { StudioError } from '@/lib/errors/studio-errors'
@@ -28,6 +29,8 @@ export async function getPermissions(signal?: AbortSignal) {
   const { data, error } = await get('/platform/profile/permissions', { signal })
   if (error) {
     handleError(error, {
+      // A session that is signed out, expired, or not through MFA yet gets a 401 or 403 here
+      shouldReport: (err) => !isAuthFailure(err),
       sentryContext: {
         tags: {
           permissionsQuery: true,
