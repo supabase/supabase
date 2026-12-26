@@ -836,7 +836,7 @@ The `websearch_to_tsquery()` function provides an intuitive search syntax simila
 ```sql
 select *
 from books
-where to_tsvector(description) @@ websearch_to_tsquery('english', 'green eggs');
+where to_tsvector(title) @@ websearch_to_tsquery('english', 'green eggs');
 ```
 
 </TabPanel>
@@ -846,7 +846,7 @@ where to_tsvector(description) @@ websearch_to_tsquery('english', 'green eggs');
 const { data, error } = await supabase
   .from('books')
   .select()
-  .textSearch('description', 'green eggs', { type: 'websearch' })
+  .textSearch('title', 'green eggs', { type: 'websearch' })
 ```
 
 </TabPanel>
@@ -856,7 +856,7 @@ const { data, error } = await supabase
 ```c#
 var result = await supabase
   .From<Book>()
-  .Filter("description", Operator.WFTS, new FullTextSearchConfig("green eggs", null))
+  .Filter("title", Operator.WFTS, new FullTextSearchConfig("green eggs", null))
   .Get();
 ```
 
@@ -900,7 +900,7 @@ Combine multiple operators for sophisticated searches:
 
 ```sql
 select * from books
-where to_tsvector(description || ' ' || title) @@
+where to_tsvector(description || ' ' || title || ' ' || author) @@
   websearch_to_tsquery('english', '"Harry Potter" or "Dr. Seuss" -vegetables');
 -- Matches books by "Harry Potter" or "Dr. Seuss" but excludes those mentioning vegetables
 ```
