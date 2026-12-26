@@ -78,13 +78,13 @@ DECLARE
     fn_count int := 0;
     type_count int := 0;
 BEGIN
-    -- Tables, views, sequences, materialized views, partitioned tables
+    -- Tables, views, sequences, materialized views, partitioned and foreign tables
     FOR rec IN
         SELECT c.relname, c.relkind
         FROM pg_class c
         WHERE c.relnamespace = 'public'::regnamespace
         AND c.relowner = 'supabase_admin'::regrole
-        AND c.relkind IN ('r', 'v', 'S', 'm', 'p')
+        AND c.relkind IN ('r', 'v', 'S', 'm', 'p', 'f')
         AND NOT EXISTS (
             SELECT 1 FROM pg_depend d
             WHERE d.classid = 'pg_class'::regclass
@@ -97,6 +97,7 @@ BEGIN
             WHEN 'r' THEN 2
             WHEN 'v' THEN 3
             WHEN 'S' THEN 4
+            WHEN 'f' THEN 5
         END
     LOOP
         EXECUTE format('ALTER TABLE public.%I OWNER TO postgres', rec.relname);
@@ -120,13 +121,26 @@ BEGIN
         fn_count := fn_count + 1;
     END LOOP;
 
-    -- Types (excluding array types and table-bound composites)
+    -- Types (excluding array types and table-bound composites).
+    -- Since Postgres 17, a multirange type can't be altered directly and follows
+    -- its range type.
     FOR rec IN
         SELECT t.typname
         FROM pg_type t
         WHERE t.typnamespace = 'public'::regnamespace
         AND t.typowner = 'supabase_admin'::regrole
-        AND t.typrelid = 0
+        AND (
+            t.typrelid = 0
+            OR EXISTS (
+                SELECT 1 FROM pg_class c
+                WHERE c.oid = t.typrelid
+                AND c.relkind = 'c'
+            )
+        )
+        AND (
+            t.typtype <> 'm'
+            OR current_setting('server_version_num')::int < 170000
+        )
         AND NOT EXISTS (
             SELECT 1 FROM pg_type el
             WHERE el.oid = t.typelem
