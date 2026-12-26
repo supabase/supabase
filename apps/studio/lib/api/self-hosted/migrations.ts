@@ -1,5 +1,3 @@
-import { source } from 'common-tags'
-
 import { executeQuery } from './query'
 import { PgMetaDatabaseError, WrappedResult } from './types'
 import { assertSelfHosted } from './util'
@@ -26,22 +24,22 @@ const applyAndTrackMigrationsQuery = (query: string, name?: string) => {
   // Escapes literals using postgres dollar quoted string
   const dollar = `$${makeRandomString(20)}$`
   const quote = (s?: string) => (s ? dollar + s + dollar : `''`)
-  return source`
-    begin;
+  // No `source` tag: it re-indents multi-line values and joins their lines with
+  // spaces inside `array[...]`, so the recorded statement would not be the SQL sent.
+  return `begin;
 
-    -- apply sql from post body
-    ${query};
+-- apply sql from post body
+${query};
 
-    -- track statements in history table
-    insert into supabase_migrations.schema_migrations (version, name, statements)
-    values (
-      to_char(current_timestamp, 'YYYYMMDDHH24MISS'),
-      ${quote(name)},
-      array[${quote(query)}]
-    );
+-- track statements in history table
+insert into supabase_migrations.schema_migrations (version, name, statements)
+values (
+  to_char(current_timestamp, 'YYYYMMDDHH24MISS'),
+  ${quote(name)},
+  array[${quote(query)}]
+);
 
-    commit;
-  `
+commit;`
 }
 
 export type ListMigrationVersionsOptions = {
