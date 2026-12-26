@@ -55,6 +55,20 @@ describe('SQL Event Parser', () => {
     ],
     ['SELECT id AS "insert into" INTO new_users FROM users', TableCreated, undefined, 'new_users'],
     ['SELECT éinsert INTO new_users FROM users', TableCreated, undefined, 'new_users'],
+    ['SELECT 1 AS insert INTO new_users', TableCreated, undefined, 'new_users'],
+    ['SELECT 1 AS merge INTO new_users', TableCreated, undefined, 'new_users'],
+    [
+      "SELECT E'it\\'s' AS note INTO new_users FROM users WHERE role = 'admin'",
+      TableCreated,
+      undefined,
+      'new_users',
+    ],
+    [
+      "SELECT 'grade e' AS note INTO new_users FROM users WHERE role = 'admin'",
+      TableCreated,
+      undefined,
+      'new_users',
+    ],
     ['CREATE TABLE new_users AS SELECT * FROM users', TableCreated, undefined, 'new_users'],
     [
       'CREATE TABLE IF NOT EXISTS new_users AS SELECT * FROM users WHERE active = true',

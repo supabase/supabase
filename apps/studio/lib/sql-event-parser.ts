@@ -27,7 +27,8 @@ export class SQLEventParser {
         /CREATE\s+UNLOGGED\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?(?<schema>(?:"[^"]+"|[\w]+)\.)?(?<table>(?:"(?:[^"]|"")+"|`(?:[^`]|``)+`|[\w]+))/i,
         // Stop at INSERT INTO / MERGE INTO so a SELECT in a leading CTE isn't paired with their INTO.
         // Quoted strings and identifiers are skipped whole, so text inside them can't stop the match.
-        /SELECT\s+(?:'[^']*'|"[^"]*"|(?!(?<![\w$\u0080-\uffff])(?:INSERT|MERGE)\s+INTO\s)[^'"])*?\s+INTO\s+(?<schema>(?:"[^"]+"|[\w]+)\.)?(?<table>(?:"(?:[^"]|"")+"|`(?:[^`]|``)+`|[\w]+))/is,
+        // `AS insert` / `AS merge` are column aliases, not clauses.
+        /SELECT\s+(?:'[^']*'|"[^"]*"|(?!(?<![\w$\u0080-\uffff]|\bAS\s+)(?:INSERT|MERGE)\s+INTO\s)[^'"])*?\s+INTO\s+(?<schema>(?:"[^"]+"|[\w]+)\.)?(?<table>(?:"(?:[^"]|"")+"|`(?:[^`]|``)+`|[\w]+))/is,
         /CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?(?<schema>(?:"[^"]+"|[\w]+)\.)?(?<table>(?:"(?:[^"]|"")+"|`(?:[^`]|``)+`|[\w]+))\s+AS\s+SELECT/i,
       ],
     },
@@ -130,12 +131,23 @@ export class SQLEventParser {
       .replace(/\/\*[\s\S]*?\*\//g, '') // block comments
   }
 
+  // Empty E'...' strings, where \' is an escaped quote. The quote handling in
+  // splitStatements and the detectors would otherwise end the string too early.
+  // Ordinary quoted text is matched too, so an E' inside it isn't seen as a start.
+  private stripEscapeStringBodies(sql: string): string {
+    return sql.replace(
+      /(?<![\w$\u0080-\uffff])E'(?:[^'\\]|\\[\s\S]|'')*'|'(?:[^']|'')*'|"(?:[^"]|"")*"/gi,
+      (text) => (/^E/i.test(text) ? "''" : text)
+    )
+  }
+
   getTableEvents(sql: string): TableEventDetails[] {
     // Order matters: strip dollar-quote bodies first so comment syntax inside
     // a function body (which is just literal text in Postgres) isn't treated
     // as a comment by removeComments, and so inner semicolons inside the body
     // can't confuse splitStatements.
-    const statements = this.splitStatements(this.removeComments(this.stripDollarQuoteBodies(sql)))
+    const withoutComments = this.removeComments(this.stripDollarQuoteBodies(sql))
+    const statements = this.splitStatements(this.stripEscapeStringBodies(withoutComments))
     const results: TableEventDetails[] = []
 
     for (const stmt of statements) {
