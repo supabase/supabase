@@ -21,6 +21,12 @@ describe('SQL Event Parser', () => {
     ["INSERT INTO users (name) VALUES ('John')", TableDataAdded, undefined, 'users'],
     ["INSERT INTO public.users (name) VALUES ('John')", TableDataAdded, 'public', 'users'],
     ['INSERT INTO "auth"."users" (id) VALUES (1)', TableDataAdded, 'auth', 'users'],
+    [
+      'WITH fixture AS (SELECT 1 AS id) INSERT INTO public.users (id) SELECT id FROM fixture',
+      TableDataAdded,
+      'public',
+      'users',
+    ],
     // COPY ... FROM
     ["COPY users FROM '/tmp/users.csv'", TableDataAdded, undefined, 'users'],
     ["COPY public.users FROM '/tmp/users.csv' WITH CSV HEADER", TableDataAdded, 'public', 'users'],
@@ -29,6 +35,26 @@ describe('SQL Event Parser', () => {
     ['SELECT * INTO new_users FROM users', TableCreated, undefined, 'new_users'],
     ['SELECT id, name INTO public.new_users FROM users', TableCreated, 'public', 'new_users'],
     ['SELECT * INTO "backup"."users_2024" FROM users', TableCreated, 'backup', 'users_2024'],
+    [
+      'WITH active AS (SELECT * FROM users) SELECT * INTO new_users FROM active',
+      TableCreated,
+      undefined,
+      'new_users',
+    ],
+    [
+      'WITH source AS (SELECT 1 AS id), logged AS (INSERT INTO logs (id) SELECT id FROM source RETURNING id) SELECT * INTO new_users FROM logged',
+      TableCreated,
+      undefined,
+      'new_users',
+    ],
+    [
+      "SELECT 'it''s insert into logs' AS note INTO new_users FROM users",
+      TableCreated,
+      undefined,
+      'new_users',
+    ],
+    ['SELECT id AS "insert into" INTO new_users FROM users', TableCreated, undefined, 'new_users'],
+    ['SELECT éinsert INTO new_users FROM users', TableCreated, undefined, 'new_users'],
     ['CREATE TABLE new_users AS SELECT * FROM users', TableCreated, undefined, 'new_users'],
     [
       'CREATE TABLE IF NOT EXISTS new_users AS SELECT * FROM users WHERE active = true',
@@ -67,6 +93,7 @@ describe('SQL Event Parser', () => {
     'SELECT * FROM users',
     'UPDATE users SET name = "John"',
     "COPY users TO '/tmp/users.csv'",
+    'WITH source AS (SELECT 1 AS id) MERGE INTO users USING source ON users.id = source.id WHEN MATCHED THEN DO NOTHING',
     'ALTER TABLE users DISABLE ROW LEVEL SECURITY',
   ])('returns no events for %s', (sql) => {
     expect(sqlEventParser.getTableEvents(sql)).toEqual([])
