@@ -145,8 +145,11 @@ Option A: Use encrypted values directly:
 ```toml name=supabase/config.toml
 [auth.external.github]
 enabled = true
+client_id = "YOUR_GITHUB_CLIENT_ID"
 secret = "encrypted:<encrypted-value>"
 ```
+
+Replace `YOUR_GITHUB_CLIENT_ID` with your GitHub OAuth client ID. `client_id` isn't a secret field, so set it without the `encrypted:` prefix.
 
 Option B: Use environment variables:
 
