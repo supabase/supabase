@@ -106,6 +106,20 @@ export function formatPatternMatchFilterValue(
   return value
 }
 
+/**
+ * Resolves the value to compare a filtered column against. Every query over the filtered rows (list,
+ * count, export, delete) has to resolve filters the same way, otherwise it covers rows that the user
+ * filtered out of the grid.
+ */
+export function resolveFilterValue(
+  { column, operator, value }: Filter,
+  columns: readonly { name: string; format: string }[]
+) {
+  const format = columns.find((x) => x.name === column)?.format
+  const isStringTypeColumn = format === undefined || (TEXT_TYPES as string[]).includes(format)
+  return !isStringTypeColumn && value === '' ? null : formatPatternMatchFilterValue(value, operator)
+}
+
 // Return the primary key columns if exists, otherwise return the first column to use as a default sort
 export const getDefaultOrderByColumns = (
   table: Pick<PGTable, 'primary_keys' | 'columns'>,
@@ -165,14 +179,9 @@ export const getTableRowsSql = ({
   // Properly escape the table name and schema
   let queryChains = query.from(table.name, table.schema).select()
 
+  const { columns } = table
   filters.forEach((x) => {
-    const col = table.columns?.find((y) => y.name === x.column)
-    const isStringTypeColumn = !!col ? (TEXT_TYPES as string[]).includes(col.format) : true
-    const value =
-      !isStringTypeColumn && x.value === ''
-        ? null
-        : formatPatternMatchFilterValue(x.value, x.operator)
-    queryChains = queryChains.filter(x.column, x.operator, value)
+    queryChains = queryChains.filter(x.column, x.operator, resolveFilterValue(x, columns))
   })
 
   // If sorts is empty and table row count is within threshold, use the primary key as the default sort.

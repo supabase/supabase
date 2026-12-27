@@ -1,5 +1,5 @@
 import { Query } from '@supabase/pg-meta/src/query'
-import { formatPatternMatchFilterValue } from '@supabase/pg-meta/src/query/table-row-query'
+import { resolveFilterValue } from '@supabase/pg-meta/src/query/table-row-query'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 
@@ -27,12 +27,9 @@ export function getTableRowDeleteAllSql({
 }: Pick<TableRowDeleteAllVariables, 'table' | 'filters'>) {
   let queryChains = new Query().from(table.name, table.schema ?? undefined).delete()
 
-  filters
-    .filter((x) => x.value && x.value !== '')
-    .forEach((x) => {
-      const value = formatPatternMatchFilterValue(x.value, x.operator)
-      queryChains = queryChains.filter(x.column, x.operator, value)
-    })
+  filters.forEach((x) => {
+    queryChains = queryChains.filter(x.column, x.operator, resolveFilterValue(x, table.columns))
+  })
 
   return queryChains.toSql()
 }

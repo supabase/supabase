@@ -1,3 +1,4 @@
+import { getTableRowsCountSql } from '@supabase/pg-meta'
 import { formatPatternMatchFilterValue } from '@supabase/pg-meta/src/query/table-row-query'
 import { describe, expect, it } from 'vitest'
 
@@ -54,6 +55,47 @@ describe('table row filters keep numeric values exact', () => {
   it('does not rewrite the numeric form of the input', () => {
     expect(sqlFor(makeFilter('amount', '1.0'))).toContain(`amount = '1.0'`)
     expect(sqlFor(makeFilter('amount', '1e3'))).toContain(`amount = '1e3'`)
+  })
+})
+
+// "Filter by value" on an empty text cell applies `= ''`, so the grid lists only those rows. A query
+// that skips the filter covers rows that the user can't see, and bulk delete would remove them.
+describe('table row filters keep empty values', () => {
+  const filters = [makeFilter('amount', '5'), makeFilter('name', '')]
+
+  it('applies the filter when deleting all rows', () => {
+    expect(getTableRowDeleteAllSql({ table: table as unknown as Entity, filters })).toBe(
+      `delete from public.precise_values where amount = '5' and name = '';`
+    )
+  })
+
+  it('deletes nothing when the column type has no empty value', () => {
+    expect(
+      getTableRowDeleteAllSql({
+        table: table as unknown as Entity,
+        filters: [makeFilter('amount', '')],
+      })
+    ).toBe('delete from public.precise_values where amount = NULL;')
+  })
+
+  it('applies the filter when exporting all rows', () => {
+    expect(getAllTableRowsSql({ table, filters }).sql.toSql()).toContain(
+      `from public.precise_values where amount = '5' and name = '' order by`
+    )
+  })
+
+  it('applies the filter to exact and estimated row counts', () => {
+    const countSql = `(select count(*) from public.precise_values where amount = '5' and name = '')`
+
+    expect(getTableRowsCountSql({ table, filters, enforceExactCount: true })).toBe(
+      `select ${countSql}, false as is_estimate;`
+    )
+
+    const approximateCountSql = getTableRowsCountSql({ table, filters })
+    expect(approximateCountSql).toContain(countSql)
+    expect(approximateCountSql).toContain(
+      `pg_temp.count_estimate('select * from public.precise_values where amount = ''5'' and name = ''''')`
+    )
   })
 })
 
