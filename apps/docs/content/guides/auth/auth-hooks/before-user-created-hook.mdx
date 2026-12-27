@@ -625,10 +625,14 @@ create table if not exists public.signup_networks (
 );
 
 -- Assign appropriate permissions
--- The Edge Function calls the hook function as service_role
 grant all
   on table public.signup_networks
-  to supabase_auth_admin, service_role;
+  to supabase_auth_admin;
+
+-- The Edge Function calls the hook function as service_role
+grant select
+  on table public.signup_networks
+  to service_role;
 
 revoke all
   on table public.signup_networks
@@ -728,7 +732,7 @@ import { Webhook } from 'https://esm.sh/standardwebhooks@1.0.0'
 
 const whSecret = Deno.env.get('BEFORE_USER_CREATED_HOOK_SECRET')?.replace('v1,whsec_', '')
 const supabaseUrl = Deno.env.get('SUPABASE_URL')
-const supabaseKey = Deno.env.get('SUPABASE_SECRET_KEY')
+const supabaseKey = JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS')!)['default']
 
 const wh = new Webhook(whSecret)
 const supabase = createClient(supabaseUrl, supabaseKey)
