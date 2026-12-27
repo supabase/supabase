@@ -1,9 +1,6 @@
 import pgMeta, { type SafeSqlFragment } from '@supabase/pg-meta'
 import type { ColumnTypeRef } from '@supabase/pg-meta/src/pg-meta-columns'
 
-import { unguarded } from '@/data/fetchers'
-import { executeSql } from '@/data/sql/execute-sql-mutation'
-
 export type CreateColumnBody = {
   schema: string
   table: string
@@ -20,18 +17,9 @@ export type CreateColumnBody = {
   isUnique?: boolean
 }
 
-export type DatabaseColumnCreateVariables = {
-  projectRef: string
-  connectionString?: string | null
-  payload: CreateColumnBody
-}
-
-export async function createDatabaseColumn({
-  projectRef,
-  connectionString,
-  payload,
-}: DatabaseColumnCreateVariables) {
-  const { sql } = pgMeta.columns.create({
+/** Statement for the enclosing Table Editor transaction. */
+export function getCreateColumnSql(payload: CreateColumnBody) {
+  return pgMeta.columns.create({
     schema: payload.schema,
     table: payload.table,
     name: payload.name,
@@ -45,17 +33,6 @@ export async function createDatabaseColumn({
     is_unique: payload.isUnique,
     comment: payload.comment,
     check: payload.check,
-  })
-
-  const { result } = await executeSql({
-    projectRef,
-    connectionString,
-    sqlOrigin: 'studio',
-    queryName: 'column-create',
-    sql,
-    queryKey: ['column', 'create'],
-    grant: unguarded.migrating,
-  })
-
-  return result
+    no_transaction: true,
+  }).sql
 }

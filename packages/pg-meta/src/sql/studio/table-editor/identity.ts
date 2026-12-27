@@ -23,13 +23,14 @@ WHERE sequence_reference.sequence_name IS NOT NULL`
 export const getDuplicateIdentitySequenceSQL = ({
   columnName,
   duplicatedTableName,
-  sourceTableName,
   sourceTableSchema,
 }: {
   columnName: string
   duplicatedTableName: string
-  sourceTableName: string
   sourceTableSchema: string
 }): SafeSqlFragment => {
-  return safeSql`SELECT setval(${literal(`${ident(sourceTableSchema)}.${ident(`${duplicatedTableName}_${columnName}_seq`)}`)}::regclass, (SELECT COALESCE(MAX(${ident(columnName)}), 1) FROM ${ident(sourceTableSchema)}.${ident(sourceTableName)}));`
+  // PostgreSQL can truncate or disambiguate the generated sequence name.
+  const target = safeSql`${ident(sourceTableSchema)}.${ident(duplicatedTableName)}`
+  return safeSql`SELECT setval(pg_get_serial_sequence(${literal(target)}, ${literal(columnName)}), MAX(${ident(columnName)}))
+    FROM ${target} HAVING COUNT(*) > 0;`
 }

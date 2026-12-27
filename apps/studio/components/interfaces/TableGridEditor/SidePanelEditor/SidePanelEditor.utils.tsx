@@ -14,7 +14,7 @@ import pgMeta, {
 } from '@supabase/pg-meta'
 import { joinSqlFragments, safeSql, type SafeSqlFragment } from '@supabase/pg-meta/src/pg-format'
 import { Query } from '@supabase/pg-meta/src/query'
-import { chunk, find, isEmpty } from 'lodash'
+import { chunk, isEmpty } from 'lodash'
 import Papa from 'papaparse'
 import { toast } from 'sonner'
 
@@ -27,9 +27,8 @@ import { checkIfRelationChanged } from './TableEditor/ForeignKeysManagement/Fore
 import type { ImportContent } from './TableEditor/TableEditor.types'
 import type { SupaRow } from '@/components/grid/types'
 import { SparkBar } from '@/components/ui/SparkBar'
-import { createDatabaseColumn } from '@/data/database-columns/database-column-create-mutation'
-import { deleteDatabaseColumn } from '@/data/database-columns/database-column-delete-mutation'
-import { updateDatabaseColumn } from '@/data/database-columns/database-column-update-mutation'
+import { getCreateColumnSql } from '@/data/database-columns/database-column-create-mutation'
+import { getUpdateColumnSql } from '@/data/database-columns/database-column-update-mutation'
 import type { Constraint } from '@/data/database/constraints-query'
 import { ForeignKeyConstraint } from '@/data/database/foreign-key-constraints-query'
 import { unguarded } from '@/data/fetchers'
@@ -40,11 +39,8 @@ import { prefetchTableEditor } from '@/data/table-editor/table-editor-query'
 import { executeWithRetry } from '@/data/table-rows/table-rows-query'
 import { tableKeys } from '@/data/tables/keys'
 import { invalidateTableMetadata } from '@/data/tables/table-metadata-invalidation'
-import { getTable, getTableQuery, RetrieveTableResult } from '@/data/tables/table-retrieve-query'
-import {
-  UpdateTableBody,
-  updateTable as updateTableMutation,
-} from '@/data/tables/table-update-mutation'
+import { getTableQuery, RetrieveTableResult } from '@/data/tables/table-retrieve-query'
+import type { UpdateTableBody } from '@/data/tables/table-update-mutation'
 import { getTables } from '@/data/tables/tables-query'
 import { isObject, isObjectContainingKeys, timeout, tryParseJson } from '@/lib/helpers'
 import type { SafePostgresColumn } from '@/lib/postgres-types'
@@ -86,111 +82,50 @@ export function getRowFromSidePanel(
   }
 }
 
-const addPrimaryKey = async (
-  projectRef: string,
-  connectionString: string | undefined | null,
-  schema: string,
-  table: string,
-  columns: string[]
+// Every statement includes its terminator. Only the outer operation may commit.
+const executeEditorTransaction = async ({
+  projectRef,
+  connectionString,
+  queryName,
+  statements,
+}: {
+  projectRef: string
+  connectionString?: string | null
+  queryName: 'column-create' | 'column-update' | 'table-update' | 'table-duplicate'
+  statements: SafeSqlFragment[]
+}) => {
+  if (statements.length === 0) return
+  await executeSql({
+    projectRef,
+    connectionString,
+    sqlOrigin: 'studio',
+    queryName,
+    sql: safeSql`BEGIN;\n${joinSqlFragments(statements, '\n')}\nCOMMIT;`,
+    grant: unguarded.migrating,
+  })
+}
+
+const getPrimaryKeyStatements = (
+  table: RetrieveTableResult,
+  primaryKey: Constraint | undefined,
+  columns: string[],
+  target: { schema: string; name: string } = table
 ) => {
-  const query = getAddPrimaryKeySQL({ schema, table, columns })
-  return await executeSql({
-    projectRef: projectRef,
-    connectionString: connectionString,
-    sqlOrigin: 'studio',
-    queryName: 'primary-keys',
-    sql: query,
-    queryKey: ['primary-keys'],
-    grant: unguarded.migrating,
-  })
-}
-
-const dropConstraint = async (
-  projectRef: string,
-  connectionString: string | undefined | null,
-  schema: string,
-  table: string,
-  name: string
-) => {
-  const query = getDropConstraintSQL({ schema, table, name })
-  return await executeSql({
-    projectRef: projectRef,
-    connectionString: connectionString,
-    sqlOrigin: 'studio',
-    queryName: 'drop-constraint',
-    sql: query,
-    queryKey: ['drop-constraint'],
-    grant: unguarded.migrating,
-  })
-}
-
-const addForeignKey = async ({
-  projectRef,
-  connectionString,
-  table,
-  foreignKeys,
-}: {
-  projectRef: string
-  connectionString?: string | null
-  table: { schema: string; name: string }
-  foreignKeys: ForeignKey[]
-}) => {
-  const query = getAddForeignKeySQL({ table, foreignKeys })
-  return await executeSql({
-    projectRef: projectRef,
-    connectionString: connectionString,
-    sqlOrigin: 'studio',
-    queryName: 'foreign-keys-add',
-    sql: query,
-    queryKey: ['foreign-keys'],
-    grant: unguarded.migrating,
-  })
-}
-
-const removeForeignKey = async ({
-  projectRef,
-  connectionString,
-  table,
-  foreignKeys,
-}: {
-  projectRef: string
-  connectionString?: string | null
-  table: { schema: string; name: string }
-  foreignKeys: ForeignKey[]
-}) => {
-  const query = getRemoveForeignKeySQL({ table, foreignKeys })
-  return await executeSql({
-    projectRef: projectRef,
-    connectionString: connectionString,
-    sqlOrigin: 'studio',
-    queryName: 'foreign-keys-remove',
-    sql: query,
-    queryKey: ['foreign-keys'],
-    grant: unguarded.migrating,
-  })
-}
-
-const updateForeignKey = async ({
-  projectRef,
-  connectionString,
-  table,
-  foreignKeys,
-}: {
-  projectRef: string
-  connectionString?: string | null
-  table: { schema: string; name: string }
-  foreignKeys: ForeignKey[]
-}) => {
-  const query = safeSql`${getRemoveForeignKeySQL({ table, foreignKeys })} ${getAddForeignKeySQL({ table, foreignKeys })}`
-  return await executeSql({
-    projectRef: projectRef,
-    connectionString: connectionString,
-    sqlOrigin: 'studio',
-    queryName: 'foreign-keys-update',
-    sql: query,
-    queryKey: ['foreign-keys'],
-    grant: unguarded.migrating,
-  })
+  if (table.primary_keys.length > 0 && !primaryKey) {
+    throw new Error('Could not find the primary key constraint. Refresh the table and try again.')
+  }
+  return {
+    drop:
+      table.primary_keys.length > 0 && primaryKey
+        ? [
+            safeSql`${getDropConstraintSQL({ schema: table.schema, table: table.name, name: primaryKey.name })};`,
+          ]
+        : [],
+    add:
+      columns.length > 0
+        ? [safeSql`${getAddPrimaryKeySQL({ schema: target.schema, table: target.name, columns })};`]
+        : [],
+  }
 }
 
 const hasColumnForeignKey = ({
@@ -217,7 +152,6 @@ const hasColumnForeignKey = ({
  * dashboard and hence do not sit within their own stores
  */
 
-/** TODO: Refactor to do in a single transaction */
 export const createColumn = async ({
   projectRef,
   connectionString,
@@ -241,49 +175,26 @@ export const createColumn = async ({
 }) => {
   const toastId = _toastId ?? toast.loading(`Creating column "${payload.name}"...`)
   try {
-    // Once pg-meta supports composite keys, we can remove this logic
     const { isPrimaryKey, ...formattedPayload } = payload
-    await createDatabaseColumn({
-      projectRef: projectRef,
-      connectionString: connectionString,
-      payload: formattedPayload,
-    })
-
-    // Firing createColumn in createTable will bypass this block
-    if (isPrimaryKey) {
-      toast.loading('Assigning primary key to column...', { id: toastId })
-      // Same logic in createTable: Remove any primary key constraints first (we'll add it back later)
-      const existingPrimaryKeys = selectedTable.primary_keys.map((x) => x.name)
-
-      if (existingPrimaryKeys.length > 0 && primaryKey !== undefined) {
-        await dropConstraint(
-          projectRef,
-          connectionString,
-          payload.schema,
-          payload.table,
-          primaryKey.name
-        )
-      }
-
-      const primaryKeyColumns = existingPrimaryKeys.concat([formattedPayload.name])
-      await addPrimaryKey(
-        projectRef,
-        connectionString,
-        payload.schema,
-        payload.table,
-        primaryKeyColumns
+    const keys = isPrimaryKey
+      ? getPrimaryKeyStatements(selectedTable, primaryKey, [
+          ...selectedTable.primary_keys.map((key) => key.name),
+          payload.name,
+        ])
+      : undefined
+    const statements = [getCreateColumnSql(formattedPayload)]
+    if (keys) statements.push(...keys.drop, ...keys.add)
+    if (foreignKeyRelations.length > 0) {
+      statements.push(
+        getAddForeignKeySQL({ table: selectedTable, foreignKeys: foreignKeyRelations })
       )
     }
-
-    // Then add the foreign key constraints here
-    if (foreignKeyRelations.length > 0) {
-      await addForeignKey({
-        projectRef,
-        connectionString,
-        table: { schema: payload.schema, name: payload.table },
-        foreignKeys: foreignKeyRelations,
-      })
-    }
+    await executeEditorTransaction({
+      projectRef,
+      connectionString,
+      queryName: 'column-create',
+      statements,
+    })
 
     track?.(
       'table_column_created',
@@ -307,7 +218,6 @@ export const createColumn = async ({
   }
 }
 
-/** TODO: Include foreign key changes in the same transaction. */
 export const updateColumn = async ({
   projectRef,
   connectionString,
@@ -317,7 +227,6 @@ export const updateColumn = async ({
   primaryKey,
   foreignKeyRelations = [],
   existingForeignKeyRelations = [],
-  skipPKCreation,
   skipSuccessMessage = false,
   track,
 }: {
@@ -329,49 +238,41 @@ export const updateColumn = async ({
   primaryKey?: Constraint
   foreignKeyRelations?: ForeignKey[]
   existingForeignKeyRelations?: ForeignKeyConstraint[]
-  skipPKCreation?: boolean
   skipSuccessMessage?: boolean
   track?: Track
 }) => {
   try {
     const { isPrimaryKey, ...formattedPayload } = payload
     const hasColumnFieldChanges = Object.keys(formattedPayload).length > 0
-    const hasPrimaryKeyChange = !skipPKCreation && isPrimaryKey !== undefined
-    let primaryKeyChange
-    if (hasPrimaryKeyChange) {
-      const existingPrimaryKeys = selectedTable.primary_keys.map((x) => x.name)
-      if (existingPrimaryKeys.length > 0 && !primaryKey) {
-        throw new Error(
-          'Could not find the primary key constraint. Refresh the table and try again.'
+    const hasPrimaryKeyChange = isPrimaryKey !== undefined
+    const existingPrimaryKeys = selectedTable.primary_keys.map((key) => key.name)
+    const keys = hasPrimaryKeyChange
+      ? getPrimaryKeyStatements(
+          selectedTable,
+          primaryKey,
+          isPrimaryKey
+            ? existingPrimaryKeys.concat(formattedPayload.name ?? originalColumn.name)
+            : existingPrimaryKeys.filter((name) => name !== originalColumn.name)
         )
-      }
-      primaryKeyChange = {
-        constraintName: existingPrimaryKeys.length > 0 ? primaryKey?.name : undefined,
-        columns: isPrimaryKey
-          ? existingPrimaryKeys.concat(formattedPayload.name ?? originalColumn.name)
-          : existingPrimaryKeys.filter((name) => name !== originalColumn.name),
-      }
-    }
-
-    await updateDatabaseColumn({
+      : undefined
+    const foreignKeys = getForeignKeyStatements({
+      table: selectedTable,
+      foreignKeys: foreignKeyRelations,
+      existingForeignKeyRelations,
+      renamedColumns: formattedPayload.name
+        ? new Map([[originalColumn.name, formattedPayload.name]])
+        : new Map(),
+    })
+    const hasForeignKeyChange = foreignKeys.drop.length > 0 || foreignKeys.add.length > 0
+    const statements = [...foreignKeys.drop, ...(keys?.drop ?? [])]
+    if (hasColumnFieldChanges) statements.push(getUpdateColumnSql(originalColumn, formattedPayload))
+    statements.push(...(keys?.add ?? []), ...foreignKeys.add)
+    await executeEditorTransaction({
       projectRef,
       connectionString,
-      originalColumn,
-      payload: formattedPayload,
-      primaryKeyChange,
+      queryName: 'column-update',
+      statements,
     })
-
-    // Then update foreign keys
-    const hasForeignKeyChange =
-      foreignKeyRelations.length > 0
-        ? await updateForeignKeys({
-            projectRef,
-            connectionString,
-            table: { schema: originalColumn.schema, name: originalColumn.table },
-            foreignKeys: foreignKeyRelations,
-            existingForeignKeyRelations,
-          })
-        : false
 
     if (hasColumnFieldChanges || hasPrimaryKeyChange || hasForeignKeyChange) {
       track?.(
@@ -398,7 +299,6 @@ export const updateColumn = async ({
   }
 }
 
-/** TODO: Refactor to do in a single transaction */
 export const duplicateTable = async (
   projectRef: string,
   connectionString: string | undefined | null,
@@ -415,67 +315,38 @@ export const duplicateTable = async (
   const { name: sourceTableName, schema: sourceTableSchema } = duplicateTable
   const duplicatedTableName = payload.name
 
-  // The following query will copy the structure of the table along with indexes, constraints and
-  // triggers. However, foreign key constraints are not duplicated over - has to be done separately
-  await executeSql({
+  const source = { sourceTableName, sourceTableSchema, duplicatedTableName }
+  const target = { schema: sourceTableSchema, name: duplicatedTableName }
+  const statements = [getDuplicateTableSQL({ ...source, comment: payload.comment })]
+  if (foreignKeyRelations.length > 0) {
+    statements.push(getAddForeignKeySQL({ table: target, foreignKeys: foreignKeyRelations }))
+  }
+  if (isDuplicateRows) {
+    statements.push(getDuplicateRowsSQL(source))
+    for (const column of duplicateTable.columns ?? []) {
+      if (column.is_identity) {
+        statements.push(
+          getDuplicateIdentitySequenceSQL({
+            sourceTableSchema,
+            duplicatedTableName,
+            columnName: column.name,
+          })
+        )
+      }
+    }
+  }
+  if (isRLSEnabled) {
+    statements.push(
+      safeSql`${getEnableRLSSQL({ schema: sourceTableSchema, table: duplicatedTableName })};`
+    )
+  }
+  await executeEditorTransaction({
     projectRef,
     connectionString,
-    sqlOrigin: 'studio',
     queryName: 'table-duplicate',
-    sql: getDuplicateTableSQL({
-      sourceTableName,
-      sourceTableSchema,
-      duplicatedTableName,
-      comment: payload.comment,
-    }),
-    grant: unguarded.migrating,
+    statements,
   })
   await queryClient.invalidateQueries({ queryKey: tableKeys.list(projectRef, sourceTableSchema) })
-
-  // Duplicate foreign key constraints over
-  if (foreignKeyRelations.length > 0) {
-    await addForeignKey({
-      projectRef,
-      connectionString,
-      table: { ...duplicateTable, name: payload.name },
-      foreignKeys: foreignKeyRelations,
-    })
-  }
-
-  // Duplicate rows if needed
-  if (isDuplicateRows) {
-    await executeSql({
-      projectRef,
-      connectionString,
-      sqlOrigin: 'studio',
-      queryName: 'table-duplicate-rows',
-      sql: getDuplicateRowsSQL({
-        sourceTableName,
-        sourceTableSchema,
-        duplicatedTableName,
-      }),
-      grant: unguarded.migrating,
-    })
-
-    // Insert into does not copy over auto increment sequences, so we manually do it next if any
-    const columns = duplicateTable.columns ?? []
-    const identityColumns = columns.filter((column) => column.identity_generation !== null)
-    identityColumns.map(async (column) => {
-      await executeSql({
-        projectRef,
-        connectionString,
-        sqlOrigin: 'studio',
-        queryName: 'table-duplicate-identity-sequence',
-        sql: getDuplicateIdentitySequenceSQL({
-          sourceTableName,
-          sourceTableSchema,
-          duplicatedTableName,
-          columnName: column.name,
-        }),
-        grant: unguarded.migrating,
-      })
-    })
-  }
 
   const tables = await queryClient.fetchQuery({
     queryKey: tableKeys.list(projectRef, sourceTableSchema),
@@ -483,20 +354,12 @@ export const duplicateTable = async (
       getTables({ projectRef, connectionString, schema: sourceTableSchema }, signal),
   })
 
-  const duplicatedTable = find(tables, { schema: sourceTableSchema, name: duplicatedTableName })!
-
-  if (isRLSEnabled) {
-    await updateTableMutation({
-      projectRef,
-      connectionString,
-      id: duplicatedTable?.id!,
-      name: duplicatedTable?.name!,
-      schema: duplicatedTable?.schema!,
-      payload: { rls_enabled: isRLSEnabled },
-    })
-  }
-
-  return duplicatedTable
+  const copy = tables.find((table) => table.schema === target.schema && table.name === target.name)
+  if (!copy)
+    throw new Error(
+      `Created table "${duplicatedTableName}" but could not reload it. Refresh the table list.`
+    )
+  return copy
 }
 
 export const createTable = async ({
@@ -549,22 +412,7 @@ export const createTable = async ({
       { schema: payload.schema, name: payload.name } as RetrieveTableResult,
       { ...column, isPrimaryKey: false }
     )
-    const { sql: columnSQL } = pgMeta.columns.create({
-      schema: columnPayload.schema,
-      table: columnPayload.table,
-      name: columnPayload.name,
-      type: columnPayload.type,
-      default_value: columnPayload.defaultValue,
-      default_value_format: columnPayload.defaultValueFormat,
-      is_identity: columnPayload.isIdentity,
-      is_nullable: columnPayload.isNullable,
-      is_primary_key: columnPayload.isPrimaryKey,
-      is_unique: columnPayload.isUnique,
-      comment: columnPayload.comment,
-      check: columnPayload.check,
-      no_transaction: true,
-    })
-    sqlStatements.push(columnSQL)
+    sqlStatements.push(getCreateColumnSql(columnPayload))
   }
 
   // 4. Add primary key constraint (supports composite keys)
@@ -755,7 +603,6 @@ export const createTable = async ({
   return { table }
 }
 
-/** TODO: Refactor to do in a single transaction */
 /** Maps the original name to the new name of every existing column that is renamed in the form. */
 export const getRenamedColumns = ({
   table,
@@ -800,7 +647,7 @@ const getForeignKeysToRewrite = ({
 /**
  * Returns a name that one renamed column is moving to while another renamed column still holds it,
  * as when two columns swap names. Columns are renamed one at a time, so whether the save works
- * depends on the order of the columns in the form, and a failure leaves earlier renames written.
+ * depends on the order of the columns in the form.
  */
 export const findRenameConflict = (renamedColumns: ReadonlyMap<string, string>) =>
   [...renamedColumns.values()].find((newName) => renamedColumns.has(newName))
@@ -852,7 +699,7 @@ export const applyRenamesToForeignKey = ({
   updatedTable,
 }: {
   foreignKey: ForeignKey
-  existing: Pick<ForeignKeyConstraint, 'source_columns'>
+  existing?: Pick<ForeignKeyConstraint, 'source_columns'>
   renamedColumns: ReadonlyMap<string, string>
   originalTable: { schema: string; name: string }
   updatedTable: { schema: string; name: string }
@@ -869,7 +716,7 @@ export const applyRenamesToForeignKey = ({
     columns: foreignKey.columns.map((column, index) => ({
       ...column,
       source:
-        column.source === existing.source_columns[index]
+        column.source === existing?.source_columns[index]
           ? (renamedColumns.get(column.source) ?? column.source)
           : column.source,
       target: referencesSelf ? (renamedColumns.get(column.target) ?? column.target) : column.target,
@@ -947,8 +794,7 @@ const performTableUpdate = async ({
     foreignKeys: foreignKeyRelations,
     existingForeignKeyRelations,
   })
-  // Whichever column the key was picked from, a key rewritten after renames that run into each
-  // other can end up half-applied, so stop here instead of relying on the source matching below
+  // Do not guess which column a rewritten foreign key should reference.
   const renameConflict =
     foreignKeysToRewrite.length > 0 ? findRenameConflict(plannedRenames) : undefined
   if (renameConflict !== undefined) {
@@ -970,168 +816,89 @@ const performTableUpdate = async ({
     }
   }
 
-  // Only renames that succeeded: a failed column update leaves the old name in place, and a
-  // foreign key must not be pointed at a name that was never written
-  const committedRenames = new Map<string, string>()
-
-  const { isUpdated: isPrimaryKeyUpdated, columnNames: primaryKeyColumns } = getPrimaryKeyChange({
+  const updatedTable = {
+    ...table,
+    name: payload.name ?? table.name,
+    schema: payload.schema ?? table.schema,
+  }
+  const { isUpdated, columnNames } = getPrimaryKeyChange({ table, columns })
+  const keys = isUpdated
+    ? getPrimaryKeyStatements(table, primaryKey, columnNames, updatedTable)
+    : undefined
+  const foreignKeys = getForeignKeyStatements({
     table,
-    columns,
+    target: updatedTable,
+    foreignKeys: foreignKeyRelations,
+    existingForeignKeyRelations,
+    renamedColumns: plannedRenames,
   })
 
-  if (isPrimaryKeyUpdated) {
-    // Remove any primary key constraints first (we'll add it back later)
-    // If we do it later, and if the user deleted a PK column, we'd need to do
-    // an additional check when removing PK if the column in the PK was removed
-    // So doing this one step earlier, lets us skip that additional check.
-    if (primaryKey !== undefined) {
-      await dropConstraint(projectRef, connectionString, table.schema, table.name, primaryKey.name)
-    }
+  // Drop constraints against the original relation. All subsequent column edits
+  // and replacement constraints must use its name and schema after the move.
+  const statements = [...foreignKeys.drop, ...(keys?.drop ?? [])]
+  const hasTableChanges = !isEmpty(payload)
+  if (hasTableChanges) {
+    statements.push(pgMeta.tables.update(table, { ...payload, no_transaction: true }).sql)
   }
 
-  if (Object.keys(payload).length > 0) {
-    await updateTableMutation({
+  const originalColumns = table.columns ?? []
+  const retainedIds = new Set(columns.map((column) => column.id))
+  const target = { schema: updatedTable.schema, table: updatedTable.name }
+  for (const column of originalColumns) {
+    if (!retainedIds.has(column.id)) {
+      statements.push(pgMeta.columns.remove({ ...target, name: column.name }).sql)
+    }
+  }
+  const byId = new Map(originalColumns.map((column) => [column.id, column]))
+  for (const column of columns) {
+    if (column.isNewColumn) {
+      const columnPayload = generateCreateColumnPayload(updatedTable, {
+        ...column,
+        isPrimaryKey: false,
+      })
+      statements.push(getCreateColumnSql(columnPayload))
+      continue
+    }
+    const originalColumn = byId.get(column.id)
+    if (!originalColumn) {
+      throw new Error(`Could not find column "${column.name}". Refresh the table and try again.`)
+    }
+    const { isPrimaryKey: _isPrimaryKey, ...changes } = generateUpdateColumnPayload(
+      originalColumn,
+      updatedTable,
+      column
+    )
+    if (!isEmpty(changes))
+      statements.push(getUpdateColumnSql({ ...originalColumn, ...target }, changes))
+  }
+  statements.push(...(keys?.add ?? []), ...foreignKeys.add)
+  if (statements.length > 0) {
+    toast.loading(`Updating table ${table.name}...`, { id: toastId })
+    await executeEditorTransaction({
       projectRef,
       connectionString,
-      id: table.id,
-      name: table.name,
-      schema: table.schema,
-      payload,
+      queryName: 'table-update',
+      statements,
     })
-    await queryClient.invalidateQueries({
-      queryKey: tableKeys.infiniteListPrefix(projectRef, table.schema),
-    })
-    if (payload.schema && payload.schema !== table.schema) {
-      await queryClient.invalidateQueries({
-        queryKey: tableKeys.infiniteListPrefix(projectRef, payload.schema),
-      })
-    }
   }
 
   if (payload.rls_enabled === true) {
     track('table_rls_enabled', {
       method: 'table_editor',
-      schema_name: table.schema,
-      table_name: payload.name ?? table.name,
+      schema_name: updatedTable.schema,
+      table_name: updatedTable.name,
     })
   }
-
-  const updatedTable = await queryClient.fetchQuery({
-    queryKey: tableKeys.retrieve(
-      projectRef,
-      payload.name ?? table.name,
-      payload.schema ?? table.schema
-    ),
-    queryFn: ({ signal }) =>
-      getTable(
-        {
-          projectRef,
-          connectionString,
-          name: payload.name ?? table.name,
-          schema: payload.schema ?? table.schema,
-        },
-        signal
-      ),
-  })
-
-  const originalColumns = updatedTable.columns ?? []
-  const columnIds = columns.map((column) => column.id)
-
-  // Delete any removed columns
-  const columnsToRemove = originalColumns.filter((column) => !columnIds.includes(column.id))
-  for (const column of columnsToRemove) {
-    toast.loading(`Removing column ${column.name} from ${updatedTable.name}`, { id: toastId })
-    await deleteDatabaseColumn({
-      projectRef,
-      connectionString,
-      column,
+  if (hasTableChanges) {
+    await queryClient.invalidateQueries({
+      queryKey: tableKeys.infiniteListPrefix(projectRef, table.schema),
     })
-  }
-
-  // Add any new columns / Update any existing columns
-  let hasError = false
-  let hasColumnChanges = columnsToRemove.length > 0
-  for (const column of columns) {
-    if (!column.id.includes(table.id.toString())) {
-      toast.loading(`Adding column ${column.name} to ${updatedTable.name}`, { id: toastId })
-      // Ensure that columns do not created as primary key first, cause the primary key will
-      // be added later on further down in the code
-      const columnPayload = generateCreateColumnPayload(updatedTable, {
-        ...column,
-        isPrimaryKey: false,
+    if (updatedTable.schema !== table.schema) {
+      await queryClient.invalidateQueries({
+        queryKey: tableKeys.infiniteListPrefix(projectRef, updatedTable.schema),
       })
-      const { error } = await createColumn({
-        projectRef: projectRef,
-        connectionString: connectionString,
-        payload: columnPayload,
-        selectedTable: updatedTable,
-        skipSuccessMessage: true,
-        toastId,
-      })
-      if (!!error) hasError = true
-      else hasColumnChanges = true
-    } else {
-      const originalColumn = find(table.columns, { id: column.id })
-      if (originalColumn) {
-        const columnPayload = generateUpdateColumnPayload(originalColumn, updatedTable, column)
-        if (!isEmpty(columnPayload)) {
-          toast.loading(`Updating column ${column.name} from ${updatedTable.name}`, { id: toastId })
-
-          const res = await updateColumn({
-            projectRef: projectRef,
-            connectionString: connectionString,
-            // Use the updated table name and schema since the table might have been renamed
-            originalColumn: {
-              ...originalColumn,
-              table: updatedTable.name,
-              schema: updatedTable.schema,
-            },
-            payload: columnPayload,
-            selectedTable: updatedTable,
-            skipPKCreation: true,
-            skipSuccessMessage: true,
-          })
-          if (res?.error) {
-            hasError = true
-            toast.error(`Failed to update column "${column.name}": ${res.error.message}`)
-          } else {
-            hasColumnChanges = true
-            if (columnPayload.name !== undefined) {
-              committedRenames.set(originalColumn.name, columnPayload.name)
-            }
-          }
-        }
-      }
     }
   }
-
-  // Then add back the primary keys again
-  if (isPrimaryKeyUpdated && primaryKeyColumns.length > 0) {
-    await addPrimaryKey(
-      projectRef,
-      connectionString,
-      updatedTable.schema,
-      updatedTable.name,
-      primaryKeyColumns
-    )
-  }
-
-  // Foreign keys will get updated here accordingly
-  const hasForeignKeyChanges = await updateForeignKeys({
-    projectRef,
-    connectionString,
-    table: updatedTable,
-    foreignKeys: foreignKeyRelations,
-    existingForeignKeyRelations,
-    resolveRenames: (foreignKey, existing) =>
-      applyRenamesToForeignKey({
-        foreignKey,
-        existing,
-        renamedColumns: committedRenames,
-        originalTable: { schema: table.schema, name: table.name },
-        updatedTable: { schema: updatedTable.schema, name: updatedTable.name },
-      }),
-  })
 
   await invalidateTableMetadata(queryClient, {
     projectRef,
@@ -1144,20 +911,13 @@ const performTableUpdate = async ({
     includeLint: true,
   })
 
-  const hasChanges =
-    Object.keys(payload).length > 0 ||
-    hasColumnChanges ||
-    isPrimaryKeyUpdated ||
-    hasForeignKeyChanges
-
   return {
     table: await prefetchTableEditor(queryClient, {
       projectRef,
       connectionString,
       id: table.id,
     }),
-    hasError,
-    hasChanges,
+    hasChanges: statements.length > 0,
     columnCountChanged: columns.length !== originalColumns.length,
   }
 }
@@ -1166,10 +926,7 @@ export const updateTable = async (args: Parameters<typeof performTableUpdate>[0]
   try {
     return await performTableUpdate(args)
   } catch (error) {
-    // Writes made before the failure are committed, so refresh what the editor reads. Otherwise a
-    // retry would plan its renames against the table as it was before this save. The foreign key
-    // list is left alone: the editor stays open and refetching it would reset the user's pending
-    // foreign key edits to the saved ones.
+    // Refresh metadata after a failed save or readback without resetting pending foreign key edits.
     const { projectRef, table, payload } = args
     await invalidateTableMetadata(getQueryClient(), {
       projectRef,
@@ -1465,55 +1222,40 @@ export async function insertTableRows({
   }
 }
 
-const updateForeignKeys = async ({
-  projectRef,
-  connectionString,
+const getForeignKeyStatements = ({
   table,
+  target = table,
   foreignKeys,
   existingForeignKeyRelations,
-  resolveRenames = (foreignKey) => foreignKey,
+  renamedColumns,
 }: {
-  projectRef: string
-  connectionString?: string | null
   table: { schema: string; name: string }
+  target?: { schema: string; name: string }
   foreignKeys: ForeignKey[]
   existingForeignKeyRelations: ForeignKeyConstraint[]
-  /** Applied only to the foreign keys that get rewritten, after change detection, so a rename on its own never rewrites one */
-  resolveRenames?: (foreignKey: ForeignKey, existing: ForeignKeyConstraint) => ForeignKey
+  renamedColumns: ReadonlyMap<string, string>
 }) => {
-  // Foreign keys will get updated here accordingly
-  const relationsToAdd = foreignKeys.filter((x) => typeof x.id === 'string')
-  if (relationsToAdd.length > 0) {
-    await addForeignKey({
-      projectRef,
-      connectionString,
-      table,
-      foreignKeys: relationsToAdd,
+  const rewrites = getForeignKeysToRewrite({ foreignKeys, existingForeignKeyRelations })
+  const removed = [
+    ...foreignKeys.filter((key) => key.toRemove && typeof key.id === 'number'),
+    ...rewrites.map(({ foreignKey }) => foreignKey),
+  ]
+  const added = [
+    ...foreignKeys
+      .filter((key) => typeof key.id === 'string' && !key.toRemove)
+      .map((foreignKey) => ({ foreignKey, existing: undefined })),
+    ...rewrites,
+  ].map(({ foreignKey, existing }) =>
+    applyRenamesToForeignKey({
+      foreignKey,
+      existing,
+      renamedColumns,
+      originalTable: table,
+      updatedTable: target,
     })
+  )
+  return {
+    drop: removed.length ? [getRemoveForeignKeySQL({ table, foreignKeys: removed })] : [],
+    add: added.length ? [getAddForeignKeySQL({ table: target, foreignKeys: added })] : [],
   }
-
-  const relationsToRemove = foreignKeys.filter((x) => x.toRemove)
-  if (relationsToRemove.length > 0) {
-    await removeForeignKey({
-      projectRef,
-      connectionString,
-      table,
-      foreignKeys: relationsToRemove,
-    })
-  }
-
-  const relationsToUpdate = getForeignKeysToRewrite({
-    foreignKeys,
-    existingForeignKeyRelations,
-  }).map(({ foreignKey, existing }) => resolveRenames(foreignKey, existing))
-  if (relationsToUpdate.length > 0) {
-    await updateForeignKey({
-      projectRef,
-      connectionString,
-      table,
-      foreignKeys: relationsToUpdate,
-    })
-  }
-
-  return relationsToAdd.length > 0 || relationsToRemove.length > 0 || relationsToUpdate.length > 0
 }

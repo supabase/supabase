@@ -838,7 +838,7 @@ export const SidePanelEditor = ({
       } else if (action === 'update' && targetTable) {
         toastId = toast.loading(`Updating table: ${targetTable.name}...`)
 
-        const { table, hasError, hasChanges, columnCountChanged } = await updateTable({
+        const { table, hasChanges, columnCountChanged } = await updateTable({
           projectRef: project?.ref!,
           connectionString: project?.connectionString,
           toastId,
@@ -867,7 +867,7 @@ export const SidePanelEditor = ({
         }
 
         const didUpdateTable = hasChanges || realtimeResult.didChange
-        const didFail = hasError || realtimeResult.hasError || apiAccessResult.hasError
+        const didFail = realtimeResult.hasError || apiAccessResult.hasError
         if (didUpdateTable && !didFail) {
           track(
             'table_updated',
@@ -876,18 +876,12 @@ export const SidePanelEditor = ({
           )
         }
 
-        if (hasError) {
-          toast.warning(
-            `Table ${table.name} has been updated but there were some errors. Please check these errors separately.`
-          )
-        } else {
-          if (payload.name) {
-            // [Joshen] Only table entities can be updated via the dashboard
-            const tabId = createTabId(ENTITY_TYPE.TABLE, { id: targetTable.id })
-            tabsSnap.updateTab(tabId, { label: payload.name })
-          }
-          toast.success(`Successfully updated ${table.name}!`, { id: toastId })
+        if (payload.name) {
+          // [Joshen] Only table entities can be updated via the dashboard
+          const tabId = createTabId(ENTITY_TYPE.TABLE, { id: targetTable.id })
+          tabsSnap.updateTab(tabId, { label: payload.name })
         }
+        toast.success(`Successfully updated ${table.name}!`, { id: toastId })
       }
     } catch (error: any) {
       saveTableError = true
