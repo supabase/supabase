@@ -8,10 +8,8 @@ import {
   useRealtimeChat,
   type ChatMessage,
 } from '../composables/useRealtimeChat'
-  // @ts-ignore
-import Button from '@/components/ui/Button.vue'
-  // @ts-ignore
-import Input from '@/components/ui/Input.vue'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 
 interface RealtimeChatProps {
   roomName: string
@@ -24,15 +22,16 @@ const props = defineProps<RealtimeChatProps>()
 
 const initialMessages = computed(() => props.messages ?? [])
 
-const { containerRef, scrollToBottom } = useChatScroll()
+const chatScroll = useChatScroll()
 
 const { messages: realtimeMessages, sendMessage, isConnected } =
-  useRealtimeChat({
-    roomName: props.roomName,
-    username: props.username,
-  })
+  useRealtimeChat(props)
 
 const newMessage = ref('')
+
+watch(() => props.roomName, () => {
+  newMessage.value = ''
+})
 
 /**
  * Merge + dedupe + sort
@@ -58,7 +57,7 @@ watch(allMessages, (messages) => {
     props.onMessage(messages)
   }
 
-  scrollToBottom()
+  chatScroll.scrollToBottom()
 }, { flush: 'post' })
 
 function handleSendMessage() {
@@ -73,7 +72,7 @@ function handleSendMessage() {
   <div class="flex flex-col h-full w-full bg-background text-foreground antialiased">
     <!-- Messages -->
     <div
-      ref="containerRef"
+      :ref="chatScroll.containerRef"
       class="flex-1 overflow-y-auto p-4 space-y-4"
     >
       <div
@@ -92,10 +91,7 @@ function handleSendMessage() {
           <ChatMessageItem
             :message="message"
             :isOwnMessage="message.user.name === props.username"
-            :showHeader="
-              !allMessages[index - 1] ||
-              allMessages[index - 1].user.name !== message.user.name
-            "
+            :showHeader="allMessages[index - 1]?.user.name !== message.user.name"
           />
         </div>
       </div>

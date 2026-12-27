@@ -1,4 +1,4 @@
-import { onUnmounted, ref, watch } from 'vue'
+import { ref, watch } from 'vue'
 
 // @ts-ignore
 import { createClient } from '@/lib/supabase/client'
@@ -23,47 +23,40 @@ export function useRealtimeChat(props: UseRealtimeChatProps) {
   const supabase = createClient()
 
   const messages = ref<ChatMessage[]>([])
-  const channel = ref<ReturnType<typeof supabase.channel> | null>(null)
   const isConnected = ref(false)
-
-  function cleanup() {
-    if (channel.value) {
-      supabase.removeChannel(channel.value)
-      channel.value = null
-    }
-  }
-
-  function setupChannel() {
-    if (!props.roomName) return
-
-    const newChannel = supabase.channel(props.roomName)
-
-    newChannel
-      .on('broadcast', { event: EVENT_MESSAGE_TYPE }, (payload: { payload: ChatMessage }) => {
-        messages.value.push(payload.payload as ChatMessage)
-      })
-      .subscribe((status: string) => {
-        isConnected.value = status === 'SUBSCRIBED'
-      })
-
-    channel.value = newChannel
-  }
+  let channel: ReturnType<typeof supabase.channel> | null = null
 
   watch(
     () => props.roomName,
-    () => {
-      cleanup()
-      setupChannel()
+    (roomName, _, onCleanup) => {
+      messages.value = []
+      isConnected.value = false
+      if (!roomName || typeof window === 'undefined') return
+
+      const newChannel = supabase.channel(roomName)
+      channel = newChannel
+      let active = true
+
+      onCleanup(() => {
+        // Ignore callbacks that arrive while the previous channel is leaving.
+        active = false
+        channel = null
+        supabase.removeChannel(newChannel)
+      })
+
+      newChannel
+        .on('broadcast', { event: EVENT_MESSAGE_TYPE }, (payload: { payload: ChatMessage }) => {
+          if (active) messages.value.push(payload.payload)
+        })
+        .subscribe((status: string) => {
+          if (active) isConnected.value = status === 'SUBSCRIBED'
+        })
     },
     { immediate: true }
   )
 
-  onUnmounted(() => {
-    cleanup()
-  })
-
   async function sendMessage(content: string) {
-    if (!channel.value || !isConnected.value) return
+    if (!channel || !isConnected.value) return
 
     const message: ChatMessage = {
       id: crypto.randomUUID(),
@@ -77,7 +70,7 @@ export function useRealtimeChat(props: UseRealtimeChatProps) {
     // Optimistic update
     messages.value.push(message)
 
-    await channel.value.send({
+    await channel.send({
       type: 'broadcast',
       event: EVENT_MESSAGE_TYPE,
       payload: message,
