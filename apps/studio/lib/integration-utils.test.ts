@@ -88,6 +88,28 @@ describe('integration-utils', () => {
       expect(result).toContain('create table if not exists supabase_migrations.schema_migrations')
     })
 
+    it.each([
+      [
+        'https://github.com/org/repo',
+        'https://api.github.com/repos/org/repo/contents//supabase',
+        'https://api.github.com/repos/org/repo/contents//supabase/migrations',
+      ],
+      [
+        'https://github.com/org/repo/tree/main/examples/app',
+        'https://api.github.com/repos/org/repo/contents/examples/app/supabase?ref=main',
+        'https://api.github.com/repos/org/repo/contents/examples/app/supabase/migrations?ref=main',
+      ],
+    ])('should only send a ref when the URL has a branch: %s', async (externalId, ...urls) => {
+      const { fetchHandler } = await import('@/data/fetchers')
+      const mockFetchHandler = vi.mocked(fetchHandler)
+      mockFetchHandler.mockReset()
+      mockFetchHandler.mockImplementation(async () => new Response('[]'))
+
+      await getInitialMigrationSQLFromGitHubRepo(externalId)
+
+      expect(mockFetchHandler.mock.calls.map(([url]) => url)).toEqual(urls)
+    })
+
     it('should handle GitHub API errors gracefully', async () => {
       const mockGitHubUrl = 'https://github.com/org/repo/tree/main/examples/with-supabase'
 
