@@ -139,7 +139,14 @@ const buildFolder = (name: string) => {
 const sanitizeName = (name: string): string => {
   // Remove path traversal sequences and normalize
   const sanitized = path.basename(name)
-  if (sanitized !== name || name.includes('\0')) {
+  if (
+    !name ||
+    name === '.' ||
+    name === '..' ||
+    name.includes('\\') ||
+    sanitized !== name ||
+    name.includes('\0')
+  ) {
     throw new Error('Invalid name: path traversal or null bytes detected')
   }
   return sanitized
@@ -443,6 +450,9 @@ export async function updateSnippet(id: string, updates: DeepPartial<Snippet>): 
     foundSnippet.folderId,
     foundSnippet.createdAt
   )
+
+  const effectiveName = updates.name ?? snippet.name
+  sanitizeName(effectiveName)
 
   // it's easier to delete the old file first and then recreate a new one
   await deleteSnippet(snippet.id)

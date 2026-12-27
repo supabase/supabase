@@ -31,6 +31,13 @@ describe('parseSemver', () => {
     expect(parseSemver('invalid')).toBeNull()
   })
 
+  it('should return null for segments with trailing non-digits', () => {
+    expect(parseSemver('1.2abc')).toBeNull()
+    expect(parseSemver('1.2-rc1')).toBeNull()
+    expect(parseSemver('1.2.3+build')).toBeNull()
+    expect(parseSemver('1..3')).toBeNull()
+  })
+
   it('should return null for negative numbers', () => {
     expect(parseSemver('-1.2.3')).toBeNull()
     expect(parseSemver('1.-2.3')).toBeNull()

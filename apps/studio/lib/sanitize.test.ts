@@ -159,4 +159,27 @@ describe('sanitizeArrayOfObjects', () => {
     expect(result[0]).toBe('<blocked>')
     expect(result[1]).toBe('visible')
   })
+
+  it('redacts secrets and PII inside URL instances', () => {
+    const [result] = sanitizeArrayOfObjects([
+      {
+        url: new URL('https://alice:hunter2@example.com/callback?token=abc123&next=/home'),
+      },
+    ]) as Array<any>
+
+    expect(result.url).not.toContain('alice')
+    expect(result.url).not.toContain('hunter2')
+    expect(result.url).not.toContain('abc123')
+    expect(result.url).toContain('next=%2Fhome')
+  })
+
+  it('redacts IP-literal hostnames and sensitive search-param names in URLs', () => {
+    const [result] = sanitizeArrayOfObjects([
+      new URL('https://192.168.0.1/admin?user@example.com=1'),
+    ]) as Array<any>
+
+    expect(result).not.toContain('192.168.0.1')
+    expect(result).not.toContain('user@example.com')
+    expect(result).toContain('redacted.invalid')
+  })
 })
