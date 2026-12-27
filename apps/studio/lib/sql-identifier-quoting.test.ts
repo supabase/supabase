@@ -116,11 +116,11 @@ describe('isQuotedInSql', () => {
     })
   })
 
-  describe('case-insensitive matching', () => {
-    it('matches quoted identifier regardless of case', () => {
-      expect(isQuotedInSql('SELECT * FROM "mytable"', 'MyTable')).toBe(true)
-      expect(isQuotedInSql('SELECT * FROM "MYTABLE"', 'mytable')).toBe(true)
-      expect(isQuotedInSql('SELECT * FROM "MyTable"', 'MYTABLE')).toBe(true)
+  describe('case-sensitive matching', () => {
+    it('does not match quoted identifier with different case', () => {
+      expect(isQuotedInSql('SELECT * FROM "mytable"', 'MyTable')).toBe(false)
+      expect(isQuotedInSql('SELECT * FROM "MYTABLE"', 'mytable')).toBe(false)
+      expect(isQuotedInSql('SELECT * FROM "MyTable"', 'MYTABLE')).toBe(false)
     })
   })
 

@@ -451,6 +451,9 @@ export async function updateSnippet(id: string, updates: DeepPartial<Snippet>): 
     foundSnippet.createdAt
   )
 
+  const effectiveName = updates.name ?? snippet.name
+  sanitizeName(effectiveName)
+
   // it's easier to delete the old file first and then recreate a new one
   await deleteSnippet(snippet.id)
 

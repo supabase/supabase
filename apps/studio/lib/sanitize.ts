@@ -195,7 +195,32 @@ export function sanitizeArrayOfObjects(
         return out
       }
 
-      if (value instanceof URL) return redactString(value.toString())
+      if (value instanceof URL) {
+        const sanitizedUrl = new URL(value.toString())
+        if (sanitizedUrl.username) sanitizedUrl.username = redaction
+        if (sanitizedUrl.password) sanitizedUrl.password = redaction
+        if (sanitizedUrl.pathname.length > 0 && sanitizedUrl.pathname.length <= 2048) {
+          sanitizedUrl.pathname = sanitizedUrl.pathname
+            .split('/')
+            .map((segment) => (segment.length <= 512 ? redactString(segment) : redaction))
+            .join('/')
+        } else if (sanitizedUrl.pathname.length > 2048) {
+          sanitizedUrl.pathname = `/${redaction}`
+        }
+        const newSearchParams = new URLSearchParams()
+        for (const [k, v] of sanitizedUrl.searchParams.entries()) {
+          newSearchParams.append(
+            k,
+            shouldRedactByKey(k) || v.length > 2048 ? redaction : redactString(v)
+          )
+        }
+        sanitizedUrl.search = newSearchParams.toString()
+        if (sanitizedUrl.hash) {
+          sanitizedUrl.hash =
+            sanitizedUrl.hash.length > 2048 ? `#${redaction}` : redactString(sanitizedUrl.hash)
+        }
+        return sanitizedUrl.toString()
+      }
       if (value instanceof Error) {
         const o = {
           name: value.name,
