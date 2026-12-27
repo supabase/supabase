@@ -1248,6 +1248,15 @@ export const formatRowsForInsert = ({
   })
 }
 
+// FileReader instead of `file.text()`, which ignores the byte order mark of UTF-16 files
+const readFileAsText = (file: File) =>
+  new Promise<string>((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(String(reader.result))
+    reader.onerror = () => reject(reader.error)
+    reader.readAsText(file)
+  })
+
 export async function insertRowsViaSpreadsheet({
   projectRef,
   connectionString,
@@ -1270,15 +1279,27 @@ export async function insertRowsViaSpreadsheet({
   let chunkNumber = 0
   let insertError: unknown = undefined
   const t1 = new Date()
+
+  // Papa Parse decodes each slice of a file on its own, which corrupts multi-byte characters that are
+  // split between two slices (mholt/PapaParse#1132). Decode the whole file first and chunk the text.
+  let text: string
+  try {
+    text = await readFileAsText(file)
+  } catch (error) {
+    return { error }
+  }
+  // Chunks of text are measured in characters, so convert CHUNK_SIZE to keep the inserts as small
+  const chunkSize = Math.ceil((CHUNK_SIZE * text.length) / file.size)
+
   return new Promise((resolve) => {
-    Papa.parse(file, {
+    Papa.parse(text, {
       header: true,
       // dynamicTyping has to be disabled so that "00001" doesn't get parsed as 1.
       dynamicTyping: false,
       skipEmptyLines: true,
-      chunkSize: CHUNK_SIZE,
+      chunkSize,
       quoteChar: file.type === 'text/tab-separated-values' ? '' : '"',
-      chunk: async (results, parser) => {
+      chunk: async (results: Papa.ParseResult<unknown>, parser: Papa.Parser) => {
         parser.pause()
 
         const formattedData = formatRowsForInsert({
