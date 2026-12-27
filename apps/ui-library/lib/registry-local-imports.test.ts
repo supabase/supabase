@@ -9,7 +9,9 @@ import { items } from '../public/r/registry.json'
 import { readRegistryItem } from './process-registry'
 import { getInstalledPath, resolveRegistryItem } from './registry-resolution'
 
-it('resolves relative TypeScript imports using only the files each registry item ships', () => {
+const registryAlias = /^@\/registry\/default\/(?:blocks|clients|platform)\/[^/]+\//
+
+it('resolves local TypeScript imports using only the files each registry item ships', () => {
   const dir = fileURLToPath(new URL('../public/r/', import.meta.url))
   const registry = new Map(
     items.map(({ name }) => [name, readRegistryItem(join(dir, name + '.json'))])
@@ -26,9 +28,18 @@ it('resolves relative TypeScript imports using only the files each registry item
 
   for (const name of registry.keys()) {
     const item = resolveRegistryItem((key) => registry.get(key), name)
+    const paths: Record<string, string[]> = {}
+    const aliasSources = new Set<string>()
     const files = item.files.map((file) => {
       if (file.content == null) throw new Error(`Missing content for ${file.path}`)
-      return ['/' + getInstalledPath(file), file.content] as const
+      const path = '/' + getInstalledPath(file)
+      // The installer maps each block, bundled client and platform prefix to the app root.
+      const prefix = ('@/' + file.path).match(registryAlias)?.[0]
+      if (prefix) {
+        paths[prefix + '*'] = ['/*']
+        aliasSources.add(path)
+      }
+      return [path, file.content] as const
     })
     const rootFiles = files.map(([path]) => path).filter((path) => /\.tsx?$/.test(path))
     if (!rootFiles.length) continue
@@ -36,7 +47,7 @@ it('resolves relative TypeScript imports using only the files each registry item
     // A file in the checkout or a different block must not satisfy a missing import.
     using snapshot = api.createSnapshot({
       fileSystem: createFileSystem(files),
-      createPrograms: [{ rootFiles, compilerOptions }],
+      createPrograms: [{ rootFiles, compilerOptions: { ...compilerOptions, paths } }],
     })
     const [program] = snapshot.operation.createdPrograms
     for (const path of rootFiles) {
@@ -44,7 +55,9 @@ it('resolves relative TypeScript imports using only the files each registry item
       if (!source) throw new Error(`${name}: could not load ${path}`)
       for (const specifier of source.imports.filter(isStringLiteralLikeNode)) {
         const request = specifier.text
-        if (!request.startsWith('./') && !request.startsWith('../')) continue
+        const relative = request.startsWith('./') || request.startsWith('../')
+        const alias = aliasSources.has(path) && registryAlias.test(request)
+        if (!relative && !alias) continue
         // Leave assets and Vue single-file components to their respective loaders.
         const extension = posix.extname(request)
         if (extension && !/^\.[cm]?[jt]sx?$/.test(extension)) continue
