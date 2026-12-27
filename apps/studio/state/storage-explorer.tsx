@@ -703,7 +703,6 @@ export function createStorageExplorerState({
           name: originalName,
           status: STORAGE_ROW_STATUS.LOADING,
           columnIndex,
-          updatedName: newName,
         })
         const files = await state.getAllItemsAlongFolder(folder)
 
@@ -810,6 +809,7 @@ export function createStorageExplorerState({
 
         // TODO: Should we invalidate the file preview cache when renaming folders?
       } catch (e: any) {
+        state.updateRowStatus({ name: originalName, status: STORAGE_ROW_STATUS.READY, columnIndex })
         toast.error(`Failed to rename folder to ${newName}: ${e.message}`, {
           id: toastId,
           closeButton: true,
@@ -2027,7 +2027,6 @@ export function createStorageExplorerState({
           name: originalName,
           status: STORAGE_ROW_STATUS.LOADING,
           columnIndex,
-          updatedName: newName,
         })
         const pathToFile = getPathAlongFoldersToIndex(state, columnIndex)
 
@@ -2172,24 +2171,16 @@ export function createStorageExplorerState({
       name,
       status,
       columnIndex,
-      updatedName,
     }: {
       name: string
       status: STORAGE_ROW_STATUS
       columnIndex?: number
-      updatedName?: string
     }) => {
       const columnIndex_ = columnIndex !== undefined ? columnIndex : state.getLatestColumnIndex()
       const updatedColumns = state.columns.map((column, idx) => {
         if (idx === columnIndex_) {
           const updatedColumnItems = column.items.map((item) => {
-            return item.name === name
-              ? {
-                  ...item,
-                  status,
-                  ...(updatedName && { name: updatedName }),
-                }
-              : item
+            return item.name === name ? { ...item, status } : item
           })
           return { ...column, items: updatedColumnItems }
         }
