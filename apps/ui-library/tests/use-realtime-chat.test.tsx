@@ -37,9 +37,11 @@ it('keeps the subscription across rerenders and cleans up on room change and unm
     await render('first')
     await render('first')
     expect(events).toEqual(['subscribe first'])
+    expect(createClient).toHaveBeenCalledTimes(1)
 
     await render('second')
     expect(events).toEqual(['subscribe first', 'remove first', 'subscribe second'])
+    expect(createClient).toHaveBeenCalledTimes(1)
   } finally {
     await act(async () => root.unmount())
     vi.unstubAllGlobals()
