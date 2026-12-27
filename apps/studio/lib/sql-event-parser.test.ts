@@ -206,6 +206,26 @@ describe('SQL Event Parser', () => {
       })
     })
 
+    it('does not treat comment syntax inside a string as a comment', () => {
+      const sql = `
+        SELECT E'it\\'s --';
+        CREATE TABLE real_table (id INT);
+        SELECT 'x';
+      `
+      const results = sqlEventParser.getTableEvents(sql)
+      expect(results).toEqual([{ type: TableCreated, schema: undefined, tableName: 'real_table' }])
+    })
+
+    it('ignores quotes inside comments', () => {
+      const sql = `
+        -- don't
+        CREATE TABLE users (id INT); /* it's */
+        CREATE TABLE posts (id INT);
+      `
+      const results = sqlEventParser.getTableEvents(sql)
+      expect(results.map((event) => event.tableName)).toEqual(['users', 'posts'])
+    })
+
     it('does not scan inside dollar-quoted string literals', () => {
       // $$...$$ is a string literal in Postgres — its contents must not be
       // parsed as DDL, otherwise a user inserting SQL-shaped text into a log

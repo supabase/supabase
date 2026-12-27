@@ -125,29 +125,30 @@ export class SQLEventParser {
     })
   }
 
-  private removeComments(sql: string): string {
-    return sql
-      .replace(/--.*?$/gm, '') // line comments
-      .replace(/\/\*[\s\S]*?\*\//g, '') // block comments
-  }
-
-  // Empty E'...' strings, where \' is an escaped quote. The quote handling in
-  // splitStatements and the detectors would otherwise end the string too early.
-  // Ordinary quoted text is matched too, so an E' inside it isn't seen as a start.
-  private stripEscapeStringBodies(sql: string): string {
+  // Remove comments and empty E'...' strings, where \' is an escaped quote that
+  // splitStatements and the detectors would otherwise read as the end.
+  //
+  // Everything is matched in one pass because each can contain the others: `--`
+  // inside a string isn't a comment, and a quote inside a comment doesn't start
+  // a string. Ordinary quoted text is matched only so it can be kept as it is.
+  private stripCommentsAndEscapeStrings(sql: string): string {
     return sql.replace(
-      /(?<![\w$\u0080-\uffff])E'(?:[^'\\]|\\[\s\S]|'')*'|'(?:[^']|'')*'|"(?:[^"]|"")*"/gi,
-      (text) => (/^E/i.test(text) ? "''" : text)
+      /--.*|\/\*[\s\S]*?\*\/|(?<![\w$\u0080-\uffff])E'(?:[^'\\]|\\[\s\S]|'')*'|'(?:[^']|'')*'|"(?:[^"]|"")*"/gi,
+      (text) => {
+        if (text.startsWith('--') || text.startsWith('/*')) return ''
+        return /^E/i.test(text) ? "''" : text
+      }
     )
   }
 
   getTableEvents(sql: string): TableEventDetails[] {
     // Order matters: strip dollar-quote bodies first so comment syntax inside
     // a function body (which is just literal text in Postgres) isn't treated
-    // as a comment by removeComments, and so inner semicolons inside the body
+    // as a comment, and so inner semicolons inside the body
     // can't confuse splitStatements.
-    const withoutComments = this.removeComments(this.stripDollarQuoteBodies(sql))
-    const statements = this.splitStatements(this.stripEscapeStringBodies(withoutComments))
+    const statements = this.splitStatements(
+      this.stripCommentsAndEscapeStrings(this.stripDollarQuoteBodies(sql))
+    )
     const results: TableEventDetails[] = []
 
     for (const stmt of statements) {
