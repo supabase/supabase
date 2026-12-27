@@ -114,16 +114,9 @@ const useSupabaseUpload = (options: UseSupabaseUploadOptions) => {
   const onUpload = useCallback(async () => {
     setLoading(true)
 
-    // [Joshen] This is to support handling partial successes
-    // If any files didn't upload for any reason, hitting "Upload" again will only upload the files that had errors
-    const filesWithErrors = errors.map((x) => x.name)
+    // Failed files are also missing from successes. Select each pending file only once.
     const filesToUpload =
-      filesWithErrors.length > 0
-        ? [
-            ...files.filter((f) => filesWithErrors.includes(f.name)),
-            ...files.filter((f) => !successes.includes(f.name)),
-          ]
-        : files
+      errors.length > 0 ? files.filter((file) => !successes.includes(file.name)) : files
 
     const responses = await Promise.all(
       filesToUpload.map(async (file) => {
