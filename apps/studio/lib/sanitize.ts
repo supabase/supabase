@@ -195,7 +195,7 @@ export function sanitizeArrayOfObjects(
         return out
       }
 
-      if (value instanceof URL) return value.toString()
+      if (value instanceof URL) return redactString(value.toString())
       if (value instanceof Error) {
         const o = {
           name: value.name,
