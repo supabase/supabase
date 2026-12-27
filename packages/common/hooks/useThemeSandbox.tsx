@@ -48,27 +48,15 @@ const defaultDark: { [name: string]: string } = {
  */
 export const useThemeSandbox = (): any => {
   const isWindowUndefined = typeof window === 'undefined'
-  const defaultConfig = defaultDark // use dark default tokens
-  // const defaultConfig = defaultLight // use light default tokens
-  const localPreset =
-    !isWindowUndefined && !IS_PROD ? safeLocalStorage.getItem('theme-sandbox') : null
-
-  const getInitialConfig = () => {
-    if (!localPreset) return defaultConfig
-    try {
-      const parsed = JSON.parse(localPreset)
-      return parsed && typeof parsed === 'object' ? parsed : defaultConfig
-    } catch {
-      safeLocalStorage.removeItem('theme-sandbox')
-      return defaultConfig
-    }
-  }
-
-  const [themeConfig, setThemeConfig] = useState(getInitialConfig)
-
   if (isWindowUndefined || IS_PROD) return null
   const hash = window.location.hash
+  const defaultConfig = defaultDark // use dark default tokens
+  // const defaultConfig = defaultLight // use light default tokens
+  const localPreset = safeLocalStorage.getItem('theme-sandbox')
   const isSandbox = hash.includes('#theme-sandbox') || localPreset !== null
+  const [themeConfig, setThemeConfig] = useState(
+    localPreset ? JSON.parse(localPreset) : defaultConfig
+  )
   const styles = document.querySelector(':root') as any
 
   const handleSetThemeConfig = (name: string, value: any) => {
