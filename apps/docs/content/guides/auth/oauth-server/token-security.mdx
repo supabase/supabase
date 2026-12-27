@@ -183,13 +183,15 @@ A common use case is customizing the `audience` claim for different OAuth client
 
 ```typescript
 Deno.serve(async (req) => {
-  const { user, claims, client_id } = await req.json()
+  const { claims } = await req.json()
+  const { client_id } = claims
 
   // Customize audience based on OAuth client
   if (client_id === 'mobile-app-client-id') {
     return new Response(
       JSON.stringify({
         claims: {
+          ...claims,
           aud: 'https://api.myapp.com',
           app_version: '2.0.0',
         },
@@ -202,6 +204,7 @@ Deno.serve(async (req) => {
     return new Response(
       JSON.stringify({
         claims: {
+          ...claims,
           aud: 'https://analytics.partner.com',
           access_level: 'read-only',
         },
@@ -211,7 +214,7 @@ Deno.serve(async (req) => {
   }
 
   // Default audience for non-OAuth flows
-  return new Response(JSON.stringify({ claims: {} }), {
+  return new Response(JSON.stringify({ claims }), {
     headers: { 'Content-Type': 'application/json' },
   })
 })
@@ -231,12 +234,13 @@ You can also add custom claims and metadata based on the OAuth client:
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 
 Deno.serve(async (req) => {
-  const { user, claims, client_id } = await req.json()
+  const { claims } = await req.json()
+  const { client_id } = claims
 
   const supabase = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SECRET_KEY')!)
 
   // Add custom claims based on OAuth client
-  let customClaims = {}
+  let customClaims = { ...claims }
 
   if (client_id === 'mobile-app-client-id') {
     customClaims.aud = 'https://mobile.myapp.com'
@@ -274,7 +278,7 @@ CREATE POLICY "Read-only clients cannot modify"
 ON user_data FOR UPDATE
 USING (
   auth.uid() = user_id AND
-  (auth.jwt() -> 'user_metadata' ->> 'read_only')::boolean IS NOT TRUE
+  (auth.jwt() ->> 'read_only')::boolean IS NOT TRUE
 );
 
 -- Policy based on audience claim
