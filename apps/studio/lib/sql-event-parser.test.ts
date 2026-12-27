@@ -55,8 +55,16 @@ describe('SQL Event Parser', () => {
     ],
     ['SELECT id AS "insert into" INTO new_users FROM users', TableCreated, undefined, 'new_users'],
     ['SELECT éinsert INTO new_users FROM users', TableCreated, undefined, 'new_users'],
+    [
+      'CREATE RULE log_users AS ON UPDATE TO users WHERE EXISTS (SELECT 1) DO ALSO INSERT INTO logs (id) VALUES (1)',
+      TableDataAdded,
+      undefined,
+      'logs',
+    ],
     ['SELECT 1 AS insert INTO new_users', TableCreated, undefined, 'new_users'],
     ['SELECT 1 AS merge INTO new_users', TableCreated, undefined, 'new_users'],
+    ['SELECT merge INTO new_users FROM users', TableCreated, undefined, 'new_users'],
+    ['SELECT id, insert INTO new_users FROM users', TableCreated, undefined, 'new_users'],
     [
       "SELECT E'it\\'s' AS note INTO new_users FROM users WHERE role = 'admin'",
       TableCreated,
@@ -214,6 +222,15 @@ describe('SQL Event Parser', () => {
       `
       const results = sqlEventParser.getTableEvents(sql)
       expect(results).toEqual([{ type: TableCreated, schema: undefined, tableName: 'real_table' }])
+    })
+
+    it('ignores SQL inside string literals', () => {
+      const sql = `
+        CREATE TABLE users (id INT);
+        SELECT '-- ALTER TABLE users ENABLE ROW LEVEL SECURITY';
+      `
+      const results = sqlEventParser.getTableEvents(sql)
+      expect(results).toEqual([{ type: TableCreated, schema: undefined, tableName: 'users' }])
     })
 
     it('ignores quotes inside comments', () => {

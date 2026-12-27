@@ -27,8 +27,8 @@ export class SQLEventParser {
         /CREATE\s+UNLOGGED\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?(?<schema>(?:"[^"]+"|[\w]+)\.)?(?<table>(?:"(?:[^"]|"")+"|`(?:[^`]|``)+`|[\w]+))/i,
         // Stop at INSERT INTO / MERGE INTO so a SELECT in a leading CTE isn't paired with their INTO.
         // Quoted strings and identifiers are skipped whole, so text inside them can't stop the match.
-        // `AS insert` / `AS merge` are column aliases, not clauses.
-        /SELECT\s+(?:'[^']*'|"[^"]*"|(?!(?<![\w$\u0080-\uffff]|\bAS\s+)(?:INSERT|MERGE)\s+INTO\s)[^'"])*?\s+INTO\s+(?<schema>(?:"[^"]+"|[\w]+)\.)?(?<table>(?:"(?:[^"]|"")+"|`(?:[^`]|``)+`|[\w]+))/is,
+        // The clause follows a parenthesis, or DO in a rule. Anywhere else it's a column or an alias.
+        /SELECT\s+(?:'[^']*'|"[^"]*"|(?!(?:INSERT|MERGE)(?<=(?:[()]\s*|\bDO\s+(?:ALSO\s+|INSTEAD\s+)?)\w{5,6})\s+INTO\s)[^'"])*?\s+INTO\s+(?<schema>(?:"[^"]+"|[\w]+)\.)?(?<table>(?:"(?:[^"]|"")+"|`(?:[^`]|``)+`|[\w]+))/is,
         /CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?(?<schema>(?:"[^"]+"|[\w]+)\.)?(?<table>(?:"(?:[^"]|"")+"|`(?:[^`]|``)+`|[\w]+))\s+AS\s+SELECT/i,
       ],
     },
@@ -125,18 +125,18 @@ export class SQLEventParser {
     })
   }
 
-  // Remove comments and empty E'...' strings, where \' is an escaped quote that
-  // splitStatements and the detectors would otherwise read as the end.
+  // Remove comments and empty '...' and E'...' strings, so SQL quoted in a string
+  // isn't scanned and \' in E'...' isn't read as the end of it.
   //
   // Everything is matched in one pass because each can contain the others: `--`
   // inside a string isn't a comment, and a quote inside a comment doesn't start
-  // a string. Ordinary quoted text is matched only so it can be kept as it is.
-  private stripCommentsAndEscapeStrings(sql: string): string {
+  // a string. Quoted identifiers are matched only so they can be kept as they are.
+  private stripCommentsAndStrings(sql: string): string {
     return sql.replace(
       /--.*|\/\*[\s\S]*?\*\/|(?<![\w$\u0080-\uffff])E'(?:[^'\\]|\\[\s\S]|'')*'|'(?:[^']|'')*'|"(?:[^"]|"")*"/gi,
       (text) => {
         if (text.startsWith('--') || text.startsWith('/*')) return ''
-        return /^E/i.test(text) ? "''" : text
+        return text.startsWith('"') ? text : "''"
       }
     )
   }
@@ -147,7 +147,7 @@ export class SQLEventParser {
     // as a comment, and so inner semicolons inside the body
     // can't confuse splitStatements.
     const statements = this.splitStatements(
-      this.stripCommentsAndEscapeStrings(this.stripDollarQuoteBodies(sql))
+      this.stripCommentsAndStrings(this.stripDollarQuoteBodies(sql))
     )
     const results: TableEventDetails[] = []
 
