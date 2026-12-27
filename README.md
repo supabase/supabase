@@ -83,11 +83,11 @@ Our approach for client libraries is modular. Each sub-library is a standalone i
   <!-- START ROW
   <tr>
     <td>lang</td>
-    <td><a href="https://github.com/supabase-community/supabase-lang" target="_blank" rel="noopener noreferrer">supabase-lang</a></td>
-    <td><a href="https://github.com/supabase-community/postgrest-lang" target="_blank" rel="noopener noreferrer">postgrest-lang</a></td>
-    <td><a href="https://github.com/supabase-community/gotrue-lang" target="_blank" rel="noopener noreferrer">gotrue-lang</a></td>
-    <td><a href="https://github.com/supabase-community/realtime-lang" target="_blank" rel="noopener noreferrer">realtime-lang</a></td>
-    <td><a href="https://github.com/supabase-community/storage-lang" target="_blank" rel="noopener noreferrer">storage-lang</a></td>
+    <td>supabase-lang</td>
+    <td>postgrest-lang</td>
+    <td>gotrue-lang</td>
+    <td>realtime-lang</td>
+    <td>storage-lang</td>
   </tr>
   END ROW -->
   <!-- /notranslate -->
