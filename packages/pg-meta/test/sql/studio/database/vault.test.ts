@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 
-import { getUpdateVaultSecretSQL } from '../../../src/sql/studio/database/vault'
+import { getUpdateVaultSecretSQL } from '../../../../src/sql/studio/database/vault'
 
 test('getUpdateVaultSecretSQL clears a description when given an empty string', () => {
   const sql = getUpdateVaultSecretSQL({ id: 'secret-1', description: '' })
