@@ -13,7 +13,7 @@ import { getQueryClient } from '@/data/query-client'
 import type { StorageObject } from '@/data/storage/bucket-objects-list-mutation'
 import type { Bucket } from '@/data/storage/buckets-query'
 import { storageKeys } from '@/data/storage/keys'
-import { addAPIMock, mswServer } from '@/tests/lib/msw'
+import { addAPIMock, type APIErrorBody, mswServer } from '@/tests/lib/msw'
 
 function makeBucket(id: string): Bucket {
   return {
@@ -372,7 +372,8 @@ describe('deleteFiles', () => {
       addAPIMock({
         method: 'delete',
         path: '/platform/storage/:ref/buckets/:id/objects',
-        response: () => HttpResponse.json({ message: 'Storage unavailable' }, { status: 503 }),
+        response: () =>
+          HttpResponse.json<APIErrorBody>({ message: 'Storage unavailable' }, { status: 503 }),
       })
       const state = createState(makeBucket('bucket-a'))
       const files = names.map((name) => ({ ...makeFile(name), columnIndex: 0 }))
