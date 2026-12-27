@@ -6,7 +6,7 @@
   "description": "Real-time flow diagram editor for collaborative applications.",
   "registryDependencies": [],
   "dependencies": [
-    "@xyflow/react@latest",
+    "@xyflow/react@^12.10.1",
     "@supabase-labs/y-supabase@latest",
     "y-protocols@latest",
     "yjs@latest"
@@ -18,6 +18,10 @@
     },
     {
       "path": "registry/default/blocks/realtime-flow/components/realtime-flow.tsx",
+      "type": "registry:component"
+    },
+    {
+      "path": "registry/default/blocks/realtime-flow/components/realtime-flow-overlay.tsx",
       "type": "registry:component"
     }
   ]
