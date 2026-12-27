@@ -237,7 +237,8 @@ Deno.serve(async (req) => {
   const { claims } = await req.json()
   const { client_id } = claims
 
-  const supabase = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SECRET_KEY')!)
+  const SUPABASE_SECRET_KEYS = JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS')!)
+  const supabase = createClient(Deno.env.get('SUPABASE_URL')!, SUPABASE_SECRET_KEYS['default'])
 
   // Add custom claims based on OAuth client
   let customClaims = { ...claims }
