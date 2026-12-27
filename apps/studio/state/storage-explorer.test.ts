@@ -382,6 +382,69 @@ describe('selectRangeItems', () => {
     expect(state.selectedItems.map((item) => item.id)).toEqual(['a', 'b', 'c'])
   })
 
+  it('toggles the clicked item when the anchor is in another column', () => {
+    const parentItems = [makeFile('parent')]
+    const childItems = [makeFile('a'), makeFile('b'), makeFile('c')]
+    const state = createState(makeBucket('bucket-a'))
+    state.columns = [
+      {
+        id: null,
+        name: 'bucket-a',
+        path: '',
+        status: STORAGE_ROW_STATUS.READY,
+        items: parentItems,
+      },
+      {
+        id: null,
+        name: 'child',
+        path: 'child',
+        status: STORAGE_ROW_STATUS.READY,
+        items: childItems,
+      },
+    ]
+    state.setSelectedItems([{ ...parentItems[0], columnIndex: 0 }])
+
+    // Shift-clicking the first child used to slice from index -1 and select nothing;
+    // shift-clicking the last selected the whole column. Both should add just the
+    // clicked item and keep the parent selection.
+    state.selectRangeItems(1, 'a')
+    expect(state.selectedItems.map((item) => item.id)).toEqual(['parent', 'a'])
+
+    state.setSelectedItems([{ ...parentItems[0], columnIndex: 0 }])
+    state.selectRangeItems(1, 'c')
+    expect(state.selectedItems.map((item) => item.id)).toEqual(['parent', 'c'])
+  })
+
+  it('deselects only the clicked item when the anchor is in another column', () => {
+    const parentItems = [makeFile('parent')]
+    const childItems = [makeFile('a'), makeFile('b')]
+    const state = createState(makeBucket('bucket-a'))
+    state.columns = [
+      {
+        id: null,
+        name: 'bucket-a',
+        path: '',
+        status: STORAGE_ROW_STATUS.READY,
+        items: parentItems,
+      },
+      {
+        id: null,
+        name: 'child',
+        path: 'child',
+        status: STORAGE_ROW_STATUS.READY,
+        items: childItems,
+      },
+    ]
+    state.setSelectedItems([
+      { ...childItems[0], columnIndex: 1 },
+      { ...parentItems[0], columnIndex: 0 },
+    ])
+
+    state.selectRangeItems(1, 'a')
+
+    expect(state.selectedItems.map((item) => item.id)).toEqual(['parent'])
+  })
+
   it('ignores an id the column does not hold', () => {
     const items = [makeFile('a'), makeFile('b')]
     const state = createStateWithColumn(items)

@@ -2076,6 +2076,19 @@ export function createStorageExplorerState({
       const lastSelectedItemId = selectedItemIds[selectedItemIds.length - 1]
       const lastSelectedItemIndex = findIndex(columnItems, { id: lastSelectedItemId })
 
+      if (lastSelectedItemIndex === -1) {
+        // The anchor sits in another column, so there is no range to select in this
+        // one. Toggle the clicked item like a regular checkbox click instead of
+        // slicing from index -1, which drops or over-selects rows depending on
+        // where in the column the click landed.
+        if (selectedItemIds.includes(toItem.id)) {
+          state.setSelectedItems(state.selectedItems.filter((item) => item.id !== toItem.id))
+        } else if (toItem.archived === undefined) {
+          state.setSelectedItems([...state.selectedItems, { ...toItem, columnIndex }])
+        }
+        return
+      }
+
       // Get the start and end index of the range to select
       const start = Math.min(toItemIndex, lastSelectedItemIndex)
       const end = Math.max(toItemIndex, lastSelectedItemIndex)
