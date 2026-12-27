@@ -110,13 +110,13 @@ const Nav = ({ hideNavbar, stickyNavbar = true }: Props) => {
                   signedIn={
                     <>
                       {isStateOfStartupsPage ? (
-                        <FloatingPlate rounded="md" className="hidden lg:inline-flex">
+                        <FloatingPlate rounded="md" className="hidden md:inline-flex">
                           <Button asChild>
                             <a href="/dashboard/projects">Dashboard</a>
                           </Button>
                         </FloatingPlate>
                       ) : (
-                        <Button className="hidden lg:inline-flex" asChild>
+                        <Button className="hidden md:inline-flex" asChild>
                           <a href="/dashboard/projects">Dashboard</a>
                         </Button>
                       )}
@@ -126,7 +126,7 @@ const Nav = ({ hideNavbar, stickyNavbar = true }: Props) => {
                   signedOut={
                     <>
                       {isStateOfStartupsPage ? (
-                        <FloatingPlate rounded="md" className="hidden lg:inline-flex">
+                        <FloatingPlate rounded="md" className="hidden md:inline-flex">
                           <Button asChild>
                             <a
                               href={DASHBOARD_SIGN_IN_URL}
@@ -142,7 +142,7 @@ const Nav = ({ hideNavbar, stickyNavbar = true }: Props) => {
                           </Button>
                         </FloatingPlate>
                       ) : (
-                        <Button className="hidden lg:inline-flex" asChild>
+                        <Button className="hidden md:inline-flex" asChild>
                           <a
                             href={DASHBOARD_SIGN_IN_URL}
                             onClick={() =>
