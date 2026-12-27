@@ -320,6 +320,13 @@ describe('sanitizeNameForDuplicateInColumn', () => {
       expect(sanitizeNameForDuplicateInColumn(state, { name, autofix: true })).toBe(expected)
     })
 
+    it('increments suffixes beyond the safe integer range without reusing a name', () => {
+      const state = makeState([[{ name: 'README' }, { name: 'README (9007199254740992)' }]])
+      expect(sanitizeNameForDuplicateInColumn(state, { name: 'README', autofix: true })).toBe(
+        'README (9007199254740993)'
+      )
+    })
+
     it('skips reserved suffixes for extensionless files', () => {
       const state = makeState([[{ name: 'README' }]])
       expect(

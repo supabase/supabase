@@ -142,13 +142,16 @@ export function sanitizeNameForDuplicateInColumn(
         // The clash check above ignores case, so the suffix scan has to as well.
         'i'
       )
-      const namesWithSuffix = takenNames
-        .map((takenName) => takenName.match(dupeNameRegex))
-        .filter((match) => match)
-        .map((match) => Number(match?.groups?.number ?? 0))
-      const maxSuffix = namesWithSuffix.length > 0 ? Math.max(...namesWithSuffix) : 0
+      let maxSuffix = 0n
+      for (const takenName of takenNames) {
+        const digits = takenName.match(dupeNameRegex)?.groups?.number
+        if (digits) {
+          const suffix = BigInt(digits)
+          if (suffix > maxSuffix) maxSuffix = suffix
+        }
+      }
 
-      const updatedFileName = fileName + ` (${maxSuffix + 1})`
+      const updatedFileName = fileName + ` (${maxSuffix + 1n})`
       return fileExt ? `${updatedFileName}.${fileExt}` : updatedFileName
     } else {
       toast.error(
