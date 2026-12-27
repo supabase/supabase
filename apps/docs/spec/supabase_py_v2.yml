@@ -9014,7 +9014,7 @@ functions:
           ```python
           supabase.storage.vectors().from_("vectors-bucket").create_index(
               index_name="my-index",
-              dimension=128,
+              dimension=3,
               distance_metric="cosine",
               data_type="float32"
           )
