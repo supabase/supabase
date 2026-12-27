@@ -132,9 +132,10 @@ export function sanitizeNameForDuplicateInColumn(
 
   if (hasSameNameInColumn) {
     if (autofix) {
-      const fileNameSegments = name.split('.')
-      const fileName = fileNameSegments.slice(0, fileNameSegments.length - 1).join('.')
-      const fileExt = fileNameSegments[fileNameSegments.length - 1]
+      const lastDot = name.lastIndexOf('.')
+      const hasExtension = lastDot > 0 && lastDot < name.length - 1
+      const fileName = hasExtension ? name.slice(0, lastDot) : name
+      const fileExt = hasExtension ? name.slice(lastDot + 1) : ''
 
       const dupeNameRegex = new RegExp(
         `^${escapeRegExp(fileName)} \\((?<number>\\d+)\\)${fileExt ? '\\.' + escapeRegExp(fileExt) : ''}$`,

@@ -310,14 +310,25 @@ describe('sanitizeNameForDuplicateInColumn', () => {
       )
     })
 
-    it('treats the whole name as the extension when there is no dot (existing behaviour)', () => {
-      // NOTE: the function splits on '.' and always treats the last segment as the
-      // extension, so a dotless name produces " (1).myfile" rather than "myfile (1)".
-      // This is a known quirk of the implementation — not a regression.
-      const state = makeState([[{ name: 'myfile' }]])
-      expect(sanitizeNameForDuplicateInColumn(state, { name: 'myfile', autofix: true })).toBe(
-        ' (1).myfile'
-      )
+    it.each([
+      ['README', 'README (1)'],
+      ['.gitignore', '.gitignore (1)'],
+      ['report.', 'report. (1)'],
+      ['archive.tar.gz', 'archive.tar (1).gz'],
+    ])('preserves the base name when keeping both copies of %s', (name, expected) => {
+      const state = makeState([[{ name }]])
+      expect(sanitizeNameForDuplicateInColumn(state, { name, autofix: true })).toBe(expected)
+    })
+
+    it('skips reserved suffixes for extensionless files', () => {
+      const state = makeState([[{ name: 'README' }]])
+      expect(
+        sanitizeNameForDuplicateInColumn(state, {
+          name: 'README',
+          autofix: true,
+          reservedNames: ['readme (1)'],
+        })
+      ).toBe('README (2)')
     })
   })
 })
