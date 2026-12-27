@@ -248,6 +248,70 @@ describe('SidePanelEditor.utils telemetry', () => {
   })
 
   describe('updateColumn', () => {
+    it('does not save a partial edit if the existing primary key constraint is unavailable', async () => {
+      const queries: string[] = []
+      mockPgMeta({ queries })
+
+      const result = await updateColumn({
+        projectRef,
+        connectionString,
+        originalColumn: idColumn,
+        payload: { name: 'user_id', isPrimaryKey: false },
+        selectedTable: baseTable,
+        track: mockTrack,
+      })
+
+      expect(result?.error).toBeDefined()
+      expect(queries).toHaveLength(0)
+      expect(mockTrack).not.toHaveBeenCalled()
+    })
+
+    it('sends a rename and primary key replacement in a single transaction', async () => {
+      const queries: string[] = []
+      mockPgMeta({ queries })
+
+      await updateColumn({
+        projectRef,
+        connectionString,
+        originalColumn: orgIdColumn,
+        payload: { name: 'team_id', isPrimaryKey: true },
+        selectedTable: { ...baseTable, columns: [idColumn, orgIdColumn] },
+        primaryKey: { id: 1, name: 'users_pkey', type: 'p' },
+        track: mockTrack,
+      })
+
+      expect(queries).toHaveLength(1)
+      expect(queries[0].match(/BEGIN;|COMMIT;/g)).toEqual(['BEGIN;', 'COMMIT;'])
+      expect(queries[0]).toMatch(
+        /BEGIN;.*DROP CONSTRAINT users_pkey;.*RENAME COLUMN org_id TO team_id;.*ADD PRIMARY KEY \(id, team_id\);.*COMMIT;/s
+      )
+      expect(mockTrack).toHaveBeenCalledOnce()
+    })
+
+    it('removes the original name from a composite key when renaming and demoting a column', async () => {
+      const queries: string[] = []
+      mockPgMeta({ queries })
+
+      await updateColumn({
+        projectRef,
+        connectionString,
+        originalColumn: orgIdColumn,
+        payload: { name: 'team_id', isPrimaryKey: false },
+        selectedTable: {
+          ...baseTable,
+          columns: [idColumn, orgIdColumn],
+          primary_keys: [
+            ...baseTable.primary_keys,
+            { ...baseTable.primary_keys[0], name: 'org_id' },
+          ],
+        },
+        primaryKey: { id: 1, name: 'users_pkey', type: 'p' },
+      })
+
+      expect(queries).toHaveLength(1)
+      expect(queries[0]).toContain('ADD PRIMARY KEY (id)')
+    })
+
     it('falls back to originalColumn for isArray when payload omits type', async () => {
       mockPgMeta()
 

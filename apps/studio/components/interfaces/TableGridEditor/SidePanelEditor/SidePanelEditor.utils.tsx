@@ -307,7 +307,7 @@ export const createColumn = async ({
   }
 }
 
-/** TODO: Refactor to do in a single transaction */
+/** TODO: Include foreign key changes in the same transaction. */
 export const updateColumn = async ({
   projectRef,
   connectionString,
@@ -337,42 +337,29 @@ export const updateColumn = async ({
     const { isPrimaryKey, ...formattedPayload } = payload
     const hasColumnFieldChanges = Object.keys(formattedPayload).length > 0
     const hasPrimaryKeyChange = !skipPKCreation && isPrimaryKey !== undefined
+    let primaryKeyChange
+    if (hasPrimaryKeyChange) {
+      const existingPrimaryKeys = selectedTable.primary_keys.map((x) => x.name)
+      if (existingPrimaryKeys.length > 0 && !primaryKey) {
+        throw new Error(
+          'Could not find the primary key constraint. Refresh the table and try again.'
+        )
+      }
+      primaryKeyChange = {
+        constraintName: existingPrimaryKeys.length > 0 ? primaryKey?.name : undefined,
+        columns: isPrimaryKey
+          ? existingPrimaryKeys.concat(formattedPayload.name ?? originalColumn.name)
+          : existingPrimaryKeys.filter((name) => name !== originalColumn.name),
+      }
+    }
+
     await updateDatabaseColumn({
       projectRef,
       connectionString,
       originalColumn,
       payload: formattedPayload,
+      primaryKeyChange,
     })
-
-    if (hasPrimaryKeyChange) {
-      const existingPrimaryKeys = selectedTable.primary_keys.map((x) => x.name)
-
-      // Primary key is getting updated for the column
-      if (existingPrimaryKeys.length > 0 && primaryKey !== undefined) {
-        await dropConstraint(
-          projectRef,
-          connectionString,
-          originalColumn.schema,
-          originalColumn.table,
-          primaryKey.name
-        )
-      }
-
-      const columnName = formattedPayload.name ?? originalColumn.name
-      const primaryKeyColumns = isPrimaryKey
-        ? existingPrimaryKeys.concat([columnName])
-        : existingPrimaryKeys.filter((x) => x !== columnName)
-
-      if (primaryKeyColumns.length) {
-        await addPrimaryKey(
-          projectRef,
-          connectionString,
-          originalColumn.schema,
-          originalColumn.table,
-          primaryKeyColumns
-        )
-      }
-    }
 
     // Then update foreign keys
     const hasForeignKeyChange =
