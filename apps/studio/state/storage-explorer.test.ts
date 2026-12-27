@@ -85,6 +85,33 @@ describe('rename', () => {
     expect(state.columns[0].items).toEqual([file, existing])
   })
 
+  it('leaves a same-named folder in another bucket busy when the original listing fails', async () => {
+    addAPIMock({
+      method: 'post',
+      path: '/platform/storage/:ref/buckets/:id/objects/list',
+      response: () => HttpResponse.json<APIErrorBody>({ message: 'Unavailable' }, { status: 503 }),
+    })
+    const [folder] = formatFolderItems(FOLDER_LISTING)
+    const state = stateWithItems([folder])
+    const rename = state.renameFolder({
+      folder: { ...folder, columnIndex: 0 },
+      newName: 'renamed',
+      columnIndex: 0,
+    })
+
+    state.selectedBucket = makeBucket('bucket-b')
+    state.columns = [
+      {
+        ...state.columns[0],
+        name: 'bucket-b',
+        items: [{ ...folder, status: STORAGE_ROW_STATUS.LOADING }],
+      },
+    ]
+    await rename
+
+    expect(state.columns[0].items[0].status).toBe(STORAGE_ROW_STATUS.LOADING)
+  })
+
   it('keeps the folder ready to retry when listing its contents fails', async () => {
     addAPIMock({
       method: 'post',

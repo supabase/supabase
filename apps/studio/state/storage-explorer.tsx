@@ -113,6 +113,17 @@ export function createStorageExplorerState({
     return { column: sortBy, order: sortByOrder }
   }
 
+  const startRename = (name: string, columnIndex: number): (() => void) => {
+    state.updateRowStatus({ name, status: STORAGE_ROW_STATUS.LOADING, columnIndex })
+    // Each status change replaces the row. A later operation may own the same name.
+    const pendingRow = state.columns[columnIndex]?.items.find((item) => item.name === name)
+    return () => {
+      if (pendingRow && state.columns[columnIndex]?.items.includes(pendingRow)) {
+        pendingRow.status = STORAGE_ROW_STATUS.READY
+      }
+    }
+  }
+
   const state = proxy({
     projectRef,
     connectionString,
@@ -698,12 +709,8 @@ export function createStorageExplorerState({
         { closeButton: false, position: 'top-right' }
       )
 
+      const restoreRow = startRename(originalName, columnIndex)
       try {
-        state.updateRowStatus({
-          name: originalName,
-          status: STORAGE_ROW_STATUS.LOADING,
-          columnIndex,
-        })
         const files = await state.getAllItemsAlongFolder(folder)
 
         let progress = 0
@@ -809,7 +816,7 @@ export function createStorageExplorerState({
 
         // TODO: Should we invalidate the file preview cache when renaming folders?
       } catch (e: any) {
-        state.updateRowStatus({ name: originalName, status: STORAGE_ROW_STATUS.READY, columnIndex })
+        restoreRow()
         toast.error(`Failed to rename folder to ${newName}: ${e.message}`, {
           id: toastId,
           closeButton: true,
@@ -2023,11 +2030,7 @@ export function createStorageExplorerState({
       if (originalName === newName || newName.length === 0) {
         state.updateRowStatus({ name: originalName, status: STORAGE_ROW_STATUS.READY, columnIndex })
       } else {
-        state.updateRowStatus({
-          name: originalName,
-          status: STORAGE_ROW_STATUS.LOADING,
-          columnIndex,
-        })
+        const restoreRow = startRename(originalName, columnIndex)
         const pathToFile = getPathAlongFoldersToIndex(state, columnIndex)
 
         const fromPath = pathToFile.length > 0 ? `${pathToFile}/${originalName}` : originalName
@@ -2053,11 +2056,7 @@ export function createStorageExplorerState({
           await state.refetchAllOpenedFolders()
         } catch (error: any) {
           toast.error(`Failed to rename file: ${error.message}`)
-          state.updateRowStatus({
-            name: originalName,
-            status: STORAGE_ROW_STATUS.READY,
-            columnIndex,
-          })
+          restoreRow()
         }
       }
     },
