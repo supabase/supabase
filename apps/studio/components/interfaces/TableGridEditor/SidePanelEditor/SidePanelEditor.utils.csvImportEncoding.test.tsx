@@ -52,6 +52,19 @@ describe('insertRowsViaSpreadsheet: file encoding', () => {
     expect(insertedNames).toHaveLength(names.length)
   })
 
+  it('imports files where a chunk ends before its first row does', async () => {
+    const names = ['a'.repeat(60_000), ...Array.from({ length: 30_000 }, () => '東京')]
+
+    const { error } = await importFile(`name\n${names.join('\n')}\n`)
+
+    expect(error).toBeUndefined()
+    const insertedNames = queries.flatMap((query) =>
+      [...query.matchAll(/"name":"([^"]*)"/g)].map((match) => match[1])
+    )
+    expect(insertedNames).toHaveLength(names.length)
+    expect(insertedNames[0]).toBe(names[0])
+  })
+
   it('reads UTF-16 files that start with a byte order mark', async () => {
     const { error } = await importFile(
       Uint8Array.from(Buffer.from('\uFEFFname\nŁódź\n', 'utf16le'))

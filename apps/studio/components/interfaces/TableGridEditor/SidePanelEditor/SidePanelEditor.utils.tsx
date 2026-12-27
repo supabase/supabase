@@ -1300,6 +1300,9 @@ export async function insertRowsViaSpreadsheet({
       chunkSize,
       quoteChar: file.type === 'text/tab-separated-values' ? '' : '"',
       chunk: async (results: Papa.ParseResult<unknown>, parser: Papa.Parser) => {
+        // A row that is longer than a chunk leaves that chunk without any complete rows to insert
+        if (results.data.length === 0) return
+
         parser.pause()
 
         const formattedData = formatRowsForInsert({
