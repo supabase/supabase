@@ -159,4 +159,31 @@ describe('sanitizeArrayOfObjects', () => {
     expect(result[0]).toBe('<blocked>')
     expect(result[1]).toBe('visible')
   })
+
+  it('preserves ordinary subdomains and long DNS labels while redacting IP-literal hostnames', () => {
+    const [subdomain, longLabel, ipv4, ipv6] = sanitizeArrayOfObjects([
+      new URL('https://api.example.com/path'),
+      new URL('https://my-very-long-project-reference-name.example.com/path'),
+      new URL('http://192.0.2.10/path'),
+      new URL('http://[::1]/path'),
+    ]) as string[]
+
+    expect(new URL(subdomain).hostname).toBe('api.example.com')
+    expect(new URL(longLabel).hostname).toBe('my-very-long-project-reference-name.example.com')
+    expect(new URL(ipv4).hostname).toBe('redacted.invalid')
+    expect(new URL(ipv6).hostname).toBe('redacted.invalid')
+  })
+
+  it('redacts decoded query keys and bounds oversized query keys', () => {
+    const email = 'user@example.com'
+    const longKey = 'a'.repeat(600)
+    const [result] = sanitizeArrayOfObjects([
+      new URL(`https://api.example.com/search?${encodeURIComponent(email)}=1&${longKey}=2`),
+    ]) as string[]
+
+    const parsed = new URL(result)
+    const keys = [...parsed.searchParams.keys()]
+    expect(keys.some((k) => k.includes(email))).toBe(false)
+    expect(keys).toEqual(['[REDACTED]', '[REDACTED]'])
+  })
 })

@@ -197,6 +197,14 @@ export function sanitizeArrayOfObjects(
 
       if (value instanceof URL) {
         const sanitizedUrl = new URL(value.toString())
+        const hostname = sanitizedUrl.hostname
+        const isIpv4Literal = /^(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)$/.test(
+          hostname
+        )
+        const isIpv6Literal = hostname.startsWith('[') && hostname.endsWith(']')
+        if (isIpv4Literal || isIpv6Literal) {
+          sanitizedUrl.hostname = 'redacted.invalid'
+        }
         if (sanitizedUrl.username) sanitizedUrl.username = redaction
         if (sanitizedUrl.password) sanitizedUrl.password = redaction
         if (sanitizedUrl.pathname.length > 0 && sanitizedUrl.pathname.length <= 2048) {
@@ -209,10 +217,10 @@ export function sanitizeArrayOfObjects(
         }
         const newSearchParams = new URLSearchParams()
         for (const [k, v] of sanitizedUrl.searchParams.entries()) {
-          newSearchParams.append(
-            k,
+          const sanitizedKey = k.length > 512 ? redaction : redactString(k)
+          const sanitizedVal =
             shouldRedactByKey(k) || v.length > 2048 ? redaction : redactString(v)
-          )
+          newSearchParams.append(sanitizedKey, sanitizedVal)
         }
         sanitizedUrl.search = newSearchParams.toString()
         if (sanitizedUrl.hash) {
