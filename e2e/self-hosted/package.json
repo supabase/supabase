@@ -17,6 +17,7 @@
     "@types/node": "catalog:",
     "oxlint": "catalog:",
     "oxlint-config-supabase": "workspace:*",
+    "postgres": "^3.4.11",
     "typescript": "catalog:",
     "vitest": "catalog:"
   }

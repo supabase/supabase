@@ -2401,6 +2401,9 @@ importers:
       oxlint-config-supabase:
         specifier: workspace:*
         version: link:../../packages/oxlint-config-supabase
+      postgres:
+        specifier: ^3.4.11
+        version: 3.4.11
       typescript:
         specifier: 'catalog:'
         version: 7.1.2
@@ -16268,6 +16271,10 @@ packages:
 
   postgres-range@1.1.4:
     resolution: {integrity: sha512-i/hbxIE9803Alj/6ytL7UHQxRvZkI9O4Sy+J3HGc4F4oo/2eQAjTSNJ0bfxyse3bH0nuVesCk+3IRLaMtG3H6w==}
+
+  postgres@3.4.11:
+    resolution: {integrity: sha512-Nq+91BoO4YpEuINyPO+Vq61gyZSqLnhYxxlmTM4yFnJNljC8awbwLlIfUyWlLFLb05Vkx3pPfv6FSvCu/CA2CA==}
+    engines: {node: '>=12'}
 
   posthog-js@1.457.8:
     resolution: {integrity: sha512-3J8WRiS4MMw3H9PShUOHXte/yiaFcZA+Ml4H5EKBJ8IgeggR9zVdTOpuYTbjAtbzTTweFRCduumPD4FrdT3bUw==}
@@ -34015,6 +34022,8 @@ snapshots:
   postgres-interval@3.0.0: {}
 
   postgres-range@1.1.4: {}
+
+  postgres@3.4.11: {}
 
   posthog-js@1.457.8(@types/react@19.2.14)(react@19.2.6):
     dependencies:
