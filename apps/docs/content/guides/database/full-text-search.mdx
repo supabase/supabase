@@ -900,8 +900,8 @@ Combine multiple operators for sophisticated searches:
 
 ```sql
 select * from books
-where to_tsvector(description || ' ' || title || ' ' || author) @@
-  websearch_to_tsquery('english', '"Harry Potter" or "Dr. Seuss" -vegetables');
+where to_tsvector(description || ' ' || title || ' ' || coalesce(author, '')) @@
+  websearch_to_tsquery('english', '"Harry Potter" -vegetables or "Dr. Seuss" -vegetables');
 -- Matches books by "Harry Potter" or "Dr. Seuss" but excludes those mentioning vegetables
 ```
 
