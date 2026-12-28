@@ -4,6 +4,8 @@ import { Button, Tooltip, TooltipContent, TooltipTrigger } from 'ui'
 import { isVersioningActive } from '../StorageVersioning.constants'
 import { bulkActionBarClassName } from './storageExplorerChrome'
 import { useIsStorageVersioningEnabled } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
+import { useSelectedBucket } from '@/components/interfaces/Storage/FilesBuckets/useSelectedBucket'
+import { useStorageExplorerDownloads } from '@/components/interfaces/Storage/StorageExplorer/useStorageExplorerDownloads'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { ShortcutTooltip } from '@/components/ui/ShortcutTooltip'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
@@ -14,15 +16,14 @@ export const FileExplorerHeaderSelection = () => {
   const { can: canUpdateFiles } = useAsyncCheckPermissionsV2(FGA_PERMISSIONS.PROJECT.STORAGE_WRITE)
 
   const {
-    selectedBucket,
     selectedItems,
-    downloadFile,
-    downloadSelectedFiles,
     clearSelectedItems,
     setSelectedItemsToDelete,
     setSelectedItemsToMove,
     setItemsToPurge,
   } = useStorageExplorerStateSnapshot()
+  const { data: selectedBucket } = useSelectedBucket()
+  const { downloadFile, downloadSelectedFiles } = useStorageExplorerDownloads()
 
   const isStorageVersioningEnabled = useIsStorageVersioningEnabled()
   const canArchive = isStorageVersioningEnabled && isVersioningActive(selectedBucket)

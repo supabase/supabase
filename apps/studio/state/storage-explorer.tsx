@@ -1,11 +1,7 @@
-import { isCancelledError } from '@tanstack/react-query'
-import { debounce, findIndex, has, pickBy, uniqBy } from 'lodash'
-import { createContext, PropsWithChildren, useContext, useEffect, useState } from 'react'
-import { useLatest } from 'react-use'
-import { toast } from 'sonner'
+import { debounce, has } from 'lodash'
+import { createContext, PropsWithChildren, useContext, useEffect, useMemo, useRef } from 'react'
 import { proxy, useSnapshot } from 'valtio'
 
-import { useSelectedBucket } from '@/components/interfaces/Storage/FilesBuckets/useSelectedBucket'
 import {
   STORAGE_ROW_STATUS,
   STORAGE_ROW_TYPES,
@@ -16,92 +12,26 @@ import {
   StorageItemWithColumn,
 } from '@/components/interfaces/Storage/Storage.types'
 import {
-  mergeColumnRows,
   type PendingRow,
   type RowOverride,
 } from '@/components/interfaces/Storage/StorageExplorer/columnOverlay.utils'
-import {
-  formatColumnPages,
-  getColumnQueryOptions,
-} from '@/components/interfaces/Storage/StorageExplorer/columnQuery.utils'
 import { getPathAlongFoldersToIndex } from '@/components/interfaces/Storage/StorageExplorer/StorageExplorer.utils'
-import {
-  downloadFile,
-  downloadFileAsBlob,
-  downloadFolder,
-  downloadSelectedFiles,
-  getAllItemsAlongFolder,
-} from '@/components/interfaces/Storage/StorageExplorer/storageExplorerBulk.utils'
-import {
-  uploadFiles,
-  replaceFile,
-  type UploadContext,
-} from '@/components/interfaces/Storage/StorageExplorer/upload/uploadFiles'
-import {
-  getStoragePreference,
-  toListV2SortColumn,
-} from '@/components/interfaces/Storage/StorageExplorer/useStoragePreference'
-import { useProjectApiUrl } from '@/data/config/project-endpoint-query'
-import { getQueryClient } from '@/data/query-client'
-import type { Bucket } from '@/data/storage/buckets-query'
-import { storageKeys } from '@/data/storage/keys'
-import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
-import { PROJECT_STATUS } from '@/lib/constants'
-import { getErrorMessage } from '@/lib/get-error-message'
 
+/** One per bucket: everything in it only means something for the bucket it was created for. */
 export function createStorageExplorerState({
   projectRef,
-  connectionString,
-  bucket,
-  resumableUploadUrl,
-  clientEndpoint,
+  bucketId,
 }: {
   projectRef: string
-  connectionString: string
-  bucket?: Bucket
-  resumableUploadUrl: string
-  clientEndpoint: string
+  bucketId: string
 }) {
-  let bucketScope = new AbortController()
-  let latestRefresh = 0
-
-  const getSortOptions = () => {
-    const { sortBy, sortByOrder } = getStoragePreference(projectRef)
-    return { column: toListV2SortColumn(sortBy), order: sortByOrder }
-  }
-
-  const getFolderPath = ({
-    name,
-    columnIndex,
-    prefix,
-  }: {
-    name: string
-    columnIndex: number
-    prefix?: string
-  }) => {
-    if (prefix !== undefined) return `${prefix}/${name}`
-    const pathToFolder = state.openedFolders
-      .slice(0, columnIndex)
-      .map((folder) => folder.name)
-      .join('/')
-    return pathToFolder.length > 0 ? `${pathToFolder}/${name}` : name
-  }
-
-  const uploadContext: UploadContext = {
-    projectRef,
-    resumableUploadUrl,
-    getSelectedBucket: () => state.selectedBucket,
-    getColumnItems: (path) => state.getColumnItems(path),
-    getColumnPath: (columnIndex) => state.getColumnPathAt(columnIndex),
-    getOpenedFolderPath: (columnIndex) => getPathAlongFoldersToIndex(state, columnIndex),
-    addTempRow: ({ path, ...row }) => state.addPendingRow(path, row),
-    updateRowStatus: ({ path, ...args }) => state.setRowStatus(path, args),
-    refetch: () => state.refetchAllOpenedFolders(),
-  }
-
   const state = proxy({
     projectRef,
-    connectionString,
+    bucketId,
+    /** Set once another bucket's store takes over, for operations that outlive this one. */
+    isReplaced: false,
+    /** Shared by every caller of a listing refresh, so only the latest one applies its result. */
+    refreshId: 0,
     itemSearchString: '',
     debouncedSearchString: '',
     setItemSearchString: (value: string) => {
@@ -111,21 +41,6 @@ export function createStorageExplorerState({
     setDebouncedSearchString: debounce((value: string) => {
       state.debouncedSearchString = value
     }, 500),
-    resumableUploadUrl,
-    clientEndpoint,
-    selectedBucket: bucket as Bucket,
-    setSelectedBucket: (bucket: Bucket) => {
-      if (state.selectedBucket.id !== bucket.id) {
-        bucketScope.abort()
-        bucketScope = new AbortController()
-        state.restoredBucketId = undefined
-        state.openedFolders = []
-        state.setSelectedFilePreview(undefined)
-        state.clearOverlay()
-      }
-      state.selectedBucket = bucket
-    },
-
     /** Browser-only rows (new-folder placeholder, files mid-upload), keyed by folder path. */
     pendingRows: {} as Record<string, PendingRow[]>,
     /** Status and optimistic name of rows the server lists, keyed by folder path then row name. */
@@ -134,42 +49,8 @@ export function createStorageExplorerState({
       state.pendingRows = {}
       state.rowOverrides = {}
     },
-    /**
-     * A column's rows as rendered: the cached server listing with the overlay merged in.
-     * The overlay can already contain rows while the server listing is loading.
-     */
-    getColumnItems: (path: string): StorageItem[] | undefined => {
-      const columnIndex = state.getColumnIndexAt(path)
-      if (columnIndex === undefined) return undefined
-
-      const sortBy = getSortOptions()
-      const { queryKey } = getColumnQueryOptions({
-        projectRef: state.projectRef,
-        bucketId: state.selectedBucket.id,
-        path,
-        sortBy,
-        search:
-          columnIndex === state.openedFolders.length ? state.debouncedSearchString : undefined,
-      })
-      const data = getQueryClient().getQueryData(queryKey)
-      const pendingRows = state.pendingRows[path]
-      if (!data && !pendingRows?.length) return undefined
-
-      return mergeColumnRows(formatColumnPages(data, sortBy, path), {
-        pendingRows,
-        rowOverrides: state.rowOverrides[path],
-      })
-    },
-
-    getColumnIndexAt: (path: string): number | undefined => {
-      for (let index = 0; index <= state.openedFolders.length; index++) {
-        if (getPathAlongFoldersToIndex(state, index) === path) return index
-      }
-      return undefined
-    },
-
-    /** Which bucket `openedFolders` belongs to; a mismatch with `selectedBucket` means a restore is due. */
-    restoredBucketId: undefined as string | undefined,
+    /** False until `openedFolders` has been restored from the URL. */
+    isRestored: false,
     openedFolders: [] as StorageItem[],
     pushOpenedFolderAtIndex: (folder: StorageItem, index: number) => {
       state.openedFolders = state.openedFolders.slice(0, index).concat(folder)
@@ -179,9 +60,6 @@ export function createStorageExplorerState({
     },
     popOpenedFoldersAtIndex: (index: number) => {
       state.openedFolders = state.openedFolders.slice(0, index + 1)
-    },
-    clearOpenedFolders: () => {
-      state.openedFolders = []
     },
 
     selectedItems: [] as StorageItemWithColumn[],
@@ -231,138 +109,24 @@ export function createStorageExplorerState({
       state.selectedFileCustomExpiryVersionId = versionId
     },
 
-    // Functions that manage the UI of the Storage Explorer
-
     getLatestColumnIndex: () => {
       return state.openedFolders.length
     },
-
-    // ======== Folders CRUD ========
 
     addNewFolderPlaceholder: (columnIndex: number) => {
       const isPrepend = true
       const folderName = 'Untitled folder'
       const folderType = STORAGE_ROW_TYPES.FOLDER
       const columnIdx = columnIndex === -1 ? state.getLatestColumnIndex() : columnIndex
-      state.addTempRow({
+      const path = state.getColumnPathAt(columnIdx)
+      if (path === undefined) return
+      state.addPendingRow(path, {
         type: folderType,
         name: folderName,
         status: STORAGE_ROW_STATUS.EDITING,
-        columnIndex: columnIdx,
         metadata: null,
         isPrepend,
       })
-    },
-
-    refetchAllOpenedFolders: async () => {
-      const { projectRef, selectedBucket } = state
-      if (!selectedBucket.id) return
-      const signal = bucketScope.signal
-      const refreshId = ++latestRefresh
-      const queryClient = getQueryClient()
-      const sortBy = getSortOptions()
-      const paths = state.openedFolders.map((folder) => folder.name)
-      const options = ['', ...paths].map((_, index) =>
-        getColumnQueryOptions({
-          projectRef,
-          bucketId: selectedBucket.id,
-          path: paths.slice(0, index).join('/'),
-          sortBy,
-          search: index === paths.length ? state.debouncedSearchString : undefined,
-        })
-      )
-      const isCurrent = () => !signal.aborted && refreshId === latestRefresh
-
-      // An in-flight next page belongs to the old listing. Cancel it before fetching
-      // page one so it cannot append before the refreshed cursor takes over.
-      await Promise.all(
-        options.map(({ queryKey }) => queryClient.cancelQueries({ queryKey, exact: true }))
-      )
-      if (!isCurrent()) return
-      await queryClient.invalidateQueries({
-        queryKey: storageKeys.bucketObjects(projectRef, selectedBucket.id),
-        refetchType: 'none',
-      })
-      if (!isCurrent()) return
-
-      const listings = Promise.allSettled(
-        options.map((queryOptions) =>
-          queryClient.fetchInfiniteQuery({
-            ...queryOptions,
-            pages: 1,
-            meta: { storageExplorerRefresh: true },
-          })
-        )
-      )
-      const [results] = await Promise.all([
-        listings,
-        queryClient.invalidateQueries({
-          queryKey: storageKeys.archivedObjects(projectRef, selectedBucket.id),
-        }),
-      ])
-      if (!isCurrent()) return
-      for (const listing of results) {
-        if (listing.status === 'rejected' && !isCancelledError(listing.reason)) {
-          toast.error(
-            `Failed to fetch folders: ${getErrorMessage(listing.reason, 'Unknown error')}`
-          )
-        }
-      }
-      state.clearOverlay()
-    },
-
-    /**
-     * Opens every folder along a URL path without waiting for any listing. The folders not
-     * already open are flagged unconfirmed until their parent listing is seen to have them.
-     */
-    restoreOpenedFolders: (paths: string[]) => {
-      const { id: bucketId } = state.selectedBucket
-      if (!bucketId) return
-      const sortBy = getSortOptions()
-      const queryClient = getQueryClient()
-
-      const firstChange = paths.findIndex(
-        (name, index) => state.openedFolders[index]?.name !== name
-      )
-      const sharedCount = firstChange === -1 ? paths.length : firstChange
-
-      // Going back up has nothing to prove, so like `popOpenedFolders` it keeps every listing
-      // that stays open.
-      const isGoingUp = state.restoredBucketId === bucketId && sharedCount === paths.length
-      const firstResetColumn = isGoingUp ? paths.length + 1 : sharedCount
-
-      // Columns don't refetch on mount, so a revisited folder would otherwise show a stale listing.
-      for (let index = firstResetColumn; index <= paths.length; index++) {
-        const { queryKey } = getColumnQueryOptions({
-          projectRef: state.projectRef,
-          bucketId,
-          path: paths.slice(0, index).join('/'),
-          sortBy,
-          search: index === paths.length ? state.debouncedSearchString : undefined,
-        })
-        void queryClient.resetQueries({ queryKey, exact: true })
-      }
-
-      const keptColumnPaths = new Set(
-        Array.from({ length: firstResetColumn }, (_, index) => paths.slice(0, index).join('/'))
-      )
-      state.pendingRows = pickBy(state.pendingRows, (_, path) => keptColumnPaths.has(path))
-      state.rowOverrides = pickBy(state.rowOverrides, (_, path) => keptColumnPaths.has(path))
-
-      const unconfirmedFolders = paths.slice(sharedCount).map((name): StorageItem => ({
-        id: null,
-        name,
-        type: STORAGE_ROW_TYPES.FOLDER,
-        status: STORAGE_ROW_STATUS.READY,
-        metadata: null,
-        isCorrupted: false,
-        created_at: null,
-        updated_at: null,
-        last_accessed_at: null,
-        isUnconfirmed: true,
-      }))
-      state.openedFolders = state.openedFolders.slice(0, sharedCount).concat(unconfirmedFolders)
-      state.restoredBucketId = bucketId
     },
 
     /** Swaps a restored folder for the row its parent listing returned. */
@@ -403,117 +167,6 @@ export function createStorageExplorerState({
       })
     },
 
-    openFolder: (columnIndex: number, folder: StorageItem) => {
-      state.setSelectedFilePreview(undefined)
-      state.clearSelectedItems(columnIndex + 1)
-      const { queryKey } = getColumnQueryOptions({
-        projectRef,
-        bucketId: state.selectedBucket.id,
-        path: getFolderPath({ name: folder.name, columnIndex }),
-        sortBy: getSortOptions(),
-        search: state.debouncedSearchString,
-      })
-      // A new visit starts at page one even if this folder was opened before.
-      void getQueryClient().resetQueries({ queryKey, exact: true })
-      state.popOpenedFoldersAtIndex(columnIndex - 1)
-      state.pushOpenedFolderAtIndex(folder, columnIndex)
-    },
-
-    downloadFolder: (folder: StorageItemWithColumn) =>
-      downloadFolder({
-        projectRef: state.projectRef,
-        bucket: state.selectedBucket,
-        clientEndpoint,
-        folderName: folder.name,
-        folderPath: getFolderPath(folder),
-      }),
-
-    /**
-     * Recursively returns a list of items along every directory within the specified base folder
-     * Each item has an extra property 'prefix' which has the prefix that leads to the item
-     * Used specifically for any operation that deals with every file along the folder
-     * e.g Delete folder, rename folder
-     */
-    getAllItemsAlongFolder: (folder: { name: string; columnIndex: number; prefix?: string }) =>
-      getAllItemsAlongFolder({
-        projectRef: state.projectRef,
-        bucketId: state.selectedBucket.id,
-        folderPath: getFolderPath(folder),
-      }),
-
-    // ======== Files CRUD ========
-
-    uploadFiles: (args: Parameters<typeof uploadFiles>[1]) =>
-      uploadFiles(uploadContext, {
-        ...args,
-        columnIndex: args.columnIndex === -1 ? state.getLatestColumnIndex() : args.columnIndex,
-      }),
-
-    /**
-     * Overwrites an object in place, which on a versioned bucket is what creates a new
-     * version. Not `uploadFiles`: that renames rather than overwrites on a name clash.
-     */
-    replaceFile: (args: { file: File; item: StorageItemWithColumn }) =>
-      replaceFile(uploadContext, args),
-
-    downloadFile: (file: StorageItemWithColumn, showToast = true) =>
-      downloadFile({ projectRef: state.projectRef, bucket: state.selectedBucket, file, showToast }),
-
-    downloadFileAsBlob: (file: StorageItemWithColumn) =>
-      downloadFileAsBlob({ projectRef: state.projectRef, bucket: state.selectedBucket, file }),
-
-    downloadSelectedFiles: (files: StorageItemWithColumn[]) =>
-      downloadSelectedFiles({
-        projectRef: state.projectRef,
-        bucket: state.selectedBucket,
-        files,
-        openedFolders: state.openedFolders,
-      }),
-
-    // ======== UI Helper functions ========
-
-    selectRangeItems: (columnIndex: number, toItemId: string | null) => {
-      const columnPath = state.getColumnPathAt(columnIndex)
-      const columnItems =
-        (columnPath === undefined ? undefined : state.getColumnItems(columnPath)) ?? []
-      // Addressed by id, not by the row's own position: the rendered column can carry
-      // archived rows this list has never held, which shifts every index below them.
-      const toItemIndex = toItemId === null ? -1 : findIndex(columnItems, { id: toItemId })
-      if (toItemIndex === -1) return
-      const toItem = columnItems[toItemIndex]
-      const selectedItemIds = state.selectedItems.map((item) => item.id)
-      const lastSelectedItemId = selectedItemIds[selectedItemIds.length - 1]
-      const lastSelectedItemIndex = findIndex(columnItems, { id: lastSelectedItemId })
-
-      // Get the start and end index of the range to select
-      const start = Math.min(toItemIndex, lastSelectedItemIndex)
-      const end = Math.max(toItemIndex, lastSelectedItemIndex)
-
-      // Get the range to select and reverse the order if necessary
-      const rangeToSelect = columnItems
-        .slice(start, end + 1)
-        // An archived row has no live object, so the bulk actions have nothing to act on.
-        .filter((item) => item.archived === undefined)
-        // we need `columnIndex` in all item of `selectedItems`
-        .map((item) => ({ ...item, columnIndex }))
-      if (toItemIndex < lastSelectedItemIndex) {
-        rangeToSelect.reverse()
-      }
-
-      if (selectedItemIds.includes(toItem.id)) {
-        const rangeToDeselectIds = rangeToSelect.map((item) => item.id)
-        // Deselect all items within the selection range
-        state.setSelectedItems(
-          state.selectedItems.filter(
-            (item) => item.id === toItem.id || !rangeToDeselectIds.includes(item.id)
-          )
-        )
-      } else {
-        // Select items within the range
-        state.setSelectedItems(uniqBy(state.selectedItems.concat(rangeToSelect), 'id'))
-      }
-    },
-
     /** `columnIndex` omitted means the deepest column; `undefined` when no such column is open. */
     getColumnPathAt: (columnIndex?: number) => {
       const index = columnIndex !== undefined ? columnIndex : state.getLatestColumnIndex()
@@ -539,21 +192,6 @@ export function createStorageExplorerState({
     ) => {
       const item = { type, name, status, metadata } as StorageItem
       state.pendingRows[path] = [...(state.pendingRows[path] ?? []), { item, isPrepend }]
-    },
-
-    addTempRow: ({
-      columnIndex,
-      ...row
-    }: {
-      type: STORAGE_ROW_TYPES
-      name: string
-      status: STORAGE_ROW_STATUS
-      columnIndex: number
-      metadata: StorageItemMetadata | null
-      isPrepend?: boolean
-    }) => {
-      const path = state.getColumnPathAt(columnIndex)
-      if (path !== undefined) state.addPendingRow(path, row)
     },
 
     removeTempRows: (columnIndex: number) => {
@@ -621,75 +259,26 @@ export function createStorageExplorerState({
 
 export type StorageExplorerState = ReturnType<typeof createStorageExplorerState>
 
-const createDefaultStateConfig = () => ({
-  projectRef: '',
-  connectionString: '',
-  resumableUploadUrl: '',
-  clientEndpoint: '',
-  bucket: {} as Bucket,
-})
-
 const StorageExplorerStateContext = createContext<StorageExplorerState>(
-  createStorageExplorerState(createDefaultStateConfig())
+  createStorageExplorerState({ projectRef: '', bucketId: '' })
 )
 
-export const StorageExplorerStateContextProvider = ({ children }: PropsWithChildren) => {
-  const { data: project } = useSelectedProjectQuery()
-  const { data: bucket } = useSelectedBucket()
-  const isPaused = project?.status === PROJECT_STATUS.INACTIVE
+export const StorageExplorerStateContextProvider = ({
+  projectRef,
+  bucketId,
+  children,
+}: PropsWithChildren<{ projectRef: string; bucketId: string }>) => {
+  const state = useMemo(
+    () => createStorageExplorerState({ projectRef, bucketId }),
+    [projectRef, bucketId]
+  )
 
-  const [state, setState] = useState(() => createStorageExplorerState(createDefaultStateConfig()))
-  const stateRef = useLatest(state)
-
-  const {
-    storageEndpoint,
-    hostEndpoint,
-    isSuccess: isSuccessSettings,
-  } = useProjectApiUrl({ projectRef: project?.ref })
-
-  // [Joshen] JFYI opting with the useEffect here as the storage explorer state was being loaded
-  // before the project details were ready, hence the store kept returning project ref as undefined
-  // Can be verified when we're saving the storage explorer preferences into local storage, that ref is undefined
-  // So the useEffect here is to make sure that the project ref is loaded into the state properly
-  // Although I'd be keen to re-investigate this to see if we can remove this
+  const previousStateRef = useRef(state)
   useEffect(() => {
-    const hasDataReady = !!project && !!bucket
-    const storeAlreadyLoaded = state.projectRef === project?.ref
-
-    if (!isPaused && hasDataReady && !storeAlreadyLoaded && isSuccessSettings) {
-      const clientEndpoint = storageEndpoint ?? hostEndpoint ?? ''
-      const resumableUploadUrl = `${clientEndpoint}/storage/v1/upload/resumable`
-
-      setState(
-        createStorageExplorerState({
-          projectRef: project.ref,
-          connectionString: project.connectionString ?? '',
-          bucket,
-          resumableUploadUrl,
-          clientEndpoint,
-        })
-      )
-    }
-  }, [
-    state.projectRef,
-    project,
-    stateRef,
-    isPaused,
-    hostEndpoint,
-    storageEndpoint,
-    isSuccessSettings,
-    bucket,
-  ])
-
-  // [Monica] The effect above only refreshes `selectedBucket` when the project changes, so
-  // editing the current bucket (e.g. toggling public/private) doesn't update it there. This
-  // keeps `selectedBucket` synced to the bucket query on every change, so Get URL always
-  // uses the current public/private state instead of a stale one from initial load.
-  useEffect(() => {
-    if (bucket && state.projectRef === project?.ref) {
-      state.setSelectedBucket(bucket)
-    }
-  }, [bucket, project?.ref, state.projectRef])
+    if (previousStateRef.current === state) return
+    previousStateRef.current.isReplaced = true
+    previousStateRef.current = state
+  }, [state])
 
   return (
     <StorageExplorerStateContext.Provider value={state}>

@@ -30,6 +30,7 @@ import type { BucketVersioningState, ExpirationMode } from '../StorageVersioning
 import { computeVersionFate, type VersionFate } from './VersionHistory.utils'
 import { VersionHistoryPolicyRow } from './VersionHistoryPolicyRow'
 import { VersionThumbnail } from './VersionThumbnail'
+import { useStorageExplorerListings } from '@/components/interfaces/Storage/StorageExplorer/useStorageExplorerListings'
 import { AlertError } from '@/components/ui/AlertError'
 import CopyButton from '@/components/ui/CopyButton'
 import { useObjectVersionDeleteMutation } from '@/data/storage/versioning/object-version-delete-mutation'
@@ -40,7 +41,6 @@ import {
   type ObjectVersion,
 } from '@/data/storage/versioning/object-versions-query'
 import { formatBytes } from '@/lib/helpers'
-import { useStorageExplorerStateSnapshot } from '@/state/storage-explorer'
 
 /** Version IDs are long opaque strings; show enough to tell two rows apart. */
 export const shortVersion = (versionId: string) => `${versionId.slice(0, 6)}…${versionId.slice(-2)}`
@@ -287,7 +287,7 @@ export const VersionHistory = ({
     isSuccess,
   } = useQuery(objectVersionsQueryOptions({ projectRef, bucketId, path, lifecyclePolicy }))
 
-  const { refetchAllOpenedFolders } = useStorageExplorerStateSnapshot()
+  const { refetchAllOpenedFolders } = useStorageExplorerListings()
 
   const [versionToDelete, setVersionToDelete] = useState<ObjectVersion>()
 

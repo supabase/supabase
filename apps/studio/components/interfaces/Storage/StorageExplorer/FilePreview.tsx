@@ -2,6 +2,7 @@ import { LoaderCircleIcon } from 'lucide-react'
 import SVG from 'react-inlinesvg'
 
 import { useFetchFileUrlQuery } from './useFetchFileUrlQuery'
+import { useSelectedBucket } from '@/components/interfaces/Storage/FilesBuckets/useSelectedBucket'
 import { BASE_PATH } from '@/lib/constants'
 import { useStorageExplorerStateSnapshot } from '@/state/storage-explorer'
 
@@ -29,7 +30,8 @@ interface FilePreviewProps {
 }
 
 export const FilePreview = ({ path, mimeType, size, versionId }: FilePreviewProps) => {
-  const { projectRef, selectedBucket } = useStorageExplorerStateSnapshot()
+  const { projectRef } = useStorageExplorerStateSnapshot()
+  const { data: selectedBucket } = useSelectedBucket()
 
   // An unknown size counts as too large, matching the pre-versioning behavior.
   const effectiveSize = size ?? PREVIEW_SIZE_LIMIT + 1

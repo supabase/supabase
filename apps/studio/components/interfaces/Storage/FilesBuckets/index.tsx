@@ -33,12 +33,10 @@ import { usePaginatedBucketsQuery } from '@/data/storage/buckets-query'
 import { IS_PLATFORM } from '@/lib/constants'
 import { formatBytes } from '@/lib/helpers'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
-import { useStorageExplorerStateSnapshot } from '@/state/storage-explorer'
 
 export const FilesBuckets = () => {
   const { ref } = useParams()
-  const snap = useStorageExplorerStateSnapshot()
-  const { sortBucket, setSortBucket } = useStoragePreference(snap.projectRef)
+  const { sortBucket, setSortBucket } = useStoragePreference(ref ?? '')
 
   const searchInputRef = useRef<HTMLInputElement>(null)
   const [filterString, setFilterString] = useState('')

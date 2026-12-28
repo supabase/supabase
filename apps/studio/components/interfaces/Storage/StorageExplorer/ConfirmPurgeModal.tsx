@@ -6,8 +6,11 @@ import { ConfirmationModal } from 'ui-patterns/Dialogs/ConfirmationModal'
 import { STORAGE_ROW_TYPES } from '../Storage.constants'
 import type { StorageItemWithColumn } from '../Storage.types'
 import { getArchivedObjectsUnderFolder } from './archivedOverlay.utils'
-import { getStorageItemPath } from './StorageExplorer.utils'
+import { getFolderPath, getStorageItemPath } from './StorageExplorer.utils'
+import { getAllItemsAlongFolder } from './storageExplorerBulk.utils'
 import { useStorageExplorerNavigation } from './StorageExplorerNavigation'
+import { useSelectedBucket } from '@/components/interfaces/Storage/FilesBuckets/useSelectedBucket'
+import { useStorageExplorerListings } from '@/components/interfaces/Storage/StorageExplorer/useStorageExplorerListings'
 import { useArchivedObjectPurgeMutation } from '@/data/storage/versioning/archived-object-purge-mutation'
 import { archivedObjectsQueryOptions } from '@/data/storage/versioning/archived-objects-query'
 import { useObjectPurgeMutation } from '@/data/storage/versioning/object-purge-mutation'
@@ -20,16 +23,15 @@ const TRUNCATED_LISTING = new Error('Archived listing truncated')
 export const ConfirmPurgeModal = () => {
   const {
     projectRef,
-    selectedBucket,
     openedFolders,
     itemsToPurge,
     setItemsToPurge,
     selectedItems,
     clearSelectedItems,
     selectedFilePreview,
-    refetchAllOpenedFolders,
-    getAllItemsAlongFolder,
   } = useStorageExplorerStateSnapshot()
+  const { data: selectedBucket } = useSelectedBucket()
+  const { refetchAllOpenedFolders } = useStorageExplorerListings()
   const { clearPreviewedFile } = useStorageExplorerNavigation()
   const queryClient = useQueryClient()
 
@@ -50,7 +52,13 @@ export const ConfirmPurgeModal = () => {
     path: string
   ) => {
     const isArchivedFolder = folder.archived !== undefined
-    const liveItems = isArchivedFolder ? [] : await getAllItemsAlongFolder(folder)
+    const liveItems = isArchivedFolder
+      ? []
+      : await getAllItemsAlongFolder({
+          projectRef,
+          bucketId,
+          folderPath: getFolderPath({ openedFolders }, folder),
+        })
 
     // Not the overlay's copy: it is empty whenever "Show archived" is off, which would leave
     // every archived descendant behind while the purge reported success.

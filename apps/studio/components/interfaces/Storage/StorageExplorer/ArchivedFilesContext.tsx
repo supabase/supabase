@@ -11,6 +11,7 @@ import {
 import { getMergedArchivedVersions, type ArchivedVersionRow } from './archivedVersions.utils'
 import { useStoragePreference } from './useStoragePreference'
 import { useIsStorageVersioningEnabled } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
+import { useSelectedBucket } from '@/components/interfaces/Storage/FilesBuckets/useSelectedBucket'
 import {
   archivedObjectsQueryOptions,
   type ArchivedObject,
@@ -47,7 +48,8 @@ const NO_ARCHIVED_OBJECTS: ArchivedObject[] = []
 
 /** Not gated on the bucket's versioning state: a suspended bucket can still be retaining files. */
 export const ArchivedFilesProvider = ({ children }: PropsWithChildren) => {
-  const { projectRef, selectedBucket } = useStorageExplorerStateSnapshot()
+  const { projectRef } = useStorageExplorerStateSnapshot()
+  const { data: selectedBucket } = useSelectedBucket()
   const { showArchivedInline } = useStoragePreference(projectRef)
   const isStorageVersioningEnabled = useIsStorageVersioningEnabled()
 

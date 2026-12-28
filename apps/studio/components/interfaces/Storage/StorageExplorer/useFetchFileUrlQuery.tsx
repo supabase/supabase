@@ -44,25 +44,25 @@ export const fetchFileUrl = async (
 type UseFileUrlQueryVariables = {
   path: string
   projectRef: string
-  bucket: Bucket
+  bucket: Bucket | undefined
   /** Resolves a specific version of the object. Defaults to the current one. */
   versionId?: string
 }
 
 export const useFetchFileUrlQuery = (
   { path, projectRef, bucket, versionId }: UseFileUrlQueryVariables,
-  { ...options }: UseCustomQueryOptions<string, StudioError> = {}
+  { enabled = true, ...options }: UseCustomQueryOptions<string, StudioError> = {}
 ) => {
+  const bucketId = bucket?.id
+  const isBucketPublic = bucket?.public
+
   return useQuery<string, StudioError, string>({
-    queryKey: storageKeys.fileUrl({
-      projectRef,
-      isBucketPublic: bucket.public,
-      bucketId: bucket.id,
-      path,
-      versionId,
-    }),
-    queryFn: () =>
-      fetchFileUrl(path, projectRef, bucket.id, bucket.public, DEFAULT_EXPIRY, versionId),
+    queryKey: storageKeys.fileUrl({ projectRef, isBucketPublic, bucketId, path, versionId }),
+    queryFn: () => {
+      if (bucketId === undefined) throw new Error('Bucket has not loaded')
+      return fetchFileUrl(path, projectRef, bucketId, !!isBucketPublic, DEFAULT_EXPIRY, versionId)
+    },
+    enabled: enabled && bucketId !== undefined,
     staleTime: DEFAULT_EXPIRY * 1000,
     ...options,
   })

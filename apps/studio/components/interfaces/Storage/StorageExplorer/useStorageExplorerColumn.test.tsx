@@ -16,7 +16,6 @@ import type { StorageItem } from '../Storage.types'
 import { useStorageExplorerColumn } from './useStorageExplorerColumn'
 import { useStoragePreference } from './useStoragePreference'
 import type { StorageObjectsPage } from '@/data/storage/bucket-objects-infinite-query'
-import type { Bucket } from '@/data/storage/buckets-query'
 import { createStorageExplorerState, type StorageExplorerState } from '@/state/storage-explorer'
 import { addAPIMock, type APIErrorBody } from '@/tests/lib/msw'
 
@@ -30,7 +29,6 @@ vi.mock('@/state/storage-explorer', async (importOriginal) => ({
 type ListBody = { prefix: string; cursor?: string; sortBy?: { column: string; order: string } }
 
 const PROJECT_REF = 'test-ref'
-const makeBucket = (id: string) => ({ id, name: id, public: false }) as Bucket
 const folderItem = (name: string) =>
   ({
     id: null,
@@ -94,13 +92,7 @@ describe('useStorageExplorerColumn', () => {
 
   beforeEach(() => {
     localStorage.clear()
-    state = createStorageExplorerState({
-      projectRef: PROJECT_REF,
-      connectionString: '',
-      bucket: makeBucket('bucket-a'),
-      resumableUploadUrl: '',
-      clientEndpoint: '',
-    })
+    state = createStorageExplorerState({ projectRef: PROJECT_REF, bucketId: 'bucket-a' })
     store.current = state
   })
 
@@ -256,12 +248,12 @@ describe('useStorageExplorerColumn', () => {
       oldBucketStarted.resolve()
       return oldBucketListing.promise
     })
-    const { result } = renderColumn(0)
+    const { result, rerender } = renderColumn(0)
     await oldBucketStarted.promise
 
-    act(() => {
-      state.setSelectedBucket(makeBucket('bucket-b'))
-    })
+    state = createStorageExplorerState({ projectRef: PROJECT_REF, bucketId: 'bucket-b' })
+    store.current = state
+    act(() => rerender())
 
     await waitFor(() => expect(names(result.current.column.items)).toEqual(['from-b.txt']))
     await act(async () => {

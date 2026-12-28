@@ -50,7 +50,10 @@ import { lookupMime } from '@/lib/mime'
 export type UploadContext = {
   projectRef: string
   resumableUploadUrl: string
-  getSelectedBucket: () => Bucket
+  /** The bucket the upload started on, as currently cached. */
+  getBucket: () => Bucket
+  /** False once the explorer has moved on to another bucket. */
+  isCurrent: () => boolean
   /** The column's rows as rendered, pending ones included; `undefined` when no such column is open. */
   getColumnItems: (path: string) => StorageItem[] | undefined
   /** The column's own path; `undefined` when no such column is open. */
@@ -139,17 +142,16 @@ export async function uploadFiles(
   const autofix = true
   // Read before the awaits below so the destination can be checked for drift
   // afterwards: the user is free to navigate while a drop is being read and prompted on.
-  const bucketIdAtStart = ctx.getSelectedBucket().id
+  const bucketId = ctx.getBucket().id
   const destinationPath = ctx.getColumnPath(columnIndex) ?? ''
 
-  const canPromptOnConflict =
-    onConflict !== undefined && hasVersioningHistory(ctx.getSelectedBucket())
+  const canPromptOnConflict = onConflict !== undefined && hasVersioningHistory(ctx.getBucket())
   const archivedNamesRequest = canPromptOnConflict
     ? queryClient
         .fetchQuery({
           ...archivedObjectNamesQueryOptions({
             projectRef: ctx.projectRef,
-            bucketId: bucketIdAtStart,
+            bucketId,
             path: destinationPath,
           }),
           staleTime: 0,
@@ -257,7 +259,7 @@ export async function uploadFiles(
     )
     .map((item) => item.name)
 
-  const versioningState = getBucketVersioningState(ctx.getSelectedBucket())
+  const versioningState = getBucketVersioningState(ctx.getBucket())
   const replaceableNames = getReplaceableFileNames({
     items: ctx.getColumnItems(destinationPath) ?? [],
     versioningState,
@@ -294,7 +296,7 @@ export async function uploadFiles(
   if (
     currentDestinationPath === undefined ||
     currentDestinationPath !== destinationPath ||
-    ctx.getSelectedBucket().id !== bucketIdAtStart
+    !ctx.isCurrent()
   ) {
     toast.error('Upload cancelled: the folder you dropped into is no longer open')
     return
@@ -398,7 +400,7 @@ export async function uploadFiles(
     }
 
     let startingBytes = 0
-    const bucketName = ctx.getSelectedBucket().name
+    const bucketName = ctx.getBucket().name
 
     return () => {
       return new Promise<void>(async (resolve, reject) => {
@@ -473,7 +475,7 @@ export async function uploadFiles(
                         `Failed to upload ${file.name}: ${metadata.mimetype} is not allowed`
                     ),
                     {
-                      description: `Allowed MIME types: ${ctx.getSelectedBucket().allowed_mime_types?.join(', ')}`,
+                      description: `Allowed MIME types: ${ctx.getBucket().allowed_mime_types?.join(', ')}`,
                     }
                   )
                   break
@@ -580,7 +582,7 @@ export async function uploadFiles(
     if (numberOfFilesUploadedSuccess > 0) {
       await deleteBucketObject({
         projectRef: ctx.projectRef,
-        bucketId: ctx.getSelectedBucket().id,
+        bucketId: ctx.getBucket().id,
         paths: [`${pathToFile}/${EMPTY_FOLDER_PLACEHOLDER_FILE_NAME}`],
       })
     }
@@ -592,13 +594,13 @@ export async function uploadFiles(
     await Promise.all(
       replacedPaths.flatMap((path) => [
         queryClient.invalidateQueries({
-          queryKey: storageKeys.objectVersions(ctx.projectRef, ctx.getSelectedBucket().id, path),
+          queryKey: storageKeys.objectVersions(ctx.projectRef, ctx.getBucket().id, path),
         }),
         queryClient.invalidateQueries({
           queryKey: storageKeys.fileUrl({
             projectRef: ctx.projectRef,
-            isBucketPublic: ctx.getSelectedBucket().public,
-            bucketId: ctx.getSelectedBucket().id,
+            isBucketPublic: ctx.getBucket().public,
+            bucketId: ctx.getBucket().id,
             path,
           }),
         }),
@@ -662,7 +664,7 @@ export async function replaceFile(
   const path = folderPath.length > 0 ? `${folderPath}/${item.name}` : item.name
   // Mirrors the action label the user clicked, which follows the bucket rather than
   // whether this particular write happens to retain a version.
-  const copy = isVersioningActive(ctx.getSelectedBucket())
+  const copy = isVersioningActive(ctx.getBucket())
     ? {
         loading: `Uploading a new version of ${item.name}...`,
         success: `Uploaded a new version of ${item.name}`,
@@ -688,7 +690,7 @@ export async function replaceFile(
         uploadDataDuringCreation: true,
         removeFingerprintOnSuccess: true,
         metadata: {
-          bucketName: ctx.getSelectedBucket().name,
+          bucketName: ctx.getBucket().name,
           objectName: path,
           contentType: file.type || 'application/octet-stream',
           cacheControl: '3600',
@@ -710,15 +712,15 @@ export async function replaceFile(
     await ctx.refetch()
     await Promise.all([
       getQueryClient().invalidateQueries({
-        queryKey: storageKeys.objectVersions(ctx.projectRef, ctx.getSelectedBucket().id, path),
+        queryKey: storageKeys.objectVersions(ctx.projectRef, ctx.getBucket().id, path),
       }),
       // The preview URL is cached for a week against the path, so without this the
       // panel keeps rendering the bytes from before the replace.
       getQueryClient().invalidateQueries({
         queryKey: storageKeys.fileUrl({
           projectRef: ctx.projectRef,
-          isBucketPublic: ctx.getSelectedBucket().public,
-          bucketId: ctx.getSelectedBucket().id,
+          isBucketPublic: ctx.getBucket().public,
+          bucketId: ctx.getBucket().id,
           path,
         }),
       }),
@@ -729,7 +731,7 @@ export async function replaceFile(
     const reason = describeUploadFailure({
       status,
       fallback: error instanceof Error ? error.message : 'the upload failed.',
-      allowedMimeTypes: ctx.getSelectedBucket().allowed_mime_types,
+      allowedMimeTypes: ctx.getBucket().allowed_mime_types,
     })
     toast.error(`Failed to upload a new version of ${item.name}: ${reason}`, { id: toastId })
     setRowStatus(STORAGE_ROW_STATUS.READY)

@@ -35,11 +35,15 @@ const ARCHIVED_OBJECT: ArchivedObject = {
 
 let selectedArchivedVersion: ArchivedVersionRow | undefined
 
+vi.mock('@/components/interfaces/Storage/FilesBuckets/useSelectedBucket', () => ({
+  useSelectedBucket: () => ({ data: { id: 'my-bucket', name: 'my-bucket', public: false } }),
+}))
+vi.mock('@/components/interfaces/Storage/StorageExplorer/useStorageExplorerListings', () => ({
+  useStorageExplorerListings: () => ({ refetchAllOpenedFolders }),
+}))
 vi.mock('@/state/storage-explorer', () => ({
   useStorageExplorerStateSnapshot: () => ({
     projectRef: 'abcdef',
-    selectedBucket: { id: 'my-bucket', name: 'my-bucket', public: false },
-    refetchAllOpenedFolders,
   }),
 }))
 vi.mock('@/components/interfaces/Storage/StorageExplorer/ArchivedFilesContext', () => ({

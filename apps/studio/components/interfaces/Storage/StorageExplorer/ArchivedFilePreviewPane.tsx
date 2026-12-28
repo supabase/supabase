@@ -13,6 +13,8 @@ import { getMergedArchivedVersions, type ArchivedVersionRow } from './archivedVe
 import { FilePreview } from './FilePreview'
 import { PreviewSection } from './PreviewSection'
 import { shortVersion } from './VersionHistory'
+import { useSelectedBucket } from '@/components/interfaces/Storage/FilesBuckets/useSelectedBucket'
+import { useStorageExplorerListings } from '@/components/interfaces/Storage/StorageExplorer/useStorageExplorerListings'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { useArchivedObjectPurgeMutation } from '@/data/storage/versioning/archived-object-purge-mutation'
 import { useArchivedObjectRestoreMutation } from '@/data/storage/versioning/archived-object-restore-mutation'
@@ -33,7 +35,9 @@ const ArchivedFileDetail = ({ label, value }: { label: string; value: string }) 
 
 /** Replaces `PreviewPane` while an archived row is selected. */
 export const ArchivedFilePreviewPane = () => {
-  const { projectRef, selectedBucket, refetchAllOpenedFolders } = useStorageExplorerStateSnapshot()
+  const { projectRef } = useStorageExplorerStateSnapshot()
+  const { data: selectedBucket } = useSelectedBucket()
+  const { refetchAllOpenedFolders } = useStorageExplorerListings()
   const {
     selectedArchivedObject: object,
     selectedArchivedVersion: previewedVersion,

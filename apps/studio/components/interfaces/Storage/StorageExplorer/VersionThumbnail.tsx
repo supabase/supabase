@@ -2,6 +2,7 @@ import { ArchiveIcon, FileIcon, FilmIcon, ImageIcon, MusicIcon, RotateCcwIcon } 
 import { cn } from 'ui'
 
 import { useFetchFileUrlQuery } from './useFetchFileUrlQuery'
+import { useSelectedBucket } from '@/components/interfaces/Storage/FilesBuckets/useSelectedBucket'
 import { useStorageExplorerStateSnapshot } from '@/state/storage-explorer'
 
 // The box is 28px, so the whole object is downloaded to draw almost nothing.
@@ -32,7 +33,8 @@ const ThumbnailImage = ({
   mimeType?: string
   size: number
 }) => {
-  const { projectRef, selectedBucket } = useStorageExplorerStateSnapshot()
+  const { projectRef } = useStorageExplorerStateSnapshot()
+  const { data: selectedBucket } = useSelectedBucket()
 
   const { data: url } = useFetchFileUrlQuery(
     { path, projectRef, bucket: selectedBucket, versionId },

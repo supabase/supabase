@@ -39,6 +39,10 @@ import { useCopyUrl } from './useCopyUrl'
 import { VersionCompareWidget } from './VersionCompareWidget'
 import { VersionHistory } from './VersionHistory'
 import { useIsStorageVersioningEnabled } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
+import { useSelectedBucket } from '@/components/interfaces/Storage/FilesBuckets/useSelectedBucket'
+import { useStorageExplorerDownloads } from '@/components/interfaces/Storage/StorageExplorer/useStorageExplorerDownloads'
+import { useStorageExplorerListings } from '@/components/interfaces/Storage/StorageExplorer/useStorageExplorerListings'
+import { useStorageExplorerUploads } from '@/components/interfaces/Storage/StorageExplorer/useStorageExplorerUploads'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { bucketLifecycleQueryOptions } from '@/data/storage/bucket-lifecycle-query'
 import { useObjectVersionRestoreMutation } from '@/data/storage/versioning/object-version-restore-mutation'
@@ -253,16 +257,16 @@ const CurrentFilePreview = ({
 export const PreviewPane = () => {
   const {
     projectRef,
-    selectedBucket,
     selectedFilePreview: file,
     openedFolders,
     setSelectedItemsToDelete,
     setItemsToPurge,
-    refetchAllOpenedFolders,
-    replaceFile,
     setSelectedFileCustomExpiry,
-    downloadFile,
   } = useStorageExplorerStateSnapshot()
+  const { data: selectedBucket } = useSelectedBucket()
+  const { refetchAllOpenedFolders } = useStorageExplorerListings()
+  const { downloadFile } = useStorageExplorerDownloads()
+  const { replaceFile } = useStorageExplorerUploads()
   const { clearPreviewedFile } = useStorageExplorerNavigation()
   const { onCopyUrl } = useCopyUrl()
 
@@ -283,7 +287,7 @@ export const PreviewPane = () => {
   const versioningState = getBucketVersioningState(selectedBucket)
 
   // The version endpoints address an object by full path, not the leaf name in the row.
-  const folderPath = getPathAlongOpenedFolders({ openedFolders, selectedBucket }, false)
+  const folderPath = getPathAlongOpenedFolders({ openedFolders })
   const filePath = file ? [folderPath, file.name].filter(Boolean).join('/') : undefined
 
   const { data: lifecycle } = useQuery({

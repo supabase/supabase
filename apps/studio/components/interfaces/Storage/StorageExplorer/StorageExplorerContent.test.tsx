@@ -11,12 +11,22 @@ const mocks = vi.hoisted(() => ({
   versioningEnabled: { current: false },
   promptForConflicts: vi.fn(),
   uploadFiles: vi.fn(),
+  getColumnItems: vi.fn(),
   moveFiles: vi.fn(),
   setSelectedItems: vi.fn(),
   setSelectedItemsToMove: vi.fn(),
   truncateToColumn: vi.fn(),
 }))
 
+vi.mock('@/components/interfaces/Storage/FilesBuckets/useSelectedBucket', () => ({
+  useSelectedBucket: () => ({ data: { id: 'my-bucket', name: 'my-bucket' } }),
+}))
+vi.mock('@/components/interfaces/Storage/StorageExplorer/useStorageExplorerListings', () => ({
+  useStorageExplorerListings: () => ({ getColumnItems: mocks.getColumnItems }),
+}))
+vi.mock('@/components/interfaces/Storage/StorageExplorer/useStorageExplorerUploads', () => ({
+  useStorageExplorerUploads: () => ({ uploadFiles: mocks.uploadFiles }),
+}))
 vi.mock('@/state/storage-explorer', () => ({
   useStorageExplorerStateSnapshot: () => mocks.snapshot,
 }))
@@ -132,7 +142,7 @@ function makeItem(name: string, overrides: Partial<StorageItem> = {}): StorageIt
 /** Stands in for the store's per-path column cache. */
 function setColumnItems(items: StorageItem[]) {
   mocks.snapshot.getColumnPathAt = (index: number) => (index === 0 ? '' : undefined)
-  mocks.snapshot.getColumnItems = (path: string) => (path === '' ? items : undefined)
+  mocks.getColumnItems.mockImplementation((path: string) => (path === '' ? items : undefined))
 }
 
 function renderContent(itemSearchString = '') {
@@ -147,6 +157,7 @@ function renderContent(itemSearchString = '') {
 
 beforeEach(() => {
   vi.clearAllMocks()
+  mocks.getColumnItems.mockReset()
   mocks.versioningEnabled.current = false
   PICKER_TARGET.value = 'C:\\photo.png'
   mocks.snapshot = {
@@ -154,10 +165,7 @@ beforeEach(() => {
     openedFolders: [],
     selectedItems: [],
     selectedItemsToMove: [],
-    selectedBucket: { id: 'my-bucket', name: 'my-bucket' },
     getColumnPathAt: () => undefined,
-    getColumnItems: () => undefined,
-    uploadFiles: mocks.uploadFiles,
     setSelectedItems: mocks.setSelectedItems,
     setSelectedItemsToMove: mocks.setSelectedItemsToMove,
     setIsSearching: vi.fn(),

@@ -23,6 +23,14 @@ const {
 }))
 
 vi.mock('@/lib/telemetry/track', () => ({ useTrack: () => mockTrack }))
+vi.mock('@/components/interfaces/Storage/FilesBuckets/useSelectedBucket', () => ({
+  useSelectedBucket: () => ({ data: { id: 'bucket-id', name: 'my-bucket' } }),
+}))
+vi.mock('@/components/interfaces/Storage/StorageExplorer/useStorageExplorerListings', () => ({
+  useStorageExplorerListings: () => ({
+    refetchAllOpenedFolders: vi.fn().mockResolvedValue(undefined),
+  }),
+}))
 vi.mock('@/state/storage-explorer', () => ({
   useStorageExplorerStateSnapshot: () => mockUseStorageExplorerStateSnapshot(),
 }))
@@ -56,11 +64,8 @@ function createSnapshot() {
     openedFolders: [makeFolder('images'), makeFolder('2024')],
     popOpenedFolders: vi.fn(),
     popOpenedFoldersAtIndex: vi.fn(),
-    refetchAllOpenedFolders: vi.fn().mockResolvedValue(undefined),
     addNewFolderPlaceholder: vi.fn(),
-    clearOpenedFolders: vi.fn(),
     setSelectedFilePreview: vi.fn(),
-    selectedBucket: { id: 'bucket-id', name: 'my-bucket' },
     isSearching: false,
     setIsSearching: vi.fn(),
   }

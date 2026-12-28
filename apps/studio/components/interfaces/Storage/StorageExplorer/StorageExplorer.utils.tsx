@@ -29,18 +29,10 @@ export type UploadProgress = {
 const CORRUPTED_THRESHOLD_MS = 15 * 60 * 1000 // 15 minutes
 export const EMPTY_FOLDER_PLACEHOLDER_FILE_NAME = '.emptyFolderPlaceholder'
 
-/**
- * Returns the path to the current folder, optionally prefixed with the bucket name.
- */
+/** Returns the path to the current folder within the bucket. */
 export function getPathAlongOpenedFolders(
-  state: Pick<StorageExplorerState, 'openedFolders' | 'selectedBucket'>,
-  includeBucket = true
+  state: Pick<StorageExplorerState, 'openedFolders'>
 ): string {
-  if (includeBucket) {
-    return state.openedFolders.length > 0
-      ? `${state.selectedBucket.name}/${state.openedFolders.map((folder) => folder.name).join('/')}`
-      : state.selectedBucket.name
-  }
   return state.openedFolders.map((folder) => folder.name).join('/')
 }
 
@@ -57,15 +49,25 @@ export function getStorageItemPath(
   return folderPath.length > 0 ? `${folderPath}/${item.name}` : item.name
 }
 
+/** Where a folder's contents live; folders found by walking another carry their own prefix. */
+export function getFolderPath(
+  state: Pick<StorageExplorerState, 'openedFolders'>,
+  folder: { name: string; columnIndex: number; prefix?: string }
+): string {
+  return folder.prefix !== undefined
+    ? `${folder.prefix}/${folder.name}`
+    : getStorageItemPath(state, folder)
+}
+
 /** A column of the explorer: the bucket root, then one per opened folder. */
 export type StorageColumnRef = { name: string; path: string }
 
 /** Columns follow `openedFolders` exactly, so there is no separate column state to keep in step. */
 export function getStorageColumns(
-  state: Pick<StorageExplorerState, 'openedFolders' | 'selectedBucket'>
+  state: Pick<StorageExplorerState, 'openedFolders'> & { bucketName: string }
 ): StorageColumnRef[] {
   return [
-    { name: state.selectedBucket.name, path: '' },
+    { name: state.bucketName, path: '' },
     ...state.openedFolders.map((folder, index) => ({
       name: folder.name,
       path: getPathAlongFoldersToIndex(state, index + 1),
@@ -119,7 +121,9 @@ export function validateFolderName(name: string): string | null {
  * When `columnIndex` is omitted it defaults to the last column.
  */
 export function sanitizeNameForDuplicateInColumn(
-  state: Pick<StorageExplorerState, 'getColumnPathAt' | 'getColumnItems'>,
+  state: Pick<StorageExplorerState, 'getColumnPathAt'> & {
+    getColumnItems: (path: string) => StorageItem[] | undefined
+  },
   {
     columnIndex,
     ...options
