@@ -45,12 +45,6 @@ function makeListedObject(name: string): ListedObject {
   }
 }
 
-const BUCKET_A_LISTING: StorageObjectsPage = {
-  folders: [],
-  objects: [makeListedObject('only-in-bucket-a.png')],
-  hasNext: false,
-}
-
 const FOLDER_LISTING: StorageObjectsPage = {
   folders: [{ name: 'shared/' }],
   objects: [],
@@ -118,148 +112,56 @@ beforeEach(() => {
   getQueryClient().clear()
 })
 
-describe('fetchFoldersByPath', () => {
-  it('discards a restore that resolves after the bucket changed', async () => {
-    let releaseListing: (() => void) | undefined
-    const listingReleased = new Promise<void>((resolve) => {
-      releaseListing = resolve
-    })
-
-    addAPIMock({
-      method: 'post',
-      path: '/platform/storage/:ref/buckets/:id/objects/list-v2',
-      response: async () => {
-        await listingReleased
-        // Belongs to bucket-a, the bucket the request was issued for
-        return HttpResponse.json<StorageObjectsPage>(BUCKET_A_LISTING)
-      },
-    })
-
+describe('restoreOpenedFolders', () => {
+  it('keeps the listings and overlay of shared columns and resets the changed ones', () => {
     const state = createState(makeBucket('bucket-a'))
-    const restore = state.fetchFoldersByPath({ paths: ['shared'] })
-
-    // The user switches buckets while the listing is still in flight. Same `?path`, so
-    // nothing about the requested location changes — only the bucket underneath it.
-    state.setSelectedBucket(makeBucket('bucket-b'))
-
-    releaseListing?.()
-    const { missingPaths } = await restore
-
-    // bucket-a's contents must not be committed, and must not be shown under bucket-b
-    expect(state.openedFolders).toEqual([])
-    expect(state.restoredBucketId).toBeUndefined()
-    expect(state.getColumnItems('')).toBeUndefined()
-    expect(missingPaths).toEqual([])
-  })
-
-  it('commits the restore when the bucket is unchanged', async () => {
-    addAPIMock({
-      method: 'post',
-      path: '/platform/storage/:ref/buckets/:id/objects/list-v2',
-      response: async ({ request }) => {
-        const { prefix } = (await request.json()) as { prefix: string }
-        return HttpResponse.json<StorageObjectsPage>(prefix === '' ? FOLDER_LISTING : EMPTY_LISTING)
-      },
+    state.openedFolders = [makeFolder('images'), makeFolder('2024')]
+    state.debouncedSearchString = 'logo'
+    seedColumn(state, '')
+    seedColumn(state, 'images')
+    seedColumn(state, 'images/2025', {}, 'logo')
+    state.setRowStatus('', { name: 'a.png', status: STORAGE_ROW_STATUS.LOADING })
+    state.setRowStatus('images', { name: 'b.png', status: STORAGE_ROW_STATUS.LOADING })
+    state.addPendingRow('images', {
+      type: STORAGE_ROW_TYPES.FOLDER,
+      name: 'new-folder',
+      status: STORAGE_ROW_STATUS.EDITING,
+      metadata: null,
     })
 
-    const state = createState(makeBucket('bucket-a'))
-    const { missingPaths } = await state.fetchFoldersByPath({ paths: ['shared'] })
+    state.restoreOpenedFolders(['images', '2025'])
 
-    expect(missingPaths).toEqual([])
-    expect(state.openedFolders.map((folder) => folder.name)).toEqual(['shared'])
-    expect(state.restoredBucketId).toBe('bucket-a')
-    expect(state.getColumnItems('')?.map((item) => item.name)).toEqual(['shared'])
-    expect(state.getColumnItems('shared')).toEqual([])
-  })
-
-  it('drops overlay rows once the listings are fresh', async () => {
-    addAPIMock({
-      method: 'post',
-      path: '/platform/storage/:ref/buckets/:id/objects/list-v2',
-      response: EMPTY_LISTING,
-    })
-
-    const state = createState(makeBucket('bucket-a'))
-    state.addNewFolderPlaceholder(0)
-    await state.fetchFoldersByPath({ paths: [] })
-
+    const queryClient = getQueryClient()
+    expect(queryClient.getQueryData(getColumnQueryKey(state, ''))).toBeDefined()
+    expect(queryClient.getQueryData(getColumnQueryKey(state, 'images'))).toBeUndefined()
+    expect(
+      queryClient.getQueryData(getColumnQueryKey(state, 'images/2025', 'logo'))
+    ).toBeUndefined()
+    expect(Object.keys(state.rowOverrides)).toEqual([''])
     expect(state.pendingRows).toEqual({})
+    expect(state.openedFolders.map((folder) => [folder.name, folder.isUnconfirmed])).toEqual([
+      ['images', undefined],
+      ['2025', true],
+    ])
+    expect(state.restoredBucketId).toBe('bucket-a')
   })
 
-  describe('missing paths', () => {
-    function mockListings({ root, nested }: { root: () => Response; nested?: StorageObjectsPage }) {
-      addAPIMock({
-        method: 'post',
-        path: '/platform/storage/:ref/buckets/:id/objects/list-v2',
-        response: async ({ request }) => {
-          const { prefix } = (await request.json()) as { prefix: string }
-          return prefix === ''
-            ? root()
-            : HttpResponse.json<StorageObjectsPage>(nested ?? EMPTY_LISTING)
-        },
-      })
+  it('only truncates when going back up, keeping the listings and overlay still open', () => {
+    const state = createState(makeBucket('bucket-a'))
+    state.restoredBucketId = 'bucket-a'
+    state.openedFolders = [makeFolder('images'), makeFolder('2024')]
+    for (const path of ['', 'images', 'images/2024']) {
+      seedColumn(state, path)
+      state.setRowStatus(path, { name: 'a.png', status: STORAGE_ROW_STATUS.LOADING })
     }
 
-    it('reports a missing folder so the caller can restore the root', async () => {
-      mockListings({ root: () => HttpResponse.json<StorageObjectsPage>(EMPTY_LISTING) })
+    state.restoreOpenedFolders(['images'])
 
-      const state = createState(makeBucket('bucket-a'))
-      const { missingPaths } = await state.fetchFoldersByPath({ paths: ['shared'] })
-
-      expect(missingPaths).toEqual(['shared'])
-      expect(state.openedFolders).toEqual([])
-      expect(state.restoredBucketId).toBeUndefined()
-    })
-
-    it('does not report a folder when the parent listing has more items to load', async () => {
-      mockListings({
-        root: () =>
-          HttpResponse.json<StorageObjectsPage>({
-            ...EMPTY_LISTING,
-            hasNext: true,
-            nextCursor: 'cursor-1',
-          }),
-      })
-
-      const state = createState(makeBucket('bucket-a'))
-      const { missingPaths } = await state.fetchFoldersByPath({ paths: ['shared'] })
-
-      expect(missingPaths).toEqual([])
-    })
-
-    it('does not report a folder when the parent listing failed', async () => {
-      mockListings({
-        root: () => HttpResponse.json({ message: 'Listing failed' }, { status: 400 }),
-      })
-
-      const state = createState(makeBucket('bucket-a'))
-      const { missingPaths } = await state.fetchFoldersByPath({ paths: ['shared'] })
-
-      expect(missingPaths).toEqual([])
-    })
-  })
-
-  it('applies the search to the deepest column only, so the folders leading to it still resolve', async () => {
-    const listedPrefixes: string[] = []
-    addAPIMock({
-      method: 'post',
-      path: '/platform/storage/:ref/buckets/:id/objects/list-v2',
-      response: async ({ request }) => {
-        const { prefix } = (await request.json()) as { prefix: string }
-        listedPrefixes.push(prefix)
-        return HttpResponse.json<StorageObjectsPage>(prefix === '' ? FOLDER_LISTING : EMPTY_LISTING)
-      },
-    })
-
-    const state = createState(makeBucket('bucket-a'))
-    const { missingPaths } = await state.fetchFoldersByPath({
-      paths: ['shared'],
-      searchString: 'logo',
-    })
-
-    expect(listedPrefixes.sort()).toEqual(['', 'shared/logo'])
-    expect(missingPaths).toEqual([])
-    expect(state.openedFolders.map((folder) => folder.name)).toEqual(['shared'])
+    const queryClient = getQueryClient()
+    expect(queryClient.getQueryData(getColumnQueryKey(state, ''))).toBeDefined()
+    expect(queryClient.getQueryData(getColumnQueryKey(state, 'images'))).toBeDefined()
+    expect(Object.keys(state.rowOverrides)).toEqual(['', 'images'])
+    expect(state.openedFolders).toEqual([makeFolder('images')])
   })
 })
 

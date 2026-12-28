@@ -217,7 +217,7 @@ export const FileExplorerColumn = ({
     if (!isFetching) void fetchNextPage({ cancelRefetch: false })
   }, [fetchNextPage, isFetching])
 
-  // Restore and refresh already report their own failures if the column mounts with one.
+  // A refresh reports its own failures, so a column that mounts with one stays quiet.
   const reportedError = useRef(error)
   const folderName = path.split('/').at(-1) || snap.selectedBucket?.name
   useEffect(() => {

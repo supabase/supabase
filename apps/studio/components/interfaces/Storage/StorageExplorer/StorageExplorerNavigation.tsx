@@ -10,7 +10,12 @@ import {
 
 import { STORAGE_ROW_TYPES } from '../Storage.constants'
 import type { StorageItem, StorageItemWithColumn } from '../Storage.types'
-import { getPathAlongOpenedFolders, parseStoragePath } from './StorageExplorer.utils'
+import { RestoredFolderCheck } from './RestoredFolderCheck'
+import {
+  getPathAlongFoldersToIndex,
+  getPathAlongOpenedFolders,
+  parseStoragePath,
+} from './StorageExplorer.utils'
 import { useStorageExplorerColumn } from './useStorageExplorerColumn'
 import { useStorageExplorerUrlState } from './useStorageExplorerUrlState'
 import { useStorageExplorerStateSnapshot } from '@/state/storage-explorer'
@@ -68,17 +73,12 @@ export const StorageExplorerNavigationProvider = ({
   /** Marks a store move as deliberate navigation (push), not a mutation side effect (replace). */
   const navigationHistoryModeRef = useRef<'push' | null>(null)
   const previousPreviewRef = useRef(previewedFileName)
-  const restoreFromUrl = useEffectEvent(async (signal: AbortSignal) => {
-    const { missingPaths } = await snap.fetchFoldersByPath({
-      paths: urlFolderPaths,
-      searchString,
-      signal,
-    })
-    if (!signal.aborted && missingPaths.length > 0) {
-      // Keep the root restore and the URL correction tied to the same navigation.
-      await snap.fetchFoldersByPath({ paths: [], searchString, signal })
-      if (!signal.aborted) setUrlLocation({ paths: [], preview: null }, { history: 'replace' })
-    }
+  const restoreFromUrl = useEffectEvent(() => {
+    // The open preview belongs to the location being left. Forgetting it on both sides lets
+    // `?preview` be resolved afresh once the new listing loads.
+    previousPreviewRef.current = undefined
+    snap.setSelectedFilePreview(undefined)
+    snap.restoreOpenedFolders(urlFolderPaths)
   })
 
   const reconcileUrlToStore = useEffectEvent((history: 'push' | 'replace') => {
@@ -99,9 +99,7 @@ export const StorageExplorerNavigationProvider = ({
       navigationHistoryModeRef.current = null
       reconcileUrlToStore(history)
     } else if (isRestorePending || storePath !== urlPath) {
-      const restore = new AbortController()
-      void restoreFromUrl(restore.signal)
-      return () => restore.abort()
+      restoreFromUrl()
     } else {
       navigationHistoryModeRef.current = null
     }
@@ -147,6 +145,14 @@ export const StorageExplorerNavigationProvider = ({
     lastColumn.items.length,
     searchString,
   ])
+
+  const handleMissingFolder = (columnIndex: number) => {
+    // A click that didn't move the store can leave 'push' behind.
+    navigationHistoryModeRef.current = null
+    snap.popOpenedFoldersAtIndex(columnIndex - 1)
+    snap.setSelectedFilePreview(undefined)
+    snap.clearSelectedItems()
+  }
 
   const context = useMemo(() => {
     const openFolderAtIndex = (columnIndex: number, folder: StorageItem) => {
@@ -205,6 +211,19 @@ export const StorageExplorerNavigationProvider = ({
   return (
     <StorageExplorerNavigationContext.Provider value={context}>
       {children}
+      {/* Here rather than in the columns, since list view mounts only the deepest one. */}
+      {isBucketReady &&
+        !isRestorePending &&
+        snap.openedFolders.map(
+          (folder, index) =>
+            folder.isUnconfirmed && (
+              <RestoredFolderCheck
+                key={getPathAlongFoldersToIndex(snap, index + 1)}
+                columnIndex={index}
+                onMissing={handleMissingFolder}
+              />
+            )
+        )}
     </StorageExplorerNavigationContext.Provider>
   )
 }

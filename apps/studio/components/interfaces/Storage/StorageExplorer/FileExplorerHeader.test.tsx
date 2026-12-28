@@ -56,7 +56,6 @@ function createSnapshot() {
     openedFolders: [makeFolder('images'), makeFolder('2024')],
     popOpenedFolders: vi.fn(),
     popOpenedFoldersAtIndex: vi.fn(),
-    fetchFoldersByPath: vi.fn().mockResolvedValue(undefined),
     refetchAllOpenedFolders: vi.fn().mockResolvedValue(undefined),
     addNewFolderPlaceholder: vi.fn(),
     clearOpenedFolders: vi.fn(),
