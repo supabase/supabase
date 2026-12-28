@@ -18,7 +18,7 @@ import type { StorageObjectsPage } from '@/data/storage/bucket-objects-infinite-
 import { BASE_PATH } from '@/lib/constants'
 import type { StorageExplorerState } from '@/state/storage-explorer'
 
-type UploadProgress = {
+export type UploadProgress = {
   percentage: number
   elapsed: number
   uploadSpeed: number
@@ -105,10 +105,8 @@ export function validateFolderName(name: string): string | null {
 export function sanitizeNameForDuplicateInColumn(
   state: Pick<StorageExplorerState, 'columns'>,
   {
-    name,
     columnIndex,
-    autofix = false,
-    reservedNames = [],
+    ...options
   }: {
     name: string
     columnIndex?: number
@@ -121,12 +119,23 @@ export function sanitizeNameForDuplicateInColumn(
   }
 ): string | null {
   const columnIndex_ = columnIndex !== undefined ? columnIndex : state.columns.length - 1
-  const currentColumn = state.columns[columnIndex_]
-  const currentColumnItems = currentColumn.items.filter(
-    (item) => item.status !== STORAGE_ROW_STATUS.EDITING
-  )
-  // One list, so the suffix counter sees everything the clash check does. Counting only
-  // column items would hand back a ` (1)` that an archived object already holds.
+  return sanitizeNameForDuplicate(state.columns[columnIndex_].items, options)
+}
+
+/** `sanitizeNameForDuplicateInColumn` for callers that hold a column's items rather than the store. */
+export function sanitizeNameForDuplicate(
+  items: StorageItem[],
+  {
+    name,
+    autofix = false,
+    reservedNames = [],
+  }: {
+    name: string
+    autofix?: boolean
+    reservedNames?: string[]
+  }
+): string | null {
+  const currentColumnItems = items.filter((item) => item.status !== STORAGE_ROW_STATUS.EDITING)
   const takenNames = currentColumnItems.map((item) => item.name).concat(reservedNames)
   const hasSameNameInColumn = takenNames.includes(name)
 
