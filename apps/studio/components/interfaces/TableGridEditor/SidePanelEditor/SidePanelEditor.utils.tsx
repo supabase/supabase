@@ -1213,6 +1213,12 @@ export const formatRowsForInsert = ({
   columns?: RetrieveTableResult['columns']
   emptyStringAsNullHeaders?: string[]
 }) => {
+  const columnsByName = new Map<string, SafePostgresColumn>()
+  for (const column of columns ?? []) {
+    const { name } = column
+    if (!columnsByName.has(name)) columnsByName.set(name, column)
+  }
+
   return rows.map((row) => {
     const formattedRow: Record<string, unknown> = {}
     if (!isObject(row)) {
@@ -1220,7 +1226,7 @@ export const formatRowsForInsert = ({
     }
 
     headers.forEach((header) => {
-      const column = columns?.find((c) => c.name === header)
+      const column = columnsByName.get(header)
 
       const originalValue = row[header]
 
