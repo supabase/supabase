@@ -707,4 +707,28 @@ describe('getAllItemsAlongFolder', () => {
       { name: 'c.png', prefix: 'root/inner' },
     ])
   })
+
+  // Folder delete and rename act on this list, so a partial one would be reported as success
+  it.each([
+    ['missing', undefined],
+    ['unchanged', 'page-2'],
+  ])('fails when there are more pages but the next cursor is %s', async (_, nextCursor) => {
+    addAPIMock({
+      method: 'post',
+      path: '/platform/storage/:ref/buckets/:id/objects/list-v2',
+      response: () =>
+        HttpResponse.json<StorageObjectsPage>({
+          folders: [],
+          objects: [],
+          hasNext: true,
+          nextCursor,
+        }),
+    })
+
+    const state = createState(makeBucket('bucket-a'))
+
+    await expect(state.getAllItemsAlongFolder({ name: 'root', columnIndex: 0 })).rejects.toThrow(
+      'Failed to retrieve all files within folder'
+    )
+  })
 })

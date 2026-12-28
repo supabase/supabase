@@ -1061,7 +1061,12 @@ export function createStorageExplorerState({
           })
           objects.push(...page.objects)
           subfolders.push(...page.folders)
-          cursor = page.hasNext && page.nextCursor !== cursor ? page.nextCursor : undefined
+          // Delete and rename act on this list, so a partial one must not pass for the whole folder
+          if (page.hasNext && (!page.nextCursor || page.nextCursor === cursor)) {
+            hasError = true
+            break
+          }
+          cursor = page.hasNext ? page.nextCursor : undefined
         } catch (e) {
           hasError = true
           break

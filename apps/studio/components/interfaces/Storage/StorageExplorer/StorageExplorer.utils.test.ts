@@ -749,11 +749,23 @@ describe('formatFolderItemsV2', () => {
 
   it('sorts descending when requested', () => {
     const items = formatFolderItemsV2(
-      { folders: [{ name: 'banana/' }], objects: [] },
+      {
+        folders: [{ name: 'apple/' }],
+        objects: [
+          {
+            id: 'banana-id',
+            name: 'banana.png',
+            created_at: '2024-01-01T00:00:00Z',
+            updated_at: '2024-01-01T00:00:00Z',
+            last_accessed_at: '2024-01-01T00:00:00Z',
+            metadata: null,
+          },
+        ],
+      },
       { column: STORAGE_SORT_BY.NAME, order: STORAGE_SORT_BY_ORDER.DESC }
     )
 
-    expect(items.map((item) => item.name)).toEqual(['banana'])
+    expect(items.map((item) => item.name)).toEqual(['banana.png', 'apple'])
   })
 
   it('drops the empty-folder placeholder and builds path from the given prefix', () => {

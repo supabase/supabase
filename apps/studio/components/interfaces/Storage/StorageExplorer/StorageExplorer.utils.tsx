@@ -287,7 +287,7 @@ export const calculateTotalRemainingTime = (progresses: UploadProgress[]) => {
   return totalRemainingTime
 }
 
-export const formatFolderItems = (
+const formatFolderItems = (
   items: readonly StorageObject[] = [],
   prefix?: string
 ): StorageItem[] => {

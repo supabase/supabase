@@ -41,6 +41,14 @@ describe('bucketObjectsInfiniteQueryOptions', () => {
       'photos/inv',
     ],
     ['searches at the bucket root without a leading slash', '', 'inv', 'inv'],
+    [
+      'strips slashes so a search cannot reach nested objects',
+      'photos',
+      '/a/docs/',
+      'photos/adocs',
+    ],
+    ['treats a search of only slashes as no search in a subfolder', 'photos', '/', 'photos/'],
+    ['treats a search of only slashes as no search at the root', '', '//', ''],
   ])('%s', async (_, path, search, expectedPrefix) => {
     const getBody = captureRequestBody()
     await runQueryFn(path, search)
