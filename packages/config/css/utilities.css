@@ -154,6 +154,22 @@
   }
 }
 
+:root {
+  --groove-shade: hsl(var(--colors-black) / 0.08);
+  --groove-light: hsl(var(--colors-white) / 0.8);
+
+  @variant dark {
+    --groove-shade: hsl(var(--colors-black) / 0.5);
+    --groove-light: hsl(var(--colors-white) / 0.04);
+  }
+}
+
+@utility groove-page {
+  box-shadow:
+    inset 0 1px 0 var(--groove-shade),
+    inset 0 2px 0 var(--groove-light);
+}
+
 /*
  * Soft shimmer gradient used by LoadingLine.
  */

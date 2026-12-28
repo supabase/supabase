@@ -28,7 +28,7 @@ import {
 } from '@/components/layouts/InterstitialLayout'
 import { useIntegrationsQuery } from '@/data/integrations/integrations-query'
 import { useVercelIntegrationCreateMutation } from '@/data/integrations/vercel-integration-create-mutation'
-import { useOrganizationsQuery } from '@/data/organizations/organizations-query'
+import { useOrganizationsQuery, type Organization } from '@/data/organizations/organizations-query'
 import { withAuth } from '@/hooks/misc/withAuth'
 import {
   buildVercelInstallRouteQuery,
@@ -39,7 +39,6 @@ import { buildStudioPageTitle } from '@/lib/page-title'
 import { useProfileNameAndPicture } from '@/lib/profile'
 import { useTrack } from '@/lib/telemetry/track'
 import { useIntegrationInstallationSnapshot } from '@/state/integration-installation'
-import type { Organization } from '@/types'
 
 export const Route = createFileRoute('/integrations/vercel/install')({
   component: VercelInstallRoute,

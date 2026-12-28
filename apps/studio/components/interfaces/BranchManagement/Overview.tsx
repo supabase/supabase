@@ -1,4 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
 import { partition } from 'lodash'
 import {
@@ -12,7 +13,6 @@ import {
   ShieldIcon,
   Trash2Icon,
 } from 'lucide-react'
-import Link from 'next/link'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import {
@@ -104,7 +104,11 @@ export const Overview = ({
         )}
         {isSuccess && mainBranch === undefined && (
           <div className="w-full flex items-center justify-between px-4 py-2.5 hover:bg-surface-100">
-            <Link href={`/project/${projectRef}`} className="text-foreground block w-full">
+            <Link
+              to="/project/$ref"
+              params={{ ref: projectRef ?? '_' }}
+              className="text-foreground block w-full"
+            >
               <div className="flex items-center gap-x-3">
                 <ShieldIcon size={14} strokeWidth={1.5} className="text-warning" />
                 main
@@ -135,7 +139,11 @@ export const Overview = ({
                     </p>
                   </div>
                   <Button variant="primary" asChild>
-                    <Link href={`/org/${selectedOrg?.slug}/billing?panel=subscriptionPlan`}>
+                    <Link
+                      to="/org/$slug/billing"
+                      params={{ slug: selectedOrg?.slug ?? '_' }}
+                      search={{ panel: 'subscriptionPlan' }}
+                    >
                       Upgrade
                     </Link>
                   </Button>
@@ -668,7 +676,7 @@ const MainBranchActions = ({ branch, repo }: { branch: Branch; repo: string }) =
         <DropdownMenuContent className="w-56" side="bottom" align="end">
           {repo ? (
             <DropdownMenuItem asChild className="gap-x-2">
-              <Link href={`/project/${projectRef}/settings/integrations`}>
+              <Link to="/project/$ref/settings/integrations" params={{ ref: projectRef ?? '_' }}>
                 <PencilIcon size={14} />
                 Change production branch
               </Link>

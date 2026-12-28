@@ -15,12 +15,12 @@ import {
   UnlockIcon,
   UserIcon,
 } from 'lucide-react'
-import Link from 'next/link'
 import { Badge, Button } from 'ui'
 
 import { asGraphqlExposureLint, GraphqlExposureLintCTA } from './GraphqlExposureLintCTA'
 import { LINTER_LEVELS, LintInfo } from '@/components/interfaces/Linter/Linter.constants'
 import { getServiceVersionsPath } from '@/components/interfaces/Settings/General/ServiceVersions/ServiceVersions.utils'
+import { DynamicLink } from '@/components/ui/DynamicLink'
 import { Lint, LINT_TYPES } from '@/data/lint/lint-query'
 import { DOCS_URL } from '@/lib/constants'
 
@@ -67,7 +67,7 @@ export const lintInfoMap: LintInfo[] = [
     title: 'Unused Index',
     icon: <Table2Icon className="text-foreground-muted" size={15} strokeWidth={1} />,
     link: ({ projectRef, metadata }) =>
-      `/project/${projectRef}/database/indexes?schema=${encodeURIComponent(metadata?.schema ?? '')}&table=${encodeURIComponent(metadata?.name ?? '')}`,
+      `/project/${projectRef}/database/indexes?schema=${encodeURIComponent(metadata?.schema ?? '')}&search=${encodeURIComponent(metadata?.name ?? '')}`,
     linkText: 'View index',
     docsLink: `${DOCS_URL}/guides/observability/advisors?queryGroups=lint&lint=0005_unused_index`,
     category: 'performance',
@@ -107,7 +107,7 @@ export const lintInfoMap: LintInfo[] = [
     title: 'Duplicate Index',
     icon: <Table2Icon className="text-foreground-muted" size={15} strokeWidth={1} />,
     link: ({ projectRef, metadata }) =>
-      `/project/${projectRef}/database/indexes?schema=${encodeURIComponent(metadata?.schema ?? '')}&table=${encodeURIComponent(metadata?.name ?? '')}`,
+      `/project/${projectRef}/database/indexes?schema=${encodeURIComponent(metadata?.schema ?? '')}&search=${encodeURIComponent(metadata?.name ?? '')}`,
     linkText: 'View index',
     docsLink: `${DOCS_URL}/guides/observability/advisors?queryGroups=lint&lint=0009_duplicate_index`,
     category: 'performance',
@@ -534,9 +534,9 @@ export const LintCTA = ({
 
   return (
     <Button asChild>
-      <Link href={link} rel="noreferrer" className="no-underline">
+      <DynamicLink href={link} rel="noreferrer noopener" className="no-underline">
         {linkText}
-      </Link>
+      </DynamicLink>
     </Button>
   )
 }

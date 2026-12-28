@@ -266,6 +266,44 @@ assert_file_equals "volumes/functions/hello/index.ts" 'greeting=target\nmiddle\n
     "vendor hello/index.ts: clean 3-way merge (upstream change + user edit)"
 
 echo ""
+echo "=== update.sh: finish a conflicted update after resolving it by hand ==="
+
+RECORD_CMD="sh update.sh --from self-hosted/v1.1.0 --to self-hosted/v1.1.0"
+assert_file_contains "$WORK/apply.log" "$RECORD_CMD" "conflicted run prints the command that records the update"
+
+# While the markers are in place, another run must stop before it merges (which
+# would nest the markers), takes a backup or stamps.
+cp docker-compose.yml "$WORK/conflicted-compose.yml"
+rc=0
+SUPABASE_REPO_URL="$SRC" sh ./update.sh --to self-hosted/v1.1.0 --yes > "$WORK/unresolved.log" 2>&1 || rc=$?
+if [ "$rc" = "1" ]; then ok "re-run with unresolved markers is refused"; else bad "unresolved re-run expected exit 1, got $rc"; fi
+if cmp -s docker-compose.yml "$WORK/conflicted-compose.yml"; then ok "refused re-run left the conflicted file as is"; else bad "refused re-run rewrote the conflicted file"; fi
+assert_file_contains "$WORK/unresolved.log" "    docker-compose.yml" "refused re-run lists the unresolved file"
+assert_file_contains "$WORK/unresolved.log" "$RECORD_CMD" "refused re-run prints the command that records the update"
+rc=0
+SUPABASE_REPO_URL="$SRC" sh ./update.sh --from self-hosted/v1.1.0 --to self-hosted/v1.1.0 --yes > "$WORK/unresolved-record.log" 2>&1 || rc=$?
+if [ "$rc" = "1" ]; then ok "recording with unresolved markers is refused"; else bad "unresolved record expected exit 1, got $rc"; fi
+assert_file_contains ".supabase-version" "ref=self-hosted/v0.9.0" "stamp NOT advanced while markers remain"
+if [ "$(find backups -name '*.tgz' | wc -l | tr -d ' ')" = "1" ]; then ok "refused runs took no backup"; else bad "refused runs took a backup"; fi
+
+# A resolution that keeps the local value matches neither release, so merging
+# from the old base again would recreate the conflict.
+cat > docker-compose.yml <<'EOF'
+services:
+  studio:
+    image: supabase/studio:USER-PINNED
+  db:
+    image: supabase/postgres:17
+EOF
+cp docker-compose.yml "$WORK/resolved-compose.yml"
+rc=0
+SUPABASE_REPO_URL="$SRC" sh ./update.sh --from self-hosted/v1.1.0 --to self-hosted/v1.1.0 --yes > "$WORK/record.log" 2>&1 || rc=$?
+if [ "$rc" = "0" ]; then ok "recording a resolved update exits 0"; else bad "record expected exit 0, got $rc"; fi
+if cmp -s docker-compose.yml "$WORK/resolved-compose.yml"; then ok "manual resolution preserved"; else bad "manual resolution was rewritten"; fi
+assert_file_contains ".supabase-version" "ref=self-hosted/v1.1.0" "stamp advanced after resolving"
+assert_file_missing_pattern "$WORK/record.log" "[1.1.0]" "recording does not repeat the breaking-change gate"
+
+echo ""
 echo "=== update.sh: clean apply (no conflict) advances the stamp and exits 0 ==="
 
 CLEAN="$WORK/clean"

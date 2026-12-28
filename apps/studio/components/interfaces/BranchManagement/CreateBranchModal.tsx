@@ -4,7 +4,6 @@ import { useNavigate } from '@tanstack/react-router'
 import { useDebounce } from '@uidotdev/usehooks'
 import { useFlag, useParams } from 'common'
 import { CheckIcon, DatabaseZapIcon, DollarSignIcon, GitMergeIcon, Loader2Icon } from 'lucide-react'
-import Link from 'next/link'
 import { useCallback, useEffect, useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -386,14 +385,12 @@ export const CreateBranchModal = () => {
                                 height={16}
                                 alt={`GitHub icon`}
                               />
-                              <Link
+                              <InlineLink
                                 href={`https://github.com/${repoOwner}/${repoName}`}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="text-foreground hover:underline"
+                                className="text-foreground no-underline hover:underline"
                               >
                                 {repoOwner}/{repoName}
-                              </Link>
+                              </InlineLink>
                             </div>
                           </div>
                         }

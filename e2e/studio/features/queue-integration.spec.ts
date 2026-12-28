@@ -9,7 +9,7 @@ const navigateToQueuesPage = async (page: Page, ref: string) => {
   await page.goto(toUrl(`/project/${ref}/integrations/queues/queues`))
   // Wait for a stable header signal rather than the grid — the grid only
   // renders when at least one queue exists, and an empty list shows an
-  // empty-state placeholder instead. Under workers=3 the Next.js server
+  // empty-state placeholder instead. Under workers=3 the Studio server
   // doesn't always populate the list fast enough before the assertion,
   // so the test would flake at navigation rather than at the actual
   // assertion. The "Create queue" button is part of the page header and
@@ -56,13 +56,13 @@ const sendMessageViaAPI = async (
   })
 }
 
-// Asserts a queue exists in the UI in a routing-agnostic way. After the
-// post-create flow, two end-states are valid:
-//   - Next mode: `router.push` reliably navigates to the queue-detail page
-//     so the URL ends with /queues/{queueName} and the heading appears.
-//   - TanStack mode: `router.push` (via the next/router shim) races nuqs's
-//     `?new=true` history update and the URL stays on the list, so the new
-//     row is visible there instead.
+// Asserts a queue exists in the UI after creation. CreateQueueSheet calls
+// `navigateToUrl` to `/queues/{queueName}` and immediately invokes `onClose()`,
+// which clears `?new=true` via nuqs's TanStack adapter. Because both trigger
+// router navigations, two end-states are possible:
+//   - Navigation wins: the URL ends with /queues/{queueName}.
+//   - nuqs's `?new=true` cleanup runs against the list pathname first:
+//     the URL stays on the list page, where the new row is visible instead.
 // Either signal counts as success — poll until one of them lands.
 const expectQueueCreated = async (page: Page, queueName: string) => {
   await expect

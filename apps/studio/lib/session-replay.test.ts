@@ -136,7 +136,7 @@ describe('maskReplayAttribute', () => {
   })
 
   it('keeps stylesheet URLs, which replay needs for sheets rrweb could not inline', () => {
-    const href = 'https://supabase.com/dashboard/_next/static/css/main.css'
+    const href = 'https://supabase.com/dashboard/assets/main-abc123.css'
     const link = document.createElement('link')
     link.setAttribute('rel', 'stylesheet')
     expect(maskReplayAttribute('href', href, link)).toBe(href)

@@ -1,7 +1,6 @@
 import { createRootRoute, createRoute } from '@tanstack/react-router'
 import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { mockAnimationsApi } from 'jsdom-testing-mocks'
-import type { MouseEventHandler, ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ProjectNeedsSecuring } from './ProjectNeedsSecuring'
@@ -56,24 +55,6 @@ vi.mock('common', async () => {
     useParams: () => ({ ref: 'project-ref' }),
   }
 })
-
-vi.mock('next/link', () => ({
-  default: ({
-    href,
-    children,
-    onClick,
-    ...props
-  }: {
-    href: string
-    children: ReactNode
-    onClick?: MouseEventHandler<HTMLAnchorElement>
-    [key: string]: unknown
-  }) => (
-    <a href={href} onClick={onClick} {...props}>
-      {children}
-    </a>
-  ),
-}))
 
 vi.mock('@/data/lint/lint-query', () => ({
   useProjectLintsQuery: mockUseProjectLintsQuery,

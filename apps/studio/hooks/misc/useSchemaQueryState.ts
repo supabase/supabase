@@ -1,44 +1,74 @@
-import { LOCAL_STORAGE_KEYS, safeLocalStorage, useParams } from 'common'
-import { parseAsString, useQueryState } from 'nuqs'
-import { useEffect, useMemo } from 'react'
+import { LOCAL_STORAGE_KEYS, safeLocalStorage } from 'common'
+import {
+  createContext,
+  createElement,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  type PropsWithChildren,
+} from 'react'
 
-/**
- * This hook wraps useQueryState because useQueryState imports app router for some reason which breaks the SSR in
- * the playwright tests. I've localized the issue to "NODE_ENV='test'" in the playwright tests.
- */
-const useIsomorphicUseQueryState = (defaultSchema: string) => {
-  if (typeof window === 'undefined') {
-    return [defaultSchema, () => {}] as const
-  } else {
-    // eslint-disable-next-line react-hooks/rules-of-hooks
-    return useQueryState(
-      'schema',
-      parseAsString.withDefault(defaultSchema).withOptions({
-        clearOnDefault: false,
-      })
-    )
-  }
+import { createQueryHooks } from './createQueryHooks'
+import { useProjectRef } from '@/hooks/misc/routeParams'
+
+const { useQueryState } = createQueryHooks()
+
+interface SchemaFallbackContextValue {
+  projectRef: string
+  fallbackSchema: string
+}
+
+const SchemaFallbackContext = createContext<SchemaFallbackContextValue | null>(null)
+
+function readSavedSchema(ref: string): string {
+  if (typeof window === 'undefined' || ref.length === 0) return 'public'
+  return safeLocalStorage.getItem(LOCAL_STORAGE_KEYS.LAST_SELECTED_SCHEMA(ref)) || 'public'
+}
+
+// Snapshot `LAST_SELECTED_SCHEMA` once per project ref across staggered mounts under
+// the same layout shell (for example, `TableEditorTabs` mounting only after a table
+// opens) so another browser tab's localStorage write cannot cause late mounts to diverge.
+export const SchemaFallbackProvider = ({ children }: PropsWithChildren) => {
+  const ref = useProjectRef()
+  const value = useMemo<SchemaFallbackContextValue>(
+    () => ({ projectRef: ref, fallbackSchema: readSavedSchema(ref) }),
+    [ref]
+  )
+
+  return createElement(SchemaFallbackContext.Provider, { value }, children)
 }
 
 export const useQuerySchemaState = () => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
+  const sharedFallback = useContext(SchemaFallbackContext)
 
-  const defaultSchema =
-    ref && ref.length > 0
-      ? safeLocalStorage.getItem(LOCAL_STORAGE_KEYS.LAST_SELECTED_SCHEMA(ref)) || 'public'
-      : 'public'
+  const [urlSchema, setSchema] = useQueryState('schema')
+  const hasMatchingProvider = sharedFallback?.projectRef === ref
+  // Cache a local mount-time fallback per project ref when rendered outside a matching
+  // `SchemaFallbackProvider` so another browser tab's later localStorage write cannot
+  // shift this tab if `?schema=` is absent or dropped (e.g., via browser Back).
+  const localFallbackSchema = useMemo(
+    () => (hasMatchingProvider ? undefined : readSavedSchema(ref)),
+    [hasMatchingProvider, ref]
+  )
+  const fallbackSchema = hasMatchingProvider
+    ? sharedFallback.fallbackSchema
+    : (localFallbackSchema ?? 'public')
+  const selectedSchema = urlSchema || fallbackSchema
 
-  // cache the original default schema so that it's not changed by another tab and cause issues in the app (saving a
-  // table on the wrong schema)
-  const originalDefaultSchema = useMemo(() => defaultSchema, [ref])
-  const [schema, setSelectedSchema] = useIsomorphicUseQueryState(originalDefaultSchema)
+  const setSelectedSchema = useCallback(
+    (nextSchema: string | null) => {
+      if (typeof window !== 'undefined') void setSchema(nextSchema)
+    },
+    [setSchema]
+  )
 
   useEffect(() => {
-    // Update the schema in local storage on every change
-    if (ref && ref.length > 0) {
-      safeLocalStorage.setItem(LOCAL_STORAGE_KEYS.LAST_SELECTED_SCHEMA(ref), schema)
+    if (ref.length > 0) {
+      safeLocalStorage.setItem(LOCAL_STORAGE_KEYS.LAST_SELECTED_SCHEMA(ref), selectedSchema)
     }
-  }, [schema, ref])
+  }, [selectedSchema, ref])
 
-  return { selectedSchema: schema, setSelectedSchema }
+  return useMemo(() => ({ selectedSchema, setSelectedSchema }), [selectedSchema, setSelectedSchema])
 }

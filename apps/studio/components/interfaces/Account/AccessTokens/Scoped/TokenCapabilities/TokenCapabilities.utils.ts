@@ -75,8 +75,8 @@ export const computeRiskBanner = ({
 }: {
   effectiveSelection: PermissionSelection
   resourceAccess: ResourceAccessMode
-  organizationSlugs: string[]
-  projectRefs: string[]
+  organizationSlugs: readonly string[]
+  projectRefs: readonly string[]
 }): RiskBannerResult => {
   const active = Object.entries(effectiveSelection).filter(([, mode]) => mode !== 'none')
 

@@ -26,6 +26,12 @@ export const toNumber = (value: string | number | undefined) => {
   return Number.isFinite(parsedValue) ? parsedValue : 0
 }
 
+function readDiskBytes(value: string | undefined) {
+  if (!value?.trim()) return undefined
+  const bytes = Number(value)
+  return Number.isFinite(bytes) && bytes >= 0 ? bytes : undefined
+}
+
 /** Constrains a percentage to the [0, 100] range so charts never overflow their axis. */
 export const clampPercentage = (value: number) => Math.min(Math.max(value, 0), 100)
 
@@ -64,7 +70,7 @@ export const getPeakChartValue = <T extends Record<string, unknown>>(
 
 /**
  * Transforms a raw infra-monitoring response into the compute and disk chart series.
- * Disk points without a known disk size are dropped so usage percentages stay meaningful.
+ * A disk percentage requires capacity and all three usage readings from the same sample.
  */
 export const buildUsageChartData = (
   usageData: InfraMonitoringResponse | undefined
@@ -88,11 +94,17 @@ export const buildUsageChartData = (
   })
 
   const diskChartData = usageData.data.flatMap((point) => {
-    const databaseBytes = toNumber(point.values.pg_database_size)
-    const walBytes = toNumber(point.values.disk_fs_used_wal)
-    const systemBytes = toNumber(point.values.disk_fs_used_system)
-    const totalBytes = toNumber(point.values.disk_fs_size)
-    if (totalBytes <= 0) return []
+    const databaseBytes = readDiskBytes(point.values.pg_database_size)
+    const walBytes = readDiskBytes(point.values.disk_fs_used_wal)
+    const systemBytes = readDiskBytes(point.values.disk_fs_used_system)
+    const totalBytes = readDiskBytes(point.values.disk_fs_size)
+    if (
+      databaseBytes === undefined ||
+      walBytes === undefined ||
+      systemBytes === undefined ||
+      !totalBytes
+    )
+      return []
 
     return {
       timestamp: point.period_start,

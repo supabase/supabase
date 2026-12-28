@@ -1,7 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { getAccessToken } from 'common'
-import Link from 'next/link'
 import { PropsWithChildren, useEffect, useState } from 'react'
 import { tweets } from 'shared-data'
 import { cn } from 'ui'
@@ -15,6 +14,7 @@ import {
 } from '@/components/layouts/InterstitialLayout'
 import { DisabledUntilHydrated } from '@/components/ui/DisabledUntilHydrated'
 import { DocsButton } from '@/components/ui/DocsButton'
+import { DynamicLink } from '@/components/ui/DynamicLink'
 import { InlineLink } from '@/components/ui/InlineLink'
 import { IdentityProviderIcon } from '@/components/ui/ProviderIcon'
 import { useCustomContent } from '@/hooks/custom-content/useCustomContent'
@@ -227,7 +227,7 @@ export const SignInLayout = ({
           <nav className="relative flex items-center justify-between sm:h-10">
             <div className="flex items-center grow shrink-0 lg:grow-0">
               <div className="flex items-center justify-between w-full md:w-auto">
-                <Link href={logoLinkToMarketingSite ? marketingSiteUrl : '/organizations'}>
+                <DynamicLink href={logoLinkToMarketingSite ? marketingSiteUrl : '/organizations'}>
                   <img
                     src={`${BASE_PATH}/img/supabase-light.svg`}
                     alt="Supabase Logo"
@@ -238,7 +238,7 @@ export const SignInLayout = ({
                     alt="Supabase Logo"
                     className={cn('hidden dark:block', largeLogo ? 'h-[48px]' : 'h-[24px]')}
                   />
-                </Link>
+                </DynamicLink>
               </div>
             </div>
 

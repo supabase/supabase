@@ -19,14 +19,25 @@ import { Trace } from 'ui-patterns/Trace'
     <Trace.Title />
     <Trace.Status />
   </Trace.Header>
-  <Trace.Waterfall>
-    <Trace.Minimap />
+  <Trace.Summary>
+    <Trace.SummaryItem label="Duration">
+      <Trace.TotalDuration />
+    </Trace.SummaryItem>
+    <Trace.SummaryItem label="Depth">
+      <Trace.Depth />
+    </Trace.SummaryItem>
+    <Trace.SummaryItem label="Total Spans">
+      <Trace.SpanCount />
+    </Trace.SummaryItem>
+  </Trace.Summary>
+  <Trace.Waterfall minimap={<Trace.Minimap />}>
     <Trace.Ruler>
       <Trace.CollapseAll />
       <Trace.ResetZoom />
     </Trace.Ruler>
     <Trace.Grid />
     <Trace.Cursor />
+    <Trace.Scrubber />
     <Trace.Rows>
       <Trace.Cell />
       <Trace.Lane>
@@ -47,9 +58,17 @@ import { Trace } from 'ui-patterns/Trace'
 
 `Trace.CollapseAll` and `Trace.ResetZoom` are icon buttons with tooltips that go at the right end of the ruler's tree cell, as children of `Trace.Ruler`. `Trace.CollapseAll` collapses every span that has children, and expands them all again when they are already collapsed. `Trace.ResetZoom` restores the full window and is disabled until you zoom.
 
+## Summary
+
+`Trace.Summary` is a divided strip of facts about the whole trace, meant to sit between the header and the waterfall. Each fact is a `Trace.SummaryItem` with a `label`, and its children are the value. `Trace.TotalDuration`, `Trace.SpanCount` and `Trace.Depth` read the trace and render the total duration, the number of spans, and how many levels deep the tree goes. Anything else can be a value too, so you can mix in facts the primitives don't cover.
+
 ## Waterfall and ruler
 
-`Trace.Waterfall` is the layout container. It measures its width so time can be mapped to pixels, and has two columns: the tree (`treeWidth`) and the timeline. `Trace.Ruler` draws the time axis, adapts its ticks to the visible range, and renders its children at the right end of its tree cell, next to the "Span" label. `Trace.Grid` draws a vertical gridline at every tick below it. While a trace is live, `Trace.Cursor` draws a line at `nowMs` from the top of the ruler to the bottom of the waterfall. Pass `nowMs` on the trace to pin it, and `minRangeMs` to keep a minimum visible duration while live. Place `Trace.Grid` and `Trace.Cursor` directly after the ruler.
+`Trace.Waterfall` is the layout container. It measures its width so time can be mapped to pixels, and has two columns: the tree and the timeline. `treeWidth` sets the tree's starting width and `minTreeWidth` its lower bound. Drag the divider between the columns to resize the tree; it is a focusable separator, so the left and right arrow keys nudge it and Home and End jump to its bounds. The timeline column always keeps a minimum width, so the tree can never be dragged over it.
+
+Pass the minimap to the `minimap` prop rather than as a child, so it sits above the ruler and outside the area that handles pointer gestures.
+
+`Trace.Ruler` draws the time axis, adapts its ticks to the visible range, and renders its children at the right end of its tree cell, next to the "Span" label. `Trace.Grid` draws a vertical gridline at every tick below it. While a trace is live, `Trace.Cursor` draws a line at `nowMs` from the top of the ruler to the bottom of the waterfall. Pass `nowMs` on the trace to pin it, and `minRangeMs` to keep a minimum visible duration while live. `Trace.Scrubber` follows the pointer across the timeline with a line and a label reading the offset from the trace start. Place `Trace.Grid`, `Trace.Cursor` and `Trace.Scrubber` directly after the ruler.
 
 ## Rows and bars
 
@@ -62,9 +81,11 @@ import { Trace } from 'ui-patterns/Trace'
 
 Rows follow the tree pattern. Use the arrow keys to move between rows, Right and Left to expand and collapse (Left on a collapsed row moves to its parent), and Enter or Space to select. Read the selection and collapse state with `useView()`.
 
-## Minimap and zoom
+## Panning and zooming
 
-`Trace.Minimap` compresses the whole trace into a full-width strip above the ruler, with one row per depth level, colored by span status. The brush shows the visible window. Drag the brush to pan, drag either edge to resize it, or click outside the brush to recenter it. With the brush focused, the left and right arrow keys pan, and Shift with an arrow key moves the end edge.
+Drag anywhere across the timeline to pan the window, and use the wheel over it to zoom around the pointer. Panning starts only once the pointer has moved a few pixels, so a drag that ends on a row never selects it.
+
+`Trace.Minimap` compresses the whole trace into a full-width strip above the ruler, with one row per depth level, colored by span status. Pass it to the waterfall's `minimap` prop. The brush shows the visible window. Drag the brush to pan and drag either edge to resize it. Outside the brush, drag to select a new window, or click to recenter the current one. With the brush focused, the left and right arrow keys pan, and Shift with an arrow key moves the end edge.
 
 Until the window is changed, it follows the trace as it grows. Once it is zoomed it stays fixed, and ruler labels still read as offsets from the trace start. Use `Trace.ResetZoom` to follow the trace again, or read and control the window yourself with `useView()`: `window`, `setWindow(start, end)` and `resetWindow()`.
 

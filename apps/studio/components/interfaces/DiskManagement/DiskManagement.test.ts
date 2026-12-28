@@ -8,7 +8,6 @@ import { describe, expect, test } from 'vitest'
 
 import { CreateDiskStorageSchema } from './DiskManagement.schema'
 import {
-  calculateBaselineIopsForComputeSize,
   calculateComputeSizeRequiredForIops,
   calculateDiskSizePrice,
   calculateIOPSPrice,
@@ -61,14 +60,12 @@ describe('DiskManagement utils', () => {
     })
   })
 
-  describe('calculateBaselineIopsForComputeSize / calculateMaxIopsForComputeSize', () => {
+  describe('calculateMaxIopsForComputeSize', () => {
     test('returns 0 for invalid compute ids', () => {
-      expect(calculateBaselineIopsForComputeSize('invalid')).toBe(0)
       expect(calculateMaxIopsForComputeSize('invalid')).toBe(0)
     })
 
-    test('returns baseline and max for valid compute ids', () => {
-      expect(calculateBaselineIopsForComputeSize('ci_2xlarge')).toBe(12000)
+    test('returns max for valid compute ids', () => {
       expect(calculateMaxIopsForComputeSize('ci_2xlarge')).toBe(20000)
     })
   })
@@ -344,6 +341,41 @@ describe('CreateDiskStorageSchema', () => {
       ).toBe(true)
     }
   )
+
+  test.each(['AWS_NIMBUS', 'AWS_K8S'] as const)(
+    'caps disk size at 16,384 GB for %s projects with disk modification enabled',
+    (cloudProvider) => {
+      const schema = CreateDiskStorageSchema({
+        defaultTotalSize: 8,
+        cloudProvider,
+        isV3DiskModificationEnabled: true,
+        isSpendCapEnabled: false,
+      })
+
+      expect(schema.safeParse({ ...validGp3Config, totalSize: 16_384 }).success).toBe(true)
+
+      const result = schema.safeParse({ ...validGp3Config, totalSize: 16_385 })
+      expect(result.success).toBe(false)
+      if (result.success) return
+      expect(result.error.issues).toContainEqual(
+        expect.objectContaining({
+          path: ['totalSize'],
+          message: 'Disk size cannot exceed 16,384 GB for this project.',
+        })
+      )
+    }
+  )
+
+  test('allows AWS projects above the 16,384 GB cap', () => {
+    const schema = CreateDiskStorageSchema({
+      defaultTotalSize: 8,
+      cloudProvider: 'AWS',
+      isSpendCapEnabled: false,
+    })
+
+    const result = schema.safeParse({ ...validGp3Config, totalSize: 20_000 })
+    expect(result.error?.issues ?? []).toEqual([])
+  })
 
   describe('per-instance limits', () => {
     const schemaWithInstanceLimits = CreateDiskStorageSchema({

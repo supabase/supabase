@@ -1,9 +1,12 @@
-import { createFileRoute, useNavigate } from '@tanstack/react-router'
-import { useParams } from 'common'
+import { createFileRoute, stripSearchParams } from '@tanstack/react-router'
 import { useEffect } from 'react'
 
 import { useUnifiedLogsPreview } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
 import { UnifiedLogs } from '@/components/interfaces/UnifiedLogs/UnifiedLogs'
+import {
+  UNIFIED_LOGS_SEARCH_DEFAULTS,
+  unifiedLogsSearchSchema,
+} from '@/components/interfaces/UnifiedLogs/UnifiedLogs.constants'
 import { ProjectLayout } from '@/components/layouts/ProjectLayout'
 import { UnknownInterface } from '@/components/ui/UnknownInterface'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
@@ -11,6 +14,10 @@ import { withAuth } from '@/hooks/misc/withAuth'
 
 export const Route = createFileRoute('/project/$ref/logs/')({
   component: LogsIndexRoute,
+  validateSearch: unifiedLogsSearchSchema,
+  search: {
+    middlewares: [stripSearchParams(UNIFIED_LOGS_SEARCH_DEFAULTS)],
+  },
   staticData: {
     // Page body wraps in its own <ProjectLayout> conditionally; LogsLayout
     // is not appropriate here.
@@ -25,14 +32,14 @@ function LogsIndexRoute() {
 }
 
 function LogPage() {
-  const navigate = useNavigate()
-  const { ref } = useParams()
+  const navigate = Route.useNavigate()
+  const { ref } = Route.useParams()
 
   const logsEnabled = useIsFeatureEnabled('logs:all')
   const { isEnabled: isUnifiedLogsEnabled, isLoading } = useUnifiedLogsPreview()
 
   useEffect(() => {
-    if (logsEnabled && !isLoading && !isUnifiedLogsEnabled && ref) {
+    if (logsEnabled && !isLoading && !isUnifiedLogsEnabled) {
       void navigate({ to: '/project/$ref/logs/explorer', params: { ref }, replace: true })
     }
   }, [logsEnabled, isLoading, isUnifiedLogsEnabled, ref, navigate])

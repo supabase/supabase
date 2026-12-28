@@ -68,7 +68,7 @@ export const AddNewSecretModal = () => {
       })
       toast.success(`Successfully added new secret ${values.name}`)
       handleClose()
-    } catch (error: any) {
+    } catch (error) {
       // [Joshen] No error handler required as they are all handled within the mutations already
     } finally {
     }

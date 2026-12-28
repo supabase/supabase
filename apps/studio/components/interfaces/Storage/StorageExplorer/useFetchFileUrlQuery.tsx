@@ -15,12 +15,13 @@ export const fetchFileUrl = async (
   bucketId: string,
   isBucketPublic: boolean,
   expiresIn?: number,
-  versionId?: string
+  versionId?: string,
+  forceSigned = false
 ) => {
   // Omitted rather than sent as `undefined`, so current-version requests are unchanged.
   const options = versionId === undefined ? undefined : { versionId }
 
-  if (isBucketPublic) {
+  if (isBucketPublic && !forceSigned) {
     const data = await getPublicUrlForBucketObject({
       projectRef: projectRef,
       bucketId: bucketId,

@@ -35,6 +35,7 @@ const PUBLISHED_SECTIONS = [
   'functions',
   'getting-started',
   'graphql',
+  'iac',
   'integrations',
   'local-development',
   'observability',

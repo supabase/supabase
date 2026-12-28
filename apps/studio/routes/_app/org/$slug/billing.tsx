@@ -1,5 +1,4 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { useParams } from 'common'
 import { useEffect } from 'react'
 
 import { BillingSettings } from '@/components/interfaces/Organization/BillingSettings/BillingSettings'
@@ -15,7 +14,7 @@ export const Route = createFileRoute('/_app/org/$slug/billing')({
 })
 
 function OrgBillingSettingsPage() {
-  const { slug } = useParams()
+  const { slug } = Route.useParams()
   const { panel } = useOrgSettingsPanel()
 
   const showBilling = useIsFeatureEnabled('billing:all')

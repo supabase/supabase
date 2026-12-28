@@ -10,7 +10,6 @@ import {
   MoreVerticalIcon,
   TrashIcon,
 } from 'lucide-react'
-import Link from 'next/link'
 import { useMemo } from 'react'
 import {
   Button,
@@ -31,6 +30,7 @@ import { stripInArgModePrefixes } from '../Functions.utils'
 import { getDatabaseTriggersHref, getFilteredFunctions } from './FunctionList.utils'
 import { SIDEBAR_KEYS } from '@/components/layouts/ProjectLayout/LayoutSidebar/LayoutSidebarProvider'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
+import { DynamicLink } from '@/components/ui/DynamicLink'
 import { TableRowNoResults } from '@/components/ui/TableRowNoResults'
 import {
   databaseFunctionsQueryOptions,
@@ -144,13 +144,13 @@ export const FunctionList = ({
             </TableCell>
             <TableCell className="table-cell">
               {x.return_type === 'trigger' ? (
-                <Link
+                <DynamicLink
                   href={getDatabaseTriggersHref(projectRef, x.name)}
                   className="truncate text-link"
                   title={x.return_type}
                 >
                   {x.return_type}
-                </Link>
+                </DynamicLink>
               ) : (
                 <p
                   title={x.return_type}

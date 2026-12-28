@@ -1,6 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
-import { useParams } from 'common'
 import { partition } from 'lodash'
 import { useState, type PropsWithChildren } from 'react'
 import { PageContainer } from 'ui-patterns/PageContainer'
@@ -43,7 +42,7 @@ function BranchesIndexRoute() {
 
 function BranchesPage() {
   const navigate = useNavigate()
-  const { ref } = useParams()
+  const { ref } = Route.useParams()
   const snap = useAppStateSnapshot()
   const { data: project } = useSelectedProjectQuery()
   const { data: selectedOrg } = useSelectedOrganizationQuery()

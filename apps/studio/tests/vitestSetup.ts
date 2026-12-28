@@ -4,11 +4,9 @@ import dayjs from 'dayjs'
 import relativeTime from 'dayjs/plugin/relativeTime'
 import timezone from 'dayjs/plugin/timezone'
 import utc from 'dayjs/plugin/utc'
-import { createDynamicRouteParser } from 'next-router-mock/dist/dynamic-routes'
 import { afterAll, afterEach, beforeAll, vi } from 'vitest'
 
 import { mswServer } from './lib/msw'
-import { routerMock } from './lib/route-mock'
 
 dayjs.extend(utc)
 dayjs.extend(timezone)
@@ -37,7 +35,6 @@ vi.mock('common', async (importOriginal) => {
 
 beforeAll(() => {
   mswServer.listen({ onUnhandledRequest: `error` })
-  routerMock.useParser(createDynamicRouteParser(['/projects/[ref]']))
 })
 
 afterEach(() => {

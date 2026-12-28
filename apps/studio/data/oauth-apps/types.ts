@@ -14,14 +14,14 @@ export type OAuthScopeValidationResult =
   | {
       scope_target: 'all_projects'
       role: OAuthValidationRole
-      failed_scopes: string[]
+      failed_scopes: readonly string[]
     }
   | {
       scope_target: 'projects'
-      failures: Array<{
+      failures: ReadonlyArray<{
         ref: string
         role: OAuthValidationRole
-        failed_scopes: string[]
+        failed_scopes: readonly string[]
       }>
     }
 
@@ -42,4 +42,11 @@ export function isOAuthRoleValidationError(
     'error_code' in err &&
     err.error_code === 'role_validation_failed'
   )
+}
+
+export const DATABASE_TOKEN_ACCESS_PERMISSION = 'database_token_access'
+
+export function getOAuthDatabaseTokenAccess(scopes: readonly string[] | undefined) {
+  if (scopes?.includes(`${DATABASE_TOKEN_ACCESS_PERMISSION}:write`)) return 'write'
+  if (scopes?.includes(`${DATABASE_TOKEN_ACCESS_PERMISSION}:read`)) return 'read'
 }

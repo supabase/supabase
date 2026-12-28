@@ -1,6 +1,5 @@
 import { useFlag, useParams } from 'common'
 import { ChevronRightIcon } from 'lucide-react'
-import Link from 'next/link'
 import { GenericSkeletonLoader } from 'ui-patterns/ShimmeringLoader'
 
 import {
@@ -14,6 +13,7 @@ import { IssuesLegacyRedirect } from './IssuesLegacyRedirect'
 import { SeverityIndicator } from './SeverityIndicator'
 import { AlertError } from '@/components/ui/AlertError'
 import { DocsButton } from '@/components/ui/DocsButton'
+import { DynamicLink } from '@/components/ui/DynamicLink'
 import type { IssueSeverity } from '@/data/issues/issue.types'
 import { useProjectIssues } from '@/data/issues/useProjectIssues'
 import { DOCS_URL } from '@/lib/constants'
@@ -83,7 +83,7 @@ export const IssuesOverview = () => {
                     : `/project/${ref}/issues?category=${category}`
                   return (
                     <li key={category}>
-                      <Link
+                      <DynamicLink
                         href={href}
                         className="flex items-center gap-3 px-4 py-2.5 text-sm text-foreground-light hover:bg-muted hover:text-foreground"
                       >
@@ -93,7 +93,7 @@ export const IssuesOverview = () => {
                           {categoryCounts[category] ?? 0}
                         </span>
                         <ChevronRightIcon size={14} className="shrink-0 text-foreground-muted" />
-                      </Link>
+                      </DynamicLink>
                     </li>
                   )
                 })}
@@ -117,7 +117,7 @@ const StatCard = ({
   href: string
   severity?: IssueSeverity
 }) => (
-  <Link
+  <DynamicLink
     href={href}
     className="flex flex-col gap-1 rounded-md border bg-card px-4 py-3 hover:border-strong"
   >
@@ -126,5 +126,5 @@ const StatCard = ({
       {label}
     </span>
     <span className="text-2xl tabular-nums text-foreground">{value}</span>
-  </Link>
+  </DynamicLink>
 )

@@ -1,9 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import {
-  getEdgeFunctionLogsUrl,
-  getFunctionOverviewLogsUrl,
-} from './EdgeFunctionOverview/EdgeFunctionOverview.utils'
+import { getEdgeFunctionLogsUrl } from './EdgeFunctionOverview/EdgeFunctionOverview.utils'
 import { getFunctionLogsMigrationUrl } from './FunctionLogsNavigation.utils'
 
 const migrate = (query: Record<string, string | undefined>) =>
@@ -104,46 +101,4 @@ describe('Function log bookmarks', () => {
       '/project/ref/functions/slug/logs'
     )
   })
-})
-
-describe('Overview chart log navigation', () => {
-  it.each([
-    { logType: 'edge function', destination: 'invocations' },
-    { logType: 'edge function runtime', destination: 'logs' },
-  ] as const)(
-    'opens the full selected chart period for $logType in unified Logs',
-    ({ logType }) => {
-      const params = parameters(
-        getFunctionOverviewLogsUrl({
-          projectRef: 'ref',
-          functionSlug: 'slug',
-          start: '2026-03-20T10:00:00.000Z',
-          end: '2026-03-20T11:00:00.000Z',
-          logType,
-          isUnifiedLogsEnabled: true,
-        })
-      )
-      expect(params.get('date')).toBe('1774000800000-1774004400000')
-      expect(params.get('filter')).toBe(`log_type:eq:${logType}`)
-    }
-  )
-
-  it.each([
-    { logType: 'edge function', destination: 'invocations' },
-    { logType: 'edge function runtime', destination: 'logs' },
-  ] as const)(
-    'keeps preview opt-outs on the legacy $destination link',
-    ({ logType, destination }) => {
-      expect(
-        getFunctionOverviewLogsUrl({
-          projectRef: 'ref',
-          functionSlug: 'slug',
-          start: '2026-03-20T10:00:00.000Z',
-          end: '2026-03-20T11:00:00.000Z',
-          logType,
-          isUnifiedLogsEnabled: false,
-        })
-      ).toBe(`/project/ref/functions/slug/${destination}?its=2026-03-20T10:00:00.000Z`)
-    }
-  )
 })

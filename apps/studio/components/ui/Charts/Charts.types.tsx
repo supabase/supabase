@@ -37,10 +37,6 @@ export type HeaderType<D> = {
 
 export type Datum = Record<string, string | number>
 
-export interface TimeseriesDatum extends Datum {
-  timestamp: string
-}
-
 export interface ChartData {
   format: string
   yAxisLimit?: number

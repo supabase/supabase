@@ -142,9 +142,15 @@ export function formatMs(ms: number, stepMs: number): string {
   return minutes === 0 ? `${hours}h` : `${hours}h ${minutes}m`
 }
 
-function computeTicks([start, end]: TimeWindow, width: number, origin: number): TimeTick[] {
+const MINOR_TICKS_PER_MAJOR = 4
+
+function computeTicks(
+  [start, end]: TimeWindow,
+  width: number,
+  origin: number
+): { ticks: TimeTick[]; minorTicks: number[] } {
   const durationMs = end - start
-  if (!(durationMs > 0) || !(width > 0)) return []
+  if (!(durationMs > 0) || !(width > 0)) return { ticks: [], minorTicks: [] }
 
   const stepMs = niceTickStep(durationMs, Math.max(1, Math.floor(width / TARGET_TICK_SPACING)))
   const ticks: TimeTick[] = []
@@ -154,18 +160,29 @@ function computeTicks([start, end]: TimeWindow, width: number, origin: number): 
     if (ms > end + 1e-9) break
     ticks.push({ ms, fraction: (ms - start) / durationMs, label: formatMs(offset, stepMs) })
   }
-  return ticks
+
+  const minorStep = stepMs / (MINOR_TICKS_PER_MAJOR + 1)
+  const minorTicks: number[] = []
+  for (let i = Math.ceil((start - origin) / minorStep - 1e-9); ; i++) {
+    const ms = origin + i * minorStep
+    if (ms > end + 1e-9) break
+    if (i % (MINOR_TICKS_PER_MAJOR + 1) !== 0) minorTicks.push((ms - start) / durationMs)
+  }
+
+  return { ticks, minorTicks }
 }
 
 export function createTimeScale(window: TimeWindow, width: number, origin: number): TimeScale {
   const [start, end] = window
   const durationMs = Math.max(0, end - start)
   const toFraction = (ms: number) => (durationMs > 0 ? (ms - start) / durationMs : 0)
+  const { ticks, minorTicks } = computeTicks(window, width, origin)
   return {
     window,
     width,
     durationMs,
-    ticks: computeTicks(window, width, origin),
+    ticks,
+    minorTicks,
     toFraction,
     toX: (ms) => toFraction(ms) * width,
     toMs: (x) => (width > 0 ? start + (x / width) * durationMs : start),
@@ -185,7 +202,13 @@ export function flattenTree(index: TraceIndex, collapsed: ReadonlySet<string>): 
     const children = index.childrenOf.get(id) ?? []
     const hasChildren = children.length > 0
     const isExpanded = hasChildren && !collapsed.has(id)
-    rows.push({ span: index.byId.get(id)!, depth, hasChildren, isExpanded })
+    rows.push({
+      span: index.byId.get(id)!,
+      depth,
+      hasChildren,
+      isExpanded,
+      childCount: children.length,
+    })
     if (!isExpanded) continue
     for (let i = children.length - 1; i >= 0; i--) stack.push({ id: children[i], depth: depth + 1 })
   }
@@ -197,6 +220,13 @@ export const STATUS_TEXT: Record<SpanStatus, string> = {
   ok: 'text-brand',
   error: 'text-destructive',
   unset: 'text-foreground-muted',
+}
+
+/** Text equivalent of `STATUS_TEXT`, which carries status by color alone. */
+export const STATUS_LABEL: Record<SpanStatus, string> = {
+  ok: 'Done',
+  error: 'Failed',
+  unset: 'Unknown',
 }
 
 export const MAX_COLLAPSED_MARKS = 200
@@ -349,6 +379,18 @@ export function formatAttributeValue(value: unknown): string {
   if (typeof value === 'string') return value
   if (value === null || typeof value !== 'object') return String(value)
   return JSON.stringify(value)
+}
+
+export function getTraceDepth(index: TraceIndex): number {
+  let maxDepth = -1
+  const stack = index.roots.map((id) => ({ id, depth: 0 }))
+  while (stack.length > 0) {
+    const { id, depth } = stack.pop()!
+    if (depth > maxDepth) maxDepth = depth
+    for (const childId of index.childrenOf.get(id) ?? [])
+      stack.push({ id: childId, depth: depth + 1 })
+  }
+  return maxDepth + 1
 }
 
 export function areAllCollapsed(index: TraceIndex, collapsed: ReadonlySet<string>): boolean {

@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { useParams } from 'common'
+import { getRouteApi, Link } from '@tanstack/react-router'
 import { includes, sortBy } from 'lodash'
 import {
   CheckIcon,
@@ -10,8 +10,6 @@ import {
   TrashIcon,
   XIcon,
 } from 'lucide-react'
-import Link from 'next/link'
-import { parseAsJson, parseAsString, useQueryState } from 'nuqs'
 import {
   Badge,
   Button,
@@ -32,15 +30,17 @@ import {
   getDatabaseFunctionsHref,
   type PostgresTrigger,
 } from './TriggerList.utils'
-import { selectFilterSchema } from '@/components/interfaces/Reports/v2/ReportsSelectFilter'
 import { SIDEBAR_KEYS } from '@/components/layouts/ProjectLayout/LayoutSidebar/LayoutSidebarProvider'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
+import { DynamicLink } from '@/components/ui/DynamicLink'
 import { TableRowNoResults } from '@/components/ui/TableRowNoResults'
 import { databaseTriggersQueryOptions } from '@/data/database-triggers/database-triggers-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useQuerySchemaState } from '@/hooks/misc/useSchemaQueryState'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { useIsProtectedSchema } from '@/hooks/useProtectedSchemas'
 import { useGrant } from '@/lib/grants'
+import { EMPTY_ARR } from '@/lib/void'
 import { useAiAssistantStateSnapshot } from '@/state/ai-assistant-state'
 import { useSidebarManagerSnapshot } from '@/state/sidebar-manager-state'
 
@@ -50,8 +50,10 @@ interface TriggerListProps {
   deleteTrigger: (trigger: PostgresTrigger) => void
 }
 
+const triggersRoute = getRouteApi('/project/$ref/database/triggers/data')
+
 export const TriggerList = ({ editTrigger, duplicateTrigger, deleteTrigger }: TriggerListProps) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const { data: project } = useSelectedProjectQuery()
   const aiSnap = useAiAssistantStateSnapshot()
   const { openSidebar } = useSidebarManagerSnapshot()
@@ -70,11 +72,7 @@ export const TriggerList = ({ editTrigger, duplicateTrigger, deleteTrigger }: Tr
 
   const { selectedSchema: schema } = useQuerySchemaState()
   const { isSchemaLocked: isLocked } = useIsProtectedSchema({ schema })
-  const [filterString] = useQueryState('search', parseAsString.withDefault(''))
-  const [tablesFilter] = useQueryState(
-    'tables',
-    parseAsJson(selectFilterSchema.parse).withDefault([])
-  )
+  const { search: filterString = '', tables: tablesFilter = EMPTY_ARR } = triggersRoute.useSearch()
 
   const { data: triggers } = useQuery(
     databaseTriggersQueryOptions({
@@ -133,7 +131,8 @@ export const TriggerList = ({ editTrigger, duplicateTrigger, deleteTrigger }: Tr
           <TableCell className="break-all">
             {x.table_id ? (
               <Link
-                href={`/project/${projectRef}/editor/${x.table_id}`}
+                to="/project/$ref/editor/$id"
+                params={{ ref: projectRef, id: String(x.table_id) }}
                 className="text-link-table-cell block max-w-40 text-foreground-light"
               >
                 {x.table}
@@ -147,12 +146,12 @@ export const TriggerList = ({ editTrigger, duplicateTrigger, deleteTrigger }: Tr
 
           <TableCell className="space-x-2">
             {x.function_name ? (
-              <Link
+              <DynamicLink
                 href={getDatabaseFunctionsHref(projectRef, x.function_schema, x.function_name)}
                 className="text-link-table-cell block max-w-40 text-foreground-light"
               >
                 {x.function_name}
-              </Link>
+              </DynamicLink>
             ) : (
               <p className="truncate text-foreground-light">-</p>
             )}

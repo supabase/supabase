@@ -1,12 +1,11 @@
 import { getClient, PollingMode, User } from '@configcat/sdk/node'
-import { IS_PLATFORM } from 'common'
 
 let serverClient: ReturnType<typeof getClient>
 
 export type TrustedUserEmail = string & { readonly __trustedUserEmailBrand: never }
 
 // Promotes an email to TrustedUserEmail. Only call this with an email whose origin is already
-// verified — e.g. `claims.email` from a JWT that apiAuthenticate has confirmed — never with a
+// verified — e.g. `claims.email` from a JWT that authenticateRequest has confirmed — never with a
 // raw request body/query param.
 export function trustedUserEmail(email: string | undefined): TrustedUserEmail | undefined {
   return email as TrustedUserEmail | undefined
@@ -71,11 +70,4 @@ export async function getServerFlags(
   }
 
   return client.getAllValuesAsync(buildUser(userEmail, customAttributes))
-}
-
-export async function isServerFlagEnabled(name: string): Promise<boolean> {
-  if (!IS_PLATFORM) return false
-
-  const flags = await getServerFlags()
-  return flags.some((flag) => flag.settingKey === name && flag.settingValue === true)
 }

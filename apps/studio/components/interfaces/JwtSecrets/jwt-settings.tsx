@@ -5,6 +5,7 @@ import {
   JwtSecretUpdateStatus,
 } from '@supabase/shared-types/out/events'
 import { useQuery } from '@tanstack/react-query'
+import { Link } from '@tanstack/react-router'
 import { IS_PLATFORM, useFlag, useParams } from 'common'
 import {
   AlertCircleIcon,
@@ -20,7 +21,6 @@ import {
   RefreshCwIcon,
   TriangleAlertIcon,
 } from 'lucide-react'
-import Link from 'next/link'
 import { useState, type Dispatch, type SetStateAction } from 'react'
 import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -232,7 +232,12 @@ export const JWTSettings = () => {
                     )}
 
                     <Button asChild icon={<ExternalLinkIcon />} className="mt-2">
-                      <Link href={`/project/${projectRef}/settings/api-keys`}>Go to API keys</Link>
+                      <Link
+                        to="/project/$ref/settings/api-keys"
+                        params={{ ref: projectRef ?? '_' }}
+                      >
+                        Go to API keys
+                      </Link>
                     </Button>
                   </Admonition>
                 )}
@@ -397,13 +402,13 @@ export const JWTSettings = () => {
                   <div className="flex flex-row gap-x-2 mt-4">
                     {disableLegacyJwtSecretRotation ? (
                       <Button icon={<ExternalLinkIcon className="size-4" />} asChild>
-                        <Link
+                        <a
                           href={`${DOCS_URL}/guides/auth/signing-keys#getting-started`}
                           target="_blank"
                           rel="noopener noreferrer"
                         >
                           Read the full migration guide
-                        </Link>
+                        </a>
                       </Button>
                     ) : (
                       <DropdownMenu>

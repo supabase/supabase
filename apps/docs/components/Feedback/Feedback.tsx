@@ -8,6 +8,7 @@ import { Bug, Check, MessageSquareQuote, ThumbsDown, ThumbsUp, X } from 'lucide-
 import { usePathname } from 'next/navigation'
 import {
   forwardRef,
+  useId,
   useReducer,
   useRef,
   useState,
@@ -95,6 +96,7 @@ function Feedback({ className, variant = 'default' }: FeedbackProps) {
   const pathname = usePathname() ?? ''
   const sendTelemetryEvent = useSendTelemetryEvent()
   const isRail = variant === 'rail'
+  const titleId = useId()
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
   const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
   const supabase = useConstant(() =>
@@ -157,9 +159,9 @@ function Feedback({ className, variant = 'default' }: FeedbackProps) {
   }
 
   return (
-    <section className={cn('@container', className)} aria-labelledby="feedback-title">
+    <section className={cn('@container', className)} aria-labelledby={titleId}>
       <h2
-        id="feedback-title"
+        id={titleId}
         className={cn('block font-mono text-xs text-foreground-light mb-3', isRail && 'sr-only')}
       >
         Is this helpful?

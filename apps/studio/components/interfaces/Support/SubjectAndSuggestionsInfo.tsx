@@ -2,7 +2,6 @@
 
 import { SupportCategories } from '@supabase/shared-types/out/constants'
 import { ExternalLinkIcon } from 'lucide-react'
-import Link from 'next/link'
 import type { UseFormReturn } from 'react-hook-form'
 import { FormControl, FormField, Input } from 'ui'
 import { FormItemLayout } from 'ui-patterns/form/FormItemLayout/FormItemLayout'
@@ -56,16 +55,16 @@ function GitHubDiscussionSuggestion({ subject }: GitHubDiscussionSuggestionProps
   return (
     <p className="flex items-center gap-x-1 text-foreground-lighter text-sm">
       Check our
-      <Link
+      <a
         key="gh-discussions"
         href={`https://github.com/orgs/supabase/discussions?discussions_q=${subject}`}
         target="_blank"
-        rel="noreferrer"
+        rel="noreferrer noopener"
         className="flex items-center gap-x-1 underline hover:text-foreground transition"
       >
         GitHub discussions
         <ExternalLinkIcon size={14} strokeWidth={2} />
-      </Link>
+      </a>
       for a quick answer
     </p>
   )

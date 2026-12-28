@@ -1,6 +1,5 @@
 import { useLocation } from '@tanstack/react-router'
 import dayjs from 'dayjs'
-import Link from 'next/link'
 import { PropsWithChildren, ReactNode } from 'react'
 import { GithubIcon, Tooltip, TooltipContent, TooltipTrigger } from 'ui'
 import { ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
@@ -8,6 +7,7 @@ import { TimestampInfo } from 'ui-patterns/TimestampInfo'
 
 import { WorkflowLogs } from './WorkflowLogs'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
+import { DynamicLink } from '@/components/ui/DynamicLink'
 import type { Branch } from '@/data/branches/branches-query'
 
 interface BranchManagementSectionProps {
@@ -109,14 +109,14 @@ export const BranchRow = ({
         )}
         <Tooltip>
           <TooltipTrigger>
-            <Link
+            <DynamicLink
+              href={navigateUrl}
               target={external ? '_blank' : '_self'}
               rel={external ? 'noopener noreferrer' : undefined}
-              href={navigateUrl}
               className="flex items-center"
             >
               {label || branch.name}
-            </Link>
+            </DynamicLink>
           </TooltipTrigger>
           {((page === 'branches' && !branch.is_default) || page === 'merge-requests') && (
             <TooltipContent side="bottom">

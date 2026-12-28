@@ -1,8 +1,8 @@
-import Link from 'next/link'
 import { PropsWithChildren } from 'react'
 import { cn } from 'ui'
 
 import { DisabledUntilHydrated } from '@/components/ui/DisabledUntilHydrated'
+import { DynamicLink } from '@/components/ui/DynamicLink'
 import { useCustomContent } from '@/hooks/custom-content/useCustomContent'
 import { BASE_PATH } from '@/lib/constants'
 
@@ -36,7 +36,10 @@ export const ForgotPasswordLayout = ({
         <nav className="relative flex items-center justify-between sm:h-10">
           <div className="flex shrink-0 grow items-center lg:grow-0">
             <div className="flex w-full items-center justify-between md:w-auto">
-              <Link href={logoLinkToMarketingSite ? marketingSiteUrl : '/organizations'}>
+              <DynamicLink
+                href={logoLinkToMarketingSite ? marketingSiteUrl : '/organizations'}
+                aria-label="Supabase"
+              >
                 <img
                   src={`${BASE_PATH}/img/supabase-light.svg`}
                   alt=""
@@ -47,7 +50,7 @@ export const ForgotPasswordLayout = ({
                   alt=""
                   className="hidden h-[24px] dark:block"
                 />
-              </Link>
+              </DynamicLink>
             </div>
           </div>
         </nav>

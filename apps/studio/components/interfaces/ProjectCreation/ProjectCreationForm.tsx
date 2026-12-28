@@ -1,8 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { acceptUntrustedSql, joinSqlFragments, untrustedSql } from '@supabase/pg-meta'
-import { useNavigate } from '@tanstack/react-router'
+import { Link, useNavigate } from '@tanstack/react-router'
 import { useFeatureFlags, useFlag, useParams } from 'common'
-import Link from 'next/link'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useForm, useFormState } from 'react-hook-form'
 import { type CloudProvider } from 'shared-data'
@@ -26,9 +25,10 @@ import {
   HIGH_AVAILABILITY_RELEASE_CHANNEL,
   sizes,
 } from './ProjectCreation.constants'
-import { FormSchema } from './ProjectCreation.schema'
+import { FormSchema, ORIOLE_NOT_SUPPORTED_ON_V3_MESSAGE } from './ProjectCreation.schema'
 import {
   AUTO_REGION_VALUE,
+  canOverrideKubernetesCluster,
   getAvailableRegions,
   getFreeTierGeneralRegionExperimentVariant,
   getHighAvailabilityRegionCode,
@@ -50,6 +50,7 @@ import {
   GitHubRepositoryField,
   useGitHubRepositoryOptions,
 } from '@/components/interfaces/Settings/Integrations/GithubIntegration/GitHubRepositoryField'
+import { InlineLink } from '@/components/ui/InlineLink'
 import Panel from '@/components/ui/Panel'
 import { useAvailableOrioleImageVersion } from '@/data/config/project-creation-postgres-versions-query'
 import { useOverdueInvoicesQuery } from '@/data/invoices/invoices-overdue-query'
@@ -75,11 +76,13 @@ import {
   useDataApiRevokeOnCreateDefaultEnabled,
 } from '@/hooks/misc/useDataApiRevokeOnCreateDefault'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
+import { useIsV3AdvancedDeploymentEnabled } from '@/hooks/misc/useIsV3AdvancedDeploymentEnabled'
 import { useLastVisitedOrganization } from '@/hooks/misc/useLastVisitedOrganization'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { useSelectedOrganizationCreatedAtQuery } from '@/hooks/misc/useSelectedOrganizationCreatedAt'
 import { usePHFlag } from '@/hooks/ui/useFlag'
 import { DOCS_URL, PROJECT_STATUS, PROVIDERS, useDefaultProvider } from '@/lib/constants'
+import { sendFrontendMetric } from '@/lib/frontend-metrics'
 import { getInitialMigrationSQLFromGitHubRepo } from '@/lib/integration-utils'
 import { useProfile } from '@/lib/profile'
 import { trimSafeSqlFragment } from '@/lib/sql'
@@ -150,8 +153,10 @@ export const ProjectCreationForm = ({
 
   const { hasLoaded: flagsLoaded, isConfigCatStale } = useFeatureFlags()
   const projectCreationDisabled = useFlag('disableProjectCreationAndUpdate')
+  const internalOnlyConfigurationEnabled = useFlag('newProjectInternalOnlyConfiguration')
+  const isV3AdvancedDeploymentEnabled = useIsV3AdvancedDeploymentEnabled(slug)
   const showInternalOnlyConfiguration =
-    useFlag('newProjectInternalOnlyConfiguration') && !isVercelIntegrationFlow
+    (internalOnlyConfigurationEnabled || isV3AdvancedDeploymentEnabled) && !isVercelIntegrationFlow
   const { getRegionRestriction } = useRegionRestriction()
 
   // Read the raw flag for telemetry — coerce-undefined-to-false would record false for
@@ -370,6 +375,9 @@ export const ProjectCreationForm = ({
     !!currentOrg && !isFreePlan && !isUserAtFreeProjectLimit && !isVercelIntegrationFlow
   const {
     gitHubAuthorization,
+    gitHubAuthorizationError,
+    retryGitHubAuthorization,
+    isRetryingGitHubAuthorization,
     githubRepos,
     hasPartialResponseDueToSSO,
     isLoading: isLoadingRepositoryOptions,
@@ -416,18 +424,17 @@ export const ProjectCreationForm = ({
       if (surface === 'main') navigate({ to: '/project/$ref', params: { ref: res.ref } })
     },
     onError: (error) => {
+      const classification = classifyApiError('project_creation', error)
+      if (classification.errorReason === 'other') {
+        sendFrontendMetric('project_creation_submit_failed')
+      }
       if (isVercelIntegrationFlow) {
         setProjectCreationError(`Failed to create new project: ${error.message}`)
-        trackFunnelError('project_creation', classifyApiError('project_creation', error), 'form')
+        trackFunnelError('project_creation', classification, 'form')
         return
       }
       const toastId = toast.error(`Failed to create new project: ${error.message}`)
-      trackFunnelError(
-        'project_creation',
-        classifyApiError('project_creation', error),
-        'toast',
-        toastId
-      )
+      trackFunnelError('project_creation', classification, 'toast', toastId)
     },
   })
 
@@ -453,8 +460,11 @@ export const ProjectCreationForm = ({
     }
   }
 
-  const onSubmit = async (values: z.infer<typeof FormSchema>) => {
-    if (!currentOrg) return console.error('Unable to retrieve current organization')
+  const submitProject = async (values: z.infer<typeof FormSchema>) => {
+    if (!currentOrg) {
+      sendFrontendMetric('project_creation_submit_failed')
+      return console.error('Unable to retrieve current organization')
+    }
     setProjectCreationError(undefined)
 
     const {
@@ -620,7 +630,12 @@ export const ProjectCreationForm = ({
         : {}),
     }
 
-    if (customPostgresVersion || instanceType || kubernetesClusterId) {
+    const canOverrideCluster =
+      showInternalOnlyConfiguration &&
+      canOverrideKubernetesCluster(cloudProvider, isV3AdvancedDeploymentEnabled)
+    const allowedClusterId = canOverrideCluster ? kubernetesClusterId : undefined
+
+    if (customPostgresVersion || instanceType || allowedClusterId) {
       data['customSupabaseRequest'] = {
         ...((customPostgresVersion || instanceType) && {
           ami: {
@@ -630,13 +645,23 @@ export const ProjectCreationForm = ({
             ...(instanceType && { instance_type: instanceType }),
           },
         }),
-        ...(kubernetesClusterId && { kubernetes_cluster_id: kubernetesClusterId }),
-        ...(kubernetesClusterId &&
+        ...(allowedClusterId && { kubernetes_cluster_id: allowedClusterId }),
+        ...(allowedClusterId &&
           kubernetesClusterForce && { kubernetes_cluster_force: kubernetesClusterForce }),
       }
     }
 
     createProject(data)
+  }
+
+  const onSubmit = async (values: z.infer<typeof FormSchema>) => {
+    sendFrontendMetric('project_creation_submit')
+    try {
+      await submitProject(values)
+    } catch (error) {
+      sendFrontendMetric('project_creation_submit_failed')
+      throw error
+    }
   }
 
   const hasTrackedFormExposed = useRef(false)
@@ -763,13 +788,18 @@ export const ProjectCreationForm = ({
   return (
     <Form {...form}>
       <form
-        onSubmit={form.handleSubmit(onSubmitWithComputeCostsConfirmation, (errors) =>
+        onSubmit={form.handleSubmit(onSubmitWithComputeCostsConfirmation, (errors) => {
+          // The OrioleDB field can sit in a collapsed section, where its inline error is not
+          // rendered, so surface this error as a toast as well.
+          if (errors.useOrioleDb?.message === ORIOLE_NOT_SUPPORTED_ON_V3_MESSAGE) {
+            toast.error(ORIOLE_NOT_SUPPORTED_ON_V3_MESSAGE)
+          }
           trackFunnelError(
             'project_creation',
             classifyValidationError('project_creation', errors),
             'form'
           )
-        )}
+        })}
       >
         <Panel
           loading={!isOrganizationsSuccess}
@@ -780,7 +810,7 @@ export const ProjectCreationForm = ({
           title={
             !isVercelIntegrationFlow && (
               <div key="panel-title">
-                <h3>Create a new project</h3>
+                <h1 className="text-base font-semibold">Create a new project</h1>
                 <p className="text-sm text-foreground-lighter text-balance">
                   Your project will have its own dedicated instance and full Postgres database. An
                   API will be set up so you can easily interact with your new database.
@@ -839,6 +869,9 @@ export const ProjectCreationForm = ({
                           disabled={isCreatingNewProject}
                           repositories={githubRepos}
                           gitHubAuthorization={gitHubAuthorization}
+                          gitHubAuthorizationError={gitHubAuthorizationError}
+                          onRetryGitHubAuthorization={retryGitHubAuthorization}
+                          isRetryingGitHubAuthorization={isRetryingGitHubAuthorization}
                           hasPartialResponseDueToSSO={hasPartialResponseDueToSSO}
                           isLoading={isLoadingRepositoryOptions}
                           refetch={refetchRepositoryOptions}
@@ -874,7 +907,12 @@ export const ProjectCreationForm = ({
                       !!availableOrioleVersion &&
                       highAvailability !== true && <AdvancedConfiguration form={form} />}
 
-                    {showInternalOnlyConfiguration && <InternalOnlyConfiguration form={form} />}
+                    {showInternalOnlyConfiguration && (
+                      <InternalOnlyConfiguration
+                        form={form}
+                        isV3AdvancedDeploymentEnabled={isV3AdvancedDeploymentEnabled}
+                      />
+                    )}
 
                     {shouldShowFreeProjectInfo ? (
                       <Admonition
@@ -884,7 +922,7 @@ export const ProjectCreationForm = ({
                         description={
                           <p>
                             You can have up to 2 free projects across all organizations.{' '}
-                            <Link className="underline text-foreground" href="/new">
+                            <Link className="underline text-foreground" to="/new">
                               Create a free organization
                             </Link>{' '}
                             to use them.
@@ -914,7 +952,13 @@ export const ProjectCreationForm = ({
 
                           <div>
                             <Button asChild>
-                              <Link href={`/org/${slug}/billing#invoices`}>View invoices</Link>
+                              <Link
+                                to="/org/$slug/billing"
+                                params={{ slug: slug ?? '_' }}
+                                hash="invoices"
+                              >
+                                View invoices
+                              </Link>
                             </Button>
                           </div>
                         </div>
@@ -953,13 +997,9 @@ export const ProjectCreationForm = ({
               Launching a project on compute size "{instanceLabel(instanceSize)}" increases your
               monthly costs by ${additionalMonthlySpend}, independent of how actively you use it. By
               clicking "I understand", you agree to the additional costs.{' '}
-              <Link
-                href={`${DOCS_URL}/guides/platform/manage-your-usage/compute`}
-                target="_blank"
-                className="underline"
-              >
+              <InlineLink href={`${DOCS_URL}/guides/platform/manage-your-usage/compute`}>
                 Compute Costs
-              </Link>{' '}
+              </InlineLink>{' '}
               are non-refundable.
             </p>
           </div>

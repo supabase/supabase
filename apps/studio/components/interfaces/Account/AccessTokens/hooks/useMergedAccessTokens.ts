@@ -4,8 +4,6 @@ import type { BaseToken } from '../AccessToken.types'
 import { useAccessTokensQuery } from '@/data/access-tokens/access-tokens-query'
 import { useScopedAccessTokensQuery } from '@/data/scoped-access-tokens/scoped-access-token-query'
 
-export type TokenKind = 'classic' | 'scoped'
-
 export type MergedAccessToken = ClassicAccessToken | ScopedAccessToken
 
 export interface ClassicAccessToken extends BaseToken {

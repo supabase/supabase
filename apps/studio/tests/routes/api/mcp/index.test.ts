@@ -4,13 +4,30 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { Route } from '@/routes/api/mcp/index'
 import { mswServer } from '@/tests/lib/msw'
 
-const NOTEBOOK_TOOLS = [
+const UNSUPPORTED_TOOLS = [
+  'create_project',
+  'create_branch',
+  'deploy_edge_function',
+  'create_edge_function_secret',
+  'list_storage_buckets',
   'create_notebook',
   'list_notebooks',
   'get_notebook',
   'run_notebook',
   'delete_notebook',
+  'show_issues',
+  'app_paginate_issues',
+  'app_get_issue',
+  'show_query',
+  'app_run_query',
 ]
+
+const appsMeta = {
+  'io.modelcontextprotocol/protocolVersion': '2026-07-28',
+  'io.modelcontextprotocol/clientCapabilities': {
+    extensions: { 'io.modelcontextprotocol/ui': { mimeTypes: ['text/html;profile=mcp-app'] } },
+  },
+}
 
 function postMcp(method: string, params: Record<string, unknown> = {}, search = '') {
   const handlers = Route.options.server?.handlers as {
@@ -42,17 +59,17 @@ beforeEach(() => {
   )
 })
 
-describe('self-hosted /api/mcp notebooks', () => {
-  it('does not list notebook tools', async () => {
-    const { result } = await mcpRequest('tools/list')
+describe('self-hosted /api/mcp', () => {
+  it('lists SQL and diagnostics without hosted or Apps tools', async () => {
+    const { result } = await mcpRequest('tools/list', { _meta: appsMeta })
     const names: string[] = result.tools.map((tool: { name: string }) => tool.name)
 
-    expect(names).toContain('execute_sql')
-    expect(names.filter((name) => NOTEBOOK_TOOLS.includes(name))).toEqual([])
+    expect(names).toEqual(expect.arrayContaining(['execute_sql', 'get_issues', 'query_logs']))
+    expect(names.filter((name) => UNSUPPORTED_TOOLS.includes(name))).toEqual([])
   })
 
-  it.each(NOTEBOOK_TOOLS)('refuses to call %s', async (name) => {
-    const body = await mcpRequest('tools/call', { name, arguments: {} })
+  it.each(UNSUPPORTED_TOOLS)('refuses to call %s', async (name) => {
+    const body = await mcpRequest('tools/call', { name, arguments: {}, _meta: appsMeta })
 
     expect(body.result?.isError ?? true).toBe(true)
     expect(JSON.stringify(body)).toMatch(/not found|unknown tool/i)
@@ -66,10 +83,13 @@ describe('/api/mcp query validation', () => {
     expect(response.status).toBe(200)
   })
 
-  it.each(['notebooks', 'invalid,unknown'])('rejects the %s feature groups', async (features) => {
-    const response = await postMcp('tools/list', {}, `?features=${features}`)
+  it.each(['notebooks', 'apps', 'invalid,unknown'])(
+    'rejects the %s feature groups',
+    async (features) => {
+      const response = await postMcp('tools/list', {}, `?features=${features}`)
 
-    expect(response.status).toBe(400)
-    expect(await response.json()).toHaveProperty('error.features')
-  })
+      expect(response.status).toBe(400)
+      expect(await response.json()).toHaveProperty('error.features')
+    }
+  )
 })

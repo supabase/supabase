@@ -3,16 +3,19 @@ import userEvent from '@testing-library/user-event'
 import { platformComponents as components } from 'api-types'
 import { FeatureFlagContext } from 'common'
 import { mockAnimationsApi } from 'jsdom-testing-mocks'
-import { HttpResponse } from 'msw'
+import { http, HttpResponse } from 'msw'
 import { toast } from 'sonner'
-import { beforeEach, describe, expect, test, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
 import { AUTO_ENABLE_RLS_EVENT_TRIGGER_SQL } from '@/components/interfaces/Database/Triggers/EventTriggersList/EventTriggers.constants'
+import customContent from '@/hooks/custom-content/custom-content.json'
 import { FGA_PERMISSIONS } from '@/hooks/misc/useCheckPermissionsV2'
+import { sendFrontendMetric } from '@/lib/frontend-metrics'
+import type { StatusPageResponse } from '@/lib/status-page/status-page.schema'
 import { Route } from '@/routes/new/$slug'
 import { createMockOrganizationResponse } from '@/tests/helpers'
 import { CustomWrapper } from '@/tests/lib/custom-render'
-import { addAPIMock, type APIErrorBody } from '@/tests/lib/msw'
+import { addAPIMock, mswServer, type APIErrorBody } from '@/tests/lib/msw'
 import { mockPermissions } from '@/tests/lib/msw-permissions'
 import type { PermissionsV2Response } from '@/tests/lib/permissions-fixtures'
 import { createMockProfileContext } from '@/tests/lib/profile-helpers'
@@ -62,6 +65,11 @@ vi.mock('@/lib/password-strength', () => ({
 
 vi.mock('@/lib/telemetry/track', () => ({ useTrack: () => vi.fn() }))
 
+vi.mock('@/lib/frontend-metrics', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/frontend-metrics')>()),
+  sendFrontendMetric: vi.fn(),
+}))
+
 // The real usePHFlag returns false outside the platform build, so PostHog flags under test are
 // driven through this map (set per render via `renderWizard({ posthogFlags })`). Flags that
 // aren't set fall through to the real hook so other consumers in the wizard keep working.
@@ -102,7 +110,7 @@ vi.mock('@/components/layouts/DefaultLayout', () => ({
 // keep the wizard column markup but skip the auth guard
 vi.mock(import('@/components/layouts/WizardLayout'), async (importOriginal) => {
   const actual = await importOriginal()
-  return { ...actual, default: actual.WizardLayoutWithoutAuth }
+  return { ...actual, default: actual.WizardLayout }
 })
 
 const ORG_SLUG = 'default-org'
@@ -228,6 +236,17 @@ function mockWizardEndpoints(
     githubRepositories?: GitHubRepositoriesResponse
   } = {}
 ) {
+  mswServer.use(
+    http.get('*/api/status-page', () =>
+      HttpResponse.json<StatusPageResponse>({
+        page_title: 'Supabase',
+        page_url: 'https://status.supabase.com',
+        ongoing_incidents: [],
+        in_progress_maintenances: [],
+        scheduled_maintenances: [],
+      })
+    )
+  )
   addAPIMock({
     method: 'get',
     path: '/platform/organizations',
@@ -241,6 +260,8 @@ function mockWizardEndpoints(
       ...(overrides.organizations?.[0] ?? mockOrg()),
       created_at: '2026-01-01T00:00:00Z',
       has_oriole_project: false,
+      organization_contacts: { security: null, abuse: null },
+      is_trusted_partner: false,
     },
   })
   mockPermissions(overrides.permissions ?? ADMIN_PERMISSIONS)
@@ -317,6 +338,7 @@ function mockWizardEndpoints(
 const DEFAULT_FLAGS = {
   disableProjectCreationAndUpdate: false,
   newProjectInternalOnlyConfiguration: false,
+  orgsAllowedToUseV3AdvancedDeployment: 'none',
   disableOrioleProjectCreation: false,
   defaultRegionRestrictedPool: false,
   projectCreationRestrictedRegions: false,
@@ -431,6 +453,164 @@ const generateAndWaitForStrongPassword = async () => {
 describe('project creation wizard', () => {
   beforeEach(() => {
     user = userEvent.setup({ delay: null })
+  })
+
+  describe('production advanced deployment', () => {
+    beforeEach(() => {
+      vi.stubEnv('NEXT_PUBLIC_ENVIRONMENT', 'prod')
+    })
+    afterEach(() => vi.unstubAllEnvs())
+
+    test.each(['none', '', 'other-org', 'default-org-other,prefix-default-org'])(
+      'hides deployment configuration when the organization is absent from %j',
+      async (allowedOrganizations) => {
+        mockWizardEndpoints()
+        await renderWizard({
+          flags: { orgsAllowedToUseV3AdvancedDeployment: allowedOrganizations },
+        })
+
+        await screen.findByPlaceholderText('Project name')
+        expect(
+          screen.queryByRole('button', { name: 'Internal-only Configuration' })
+        ).not.toBeInTheDocument()
+      }
+    )
+
+    test('keeps deployment controls hidden when only the internal staff flag is enabled', async () => {
+      mockWizardEndpoints()
+      await renderWizard({ flags: { newProjectInternalOnlyConfiguration: true } })
+
+      fireEvent.click(await screen.findByRole('button', { name: 'Internal-only Configuration' }))
+
+      expect(screen.queryByText('Cloud provider')).not.toBeInTheDocument()
+      expect(screen.queryByText('Kubernetes cluster ID')).not.toBeInTheDocument()
+      expect(screen.queryByText('Custom instance type')).not.toBeInTheDocument()
+    })
+
+    test.each([false, true])(
+      'submits an AWS_K8S cluster override in production with force=%s',
+      async (force) => {
+        mockWizardEndpoints()
+        const onRequest = vi.fn()
+        mockCreateProject(onRequest)
+        await renderWizard({
+          flags: { orgsAllowedToUseV3AdvancedDeployment: 'other-org, default-org ' },
+        })
+
+        await fillProjectName('Advanced Deployment Project')
+        await generateAndWaitForStrongPassword()
+        fireEvent.click(await screen.findByRole('button', { name: 'Internal-only Configuration' }))
+
+        expect(screen.queryByText('Custom Postgres version')).not.toBeInTheDocument()
+        expect(screen.queryByText('Custom instance type')).not.toBeInTheDocument()
+        expect(screen.queryByText('Kubernetes cluster ID')).not.toBeInTheDocument()
+        await user.click(getSelectTriggerByLabel('Cloud provider'))
+        expect(
+          within(await screen.findByRole('listbox')).queryByRole('option', { name: 'AWS (Nimbus)' })
+        ).not.toBeInTheDocument()
+        await user.click(await findOption('AWS (Revamped)'))
+        await selectRegion(/East US/)
+
+        fireEvent.change(
+          screen.getByPlaceholderText('e.g dev-gbl-a001-c003-k001-0-eksCluster-038b450'),
+          {
+            target: { value: 'prod-cluster-eksCluster-123' },
+          }
+        )
+        if (force) {
+          await user.click(screen.getByRole('checkbox', { name: 'Force-deploy to this cluster' }))
+        }
+
+        fireEvent.click(screen.getByRole('button', { name: 'Create new project' }))
+        await waitFor(() => expect(onRequest).toHaveBeenCalled())
+        expect(onRequest.mock.calls[0][0]).toMatchObject({
+          cloud_provider: 'AWS_K8S',
+          custom_supabase_internal_requests: {
+            kubernetes_cluster_id: 'prod-cluster-eksCluster-123',
+            ...(force && { kubernetes_cluster_force: true }),
+          },
+        })
+        expect(onRequest.mock.calls[0][0].custom_supabase_internal_requests).not.toHaveProperty(
+          'ami'
+        )
+        if (!force) {
+          expect(onRequest.mock.calls[0][0].custom_supabase_internal_requests).not.toHaveProperty(
+            'kubernetes_cluster_force'
+          )
+        }
+      }
+    )
+
+    test('omits cluster placement when disabling HA restores Nimbus', async ({
+      onTestFinished,
+    }) => {
+      const originalProviders = customContent['infra:cloud_providers']
+      customContent['infra:cloud_providers'] = ['AWS_NIMBUS', 'AWS_K8S']
+      onTestFinished(() => {
+        customContent['infra:cloud_providers'] = originalProviders
+      })
+
+      mockWizardEndpoints()
+      mswServer.use(
+        http.get('https://www.cloudflare.com/cdn-cgi/trace', () => HttpResponse.text('loc=US'))
+      )
+      const onRequest = vi.fn()
+      mockCreateProject(onRequest)
+      await renderWizard({ flags: { orgsAllowedToUseV3AdvancedDeployment: ORG_SLUG } })
+
+      await fillProjectName('Nimbus Deployment Project')
+      await generateAndWaitForStrongPassword()
+      fireEvent.click(await screen.findByRole('button', { name: 'Internal-only Configuration' }))
+      const highAvailabilitySwitch = await screen.findByRole('switch', {
+        name: 'Enable high availability',
+      })
+      await user.click(highAvailabilitySwitch)
+      fireEvent.change(
+        await screen.findByPlaceholderText('e.g dev-gbl-a001-c003-k001-0-eksCluster-038b450'),
+        { target: { value: 'prod-cluster-eksCluster-123' } }
+      )
+      await user.click(screen.getByRole('checkbox', { name: 'Force-deploy to this cluster' }))
+      await user.click(highAvailabilitySwitch)
+
+      expect(getSelectTriggerByLabel('Cloud provider')).toHaveTextContent('AWS (Nimbus)')
+      expect(screen.queryByText('Kubernetes cluster ID')).not.toBeInTheDocument()
+      await waitFor(() => expect(getSelectTriggerByLabel('Region')).toBeEnabled())
+      await selectRegion(/East US/)
+      fireEvent.click(screen.getByRole('button', { name: 'Create new project' }))
+      await waitFor(() => expect(onRequest).toHaveBeenCalled())
+      expect(onRequest.mock.calls[0][0].cloud_provider).toBe('AWS_NIMBUS')
+      expect(onRequest.mock.calls[0][0].custom_supabase_internal_requests).toBeUndefined()
+    })
+
+    test('clears cluster placement when switching back to AWS', async () => {
+      mockWizardEndpoints()
+      const onRequest = vi.fn()
+      mockCreateProject(onRequest)
+      await renderWizard({
+        flags: { orgsAllowedToUseV3AdvancedDeployment: 'other-org, default-org ' },
+      })
+
+      await fillProjectName('Default Deployment Project')
+      await generateAndWaitForStrongPassword()
+      fireEvent.click(await screen.findByRole('button', { name: 'Internal-only Configuration' }))
+      await user.click(getSelectTriggerByLabel('Cloud provider'))
+      await user.click(await findOption('AWS (Revamped)'))
+      fireEvent.change(
+        screen.getByPlaceholderText('e.g dev-gbl-a001-c003-k001-0-eksCluster-038b450'),
+        {
+          target: { value: 'prod-cluster-eksCluster-123' },
+        }
+      )
+      await user.click(screen.getByRole('checkbox', { name: 'Force-deploy to this cluster' }))
+      await user.click(getSelectTriggerByLabel('Cloud provider'))
+      await user.click(await findOption('AWS'))
+
+      expect(screen.queryByText('Kubernetes cluster ID')).not.toBeInTheDocument()
+      fireEvent.click(screen.getByRole('button', { name: 'Create new project' }))
+      await waitFor(() => expect(onRequest).toHaveBeenCalled())
+      expect(onRequest.mock.calls[0][0].cloud_provider).toBe('AWS')
+      expect(onRequest.mock.calls[0][0].custom_supabase_internal_requests).toBeUndefined()
+    })
   })
 
   test('creates a project on the happy path for a paid-plan organization', async () => {
@@ -1579,5 +1759,55 @@ describe('project creation wizard', () => {
         expect.stringContaining('Organization is over quota')
       )
     )
+  })
+
+  describe('frontend metrics', () => {
+    const sentMetrics = () => vi.mocked(sendFrontendMetric).mock.calls.map(([name]) => name)
+
+    const submitNewProject = async () => {
+      const { router } = await renderWizard()
+      await fillProjectName('Metrics Project')
+      await generateAndWaitForStrongPassword()
+      fireEvent.click(screen.getByRole('button', { name: 'Create new project' }))
+      return router
+    }
+
+    beforeEach(() => {
+      vi.mocked(sendFrontendMetric).mockClear()
+      mockWizardEndpoints()
+    })
+
+    test('counts a created project as a submit with no failure', async () => {
+      mockCreateProject()
+
+      const router = await submitNewProject()
+
+      await waitFor(() => expect(router.state.location.pathname).toBe('/project/new-project-ref'))
+      expect(sentMetrics()).toEqual(['project_creation_submit'])
+    })
+
+    test.each([
+      ['a known user error', 400, 'Free plan project limit reached', []],
+      ['a server error', 500, 'Metrics test server error', []],
+      [
+        'a rejection no user mistake explains',
+        400,
+        'Request body has an unexpected field',
+        ['project_creation_submit_failed'],
+      ],
+    ])('counts %s', async (_name, status, message, failures) => {
+      addAPIMock({
+        method: 'post',
+        path: '/platform/projects',
+        response: () => HttpResponse.json<APIErrorBody>({ message }, { status }),
+      })
+
+      await submitNewProject()
+
+      await waitFor(() =>
+        expect(toast.error).toHaveBeenCalledWith(expect.stringContaining(message))
+      )
+      expect(sentMetrics()).toEqual(['project_creation_submit', ...failures])
+    })
   })
 })

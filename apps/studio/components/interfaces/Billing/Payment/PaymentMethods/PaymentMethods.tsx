@@ -4,7 +4,7 @@ import { CreditCardIcon, ExternalLinkIcon, PlusIcon } from 'lucide-react'
 import { useState } from 'react'
 import { useInView } from 'react-intersection-observer'
 import { toast } from 'sonner'
-import { Button } from 'ui'
+import { Button, Card, CardContent, CardFooter } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
 import {
   PageSection,
@@ -22,8 +22,6 @@ import DeletePaymentMethodModal from './DeletePaymentMethodModal'
 import AddNewPaymentMethodModal from '@/components/interfaces/Billing/Payment/AddNewPaymentMethodModal'
 import { SupportLink } from '@/components/interfaces/Support/SupportLink'
 import { AlertError } from '@/components/ui/AlertError'
-import { FormPanel } from '@/components/ui/Forms/FormPanel'
-import { FormSection, FormSectionContent } from '@/components/ui/Forms/FormSection'
 import { NoPermission } from '@/components/ui/NoPermission'
 import PartnerManagedResource from '@/components/ui/PartnerManagedResource'
 import { isPartnerBillingOrganization } from '@/data/organizations/managed-by-utils'
@@ -142,54 +140,49 @@ const PaymentMethods = () => {
                       }
                     />
                   )}
-                  <FormPanel
-                    footer={
-                      !isStripeManagedOrganization ? (
-                        <div className="flex items-center justify-between py-4 px-8">
-                          {!canUpdatePaymentMethods ? (
-                            <p className="text-sm text-foreground-light">
-                              You need additional permissions to manage payment methods
-                            </p>
-                          ) : (
-                            <div />
-                          )}
-                          <Button
-                            icon={<PlusIcon />}
-                            disabled={!canUpdatePaymentMethods}
-                            onClick={() => setShowAddPaymentMethodModal(true)}
-                          >
-                            Add new card
-                          </Button>
+                  <Card>
+                    <CardContent>
+                      {(paymentMethods?.data?.length ?? 0) === 0 ? (
+                        <div className="flex items-center gap-2 opacity-50">
+                          <CreditCardIcon size={16} strokeWidth={1.5} />
+                          <p className="text-sm">No payment methods</p>
                         </div>
-                      ) : undefined
-                    }
-                  >
-                    <FormSection>
-                      <FormSectionContent fullWidth loading={false}>
-                        {(paymentMethods?.data?.length ?? 0) === 0 ? (
-                          <div className="flex items-center gap-2 opacity-50">
-                            <CreditCardIcon size={16} strokeWidth={1.5} />
-                            <p className="text-sm">No payment methods</p>
-                          </div>
+                      ) : (
+                        <div className="flex flex-col gap-y-3">
+                          {paymentMethods?.data?.map((paymentMethod) => (
+                            <CreditCard
+                              key={paymentMethod.id}
+                              paymentMethod={paymentMethod}
+                              canUpdatePaymentMethods={canUpdatePaymentMethods}
+                              paymentMethodType={subscription?.payment_method_type}
+                              setSelectedMethodForUse={setSelectedMethodForUse}
+                              setSelectedMethodToDelete={setSelectedMethodToDelete}
+                              paymentMethodCount={paymentMethods?.data.length ?? 0}
+                              subscriptionPlan={subscription?.plan.id}
+                            />
+                          ))}
+                        </div>
+                      )}
+                    </CardContent>
+                    {!isStripeManagedOrganization && (
+                      <CardFooter className="justify-between">
+                        {!canUpdatePaymentMethods ? (
+                          <p className="text-sm text-foreground-light">
+                            You need additional permissions to manage payment methods
+                          </p>
                         ) : (
-                          <div className="space-y-3">
-                            {paymentMethods?.data?.map((paymentMethod) => (
-                              <CreditCard
-                                key={paymentMethod.id}
-                                paymentMethod={paymentMethod}
-                                canUpdatePaymentMethods={canUpdatePaymentMethods}
-                                paymentMethodType={subscription?.payment_method_type}
-                                setSelectedMethodForUse={setSelectedMethodForUse}
-                                setSelectedMethodToDelete={setSelectedMethodToDelete}
-                                paymentMethodCount={paymentMethods?.data.length ?? 0}
-                                subscriptionPlan={subscription?.plan.id}
-                              />
-                            ))}
-                          </div>
+                          <div />
                         )}
-                      </FormSectionContent>
-                    </FormSection>
-                  </FormPanel>
+                        <Button
+                          icon={<PlusIcon />}
+                          disabled={!canUpdatePaymentMethods}
+                          onClick={() => setShowAddPaymentMethodModal(true)}
+                        >
+                          Add new card
+                        </Button>
+                      </CardFooter>
+                    )}
+                  </Card>
                 </>
               )}
             </>

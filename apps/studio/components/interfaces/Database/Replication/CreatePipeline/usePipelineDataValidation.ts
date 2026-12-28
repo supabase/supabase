@@ -8,11 +8,13 @@ import { useReplicationPublicationQuery } from '@/data/replication/publication-q
 
 export const usePipelineDataValidation = ({
   projectRef,
+  clusterId,
   sourceId,
   type,
   form,
 }: {
   projectRef?: string
+  clusterId?: string
   sourceId?: number
   type: string
   form: UseFormReturn<DestinationPanelSchemaType>
@@ -33,8 +35,13 @@ export const usePipelineDataValidation = ({
     setDataErrorState(message ? { snapshot, message } : undefined)
   const dataError = dataErrorState?.snapshot === snapshot ? dataErrorState.message : undefined
 
-  const names = useReplicationPublicationNamesQuery({ projectRef, sourceId })
-  const publication = useReplicationPublicationQuery({ projectRef, sourceId, publicationName })
+  const names = useReplicationPublicationNamesQuery({ projectRef, clusterId, sourceId })
+  const publication = useReplicationPublicationQuery({
+    projectRef,
+    clusterId,
+    sourceId,
+    publicationName,
+  })
   const isSelectedPublicationMissing =
     names.isSuccess && !names.data.some(({ name }) => name === publicationName)
   const hasPublicationLoadError =

@@ -13,7 +13,12 @@ import { addAPIMock, type APIErrorBody } from '@/tests/lib/msw'
 function renderUsage(
   balances: Array<string | undefined>,
   computeSize = 'micro',
-  options: { hasError?: boolean; responseReady?: Promise<void>; instanceType?: string } = {}
+  options: {
+    hasError?: boolean
+    responseReady?: Promise<void>
+    instanceType?: string
+    walBytes?: string | null
+  } = {}
 ) {
   const windows: Array<{ startDate: string | null; endDate: string | null }> = []
   if (options.instanceType) {
@@ -60,7 +65,7 @@ function renderUsage(
           disk_io_budget: attributes.includes('disk_io_budget') ? balance : undefined,
           disk_io_consumption: balance === undefined ? undefined : String(100 - Number(balance)),
           pg_database_size: '40',
-          disk_fs_used_wal: '5',
+          disk_fs_used_wal: options.walBytes === null ? undefined : (options.walBytes ?? '5'),
           disk_fs_used_system: '5',
           disk_fs_size: '100',
         },
@@ -92,6 +97,19 @@ describe('ComputeAndDiskUsageCharts', () => {
     expect(await screen.findByText('No compute data')).toBeInTheDocument()
     expect(screen.getByText('No disk data')).toBeInTheDocument()
     expect(screen.queryByText('0%')).not.toBeInTheDocument()
+  })
+
+  it('keeps compute visible when the disk breakdown is incomplete', async () => {
+    renderUsage(['99'], 'micro', { walBytes: null })
+    expect(await screen.findByText('99%')).toBeInTheDocument()
+    expect(screen.getByText('No disk data')).toBeInTheDocument()
+    expect(screen.queryByText('45%')).not.toBeInTheDocument()
+  })
+
+  it('includes genuine zero WAL usage in a complete disk breakdown', async () => {
+    renderUsage(['99'], 'micro', { walBytes: '0' })
+    expect(await screen.findByText('45%')).toBeInTheDocument()
+    expect(screen.queryByText('No disk data')).not.toBeInTheDocument()
   })
 
   it('shows both chart errors when the usage request fails', async () => {

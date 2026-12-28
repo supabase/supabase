@@ -1,5 +1,5 @@
 import { safeSql, type DisplayableSqlFragment } from '@supabase/pg-meta'
-import { proxy, snapshot, useSnapshot } from 'valtio'
+import { proxy, useSnapshot } from 'valtio'
 
 type Template = {
   name: string
@@ -68,8 +68,6 @@ export const editorPanelState = proxy({
     Object.assign(editorPanelState, createInitialState())
   },
 })
-
-export const getEditorPanelStateSnapshot = () => snapshot(editorPanelState)
 
 export const useEditorPanelStateSnapshot = (options?: Parameters<typeof useSnapshot>[1]) =>
   useSnapshot(editorPanelState, options)

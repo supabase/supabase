@@ -42,6 +42,7 @@
   },
   "include": [
     "next-env.d.ts",
+    "oxlint.config.mts",
     "**/*.ts",
     "**/*.tsx",
     ".next/types/**/*.ts",

@@ -8,6 +8,7 @@ import { EdgeFunctionIntervalSelector } from './EdgeFunctionIntervalSelector'
 import { EdgeFunctionInvocationsSection } from './EdgeFunctionInvocationsSection'
 import {
   EDGE_FUNCTION_CHART_INTERVALS,
+  getEdgeFunctionLogsUrl,
   getExecutionMetrics,
   getInvocationChartData,
   getInvocationChartNavigationUrl,
@@ -139,17 +140,29 @@ export const EdgeFunctionOverview = () => {
     [invocationChartData, selectedFunction?.updated_at, endDate, startDate]
   )
 
+  const openLogsUrl = useMemo(() => {
+    if (!projectRef || !functionSlug) return undefined
+    if (!isUnifiedLogsEnabled) return `/project/${projectRef}/functions/${functionSlug}/invocations`
+
+    return getEdgeFunctionLogsUrl({
+      projectRef,
+      functionSlug,
+      start: startDate.toISOString(),
+      end: endDate.toISOString(),
+    })
+  }, [endDate, functionSlug, isUnifiedLogsEnabled, projectRef, startDate])
   const invocationActions = useMemo(
-    () => [
-      {
-        label: isUnifiedLogsEnabled ? 'Open logs' : 'Open invocations',
-        href: `/project/${projectRef}/functions/${functionSlug}/${
-          isUnifiedLogsEnabled ? 'logs' : 'invocations'
-        }`,
-        icon: <ExternalLinkIcon size={12} />,
-      },
-    ],
-    [functionSlug, isUnifiedLogsEnabled, projectRef]
+    () =>
+      openLogsUrl
+        ? [
+            {
+              label: isUnifiedLogsEnabled ? 'Open logs' : 'Open invocations',
+              href: openLogsUrl,
+              icon: <ExternalLinkIcon size={12} />,
+            },
+          ]
+        : [],
+    [isUnifiedLogsEnabled, openLogsUrl]
   )
 
   useEdgeFunctionOverviewShortcuts({
@@ -158,12 +171,7 @@ export const EdgeFunctionOverview = () => {
       combinedStatsResults.refetch()
     },
     onOpenLogs: () => {
-      void navigateToUrl(
-        navigate,
-        `/project/${projectRef}/functions/${functionSlug}/${
-          isUnifiedLogsEnabled ? 'logs' : 'invocations'
-        }`
-      )
+      if (openLogsUrl) void navigateToUrl(navigate, openLogsUrl)
     },
   })
 

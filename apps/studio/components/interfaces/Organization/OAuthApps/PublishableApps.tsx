@@ -102,7 +102,7 @@ export const PublishableApps = () => {
               if (canCreateOAuthApps) setShowPublishModal(true)
             }}
             side="bottom"
-            tooltipOpen={showPublishModal ? false : undefined}
+            tooltipOpen={showPublishModal || !canCreateOAuthApps ? false : undefined}
           >
             <ButtonTooltip
               disabled={!canCreateOAuthApps}

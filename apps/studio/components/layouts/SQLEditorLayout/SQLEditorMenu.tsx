@@ -1,8 +1,7 @@
-import { useNavigate } from '@tanstack/react-router'
+import { Link, useNavigate } from '@tanstack/react-router'
 import { useDebounce } from '@uidotdev/usehooks'
 import { LOCAL_STORAGE_KEYS, useFlag, useParams } from 'common'
 import { FilePlusIcon, FolderPlusIcon, PlusIcon, ScrollTextIcon, XIcon } from 'lucide-react'
-import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import {
@@ -208,7 +207,9 @@ export const SQLEditorMenu = () => {
 
       <div className="p-4 border-t sticky bottom-0 bg-studio">
         <Button asChild block>
-          <Link href={`/project/${ref}/observability/connections`}>View running queries</Link>
+          <Link to="/project/$ref/observability/connections" params={{ ref: ref ?? '_' }}>
+            View running queries
+          </Link>
         </Button>
       </div>
     </div>

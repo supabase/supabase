@@ -33,12 +33,12 @@ export const SSLEnforcementConfirmDialog = ({
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       {children !== undefined && <AlertDialogTrigger asChild>{children}</AlertDialogTrigger>}
-      <AlertDialogContent size="medium">
+      <AlertDialogContent size="small">
         <AlertDialogHeader>
-          <AlertDialogTitle>Enforce SSL on connections?</AlertDialogTitle>
+          <AlertDialogTitle>Enforce SSL on connections</AlertDialogTitle>
           <AlertDialogDescription>
-            Enforcing SSL immediately closes existing connections that don't use SSL. Clients must
-            reconnect with SSL. Existing SSL enabled connections are unaffected.
+            Any connections that aren’t using SSL will close immediately. Those clients will need to
+            reconnect using SSL. Connections already using SSL will stay open.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>

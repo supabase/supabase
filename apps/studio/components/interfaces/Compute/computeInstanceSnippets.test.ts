@@ -4,11 +4,16 @@ import {
   buildComputeInstanceCliCommands,
   buildComputeInstanceSnippets,
   computeLogsCommand,
-  EXAMPLE_COMPUTE_INSTANCE,
 } from './computeInstanceSnippets'
 
-const input = (overrides: Partial<Parameters<typeof buildComputeInstanceSnippets>[0]> = {}) => ({
-  ...EXAMPLE_COMPUTE_INSTANCE,
+const input = (
+  overrides: Partial<Parameters<typeof buildComputeInstanceSnippets>[0]> = {}
+): Parameters<typeof buildComputeInstanceSnippets>[0] => ({
+  name: 'my-instance',
+  runtime: 'node',
+  size: '2gb-1vcpu',
+  access: 'public',
+  instances: 1,
   endpoint: 'abcdefgh.supabase.co',
   ...overrides,
 })

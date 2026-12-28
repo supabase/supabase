@@ -23,7 +23,7 @@ import { InterstitialAccountRow, InterstitialLayout } from '@/components/layouts
 import { useOrgIntegrationsQuery } from '@/data/integrations/integrations-query-org-only'
 import { useIntegrationVercelConnectionsCreateMutation } from '@/data/integrations/integrations-vercel-connections-create-mutation'
 import { useVercelProjectsQuery } from '@/data/integrations/integrations-vercel-projects-query'
-import { useOrganizationsQuery } from '@/data/organizations/organizations-query'
+import { useOrganizationsQuery, type Organization } from '@/data/organizations/organizations-query'
 import { withAuth } from '@/hooks/misc/withAuth'
 import { BASE_PATH } from '@/lib/constants'
 import { getErrorMessage } from '@/lib/get-error-message'
@@ -33,7 +33,6 @@ import { buildStudioPageTitle } from '@/lib/page-title'
 import { useProfileNameAndPicture } from '@/lib/profile'
 import { EMPTY_ARR } from '@/lib/void'
 import { useIntegrationInstallationSnapshot } from '@/state/integration-installation'
-import type { Organization } from '@/types'
 
 export const Route = createFileRoute('/integrations/vercel/$slug/marketplace/choose-project')({
   component: VercelChooseProjectRoute,

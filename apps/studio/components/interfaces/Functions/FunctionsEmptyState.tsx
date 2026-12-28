@@ -1,7 +1,6 @@
-import { useNavigate } from '@tanstack/react-router'
+import { Link, useNavigate } from '@tanstack/react-router'
 import { useParams } from 'common'
 import { CodeIcon, ServerIcon, TerminalIcon } from 'lucide-react'
-import Link from 'next/link'
 import { parseAsString, useQueryState } from 'nuqs'
 import { useMemo } from 'react'
 import { AiIconAnimation, Button, Card, CardContent, CardHeader, CardTitle } from 'ui'
@@ -162,7 +161,11 @@ export const FunctionsEmptyState = () => {
                   })
                 }}
               >
-                <Link href={`/project/${ref}/functions/new?template=${template.value}`}>
+                <Link
+                  to="/project/$ref/functions/new"
+                  params={{ ref: ref ?? '_' }}
+                  search={{ template: template.value }}
+                >
                   <p>{template.name}</p>
                   <p className="text-sm text-foreground-lighter">{template.description}</p>
                 </Link>

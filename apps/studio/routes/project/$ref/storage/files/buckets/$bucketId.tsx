@@ -89,7 +89,7 @@ function BucketPage() {
       toast.info(`Bucket "${bucketId}" does not exist in your project`)
       void navigate({ to: '/project/$ref/storage/files', params: { ref } })
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
   }, [isSuccess])
 
   if (isError) {

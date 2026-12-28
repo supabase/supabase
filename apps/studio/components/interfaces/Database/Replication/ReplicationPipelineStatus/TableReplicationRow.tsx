@@ -1,7 +1,7 @@
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
 import { TableEditor } from 'icons'
 import { MoreVerticalIcon, RotateCcwIcon } from 'lucide-react'
-import Link from 'next/link'
 import {
   Button,
   DropdownMenu,
@@ -137,7 +137,8 @@ export const TableReplicationRow = ({
                 <Link
                   target="_blank"
                   rel="noopener noreferrer"
-                  href={`/project/${ref}/editor/${table.id}`}
+                  to="/project/$ref/editor/$id"
+                  params={{ ref: ref ?? '_', id: String(table.id) }}
                 >
                   <TableEditor size={14} />
                   <span>View in Table Editor</span>

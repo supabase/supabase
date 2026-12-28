@@ -1,7 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useNavigate } from '@tanstack/react-router'
+import { Link, useNavigate } from '@tanstack/react-router'
 import { useFlag, useParams } from 'common'
-import Link from 'next/link'
 import { useMemo, useRef, useState, type ComponentPropsWithoutRef } from 'react'
 import { useForm } from 'react-hook-form'
 import { AWS_REGIONS, CloudProvider } from 'shared-data'
@@ -284,7 +283,9 @@ export const ResumeProjectButton = ({
               Cancel
             </Button>
             <Button asChild variant="primary">
-              <Link href={`/org/${orgSlug}/billing`}>Go to billing</Link>
+              <Link to="/org/$slug/billing" params={{ slug: orgSlug ?? '_' }}>
+                Go to billing
+              </Link>
             </Button>
           </DialogFooter>
         </DialogContent>

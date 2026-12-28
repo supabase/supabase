@@ -16,8 +16,6 @@ export async function getAccessTokens(signal?: AbortSignal) {
 export type AccessTokensData = Awaited<ReturnType<typeof getAccessTokens>>
 export type AccessTokensError = StudioError
 
-export type AccessToken = AccessTokensData[number]
-
 export const useAccessTokensQuery = <TData = AccessTokensData>({
   enabled = true,
   ...options

@@ -1,6 +1,6 @@
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import type { MouseEventHandler, ReactElement, ReactNode } from 'react'
+import type { ReactElement, ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { LocalDropdown } from './LocalDropdown'
@@ -35,22 +35,6 @@ const {
 
 const renderLocalDropdown = (initialUrl = '/project/default/editor') =>
   customRender(<LocalDropdown />, { initialUrl })
-
-vi.mock('next/link', () => ({
-  default: ({
-    href,
-    children,
-    onClick,
-  }: {
-    href: string
-    children: ReactNode
-    onClick?: MouseEventHandler<HTMLAnchorElement>
-  }) => (
-    <a href={href} onClick={onClick}>
-      {children}
-    </a>
-  ),
-}))
 
 vi.mock('next-themes', () => ({
   useTheme: () => ({

@@ -8,15 +8,15 @@ breadcrumb: 'Framework Quickstarts'
 
 <$Partial path="quickstart_db_setup.mdx" />
 
-## 3. Create a Unity project
+## 3. Create a Unity project [#create-an-app]
 
 In Unity Hub, click **New project**. This guide uses Unity 6.3. It doesn't cover Web builds, because Unity Web doesn't support `System.Net.Http`, which the SDK uses.
 
-## 4. Set up AI tooling (optional)
+## 4. Set up AI tooling (optional) [#set-up-ai-tooling]
 
 <$Partial path="quickstart_ai_tooling.mdx" />
 
-## 5. Install the Supabase client library
+## 5. Install the Supabase client library [#install-the-client-library]
 
 Unity can't install NuGet packages, so install [NuGetForUnity](https://github.com/GlitchEnzo/NuGetForUnity) first. You need Git installed for this step.
 
@@ -30,9 +30,9 @@ Unity can't install NuGet packages, so install [NuGetForUnity](https://github.co
 
 4. Open **NuGet > Manage NuGet Packages** and install [`Supabase`](https://www.nuget.org/packages/Supabase).
 
-## 6. Initialize the Supabase client
+## 6. Create the Supabase client [#create-the-client]
 
-Add a `SupabaseManager.cs` script and attach it to an empty GameObject. It creates one client for the whole app. Replace the two placeholders with your project URL and publishable key. You can get both from the helper below, or [from the project **Connect** panel](/dashboard/project/_?showConnect=true&connectTab=frameworks&framework=dotnet&using=unity):
+Add a `SupabaseManager.cs` script and attach it to an empty GameObject. It creates one client for the whole app. Replace the two placeholders with your project URL and publishable key. You can get both from the following helper, or from the project [**Connect** panel](/dashboard/project/_?showConnect=true&connectTab=frameworks&framework=dotnet&using=unity):
 
 <Button variant="primary" asChild>
   <a href="/dashboard/project/_?showConnect=true&connectTab=frameworks&framework=dotnet&using=unity">
@@ -85,7 +85,7 @@ Unity doesn't load `.env` files, so this guide puts the project URL and publisha
 
 </Admonition>
 
-## 7. Create a data model for instruments
+## 7. Create a data model for instruments [#create-a-data-model-for-instruments]
 
 Create an `Instrument.cs` file. The attributes map the class to the `instruments` table and its properties to the columns.
 
@@ -104,7 +104,7 @@ public class Instrument : BaseModel
 }
 ```
 
-## 8. Query data from the app
+## 8. Query data from the app [#query-data]
 
 Create an `InstrumentList.cs` script and attach it to a GameObject in the same scene. It logs each instrument name.
 
@@ -141,18 +141,20 @@ public class InstrumentList : MonoBehaviour
 }
 ```
 
-## 9. Start the app
+## 9. Start the app [#start-the-app]
+
+Run the scene and check its output:
 
 1. Click **Play** in the editor.
 2. Open **Window > General > Console**.
 
-The Console shows `violin`, `viola`, and `cello`.
+The **Console** shows `violin`, `viola`, and `cello`.
 
 <$Partial path="quickstart_going_to_production.mdx" />
 
 ### IL2CPP code stripping
 
-With a **Managed Stripping Level** above **Minimal**, IL2CPP removes code that the SDK needs. The query then returns empty names, and other calls fail. To keep the SDK and your models, add this `Assets/link.xml` file:
+With a **Managed Stripping Level** higher than **Minimal**, IL2CPP removes code that the SDK needs. The query then returns empty names, and other calls fail. To keep the SDK and your models, add this `Assets/link.xml` file:
 
 ```xml name=Assets/link.xml
 <linker>
@@ -172,6 +174,8 @@ With a **Managed Stripping Level** above **Minimal**, IL2CPP removes code that t
 Add a `type` line with the full name of each model class, including its namespace. If your scripts are in an assembly definition, use its name instead of `Assembly-CSharp`.
 
 ## Next steps
+
+Build on this app with the following resources:
 
 - Set up [Auth](/docs/guides/auth) for your app
 - Explore the [C# reference](/docs/reference/csharp/introduction)

@@ -44,5 +44,6 @@ export const useProjectPauseMutation = ({
       }
     },
     ...options,
+    meta: { telemetry: 'project_pause' },
   })
 }

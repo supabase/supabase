@@ -127,11 +127,21 @@ export const BucketVersioningFields = ({
               <Admonition
                 type="warning"
                 title="A public bucket serves every version"
+                description="Anyone with an object path and version ID can fetch a noncurrent version. Public buckets don't enforce RLS for object downloads."
+              />
+            </FormSectionCollapse>
+          )}
+
+          {isVersioningEnabled && !isPublicBucket && (
+            <FormSectionCollapse key="private-bucket-warning">
+              <Admonition
+                type="default"
+                title="RLS policies apply to every version"
                 description={
                   <>
-                    Anyone with a version ID can fetch a noncurrent version of a public object. To
-                    hide noncurrent versions, add an RLS policy on <code>storage.objects</code> that
-                    filters on <code>metadata-&gt;&gt;'isCurrent' = 'true'</code>.
+                    A policy that allows reading an object also allows its noncurrent versions. To
+                    restrict reads to current versions, add <code>archived_at is null</code> to the
+                    policy on <code>storage.objects</code>.
                   </>
                 }
               />

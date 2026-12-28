@@ -59,7 +59,7 @@ const COMPUTE_CHART_CONFIG = {
   },
   ramUsage: {
     label: 'Memory',
-    color: 'hsl(var(--warning-default))',
+    color: 'var(--chart-status-warning)',
   },
   diskIoBalance: {
     label: 'Disk IO balance',
@@ -74,7 +74,7 @@ const DISK_CHART_CONFIG = {
   },
   walUsagePercent: {
     label: 'WAL',
-    color: 'hsl(var(--warning-default))',
+    color: 'var(--chart-status-warning)',
   },
   systemUsagePercent: {
     label: 'System',
@@ -251,7 +251,7 @@ export const ComputeAndDiskUsageCharts = ({ className }: { className?: string })
             <ChartHeader align="start" className="min-h-[5.5rem]">
               <ChartMetric
                 label="Disk"
-                tooltip="Provisioned disk and used disk split by database, WAL, and system usage over the last 7 days."
+                tooltip="Database, WAL, and system usage as a share of provisioned disk. The percentage uses the latest complete daily sample from the last 7 days."
                 value={formatUsagePercent(latestDiskUsage)}
                 status={diskUsageStatus}
               />

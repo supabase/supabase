@@ -1,5 +1,5 @@
+import { Link } from '@tanstack/react-router'
 import { isError } from 'lodash'
-import Link from 'next/link'
 
 import { ClientSideExceptionHandler } from './ClientSideExceptionHandler'
 import { InsertBeforeRemoveChildErrorHandler } from './InsertBeforeRemoveChildErrorHandler'
@@ -41,7 +41,7 @@ export const GlobalErrorBoundaryState = ({ error, resetErrorBoundary }: Fallback
   return (
     <div className="w-screen mx-auto h-screen flex items-center justify-center">
       <header className="h-12 absolute top-0 w-full border-b px-4 flex items-center">
-        <Link href="/" className="items-center justify-center">
+        <Link to="/" className="items-center justify-center">
           <img
             alt="Supabase"
             src={`${BASE_PATH}/img/supabase-logo.svg`}

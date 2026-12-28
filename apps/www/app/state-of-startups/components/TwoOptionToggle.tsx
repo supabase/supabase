@@ -15,13 +15,6 @@ const TwoOptionToggle = ({
   onClickOption,
   borderOverride = 'border-stronger',
 }: TwoOptionToggleProps) => {
-  const buttonStyle = (
-    isActive: boolean
-  ) => `absolute top-0 z-1 text-xs inline-flex h-full items-center justify-center font-medium
-    ${
-      isActive ? 'hover:text-foreground-light hover:text-foreground' : 'hover:text-foreground'
-    } hover:text-foreground focus-visible:z-10 focus-ring`
-
   return (
     <div
       className={`relative border ${borderOverride} rounded-md h-7`}
@@ -45,12 +38,13 @@ const TwoOptionToggle = ({
             tabIndex={0}
             aria-pressed={isActive}
             style={{ width: width + 1 }}
-            className={`
-              ${isActive ? 'text-foreground' : 'text-foreground-light'}
-              ${index === 0 ? 'right-0' : 'left-0'}
-              ${buttonStyle(isActive)}
-              cursor-pointer
-            `}
+            className={cn(
+              'absolute top-0 z-1 text-xs inline-flex h-full items-center justify-center font-medium',
+              'hover:text-foreground focus-visible:z-10 focus-ring cursor-pointer',
+              'after:absolute after:inset-x-0 after:-inset-y-2.5',
+              isActive ? 'text-foreground' : 'text-foreground-light',
+              index === 0 ? 'right-0' : 'left-0'
+            )}
             onClick={() => onClickOption(option)}
           >
             <span

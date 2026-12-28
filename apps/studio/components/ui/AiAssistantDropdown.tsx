@@ -1,7 +1,6 @@
 import { AiAssistantSource } from 'common/telemetry-constants'
 import { Chatgpt, Claude } from 'icons'
 import { CheckIcon, ChevronDownIcon, CopyIcon } from 'lucide-react'
-import Link from 'next/link'
 import { ComponentProps, ReactNode, useEffect, useState } from 'react'
 import {
   AiIconAnimation,
@@ -19,6 +18,7 @@ import {
   TooltipTrigger,
 } from 'ui'
 
+import { DynamicLink } from '@/components/ui/DynamicLink'
 import { useTrack } from '@/lib/telemetry/track'
 
 type TelemetrySource = AiAssistantSource
@@ -179,10 +179,10 @@ export function AiAssistantDropdown({
               {additionalDropdownItems.map((item, i) => (
                 <DropdownMenuItem key={i} onClick={item.onClick} className="gap-2">
                   {item.href ? (
-                    <Link href={item.href} target="_blank" rel="noreferrer">
+                    <DynamicLink href={item.href} target="_blank" rel="noreferrer">
                       {item.icon}
                       {item.label}
-                    </Link>
+                    </DynamicLink>
                   ) : (
                     <>
                       {item.icon}

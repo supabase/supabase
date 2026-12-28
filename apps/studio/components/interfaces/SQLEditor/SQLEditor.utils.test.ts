@@ -18,9 +18,12 @@ import {
   createSqlSnippetSkeletonV2,
   deriveSnippetIdentity,
   extractDebugContext,
+  getEditorActionTrigger,
   filterTablesCoveredByEnsureRLSTrigger,
   getCreateTablesMissingRLS,
   getEditorSql,
+  getQueryErrorTelemetry,
+  getResultSize,
   hasActiveEnsureRLSTrigger,
   hasBlockingIssues,
   isUpdateWithoutWhere,
@@ -32,6 +35,7 @@ import {
 } from './SQLEditor.utils'
 import type { DatabaseEventTrigger } from '@/data/database-event-triggers/database-event-triggers-query'
 import type { Database } from '@/data/read-replicas/replicas-query'
+import { ConnectionTimeoutError, UserSqlError } from '@/lib/errors/studio-errors'
 import { createRoleImpersonationState } from '@/state/role-impersonation-state'
 
 const buildTrigger = (overrides: Partial<DatabaseEventTrigger> = {}): DatabaseEventTrigger => ({
@@ -856,14 +860,57 @@ describe('SQLEditor.utils:getEditorSql', () => {
 })
 
 describe('SQLEditor.utils:computeErrorHighlightLine', () => {
-  it('parses the LINE marker and offsets by the selection start line', () => {
+  it('maps the LINE marker to the editor line, offset by where the run SQL starts', () => {
     const error = { formattedError: 'ERROR:  syntax error\nLINE 3: slect 1;\n        ^' }
-    expect(computeErrorHighlightLine(error, 0)).toBe(3)
-    expect(computeErrorHighlightLine(error, 5)).toBe(8)
+    expect(computeErrorHighlightLine(error, 1)).toBe(3)
+    expect(computeErrorHighlightLine(error, 5)).toBe(7)
+  })
+
+  it('highlights the first line of a selection that starts mid-editor', () => {
+    const error = { formattedError: 'ERROR:  syntax error\nLINE 1: selec 3;\n        ^' }
+    expect(computeErrorHighlightLine(error, 3)).toBe(3)
+  })
+
+  it('falls back to the message when formattedError is missing', () => {
+    const error = {
+      message: 'Failed to run sql query: ERROR: 42601: syntax error at "selec"\nLINE 2: selec 3;',
+    }
+    expect(computeErrorHighlightLine(error, 1)).toBe(2)
+    expect(computeErrorHighlightLine(error, 3)).toBe(4)
+  })
+
+  it('prefers formattedError over message', () => {
+    const error = {
+      formattedError: 'ERROR:  syntax error\nLINE 2: selec 3;\n        ^',
+      message: 'LINE 9: elsewhere',
+    }
+    expect(computeErrorHighlightLine(error, 1)).toBe(2)
+  })
+
+  it('ignores an identifier in the message that looks like a marker', () => {
+    const error = {
+      formattedError: 'ERROR:  42703: column "LINE 99:" does not exist\nLINE 1: select "LINE 99:";',
+    }
+    expect(computeErrorHighlightLine(error, 1)).toBe(1)
+    expect(computeErrorHighlightLine({ message: 'column "LINE 99:" does not exist' }, 1)).toBeNaN()
+  })
+
+  it('ignores identifiers in the message that contain marker-like text', () => {
+    const quoteInIdentifier = {
+      formattedError:
+        'ERROR:  42703: column "bad " LINE 99:" does not exist\nLINE 4: select "bad "" LINE 99:";',
+    }
+    expect(computeErrorHighlightLine(quoteInIdentifier, 1)).toBe(4)
+
+    const newlineInIdentifier = {
+      message: 'ERROR: column "a\nLINE 99:" does not exist\nLINE 2: select 1;',
+    }
+    expect(computeErrorHighlightLine(newlineInIdentifier, 1)).toBe(2)
+    expect(computeErrorHighlightLine({ message: 'column "LINE 99:" does not exist' }, 1)).toBeNaN()
   })
 
   it('returns NaN when there is no LINE marker', () => {
-    expect(computeErrorHighlightLine({ formattedError: 'boom' }, 0)).toBeNaN()
+    expect(computeErrorHighlightLine({ formattedError: 'boom' }, 1)).toBeNaN()
   })
 
   it('returns NaN when formattedError is missing', () => {
@@ -991,5 +1038,52 @@ describe('SQLEditor.utils:resolveConnectionString', () => {
   it('normalizes a null connectionString to undefined', () => {
     const databases = [buildDatabase({ identifier: 'primary', connectionString: null })]
     expect(resolveConnectionString(databases, 'primary')).toBeUndefined()
+  })
+})
+
+describe('getResultSize', () => {
+  test.each([
+    [0, undefined, 'zero'],
+    [0, 100, 'zero'],
+    [5, undefined, 'inRowLimit'],
+    [99, 100, 'inRowLimit'],
+    [500, undefined, 'inRowLimit'],
+    [100, 100, 'aboveRowLimit'],
+  ] as const)('describes %i rows with limit %s as %s', (rowCount, autoLimit, size) => {
+    expect(getResultSize(rowCount, autoLimit)).toBe(size)
+  })
+})
+
+describe('getQueryErrorTelemetry', () => {
+  it('sends the SQLSTATE of a SQL error, never its message', () => {
+    const error = new UserSqlError({
+      message: 'Failed to run sql query: ERROR:  42P01: relation "secret_table" does not exist',
+      code: 400,
+      sqlState: '42P01',
+    })
+
+    expect(getQueryErrorTelemetry(error)).toEqual({ errorType: 'sql_error', sqlState: '42P01' })
+  })
+
+  it('categorizes a connection timeout without a SQLSTATE', () => {
+    expect(getQueryErrorTelemetry(new ConnectionTimeoutError({ code: 400 }))).toEqual({
+      errorType: 'connection_timeout',
+    })
+  })
+
+  it('treats an error that was never classified as unexpected', () => {
+    expect(getQueryErrorTelemetry(new Error('Query is too large'))).toEqual({
+      errorType: 'unexpected',
+    })
+  })
+})
+
+describe('getEditorActionTrigger', () => {
+  it('returns shortcut when Monaco runs the action with no arguments', () => {
+    expect(getEditorActionTrigger([])).toBe('shortcut')
+  })
+
+  it('returns context_menu when Monaco passes the model URI from the context menu', () => {
+    expect(getEditorActionTrigger([{ path: '/1' }])).toBe('context_menu')
   })
 })

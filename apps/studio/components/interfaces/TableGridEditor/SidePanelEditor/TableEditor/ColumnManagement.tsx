@@ -41,6 +41,7 @@ import { useTrack } from '@/lib/telemetry/track'
 
 interface ColumnManagementProps {
   table: TableField
+  schema: string
   columns?: ColumnField[]
   relations: ForeignKey[]
   enumTypes: EnumeratedType[]
@@ -54,6 +55,7 @@ interface ColumnManagementProps {
 
 export const ColumnManagement = ({
   table,
+  schema,
   columns = [],
   relations,
   enumTypes = [],
@@ -382,7 +384,7 @@ export const ColumnManagement = ({
       <ForeignKeySelector
         visible={open}
         column={selectedColumn}
-        table={{ id: table.id, name: table.name, columns: table.columns }}
+        table={{ id: table.id, name: table.name, schema, columns: table.columns }}
         foreignKey={selectedFk}
         onClose={() => {
           setOpen(false)

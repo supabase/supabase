@@ -1,5 +1,4 @@
 import { useFlag, useParams } from 'common'
-import Link from 'next/link'
 import { PropsWithChildren } from 'react'
 import { Button } from 'ui'
 
@@ -7,6 +6,7 @@ import { ButtonTooltip } from './ButtonTooltip'
 import { RequestUpgradeToBillingOwners } from './RequestUpgradeToBillingOwners'
 import { getInfrastructurePath } from '@/components/interfaces/Settings/Infrastructure/Infrastructure.utils'
 import { SupportLink } from '@/components/interfaces/Support/SupportLink'
+import { DynamicLink } from '@/components/ui/DynamicLink'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
@@ -83,7 +83,7 @@ export const UpgradePlanButton = ({
         : 'Enable add-on'
       : `Upgrade to ${plan}`)
   const link = billingAll ? (
-    <Link href={href}>{linkChildren}</Link>
+    <DynamicLink href={href}>{linkChildren}</DynamicLink>
   ) : (
     <SupportLink queryParams={{ orgSlug: slug, category: 'Plan_upgrade', subject, message }}>
       {linkChildren}

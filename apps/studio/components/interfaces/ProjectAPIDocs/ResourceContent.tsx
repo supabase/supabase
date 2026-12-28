@@ -34,10 +34,9 @@ const ResourceContent = ({ selectedLanguage, snippet, codeSnippets }: ResourceCo
         {snippet.description !== undefined && (
           <div className="doc-section">
             <article className="text text-sm text-foreground-light">
-              <Markdown
-                className="max-w-none"
-                content={snippet.description.replaceAll('[ref]', projectRef ?? '_')}
-              />
+              <Markdown className="max-w-none">
+                {snippet.description.replaceAll('[ref]', projectRef ?? '_')}
+              </Markdown>
             </article>
           </div>
         )}

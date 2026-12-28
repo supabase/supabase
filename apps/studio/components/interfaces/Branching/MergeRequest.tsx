@@ -1,9 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
-import { useNavigate } from '@tanstack/react-router'
+import { Link, useNavigate } from '@tanstack/react-router'
 import { LOCAL_STORAGE_KEYS, useParams } from 'common'
 import dayjs from 'dayjs'
 import { GitBranchIcon, GitMergeIcon, MoreVerticalIcon, ShieldIcon } from 'lucide-react'
-import Link from 'next/link'
 import { useMemo } from 'react'
 import { toast } from 'sonner'
 import {
@@ -61,7 +60,11 @@ export const MergeTitle = () => {
 
         <span>into</span>
 
-        <Link href={`/project/${mainBranch?.project_ref}`} className="font-mono inline-flex gap-4">
+        <Link
+          to="/project/$ref"
+          params={{ ref: mainBranch?.project_ref ?? '_' }}
+          className="font-mono inline-flex gap-4"
+        >
           <code className="flex items-center font-mono gap-x-1.5 px-2 py-1 border border-border">
             <ShieldIcon strokeWidth={1.5} size={14} className="text-warning" />
             {mainBranch?.name || <span>main</span>}

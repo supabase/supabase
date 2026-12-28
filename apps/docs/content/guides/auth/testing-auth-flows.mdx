@@ -18,7 +18,7 @@ The Supabase CLI sends every email from local Auth to Mailpit, an email testing 
    - **Mailpit**: the Mailpit URL, which is `http://127.0.0.1:54324` by default
 1. Connect your app to the local stack. Your app's [Supabase client](/docs/reference/javascript/introduction) reads a project URL and a publishable key from environment variables, which usually hold your hosted project's values. Replace them with the **Project URL** and **Publishable** key you copied from `supabase status`:
 
-   ```bash .env.local
+   ```bash name=.env.local
    NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321
    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
    ```
@@ -70,7 +70,7 @@ Write each phone number in international format, with the country code and witho
 
 1. In your config file, turn on phone sign-up, enable an SMS provider, and add each test number and its code. These sections exist in the default file, so edit them in place:
 
-   ```toml supabase/config.toml
+   ```toml name=supabase/config.toml
    [auth.sms]
    enable_signup = true
 

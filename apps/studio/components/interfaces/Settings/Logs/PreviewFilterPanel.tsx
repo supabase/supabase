@@ -1,7 +1,6 @@
 import { useLocation } from '@tanstack/react-router'
 import { useParams } from 'common'
 import { EyeIcon, EyeOffIcon, RefreshCwIcon, SearchIcon, TerminalIcon, XIcon } from 'lucide-react'
-import Link from 'next/link'
 import { useEffect, useState, type RefObject } from 'react'
 import {
   Button,
@@ -26,6 +25,7 @@ import type { Filters, LogSearchCallback, LogTemplate } from './Logs.types'
 import LogsFilterPopover from './LogsFilterPopover'
 import { DatabaseSelector } from '@/components/ui/DatabaseSelector'
 import { DownloadResultsButton } from '@/components/ui/DownloadResultsButton'
+import { DynamicLink } from '@/components/ui/DynamicLink'
 import { ShortcutTooltip } from '@/components/ui/ShortcutTooltip'
 import { useLoadBalancersQuery } from '@/data/read-replicas/load-balancers-query'
 import { useRoutePattern } from '@/hooks/misc/useRoutePattern'
@@ -171,14 +171,18 @@ export const PreviewFilterPanel = ({
                   <Tooltip>
                     <TooltipTrigger asChild>
                       <InputGroupButton
+                        size="tiny"
                         variant="text"
+                        className="p-0 h-5 w-5"
+                        icon={<XIcon />}
+                        aria-label="Clear search"
+                        // Tooltip repeats the label; screen readers would read it twice
+                        aria-describedby={undefined}
                         onClick={() => {
                           setSearch('')
                           handleInputSearch('')
                         }}
-                      >
-                        <XIcon />
-                      </InputGroupButton>
+                      />
                     </TooltipTrigger>
                     <TooltipContent side="bottom">Clear search</TooltipContent>
                   </Tooltip>
@@ -281,7 +285,7 @@ export const PreviewFilterPanel = ({
           <Tooltip>
             <TooltipTrigger asChild>
               <Button asChild className="px-1.5" icon={<TerminalIcon />}>
-                <Link href={queryUrl} />
+                <DynamicLink href={queryUrl} />
               </Button>
             </TooltipTrigger>
             <TooltipContent side="bottom" className="text-xs">
@@ -301,7 +305,7 @@ export const PreviewFilterPanel = ({
         </div>
       ) : (
         <Button asChild onClick={onExploreClick}>
-          <Link href={queryUrl}>Explore via query</Link>
+          <DynamicLink href={queryUrl}>Explore via query</DynamicLink>
         </Button>
       )}
     </div>

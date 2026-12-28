@@ -12,7 +12,11 @@ import {
   AlertDialogTitle,
 } from 'ui'
 
-import { getRestartRequestStatus } from './Pipeline.utils'
+import {
+  getPipelineLifecycleActions,
+  getRestartRequestStatus,
+  type PipelineLifecycleState,
+} from './Pipeline.utils'
 import type { PipelineStatusName } from './Replication.constants'
 import { RestartCostEstimate } from './RestartCostEstimate'
 import { getTableCopyTargets } from './TableSyncCopy.utils'
@@ -26,10 +30,13 @@ import {
 
 interface BatchRestartDialogProps {
   pipelineStatusName?: PipelineStatusName
+  lifecycleState?: PipelineLifecycleState
+  /** The cluster this pipeline belongs to. `undefined` means the default cluster. */
+  clusterId: string | undefined
   open: boolean
   onOpenChange: (open: boolean) => void
   mode: 'all' | 'errored'
-  tables: ReplicationPipelineTableStatus[]
+  tables: readonly ReplicationPipelineTableStatus[]
   sourceId?: number
   publicationName?: string
   tableSyncCopy?: TableSyncCopyConfig | null
@@ -38,6 +45,7 @@ interface BatchRestartDialogProps {
 }
 
 export const BatchRestartDialog = ({
+  clusterId,
   open,
   onOpenChange,
   mode,
@@ -46,11 +54,12 @@ export const BatchRestartDialog = ({
   publicationName,
   tableSyncCopy,
   pipelineStatusName,
+  lifecycleState,
   onResetStart,
   onResetComplete,
 }: BatchRestartDialogProps) => {
   const { ref: projectRef, pipelineId } = useParams()
-  const { runWithRequestStatus } = usePipelineRequestStatus()
+  const { runWithRequestStatus } = usePipelineRequestStatus({ clusterId })
   const restartRequestStatus = getRestartRequestStatus(pipelineStatusName)
   const affectedTables = useMemo(() => {
     if (mode === 'all') {
@@ -75,7 +84,9 @@ export const BatchRestartDialog = ({
     },
   })
 
+  const canReset = getPipelineLifecycleActions(lifecycleState).canChange
   const handleReset = async () => {
+    if (!canReset) return
     if (!projectRef) return toast.error('Project ref is required')
     if (!pipelineId) return
     onResetStart?.(affectedTableIds)
@@ -83,6 +94,7 @@ export const BatchRestartDialog = ({
       await runWithRequestStatus(pipelineId, restartRequestStatus, () =>
         rollbackTables({
           projectRef,
+          clusterId,
           pipelineId,
           target: mode === 'all' ? { type: 'all_tables' } : { type: 'all_errored_tables' },
         })
@@ -148,7 +160,11 @@ export const BatchRestartDialog = ({
         />
         <AlertDialogFooter>
           <AlertDialogCancel disabled={isResetting}>Cancel</AlertDialogCancel>
-          <AlertDialogAction disabled={isResetting} onClick={handleReset} variant="warning">
+          <AlertDialogAction
+            disabled={isResetting || !canReset}
+            onClick={handleReset}
+            variant="warning"
+          >
             {isResetting ? 'Resetting…' : dialogContent.action}
           </AlertDialogAction>
         </AlertDialogFooter>

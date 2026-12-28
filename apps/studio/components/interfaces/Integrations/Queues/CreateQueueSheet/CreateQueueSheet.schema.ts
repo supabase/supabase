@@ -27,4 +27,3 @@ export const FormSchema = z.object({
 })
 
 export type CreateQueueForm = z.infer<typeof FormSchema>
-export type QueueType = CreateQueueForm['values']

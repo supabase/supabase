@@ -1,7 +1,6 @@
 import { useLocation, useNavigate } from '@tanstack/react-router'
 import { LOCAL_STORAGE_KEYS, useParams } from 'common'
 import { ExternalLinkIcon, EyeIcon, EyeOffIcon, FlaskConicalIcon } from 'lucide-react'
-import Link from 'next/link'
 import { ReactNode } from 'react'
 import { toast } from 'sonner'
 import {
@@ -34,11 +33,13 @@ import { CLSPreview } from './CLSPreview'
 import { ExplorerPreview } from './ExplorerPreview'
 import { useFeaturePreviewContext, useFeaturePreviewModal } from './FeaturePreviewContext'
 import { JitDbAccessPreview } from './JitDbAccessPreview'
+import { LogVolumeControlPreview } from './LogVolumeControlPreview'
 import { PgDeltaDiffPreview } from './PgDeltaDiffPreview'
 import { PipelineCreationPreview } from './PipelineCreationPreview'
 import { PlatformWebhooksPreview } from './PlatformWebhooksPreview'
 import { SqlEditorManualSavePreview } from './SqlEditorManualSavePreview'
 import { StorageVersioningPreview } from './StorageVersioningPreview'
+import { TracesPreview } from './TracesPreview'
 import { UnifiedLogsPreview } from './UnifiedLogsPreview'
 import { FeaturePreview, useVisibleFeaturePreviewsByCategory } from './useFeaturePreviews'
 import { useBannerStack } from '@/components/ui/BannerStack/BannerStackProvider'
@@ -59,6 +60,8 @@ const FEATURE_PREVIEW_KEY_TO_CONTENT: {
   [LOCAL_STORAGE_KEYS.UI_PREVIEW_SQL_EDITOR_MANUAL_SAVE]: <SqlEditorManualSavePreview />,
   [LOCAL_STORAGE_KEYS.UI_PREVIEW_EXPLORER]: <ExplorerPreview />,
   [LOCAL_STORAGE_KEYS.UI_PREVIEW_STORAGE_VERSIONING]: <StorageVersioningPreview />,
+  [LOCAL_STORAGE_KEYS.UI_PREVIEW_TRACES]: <TracesPreview />,
+  [LOCAL_STORAGE_KEYS.UI_PREVIEW_LOG_VOLUME_CONTROL]: <LogVolumeControlPreview />,
 }
 
 export const FeaturePreviewModal = () => {
@@ -217,13 +220,13 @@ export const FeaturePreviewModal = () => {
                   <div className="flex items-center gap-x-2">
                     {selectedFeature?.discussionsUrl !== undefined && (
                       <Button asChild icon={<ExternalLinkIcon strokeWidth={1.5} />}>
-                        <Link
+                        <a
                           href={selectedFeature.discussionsUrl}
                           target="_blank"
-                          rel="noreferrer"
+                          rel="noreferrer noopener"
                         >
                           Give feedback
-                        </Link>
+                        </a>
                       </Button>
                     )}
                     {isSelectedFeatureEnabled && (
@@ -257,9 +260,11 @@ export const FeaturePreviewModal = () => {
                     )}
                   </div>
                 </div>
-                <div className="overflow-y-scroll pt-3 pb-4">
-                  {FEATURE_PREVIEW_KEY_TO_CONTENT[selectedFeature?.key ?? '']}
-                </div>
+                <ScrollArea className="grow md:-mr-4">
+                  <div className="pt-3 pb-4 md:pr-4">
+                    {FEATURE_PREVIEW_KEY_TO_CONTENT[selectedFeature?.key ?? '']}
+                  </div>
+                </ScrollArea>
               </div>
             </div>
           ) : (
@@ -272,13 +277,13 @@ export const FeaturePreviewModal = () => {
                 </p>
               </div>
               <Button asChild icon={<ExternalLinkIcon strokeWidth={1.5} />}>
-                <Link
+                <a
                   href="https://github.com/orgs/supabase/discussions/categories/feature-requests"
                   target="_blank"
-                  rel="noreferrer"
+                  rel="noreferrer noopener"
                 >
                   GitHub Discussions
-                </Link>
+                </a>
               </Button>
             </div>
           )}

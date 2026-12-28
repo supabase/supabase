@@ -6,9 +6,9 @@ import { buildSearchUpdateArgs } from './nuqs-tanstack-adapter'
 import { parseSearch, type SearchRecord } from './router-search-params'
 import { createTestRouter } from '@/tests/lib/custom-render'
 
-// The `<AnyRouter, string>` type arguments mirror `navigateToUrl` and the
-// Link shim: producers emit free-form runtime strings that can't satisfy the
-// route-path union at compile time.
+// The `<AnyRouter, string>` type arguments mirror `navigateToUrl`: producers
+// emit free-form runtime strings that can't satisfy the route-path union at
+// compile time.
 interface LooseNavigateArgs {
   to: string
   search?: SearchRecord
@@ -77,7 +77,7 @@ describe('URL shape end-to-end against a real router', () => {
       build(buildSearchUpdateArgs(router.state.location.pathname, new URLSearchParams()))
     ).toBe('/project/abc/advisors/security')
 
-    // A bare fragment (the Link shim's hash shape) produces a single '#'.
+    // A bare fragment (`splitInternalUrl`'s hash shape) produces a single '#'.
     expect(build({ to: '/org', hash: 'invoices' })).toBe('/org#invoices')
   })
 

@@ -1,7 +1,5 @@
-import { useParams } from 'common'
 import { Database } from 'icons'
 import { PlusIcon } from 'lucide-react'
-import { parseAsBoolean, useQueryState } from 'nuqs'
 import { useEffect, useState } from 'react'
 import { Button, Card, CardContent, Table, TableBody, TableHead, TableHeader, TableRow } from 'ui'
 import { EmptyStatePresentational } from 'ui-patterns/EmptyStatePresentational'
@@ -24,6 +22,8 @@ import { AlertError } from '@/components/ui/AlertError'
 import { DocsButton } from '@/components/ui/DocsButton'
 import { HighAvailabilityDisabledSectionNotice } from '@/components/ui/HighAvailability/HighAvailabilityDisabledSectionNotice'
 import { useReadReplicasQuery } from '@/data/read-replicas/replicas-query'
+import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { useIsHighAvailability } from '@/hooks/misc/useSelectedProject'
 import { DOCS_URL } from '@/lib/constants'
@@ -32,19 +32,18 @@ interface ReadReplicasSectionProps {
   onRecommendCompute: (size: RecommendedComputeForReadReplicas) => void
 }
 
+const { useQueryState } = createQueryHooks('/project/$ref/settings/infrastructure/')
+
 export const ReadReplicasSection = ({ onRecommendCompute }: ReadReplicasSectionProps) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const isHighAvailability = useIsHighAvailability()
 
   const { infrastructureReadReplicas } = useIsFeatureEnabled(['infrastructure:read_replicas'])
-  const [isAddReplicaOpen, setAddReplica] = useQueryState(
-    'addReplica',
-    parseAsBoolean.withDefault(false).withOptions({
-      history: 'push',
-      clearOnDefault: true,
-      scroll: false,
-    })
-  )
+  const [addReplica, setAddReplicaOpen] = useQueryState('addReplica', { history: 'push' })
+  const isAddReplicaOpen = addReplica === true
+  const setAddReplica = (open: boolean) => {
+    void setAddReplicaOpen(open ? true : undefined)
+  }
 
   const [statusRefetchInterval, setStatusRefetchInterval] = useState<number | false>(5000)
 

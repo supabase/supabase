@@ -1,7 +1,7 @@
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
 import { formatRelative } from 'date-fns'
 import { BadgeCheckIcon, RefreshCwIcon } from 'lucide-react'
-import Link from 'next/link'
 import { Button, Card, CardContent, CardHeader, CardTitle } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
 import {
@@ -116,7 +116,13 @@ export const StripeSyncSettingsPage = () => {
                 </div>
 
                 <Button asChild className="ml-8 @md:ml-0">
-                  <Link href={`/project/${ref}/editor?schema=stripe`}>Open Table Editor</Link>
+                  <Link
+                    to="/project/$ref/editor"
+                    params={{ ref: ref ?? '_' }}
+                    search={{ schema: 'stripe' }}
+                  >
+                    Open Table Editor
+                  </Link>
                 </Button>
               </div>
             </CardContent>

@@ -1,10 +1,12 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { mockIntersectionObserver } from 'jsdom-testing-mocks'
 import type { ComponentProps, ReactNode } from 'react'
 import { TooltipProvider } from 'ui'
 import { describe, expect, it, vi } from 'vitest'
 
 import type { WebhookDelivery, WebhookEndpoint } from './PlatformWebhooks.types'
+import { DEFAULT_DELIVERY_FILTERS } from './PlatformWebhooksDeliveryFilters.utils'
 import { PlatformWebhooksEndpointDetails } from './PlatformWebhooksEndpointDetails'
 import type { StudioError } from '@/lib/errors/studio-errors'
 
@@ -177,7 +179,14 @@ const allDeliveries: WebhookDelivery[] = [
   }),
 ]
 
+const EVENT_TYPE_OPTIONS: ComponentProps<
+  typeof PlatformWebhooksEndpointDetails
+>['eventTypeOptions'] = ['v1.project.paused', 'v1.project.restarted']
+
 describe('PlatformWebhooksEndpointDetails', () => {
+  // The filter popovers watch their scroll sentinel with IntersectionObserver, which jsdom lacks
+  mockIntersectionObserver()
+
   const renderComponent = (
     props?: Partial<ComponentProps<typeof PlatformWebhooksEndpointDetails>>
   ) =>
@@ -186,14 +195,18 @@ describe('PlatformWebhooksEndpointDetails', () => {
         <PlatformWebhooksEndpointDetails
           deliveriesError={null}
           deliveries={allDeliveries.slice(0, 5)}
+          eventTypeOptions={EVENT_TYPE_OPTIONS}
+          filters={DEFAULT_DELIVERY_FILTERS}
           hasNextPage={false}
           hasPreviousPage={false}
           hasRefreshError={false}
           isLive={false}
           isLoadingDeliveries={false}
           isRefetchingDeliveries={false}
+          pageNumber={1}
           selectedEndpoint={selectedEndpoint}
           onCopyUrl={vi.fn()}
+          onFiltersChange={vi.fn()}
           onLiveChange={vi.fn()}
           onNextPage={vi.fn()}
           onPreviousPage={vi.fn()}
@@ -208,8 +221,90 @@ describe('PlatformWebhooksEndpointDetails', () => {
   it('shows every delivery it is given, without slicing them into pages', () => {
     renderComponent()
 
-    expect(screen.getByText('Showing 5 deliveries')).toBeInTheDocument()
+    expect(screen.getByText('Page 1')).toBeInTheDocument()
     expect(screen.getByText('2026-02-27T08:04:00.000Z')).toBeInTheDocument()
+  })
+
+  it('only offers Clear filters while a filter is active, and resets them when it is clicked', async () => {
+    const onFiltersChange = vi.fn()
+    const { rerender } = renderComponent({ onFiltersChange })
+
+    expect(screen.queryByRole('button', { name: 'Clear filters' })).not.toBeInTheDocument()
+
+    rerender(
+      <TooltipProvider>
+        <PlatformWebhooksEndpointDetails
+          deliveriesError={null}
+          deliveries={allDeliveries.slice(0, 5)}
+          eventTypeOptions={EVENT_TYPE_OPTIONS}
+          filters={{ ...DEFAULT_DELIVERY_FILTERS, status: ['failure'] }}
+          hasNextPage={false}
+          hasPreviousPage={false}
+          hasRefreshError={false}
+          isLive={false}
+          isLoadingDeliveries={false}
+          isRefetchingDeliveries={false}
+          pageNumber={1}
+          selectedEndpoint={selectedEndpoint}
+          onCopyUrl={vi.fn()}
+          onFiltersChange={onFiltersChange}
+          onLiveChange={vi.fn()}
+          onNextPage={vi.fn()}
+          onPreviousPage={vi.fn()}
+          onOpenDelivery={vi.fn()}
+          onRefetchDeliveries={vi.fn()}
+          onRetryDelivery={vi.fn()}
+        />
+      </TooltipProvider>
+    )
+    await userEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
+
+    expect(onFiltersChange).toHaveBeenCalledWith(DEFAULT_DELIVERY_FILTERS)
+  })
+
+  it('says no deliveries match when filters hide every row, instead of the first-time message', () => {
+    renderComponent({
+      deliveries: [],
+      filters: { ...DEFAULT_DELIVERY_FILTERS, response: '5xx' },
+    })
+
+    expect(screen.getByText('No deliveries match these filters')).toBeInTheDocument()
+    expect(screen.queryByText('No deliveries found')).not.toBeInTheDocument()
+  })
+
+  it('lets several statuses be picked at once and applies them on Save', async () => {
+    const user = userEvent.setup()
+    const onFiltersChange = vi.fn()
+    renderComponent({ onFiltersChange })
+
+    await user.click(screen.getByRole('button', { name: 'Status' }))
+    await user.click(screen.getByRole('checkbox', { name: 'Failure' }))
+    await user.click(screen.getByRole('checkbox', { name: 'Pending' }))
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(onFiltersChange).toHaveBeenCalledWith({
+      ...DEFAULT_DELIVERY_FILTERS,
+      status: ['failure', 'pending'],
+    })
+  })
+
+  it('narrows the event list as you type in the event search', async () => {
+    const user = userEvent.setup()
+    renderComponent()
+
+    await user.click(screen.getByRole('button', { name: 'Event' }))
+    expect(screen.getByRole('checkbox', { name: 'v1.project.paused' })).toBeInTheDocument()
+
+    await user.type(screen.getByPlaceholderText('Search events'), 'restart')
+
+    expect(screen.getByRole('checkbox', { name: 'v1.project.restarted' })).toBeInTheDocument()
+    expect(screen.queryByRole('checkbox', { name: 'v1.project.paused' })).not.toBeInTheDocument()
+  })
+
+  it('shows which page the deliveries are from', () => {
+    renderComponent({ pageNumber: 3, hasPreviousPage: true })
+
+    expect(screen.getByText('Page 3')).toBeInTheDocument()
   })
 
   it('disables both pagination buttons when there is no next or previous page', () => {
@@ -245,7 +340,7 @@ describe('PlatformWebhooksEndpointDetails', () => {
     // 5 skeleton rows in the table body plus 1 in the footer
     expect(container.querySelectorAll('.shimmering-loader')).toHaveLength(6)
     expect(screen.queryByText('No deliveries found')).not.toBeInTheDocument()
-    expect(screen.queryByText(/^Showing/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/^Page \d/)).not.toBeInTheDocument()
   })
 
   it('shows an error instead of the empty state when deliveries fail to load', () => {
@@ -299,7 +394,7 @@ describe('PlatformWebhooksEndpointDetails', () => {
     renderComponent({ hasRefreshError: true, onRefetchDeliveries })
 
     expect(screen.getByText('Unable to refresh deliveries')).toBeInTheDocument()
-    expect(screen.getByText('Showing 5 deliveries')).toBeInTheDocument()
+    expect(screen.getByText('Page 1')).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Try again' }))
     expect(onRefetchDeliveries).toHaveBeenCalledTimes(1)
@@ -357,7 +452,7 @@ describe('PlatformWebhooksEndpointDetails', () => {
   it('keeps showing deliveries when a refetch fails after they loaded', () => {
     renderComponent({ deliveriesError: { message: 'Something went wrong' } as StudioError })
 
-    expect(screen.getByText('Showing 5 deliveries')).toBeInTheDocument()
+    expect(screen.getByText('Page 1')).toBeInTheDocument()
     expect(screen.queryByText(/Failed to retrieve deliveries/)).not.toBeInTheDocument()
   })
 

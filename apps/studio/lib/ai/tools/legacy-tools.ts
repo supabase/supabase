@@ -82,8 +82,6 @@ export const LEGACY_TOOL_CONTRACTS = {
   },
 } as const satisfies Record<string, LegacyToolContract>
 
-export type LegacyToolName = keyof typeof LEGACY_TOOL_CONTRACTS
-
 /** The contract for a removed tool, or `undefined` if the name isn't a legacy tool. */
 export function getLegacyToolContract(toolName: string): LegacyToolContract | undefined {
   const contracts: Partial<Record<string, LegacyToolContract>> = LEGACY_TOOL_CONTRACTS

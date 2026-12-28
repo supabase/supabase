@@ -1,8 +1,7 @@
-import { useLocation, useNavigate } from '@tanstack/react-router'
+import { Link, useLocation, useNavigate } from '@tanstack/react-router'
 import { BlobReader, BlobWriter, ZipWriter } from '@zip.js/zip.js'
 import { IS_PLATFORM, useParams } from 'common'
 import { CopyIcon, DownloadIcon, FileArchiveIcon, SendIcon } from 'lucide-react'
-import Link from 'next/link'
 import { useEffect, useState, type PropsWithChildren } from 'react'
 import { toast } from 'sonner'
 import {
@@ -32,6 +31,7 @@ import { getFunctionZipEntries } from '@/components/interfaces/EdgeFunctions/Edg
 import { EdgeFunctionTesterSheet } from '@/components/interfaces/Functions/EdgeFunctionDetails/EdgeFunctionTesterSheet'
 import { useFunctionsDetailShortcuts } from '@/components/interfaces/Functions/useFunctionsDetailShortcuts'
 import { DocsButton } from '@/components/ui/DocsButton'
+import { DynamicLink } from '@/components/ui/DynamicLink'
 import { NoPermission } from '@/components/ui/NoPermission'
 import { ShortcutTooltip } from '@/components/ui/ShortcutTooltip'
 import { useProjectApiUrl } from '@/data/config/project-endpoint-query'
@@ -308,7 +308,9 @@ const EdgeFunctionDetailsLayout = ({
             <BreadcrumbList>
               <BreadcrumbItem>
                 <BreadcrumbLink asChild>
-                  <Link href={`/project/${ref}/functions`}>Edge Functions</Link>
+                  <Link to="/project/$ref/functions" params={{ ref: ref ?? '_' }}>
+                    Edge Functions
+                  </Link>
                 </BreadcrumbLink>
               </BreadcrumbItem>
               <BreadcrumbSeparator />
@@ -325,7 +327,7 @@ const EdgeFunctionDetailsLayout = ({
                   const isActive = pathname === item.href
                   return (
                     <NavMenuItem key={item.label} active={isActive}>
-                      <Link href={item.href}>{item.label}</Link>
+                      <DynamicLink href={item.href}>{item.label}</DynamicLink>
                     </NavMenuItem>
                   )
                 })}

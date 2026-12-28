@@ -1,6 +1,5 @@
-import { useNavigate } from '@tanstack/react-router'
+import { Link, useNavigate } from '@tanstack/react-router'
 import { ChevronLeftIcon, ChevronRightIcon, RefreshCwIcon, TerminalIcon } from 'lucide-react'
-import Link from 'next/link'
 import { useState } from 'react'
 import {
   Badge,
@@ -174,7 +173,8 @@ export const ComputeList = ({
               >
                 <TableCell className="max-w-0 font-medium text-foreground">
                   <Link
-                    href={computeInstancePagePath(instance.name)}
+                    to="/project/$ref/compute/$name"
+                    params={{ ref: projectRef, name: instance.name }}
                     className="block truncate"
                     onClick={(e) => e.stopPropagation()}
                   >

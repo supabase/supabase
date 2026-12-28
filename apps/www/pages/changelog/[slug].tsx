@@ -70,6 +70,9 @@ const ChangelogDetailPage = ({
           title: plainTitle,
           url: `https://supabase.com/changelog/${slug}`,
           type: 'article',
+          article: {
+            publishedTime: created_at,
+          },
         }}
       />
       <DefaultLayout>
@@ -87,9 +90,12 @@ const ChangelogDetailPage = ({
               <ChangelogInlineMarkdown>{title}</ChangelogInlineMarkdown>
             </h1>
             <div className="flex items-center gap-2">
-              <p className="text-foreground-lighter font-mono text-xs">
+              <time
+                dateTime={dayjs(created_at).format('YYYY-MM-DD')}
+                className="text-foreground-lighter font-mono text-xs"
+              >
                 {dayjs(created_at).format('MMM D, YYYY')}
-              </p>
+              </time>
             </div>
           </header>
 

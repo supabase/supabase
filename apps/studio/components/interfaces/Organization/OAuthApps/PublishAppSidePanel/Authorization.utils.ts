@@ -8,11 +8,6 @@ export interface AuthorizationChanges {
   isProjectReachChanged: boolean
 }
 
-export const DEFAULT_AUTHORIZATION_VALUES: AuthorizationValues = {
-  member_bound_grant: false,
-  project_scoping: false,
-}
-
 export function getResultingGrantDescription(
   isMemberBoundGrant: boolean,
   isProjectScopingEnabled: boolean

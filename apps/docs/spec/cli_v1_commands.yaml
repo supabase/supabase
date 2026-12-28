@@ -1,7 +1,7 @@
 clispec: '001'
 info:
   id: cli
-  version: 3.4.0
+  version: 3.7.0
   title: Supabase CLI
   language: sh
   source: https://github.com/supabase/cli
@@ -885,7 +885,7 @@ commands:
       ```text
         ✗ db.major_version  unsupported Postgres version
           supabase/config.toml:9:17
-          help: use one of 14, 15, 17
+          help: use one of 15, 17
 
       ✗ 1 error in supabase/config.toml
       ```
@@ -907,7 +907,7 @@ commands:
             "key": "db.major_version",
             "path": "db.major_version",
             "reason": "unsupported Postgres version",
-            "help": "use one of 14, 15, 17",
+            "help": "use one of 15, 17",
             "line": 9,
             "column": 17,
             "end_line": 9,
@@ -985,6 +985,8 @@ commands:
     summary: Checks database for security and performance issues
     description: |
 
+
+      `supabase db advisors` is planned for deprecation in a future release. It remains available alongside `supabase issues`. Existing flags, defaults, output, and exit behavior remain supported. An informational migration notice is written to stderr.
 
       Inspects the database for common security and performance issues such as missing RLS policies, unindexed foreign keys, exposed auth.users, and more.
 
@@ -1248,6 +1250,12 @@ commands:
       - id: example-3
         name: Exit with a non-zero status only if errors are found
         code: supabase db lint --fail-on error
+      - id: example-4
+        name: Ignore missing-relation errors whose message contains `pg_temp.`
+        code: supabase db lint --ignore '42P01:pg_temp.' --fail-on error
+      - id: example-5
+        name: Ignore a missing-relation error for an unqualified temp table by its quoted name
+        code: supabase db lint --ignore '42P01:"scratch_rows"' --fail-on error
     tags: []
     links: []
     usage: supabase db lint [flags]
@@ -1267,6 +1275,10 @@ commands:
           - id: error
             name: error
             type: '[ none | warning | error ]'
+      - id: ignore
+        name: --ignore <strings>
+        description: Ignore issues with this SQLSTATE. Use `<sqlstate>:<text>` to ignore only issues whose message contains the text. Repeat `--ignore` to add more rules. With any rule set, each function is checked past its first error, so more issues can be reported.
+        default_value: '[]'
       - id: level
         name: --level <[ warning | error ]>
         description: Error level to emit.
@@ -1511,7 +1523,7 @@ commands:
 
       `--linked`, `--project-ref`, `--db-url` and `--local` still work in v3 but are deprecated and removed in v4; use `--remote`.
 
-      When running db reset with `--remote`, a SQL script is executed to identify and drop all user created entities in the remote database. Since Postgres roles are cluster level entities, any custom roles created through the dashboard or `supabase/roles.sql` will not be deleted by remote reset.
+      When running db reset with `--remote`, a SQL script is executed to identify and drop all user created entities in the remote database. The drop runs in one transaction, so a failed drop changes nothing. If the database has more objects than Postgres can lock in one transaction, the reset retries in separate transactions instead. It commits after dropping each schema or object. Dropping a schema also drops its contents. A failure then can leave the database partly reset, and the error says what to do next. Since Postgres roles are cluster level entities, any custom roles created through the dashboard or `supabase/roles.sql` will not be deleted by remote reset.
 
       A remote reset asks for one confirmation (default No) after it has worked out what it will do and before anything is dropped. The question lists dropping every user schema, any vault secrets it will upsert, the migrations or schema files it will apply, and the seed files it will run. Declining stops the command without changing the database. Piped answers are never read, so a script, a JSON run or an agent must pass `--yes` or set `SUPABASE_YES` in the shell; a `SUPABASE_YES` in `supabase/.env` does not count. The local database never asks.
 
@@ -1530,7 +1542,7 @@ commands:
     flags:
       - id: last
         name: --last <int>
-        description: Reset up to the last n migration versions.
+        description: Reset the database and skip the last n local migrations.
         default_value: '0'
       - id: no-seed
         name: --no-seed
@@ -1645,6 +1657,8 @@ commands:
 
       When no declarative schema exists yet, the command offers to run `generate` first, exporting from the local database. To start from a linked project or a database URL, run `generate --remote` or `generate --remote=<url>` yourself first. After computing the diff, you can optionally name the migration and apply it to the local database.
 
+      With `--exit-code`, the command is a non-interactive check that neither writes nor applies a migration. It exits `0` when there are no schema changes, `2` when there are changes, and `1` on errors, so scripts can tell drift from failure. With `--output-format json`, it also prints `changed`, `sql`, and `destructive`. `--fail-on-destructive` still takes precedence and exits `1` on destructive changes.
+
       Enabled by default. When `[experimental.pgdelta] enabled = false` is set in config, pass the `--experimental` flag to run it.
     tags: []
     links: []
@@ -1654,6 +1668,10 @@ commands:
       - id: apply
         name: --apply
         description: Apply the generated migration to the local database without prompting.
+        default_value: 'false'
+      - id: exit-code
+        name: --exit-code
+        description: Exit with status 2 when schema changes are found, without prompting, writing or applying a migration (errors keep exiting 1).
         default_value: 'false'
       - id: fail-on-destructive
         name: --fail-on-destructive
@@ -1675,6 +1693,10 @@ commands:
         name: -s, --schema <strings>
         description: Comma separated list of schema to include.
         default_value: '[]'
+      - id: strict-function-bodies
+        name: --strict-function-bodies
+        description: Fail when a function or procedure body in the declarative schema is invalid or cannot be validated, instead of warning.
+        default_value: 'false'
       - id: experimental
         name: --experimental
         description: enable experimental features
@@ -2255,26 +2277,36 @@ commands:
     usage: supabase gen types [flags]
     subcommands: []
     flags:
+      - id: csharp-namespace
+        name: --csharp-namespace <string>
+        description: 'Namespace of the generated C# types. Default: `<RootNamespace>.Database` of the one .csproj in the current directory.'
+        default_value: ''
       - id: lang
-        name: --lang <[ typescript | go | python | swift | dart ]>
+        name: --lang <string>
         description: Output language of the generated types.
         default_value: typescript
         accepted_values:
           - id: typescript
             name: typescript
-            type: '[ typescript | go | python | swift | dart ]'
+            type: string
           - id: go
             name: go
-            type: '[ typescript | go | python | swift | dart ]'
+            type: string
           - id: python
             name: python
-            type: '[ typescript | go | python | swift | dart ]'
+            type: string
           - id: swift
             name: swift
-            type: '[ typescript | go | python | swift | dart ]'
+            type: string
           - id: dart
             name: dart
-            type: '[ typescript | go | python | swift | dart ]'
+            type: string
+          - id: csharp
+            name: csharp
+            type: string
+          - id: json
+            name: json
+            type: string
       - id: query-timeout
         name: --query-timeout <string>
         description: Maximum timeout allowed for the database query.
@@ -2304,7 +2336,7 @@ commands:
             type: '[ internal | public ]'
       - id: swift-typegen-source
         name: --swift-typegen-source <string>
-        description: 'Where to build supabase-typegen from: a supabase-swift version (3.0.0-alpha.1), a branch (main), a full commit SHA, or a local checkout (./supabase-swift). Default: the supabase-swift pin in the nearest Package.resolved, else the latest 3.x release.'
+        description: 'Which supabase-typegen to run: a supabase-swift version (3.0.0-alpha.1), whose verified prebuilt binary is downloaded, or a branch (main), a full commit SHA, or a local checkout (./supabase-swift), built from source. Default: the supabase-swift pin in the nearest Package.resolved, else the latest 3.x release.'
         default_value: ''
   - id: supabase-init
     title: supabase init
@@ -2317,6 +2349,8 @@ commands:
       A `supabase/config.jsonc` file is created in your current working directory. This configuration is specific to each local project.
 
       > You may override the directory path by specifying the `SUPABASE_WORKDIR` environment variable or `--workdir` flag.
+
+      When it initializes a project and `supabase/README.md` is missing, the command also creates it to explain the directory. The command keeps an existing `README.md`, even with `--force`.
 
       Along with `config.jsonc`, the `supabase` directory can contain directories such as `migrations`, `functions`, and `tests`.
 
@@ -2977,6 +3011,88 @@ commands:
         name: --proposed-solution <string>
         description: Proposed solution.
         default_value: ''
+  - id: supabase-issues
+    title: supabase issues
+    summary: Checks security, performance, and health issues
+    description: |
+
+
+      Checks a project for security, performance, and health issues. Findings are grouped by check, with every affected resource and its evidence preserved. Severities are `info`, `warning`, and `critical`, corresponding to the underlying INFO, WARN, and ERROR findings.
+
+      The default `--type all --severity info` displays every issue. Use `--fail-on warning` to exit with status 1 when a displayed issue is warning or critical. The severity filter applies before the exit threshold.
+
+      Inspects the local database by default. Use `--remote` for the linked project, or `--remote=<ref|branch|url>` for another target. Security and performance checks use a transaction that is always rolled back for local databases and direct database URLs. Health checks require a remote project: `--type health` rejects local and direct database targets, while `--type all` reports health coverage as unavailable for those targets.
+
+      Remote health coverage consists of four elevated error-rate checks: Data API (`log_data_api_error_rate_high`), Auth (`log_auth_error_rate_high`), Storage (`log_storage_error_rate_high`), and Edge Functions (`log_edge_function_error_rate_high`). It does not cover database CPU, memory, disk, connection saturation, or other project health signals. Complete health coverage means these four checks ran successfully.
+
+      By default, the command prints a table with severity, category, issue title, and the number of affected resources, followed by check coverage. Long titles wrap to fit the terminal. Narrow terminals show stacked fields when the table cannot fit. Unavailable checks include their reason and an incomplete-results warning. An empty result means no issues match the selected severity; it does not establish that the project is healthy.
+
+      Structured output contains `issues` and `checks`. Each issue includes its stable check ID, severity, category, documentation URL, and affected resources. Coverage reports each requested category as complete or unavailable. Remote categories run concurrently. A category that fails due to an API, network, or response-decoding error is reported as unavailable, preserves findings from successful categories, and exits with status 1. Missing or invalid local credentials fail before checks run. Authentication or authorization failures (HTTP 401 or 403) are fatal and do not produce partial results. An unavailable category is never reported as a clean check.
+
+      `supabase db advisors` is planned for deprecation in a future release and remains available alongside `supabase issues`. Its existing flags, defaults, output, and exit behavior remain supported.
+
+      Use `--output-format json` or `--output-format stream-json` for structured output. The legacy `-o` / `--output` flag is not supported by this command. Check IDs identify check types within a project; they are not persistent incident IDs.
+    tags: []
+    links: []
+    usage: supabase issues [flags]
+    subcommands: []
+    flags:
+      - id: fail-on
+        name: --fail-on <[ none | info | warning | critical ]>
+        description: Minimum displayed issue severity to exit with non-zero status.
+        default_value: none
+        accepted_values:
+          - id: none
+            name: none
+            type: '[ none | info | warning | critical ]'
+          - id: info
+            name: info
+            type: '[ none | info | warning | critical ]'
+          - id: warning
+            name: warning
+            type: '[ none | info | warning | critical ]'
+          - id: critical
+            name: critical
+            type: '[ none | info | warning | critical ]'
+      - id: remote
+        name: --remote[=<ref|branch|url>]
+        description: 'Target a remote database: the linked project, or `--remote=<ref|branch|url>`.'
+        default_value: 'false'
+      - id: severity
+        name: --severity <[ info | warning | critical ]>
+        description: 'Minimum issue severity to display: info, warning, critical.'
+        default_value: info
+        accepted_values:
+          - id: info
+            name: info
+            type: '[ info | warning | critical ]'
+          - id: warning
+            name: warning
+            type: '[ info | warning | critical ]'
+          - id: critical
+            name: critical
+            type: '[ info | warning | critical ]'
+      - id: stack
+        name: --stack <string>
+        description: Select a local stack by name, else by ID or unique ID prefix (defaults to SUPABASE_STACK, else the current project stack).
+        default_value: ''
+      - id: type
+        name: --type <[ all | security | performance | health ]>
+        description: 'Type of issues to check: all, security, performance, health.'
+        default_value: all
+        accepted_values:
+          - id: all
+            name: all
+            type: '[ all | security | performance | health ]'
+          - id: security
+            name: security
+            type: '[ all | security | performance | health ]'
+          - id: performance
+            name: performance
+            type: '[ all | security | performance | health ]'
+          - id: health
+            name: health
+            type: '[ all | security | performance | health ]'
   - id: supabase-link
     title: supabase link
     summary: Link to a Supabase project
@@ -3032,6 +3148,10 @@ commands:
     usage: supabase login [flags]
     subcommands: []
     flags:
+      - id: code
+        name: --code <string>
+        description: Verification code shown after opening the sign-in link.
+        default_value: ''
       - id: name
         name: --name <string>
         description: Name that will be used to store token in your settings.
@@ -3040,6 +3160,10 @@ commands:
         name: --no-browser
         description: Do not open browser automatically.
         default_value: 'false'
+      - id: session
+        name: --session <string>
+        description: Sign-in session ID from the link that `supabase login` prints.
+        default_value: ''
       - id: token
         name: --token <string>
         description: Use provided token instead of automatic login flow.
@@ -3055,7 +3179,7 @@ commands:
     flags: []
   - id: supabase-logs
     title: supabase logs
-    summary: Browse local or hosted logs. Arrows select, Enter details, C copies, L loads more logs, and q quits. Custom SQL uses L to rerun. Pipes and machine output read once. Explicit --output-format text disables the viewer. Use --output-format json|stream-json for structured output; -o/--output is unsupported.
+    summary: Browse local or hosted logs
     description: Browse local or hosted logs. Arrows select, Enter details, C copies, L loads more logs, and q quits. Custom SQL uses L to rerun. Pipes and machine output read once. Explicit --output-format text disables the viewer. Use --output-format json|stream-json for structured output; -o/--output is unsupported.
     examples:
       - id: example-1
@@ -3162,7 +3286,7 @@ commands:
         default_value: ''
   - id: supabase-logs-sources
     title: supabase logs sources
-    summary: List supported sources and filters. Hosted entries describe capabilities and do not imply that rows exist. Local entries list retained stack instances. Use --output-format json|stream-json for structured output; -o/--output is unsupported.
+    summary: List supported log sources and filters
     description: List supported sources and filters. Hosted entries describe capabilities and do not imply that rows exist. Local entries list retained stack instances. Use --output-format json|stream-json for structured output; -o/--output is unsupported.
     tags: []
     links: []
@@ -4154,6 +4278,34 @@ commands:
     usage: supabase services [flags]
     subcommands: []
     flags: []
+  - id: supabase-skill
+    title: supabase skill
+    summary: Agent skill guidance for this CLI
+    description: Agent skill guidance for the installed Supabase CLI version.
+    tags: []
+    links: []
+    subcommands:
+      - supabase-skill-display
+    flags: []
+  - id: supabase-skill-display
+    title: supabase skill display
+    summary: Print agent guidance for this CLI version
+    description: Print agent guidance for the installed CLI version. Prints markdown; with --output-format json or stream-json the document is returned in a `markdown` field.
+    examples:
+      - id: example-1
+        name: Print the overview
+        code: supabase skill display
+      - id: example-2
+        name: Return the overview in a markdown field
+        code: supabase skill display --output-format json
+      - id: example-3
+        name: Print the schema-change workflow
+        code: supabase skill display migrations
+    tags: []
+    links: []
+    usage: supabase skill display [topic] [flags]
+    subcommands: []
+    flags: []
   - id: supabase-snippets
     title: supabase snippets
     summary: Manage Supabase SQL snippets
@@ -4518,6 +4670,9 @@ commands:
       - id: example-2
         name: Output status as JSON
         code: supabase status --output-format json
+      - id: example-3
+        name: Output env vars with custom variable names
+        code: supabase status -o env --override-name api.url=NEXT_PUBLIC_SUPABASE_URL
     tags: []
     links: []
     usage: supabase status [flags]
@@ -4525,7 +4680,7 @@ commands:
     flags:
       - id: override-name
         name: --override-name <strings>
-        description: Override specific variable names.
+        description: Override specific variable names in machine-readable output, for example api.url=NEXT_PUBLIC_SUPABASE_URL. [api.url,api.rest_url,api.graphql_url,api.storage_s3_url,api.mcp_url,api.functions_url,db.url,studio.url,mailpit.url,auth.publishable_key,auth.secret_key,auth.jwt_secret,auth.anon_key,auth.service_role_key,storage.s3_access_key_id,storage.s3_secret_access_key,storage.s3_region]
         default_value: '[]'
   - id: supabase-stop
     title: supabase stop
@@ -4786,6 +4941,10 @@ commands:
     usage: supabase test db [path] ... [flags]
     subcommands: []
     flags:
+      - id: jobs
+        name: -j, --jobs <int>
+        description: Maximum number of test files to run in parallel. Use it only for independent test files. Files that change the same database objects, share fixture rows, or need a setup file to run first can fail when run in parallel.
+        default_value: ''
       - id: remote
         name: --remote[=<ref|branch|url>]
         description: 'Target a remote database: the linked project, or `--remote=<ref|branch|url>`.'

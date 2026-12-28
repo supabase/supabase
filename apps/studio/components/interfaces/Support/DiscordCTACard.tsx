@@ -1,5 +1,4 @@
 import { AnimatePresence, motion } from 'motion/react'
-import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import SVG from 'react-inlinesvg'
 import { Button } from 'ui'
@@ -60,7 +59,12 @@ export const DiscordCTACard = ({ organizationSlug }: DiscordCTACardProps) => {
                   </p>
                 </div>
 
-                <Link href="https://discord.supabase.com" target="_blank" rel="noreferrer">
+                <a
+                  href="https://discord.supabase.com"
+                  target="_blank"
+                  rel="noreferrer noopener"
+                  aria-label="Ask on Discord"
+                >
                   <Button
                     size="tiny"
                     variant="secondary"
@@ -69,7 +73,7 @@ export const DiscordCTACard = ({ organizationSlug }: DiscordCTACardProps) => {
                   >
                     <span style={{ color: '#404EED' }}>Ask on Discord</span>
                   </Button>
-                </Link>
+                </a>
               </div>
             </div>
           </div>

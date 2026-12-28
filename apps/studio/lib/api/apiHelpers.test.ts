@@ -1,11 +1,12 @@
-import type { IncomingHttpHeaders } from 'node:http'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
   commaSeparatedStringIntoArray,
   constructHeaders,
-  fromNodeHeaders,
   getBearerToken,
+  getSearchParamsRecord,
+  InvalidJsonError,
+  parseJsonBody,
   toSnakeCase,
   zBooleanString,
 } from './apiHelpers'
@@ -175,6 +176,17 @@ describe('apiHelpers', () => {
     })
   })
 
+  describe('getSearchParamsRecord', () => {
+    it('maps single params to strings and repeated params to arrays', () => {
+      const searchParams = new URLSearchParams('name=foo&ids=a&ids=b&empty=')
+      expect(getSearchParamsRecord(searchParams)).toEqual({
+        name: 'foo',
+        ids: ['a', 'b'],
+        empty: '',
+      })
+    })
+  })
+
   describe('commaSeparatedStringIntoArray', () => {
     it('should split comma-separated string into array', () => {
       const result = commaSeparatedStringIntoArray('a,b,c')
@@ -207,57 +219,6 @@ describe('apiHelpers', () => {
     })
   })
 
-  describe('fromNodeHeaders', () => {
-    it('should convert simple node headers to fetch headers', () => {
-      const nodeHeaders: IncomingHttpHeaders = {
-        'content-type': 'application/json',
-        authorization: 'Bearer token',
-      }
-
-      const result = fromNodeHeaders(nodeHeaders)
-
-      expect(result.get('content-type')).toBe('application/json')
-      expect(result.get('authorization')).toBe('Bearer token')
-    })
-
-    it('should skip undefined values', () => {
-      const nodeHeaders: IncomingHttpHeaders = {
-        'content-type': 'application/json',
-        authorization: undefined,
-        accept: 'application/json',
-      }
-
-      const result = fromNodeHeaders(nodeHeaders)
-
-      expect(result.get('content-type')).toBe('application/json')
-      expect(result.get('authorization')).toBeNull()
-      expect(result.get('accept')).toBe('application/json')
-    })
-
-    it('should handle empty headers object', () => {
-      const nodeHeaders: IncomingHttpHeaders = {}
-      const result = fromNodeHeaders(nodeHeaders)
-
-      expect(Array.from(result.keys())).toEqual([])
-    })
-
-    it('should handle mixed array and string values', () => {
-      const nodeHeaders: IncomingHttpHeaders = {
-        'content-type': 'application/json',
-        'x-custom': ['value1', 'value2'],
-        authorization: 'Bearer token',
-        'x-empty': undefined,
-      }
-
-      const result = fromNodeHeaders(nodeHeaders)
-
-      expect(result.get('content-type')).toBe('application/json')
-      expect(result.get('authorization')).toBe('Bearer token')
-      expect(result.get('x-empty')).toBeNull()
-      expect(result.get('x-custom')).toBe('value1, value2')
-    })
-  })
-
   describe('getBearerToken', () => {
     it.each([
       ['Bearer abc.def', 'abc.def'],
@@ -287,6 +248,54 @@ describe('apiHelpers', () => {
 
       expect(token).toBeNull()
       expect(elapsed).toBeLessThan(100)
+    })
+  })
+
+  describe('parseJsonBody', () => {
+    it.each<[string | undefined, unknown]>([
+      ['{"query":"select 1"}', { query: 'select 1' }],
+      ['[1,"two",null]', [1, 'two', null]],
+      ['"hello"', 'hello'],
+      ['42', 42],
+      ['null', null],
+      ['', {}],
+      [undefined, {}],
+    ])('parses valid JSON body %s', async (body, expected) => {
+      const request = new Request('http://localhost/api/test', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body,
+      })
+      expect(await parseJsonBody(request)).toEqual(expected)
+    })
+
+    it('parses JSON sent with a text/plain content type', async () => {
+      const request = new Request('http://localhost/api/test', {
+        method: 'POST',
+        headers: { 'content-type': 'text/plain;charset=UTF-8' },
+        body: JSON.stringify({ filenames: ['a/b.png'] }),
+      })
+      expect(await parseJsonBody(request)).toEqual({ filenames: ['a/b.png'] })
+    })
+
+    it.each(['{', '[1,', 'undefined', '   ', '{"trailing":1,}'])(
+      'throws InvalidJsonError for malformed JSON: %s',
+      async (body) => {
+        const request = new Request('http://localhost/api/test', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body,
+        })
+        await expect(parseJsonBody(request)).rejects.toBeInstanceOf(InvalidJsonError)
+      }
+    )
+
+    it('rethrows body-read failures instead of masking them as InvalidJsonError', async () => {
+      const request = new Request('http://localhost/api/test', { method: 'POST', body: '{}' })
+      const readError = new Error('Stream aborted')
+      vi.spyOn(request, 'text').mockRejectedValue(readError)
+
+      await expect(parseJsonBody(request)).rejects.toBe(readError)
     })
   })
 })

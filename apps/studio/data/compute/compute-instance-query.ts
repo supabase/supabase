@@ -4,10 +4,8 @@ import { computeInstanceRefetchInterval, parseComputeInstance } from './compute.
 import { computeKeys } from './keys'
 import { get, handleError, unguarded } from '@/data/fetchers'
 import { IS_PLATFORM } from '@/lib/constants'
-import type { StudioError } from '@/lib/errors/studio-errors'
 
 export type ComputeInstanceVariables = { projectRef?: string; name?: string }
-export type ComputeInstanceError = StudioError
 
 async function getComputeInstance(
   { projectRef, name }: ComputeInstanceVariables,
@@ -25,8 +23,6 @@ async function getComputeInstance(
   if (error) return handleError(error)
   return parseComputeInstance(data.data)
 }
-
-export type ComputeInstanceData = Awaited<ReturnType<typeof getComputeInstance>>
 
 export const computeInstanceQueryOptions = ({ projectRef, name }: ComputeInstanceVariables) =>
   queryOptions({

@@ -1,7 +1,8 @@
 import type { UIMessage as MessageType } from '@ai-sdk/react'
+import { Link } from '@tanstack/react-router'
 import { ArrowUpRightIcon } from 'lucide-react'
-import Link from 'next/link'
 import {
+  isValidElement,
   lazy,
   Suspense,
   useCallback,
@@ -11,7 +12,7 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react'
-import type { JSX } from 'react'
+import type { ComponentProps, JSX, ReactElement, ReactNode } from 'react'
 import type { StreamdownProps } from 'streamdown'
 import {
   AiIconAnimation,
@@ -24,7 +25,10 @@ import {
   cn,
   Skeleton,
 } from 'ui'
+import { CodeBlock, type CodeBlockLang } from 'ui-patterns/CodeBlock'
 
+import { Hyperlink, useStudioBaseUrl } from './MarkdownSafeComponents'
+import { blockedHtmlComponents, remarkEscapeRawHtml } from './remarkEscapeRawHtml'
 import {
   ASSISTANT_HANDOFF_QUERY_PARAM,
   buildSupportAssistantPrompt,
@@ -166,7 +170,12 @@ export function SupportAssistantSuccessCardContent({
         <CardContent>
           <Button asChild size="tiny" iconRight={<ArrowUpRightIcon size={14} strokeWidth={1.5} />}>
             <Link
-              href={`/project/${request.projectRef}?sidebar=ai-assistant&${ASSISTANT_HANDOFF_QUERY_PARAM}=${handoffToken}`}
+              to="/project/$ref"
+              params={{ ref: request.projectRef ?? '_' }}
+              search={{
+                sidebar: 'ai-assistant',
+                [ASSISTANT_HANDOFF_QUERY_PARAM]: handoffToken,
+              }}
               onClick={() =>
                 track(
                   'support_assistant_follow_up_card_clicked',
@@ -275,11 +284,16 @@ function SupportAssistantResponsePreview({ chat }: { chat: SupportAssistantPrevi
 }
 
 function SupportAssistantPreviewMarkdown({ children }: { children: string }) {
+  const studioBaseUrl = useStudioBaseUrl()
+
   return (
     <Suspense fallback={null}>
       <Streamdown
         className="prose prose-sm dark:prose-dark max-w-none space-y-3 text-sm text-foreground-light prose-p:my-0 prose-strong:font-medium prose-strong:text-foreground prose-code:text-xs prose-li:my-0 prose-ul:my-0 prose-ol:my-0"
         components={supportAssistantPreviewMarkdownComponents}
+        remarkPlugins={supportAssistantPreviewRemarkPlugins}
+        // Without an origin, Streamdown replaces relative links with blocked text.
+        defaultOrigin={studioBaseUrl}
       >
         {children}
       </Streamdown>
@@ -291,9 +305,70 @@ function SupportAssistantPreviewImage({ src }: JSX.IntrinsicElements['img']) {
   return <span className="font-mono text-foreground-lighter">[Image: {src?.toString()}]</span>
 }
 
-const supportAssistantPreviewMarkdownComponents: StreamdownProps['components'] = {
-  img: SupportAssistantPreviewImage,
+// The preview sits inside a clickable card, so link and confirmation dialog events must not
+// bubble up and open the Assistant (React events bubble through the dialog's portal too).
+function SupportAssistantPreviewLink(props: ComponentProps<typeof Hyperlink>) {
+  return (
+    <span
+      onClick={(event) => event.stopPropagation()}
+      onKeyDown={(event) => event.stopPropagation()}
+    >
+      <Hyperlink {...props} />
+    </span>
+  )
 }
+
+// The preview shows code as highlighted text only; runnable blocks and diagrams are left to the full Assistant view.
+function SupportAssistantPreviewInlineCode({ children }: { children?: ReactNode }) {
+  return <code className="text-xs">{children}</code>
+}
+
+type CodeElementProps = { className?: string; children?: ReactNode }
+
+function SupportAssistantPreviewPre({ children }: { children?: ReactNode }) {
+  const codeElement = (Array.isArray(children) ? children : [children]).find(
+    (child): child is ReactElement<CodeElementProps> => isValidElement<CodeElementProps>(child)
+  )
+
+  if (!codeElement) {
+    return <pre className="w-auto overflow-x-auto not-prose my-4">{children}</pre>
+  }
+
+  const { className, children: codeChildren } = codeElement.props
+  const language = className?.replace('language-', '') || 'sql'
+  const value = Array.isArray(codeChildren)
+    ? codeChildren.map((node) => (typeof node === 'string' ? node : '')).join('')
+    : typeof codeChildren === 'string'
+      ? codeChildren
+      : ''
+
+  return (
+    <div className="w-auto overflow-x-hidden not-prose my-4">
+      <CodeBlock
+        hideLineNumbers
+        // The copy button and contenteditable focus would conflict with the clickable card
+        hideCopy
+        focusable={false}
+        value={value}
+        language={language as CodeBlockLang}
+        className={cn(
+          'my-4 max-h-96 max-w-none block border rounded-sm bg-transparent! py-3! px-3.5! text-foreground',
+          '[&>code]:m-0 [&>code>span]:flex [&>code>span]:flex-wrap [&>code]:block [&>code>span]:text-foreground'
+        )}
+      />
+    </div>
+  )
+}
+
+const supportAssistantPreviewMarkdownComponents: StreamdownProps['components'] = {
+  ...blockedHtmlComponents,
+  a: SupportAssistantPreviewLink,
+  img: SupportAssistantPreviewImage,
+  code: SupportAssistantPreviewInlineCode,
+  pre: SupportAssistantPreviewPre,
+}
+
+const supportAssistantPreviewRemarkPlugins = [remarkEscapeRawHtml]
 
 function SupportAssistantResponseLoadingSkeleton() {
   return (

@@ -105,6 +105,36 @@ function getUnlistedEntityIds({
   return [...ids]
 }
 
+/**
+ * Whether the server-fetched snippet lists can be trusted to prune tabs against.
+ *
+ * A snippet's first save flips it to `saved` before the list invalidation lands, which
+ * ends the never-persisted protection in `useSqlEditorTabsCleanup`. Pruning against the
+ * list during that refetch would drop the tab of the snippet that was just saved, so wait
+ * for the private list to settle.
+ */
+export function canPruneSqlTabs({
+  isListSuccess,
+  isListFetching,
+  isListPaused,
+  isLogsSectionVisible,
+  isLogsSettled,
+}: {
+  isListSuccess: boolean
+  isListFetching: boolean
+  // A refetch that is waiting on connectivity reports `isFetching: false`, but the list is
+  // still the pre-save copy.
+  isListPaused: boolean
+  isLogsSectionVisible: boolean
+  isLogsSettled: boolean
+}) {
+  // Wait for the logs query to settle (when enabled) so a logs failure doesn't
+  // freeze database-tab cleanup.
+  return (
+    isListSuccess && !isListFetching && !isListPaused && (!isLogsSectionVisible || isLogsSettled)
+  )
+}
+
 export function useSqlEditorTabsCleanup() {
   const tabs = useTabsStateSnapshot()
   const tabMapRef = useLatest(tabs.tabsMap)

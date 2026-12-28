@@ -1,5 +1,7 @@
+import { OAuthScope } from '@supabase/shared-types/out/constants'
 import { useQuery } from '@tanstack/react-query'
 import { components } from 'api-types'
+import { z } from 'zod'
 
 import { oauthAppKeys } from './keys'
 import { get, handleError } from '@/data/fetchers'
@@ -10,7 +12,9 @@ export type OAuthAppsVariables = {
   slug?: string
 }
 
-export type OAuthApp = components['schemas']['OAuthAppResponse_Output']
+export type OAuthApp = Omit<components['schemas']['OAuthAppResponse_Output'], 'scopes'> & {
+  scopes?: OAuthScope[]
+}
 
 export async function getOAuthApps({ slug }: OAuthAppsVariables) {
   if (!slug) throw new Error('Organization slug is required')
@@ -20,7 +24,10 @@ export async function getOAuthApps({ slug }: OAuthAppsVariables) {
   })
 
   if (error) handleError(error)
-  return data
+  return data.map((app): OAuthApp => ({
+    ...app,
+    scopes: z.array(z.nativeEnum(OAuthScope)).optional().parse(app.scopes),
+  }))
 }
 
 export type OAuthAppsData = Awaited<ReturnType<typeof getOAuthApps>>

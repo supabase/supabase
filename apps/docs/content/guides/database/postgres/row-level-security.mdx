@@ -166,7 +166,7 @@ to anon, authenticated
 using ( true );
 ```
 
-```sql supabase/tests/announcements_rls_test.sql
+```sql name=supabase/tests/announcements_rls_test.sql
 -- File: supabase/tests/announcements_rls_test.sql
 -- Create: supabase test new announcements_rls
 -- Run:    supabase test db
@@ -321,7 +321,7 @@ using ( (select auth.uid()) = user_id );
 
 When you adapt those four policies to a table, add this file for that table. The path is `supabase/tests/<table>_rls_test.sql`. For a table users share, also assert that a member who is not the owner can perform the operations its policies allow, and that a non-member cannot.
 
-```sql supabase/tests/profiles_rls_test.sql
+```sql name=supabase/tests/profiles_rls_test.sql
 -- File: supabase/tests/profiles_rls_test.sql
 -- Create: supabase test new profiles_rls
 -- Run:    supabase test db
@@ -672,7 +672,7 @@ Not all information present in the JWT should be used in RLS policies. For insta
 
 Returns the JWT of the user making the request. Anything that you store in the user's `raw_app_meta_data` column or the `raw_user_meta_data` column will be accessible using this function. It's important to know the distinction between these two:
 
-- `raw_user_meta_data` - can be updated by the authenticated user using the `supabase.auth.update()` function. It is not a good place to store authorization data.
+- `raw_user_meta_data` - can be updated by the authenticated user using the `supabase.auth.updateUser()` function. It is not a good place to store authorization data.
 - `raw_app_meta_data` - cannot be updated by the user, so it's a good place to store authorization data.
 
 To build role-based policies from custom claims, refer to [Custom claims and role-based access control (RBAC)](/docs/guides/api/custom-claims-and-role-based-access-control-rbac).

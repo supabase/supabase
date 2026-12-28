@@ -1,6 +1,4 @@
-'use client'
-
-import { useLocation } from '@tanstack/react-router'
+import { getRouteApi, useLocation } from '@tanstack/react-router'
 import { useIsMFAEnabled, useParams } from 'common'
 import {
   BlocksIcon,
@@ -33,9 +31,12 @@ export interface OrgMenuContentProps {
   onCloseSheet?: () => void
 }
 
+const rootRouteApi = getRouteApi('__root__')
+
 export function OrgMenuContent({ onCloseSheet }: OrgMenuContentProps) {
   const pathname = useLocation({ select: (location) => location.pathname })
-  const { slug, orgSlug } = useParams()
+  const { slug } = useParams()
+  const orgSlug = rootRouteApi.useSearch({ select: (s) => s.orgSlug })
   const organizationSlug: string = slug ?? orgSlug ?? ''
   const { data: org } = useSelectedOrganizationQuery()
   const isUserMFAEnabled = useIsMFAEnabled()

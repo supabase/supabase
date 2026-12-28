@@ -13,15 +13,33 @@ Every [Compute Add-On](/docs/guides/platform/compute-and-disk) has a pre-configu
 
 You can change how many database connections each pooler can open by altering the pool size in the "Connection pooling" section of the [Database Settings](/dashboard/project/_/database/settings):
 
-![Connection Info and Certificate.](/docs/img/database/pool-size.png)
+![Connection pooling settings, showing the Pool Size and Max Client Connections fields.](/docs/img/database/pool-size.png)
 
-The general rule is that if you are heavily using the PostgREST database API, you should be conscientious about raising your pool size past 40% of the Database Max Connections. Otherwise, you can commit 80% to the pool. This leaves adequate room for the Authentication server and other utilities.
+**Max client connections** is a different limit. It caps how many clients can connect to a pooler at once, it's fixed by your compute size, and it doesn't consume database connections. For more information about the two limits, see [client connections and backend connections](/docs/guides/database/connecting-to-postgres/pooling-and-limits#client-connections-and-backend-connections).
 
-These numbers are generalizations and depends on other Supabase products that you use and the extent of their usage. The actual values depend on your concurrent peak connection usage. For instance, if you were only using 80 connections in a week period and your database max connections is set to 500, then realistically you could allocate the difference of 420 (minus a reasonable buffer) to service more demand.
+The general rule is that if you are heavily using the PostgREST database API, you should be conscientious about raising your pool size past 40% of the Database Max Connections. Otherwise, you can commit 80% to the pool. This leaves adequate room for Auth, Realtime, and the other Supabase services that hold their own connections.
+
+These numbers are generalizations and depend on other Supabase products that you use and the extent of their usage. The actual values depend on your concurrent peak connection usage. For instance, if you were only using 80 connections in a week period and your database max connections is set to 500, then realistically you could allocate the difference of 420 (minus a reasonable buffer) to service more demand.
 
 This pool size applies per database user (role), not as a single total for the whole project. Each distinct role that connects through a [pooler](/docs/guides/database/connecting-to-postgres/pooling-and-limits) gets its own pool of up to this many direct Postgres connections, so the total connections poolers can open scale with the number of roles in use.
 
 The value defaults to a size based on your project's [Compute add-on](/docs/guides/platform/compute-and-disk#limits-and-constraints).
+
+### Supabase services with their own connection pools
+
+Your database's `max_connections` covers more than the poolers. The Data API, Auth, and Realtime each keep their own connections, and every one of those connections counts towards the same total.
+
+| Service              | Pools it holds                                                                                                       | Where to set the size                                                                                                                          |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| Data API (PostgREST) | One                                                                                                                  | **Pool size** in [Data API settings](/dashboard/project/_/integrations/data_api/settings)                                                      |
+| Auth                 | One                                                                                                                  | **Maximum connections** in [Auth performance settings](/dashboard/project/_/auth/performance)                                                  |
+| Realtime             | Several. For the full list, see [Realtime database connections](/docs/guides/realtime/concepts#database-connections) | **Database connection pool size** and **Postgres Changes connection pool size** in [Realtime settings](/dashboard/project/_/realtime/settings) |
+
+The Data API pool size is unset by default, and Supabase sizes it from your compute size. The Supabase Dashboard leaves the field empty rather than showing that value. Auth takes either a percent of `max_connections` or an absolute number of connections.
+
+Storage connects through the shared pooler instead of holding its own pool. It connects as its own database role, so it gets a separate pool of up to the pool size, in addition to your application's pool. For more information about how the pool size applies to each role, see the [Supavisor FAQ](/kb/troubleshooting/supavisor-faq-YyP5tI).
+
+Add these pools to your direct connections and the connections your poolers open. Each pooler can open up to the pool size for every combination of role and database that connects through it. The total has to stay under `max_connections`.
 
 ## Monitoring connections
 

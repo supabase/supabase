@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import { Link } from '@tanstack/react-router'
 import {
   Badge,
   Button,
@@ -132,7 +132,7 @@ export const ProjectAccessSection = () => {
                     </div>
                     {!!organization?.slug && (
                       <Button asChild>
-                        <Link href={`/org/${organization.slug}/team`}>
+                        <Link to="/org/$slug/team" params={{ slug: organization.slug }}>
                           {hasLimitedVisibility ? 'View team' : 'Manage members'}
                         </Link>
                       </Button>

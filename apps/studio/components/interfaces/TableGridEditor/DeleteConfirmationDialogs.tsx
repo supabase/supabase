@@ -1,6 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
 import { ExternalLinkIcon } from 'lucide-react'
-import Link from 'next/link'
 import { toast } from 'sonner'
 import { Alert, AlertDescription, AlertTitle, Button, Checkbox } from 'ui'
 import ConfirmationModal from 'ui-patterns/Dialogs/ConfirmationModal'
@@ -359,13 +358,13 @@ export const DeleteConfirmationDialogs = ({
               </AlertTitle>
               <AlertDescription>
                 <Button asChild size="tiny" icon={<ExternalLinkIcon />}>
-                  <Link
+                  <a
                     href="https://www.postgresql.org/docs/current/ddl-depend.html"
                     target="_blank"
                     rel="noreferrer"
                   >
                     About dependency tracking
-                  </Link>
+                  </a>
                 </Button>
               </AlertDescription>
             </Alert>
@@ -445,13 +444,13 @@ export const DeleteConfirmationDialogs = ({
               </AlertDescription>
               <AlertDescription className="mt-4">
                 <Button asChild size="tiny" icon={<ExternalLinkIcon />}>
-                  <Link
+                  <a
                     href="https://www.postgresql.org/docs/current/ddl-depend.html"
                     target="_blank"
                     rel="noreferrer"
                   >
                     About dependency tracking
-                  </Link>
+                  </a>
                 </Button>
               </AlertDescription>
             </Alert>
@@ -576,13 +575,13 @@ const DropEntityConfirmationModal = ({
             </AlertDescription>
             <AlertDescription className="mt-4">
               <Button asChild size="tiny" icon={<ExternalLinkIcon />}>
-                <Link
+                <a
                   href="https://www.postgresql.org/docs/current/ddl-depend.html"
                   target="_blank"
                   rel="noreferrer"
                 >
                   About dependency tracking
-                </Link>
+                </a>
               </Button>
             </AlertDescription>
           </Alert>

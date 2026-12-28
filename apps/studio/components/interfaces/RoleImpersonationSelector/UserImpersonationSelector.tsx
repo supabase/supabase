@@ -1,7 +1,7 @@
 import { keepPreviousData } from '@tanstack/react-query'
 import { useDebounce } from '@uidotdev/usehooks'
 import { ChevronsUpDownIcon, Loader2Icon, UserIcon, XIcon } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useId, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import {
   Button,
@@ -27,6 +27,7 @@ import { FormItemLayout } from 'ui-patterns/form/FormItemLayout/FormItemLayout'
 import { InfoTooltip } from 'ui-patterns/info-tooltip'
 
 import { getDisplayName } from '../Auth/Users/Users.utils'
+import type { RoleImpersonationTelemetrySurface } from './useRoleImpersonationSelection'
 import { AlertError } from '@/components/ui/AlertError'
 import { InlineLink } from '@/components/ui/InlineLink'
 import { User, useUsersInfiniteQuery } from '@/data/auth/users-infinite-query'
@@ -34,6 +35,7 @@ import { useCustomAccessTokenHookDetails } from '@/hooks/misc/useCustomAccessTok
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { DOCS_URL } from '@/lib/constants'
 import type { StudioError } from '@/lib/errors/studio-errors'
+import { useTrack } from '@/lib/telemetry/track'
 import type { RoleImpersonationController } from '@/state/role-impersonation-state'
 
 type AuthenticatorAssuranceLevels = 'aal1' | 'aal2'
@@ -43,13 +45,17 @@ type UserImpersonationSelectorProps = {
   state: RoleImpersonationController
   disabled?: boolean
   onUserImpersonationCleared?: () => void
+  /** The editor the selector is in. Applying a user is tracked only when it is set. */
+  telemetrySurface?: RoleImpersonationTelemetrySurface
 }
 
 export const UserImpersonationSelector = ({
   state,
   disabled = false,
   onUserImpersonationCleared,
+  telemetrySurface,
 }: UserImpersonationSelectorProps) => {
+  const track = useTrack()
   const [searchText, setSearchText] = useState('')
   const [aal, setAal] = useState<AuthenticatorAssuranceLevels>(() =>
     state.role?.type === 'postgrest' && state.role.role === 'authenticated'
@@ -112,6 +118,11 @@ export const UserImpersonationSelector = ({
   const isUserSelected = Boolean(displayName)
   const customAccessTokenHookDetails = useCustomAccessTokenHookDetails(project?.ref)
 
+  function trackAuthenticatedRole() {
+    if (telemetrySurface === undefined) return
+    track('role_impersonation_updated', { role: 'authenticated', surface: telemetrySurface })
+  }
+
   async function impersonateUser(user: User) {
     setIsImpersonateLoading(true)
 
@@ -132,6 +143,7 @@ export const UserImpersonationSelector = ({
         },
         customAccessTokenHookDetails
       )
+      trackAuthenticatedRole()
     } catch (error) {
       toast.error(`Failed to impersonate user: ${(error as StudioError).message}`)
     } finally {
@@ -162,6 +174,7 @@ export const UserImpersonationSelector = ({
         },
         customAccessTokenHookDetails
       )
+      trackAuthenticatedRole()
     } catch (error) {
       toast.error(`Failed to impersonate user: ${(error as StudioError).message}`)
     } finally {
@@ -376,6 +389,8 @@ const ImpersonationControl = ({
   setExternalUserId,
   impersonateExternalUser,
 }: ImpersonationControlProps) => {
+  const userListboxId = useId()
+
   if (displayName) {
     return (
       <div className="flex min-w-0 items-center gap-2">
@@ -430,13 +445,20 @@ const ImpersonationControl = ({
           role="combobox"
           aria-label="Find user"
           aria-expanded={isUserComboboxOpen}
+          aria-controls={userListboxId}
           className="w-full justify-between"
           iconRight={<ChevronsUpDownIcon className="shrink-0 text-foreground-muted" size={14} />}
         >
           Email, name, or ID
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="p-0" side="bottom" align="start" sameWidthAsTrigger>
+      <PopoverContent
+        id={userListboxId}
+        className="p-0"
+        side="bottom"
+        align="start"
+        sameWidthAsTrigger
+      >
         <Command shouldFilter={false}>
           <CommandInput
             placeholder="Email, name, or ID"

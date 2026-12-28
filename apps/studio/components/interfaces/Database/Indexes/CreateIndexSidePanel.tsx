@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
+import { Link } from '@tanstack/react-router'
 import { CheckIcon, ChevronsUpDownIcon, Loader2Icon } from 'lucide-react'
-import Link from 'next/link'
 import { Fragment, useEffect, useMemo, useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -511,15 +511,17 @@ CREATE INDEX ON "${selectedSchema}"."${selectedEntity}" USING ${selectedIndexTyp
                   <div className="flex items-center justify-between">
                     <p className="text-sm">Preview of SQL statement</p>
                     <Button asChild>
-                      <Link
-                        href={
-                          project !== undefined
-                            ? `/project/${project.ref}/sql/new?content=${generatedSQL}`
-                            : '/'
-                        }
-                      >
-                        Open in SQL Editor
-                      </Link>
+                      {project !== undefined ? (
+                        <Link
+                          to="/project/$ref/sql/$id"
+                          params={{ ref: project.ref, id: 'new' }}
+                          search={{ content: generatedSQL }}
+                        >
+                          Open in SQL Editor
+                        </Link>
+                      ) : (
+                        <Link to="/">Open in SQL Editor</Link>
+                      )}
                     </Button>
                   </div>
                 </SheetSection>

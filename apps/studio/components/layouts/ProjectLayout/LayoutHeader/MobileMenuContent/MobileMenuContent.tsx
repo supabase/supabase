@@ -1,5 +1,3 @@
-'use client'
-
 import { useLocation } from '@tanstack/react-router'
 import { useFlag, useParams } from 'common'
 import { Home } from 'icons'

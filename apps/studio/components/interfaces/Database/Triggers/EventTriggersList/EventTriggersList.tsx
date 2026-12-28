@@ -1,6 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
 import { DatabaseZapIcon, PlusIcon, SearchIcon } from 'lucide-react'
-import { parseAsJson, parseAsString, useQueryState } from 'nuqs'
 import { useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import {
@@ -22,10 +21,7 @@ import { EventTriggerList } from './EventTriggerList'
 import { generateEventTriggerCreateSQL, type EventTrigger } from './EventTriggerList.utils'
 import { DEFAULT_EVENT_TRIGGER_SQL, EVENT_TRIGGER_TEMPLATES } from './EventTriggers.constants'
 import { DeleteEventTrigger } from '@/components/interfaces/Database/Triggers/DeleteEventTrigger'
-import {
-  ReportsSelectFilter,
-  selectFilterSchema,
-} from '@/components/interfaces/Reports/v2/ReportsSelectFilter'
+import { ReportsSelectFilter } from '@/components/interfaces/Reports/v2/ReportsSelectFilter'
 import { SIDEBAR_KEYS } from '@/components/layouts/ProjectLayout/LayoutSidebar/LayoutSidebarProvider'
 import { AlertError } from '@/components/ui/AlertError'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
@@ -34,6 +30,7 @@ import { NoPermission } from '@/components/ui/NoPermission'
 import { Shortcut } from '@/components/ui/Shortcut'
 import { useDatabaseEventTriggerDeleteMutation } from '@/data/database-event-triggers/database-event-trigger-delete-mutation'
 import { databaseEventTriggersQueryOptions } from '@/data/database-event-triggers/database-event-triggers-query'
+import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { DOCS_URL } from '@/lib/constants'
 import { getWriteGrantToastMessage, useGrant } from '@/lib/grants'
@@ -46,18 +43,17 @@ import { useShortcut } from '@/state/shortcuts/useShortcut'
 import { useSidebarManagerSnapshot } from '@/state/sidebar-manager-state'
 
 const DEFAULT_OWNER_FILTER = ['postgres']
+const { useQueryStates } = createQueryHooks('/project/$ref/database/triggers/event')
 
 export const EventTriggersList = () => {
   const { data: project } = useSelectedProjectQuery()
-  const [filterString, setFilterString] = useQueryState(
-    'search',
-    parseAsString.withDefault('').withOptions({ history: 'replace', clearOnDefault: true })
-  )
-  const [ownerFilter, setOwnerFilter] = useQueryState(
-    'owner',
-    parseAsJson(selectFilterSchema.parse)
-  )
-  const ownerFilterValue = ownerFilter ?? DEFAULT_OWNER_FILTER
+  const [
+    { search: filterString = '', owner: ownerFilterValue = DEFAULT_OWNER_FILTER },
+    setFilters,
+  ] = useQueryStates(['search', 'owner'])
+  const setFilterString = (value: string) => {
+    void setFilters({ search: value || undefined })
+  }
   const [triggerToDelete, setTriggerToDelete] = useState<EventTrigger | null>(null)
   const searchInputRef = useRef<HTMLInputElement>(null)
   const { openSidebar } = useSidebarManagerSnapshot()
@@ -180,8 +176,7 @@ export const EventTriggersList = () => {
   )
 
   useShortcut(SHORTCUT_IDS.LIST_PAGE_RESET_FILTERS, () => {
-    setFilterString('')
-    setOwnerFilter(null)
+    void setFilters(null)
   })
 
   const showEmptyState = useMemo(() => {
@@ -235,7 +230,7 @@ export const EventTriggersList = () => {
               value: owner,
             }))}
             value={ownerFilterValue}
-            onChange={setOwnerFilter}
+            onChange={(values) => void setFilters({ owner: values })}
             showSearch
           />
         </div>
