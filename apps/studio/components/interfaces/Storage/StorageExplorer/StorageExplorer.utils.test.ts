@@ -175,10 +175,10 @@ describe('sanitizeNameForDuplicateInColumn', () => {
     expect(sanitizeNameForDuplicateInColumn(state, { name: 'file.txt' })).toBe('file.txt')
   })
 
-  it('is case-insensitive when detecting duplicates', () => {
+  it('treats names that differ only by case as distinct', () => {
     const state = makeState([[{ name: 'FILE.TXT' }]])
-    expect(sanitizeNameForDuplicateInColumn(state, { name: 'file.txt' })).toBeNull()
-    expect(toast.error).toHaveBeenCalled()
+    expect(sanitizeNameForDuplicateInColumn(state, { name: 'file.txt' })).toBe('file.txt')
+    expect(toast.error).not.toHaveBeenCalled()
   })
 
   it('skips items that are currently being edited', () => {
@@ -198,11 +198,11 @@ describe('sanitizeNameForDuplicateInColumn', () => {
       ).toBe('file (1).txt')
     })
 
-    it('matches a reserved name case-insensitively, like a column name', () => {
+    it('matches a reserved name case-sensitively, like a column name', () => {
       const state = makeState([[{ name: 'other.txt' }]])
       expect(
         sanitizeNameForDuplicateInColumn(state, { name: 'file.txt', reservedNames: ['FILE.TXT'] })
-      ).toBeNull()
+      ).toBe('file.txt')
     })
   })
 
@@ -267,10 +267,10 @@ describe('sanitizeNameForDuplicateInColumn', () => {
       expect(existingNames).not.toContain(result)
     })
 
-    it('counts suffixes case-insensitively, matching the clash check', () => {
-      const state = makeState([[{ name: 'file.txt' }, { name: 'file (1).txt' }]])
+    it('counts suffixes case-sensitively, matching the clash check', () => {
+      const state = makeState([[{ name: 'File.txt' }, { name: 'file (1).txt' }]])
       expect(sanitizeNameForDuplicateInColumn(state, { name: 'File.txt', autofix: true })).toBe(
-        'File (2).txt'
+        'File (1).txt'
       )
     })
 
@@ -554,10 +554,10 @@ describe('getUploadNameConflicts', () => {
     ).toEqual(['photo.png'])
   })
 
-  it('matches case-insensitively, the way the rename fallback does', () => {
+  it('does not treat a name differing only by case as a conflict', () => {
     expect(
       getUploadNameConflicts({ fileNames: ['Photo.PNG'], existingNames: ['photo.png'] })
-    ).toEqual(['Photo.PNG'])
+    ).toEqual([])
   })
 
   it('returns nothing when every name is free', () => {

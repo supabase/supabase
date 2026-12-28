@@ -308,7 +308,6 @@ import { Route as ApiV1ProjectsRefFunctionsSlugBodyRouteImport } from './routes/
 import { Route as ProjectRefIntegrationsIdPageIdChildIdIndexRouteImport } from './routes/project/$ref/integrations/$id/$pageId/$childId/index'
 import { Route as ApiPlatformProjectsRefAnalyticsLogDrainsUuidTestRouteImport } from './routes/api/platform/projects/$ref/analytics/log-drains/$uuid/test'
 import { Route as ApiPlatformStorageRefBucketsIdObjectsIndexRouteImport } from './routes/api/platform/storage/$ref/buckets/$id/objects/index'
-import { Route as ApiPlatformStorageRefBucketsIdObjectsListRouteImport } from './routes/api/platform/storage/$ref/buckets/$id/objects/list'
 import { Route as ApiPlatformStorageRefBucketsIdObjectsListV2RouteImport } from './routes/api/platform/storage/$ref/buckets/$id/objects/list-v2'
 import { Route as ApiPlatformStorageRefBucketsIdObjectsMoveRouteImport } from './routes/api/platform/storage/$ref/buckets/$id/objects/move'
 import { Route as ApiPlatformStorageRefBucketsIdObjectsPublicUrlRouteImport } from './routes/api/platform/storage/$ref/buckets/$id/objects/public-url'
@@ -1980,12 +1979,6 @@ const ApiPlatformStorageRefBucketsIdObjectsIndexRoute =
     path: '/api/platform/storage/$ref/buckets/$id/objects/',
     getParentRoute: () => rootRouteImport,
   } as any)
-const ApiPlatformStorageRefBucketsIdObjectsListRoute =
-  ApiPlatformStorageRefBucketsIdObjectsListRouteImport.update({
-    id: '/api/platform/storage/$ref/buckets/$id/objects/list',
-    path: '/api/platform/storage/$ref/buckets/$id/objects/list',
-    getParentRoute: () => rootRouteImport,
-  } as any)
 const ApiPlatformStorageRefBucketsIdObjectsListV2Route =
   ApiPlatformStorageRefBucketsIdObjectsListV2RouteImport.update({
     id: '/api/platform/storage/$ref/buckets/$id/objects/list-v2',
@@ -2338,7 +2331,6 @@ export interface FileRoutesByFullPath {
   '/api/v1/projects/$ref/functions/$slug/': typeof ApiV1ProjectsRefFunctionsSlugIndexRoute
   '/project/$ref/integrations/$id/$pageId/$childId/': typeof ProjectRefIntegrationsIdPageIdChildIdIndexRoute
   '/api/platform/projects/$ref/analytics/log-drains/$uuid/test': typeof ApiPlatformProjectsRefAnalyticsLogDrainsUuidTestRoute
-  '/api/platform/storage/$ref/buckets/$id/objects/list': typeof ApiPlatformStorageRefBucketsIdObjectsListRoute
   '/api/platform/storage/$ref/buckets/$id/objects/list-v2': typeof ApiPlatformStorageRefBucketsIdObjectsListV2Route
   '/api/platform/storage/$ref/buckets/$id/objects/move': typeof ApiPlatformStorageRefBucketsIdObjectsMoveRoute
   '/api/platform/storage/$ref/buckets/$id/objects/public-url': typeof ApiPlatformStorageRefBucketsIdObjectsPublicUrlRoute
@@ -2630,7 +2622,6 @@ export interface FileRoutesByTo {
   '/api/v1/projects/$ref/functions/$slug': typeof ApiV1ProjectsRefFunctionsSlugIndexRoute
   '/project/$ref/integrations/$id/$pageId/$childId': typeof ProjectRefIntegrationsIdPageIdChildIdIndexRoute
   '/api/platform/projects/$ref/analytics/log-drains/$uuid/test': typeof ApiPlatformProjectsRefAnalyticsLogDrainsUuidTestRoute
-  '/api/platform/storage/$ref/buckets/$id/objects/list': typeof ApiPlatformStorageRefBucketsIdObjectsListRoute
   '/api/platform/storage/$ref/buckets/$id/objects/list-v2': typeof ApiPlatformStorageRefBucketsIdObjectsListV2Route
   '/api/platform/storage/$ref/buckets/$id/objects/move': typeof ApiPlatformStorageRefBucketsIdObjectsMoveRoute
   '/api/platform/storage/$ref/buckets/$id/objects/public-url': typeof ApiPlatformStorageRefBucketsIdObjectsPublicUrlRoute
@@ -2942,7 +2933,6 @@ export interface FileRoutesById {
   '/api/v1/projects/$ref/functions/$slug/': typeof ApiV1ProjectsRefFunctionsSlugIndexRoute
   '/project/$ref/integrations/$id/$pageId/$childId/': typeof ProjectRefIntegrationsIdPageIdChildIdIndexRoute
   '/api/platform/projects/$ref/analytics/log-drains/$uuid/test': typeof ApiPlatformProjectsRefAnalyticsLogDrainsUuidTestRoute
-  '/api/platform/storage/$ref/buckets/$id/objects/list': typeof ApiPlatformStorageRefBucketsIdObjectsListRoute
   '/api/platform/storage/$ref/buckets/$id/objects/list-v2': typeof ApiPlatformStorageRefBucketsIdObjectsListV2Route
   '/api/platform/storage/$ref/buckets/$id/objects/move': typeof ApiPlatformStorageRefBucketsIdObjectsMoveRoute
   '/api/platform/storage/$ref/buckets/$id/objects/public-url': typeof ApiPlatformStorageRefBucketsIdObjectsPublicUrlRoute
@@ -3253,7 +3243,6 @@ export interface FileRouteTypes {
     | '/api/v1/projects/$ref/functions/$slug/'
     | '/project/$ref/integrations/$id/$pageId/$childId/'
     | '/api/platform/projects/$ref/analytics/log-drains/$uuid/test'
-    | '/api/platform/storage/$ref/buckets/$id/objects/list'
     | '/api/platform/storage/$ref/buckets/$id/objects/list-v2'
     | '/api/platform/storage/$ref/buckets/$id/objects/move'
     | '/api/platform/storage/$ref/buckets/$id/objects/public-url'
@@ -3545,7 +3534,6 @@ export interface FileRouteTypes {
     | '/api/v1/projects/$ref/functions/$slug'
     | '/project/$ref/integrations/$id/$pageId/$childId'
     | '/api/platform/projects/$ref/analytics/log-drains/$uuid/test'
-    | '/api/platform/storage/$ref/buckets/$id/objects/list'
     | '/api/platform/storage/$ref/buckets/$id/objects/list-v2'
     | '/api/platform/storage/$ref/buckets/$id/objects/move'
     | '/api/platform/storage/$ref/buckets/$id/objects/public-url'
@@ -3856,7 +3844,6 @@ export interface FileRouteTypes {
     | '/api/v1/projects/$ref/functions/$slug/'
     | '/project/$ref/integrations/$id/$pageId/$childId/'
     | '/api/platform/projects/$ref/analytics/log-drains/$uuid/test'
-    | '/api/platform/storage/$ref/buckets/$id/objects/list'
     | '/api/platform/storage/$ref/buckets/$id/objects/list-v2'
     | '/api/platform/storage/$ref/buckets/$id/objects/move'
     | '/api/platform/storage/$ref/buckets/$id/objects/public-url'
@@ -3961,7 +3948,6 @@ export interface RootRouteChildren {
   ApiPlatformStorageRefBucketsIdIndexRoute: typeof ApiPlatformStorageRefBucketsIdIndexRoute
   ApiPlatformStorageRefVectorBucketsIdIndexRoute: typeof ApiPlatformStorageRefVectorBucketsIdIndexRoute
   ApiV1ProjectsRefFunctionsSlugIndexRoute: typeof ApiV1ProjectsRefFunctionsSlugIndexRoute
-  ApiPlatformStorageRefBucketsIdObjectsListRoute: typeof ApiPlatformStorageRefBucketsIdObjectsListRoute
   ApiPlatformStorageRefBucketsIdObjectsListV2Route: typeof ApiPlatformStorageRefBucketsIdObjectsListV2Route
   ApiPlatformStorageRefBucketsIdObjectsMoveRoute: typeof ApiPlatformStorageRefBucketsIdObjectsMoveRoute
   ApiPlatformStorageRefBucketsIdObjectsPublicUrlRoute: typeof ApiPlatformStorageRefBucketsIdObjectsPublicUrlRoute
@@ -6069,13 +6055,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPlatformStorageRefBucketsIdObjectsIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/platform/storage/$ref/buckets/$id/objects/list': {
-      id: '/api/platform/storage/$ref/buckets/$id/objects/list'
-      path: '/api/platform/storage/$ref/buckets/$id/objects/list'
-      fullPath: '/api/platform/storage/$ref/buckets/$id/objects/list'
-      preLoaderRoute: typeof ApiPlatformStorageRefBucketsIdObjectsListRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/api/platform/storage/$ref/buckets/$id/objects/list-v2': {
       id: '/api/platform/storage/$ref/buckets/$id/objects/list-v2'
       path: '/api/platform/storage/$ref/buckets/$id/objects/list-v2'
@@ -7037,8 +7016,6 @@ const rootRouteChildren: RootRouteChildren = {
     ApiPlatformStorageRefVectorBucketsIdIndexRoute,
   ApiV1ProjectsRefFunctionsSlugIndexRoute:
     ApiV1ProjectsRefFunctionsSlugIndexRoute,
-  ApiPlatformStorageRefBucketsIdObjectsListRoute:
-    ApiPlatformStorageRefBucketsIdObjectsListRoute,
   ApiPlatformStorageRefBucketsIdObjectsListV2Route:
     ApiPlatformStorageRefBucketsIdObjectsListV2Route,
   ApiPlatformStorageRefBucketsIdObjectsMoveRoute:

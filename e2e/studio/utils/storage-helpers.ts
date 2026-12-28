@@ -124,7 +124,7 @@ export const navigateToBucket = async (page: Page, ref: string, bucketName: stri
   // Wait for the objects list API request to complete
   const objectsListPromise = page.waitForResponse(
     (response) =>
-      response.url().includes(`/platform/storage/${ref}/buckets/${bucketName}/objects/list`) &&
+      response.url().includes(`/platform/storage/${ref}/buckets/${bucketName}/objects/list-v2`) &&
       response.request().method() === 'POST' &&
       (response.status() === 200 || response.status() === 201)
   )

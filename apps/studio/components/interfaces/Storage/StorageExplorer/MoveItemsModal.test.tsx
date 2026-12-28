@@ -11,16 +11,10 @@ import { clickDropdown } from '@/tests/helpers'
 import { customRender } from '@/tests/lib/custom-render'
 import { addAPIMock } from '@/tests/lib/msw'
 
-type StorageObject = components['schemas']['StorageObject_Output']
+type StorageObject = components['schemas']['StorageListResponseV2_Output']['objects'][number]
+type FakeEntry = StorageObject | { id: null; name: string }
 
-const createFolder = (name: string): StorageObject => ({
-  id: null,
-  name,
-  created_at: null,
-  updated_at: null,
-  last_accessed_at: null,
-  metadata: null,
-})
+const createFolder = (name: string): FakeEntry => ({ id: null, name })
 
 const createFile = (name: string): StorageObject => ({
   id: `id-${name}`,
@@ -31,18 +25,8 @@ const createFile = (name: string): StorageObject => ({
   metadata: { size: 1024, mimetype: 'image/png' },
 })
 
-/** list-v2's `objects` entries require the timestamp fields non-null, unlike the v1 fixture type */
-const toV2Object = (file: StorageObject) => ({
-  id: file.id!,
-  name: file.name,
-  created_at: file.created_at!,
-  updated_at: file.updated_at!,
-  last_accessed_at: file.last_accessed_at!,
-  metadata: file.metadata,
-})
-
 /** Contents of the fake bucket the picker browses, keyed by folder path */
-const BUCKET_CONTENTS: Record<string, StorageObject[]> = {
+const BUCKET_CONTENTS: Record<string, FakeEntry[]> = {
   '': [
     createFolder('photos'),
     createFolder('photos-old'),
@@ -77,7 +61,7 @@ const mockObjectsList = () => {
           })),
         objects: contents
           .filter((object) => object.id !== null)
-          .map((object) => toV2Object({ ...object, name: fullPath(object.name) })),
+          .map((object) => ({ ...object, name: fullPath(object.name) })),
         hasNext: false,
       })
     },
@@ -178,7 +162,7 @@ describe('MoveItemsModal', () => {
         const isFirstPage = !body.cursor
         return HttpResponse.json(
           isFirstPage
-            ? { folders: [], objects: files.map(toV2Object), hasNext: true, nextCursor: 'page-2' }
+            ? { folders: [], objects: files, hasNext: true, nextCursor: 'page-2' }
             : { folders: [{ name: 'buried/' }], objects: [], hasNext: false }
         )
       },
