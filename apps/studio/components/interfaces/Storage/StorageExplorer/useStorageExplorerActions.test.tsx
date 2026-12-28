@@ -219,6 +219,8 @@ describe('useStorageExplorerActions', () => {
     const result = await renderExplorer()
     act(() => state.addNewFolderPlaceholder(1))
     listings['docs/'].folders = ['docs/new/']
+    const otherSortKey = [...storageKeys.bucketObjects('test-ref', 'bucket-a'), 'other-sort']
+    getQueryClient().setQueryData(otherSortKey, 'cached')
 
     await act(async () => {
       await result.current.actions.addNewFolder({ folderName: 'new', columnIndex: 1 })
@@ -229,6 +231,7 @@ describe('useStorageExplorerActions', () => {
       'delete:docs/.emptyFolderPlaceholder',
     ])
     expect(rows('docs')?.filter((row) => row.name === 'new')).toHaveLength(1)
+    expect(getQueryClient().getQueryState(otherSortKey)?.isInvalidated).toBe(true)
     expect(state.openedFolders.map((folder) => folder.name)).toEqual(['docs', 'new'])
   })
 
@@ -248,5 +251,118 @@ describe('useStorageExplorerActions', () => {
 
     expect(rows('')).toEqual([{ name: 'docs', status: STORAGE_ROW_STATUS.READY }])
     expect(requests).toEqual(['list:docs/', 'list:'])
+  })
+
+  const openedNames = () => state.openedFolders.map((folder) => folder.name)
+  const rootFolder = (name: string) => ({ ...folderItem(name), columnIndex: 0 })
+
+  it('keeps the open folder when a sibling folder is deleted', async () => {
+    listings[''].folders = ['docs/', 'photos/']
+    listings['photos/'] = { files: ['photos/a.png'] }
+    const result = await renderExplorer()
+
+    await act(() => result.current.actions.deleteFolder(rootFolder('photos')))
+
+    expect(requests).toContain('delete:photos/a.png')
+    expect(openedNames()).toEqual(['docs'])
+  })
+
+  it('closes the open folder when it is deleted', async () => {
+    const result = await renderExplorer()
+
+    await act(() => result.current.actions.deleteFolder(rootFolder('docs')))
+
+    expect(openedNames()).toEqual([])
+  })
+
+  it('follows an open folder to its new name', async () => {
+    const result = await renderExplorer()
+
+    await act(async () => {
+      await result.current.actions.renameFolder({
+        folder: rootFolder('docs'),
+        newName: 'renamed',
+        columnIndex: 0,
+      })
+    })
+
+    expect(requests).toContain('move:docs/a.png>renamed/a.png')
+    expect(openedNames()).toEqual(['renamed'])
+  })
+
+  const previewKeys = (bucketId: string) => [
+    storageKeys.fileUrl({
+      projectRef: 'test-ref',
+      bucketId,
+      isBucketPublic: false,
+      path: 'docs/a.png',
+    }),
+    storageKeys.fileUrl({
+      projectRef: 'test-ref',
+      bucketId,
+      isBucketPublic: true,
+      path: 'docs/a.png',
+    }),
+    storageKeys.objectVersions('test-ref', bucketId, 'docs/a.png'),
+  ]
+  const seedPreviewCache = () =>
+    [...previewKeys('bucket-a'), ...previewKeys('bucket-b')].forEach((key) =>
+      getQueryClient().setQueryData(key, 'cached')
+    )
+  const invalidated = (bucketId: string) =>
+    previewKeys(bucketId).map((key) => getQueryClient().getQueryState(key)?.isInvalidated)
+
+  it('marks the cached previews stale and keeps a renamed preview open on its new path', async () => {
+    const result = await renderExplorer()
+    seedPreviewCache()
+    state.setSelectedFilePreview(filesInDocs()[0])
+
+    await act(() => result.current.actions.renameFile(filesInDocs()[0], 'z.png', 1))
+
+    expect(state.selectedFilePreview).toMatchObject({
+      name: 'z.png',
+      path: 'docs/z.png',
+      columnIndex: 1,
+    })
+    expect(invalidated('bucket-a')).toEqual([true, true, true])
+    expect(invalidated('bucket-b')).toEqual([false, false, false])
+  })
+
+  it('closes the preview of a moved file', async () => {
+    const result = await renderExplorer()
+    seedPreviewCache()
+    state.setSelectedFilePreview(filesInDocs()[0])
+    state.setSelectedItemsToMove(filesInDocs().slice(0, 1))
+
+    await act(() => result.current.actions.moveFiles('archive'))
+
+    expect(state.selectedFilePreview).toBeUndefined()
+    expect(invalidated('bucket-a')).toEqual([true, true, true])
+  })
+
+  it('keeps the preview of a file that failed to move', async () => {
+    const result = await renderExplorer()
+    state.setSelectedFilePreview(filesInDocs()[0])
+    state.setSelectedItemsToMove(filesInDocs().slice(0, 1))
+    failingRequests = ['move:docs/a.png>archive/a.png']
+
+    await act(() => result.current.actions.moveFiles('archive'))
+
+    expect(state.selectedFilePreview?.name).toBe('a.png')
+  })
+
+  it('marks the cached previews stale after a folder rename', async () => {
+    const result = await renderExplorer()
+    seedPreviewCache()
+
+    await act(async () => {
+      await result.current.actions.renameFolder({
+        folder: rootFolder('docs'),
+        newName: 'renamed',
+        columnIndex: 0,
+      })
+    })
+
+    expect(invalidated('bucket-a')).toEqual([true, true, true])
   })
 })

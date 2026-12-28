@@ -63,6 +63,9 @@ export const storageKeys = {
     ['projects', projectRef, 'buckets', bucketId, 'folders'] as const,
   bucketLifecycle: (projectRef: string | undefined, bucketId: string | undefined) =>
     ['projects', projectRef, 'buckets', bucketId, 'lifecycle'] as const,
+  /** Prefix of every version list in a bucket, whatever its object. */
+  bucketObjectVersions: (projectRef: string | undefined, bucketId: string | undefined) =>
+    ['projects', projectRef, 'buckets', bucketId, 'object-versions'] as const,
   /** The policy is part of the key: the API derives each version's expiry from it. */
   objectVersions: (
     projectRef: string | undefined,
@@ -79,6 +82,16 @@ export const storageKeys = {
       objectName,
       ...(lifecyclePolicy ? [lifecyclePolicy] : []),
     ] as const,
+  /** Prefix of every file URL in a bucket, whatever its path or version. */
+  bucketFileUrls: ({
+    projectRef,
+    isBucketPublic,
+    bucketId,
+  }: {
+    projectRef?: string
+    isBucketPublic?: boolean
+    bucketId?: string
+  }) => [projectRef, 'buckets', isBucketPublic, bucketId, 'file'] as const,
   /** Omit `versionId` for a prefix that matches every version's URL for one object. */
   fileUrl: ({
     projectRef,

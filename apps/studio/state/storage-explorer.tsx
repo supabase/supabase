@@ -62,6 +62,24 @@ export function createStorageExplorerState({
       state.openedFolders = state.openedFolders.slice(0, index + 1)
     },
 
+    /** Follows a renamed folder, or closes a deleted one. Does nothing unless it is open. */
+    settleOpenedFolder: (folderPath: string, newName?: string) => {
+      const index = state.openedFolders.findIndex(
+        (_, i) => getPathAlongFoldersToIndex(state, i + 1) === folderPath
+      )
+      if (index === -1) return
+
+      state.openedFolders =
+        newName === undefined
+          ? state.openedFolders.slice(0, index)
+          : state.openedFolders.map((folder, i) =>
+              i === index ? { ...folder, name: newName } : folder
+            )
+      // Both can hold paths inside the folder, which no longer exist.
+      state.selectedFilePreview = undefined
+      state.selectedItems = state.selectedItems.filter((item) => item.columnIndex <= index)
+    },
+
     selectedItems: [] as StorageItemWithColumn[],
     setSelectedItems: (items: StorageItemWithColumn[]) => (state.selectedItems = items),
     clearSelectedItems: (columnIndex?: number) => {
@@ -192,6 +210,24 @@ export function createStorageExplorerState({
     ) => {
       const item = { type, name, status, metadata } as StorageItem
       state.pendingRows[path] = [...(state.pendingRows[path] ?? []), { item, isPrepend }]
+    },
+
+    /**
+     * Drops the browser-only rows a listing now returns itself, which would otherwise show twice.
+     * The unnamed new-folder placeholder is kept, since it can share its name with a real folder.
+     */
+    dropListedPendingRows: (path: string, listedRows: readonly StorageItem[]) => {
+      const pendingRows = state.pendingRows[path]
+      if (!pendingRows) return
+
+      const remaining = pendingRows.filter(
+        ({ item }) =>
+          item.status === STORAGE_ROW_STATUS.EDITING ||
+          !listedRows.some((row) => row.name === item.name && row.type === item.type)
+      )
+      if (remaining.length === pendingRows.length) return
+      if (remaining.length > 0) state.pendingRows[path] = remaining
+      else delete state.pendingRows[path]
     },
 
     removeTempRows: (columnIndex: number) => {

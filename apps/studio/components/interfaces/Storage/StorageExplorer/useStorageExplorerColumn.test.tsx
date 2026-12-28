@@ -240,6 +240,44 @@ describe('useStorageExplorerColumn', () => {
     )
   })
 
+  it('drops a new folder from the overlay once a re-sorted listing returns it', async () => {
+    let folders: string[] = []
+    mockListV2(() => page(['a.txt'], undefined, folders))
+    const { result } = renderColumn(0)
+    await waitFor(() => expect(result.current.column.isPending).toBe(false))
+    act(() => {
+      state.addNewFolderPlaceholder(0)
+      state.updateFolderAfterEdit({ folderName: 'new-folder', columnIndex: 0 })
+    })
+
+    folders = ['new-folder/']
+    act(() => result.current.preference.setSortByOrder(STORAGE_SORT_BY_ORDER.DESC))
+
+    await waitFor(() => expect(state.pendingRows).toEqual({}))
+    expect(names(result.current.column.items)).toEqual(['new-folder', 'a.txt'])
+  })
+
+  it('refetches on remount only a listing that has been marked out of date', async () => {
+    const bodies = mockListV2(() => page(['a.txt']))
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+    )
+    const mountColumn = async () => {
+      const view = renderHook(() => useStorageExplorerColumn(0), { wrapper })
+      await waitFor(() => expect(view.result.current.isFetching).toBe(false))
+      view.unmount()
+    }
+
+    await mountColumn()
+    await mountColumn()
+    expect(bodies).toHaveLength(1)
+
+    await queryClient.invalidateQueries({ refetchType: 'none' })
+    await mountColumn()
+    expect(bodies).toHaveLength(2)
+  })
+
   it('keeps the new bucket listing when the previous bucket responds late', async () => {
     const oldBucketStarted = Promise.withResolvers<void>()
     const oldBucketListing = Promise.withResolvers<StorageObjectsPage>()
