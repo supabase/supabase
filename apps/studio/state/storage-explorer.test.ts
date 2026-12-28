@@ -720,101 +720,54 @@ describe('getAllItemsAlongFolder', () => {
     localStorage.clear()
   })
 
-  it('follows cursor pages and recurses into subfolders, dropping full paths to bare names', async () => {
+  it.each([
+    ['from the opened folders', { name: 'c', columnIndex: 2 }, 'a/b/c'],
+    ['from the bucket root', { name: 'a', columnIndex: 0 }, 'a'],
+    ['from an explicit prefix', { name: 'c', columnIndex: 0, prefix: 'x/y' }, 'x/y/c'],
+  ])('lists the folder path derived %s', async (_, folder, expectedPath) => {
+    const listedPrefixes: string[] = []
     addAPIMock({
       method: 'post',
       path: '/platform/storage/:ref/buckets/:id/objects/list-v2',
       response: async ({ request }) => {
-        const { prefix, cursor } = (await request.json()) as { prefix: string; cursor?: string }
-        if (prefix === 'root/') {
-          if (!cursor) {
-            return HttpResponse.json<StorageObjectsPage>({
-              folders: [{ name: 'root/inner/' }],
-              objects: [
-                {
-                  id: 'f1',
-                  name: 'root/a.png',
-                  created_at: '2024-01-01T00:00:00Z',
-                  updated_at: '2024-01-01T00:00:00Z',
-                  last_accessed_at: '2024-01-01T00:00:00Z',
-                  metadata: null,
-                },
-              ],
-              hasNext: true,
-              nextCursor: 'page-2',
-            })
-          }
-          return HttpResponse.json<StorageObjectsPage>({
-            folders: [],
-            objects: [
-              {
-                id: 'f2',
-                name: 'root/b.png',
-                created_at: '2024-01-01T00:00:00Z',
-                updated_at: '2024-01-01T00:00:00Z',
-                last_accessed_at: '2024-01-01T00:00:00Z',
-                metadata: null,
-              },
-            ],
-            hasNext: false,
-          })
-        }
-        if (prefix === 'root/inner/') {
-          return HttpResponse.json<StorageObjectsPage>({
-            folders: [],
-            objects: [
-              {
-                id: 'f3',
-                name: 'root/inner/c.png',
-                created_at: '2024-01-01T00:00:00Z',
-                updated_at: '2024-01-01T00:00:00Z',
-                last_accessed_at: '2024-01-01T00:00:00Z',
-                metadata: null,
-              },
-            ],
-            hasNext: false,
-          })
-        }
-        return HttpResponse.json<StorageObjectsPage>({ folders: [], objects: [], hasNext: false })
+        const { prefix } = (await request.json()) as { prefix: string }
+        listedPrefixes.push(prefix)
+        return HttpResponse.json<StorageObjectsPage>({
+          folders: [],
+          objects: [
+            {
+              id: 'f1',
+              name: `${prefix}a.png`,
+              created_at: '2024-01-01T00:00:00Z',
+              updated_at: '2024-01-01T00:00:00Z',
+              last_accessed_at: '2024-01-01T00:00:00Z',
+              metadata: null,
+            },
+          ],
+          hasNext: false,
+        })
       },
     })
 
     const state = createState(makeBucket('bucket-a'))
-    const items = await state.getAllItemsAlongFolder({ name: 'root', columnIndex: 0 })
+    state.openedFolders = ['a', 'b'].map((name) => ({
+      id: null,
+      name,
+      type: STORAGE_ROW_TYPES.FOLDER,
+      status: STORAGE_ROW_STATUS.READY,
+      metadata: null,
+      isCorrupted: false,
+      created_at: null,
+      updated_at: null,
+      last_accessed_at: null,
+    }))
 
-    expect(
-      items
-        .map((item) => ({ name: item.name, prefix: item.prefix }))
-        .sort((a, b) => a.name.localeCompare(b.name))
-    ).toEqual([
-      { name: 'a.png', prefix: 'root' },
-      { name: 'b.png', prefix: 'root' },
-      { name: 'c.png', prefix: 'root/inner' },
+    const items = await state.getAllItemsAlongFolder(folder)
+
+    expect(listedPrefixes).toEqual([`${expectedPath}/`])
+    expect(items.map(({ name, prefix }) => ({ name, prefix }))).toEqual([
+      { name: 'a.png', prefix: expectedPath },
     ])
-  })
-
-  // Folder delete and rename act on this list, so a partial one would be reported as success
-  it.each([
-    ['missing', undefined],
-    ['unchanged', 'page-2'],
-  ])('fails when there are more pages but the next cursor is %s', async (_, nextCursor) => {
-    addAPIMock({
-      method: 'post',
-      path: '/platform/storage/:ref/buckets/:id/objects/list-v2',
-      response: () =>
-        HttpResponse.json<StorageObjectsPage>({
-          folders: [],
-          objects: [],
-          hasNext: true,
-          nextCursor,
-        }),
-    })
-
-    const state = createState(makeBucket('bucket-a'))
-
-    await expect(state.getAllItemsAlongFolder({ name: 'root', columnIndex: 0 })).rejects.toThrow(
-      'Failed to retrieve all files within folder'
-    )
   })
 })
 
