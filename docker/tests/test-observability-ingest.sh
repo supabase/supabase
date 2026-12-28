@@ -62,15 +62,16 @@ psql_q() {
         psql -h 127.0.0.1 -U supabase_admin -d _supabase -tA -c "$1"
 }
 
-# stored_project <source name> [marker]: project of the event carrying the marker, once stored
+# stored_project <source name> [marker] [field]: a top-level field (default project) of the event carrying the marker, once stored
 stored_project() {
     match="${2:-$marker}"
+    field="${3:-project}"
     token=$(psql_q "select token from _analytics.sources where name = '$1'")
     [ -n "$token" ] || return 0
     table="_analytics.log_events_$(printf '%s' "$token" | tr '-' '_')"
     i=0
     while [ $i -lt 30 ]; do
-        project=$(psql_q "select body->>'project' from $table where body::text like '%$match%' limit 1" 2>/dev/null || true)
+        project=$(psql_q "select body->>'$field' from $table where body::text like '%$match%' limit 1" 2>/dev/null || true)
         if [ -n "$project" ]; then
             printf '%s' "$project"
             return 0
@@ -80,7 +81,8 @@ stored_project() {
     done
 }
 
-event='{"message":"'"$marker"' event","level":"info"}'
+trace_id="4bf92f3577b34da6a3ce929d0e0e4736"
+event='{"event_message":"'"$marker"' event","severity_text":"INFO","trace_id":"'"$trace_id"'","span_id":"00f067aa0ba902b7","attributes":{"order_id":"1042"},"resource":{"service":{"name":"observability-test"}}}'
 otlp_logs='{"resourceLogs":[{"resource":'"$resource"',"scopeLogs":[{"scope":{"name":"test"},"logRecords":[{"timeUnixNano":"'"$now_ns"'","severityText":"INFO","body":{"stringValue":"'"$marker"' log"}}]}]}]}'
 otlp_traces='{"resourceSpans":[{"resource":'"$resource"',"scopeSpans":[{"scope":{"name":"test"},"spans":[{"traceId":"5b8efff798038103d269b633813fc60c","spanId":"eee19b7ec3c1b174","name":"'"$marker"' span","kind":2,"startTimeUnixNano":"'"$now_ns"'","endTimeUnixNano":"'"$now_ns"'"}]}]}]}'
 otlp_metrics='{"resourceMetrics":[{"resource":'"$resource"',"scopeMetrics":[{"scope":{"name":"test"},"metrics":[{"name":"observability_test","gauge":{"dataPoints":[{"timeUnixNano":"'"$now_ns"'","asDouble":1.5,"attributes":[{"key":"marker","value":{"stringValue":"'"$marker"'"}}]}]}}]}]}]}'
@@ -112,6 +114,7 @@ if docker inspect supabase-db >/dev/null 2>&1; then
     check "customer-analytics.logs" "default" "$(stored_project customer-analytics.logs)"
     check "customer-analytics.traces" "default" "$(stored_project customer-analytics.traces)"
     check "customer-analytics.metrics" "default" "$(stored_project customer-analytics.metrics)"
+    check "JSON log record keeps its trace_id" "$trace_id" "$(stored_project customer-analytics.logs "$marker event" trace_id)"
 
     echo "--- Callers cannot pick the source ---"
     redirect_marker="$marker-redirect"

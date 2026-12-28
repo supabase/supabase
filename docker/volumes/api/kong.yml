@@ -504,8 +504,8 @@ services:
   ## Logflare authenticates the gateway, not the caller, so the caller's keys are
   ## swapped for the ingest token. Needs docker-compose.logs.yml.
   - name: observability-events
-    _comment: 'Observability: /observability/events -> http://analytics:4000/api/events/json'
-    url: http://analytics:4000/api/events/json
+    _comment: 'Observability: /observability/events -> http://analytics:4000/api/logs'
+    url: http://analytics:4000/api/logs
     routes:
       - name: observability-events
         strip_path: true

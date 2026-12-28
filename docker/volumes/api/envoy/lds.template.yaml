@@ -710,7 +710,7 @@ resources:
                               invert_match: true
                         route:
                           cluster: analytics
-                          prefix_rewrite: /api/events/json?source_name=customer-analytics.logs
+                          prefix_rewrite: /api/logs?source_name=customer-analytics.logs
                           timeout: 0s
                         request_headers_to_remove:
                           - apikey
