@@ -1,24 +1,13 @@
-import { act, render, screen } from '@testing-library/react'
+import { act, render } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import {
-  STORAGE_ROW_STATUS,
-  STORAGE_ROW_TYPES,
-  STORAGE_SORT_BY,
-  STORAGE_SORT_BY_ORDER,
-  STORAGE_VIEWS,
-} from '../Storage.constants'
-import type { StorageColumn, StorageItem } from '../Storage.types'
+import { STORAGE_VIEWS } from '../Storage.constants'
 import { FileExplorer } from './FileExplorer'
+import type { StorageColumnRef } from './StorageExplorer.utils'
 
-const {
-  mockUseStorageExplorerStateSnapshot,
-  mockUseStoragePreference,
-  mockUseArchivedFilesContext,
-} = vi.hoisted(() => ({
+const { mockUseStorageExplorerStateSnapshot, mockUseStoragePreference } = vi.hoisted(() => ({
   mockUseStorageExplorerStateSnapshot: vi.fn(),
   mockUseStoragePreference: vi.fn(),
-  mockUseArchivedFilesContext: vi.fn(),
 }))
 
 vi.mock('@/state/storage-explorer', () => ({
@@ -27,33 +16,14 @@ vi.mock('@/state/storage-explorer', () => ({
 vi.mock('./useStoragePreference', () => ({
   useStoragePreference: () => mockUseStoragePreference(),
 }))
-vi.mock('./ArchivedFilesContext', () => ({
-  useArchivedFilesContext: () => mockUseArchivedFilesContext(),
-}))
-// Rows are reduced to their names: only their order and the scroll container matter here.
-vi.mock('./FileExplorerColumn', () => ({
-  FileExplorerColumn: ({ column }: { column: StorageColumn }) => (
-    <ul>
-      {column.items.map((item) => (
-        <li key={item.name}>{item.name}</li>
-      ))}
-    </ul>
-  ),
-}))
+vi.mock('./FileExplorerColumn', () => ({ FileExplorerColumn: () => <div /> }))
 
 const COLUMN_WIDTH = 256
 const CONTAINER_WIDTH = 600
 const PREVIEW_PANE_WIDTH = 450
 
-function makeColumns(count: number): StorageColumn[] {
-  return Array.from({ length: count }, (_, index) => ({
-    id: `col-${index}`,
-    name: `col-${index}`,
-    path: '',
-    status: STORAGE_ROW_STATUS.READY,
-    items: [],
-    cursor: null,
-  }))
+function makeColumns(count: number): StorageColumnRef[] {
+  return Array.from({ length: count }, (_, index) => ({ name: `col-${index}`, path: '' }))
 }
 
 /**
@@ -82,7 +52,6 @@ const noopProps = {
   onFilesUpload: vi.fn(),
   onSelectAllItemsInColumn: vi.fn(),
   onSelectColumnEmptySpace: vi.fn(),
-  onColumnLoadMore: vi.fn(),
 }
 
 function getScrollContainer() {
@@ -93,7 +62,6 @@ function getScrollContainer() {
 
 describe('FileExplorer horizontal scroll', () => {
   beforeEach(() => {
-    mockUseArchivedFilesContext.mockReturnValue({ isOverlayEnabled: false, archivedObjects: [] })
     mockUseStorageExplorerStateSnapshot.mockReset()
     mockUseStoragePreference.mockReset()
     mockUseStoragePreference.mockReturnValue({ view: STORAGE_VIEWS.COLUMNS })
@@ -151,61 +119,5 @@ describe('FileExplorer horizontal scroll', () => {
     rerender(<FileExplorer columns={columns} {...noopProps} />)
 
     expect(container.scrollLeft).toBe(0)
-  })
-})
-
-describe('FileExplorer archived overlay', () => {
-  function makeFile(name: string): StorageItem {
-    return {
-      id: name,
-      name,
-      type: STORAGE_ROW_TYPES.FILE,
-      status: STORAGE_ROW_STATUS.READY,
-      metadata: null,
-      isCorrupted: false,
-      created_at: null,
-      updated_at: null,
-      last_accessed_at: null,
-    }
-  }
-
-  it('keeps the live rows in server order when merging in archived ones', () => {
-    mockUseStoragePreference.mockReturnValue({
-      view: STORAGE_VIEWS.COLUMNS,
-      sortBy: STORAGE_SORT_BY.NAME,
-      sortByOrder: STORAGE_SORT_BY_ORDER.ASC,
-    })
-    mockUseStorageExplorerStateSnapshot.mockReturnValue({
-      projectRef: 'test-ref',
-      pendingRows: {},
-      rowOverrides: {},
-      selectedFilePreview: undefined,
-    })
-    mockUseArchivedFilesContext.mockReturnValue({
-      isOverlayEnabled: true,
-      archivedObjects: [
-        {
-          id: 'archived',
-          path: 'Mango.txt',
-          archivedAt: '2024-01-01T00:00:00Z',
-          currentVersion: { size: 1 },
-          noncurrentVersions: [],
-        },
-      ],
-    })
-    const [column] = makeColumns(1)
-
-    render(
-      <FileExplorer
-        columns={[{ ...column, items: [makeFile('Zebra.txt'), makeFile('apple.txt')] }]}
-        {...noopProps}
-      />
-    )
-
-    expect(screen.getAllByRole('listitem').map((row) => row.textContent)).toEqual([
-      'Mango.txt',
-      'Zebra.txt',
-      'apple.txt',
-    ])
   })
 })

@@ -1,3 +1,4 @@
+import { useIsFetching } from '@tanstack/react-query'
 import { compact, isEqual, noop } from 'lodash'
 import {
   ArrowLeftIcon,
@@ -13,6 +14,7 @@ import {
 } from 'lucide-react'
 import {
   useEffect,
+  useMemo,
   useRef,
   useState,
   type ChangeEvent,
@@ -46,6 +48,7 @@ import { Input } from 'ui-patterns/DataInputs/Input'
 
 import { STORAGE_SORT_BY, STORAGE_SORT_BY_ORDER, STORAGE_VIEWS } from '../Storage.constants'
 import { hasVersioningHistory } from '../StorageVersioning.constants'
+import { getStorageColumns } from './StorageExplorer.utils'
 import { pageChromeRowClassName } from './storageExplorerChrome'
 import { useStorageExplorerNavigation } from './StorageExplorerNavigation'
 import { useFileExplorerHeaderShortcuts } from './useFileExplorerHeaderShortcuts'
@@ -53,6 +56,7 @@ import { useStoragePreference } from './useStoragePreference'
 import { useIsStorageVersioningEnabled } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { ShortcutTooltip } from '@/components/ui/ShortcutTooltip'
+import { storageKeys } from '@/data/storage/keys'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useTrack } from '@/lib/telemetry/track'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
@@ -157,10 +161,8 @@ export const FileExplorerHeader = ({
   const {
     projectRef,
     selectedBucket,
-    columns,
+    openedFolders,
     refetchAllOpenedFolders,
-    refreshAll,
-    isRefreshing,
     addNewFolderPlaceholder,
     setSelectedFilePreview,
   } = useStorageExplorerStateSnapshot()
@@ -178,7 +180,13 @@ export const FileExplorerHeader = ({
   const isStorageVersioningEnabled = useIsStorageVersioningEnabled()
   const canShowArchivedToggle = isStorageVersioningEnabled && hasVersioningHistory(selectedBucket)
 
-  const breadcrumbs = columns.map((column) => column.name)
+  const isRefreshing =
+    useIsFetching({ queryKey: storageKeys.bucketObjects(projectRef, selectedBucket.id) }) > 0
+
+  const breadcrumbs = useMemo(
+    () => getStorageColumns({ selectedBucket, openedFolders }).map((column) => column.name),
+    [selectedBucket, openedFolders]
+  )
   const isListView = view === STORAGE_VIEWS.LIST
   const isBucketRoot = breadcrumbs.length <= 1
   const currentFolderName = breadcrumbs[breadcrumbs.length - 1]
@@ -277,7 +285,7 @@ export const FileExplorerHeader = ({
   }
 
   const refreshData = async () => {
-    await refreshAll()
+    await refetchAllOpenedFolders()
   }
 
   const onOpenNavigate = () => {

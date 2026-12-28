@@ -10,12 +10,16 @@ import {
   useStorageExplorerNavigation,
 } from './StorageExplorerNavigation'
 
-const { mockUseStorageExplorerStateSnapshot } = vi.hoisted(() => ({
+const { mockUseStorageExplorerStateSnapshot, lastColumn } = vi.hoisted(() => ({
   mockUseStorageExplorerStateSnapshot: vi.fn(),
+  lastColumn: { current: {} as Record<string, unknown> },
 }))
 
 vi.mock('@/state/storage-explorer', () => ({
   useStorageExplorerStateSnapshot: () => mockUseStorageExplorerStateSnapshot(),
+}))
+vi.mock('./useStorageExplorerColumn', () => ({
+  useStorageExplorerColumn: () => lastColumn.current,
 }))
 
 function makeFolder(name: string): StorageItem {
@@ -36,29 +40,24 @@ function makeFile(name: string): StorageItem {
   return { ...makeFolder(name), id: name, type: STORAGE_ROW_TYPES.FILE }
 }
 
-function makeColumn(name: string, items: StorageItem[] = [], hasMoreItems = false) {
-  return { id: name, name, path: '', status: STORAGE_ROW_STATUS.READY, items, hasMoreItems }
+/** The listing of the deepest opened column, which is what a `?preview` is resolved against. */
+function setLastColumn(items: StorageItem[] = [], hasMoreItems = false) {
+  lastColumn.current = { path: '', items, isPending: false, isError: false, hasMoreItems }
 }
 
-/**
- * `openedFolders` excludes the bucket root, so a store at `images/2024` has three
- * columns and two opened folders.
- */
+/** `openedFolders` excludes the bucket root, so a store at `images/2024` has two opened folders. */
 function createSnapshot({
   openedFolders = [] as StorageItem[],
-  columns = [makeColumn('my-bucket')],
+  restoredBucketId = 'bucket-id' as string | null,
   selectedFilePreview = undefined as any,
 } = {}) {
   return {
     selectedBucket: { id: 'bucket-id', name: 'my-bucket' },
-    columns,
+    restoredBucketId,
     openedFolders,
     selectedFilePreview,
     fetchFoldersByPath: vi.fn().mockResolvedValue({ missingPaths: [] }),
-    fetchFolderContents: vi.fn().mockResolvedValue(undefined),
-    openFolder: vi.fn().mockResolvedValue(undefined),
-    popColumn: vi.fn(),
-    popColumnAtIndex: vi.fn(),
+    openFolder: vi.fn(),
     popOpenedFolders: vi.fn(),
     popOpenedFoldersAtIndex: vi.fn(),
     clearSelectedItems: vi.fn(),
@@ -114,10 +113,11 @@ function renderWithProvider({
 describe('StorageExplorerNavigation', () => {
   beforeEach(() => {
     mockUseStorageExplorerStateSnapshot.mockReset()
+    setLastColumn()
   })
 
   it('restores the column stack from ?path on mount', async () => {
-    const snapshot = createSnapshot({ columns: [] })
+    const snapshot = createSnapshot({ restoredBucketId: null })
     mockUseStorageExplorerStateSnapshot.mockReturnValue(snapshot)
 
     renderWithProvider({ searchParams: '?path=images/2024' })
@@ -126,14 +126,13 @@ describe('StorageExplorerNavigation', () => {
       expect(snapshot.fetchFoldersByPath).toHaveBeenCalledWith({
         paths: ['images', '2024'],
         searchString: '',
-        showLoading: true,
       })
     })
     expect(snapshot.fetchFoldersByPath).toHaveBeenCalledTimes(1)
   })
 
   it('fetches the bucket root when there is no ?path', async () => {
-    const snapshot = createSnapshot({ columns: [] })
+    const snapshot = createSnapshot({ restoredBucketId: null })
     mockUseStorageExplorerStateSnapshot.mockReturnValue(snapshot)
 
     renderWithProvider()
@@ -142,13 +141,12 @@ describe('StorageExplorerNavigation', () => {
       expect(snapshot.fetchFoldersByPath).toHaveBeenCalledWith({
         paths: [],
         searchString: '',
-        showLoading: true,
       })
     })
   })
 
   it('does not fetch until the bucket is ready', async () => {
-    const snapshot = createSnapshot({ columns: [] })
+    const snapshot = createSnapshot({ restoredBucketId: null })
     mockUseStorageExplorerStateSnapshot.mockReturnValue(snapshot)
 
     renderWithProvider({ searchParams: '?path=images', isBucketReady: false })
@@ -161,14 +159,13 @@ describe('StorageExplorerNavigation', () => {
     // Store and URL already agree on `images`; opening a child must not trigger a restore.
     const snapshot = createSnapshot({
       openedFolders: [makeFolder('images')],
-      columns: [makeColumn('my-bucket'), makeColumn('images')],
     })
     mockUseStorageExplorerStateSnapshot.mockReturnValue(snapshot)
 
     const { result } = renderWithProvider({ searchParams: '?path=images' })
 
-    await act(async () => {
-      await result.current.openFolderAtIndex(1, makeFolder('2024'))
+    act(() => {
+      result.current.openFolderAtIndex(1, makeFolder('2024'))
     })
 
     expect(snapshot.openFolder).toHaveBeenCalledTimes(1)
@@ -179,7 +176,6 @@ describe('StorageExplorerNavigation', () => {
   it('writes the URL when jumping to a path and lets the restore effect fetch it', async () => {
     const snapshot = createSnapshot({
       openedFolders: [makeFolder('images')],
-      columns: [makeColumn('my-bucket'), makeColumn('images')],
     })
     mockUseStorageExplorerStateSnapshot.mockReturnValue(snapshot)
 
@@ -196,7 +192,7 @@ describe('StorageExplorerNavigation', () => {
   })
 
   it('falls back to the bucket root when a path segment no longer exists', async () => {
-    const snapshot = createSnapshot({ columns: [] })
+    const snapshot = createSnapshot({ restoredBucketId: null })
     snapshot.fetchFoldersByPath
       .mockResolvedValueOnce({ missingPaths: ['2024'] })
       .mockResolvedValue({ missingPaths: [] })
@@ -209,7 +205,6 @@ describe('StorageExplorerNavigation', () => {
       expect(snapshot.fetchFoldersByPath).toHaveBeenCalledWith({
         paths: [],
         searchString: '',
-        showLoading: true,
       })
     })
     // ...and corrects the URL to match, without a history entry
@@ -223,9 +218,8 @@ describe('StorageExplorerNavigation', () => {
     // The file sits beyond the first LIMIT-sized page, so it is absent from the initial
     // listing. Dropping the param would lose the deep link; instead it is kept, and the
     // preview opens when pagination loads it.
-    const snapshot = createSnapshot({
-      columns: [makeColumn('my-bucket', [makeFile('other.png')], true)],
-    })
+    const snapshot = createSnapshot()
+    setLastColumn([makeFile('other.png')], true)
     mockUseStorageExplorerStateSnapshot.mockReturnValue(snapshot)
 
     const { rerender, onUrlUpdate } = renderWithProvider({ searchParams: '?preview=a.png' })
@@ -233,10 +227,7 @@ describe('StorageExplorerNavigation', () => {
     expect(onUrlUpdate).not.toHaveBeenCalled()
     expect(snapshot.setSelectedFilePreview).not.toHaveBeenCalled()
 
-    mockUseStorageExplorerStateSnapshot.mockReturnValue({
-      ...snapshot,
-      columns: [makeColumn('my-bucket', [makeFile('other.png'), makeFile('a.png')], false)],
-    })
+    setLastColumn([makeFile('other.png'), makeFile('a.png')], false)
     await act(async () => {
       rerender()
     })
@@ -247,9 +238,8 @@ describe('StorageExplorerNavigation', () => {
   })
 
   it('drops ?preview when the file is gone from a complete listing', async () => {
-    const snapshot = createSnapshot({
-      columns: [makeColumn('my-bucket', [makeFile('other.png')])],
-    })
+    const snapshot = createSnapshot()
+    setLastColumn([makeFile('other.png')])
     mockUseStorageExplorerStateSnapshot.mockReturnValue(snapshot)
 
     const { onUrlUpdate } = renderWithProvider({ searchParams: '?preview=a.png' })
@@ -259,10 +249,23 @@ describe('StorageExplorerNavigation', () => {
     expect(update.queryString).not.toContain('preview=')
   })
 
+  it('keeps ?preview while the deep link is still being restored', async () => {
+    const snapshot = createSnapshot({ restoredBucketId: null })
+    // The root listing is all that exists until the restore commits `openedFolders`.
+    setLastColumn([makeFile('other.png')])
+    snapshot.fetchFoldersByPath.mockReturnValue(new Promise(() => {}))
+    mockUseStorageExplorerStateSnapshot.mockReturnValue(snapshot)
+
+    const { onUrlUpdate } = renderWithProvider({ searchParams: '?path=images&preview=a.png' })
+
+    await waitFor(() => expect(snapshot.fetchFoldersByPath).toHaveBeenCalled())
+    expect(snapshot.setSelectedFilePreview).not.toHaveBeenCalled()
+    expect(onUrlUpdate).not.toHaveBeenCalled()
+  })
+
   it('records an opened preview in ?preview without adding a history entry', async () => {
-    const snapshot = createSnapshot({
-      columns: [makeColumn('my-bucket', [makeFile('a.png')])],
-    })
+    const snapshot = createSnapshot()
+    setLastColumn([makeFile('a.png')])
     mockUseStorageExplorerStateSnapshot.mockReturnValue(snapshot)
 
     const { result, onUrlUpdate } = renderWithProvider()
@@ -279,9 +282,8 @@ describe('StorageExplorerNavigation', () => {
   })
 
   it('restores a previewed file from ?preview once its column has loaded', async () => {
-    const snapshot = createSnapshot({
-      columns: [makeColumn('my-bucket', [makeFile('a.png')])],
-    })
+    const snapshot = createSnapshot()
+    setLastColumn([makeFile('a.png')])
     mockUseStorageExplorerStateSnapshot.mockReturnValue(snapshot)
 
     renderWithProvider({ searchParams: '?preview=a.png' })
@@ -298,9 +300,8 @@ describe('StorageExplorerNavigation', () => {
     // On that in-between render `?preview` still names the *previous* file, which is very
     // much still in the column — so without a "which side moved" guard this effect finds
     // it and pushes the preview back, undoing the click.
-    const columns = [makeColumn('my-bucket', [makeFile('a.png'), makeFile('b.png')])]
+    setLastColumn([makeFile('a.png'), makeFile('b.png')])
     const snapshot = createSnapshot({
-      columns,
       selectedFilePreview: { ...makeFile('a.png'), columnIndex: 0 },
     })
     mockUseStorageExplorerStateSnapshot.mockReturnValue(snapshot)
@@ -326,11 +327,8 @@ describe('StorageExplorerNavigation', () => {
     // paired with a root-level file in history.
     const snapshot = createSnapshot({
       openedFolders: [makeFolder('images')],
-      columns: [makeColumn('my-bucket', [makeFile('a.png')]), makeColumn('images')],
     })
-    snapshot.popColumnAtIndex.mockImplementation((index: number) => {
-      snapshot.columns = snapshot.columns.slice(0, index + 1)
-    })
+    setLastColumn([makeFile('a.png')])
     snapshot.popOpenedFoldersAtIndex.mockImplementation((index: number) => {
       snapshot.openedFolders = snapshot.openedFolders.slice(0, index + 1)
     })
@@ -349,17 +347,17 @@ describe('StorageExplorerNavigation', () => {
     expect(update.queryString).not.toContain('path=images')
     // Collapsing columns is a navigation, so Back returns to the deeper folder
     expect(update.options.history).toBe('push')
-    expect(snapshot.popColumnAtIndex).toHaveBeenCalledWith(0)
+    expect(snapshot.popOpenedFoldersAtIndex).toHaveBeenCalledWith(-1)
   })
 
   it('applies a ?path change that lands mid-restore instead of overwriting it', async () => {
     const releases: (() => void)[] = []
-    const snapshot = createSnapshot({ columns: [] })
+    const snapshot = createSnapshot({ restoredBucketId: null })
     snapshot.fetchFoldersByPath.mockImplementation(async ({ paths }: { paths: string[] }) => {
       await new Promise<void>((resolve) => releases.push(resolve))
       // A restore always lands the store on the path it was started for
       snapshot.openedFolders = paths.map(makeFolder)
-      snapshot.columns = [makeColumn('my-bucket'), ...paths.map((path) => makeColumn(path))]
+      snapshot.restoredBucketId = 'bucket-id'
       return { missingPaths: [] }
     })
     mockUseStorageExplorerStateSnapshot.mockReturnValue(snapshot)
@@ -383,19 +381,15 @@ describe('StorageExplorerNavigation', () => {
     expect(snapshot.fetchFoldersByPath).toHaveBeenLastCalledWith({
       paths: ['images'],
       searchString: '',
-      showLoading: true,
     })
   })
 
   it('swaps the preview when ?preview names a same-named file in another folder', async () => {
     const snapshot = createSnapshot({
       openedFolders: [makeFolder('archive')],
-      columns: [
-        makeColumn('my-bucket'),
-        makeColumn('archive', [{ ...makeFile('photo.png'), id: 'archive/photo.png' }]),
-      ],
       selectedFilePreview: { ...makeFile('photo.png'), id: 'images/photo.png', columnIndex: 1 },
     })
+    setLastColumn([{ ...makeFile('photo.png'), id: 'archive/photo.png' }])
     mockUseStorageExplorerStateSnapshot.mockReturnValue(snapshot)
 
     renderWithProvider({ searchParams: '?path=archive&preview=photo.png' })
@@ -408,9 +402,8 @@ describe('StorageExplorerNavigation', () => {
   })
 
   it('leaves ?preview alone while a search is narrowing the folder listing', async () => {
-    const snapshot = createSnapshot({
-      columns: [makeColumn('my-bucket', [makeFile('other.png')])],
-    })
+    const snapshot = createSnapshot()
+    setLastColumn([makeFile('other.png')])
     mockUseStorageExplorerStateSnapshot.mockReturnValue(snapshot)
 
     const { onUrlUpdate } = renderWithProvider({
@@ -425,8 +418,8 @@ describe('StorageExplorerNavigation', () => {
 
   it('refetches the bucket root when switching buckets without a path', async () => {
     // The provider is keyed per project, not per bucket, so the store can still hold
-    // the previous bucket's columns.
-    const snapshot = createSnapshot({ columns: [makeColumn('another-bucket')] })
+    // the previous bucket's folders.
+    const snapshot = createSnapshot({ restoredBucketId: 'another-bucket-id' })
     mockUseStorageExplorerStateSnapshot.mockReturnValue(snapshot)
 
     renderWithProvider()

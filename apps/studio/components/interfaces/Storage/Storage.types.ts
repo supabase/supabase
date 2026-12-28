@@ -7,18 +7,6 @@ export interface StoragePolicyFormField extends PolicyFormField {
   allowedOperations: string[]
 }
 
-export interface StorageColumn {
-  id: string | null
-  name: string
-  path: string
-  status: string
-  items: StorageItem[]
-  hasMoreItems?: boolean
-  isLoadingMoreItems?: boolean
-  /** list-v2 cursor for the next page; null once exhausted or before the first page loads */
-  cursor: string | null
-}
-
 export interface StorageItem {
   id: string | null
   name: string

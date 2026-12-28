@@ -46,21 +46,14 @@ vi.mock('./useStoragePreference', () => ({
   useStoragePreference: (...args: any[]) => mockUseStoragePreference(...args),
 }))
 
-function makeColumn(name: string) {
-  return {
-    id: name,
-    name,
-    status: 'READY',
-    items: [],
-  }
+function makeFolder(name: string) {
+  return { id: name, name, type: 'FOLDER', status: 'READY', metadata: null }
 }
 
 function createSnapshot() {
   return {
     projectRef: 'test-ref',
-    columns: [makeColumn('my-bucket'), makeColumn('images'), makeColumn('2024')],
-    popColumn: vi.fn(),
-    popColumnAtIndex: vi.fn(),
+    openedFolders: [makeFolder('images'), makeFolder('2024')],
     popOpenedFolders: vi.fn(),
     popOpenedFoldersAtIndex: vi.fn(),
     fetchFoldersByPath: vi.fn().mockResolvedValue(undefined),
@@ -139,7 +132,7 @@ describe('FileExplorerHeader', () => {
 
   it('does not render the go-up button at bucket root', () => {
     const snapshot = createSnapshot()
-    snapshot.columns = [makeColumn('my-bucket')]
+    snapshot.openedFolders = []
     mockUseStorageExplorerStateSnapshot.mockReturnValue(snapshot)
     mockUseStoragePreference.mockReturnValue(createPreference(STORAGE_VIEWS.LIST))
 

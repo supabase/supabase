@@ -31,10 +31,13 @@ import {
   STORAGE_SORT_BY_ORDER,
   STORAGE_VIEWS,
 } from '../Storage.constants'
-import type { StorageColumn, StorageItemWithColumn } from '../Storage.types'
+import type { StorageItemWithColumn } from '../Storage.types'
 import { FileExplorerRow } from './FileExplorerRow'
 import { FileExplorerRowContextMenuProvider } from './FileExplorerRowContextMenu'
+import { useArchivedOverlaidItems } from './useArchivedOverlaidItems'
+import { useStorageExplorerColumn } from './useStorageExplorerColumn'
 import { useStoragePreference } from './useStoragePreference'
+import { AlertError } from '@/components/ui/AlertError'
 import { InfiniteListDefault, LoaderForIconMenuItems } from '@/components/ui/InfiniteList'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { BASE_PATH } from '@/lib/constants'
@@ -78,31 +81,43 @@ const DragOverOverlay = ({ isOpen, onDragLeave, onDrop, folderIsEmpty }: any) =>
 
 export interface FileExplorerColumnProps {
   index?: number
-  column: StorageColumn
+  /** Renders the loading state without fetching, while the bucket itself is still resolving. */
+  isLoading?: boolean
   fullWidth?: boolean
   selectedItems?: StorageItemWithColumn[]
   itemSearchString?: string
   onFilesUpload?: (event: any, index: number) => void
   onSelectAllItemsInColumn?: (index: number) => void
   onSelectColumnEmptySpace?: (index: number) => void
-  onColumnLoadMore?: (index: number, column: StorageColumn) => void
 }
 
 export const FileExplorerColumn = ({
   index = 0,
-  column,
+  isLoading = false,
   fullWidth = false,
   selectedItems = [],
   itemSearchString = '',
   onFilesUpload = noop,
   onSelectAllItemsInColumn = noop,
   onSelectColumnEmptySpace = noop,
-  onColumnLoadMore = noop,
 }: FileExplorerColumnProps) => {
   const [isDraggedOver, setIsDraggedOver] = useState(false)
   const fileExplorerColumnRef = useRef<any>(null)
 
   const snap = useStorageExplorerStateSnapshot()
+  const {
+    path,
+    items: columnRows,
+    isPending,
+    isError,
+    error,
+    hasMoreItems,
+    isLoadingMoreItems,
+    fetchNextPage,
+  } = useStorageExplorerColumn(index, { enabled: !isLoading })
+  const items = useArchivedOverlaidItems(path, columnRows)
+  const isColumnLoading = isLoading || isPending
+  const hasLoaded = !isColumnLoading && !isError
   const { view, setSortByOrder, setSortBy, setView } = useStoragePreference(snap.projectRef)
   const { can: canUpdateStorage } = useAsyncCheckPermissionsV2(
     FGA_PERMISSIONS.PROJECT.STORAGE_WRITE
@@ -115,21 +130,20 @@ export const FileExplorerColumn = ({
         fileExplorerColumnRef.current.scrollTop += scrollHeight - clientHeight
       }
     }
-  }, [column])
+  }, [items])
 
   const haveSelectedItems = selectedItems.length > 0
-  const columnItemsId = column.items.map((item) => item.id)
-  const columnFiles = column.items.filter((item) => item.type === STORAGE_ROW_TYPES.FILE)
+  const columnItemsId = items.map((item) => item.id)
+  const columnFiles = items.filter((item) => item.type === STORAGE_ROW_TYPES.FILE)
   const selectedItemsFromColumn = selectedItems.filter((item) => columnItemsId.includes(item.id))
   const selectedFilesFromColumn = selectedItemsFromColumn.filter(
     (item) => item.type === STORAGE_ROW_TYPES.FILE
   )
 
-  const columnItems = column.items.map((item, index) => ({ ...item, columnIndex: index }))
+  const columnItems = items.map((item, index) => ({ ...item, columnIndex: index }))
   const columnItemsSize = sum(columnItems.map((item) => get(item, ['metadata', 'size'], 0)))
 
-  const isEmpty =
-    column.items.filter((item) => item.status !== STORAGE_ROW_STATUS.LOADING).length === 0
+  const isEmpty = items.filter((item) => item.status !== STORAGE_ROW_STATUS.LOADING).length === 0
 
   const onDragOver = (event: any) => {
     if (event) {
@@ -173,7 +187,7 @@ export const FileExplorerColumn = ({
   }
 
   const onSelectAllItems = () => {
-    const colFiles = snap.columns[index].items
+    const colFiles = columnRows
       .filter((item) => item.type === STORAGE_ROW_TYPES.FILE)
       .map((item) => ({ ...item, columnIndex: index }))
     const colFilesId = colFiles.map((item) => item.id).filter(Boolean)
@@ -273,7 +287,7 @@ export const FileExplorerColumn = ({
           )}
 
           {/* Shimmering loaders while fetching contents */}
-          {column.status === STORAGE_ROW_STATUS.LOADING && (
+          {isColumnLoading && (
             <div
               className={`
                 ${fullWidth ? 'w-full' : 'w-64 border-r border-default'}
@@ -284,6 +298,14 @@ export const FileExplorerColumn = ({
               <ShimmeringLoader />
               <ShimmeringLoader />
             </div>
+          )}
+
+          {isError && (
+            <AlertError
+              className="m-2"
+              subject="Failed to retrieve folder contents"
+              error={error}
+            />
           )}
 
           {/* Column Interface */}
@@ -297,17 +319,17 @@ export const FileExplorerColumn = ({
                 getItemSize={(index) => (index !== 0 && index === columnItems.length ? 85 : 37)}
                 ItemComponent={FileExplorerRow}
                 LoaderComponent={LoaderForIconMenuItems}
-                hasNextPage={column.status !== STORAGE_ROW_STATUS.LOADING && column.hasMoreItems}
-                isLoadingNextPage={column.isLoadingMoreItems}
-                onLoadNextPage={() => onColumnLoadMore(index, column)}
+                hasNextPage={!isColumnLoading && hasMoreItems}
+                isLoadingNextPage={isLoadingMoreItems}
+                onLoadNextPage={() => fetchNextPage()}
               />
             </FileExplorerRowContextMenuProvider>
           )}
 
           {/* Drag drop upload CTA for when column is empty */}
           {!(snap.isSearching && itemSearchString.length > 0) &&
-            column.items.length === 0 &&
-            column.status !== STORAGE_ROW_STATUS.LOADING && (
+            items.length === 0 &&
+            hasLoaded && (
               <div className="h-full w-full flex flex-col items-center justify-center">
                 <img
                   alt="storage-placeholder"
@@ -321,17 +343,14 @@ export const FileExplorerColumn = ({
               </div>
             )}
 
-          {snap.isSearching &&
-            itemSearchString.length > 0 &&
-            isEmpty &&
-            column.status !== STORAGE_ROW_STATUS.LOADING && (
-              <div className="h-full w-full flex flex-col items-center justify-center">
-                <p className="text-sm my-3 text-foreground">No results found in this folder</p>
-                <p className="w-40 text-center text-sm text-foreground-light">
-                  Your search for "{itemSearchString}" did not return any results
-                </p>
-              </div>
-            )}
+          {snap.isSearching && itemSearchString.length > 0 && isEmpty && hasLoaded && (
+            <div className="h-full w-full flex flex-col items-center justify-center">
+              <p className="text-sm my-3 text-foreground">No results found in this folder</p>
+              <p className="w-40 text-center text-sm text-foreground-light">
+                Your search for "{itemSearchString}" did not return any results
+              </p>
+            </div>
+          )}
 
           {/* Drag drop upload CTA for when column has files */}
           <DragOverOverlay

@@ -1,3 +1,4 @@
+import { useQueryClient } from '@tanstack/react-query'
 import { useParams } from 'common'
 import { toast } from 'sonner'
 import {
@@ -15,7 +16,7 @@ import { Admonition } from 'ui-patterns/Admonition'
 import { hasVersioningHistory } from '@/components/interfaces/Storage/StorageVersioning.constants'
 import { useBucketEmptyMutation } from '@/data/storage/bucket-empty-mutation'
 import type { Bucket } from '@/data/storage/buckets-query'
-import { useStorageExplorerStateSnapshot } from '@/state/storage-explorer'
+import { storageKeys } from '@/data/storage/keys'
 
 export interface EmptyBucketModalProps {
   visible: boolean
@@ -25,7 +26,7 @@ export interface EmptyBucketModalProps {
 
 export const EmptyBucketModal = ({ visible, bucket, onClose }: EmptyBucketModalProps) => {
   const { ref: projectRef } = useParams()
-  const { fetchFolderContents } = useStorageExplorerStateSnapshot()
+  const queryClient = useQueryClient()
   // Not gated on the feature preview: the retained data is destroyed either way, so the
   // warning has to reflect the bucket rather than what the dashboard happens to be showing.
   const isRetainingVersions = hasVersioningHistory(bucket)
@@ -33,11 +34,8 @@ export const EmptyBucketModal = ({ visible, bucket, onClose }: EmptyBucketModalP
   const { mutate: emptyBucket, isPending } = useBucketEmptyMutation({
     onSuccess: async () => {
       if (bucket === undefined) return
-      await fetchFolderContents({
-        bucketId: bucket.id,
-        folderId: bucket.id,
-        folderName: bucket.name,
-        index: -1,
+      await queryClient.invalidateQueries({
+        queryKey: storageKeys.bucketObjects(projectRef, bucket.id),
       })
       toast.success(`Successfully emptied bucket ${bucket!.name}`)
       onClose()

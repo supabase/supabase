@@ -36,6 +36,9 @@ export const storageKeys = {
     ['projects', projectRef, 'storage-url-signing-keys'] as const,
   publicBucketsWithSelectPolicies: (projectRef: string | undefined, bucketId: string | undefined) =>
     ['projects', projectRef, 'public-buckets-with-select-policies', bucketId] as const,
+  /** Prefix of every object listing in a bucket, whatever its path, sort or search. */
+  bucketObjects: (projectRef: string | undefined, bucketId: string | undefined) =>
+    ['projects', projectRef, 'buckets', bucketId, 'objects'] as const,
   objects: (
     projectRef: string | undefined,
     bucketId: string | undefined,

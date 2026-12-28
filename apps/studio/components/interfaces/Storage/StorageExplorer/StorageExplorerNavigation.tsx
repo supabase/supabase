@@ -8,14 +8,15 @@ import {
   type PropsWithChildren,
 } from 'react'
 
-import { STORAGE_ROW_STATUS, STORAGE_ROW_TYPES } from '../Storage.constants'
+import { STORAGE_ROW_TYPES } from '../Storage.constants'
 import type { StorageItem, StorageItemWithColumn } from '../Storage.types'
 import { getPathAlongOpenedFolders, parseStoragePath } from './StorageExplorer.utils'
+import { useStorageExplorerColumn } from './useStorageExplorerColumn'
 import { useStorageExplorerUrlState } from './useStorageExplorerUrlState'
 import { useStorageExplorerStateSnapshot } from '@/state/storage-explorer'
 
 interface StorageExplorerNavigationContextValue {
-  openFolderAtIndex: (columnIndex: number, folder: StorageItem) => Promise<void>
+  openFolderAtIndex: (columnIndex: number, folder: StorageItem) => void
   navigateToPath: (paths: string[]) => void
   goUpOneLevel: () => void
   truncateToColumn: (columnIndex: number) => void
@@ -55,15 +56,15 @@ export const StorageExplorerNavigationProvider = ({
     useStorageExplorerUrlState()
 
   const storePath = getPathAlongOpenedFolders(snap, false)
-  const bucketName = snap.selectedBucket.name
-  const rootColumnName = snap.columns[0]?.name
   const previewedFileName = snap.selectedFilePreview?.name
   const previewedFileId = snap.selectedFilePreview?.id
-  const lastColumn = snap.columns[snap.columns.length - 1]
-  const isLastColumnReady = lastColumn?.status === STORAGE_ROW_STATUS.READY
+  const lastColumnIndex = snap.openedFolders.length
+  const lastColumn = useStorageExplorerColumn(lastColumnIndex)
+  const isLastColumnReady = !lastColumn.isPending && !lastColumn.isError
+  /** `openedFolders` still belongs to another bucket (or nothing was restored yet). */
+  const isRestorePending = snap.restoredBucketId !== snap.selectedBucket.id
 
   const previousStorePathRef = useRef(storePath)
-  const previousSearchStringRef = useRef<string | null>(null)
   /** Marks a store move as deliberate navigation (push), not a mutation side effect (replace). */
   const navigationHistoryModeRef = useRef<'push' | null>(null)
   const previousPreviewRef = useRef(previewedFileName)
@@ -79,32 +80,17 @@ export const StorageExplorerNavigationProvider = ({
       const { missingPaths } = await snap.fetchFoldersByPath({
         paths: urlFolderPaths,
         searchString,
-        showLoading: true,
       })
       // Skip the fallback once a newer URL has superseded this pass; its own restore runs.
       if (missingPaths.length > 0 && !hasSupersededRestoreRef.current) {
         // Dead folder path: reset store and URL together, or the reconcile effect writes
         // the dead path straight back.
-        await snap.fetchFoldersByPath({ paths: [], searchString, showLoading: true })
+        await snap.fetchFoldersByPath({ paths: [], searchString })
         setUrlLocation({ paths: [], preview: null }, { history: 'replace' })
       }
     } finally {
       restoringPathRef.current = null
     }
-  })
-
-  const refetchForSearch = useEffectEvent(async () => {
-    // Only the folder you are standing in is refetched — passing the term to every open
-    // column (as the old fetch did) made the current folder vanish from its own parent.
-    const currentIndex = snap.openedFolders.length - 1
-    const currentFolder = snap.openedFolders[currentIndex]
-    await snap.fetchFolderContents({
-      bucketId: snap.selectedBucket.id,
-      folderId: currentFolder?.id ?? snap.selectedBucket.id,
-      folderName: currentFolder?.name ?? snap.selectedBucket.name,
-      index: currentFolder ? currentIndex : -1,
-      searchString,
-    })
   })
 
   const reconcileUrlToStore = useEffectEvent((history: 'push' | 'replace') => {
@@ -125,18 +111,13 @@ export const StorageExplorerNavigationProvider = ({
     const hasStoreChanged = storePath !== previousStorePathRef.current
     previousStorePathRef.current = storePath
 
-    const hasSearchChanged = searchString !== previousSearchStringRef.current
-    previousSearchStringRef.current = searchString
-
     // A superseded restore means the URL, not the store, is the side that moved last.
     const hasUrlSupersededStore = hasSupersededRestoreRef.current
     hasSupersededRestoreRef.current = false
 
-    // Nothing loaded yet, or the store still holds the bucket we navigated away from —
+    // Nothing restored yet, or the store still holds the bucket we navigated away from —
     // the provider is keyed per project, so a bucket switch does not remount it.
-    const isStoreEmpty = snap.columns.length === 0
-    const isStoreOnAnotherBucket = rootColumnName !== bucketName
-    if (isStoreEmpty || isStoreOnAnotherBucket) {
+    if (isRestorePending) {
       restoreFromUrl()
       return
     }
@@ -153,21 +134,13 @@ export const StorageExplorerNavigationProvider = ({
     }
 
     navigationHistoryModeRef.current = null
-
-    if (hasSearchChanged) refetchForSearch()
-  }, [
-    isBucketReady,
-    urlPath,
-    storePath,
-    searchString,
-    bucketName,
-    rootColumnName,
-    snap.columns.length,
-  ])
+  }, [isBucketReady, urlPath, storePath, isRestorePending])
 
   // Restoring `?preview` needs the full item, which only exists once its column has loaded.
   useEffect(() => {
-    if (!isBucketReady || !isLastColumnReady) return
+    // Mid-restore the last column is still the one being replaced, so a missing file there proves nothing.
+    if (!isBucketReady || !isLastColumnReady || isRestorePending) return
+    if (restoringPathRef.current !== null) return
 
     const hasPreviewChangedInStore = previewedFileName !== previousPreviewRef.current
     previousPreviewRef.current = previewedFileName
@@ -189,35 +162,34 @@ export const StorageExplorerNavigationProvider = ({
 
     if (previewedFileId === item.id) return
 
-    snap.setSelectedFilePreview({ ...item, columnIndex: snap.columns.length - 1 })
+    snap.setSelectedFilePreview({ ...item, columnIndex: lastColumnIndex })
     // oxlint-disable-next-line react/exhaustive-deps
   }, [
     isBucketReady,
     isLastColumnReady,
+    isRestorePending,
     urlPreview,
     previewedFileName,
     previewedFileId,
-    lastColumn?.path,
-    lastColumn?.items.length,
+    lastColumn.path,
+    lastColumn.items.length,
     searchString,
   ])
 
   const context = useMemo(() => {
-    const openFolderAtIndex = async (columnIndex: number, folder: StorageItem) => {
+    const openFolderAtIndex = (columnIndex: number, folder: StorageItem) => {
       navigationHistoryModeRef.current = 'push'
-      await snap.openFolder(columnIndex, folder)
+      snap.openFolder(columnIndex, folder)
     }
 
     const goUpOneLevel = () => {
       navigationHistoryModeRef.current = 'push'
-      snap.popColumn()
       snap.popOpenedFolders()
       snap.setSelectedFilePreview(undefined)
     }
 
     const truncateToColumn = (columnIndex: number) => {
       navigationHistoryModeRef.current = 'push'
-      snap.popColumnAtIndex(columnIndex)
       snap.popOpenedFoldersAtIndex(columnIndex - 1)
       snap.setSelectedFilePreview(undefined)
       snap.clearSelectedItems()
@@ -232,7 +204,6 @@ export const StorageExplorerNavigationProvider = ({
       // Collapsing back to the file's own column is a navigation; previewing in place isn't.
       const isCollapsingColumns = item.columnIndex < snap.openedFolders.length
 
-      snap.popColumnAtIndex(item.columnIndex)
       snap.popOpenedFoldersAtIndex(item.columnIndex - 1)
       snap.clearSelectedItems()
       snap.setSelectedFilePreview(item)
