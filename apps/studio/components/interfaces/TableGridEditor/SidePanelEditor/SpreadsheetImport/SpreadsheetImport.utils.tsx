@@ -112,7 +112,10 @@ export const parseSpreadsheet = (
       header: true,
       dynamicTyping: false,
       skipEmptyLines: true,
-      worker: true,
+      // No `worker: true`: papaparse builds its worker from the bundled
+      // factory's source and runs it as a sloppy-mode classic script, which
+      // breaks once the minifier reuses names that block-level function
+      // declarations then shadow (every parse throws).
       quoteChar: file.type === 'text/tab-separated-values' ? '' : '"',
       chunkSize: CHUNK_SIZE,
       chunk: (results) => {
@@ -124,8 +127,6 @@ export const parseSpreadsheet = (
           ? resolvedEmptyStringAsNullHeaders.filter((header) => headers.includes(header))
           : headers
 
-        // transform option is silently ignored when worker: true, so we apply
-        // the empty → null conversion manually here instead
         const data =
           resolvedEmptyStringAsNullHeaders.length > 0
             ? results.data.map((row) => {
