@@ -238,9 +238,10 @@ describe('fetchMoreFolderContents', () => {
           return HttpResponse.json<StorageObjectsPage>(EMPTY_LISTING)
         }
         requestedCursors.push(cursor)
+        // Byte order, as the server's `COLLATE "C"`. The names used here are all ASCII.
         const remaining = [...listing]
-          .sort((a, b) => a.name.localeCompare(b.name))
-          .filter((entry) => cursor === undefined || entry.name.localeCompare(cursor) > 0)
+          .sort((a, b) => Number(a.name > b.name) - Number(a.name < b.name))
+          .filter((entry) => cursor === undefined || entry.name > cursor)
         const page = remaining.slice(0, limit)
         const hasNext = remaining.length > limit
         return HttpResponse.json<StorageObjectsPage>({
@@ -445,6 +446,23 @@ describe('fetchMoreFolderContents', () => {
       ...files.map((file) => file.name),
     ])
     expect(requestedCursors).toEqual([undefined, `docs/${files[PAGE_SIZE - 2].name}`])
+  })
+
+  it('appends the next page below the loaded one when names differ in case', async () => {
+    // Uppercase sorts first on the server, so a locale sort would pull the second page's
+    // lowercase files up among the first page's rows
+    const uppercase = Array.from({ length: PAGE_SIZE }, (_, i) =>
+      makeObject(`File-${String(i).padStart(3, '0')}.txt`)
+    )
+    const lowercase = Array.from({ length: 50 }, (_, i) =>
+      makeObject(`file-${String(i).padStart(3, '0')}.txt`)
+    )
+    mockPaginatedListing([...lowercase, ...uppercase])
+
+    const state = createState(makeBucket('bucket-a'))
+    const names = await loadAllPages(state)
+
+    expect(names).toEqual([...uppercase, ...lowercase].map((file) => file.name))
   })
 
   it('follows the cursor until the listing is exhausted', async () => {
@@ -730,5 +748,39 @@ describe('getAllItemsAlongFolder', () => {
     await expect(state.getAllItemsAlongFolder({ name: 'root', columnIndex: 0 })).rejects.toThrow(
       'Failed to retrieve all files within folder'
     )
+  })
+})
+
+describe('renameFolder', () => {
+  beforeEach(() => {
+    localStorage.clear()
+  })
+
+  it('reloads the listing when the rename fails, so the row does not stay loading', async () => {
+    addAPIMock({
+      method: 'post',
+      path: '/platform/storage/:ref/buckets/:id/objects/list-v2',
+      response: async ({ request }) => {
+        const { prefix } = (await request.json()) as { prefix: string }
+        // Fails the walk of the folder's files, while the listing that holds the folder works
+        if (prefix === 'shared/') {
+          return HttpResponse.json({ message: 'Listing failed' }, { status: 400 })
+        }
+        return HttpResponse.json<StorageObjectsPage>(FOLDER_LISTING)
+      },
+    })
+
+    const state = createState(makeBucket('bucket-a'))
+    await state.fetchFoldersByPath({ paths: [] })
+
+    await state.renameFolder({
+      folder: { ...state.columns[0].items[0], columnIndex: 0 },
+      newName: 'renamed',
+      columnIndex: 0,
+    })
+
+    expect(state.columns[0].items.map(({ name, status }) => ({ name, status }))).toEqual([
+      { name: 'shared', status: STORAGE_ROW_STATUS.READY },
+    ])
   })
 })

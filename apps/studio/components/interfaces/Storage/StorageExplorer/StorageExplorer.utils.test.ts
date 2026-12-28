@@ -662,8 +662,20 @@ describe('getListV2EntryName', () => {
 })
 
 describe('sortStorageItems', () => {
-  function makeSortable(name: string, date: string | null = null) {
-    return { name, created_at: date, updated_at: date, last_accessed_at: date }
+  function makeSortable(
+    name: string,
+    date: string | null = null,
+    type: STORAGE_ROW_TYPES = STORAGE_ROW_TYPES.FILE
+  ) {
+    return { name, type, created_at: date, updated_at: date, last_accessed_at: date }
+  }
+
+  function sortNames(
+    items: ReturnType<typeof makeSortable>[],
+    column: STORAGE_SORT_BY,
+    order = STORAGE_SORT_BY_ORDER.ASC
+  ) {
+    return sortStorageItems(items, { column, order }).map((item) => item.name)
   }
 
   it('sorts by name ascending by default direction', () => {
@@ -694,6 +706,51 @@ describe('sortStorageItems', () => {
         order: STORAGE_SORT_BY_ORDER.ASC,
       }).map((i) => i.name)
     ).toEqual(['no-date', 'has-date'])
+  })
+
+  it('orders names by code point, like the server, rather than by locale or UTF-16 unit', () => {
+    // U+FF21 is below U+1F600, although the latter's surrogate pair compares lower with `<`
+    const items = ['\u{1F600}', 'apple', '\uFF21', 'Zebra'].map((name) => makeSortable(name))
+
+    expect(sortNames(items, STORAGE_SORT_BY.NAME)).toEqual([
+      'Zebra',
+      'apple',
+      '\uFF21',
+      '\u{1F600}',
+    ])
+  })
+
+  it('compares a folder as its key, which ends in a slash', () => {
+    const items = [
+      makeSortable('a0'),
+      makeSortable('a', null, STORAGE_ROW_TYPES.FOLDER),
+      makeSortable('a.txt'),
+    ]
+
+    expect(sortNames(items, STORAGE_SORT_BY.NAME)).toEqual(['a.txt', 'a', 'a0'])
+  })
+
+  it('breaks a time tie by name, in the same direction', () => {
+    // The same instant to the millisecond, written two ways
+    const items = [
+      makeSortable('b', '2024-01-01T00:00:00.000+00:00'),
+      makeSortable('a', '2024-01-01T00:00:00Z'),
+    ]
+
+    expect(sortNames(items, STORAGE_SORT_BY.UPDATED_AT)).toEqual(['a', 'b'])
+    expect(sortNames(items, STORAGE_SORT_BY.UPDATED_AT, STORAGE_SORT_BY_ORDER.DESC)).toEqual([
+      'b',
+      'a',
+    ])
+  })
+
+  it('compares timestamps as instants rather than as strings', () => {
+    const items = [
+      makeSortable('later', '2024-01-01T00:00:00Z'),
+      makeSortable('earlier', '2024-01-01T01:00:00+02:00'),
+    ]
+
+    expect(sortNames(items, STORAGE_SORT_BY.CREATED_AT)).toEqual(['earlier', 'later'])
   })
 
   it('does not mutate the input array', () => {
@@ -766,6 +823,41 @@ describe('formatFolderItemsV2', () => {
     )
 
     expect(items.map((item) => item.name)).toEqual(['banana.png', 'apple'])
+  })
+
+  it('places a folder by its own timestamp in a date sort', () => {
+    const makeObject = (name: string, date: string) => ({
+      id: `id-${name}`,
+      name,
+      created_at: date,
+      updated_at: date,
+      last_accessed_at: date,
+      metadata: null,
+    })
+    // Not declared on the API's folder type, but returned by the server for time sorts
+    const folder = {
+      name: 'folder/',
+      created_at: '2024-02-01T00:00:00Z',
+      updated_at: '2024-02-01T00:00:00Z',
+    }
+
+    const items = formatFolderItemsV2(
+      {
+        folders: [folder],
+        objects: [
+          makeObject('old.png', '2024-01-01T00:00:00Z'),
+          makeObject('new.png', '2024-03-01T00:00:00Z'),
+        ],
+      },
+      { column: STORAGE_SORT_BY.CREATED_AT, order: STORAGE_SORT_BY_ORDER.ASC }
+    )
+
+    expect(items.map((item) => item.name)).toEqual(['old.png', 'folder', 'new.png'])
+    expect(items[1]).toMatchObject({
+      created_at: folder.created_at,
+      updated_at: folder.updated_at,
+      last_accessed_at: null,
+    })
   })
 
   it('drops the empty-folder placeholder and builds path from the given prefix', () => {

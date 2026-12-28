@@ -826,6 +826,9 @@ export function createStorageExplorerState({
           closeButton: true,
           duration: SONNER_DEFAULT_DURATION,
         })
+        // Reload rather than restore the old name, since some files may already have moved.
+        // Callers don't await the rename, so a failed reload must not reject.
+        await state.refetchAllOpenedFolders().catch(() => {})
       }
     },
 
