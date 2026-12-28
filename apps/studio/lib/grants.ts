@@ -1,18 +1,15 @@
-import type { QueryClient } from '@tanstack/react-query'
 import { fgaRequirements, type FgaGuardedEndpoint } from 'api-types'
 import { useIsLoggedIn } from 'common'
 import { useMemo } from 'react'
 
 import {
-  permissionsQueryOptionsV2,
   usePermissionsQueryV2,
   type PermissionsV2Data,
 } from '@/data/permissions/permissions-query-v2'
-import { prefetchProjectDetail } from '@/data/projects/project-detail-query'
 import { doPermissionsCheckV2, usePermissionScopeV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { IS_PLATFORM } from '@/lib/constants'
+import type { StudioError } from '@/lib/errors/studio-errors'
 import { fgaRefinements, type FgaRefinementMap, type FgaRefinements } from '@/lib/fga-refinements'
-import { ResponseError } from '@/types'
 
 export type VariantOf<E extends FgaGuardedEndpoint> = FgaRefinements extends {
   readonly [K in E]: { readonly variants: infer Vs }
@@ -39,7 +36,38 @@ export type GrantResult<E extends FgaGuardedEndpoint, V extends VariantOf<E> = n
   | { status: 'loading'; grant?: never }
   | { status: 'granted'; grant: Grant<E, V> }
   | { status: 'denied'; grant?: never }
-  | { status: 'error'; error: ResponseError; grant?: never }
+  | { status: 'error'; error: StudioError; grant?: never }
+
+/**
+ * Tooltip text for a write action that is disabled by its grant, e.g.
+ * `getWriteGrantTooltip(grant.status, 'create', 'signing keys')`. Returns undefined while the grant
+ * is loading or granted.
+ */
+export function getWriteGrantTooltip(
+  status: GrantResult<FgaGuardedEndpoint, never>['status'],
+  action: string,
+  resource: string
+) {
+  if (status === 'denied') return `You need additional permissions to ${action} ${resource}`
+  if (status === 'error') return `Failed to check permissions to ${action} ${resource}`
+  return undefined
+}
+
+/**
+ * Toast text for a write action that did nothing because its grant is missing, e.g.
+ * `toast.error(getWriteGrantToastMessage(grant.status, 'create', 'signing keys'))`. Unlike the
+ * tooltip, it always returns a message, including while permissions are still loading.
+ */
+export function getWriteGrantToastMessage(
+  status: Exclude<GrantResult<FgaGuardedEndpoint, never>['status'], 'granted'>,
+  action: string,
+  resource: string
+) {
+  return (
+    getWriteGrantTooltip(status, action, resource) ??
+    `Still checking permissions to ${action} ${resource}. Try again in a moment.`
+  )
+}
 
 export type GrantScope = {
   organizationSlug?: string
@@ -88,7 +116,7 @@ function mintGrant<E extends FgaGuardedEndpoint, V extends VariantOf<E>>(
  * Pure check of `permissions` against the endpoint's requirements (and the variant's, if given),
  * evaluated against `permissionsProjectRef`. The minted grant records both refs.
  */
-export function getGrant<E extends FgaGuardedEndpoint, V extends VariantOf<E> = never>(
+export function getGrant<E extends FgaGuardedEndpoint, const V extends VariantOf<E> = never>(
   permissions: PermissionsV2Data | undefined,
   endpoint: E,
   scope: ResolvedGrantScope,
@@ -128,7 +156,7 @@ export function getGrant<E extends FgaGuardedEndpoint, V extends VariantOf<E> = 
  * Mints a grant for the current user, resolving organization and project from the URL unless
  * `scope` overrides them. Self-hosted always grants.
  */
-export function useGrant<E extends FgaGuardedEndpoint, V extends VariantOf<E> = never>(
+export function useGrant<E extends FgaGuardedEndpoint, const V extends VariantOf<E> = never>(
   endpoint: E,
   scope: GrantScope,
   opts?: { variant?: V }
@@ -181,48 +209,4 @@ export function useGrant<E extends FgaGuardedEndpoint, V extends VariantOf<E> = 
     projectRef,
     permissionsProjectRef,
   ])
-}
-
-async function resolveGrantScope(
-  queryClient: QueryClient,
-  scope: GrantScope & { permissionsProjectRef?: string | null }
-): Promise<ResolvedGrantScope> {
-  const { permissionsProjectRef, projectRef } = scope
-  if (permissionsProjectRef !== undefined) return { ...scope, permissionsProjectRef }
-  if (!IS_PLATFORM || typeof projectRef !== 'string') {
-    return { ...scope, permissionsProjectRef: projectRef }
-  }
-
-  const project = await prefetchProjectDetail(queryClient, { ref: projectRef })
-  return { ...scope, permissionsProjectRef: project.parent_project_ref ?? projectRef }
-}
-
-/**
- * Imperative counterpart of `useGrant` for prefetching and callbacks. Reuses fresh cached
- * permissions and project details, fetching them otherwise. Pass `permissionsProjectRef` to skip
- * resolving a branch's parent project.
- */
-export async function ensureGrant<E extends FgaGuardedEndpoint, V extends VariantOf<E> = never>(
-  queryClient: QueryClient,
-  endpoint: E,
-  scope: GrantScope & { permissionsProjectRef?: string | null },
-  opts?: { variant?: V }
-): Promise<
-  | { status: 'granted'; grant: Grant<E, V> }
-  | { status: 'denied' }
-  | { status: 'error'; error: ResponseError }
-> {
-  try {
-    const [permissions, resolvedScope] = await Promise.all([
-      IS_PLATFORM ? queryClient.fetchQuery(permissionsQueryOptionsV2()) : undefined,
-      resolveGrantScope(queryClient, scope),
-    ])
-    return getGrant(permissions, endpoint, resolvedScope, opts)
-  } catch (error) {
-    const responseError =
-      error instanceof ResponseError
-        ? error
-        : new ResponseError(error instanceof Error ? error.message : undefined)
-    return { status: 'error', error: responseError }
-  }
 }

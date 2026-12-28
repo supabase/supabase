@@ -1,5 +1,5 @@
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
-import Link from 'next/link'
 import { useMemo } from 'react'
 
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
@@ -50,7 +50,13 @@ export const AddWrapperButton = ({ variant = 'default' }: AddWrapperButtonProps)
       }}
     >
       {canCreateWrapper ? (
-        <Link href={`/project/${ref}/integrations/${id}/wrappers?new=true`}>{label}</Link>
+        <Link
+          to="/project/$ref/integrations/$id/$pageId"
+          params={{ ref: ref ?? '_', id: id ?? '', pageId: 'wrappers' }}
+          search={{ new: 'true' }}
+        >
+          {label}
+        </Link>
       ) : (
         label
       )}

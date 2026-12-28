@@ -55,6 +55,10 @@ const createMockInvoice = (details: Partial<Invoice> = {}): Invoice => ({
   id: 'in_123',
   number: 'ABCD-0001',
   amount_due: 0,
+  amount_refunded_cents: 0,
+  credit_notes_applied_cents: 0,
+  payment_details: null,
+  total_cents: 0,
   invoice_pdf: 'https://example.com/invoice.pdf',
   payment_attempted: false,
   payment_is_processing: false,
@@ -123,7 +127,9 @@ describe('InvoicesSettings', () => {
 
     render(<InvoicesSettings />)
 
-    expect(screen.getByRole('button', { name: 'Download invoice' })).toBeAriaDisabled()
+    expect(
+      screen.getByRole('button', { name: 'Download invoice PDF for ABCD-0001' })
+    ).toBeAriaDisabled()
   })
 
   it('shows an error when the fetched invoice has no PDF', async () => {
@@ -137,10 +143,42 @@ describe('InvoicesSettings', () => {
     vi.mocked(getInvoice).mockResolvedValue(createMockInvoiceWithoutPdf())
 
     render(<InvoicesSettings />)
-    await userEvent.click(screen.getByRole('button', { name: 'Download invoice' }))
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Download invoice PDF for ABCD-0001' })
+    )
 
     expect(toast.error).toHaveBeenCalledWith(
       'Invoice PDF is not available yet. Please try again later.'
     )
   })
+
+  it.each([
+    { refunded: 0, label: 'Paid', tooltip: /has been paid successfully/ },
+    { refunded: 1050, label: 'Partial refund', tooltip: /^\$10\.50 refunded$/ },
+    { refunded: 2500, label: 'Refunded', tooltip: /^\$25\.00 refunded$/ },
+  ])(
+    'shows "$label" when $refunded of 2500 cents was refunded',
+    async ({ refunded, label, tooltip }) => {
+      mockInvoicesCountQuery.mockReturnValue({ data: 1, isError: false })
+      mockInvoicesQuery.mockReturnValue({
+        data: [
+          createMockInvoice({
+            status: 'paid',
+            amount_due: 2500,
+            total_cents: 2500,
+            subtotal: 2500,
+            amount_refunded_cents: refunded,
+          }),
+        ],
+        error: null,
+        isPending: false,
+        isError: false,
+      })
+
+      render(<InvoicesSettings />)
+      await userEvent.hover(screen.getByRole('button', { name: label }))
+
+      expect(await screen.findByRole('tooltip')).toHaveTextContent(tooltip)
+    }
+  )
 })

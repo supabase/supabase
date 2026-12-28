@@ -1,12 +1,24 @@
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, Navigate } from '@tanstack/react-router'
 
-import ReplicationLogsPage from '@/pages/project/[ref]/logs/replication-logs'
+import { legacyLogsSearchSchema } from '@/hooks/analytics/useLogsUrlState'
 
 export const Route = createFileRoute('/project/$ref/logs/replication-logs')({
-  component: ReplicationLogsRoute,
-  staticData: { logsLayoutTitle: 'Replication Logs' },
+  component: LogPage,
+  validateSearch: legacyLogsSearchSchema,
+  staticData: { logsLayoutTitle: 'Pipelines Logs' },
 })
 
-function ReplicationLogsRoute() {
-  return <ReplicationLogsPage dehydratedState={undefined} />
+/** Redirects the previous Pipelines logs URL, keeping its filters, time range, and selection. */
+function LogPage() {
+  const { ref } = Route.useParams()
+
+  return (
+    <Navigate
+      to="/project/$ref/logs/pipelines-logs"
+      params={{ ref }}
+      search={true}
+      hash={true}
+      replace
+    />
+  )
 }

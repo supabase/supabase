@@ -1,6 +1,5 @@
 import { ExternalLinkIcon } from 'lucide-react'
 import { useTheme } from 'next-themes'
-import Image from 'next/image'
 import { useState } from 'react'
 import { cn, HoverCard, HoverCardContent, HoverCardTrigger, InfoIcon } from 'ui'
 import { ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
@@ -9,7 +8,7 @@ import { getErrorCodeInfo } from './ErrorCodeTooltip.utils'
 import { SIDEBAR_KEYS } from '@/components/layouts/ProjectLayout/LayoutSidebar/LayoutSidebarProvider'
 import { AiAssistantDropdown } from '@/components/ui/AiAssistantDropdown'
 import { useErrorCodesQuery } from '@/data/content-api/docs-error-codes-query'
-import { Service } from '@/data/graphql/graphql'
+import type { Service } from '@/data/graphql/graphql'
 import { BASE_PATH } from '@/lib/constants'
 import { useAiAssistantStateSnapshot } from '@/state/ai-assistant-state'
 import { useSidebarManagerSnapshot } from '@/state/sidebar-manager-state'
@@ -92,7 +91,7 @@ export const ErrorCodeTooltip = ({ errorCode, service, children }: ErrorCodeTool
           >
             {docsUrl && (
               <div className="flex items-center gap-1.5">
-                <Image
+                <img
                   src={
                     resolvedTheme?.includes('dark')
                       ? `${BASE_PATH}/img/supabase-dark.svg`

@@ -46,7 +46,8 @@ export const NewScopedTokenSuccess = ({
           <div className="space-y-1">
             <h3 className="text-sm text-foreground">Token created</h3>
             <p className="text-xs text-foreground-light">
-              Copy your new token{tokenName ? ` "${tokenName}"` : ''} and store it somewhere safe.
+              Copy your new token{tokenName ? <span>{` "${tokenName}"`}</span> : ''}{' '}
+              <span>and store it somewhere safe.</span>
             </p>
           </div>
 
@@ -67,7 +68,7 @@ export const NewScopedTokenSuccess = ({
             title="This is the only time the token is shown"
             description="You won't be able to see this token value again. If you lose it, revoke the token and create a new one."
           >
-            {/* eslint-disable-next-line jsx-a11y/label-has-associated-control */}
+            {/* oxlint-disable-next-line jsx-a11y/label-has-associated-control */}
             <label className="flex items-center gap-3 cursor-pointer py-2">
               <Checkbox
                 id="key-copied"

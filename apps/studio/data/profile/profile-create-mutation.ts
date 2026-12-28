@@ -1,14 +1,12 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { components } from 'api-types'
 import { toast } from 'sonner'
 
 import { profileKeys } from './keys'
 import { handleError, post } from '@/data/fetchers'
 import { organizationKeys } from '@/data/organizations/keys'
 import { permissionKeys } from '@/data/permissions/keys'
-import type { ResponseError, UseCustomMutationOptions } from '@/types'
-
-export type ProfileResponse = components['schemas']['ProfileResponse_Output']
+import type { StudioError } from '@/lib/errors/studio-errors'
+import type { UseCustomMutationOptions } from '@/types'
 
 export async function createProfile() {
   const { data, error } = await post('/platform/profile')
@@ -23,10 +21,10 @@ export const useProfileCreateMutation = ({
   onSuccess,
   onError,
   ...options
-}: Omit<UseCustomMutationOptions<ProfileCreateData, ResponseError, void>, 'mutationFn'> = {}) => {
+}: Omit<UseCustomMutationOptions<ProfileCreateData, StudioError, void>, 'mutationFn'> = {}) => {
   const queryClient = useQueryClient()
 
-  return useMutation<ProfileCreateData, ResponseError, void>({
+  return useMutation<ProfileCreateData, StudioError, void>({
     mutationFn: () => createProfile(),
     // Retry transient failures (5xx, network, 429), but never 4xx - a 409 means the profile
     // already exists, so retrying the POST can't help

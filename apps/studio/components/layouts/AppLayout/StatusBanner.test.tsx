@@ -24,15 +24,13 @@ function mockProject(
 ): OrgProject {
   return {
     cloud_provider: 'AWS',
-    databases: databases.map(
-      ({ region, type }): OrgDatabase => ({
-        cloud_provider: 'AWS',
-        identifier: ref,
-        region,
-        status: 'ACTIVE_HEALTHY',
-        type,
-      })
-    ),
+    databases: databases.map(({ region, type }): OrgDatabase => ({
+      cloud_provider: 'AWS',
+      identifier: ref,
+      region,
+      status: 'ACTIVE_HEALTHY',
+      type,
+    })),
     inserted_at: new Date().toISOString(),
     integration_source: null,
     is_branch: false,
@@ -95,7 +93,7 @@ const mockOrgProjectEndpoints = () => {
 }
 
 const { mockUseFlag } = vi.hoisted(() => ({
-  mockUseFlag: vi.fn().mockReturnValue(false),
+  mockUseFlag: vi.fn(),
 }))
 
 vi.mock(import('common'), async (importOriginal) => {
@@ -110,6 +108,7 @@ vi.mock(import('@/lib/constants'), async (importOriginal) => {
 
 describe('StatusBanner', () => {
   beforeEach(() => {
+    mockUseFlag.mockReturnValue(false)
     window.localStorage.clear()
   })
 

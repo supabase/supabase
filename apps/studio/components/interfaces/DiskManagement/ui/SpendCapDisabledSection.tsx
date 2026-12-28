@@ -1,5 +1,5 @@
+import { Link } from '@tanstack/react-router'
 import { AnimatePresence, motion } from 'motion/react'
-import Link from 'next/link'
 import { AlertDescription, AlertTitle, buttonVariants, cn } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
 
@@ -48,7 +48,9 @@ export function SpendCapDisabledSection({ currentDiskSizeGb }: SpendCapDisabledS
             </AlertDescription>
             <div className="mt-3">
               <Link
-                href={`/org/${org?.slug}/billing?panel=costControl`}
+                to="/org/$slug/billing"
+                params={{ slug: org?.slug ?? '_' }}
+                search={{ panel: 'costControl' }}
                 className={cn(buttonVariants({ variant: 'default', size: 'tiny' }))}
               >
                 Disable spend cap

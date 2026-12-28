@@ -1,7 +1,10 @@
+import { AuthProvider } from 'common/auth'
+import { DASHBOARD_PROJECTS_URL, DASHBOARD_SIGN_UP_URL } from 'common/constants/dashboard-urls'
 import { SearchTrigger } from 'docs-search/components'
 import { useCallback, useRef, useState } from 'react'
-import { Button } from 'ui'
+import { buttonVariants, cn } from 'ui'
 import { MobileNavThemeButton } from 'ui-patterns/MobileNav/MobileNavThemeButton'
+import { SignedInSwitch } from 'ui-patterns/SignedInSwitch/SignedInSwitch'
 import { HeadingReel } from 'ui-patterns/Toc/heading-reel'
 import {
   TopNavMenu,
@@ -12,7 +15,7 @@ import {
 } from 'ui-patterns/TopNav/TopNavMenu'
 import { TopNavMenuToggle } from 'ui-patterns/TopNav/TopNavMenuToggle'
 
-import { getNavMenus, SIGN_UP_URL } from '../lib/nav'
+import { getNavMenus } from '../lib/nav'
 import type { Topic } from '../lib/topics'
 import { HeaderMenu, useThemeChoice } from './HeaderMenu'
 import { openKbSearch } from './KbSearch'
@@ -26,6 +29,10 @@ export interface HeaderProps {
   currentPath: string
 }
 
+interface AccountLinkProps {
+  className?: string
+}
+
 export const Header = ({ topics, currentPath }: HeaderProps) => {
   const menus = getNavMenus(topics)
   const [isMenuOpen, setIsMenuOpen] = useState(false)
@@ -35,10 +42,6 @@ export const Header = ({ topics, currentPath }: HeaderProps) => {
   const shownTitle = isMenuOpen ? null : scrolledTitle
 
   const handleMenuToggle = () => setIsMenuOpen(!isMenuOpen)
-  const handleMenuClose = () => {
-    setIsMenuOpen(false)
-    menuButtonRef.current?.focus()
-  }
 
   // the article title is static html, so the island finds it once the header mounts
   const observePageTitle = useCallback((nav: HTMLElement | null) => {
@@ -59,7 +62,7 @@ export const Header = ({ topics, currentPath }: HeaderProps) => {
   }, [])
 
   return (
-    <>
+    <AuthProvider>
       <nav
         ref={observePageTitle}
         className="relative h-(--header-height) border-default max-lg:border-b bg-background/90 backdrop-blur-xs dark:bg-background/95"
@@ -77,7 +80,7 @@ export const Header = ({ topics, currentPath }: HeaderProps) => {
             <TopNavMenu className="hidden lg:flex">
               {menus.map((menu) => (
                 <TopNavMenuItem key={menu.label} label={menu.label}>
-                  <TopNavMenuPanel>
+                  <TopNavMenuPanel className="mx-auto max-w-6xl pr-6 pl-(--nav-menu-inset)">
                     {menu.groups.map((group) => (
                       <TopNavMenuGroup key={group.label} label={group.label}>
                         {group.links.map((link) => (
@@ -102,9 +105,7 @@ export const Header = ({ topics, currentPath }: HeaderProps) => {
             ) : (
               <SearchTrigger onClick={openKbSearch} placeholder="Search" />
             )}
-            <Button variant="primary" asChild className="hidden h-7.5 lg:inline-flex">
-              <a href={SIGN_UP_URL}>Sign up</a>
-            </Button>
+            <AccountLink className="hidden lg:inline-flex" />
             <HeaderMenu className="hidden lg:inline-flex" />
             <TopNavMenuToggle
               ref={menuButtonRef}
@@ -122,9 +123,27 @@ export const Header = ({ topics, currentPath }: HeaderProps) => {
         menus={menus}
         currentPath={currentPath}
         toggleRef={menuButtonRef}
-        onClose={handleMenuClose}
         className="lg:hidden"
       />
-    </>
+    </AuthProvider>
+  )
+}
+
+const AccountLink = ({ className }: AccountLinkProps) => {
+  const linkClassName = cn(buttonVariants({ variant: 'primary' }), 'h-7.5', className)
+
+  return (
+    <SignedInSwitch
+      signedIn={
+        <a href={DASHBOARD_PROJECTS_URL} className={linkClassName}>
+          Dashboard
+        </a>
+      }
+      signedOut={
+        <a href={DASHBOARD_SIGN_UP_URL} className={linkClassName}>
+          Sign up
+        </a>
+      }
+    />
   )
 }

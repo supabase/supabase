@@ -2,10 +2,8 @@ import HCaptcha from '@hcaptcha/react-hcaptcha'
 import { zodResolver } from '@hookform/resolvers/zod'
 import type { AuthError } from '@supabase/supabase-js'
 import { useQueryClient } from '@tanstack/react-query'
-import { useAuthError } from 'common'
+import { useNavigate } from '@tanstack/react-router'
 import { EyeIcon, EyeOffIcon } from 'lucide-react'
-import Link from 'next/link'
-import { useRouter } from 'next/router'
 import { useEffect, useRef, useState } from 'react'
 import { useForm, type SubmitHandler } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -15,12 +13,13 @@ import z from 'zod'
 
 import { LastSignInWrapper } from './LastSignInWrapper'
 import { resolveCaptchaToken } from './SignIn.utils'
-import { AlertError } from '@/components/ui/AlertError'
+import { DynamicLink } from '@/components/ui/DynamicLink'
 import { useAddLoginEvent } from '@/data/misc/audit-login-mutation'
 import { getMfaAuthenticatorAssuranceLevel } from '@/data/profile/mfa-authenticator-assurance-level-query'
 import { useLastSignIn } from '@/hooks/misc/useLastSignIn'
 import { captureCriticalError } from '@/lib/error-reporting'
 import { auth, buildPathWithParams, getReturnToPath } from '@/lib/gotrue'
+import { navigateToUrl } from '@/lib/navigation'
 import { classifyApiError, classifyValidationError } from '@/lib/telemetry/funnel-errors'
 import { useTrack } from '@/lib/telemetry/track'
 import { useTrackFunnelError } from '@/lib/telemetry/use-track-funnel-error'
@@ -33,7 +32,7 @@ const schema = z.object({
 const formId = 'sign-in-form'
 
 export const SignInForm = () => {
-  const router = useRouter()
+  const navigate = useNavigate()
   const queryClient = useQueryClient()
   const [_, setLastSignIn] = useLastSignIn()
 
@@ -47,11 +46,6 @@ export const SignInForm = () => {
     defaultValues: { email: '', password: '' },
   })
   const isSubmitting = form.formState.isSubmitting
-
-  useEffect(() => {
-    // Only call getReturnToPath after component mounts client-side
-    setReturnTo(getReturnToPath())
-  }, [])
 
   const track = useTrack()
   const trackFunnelError = useTrackFunnelError()
@@ -91,7 +85,7 @@ export const SignInForm = () => {
           if (data.currentLevel !== data.nextLevel) {
             toast.success(`You need to provide your second factor authentication`, { id: toastId })
             const url = buildPathWithParams('/sign-in-mfa?method=email')
-            router.replace(url)
+            navigateToUrl(navigate, url, { replace: true })
             return
           }
         }
@@ -106,7 +100,7 @@ export const SignInForm = () => {
         if (returnTo && returnTo !== '/sign-in') {
           redirectPath = returnTo
         }
-        router.push(redirectPath)
+        navigateToUrl(navigate, redirectPath)
       } catch (error: any) {
         toast.error(`Failed to sign in: ${(error as AuthError).message}`, { id: toastId })
         trackFunnelError('signin', classifyApiError('signin', error), 'toast', toastId)
@@ -130,7 +124,10 @@ export const SignInForm = () => {
     }
   }
 
-  const authError = useAuthError()
+  useEffect(() => {
+    // Only call getReturnToPath after component mounts client-side
+    setReturnTo(getReturnToPath())
+  }, [])
 
   return (
     <Form {...form}>
@@ -145,7 +142,6 @@ export const SignInForm = () => {
           )(e)
         }}
       >
-        {authError && <AlertError error={authError} subject="Error while signing in" />}
         <FormField
           key="email"
           name="email"
@@ -197,12 +193,12 @@ export const SignInForm = () => {
           />
 
           {/* positioned using absolute instead of labelOptional prop so tabbing between inputs works smoothly */}
-          <Link
+          <DynamicLink
             href={forgotPasswordUrl}
             className="absolute top-0 right-0 text-sm text-foreground-lighter"
           >
             Forgot password?
-          </Link>
+          </DynamicLink>
         </div>
 
         <div className="self-center">

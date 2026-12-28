@@ -1,15 +1,13 @@
-import { useParams } from 'common'
-import Link from 'next/link'
-import { useRouter } from 'next/router'
-import { parseAsString, useQueryState } from 'nuqs'
+import { getRouteApi, Link } from '@tanstack/react-router'
 import { useCallback } from 'react'
 import { Button } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
 import { GenericSkeletonLoader } from 'ui-patterns/ShimmeringLoader'
 
-import DeleteConfirmationDialogs from './DeleteConfirmationDialogs'
+import { DeleteConfirmationDialogs } from './DeleteConfirmationDialogs'
 import { SidePanelEditor } from './SidePanelEditor/SidePanelEditor'
 import { TableDefinition } from './TableDefinition'
+import { useCloseDeletedTableTab } from './useCloseDeletedTableTab'
 import { SupabaseGrid } from '@/components/grid/SupabaseGrid'
 import { useSyncTableEditorStateFromLocalStorageWithUrl } from '@/components/grid/SupabaseGrid.utils'
 import {
@@ -25,7 +23,9 @@ import { useDashboardHistory } from '@/hooks/misc/useDashboardHistory'
 import { useQuerySchemaState } from '@/hooks/misc/useSchemaQueryState'
 import { useIsProtectedSchema } from '@/hooks/useProtectedSchemas'
 import { TableEditorTableStateContextProvider } from '@/state/table-editor-table'
-import { createTabId, useTabsStateSnapshot } from '@/state/tabs'
+import { useTabRouter, useTabsStateSnapshot } from '@/state/tabs'
+
+const editorEntityRoute = getRouteApi('/project/$ref/editor/$id')
 
 export interface TableGridEditorProps {
   isLoadingSelectedTable?: boolean
@@ -36,8 +36,8 @@ export const TableGridEditor = ({
   isLoadingSelectedTable = false,
   selectedTable,
 }: TableGridEditorProps) => {
-  const router = useRouter()
-  const { ref: projectRef, id } = useParams()
+  const router = useTabRouter()
+  const { ref: projectRef, id } = editorEntityRoute.useParams()
   const { setLastVisitedTable } = useDashboardHistory()
   const { selectedSchema } = useQuerySchemaState()
 
@@ -48,7 +48,9 @@ export const TableGridEditor = ({
     table: selectedTable,
   })
 
-  const [selectedView] = useQueryState('view', parseAsString.withDefault('data'))
+  const selectedView = editorEntityRoute.useSearch({
+    select: (search) => search.view ?? 'data',
+  })
 
   const { can: canEditTables } = useAsyncCheckPermissionsV2(FGA_PERMISSIONS.PROJECT.DATABASE_WRITE)
   const { can: canEditColumns } = useAsyncCheckPermissionsV2(FGA_PERMISSIONS.PROJECT.DATABASE_WRITE)
@@ -57,40 +59,32 @@ export const TableGridEditor = ({
   const openTabs = tabs.openTabs.filter((x) => !x.startsWith('sql'))
 
   const onTableCreated = useCallback(
-    (table: { id: number }) => {
+    (table: { id: number; schema: string }) => {
       router.push(
-        `/project/${projectRef}/editor/${table.id}${!!selectedSchema ? `?schema=${selectedSchema}` : ''}`
+        `/project/${projectRef}/editor/${table.id}${table.schema ? `?schema=${encodeURIComponent(table.schema)}` : ''}`
       )
     },
-    [projectRef, router, selectedSchema]
+    [projectRef, router]
   )
 
-  const onTableDeleted = useCallback(async () => {
-    // For simplicity for now, we just open the first table within the same schema
-    if (selectedTable) {
-      // Close tab
-      const tabId = createTabId(selectedTable.entity_type, { id: selectedTable.id })
-      tabs.handleTabClose({
-        id: tabId,
-        router,
-        editor: 'table',
-        onClearDashboardHistory: () => setLastVisitedTable(undefined),
-      })
-    }
-  }, [router, selectedTable, setLastVisitedTable, tabs])
+  const { closeDeletedTableTab } = useCloseDeletedTableTab()
 
   const { isSchemaLocked } = useIsProtectedSchema({ schema: selectedTable?.schema ?? '' })
 
   // NOTE: DO NOT PUT HOOKS AFTER THIS LINE
-  if (isLoadingSelectedTable || !projectRef) {
+  if (isLoadingSelectedTable) {
     return (
-      <div className="flex flex-col">
-        <div className="h-10 bg-dash-sidebar dark:bg-surface-100" />
-        <div className="h-9 border-y" />
-        <div className="p-2 col-span-full">
-          <GenericSkeletonLoader />
+      <>
+        <div className="flex flex-col">
+          <div className="h-10 bg-dash-sidebar dark:bg-surface-100" />
+          <div className="h-9 border-y" />
+          <div className="p-2 col-span-full">
+            <GenericSkeletonLoader />
+          </div>
         </div>
-      </div>
+        <SidePanelEditor onTableCreated={onTableCreated} />
+        <DeleteConfirmationDialogs onTableDeleted={closeDeletedTableTab} />
+      </>
     )
   }
 
@@ -127,7 +121,7 @@ export const TableGridEditor = ({
                   onClick={() => {
                     tabs.handleTabClose({
                       id: tabId,
-                      router,
+                      router: { ...router, query: { ...router.query, schema: selectedSchema } },
                       editor: 'table',
                       onClearDashboardHistory: () => setLastVisitedTable(undefined),
                     })
@@ -137,13 +131,18 @@ export const TableGridEditor = ({
                 </Button>
               ) : openTabs.length > 0 ? (
                 <Button asChild className="mt-2" onClick={() => setLastVisitedTable(undefined)}>
-                  <Link href={`/project/${projectRef}/editor/${openTabs[0].split('-')[1]}`}>
+                  <Link
+                    to="/project/$ref/editor/$id"
+                    params={{ ref: projectRef, id: openTabs[0].split('-')[1] }}
+                  >
                     Close tab
                   </Link>
                 </Button>
               ) : (
                 <Button asChild className="mt-2" onClick={() => setLastVisitedTable(undefined)}>
-                  <Link href={`/project/${projectRef}/editor`}>Head back</Link>
+                  <Link to="/project/$ref/editor" params={{ ref: projectRef }}>
+                    Head back
+                  </Link>
                 </Button>
               )}
             </Admonition>
@@ -178,10 +177,12 @@ export const TableGridEditor = ({
 
           <DeleteConfirmationDialogs
             selectedTable={selectedTable}
-            onTableDeleted={onTableDeleted}
+            onTableDeleted={closeDeletedTableTab}
           />
         </TableEditorTableStateContextProvider>
       )}
+
+      {!selectedTable && <DeleteConfirmationDialogs onTableDeleted={closeDeletedTableTab} />}
 
       <SidePanelEditor
         editable={editable}

@@ -1,10 +1,10 @@
 import { ArrowLeftIcon } from 'lucide-react'
-import Link from 'next/link'
 import { PropsWithChildren, ReactNode } from 'react'
 import { cn } from 'ui'
 
 import type { SidebarSection } from './AccountLayout.types'
 import { getActiveKey, toSubMenuSections } from './AccountLayout.utils'
+import { DynamicLink } from '@/components/ui/DynamicLink'
 import { SubMenu } from '@/components/ui/ProductMenu/SubMenu'
 
 interface WithSidebarProps {
@@ -64,13 +64,13 @@ export const SidebarContent = ({
           {backToDashboardURL && (
             <div className="shrink-0 hidden md:block">
               <div className="flex h-12 max-h-12 items-center border-b px-6 border-default">
-                <Link
+                <DynamicLink
                   href={backToDashboardURL}
                   className="flex text-sm flex-row gap-2 items-center text-foreground-lighter focus-visible:text-foreground hover:text-foreground"
                 >
                   <ArrowLeftIcon strokeWidth={1.5} size={16} />
                   Back to dashboard
-                </Link>
+                </DynamicLink>
               </div>
             </div>
           )}

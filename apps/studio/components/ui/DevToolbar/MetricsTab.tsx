@@ -1,5 +1,3 @@
-'use client'
-
 import { useParams } from 'common'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from 'ui'
 

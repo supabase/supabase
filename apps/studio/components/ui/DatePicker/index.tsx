@@ -160,7 +160,7 @@ export function DatePicker({
         ss: end.format('ss'),
       })
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
   }, [to, from])
 
   function handleDatePickerChange(dates: Date | [from: Date | null, to: Date | null] | null) {

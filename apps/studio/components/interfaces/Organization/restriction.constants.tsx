@@ -6,7 +6,7 @@ import { InlineLink } from '@/components/ui/InlineLink'
 
 export const RESTRICTION_MESSAGES = {
   GRACE_PERIOD: {
-    title: 'Organization exceeded its quota in the previous billing cycle',
+    title: 'Organization went over its plan quota',
     description: (date: string, slug: string): ReactNode => {
       const label = dayjs(date).format('DD MMM, YYYY')
       return (
@@ -67,7 +67,7 @@ export const RESTRICTION_MESSAGES = {
           <InlineLink href={`/org/${firstOrg.slug}/billing#invoices`}>{firstOrg.name}</InlineLink>
           {remainingOrgs.length > 0 &&
             ` and ${remainingOrgs.length} other${remainingOrgs.length === 1 ? '' : 's'}`}{' '}
-          to avoid service disruption
+          <span>to avoid service disruption</span>
         </>
       )
     },

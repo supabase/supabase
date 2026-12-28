@@ -1,4 +1,4 @@
-import * as Sentry from '@sentry/nextjs'
+import * as Sentry from '@sentry/react'
 import { useQueries, useQueryClient } from '@tanstack/react-query'
 import { FeatureFlagContext, useFlag, useParams } from 'common'
 import dayjs from 'dayjs'
@@ -297,7 +297,7 @@ export const useSharedAPIReport = ({
       acc[key] = queries[i].data?.result || []
       return acc
     },
-    {} as { [K in keyof typeof SHARED_API_REPORT_SQL]: unknown[] }
+    {} as { [K in keyof typeof SHARED_API_REPORT_SQL]: readonly unknown[] }
   )
 
   const error = keys.reduce(

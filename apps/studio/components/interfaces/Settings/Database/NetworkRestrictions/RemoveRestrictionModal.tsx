@@ -30,8 +30,7 @@ const RemoveRestrictionModal = ({
 
   const { data } = useNetworkRestrictionsQuery({ projectRef: ref }, { enabled: visible })
   const ipv4Restrictions = data?.config?.dbAllowedCidrs ?? []
-  // @ts-ignore [Joshen] API typing issue
-  const ipv6Restrictions: string[] = data?.config?.dbAllowedCidrsV6 ?? []
+  const ipv6Restrictions = data?.config?.dbAllowedCidrsV6 ?? []
   const restrictedIps = ipv4Restrictions.concat(ipv6Restrictions)
 
   const { mutateAsync: applyNetworkRestrictions, isPending: isApplying } =
@@ -77,9 +76,11 @@ const RemoveRestrictionModal = ({
               <p>
                 The IPv4 address <code>{selectedRestriction}</code> will be removed from your list
                 of network restrictions
-                {isRemovingOnlyRestriction
-                  ? '.'
-                  : ", and no longer have access to your project's database."}
+                {isRemovingOnlyRestriction ? (
+                  <span>.</span>
+                ) : (
+                  <span>, and no longer have access to your project's database.</span>
+                )}
               </p>
               {isRemovingOnlyRestriction && (
                 <Admonition

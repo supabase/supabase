@@ -6,7 +6,6 @@ import { siteConfig } from '@/config/site'
 import { getAllDocs, getDocBySlug, getDocMetaBySlug } from '@/lib/docs'
 import { getTableOfContents } from '@/lib/toc'
 import { absoluteUrl } from '@/lib/utils'
-/* eslint-disable turbo/no-undeclared-env-vars */
 
 import '@/styles/mdx.css'
 
@@ -48,7 +47,7 @@ export async function generateMetadata(props: DocPageProps): Promise<Metadata> {
         {
           url: siteConfig.ogImage,
           width: 1200,
-          height: 630,
+          height: 600,
           alt: siteConfig.name,
         },
       ],

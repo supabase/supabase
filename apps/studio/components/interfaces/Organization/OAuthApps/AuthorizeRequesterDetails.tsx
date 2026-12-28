@@ -1,4 +1,3 @@
-import { OAuthScope } from '@supabase/shared-types/out/constants'
 import { CheckIcon, ChevronDownIcon } from 'lucide-react'
 import { useTheme } from 'next-themes'
 import { useMemo, useState } from 'react'
@@ -23,16 +22,17 @@ import {
   SupabaseLogo,
 } from '@/components/layouts/InterstitialLayout'
 import { InlineLink } from '@/components/ui/InlineLink'
+import type { OAuthScope } from '@/data/oauth-apps/types'
 import { DOCS_URL } from '@/lib/constants'
 
-const OAUTH_SCOPES_DOCS_URL = `${DOCS_URL}/guides/platform/oauth-apps/oauth-scopes`
+const OAUTH_SCOPES_DOCS_URL = `${DOCS_URL}/guides/integrations/build-a-supabase-oauth-integration/oauth-scopes`
 const PERMISSION_DETAILS_TRIGGER_CLASSNAME =
   'mx-auto flex h-7 cursor-pointer items-center justify-center gap-1.5 rounded-md px-2 text-xs text-foreground-lighter transition-colors hover:bg-surface-200 hover:text-foreground'
 
 export interface AuthorizeRequesterDetailsProps {
   name: string
   domain: string
-  scopes: OAuthScope[]
+  scopes: readonly OAuthScope[]
   showOnlyScopes?: boolean
 }
 
@@ -82,22 +82,28 @@ const PERMISSION_GROUPS: PermissionGroup[] = [
     label: 'Data & authentication',
     items: [
       {
-        label: 'Database',
+        label: 'Database management',
         description: PERMISSIONS_DESCRIPTIONS.DATABASE,
-        read: OAuthScope.DATABASE_READ,
-        write: OAuthScope.DATABASE_WRITE,
+        read: 'database:read',
+        write: 'database:write',
+      },
+      {
+        label: 'Database token access',
+        description: 'connect to Postgres as the app’s database role with an access token.',
+        read: 'database_token_access:read',
+        write: 'database_token_access:write',
       },
       {
         label: 'Secrets',
         description: PERMISSIONS_DESCRIPTIONS.SECRETS,
-        read: OAuthScope.SECRETS_READ,
-        write: OAuthScope.SECRETS_WRITE,
+        read: 'secrets:read',
+        write: 'secrets:write',
       },
       {
         label: 'Auth',
         description: PERMISSIONS_DESCRIPTIONS.AUTH,
-        read: OAuthScope.AUTH_READ,
-        write: OAuthScope.AUTH_WRITE,
+        read: 'auth:read',
+        write: 'auth:write',
       },
     ],
   },
@@ -107,8 +113,8 @@ const PERMISSION_GROUPS: PermissionGroup[] = [
       {
         label: 'Edge Functions',
         description: PERMISSIONS_DESCRIPTIONS.EDGE_FUNCTIONS,
-        read: OAuthScope.EDGE_FUNCTIONS_READ,
-        write: OAuthScope.EDGE_FUNCTIONS_WRITE,
+        read: 'edge_functions:read',
+        write: 'edge_functions:write',
       },
     ],
   },
@@ -118,32 +124,32 @@ const PERMISSION_GROUPS: PermissionGroup[] = [
       {
         label: 'Environment',
         description: PERMISSIONS_DESCRIPTIONS.ENVIRONMENT,
-        read: OAuthScope.ENVIRONMENT_READ,
-        write: OAuthScope.ENVIRONMENT_WRITE,
+        read: 'environment:read',
+        write: 'environment:write',
       },
       {
         label: 'Organizations',
         description: PERMISSIONS_DESCRIPTIONS.ORGANIZATIONS,
-        read: OAuthScope.ORGANIZATIONS_READ,
-        write: OAuthScope.ORGANIZATIONS_WRITE,
+        read: 'organizations:read',
+        write: 'organizations:write',
       },
       {
         label: 'Projects',
         description: PERMISSIONS_DESCRIPTIONS.PROJECTS,
-        read: OAuthScope.PROJECTS_READ,
-        write: OAuthScope.PROJECTS_WRITE,
+        read: 'projects:read',
+        write: 'projects:write',
       },
       {
         label: 'Domains',
         description: PERMISSIONS_DESCRIPTIONS.DOMAINS,
-        read: OAuthScope.DOMAINS_READ,
-        write: OAuthScope.DOMAINS_WRITE,
+        read: 'domains:read',
+        write: 'domains:write',
       },
       {
         label: 'PostgREST',
         description: PERMISSIONS_DESCRIPTIONS.REST,
-        read: OAuthScope.REST_READ,
-        write: OAuthScope.REST_WRITE,
+        read: 'rest:read',
+        write: 'rest:write',
       },
     ],
   },
@@ -153,20 +159,20 @@ const PERMISSION_GROUPS: PermissionGroup[] = [
       {
         label: 'Analytics',
         description: PERMISSIONS_DESCRIPTIONS.ANALYTICS,
-        read: OAuthScope.ANALYTICS_READ,
-        write: OAuthScope.ANALYTICS_WRITE,
+        read: 'analytics:read',
+        write: 'analytics:write',
       },
       {
         label: 'Analytics configuration',
         description: PERMISSIONS_DESCRIPTIONS.ANALYTICS_CONFIG,
-        read: OAuthScope.ANALYTICS_CONFIG_READ,
-        write: OAuthScope.ANALYTICS_CONFIG_WRITE,
+        read: 'analytics_config:read',
+        write: 'analytics_config:write',
       },
       {
         label: 'Storage',
         description: PERMISSIONS_DESCRIPTIONS.STORAGE,
-        read: OAuthScope.STORAGE_READ,
-        write: OAuthScope.STORAGE_WRITE,
+        read: 'storage:read',
+        write: 'storage:write',
       },
     ],
   },
@@ -186,7 +192,7 @@ export const AuthorizeConnectLogo = ({
   name,
   redirectUri,
 }: {
-  icon: string | null
+  icon?: string
   name: string
   redirectUri?: string | null
 }) => {
@@ -386,7 +392,7 @@ type RequestedPermission = PermissionItem & {
   level: PermissionLevel
 }
 
-function getRequestedPermissions(scopes: OAuthScope[]): RequestedPermission[] {
+function getRequestedPermissions(scopes: readonly OAuthScope[]): RequestedPermission[] {
   return PERMISSION_GROUPS.flatMap((group) =>
     group.items.flatMap((item) => {
       const hasReadScope = !!item.read && scopes.includes(item.read)

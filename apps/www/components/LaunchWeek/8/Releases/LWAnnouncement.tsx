@@ -1,5 +1,4 @@
 import Image from 'next/image'
-import Link from 'next/link'
 import React from 'react'
 
 import { SmallCard } from './components'
@@ -32,12 +31,12 @@ const LWAnnouncement = () => {
         className="border hover:border-stronger transition-colors"
         innerClassName="opacity-70 items-stretch"
       >
-        <Link
+        <a
           href="/launch-week"
           className="flex flex-row justify-between items-center w-full h-full gap-2 text-left"
         >
           {announcement}
-        </Link>
+        </a>
       </SmallCard>
     </div>
   )

@@ -20,8 +20,6 @@ import {
   useTableEditorTableStateSnapshot,
 } from '@/state/table-editor-table'
 
-vi.mock('next/router', () => import('@/compat/next/router'))
-
 const unfiltered = '/project/default/editor/1?schema=public'
 
 // The hooks only read `id`; a foreign table is the smallest complete `Entity`.
@@ -198,6 +196,29 @@ describe('useSyncFiltersToUrl', () => {
       await act(async () => history.forward())
       await waitFor(() => expect(screen.getByTestId('filters')).toBeEmptyDOMElement())
       expect(getHistoryIndex()).toBe(loadedIndex! + 1)
+    } finally {
+      cleanup()
+    }
+  })
+
+  it('preserves a single comma-containing `in` filter encoded as filter[] across Back/Forward popstate', async () => {
+    const { history, cleanup } = await renderTableAt(unfiltered)
+
+    try {
+      await act(async () => snap.setFilters([{ column: 'id', operator: 'in', value: '1,2' }]))
+      await settle()
+      await waitFor(() => expect(window.location.search).toContain('filter%5B%5D=id%3Ain%3A1%2C2'))
+      const filteredIndex = getHistoryIndex()
+
+      await act(async () => history.back())
+      await waitFor(() => expect(screen.getByTestId('filters')).toBeEmptyDOMElement())
+
+      await act(async () => history.forward())
+      await waitFor(() => expect(screen.getByTestId('filters')).toHaveTextContent('1,2'))
+
+      await settle()
+      expect(getHistoryIndex()).toBe(filteredIndex)
+      expect(window.location.search).toContain('filter%5B%5D=id%3Ain%3A1%2C2')
     } finally {
       cleanup()
     }

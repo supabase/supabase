@@ -28,14 +28,15 @@ export function ProgressBar({
 
       {/* Animated foreground bar */}
       <div
-        className={`absolute inset-0 h-full w-full ${foregroundClassName}`}
+        className={`absolute inset-0 h-full w-full motion-reduce:[--paused-at:5s] motion-reduce:[animation-play-state:paused]! ${foregroundClassName}`}
         style={{
           maskImage: 'url("/images/state-of-startups/pattern-checker.svg")',
           maskSize: '4px',
           maskRepeat: 'repeat',
           maskPosition: 'top left',
           clipPath: 'inset(0 100% 0 0)',
-          animation: `terminalLine 10s steps(8, end) ${animationDelay} infinite ${reverse ? 'reverse' : ''}`,
+          // motion-reduce sets --paused-at, so each bar pauses at a different point of the loop
+          animation: `terminalLine 10s steps(8, end) calc(${animationDelay} - var(--paused-at, 0s)) infinite ${reverse ? 'reverse' : ''}`,
           animationFillMode: 'both',
         }}
       />

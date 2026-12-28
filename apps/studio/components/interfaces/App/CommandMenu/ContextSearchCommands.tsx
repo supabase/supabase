@@ -1,5 +1,3 @@
-'use client'
-
 import { useDebounce } from '@uidotdev/usehooks'
 import { IS_PLATFORM } from 'common'
 import { Auth, EdgeFunctions, Storage } from 'icons'
@@ -114,7 +112,7 @@ export function useContextSearchCommands() {
   for (const { title, context } of pageDefinitions) {
     const placeholder =
       SEARCH_CONTEXT_OPTIONS.find((opt) => opt.value === context)?.placeholder ?? ''
-    // eslint-disable-next-line react-hooks/rules-of-hooks
+    // oxlint-disable-next-line react/rules-of-hooks
     useRegisterPage(title, {
       type: PageType.Component,
       component: () => <ContextSearchPage context={context} placeholder={placeholder} />,

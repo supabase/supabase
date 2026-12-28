@@ -67,17 +67,6 @@ export type VercelGitLink =
       productionBranch?: string
     }
 
-export type SupabaseConfigVercel = {
-  environmentVariables: {
-    production: boolean
-    preview: boolean
-  }
-  authRedirectUris: {
-    production: boolean
-    preview: boolean
-  }
-}
-
 export type Imetadata = {
   id: string
   supabaseConfig?: {
@@ -111,13 +100,6 @@ export type IntegrationProjectConnection = {
   metadata: Imetadata
 }
 
-export type IntegrationProjectConnectionPayload = {
-  foreignProjectId: string
-  supabaseProjectId: string
-  integrationId: string
-  metadata: Imetadata
-}
-
 export type userDetails = {
   username: string
   id: string
@@ -126,7 +108,6 @@ export type userDetails = {
 type addedBy = userDetails
 
 export type IntegrationName = 'Vercel' | 'GitHub' // | 'Netlify'
-export type VercelAccountType = 'Team' | 'Personal'
 export type VercelSource = 'marketplace' | 'deploy button'
 
 type BaseVercelAccount = {

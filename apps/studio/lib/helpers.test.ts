@@ -20,14 +20,12 @@ import {
   pluckObjectFields,
   pluralize,
   prettifyJSON,
-  propsAreEqual,
   removeCommentsFromSql,
   removeJSONTrailingComma,
   snakeToCamel,
   stripMarkdownCodeBlocks,
   tablesToSQL,
   timeout,
-  tryParseInt,
   tryParseJson,
 } from './helpers'
 
@@ -134,32 +132,6 @@ describe('pluckObjectFields', () => {
     const result = pluckObjectFields({ a: 1, b: 2, c: 3 }, ['a', 'c'])
 
     expect(result).toEqual({ a: 1, c: 3 })
-  })
-})
-
-describe('tryParseInt', () => {
-  it('should return the parsed integer', () => {
-    const result = tryParseInt('123')
-
-    expect(result).toEqual(123)
-  })
-
-  it('should return undefined if the string is not a number', () => {
-    const result = tryParseInt('not a number')
-
-    expect(result).toBeUndefined()
-  })
-})
-
-describe('propsAreEqual', () => {
-  it('should return true if the props are equal', () => {
-    const result = propsAreEqual({ a: 1, b: 2 }, { a: 1, b: 2 })
-
-    expect(result).toBe(true)
-  })
-
-  it('should return false if the props are not equal', () => {
-    expect(propsAreEqual({ a: 1, b: 2 }, { a: 1, b: 3 })).toBe(false)
   })
 })
 
@@ -526,6 +498,24 @@ describe('getSemanticVersion', () => {
 
     expect(result).toEqual(141088)
   })
+
+  it.each(['arm', 'arm64', 'x86_64', 'aarch64', 'amd64'])(
+    'should handle the %s architecture prefix',
+    (arch) => {
+      expect(getSemanticVersion(`supabase-postgres-${arch}-17.9.0.019`)).toEqual(1790019)
+    }
+  )
+
+  it('should handle a release suffix', () => {
+    expect(getSemanticVersion('supabase-postgres-14.1.0.99-vault-rc1')).toEqual(141099)
+  })
+
+  it.each(['supabase-postgres-custom-123', 'CUSTOM_AMI_SENTINEL'])(
+    'should return 0 for the non-version string %s',
+    (version) => {
+      expect(getSemanticVersion(version)).toEqual(0)
+    }
+  )
 })
 
 describe('getDatabaseMajorVersion', () => {
@@ -534,6 +524,20 @@ describe('getDatabaseMajorVersion', () => {
 
     expect(result).toEqual(14)
   })
+
+  it.each(['arm', 'arm64', 'x86_64', 'aarch64', 'amd64'])(
+    'should handle the %s architecture prefix',
+    (arch) => {
+      expect(getDatabaseMajorVersion(`supabase-postgres-${arch}-17.9.0.019`)).toEqual(17)
+    }
+  )
+
+  it.each(['supabase-postgres-custom-123', 'CUSTOM_AMI_SENTINEL'])(
+    'should return 0 for the non-version string %s',
+    (version) => {
+      expect(getDatabaseMajorVersion(version)).toEqual(0)
+    }
+  )
 })
 
 describe('getDistanceLatLonKM', () => {

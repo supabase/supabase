@@ -8,6 +8,7 @@ import { gfmFromMarkdown, gfmToMarkdown } from 'mdast-util-gfm'
 import { toMarkdown } from 'mdast-util-to-markdown'
 import { gfm } from 'micromark-extension-gfm'
 
+import { renderRequestBodyMarkdown, type RequestBody } from './api-request-body-markdown'
 import { addBaseUrlPrefix } from './internal-links'
 
 const GENERATED = path.join(process.cwd(), 'features/docs/generated')
@@ -361,6 +362,7 @@ async function renderApi(ref: ApiRef): Promise<string> {
       description?: string
       schema?: { type?: string }
     }>
+    requestBody?: RequestBody
   }
   const [sections, entries] = await Promise.all([
     readJson<Section[]>(ref.sectionsPath),
@@ -396,6 +398,8 @@ async function renderApi(ref: ApiRef): Promise<string> {
         .join('\n')
       block.push(`### Parameters\n\n${list}`)
     }
+    const requestBody = renderRequestBodyMarkdown(ep.requestBody)
+    if (requestBody) block.push(requestBody)
     parts.push(block.join('\n\n'))
   }
   return parts.join('\n\n') + '\n'

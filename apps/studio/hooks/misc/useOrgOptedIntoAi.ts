@@ -12,7 +12,7 @@ export const aiOptInLevelSchema = z.enum([
 
 export type AiOptInLevel = z.infer<typeof aiOptInLevelSchema>
 
-export const getAiOptInLevel = (tags: string[] | undefined): AiOptInLevel => {
+export const getAiOptInLevel = (tags: readonly string[] | undefined): AiOptInLevel => {
   const hasSql = tags?.includes(OPT_IN_TAGS.AI_SQL)
   const hasData = tags?.includes(OPT_IN_TAGS.AI_DATA)
   const hasLog = tags?.includes(OPT_IN_TAGS.AI_LOG)
@@ -26,16 +26,6 @@ export const getAiOptInLevel = (tags: string[] | undefined): AiOptInLevel => {
   } else {
     return 'disabled'
   }
-}
-
-/**
- * Determines if the organization has opted into *any* level of AI features (schema or schema_and_log or schema_and_log_and_data).
- * This is primarily for backward compatibility.
- * @returns boolean (true if opted into schema or schema_and_log or schema_and_log_and_data, false otherwise)
- */
-export function useOrgOptedIntoAi(): boolean {
-  const { aiOptInLevel } = useOrgAiOptInLevel()
-  return !IS_PLATFORM || aiOptInLevel !== 'disabled'
 }
 
 /**

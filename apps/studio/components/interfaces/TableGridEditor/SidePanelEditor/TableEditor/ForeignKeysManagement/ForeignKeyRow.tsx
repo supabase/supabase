@@ -1,6 +1,6 @@
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
 import { ArrowRightIcon } from 'lucide-react'
-import Link from 'next/link'
 import SVG from 'react-inlinesvg'
 import { Badge, Button, cn } from 'ui'
 
@@ -56,7 +56,12 @@ export const ForeignKeyRow = ({
               </Badge>
             )}
             <p className="text-sm text-foreground-light">
-              {foreignKey.columns.length > 1 ? 'Composite foreign' : 'Foreign'} key relation to:
+              {foreignKey.columns.length > 1 ? (
+                <span>Composite foreign</span>
+              ) : (
+                <span>Foreign</span>
+              )}{' '}
+              <span>key relation to:</span>
             </p>
             <Button
               asChild
@@ -77,8 +82,9 @@ export const ForeignKeyRow = ({
             >
               <Link
                 target="_blank"
-                rel="norefererer"
-                href={`/project/${ref}/editor/${foreignKey.tableId}`}
+                rel="noreferrer noopener"
+                to="/project/$ref/editor/$id"
+                params={{ ref: ref ?? '_', id: String(foreignKey.tableId) }}
               >
                 {foreignKey.schema}.{foreignKey.table}
               </Link>

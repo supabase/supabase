@@ -8,17 +8,6 @@ import { SidePanelVercelProjectLinker } from '@/components/interfaces/Organizati
 import { InlineLink } from '@/components/ui/InlineLink'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
-import { BASE_PATH } from '@/lib/constants'
-
-export const IntegrationImageHandler = ({ title }: { title: 'vercel' | 'github' | 'aws' }) => {
-  return (
-    <img
-      className="border rounded-lg shadow-sm w-full sm:w-48"
-      src={`${BASE_PATH}/img/integrations/covers/${title}-cover.png`}
-      alt={`${title} cover`}
-    />
-  )
-}
 
 const INTEGRATION_ICONS: Record<
   'vercel' | 'github' | 'aws',

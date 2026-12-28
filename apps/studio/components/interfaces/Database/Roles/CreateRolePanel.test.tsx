@@ -9,7 +9,6 @@ import { CreateRolePanel } from './CreateRolePanel'
 import { ProjectContextProvider } from '@/components/layouts/ProjectLayout/ProjectContext'
 import { customRender } from '@/tests/lib/custom-render'
 import { addAPIMock } from '@/tests/lib/msw'
-import { routerMock } from '@/tests/lib/route-mock'
 
 mockAnimationsApi()
 
@@ -22,7 +21,6 @@ describe('CreateRolePanel', () => {
 
   beforeEach(() => {
     queries = []
-    routerMock.setCurrentUrl('/project/default/database/roles')
     // useSelectedProjectQuery
     addAPIMock({
       method: 'get',
@@ -112,7 +110,9 @@ describe('CreateRolePanel', () => {
     fireEvent.submit(document.getElementById(FORM_ID)!)
 
     await waitFor(() => expect(getCreateQuery()).toBeDefined())
-    expect(getCreateQuery()).toContain(`password 's3cret'`)
+    // The password is sent as a SCRAM-SHA-256 verifier, not as plaintext
+    expect(getCreateQuery()).toContain(`password 'SCRAM-SHA-256$`)
+    expect(getCreateQuery()).not.toContain('s3cret')
   })
 
   test('omits the password when login is enabled but the field is empty', async () => {

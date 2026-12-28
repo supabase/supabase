@@ -1,12 +1,15 @@
 import { describe, expect, it, vi } from 'vitest'
+import type * as z from 'zod'
 
 import { createTool as createCreateNotebookTool } from './create-notebook.server'
 import { createTool as createDeleteNotebookTool } from './delete-notebook.server'
 import { getMockTools, MOCK_NOTEBOOKS_DATA } from './mock-tools'
 import { createTool as createUpdateNotebookTool } from './update-notebook.server'
-import type { AgentNotebook } from '@/data/content/notebooks/notebook-schema'
+import type { agentNotebookSchema } from '@/data/content/notebooks/notebook-schema'
 import { createSearchDocsTool } from '@/lib/ai/tools/search-docs-tool'
 import type * as SearchDocsToolModule from '@/lib/ai/tools/search-docs-tool'
+
+type AgentNotebook = z.infer<typeof agentNotebookSchema>
 
 // search_docs normally fetches the live docs GraphQL schema on construction
 // (see search-docs-tool.ts), which would make every test in this file depend

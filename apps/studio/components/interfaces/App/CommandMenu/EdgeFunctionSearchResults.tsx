@@ -1,5 +1,3 @@
-'use client'
-
 import { useParams } from 'common'
 import { EdgeFunctions } from 'icons'
 import { Loader2Icon } from 'lucide-react'
@@ -72,7 +70,8 @@ export function EdgeFunctionSearchResults({ query }: EdgeFunctionSearchResultsPr
           </span>
         ) : (
           <span>
-            Total: {totalFunctions.toLocaleString()} function{totalFunctions !== 1 ? 's' : ''}
+            Total: {totalFunctions.toLocaleString()} function
+            {totalFunctions !== 1 ? <span>s</span> : ''}
           </span>
         )}
       </div>

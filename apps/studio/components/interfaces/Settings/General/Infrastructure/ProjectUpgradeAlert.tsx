@@ -1,8 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
+import { useNavigate } from '@tanstack/react-router'
 import { useFlag, useParams } from 'common'
 import { AlertCircleIcon, AlertTriangleIcon } from 'lucide-react'
-import Link from 'next/link'
-import { useRouter } from 'next/router'
 import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -34,15 +33,23 @@ import { Admonition } from 'ui-patterns/Admonition'
 import { FormItemLayout } from 'ui-patterns/form/FormItemLayout/FormItemLayout'
 import { z } from 'zod'
 
+import {
+  COLLATION_WARNING_DESCRIPTION,
+  COLLATION_WARNING_TITLE,
+} from '../../Infrastructure/UpgradeWarnings'
+import { COLLATION_DOCS_URL } from '@/components/interfaces/Database/Collation/Collation.constants'
+import { useIsCollationUpgradeUxEnabled } from '@/components/interfaces/Database/Collation/useIsCollationUpgradeUxEnabled'
 import { PLAN_DETAILS } from '@/components/interfaces/DiskManagement/ui/DiskManagement.constants'
 import { Markdown } from '@/components/interfaces/Markdown'
 import { extractPostgresVersionDetails } from '@/components/interfaces/ProjectCreation/ProjectCreation.utils'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
+import { InlineLink } from '@/components/ui/InlineLink'
 import { useDiskAttributesQuery } from '@/data/config/disk-attributes-query'
 import {
   ProjectUpgradeTargetVersion,
   useProjectUpgradeEligibilityQuery,
 } from '@/data/config/project-upgrade-eligibility-query'
+import { isCollationLineageCrossed } from '@/data/config/project-upgrade-eligibility.utils'
 import { useSetProjectStatus } from '@/data/projects/project-detail-query'
 import { useProjectUpgradeMutation } from '@/data/projects/project-upgrade-mutation'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
@@ -53,13 +60,14 @@ const formatValue = ({ postgres_version, release_channel }: ProjectUpgradeTarget
 }
 
 export const ProjectUpgradeAlert = () => {
-  const router = useRouter()
+  const navigate = useNavigate()
   const { ref } = useParams()
   const { data: org } = useSelectedOrganizationQuery()
   const { setProjectStatus } = useSetProjectStatus()
 
   const [showUpgradeModal, setShowUpgradeModal] = useState(false)
   const projectUpgradeDisabled = useFlag('disableProjectUpgrade')
+  const isCollationUxEnabled = useIsCollationUpgradeUxEnabled()
 
   const planId = org?.plan.id ?? 'free'
 
@@ -74,12 +82,17 @@ export const ProjectUpgradeAlert = () => {
 
   const durationEstimateHours = data?.duration_estimate_hours || 1
   const legacyAuthCustomRoles = data?.legacy_auth_custom_roles || []
+  const showCollationNotice = isCollationUxEnabled && isCollationLineageCrossed(data?.warnings)
 
   const { mutate: upgradeProject, isPending: isUpgrading } = useProjectUpgradeMutation({
     onSuccess: (res, variables) => {
       setProjectStatus({ ref: variables.ref, status: PROJECT_STATUS.UPGRADING })
       toast.success('Upgrading project')
-      router.push(`/project/${variables.ref}?upgradeInitiated=true&trackingId=${res.tracking_id}`)
+      navigate({
+        to: '/project/$ref',
+        params: { ref: variables.ref },
+        search: { upgradeInitiated: 'true', trackingId: res.tracking_id },
+      })
     },
   })
 
@@ -163,11 +176,19 @@ export const ProjectUpgradeAlert = () => {
                       Postgres {currentPgVersion}.
                     </p>
                     {isDiskSizeUpdated && (
-                      <Markdown
-                        extLinks
-                        className="text-foreground"
-                        content={`Your current disk size of ${diskAttributes?.attributes.size_gb}GB will also be
-                      [right-sized](${DOCS_URL}/guides/platform/upgrading#disk-sizing) with the upgrade.`}
+                      <Markdown className="text-foreground">{`Your current disk size of ${diskAttributes?.attributes.size_gb}GB will also be
+                      [right-sized](${DOCS_URL}/guides/platform/upgrading#disk-sizing) with the upgrade.`}</Markdown>
+                    )}
+                    {showCollationNotice && (
+                      <Admonition
+                        type="warning"
+                        title={COLLATION_WARNING_TITLE}
+                        description={
+                          <>
+                            {COLLATION_WARNING_DESCRIPTION}{' '}
+                            <InlineLink href={COLLATION_DOCS_URL}>Learn more</InlineLink>
+                          </>
+                        }
                       />
                     )}
                     {/* @ts-ignore */}
@@ -183,13 +204,13 @@ export const ProjectUpgradeAlert = () => {
 
                           <div>
                             <Button size="tiny" asChild>
-                              <Link
+                              <a
                                 href={`${DOCS_URL}/guides/platform/migrating-and-upgrading-projects#caveats`}
                                 target="_blank"
-                                rel="noreferrer"
+                                rel="noreferrer noopener"
                               >
                                 View docs
-                              </Link>
+                              </a>
                             </Button>
                           </div>
                         </AlertDescription>
@@ -225,13 +246,13 @@ export const ProjectUpgradeAlert = () => {
                           </div>
                           <div>
                             <Button size="tiny" asChild>
-                              <Link
+                              <a
                                 href={`${DOCS_URL}/guides/platform/migrating-and-upgrading-projects#caveats`}
                                 target="_blank"
-                                rel="noreferrer"
+                                rel="noreferrer noopener"
                               >
                                 View docs
-                              </Link>
+                              </a>
                             </Button>
                           </div>
                         </AlertDescription>

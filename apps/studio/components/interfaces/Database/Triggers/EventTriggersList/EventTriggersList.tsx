@@ -1,5 +1,5 @@
+import { useQuery } from '@tanstack/react-query'
 import { DatabaseZapIcon, PlusIcon, SearchIcon } from 'lucide-react'
-import { parseAsJson, parseAsString, useQueryState } from 'nuqs'
 import { useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import {
@@ -21,20 +21,19 @@ import { EventTriggerList } from './EventTriggerList'
 import { generateEventTriggerCreateSQL, type EventTrigger } from './EventTriggerList.utils'
 import { DEFAULT_EVENT_TRIGGER_SQL, EVENT_TRIGGER_TEMPLATES } from './EventTriggers.constants'
 import { DeleteEventTrigger } from '@/components/interfaces/Database/Triggers/DeleteEventTrigger'
-import {
-  ReportsSelectFilter,
-  selectFilterSchema,
-} from '@/components/interfaces/Reports/v2/ReportsSelectFilter'
+import { ReportsSelectFilter } from '@/components/interfaces/Reports/v2/ReportsSelectFilter'
 import { SIDEBAR_KEYS } from '@/components/layouts/ProjectLayout/LayoutSidebar/LayoutSidebarProvider'
 import { AlertError } from '@/components/ui/AlertError'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { DocsButton } from '@/components/ui/DocsButton'
+import { NoPermission } from '@/components/ui/NoPermission'
 import { Shortcut } from '@/components/ui/Shortcut'
 import { useDatabaseEventTriggerDeleteMutation } from '@/data/database-event-triggers/database-event-trigger-delete-mutation'
-import { useDatabaseEventTriggersQuery } from '@/data/database-event-triggers/database-event-triggers-query'
-import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
+import { databaseEventTriggersQueryOptions } from '@/data/database-event-triggers/database-event-triggers-query'
+import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { DOCS_URL } from '@/lib/constants'
+import { getWriteGrantToastMessage, useGrant } from '@/lib/grants'
 import { onSearchInputEscape } from '@/lib/keyboard'
 import { EMPTY_ARR } from '@/lib/void'
 import { useAiAssistantStateSnapshot } from '@/state/ai-assistant-state'
@@ -44,18 +43,17 @@ import { useShortcut } from '@/state/shortcuts/useShortcut'
 import { useSidebarManagerSnapshot } from '@/state/sidebar-manager-state'
 
 const DEFAULT_OWNER_FILTER = ['postgres']
+const { useQueryStates } = createQueryHooks('/project/$ref/database/triggers/event')
 
 export const EventTriggersList = () => {
   const { data: project } = useSelectedProjectQuery()
-  const [filterString, setFilterString] = useQueryState(
-    'search',
-    parseAsString.withDefault('').withOptions({ history: 'replace', clearOnDefault: true })
-  )
-  const [ownerFilter, setOwnerFilter] = useQueryState(
-    'owner',
-    parseAsJson(selectFilterSchema.parse)
-  )
-  const ownerFilterValue = ownerFilter ?? DEFAULT_OWNER_FILTER
+  const [
+    { search: filterString = '', owner: ownerFilterValue = DEFAULT_OWNER_FILTER },
+    setFilters,
+  ] = useQueryStates(['search', 'owner'])
+  const setFilterString = (value: string) => {
+    void setFilters({ search: value || undefined })
+  }
   const [triggerToDelete, setTriggerToDelete] = useState<EventTrigger | null>(null)
   const searchInputRef = useRef<HTMLInputElement>(null)
   const { openSidebar } = useSidebarManagerSnapshot()
@@ -66,19 +64,32 @@ export const EventTriggersList = () => {
     setInitialPrompt: setEditorPanelInitialPrompt,
   } = useEditorPanelStateSnapshot()
 
-  const { can: canUpdateEventTriggers } = useAsyncCheckPermissionsV2(
-    FGA_PERMISSIONS.PROJECT.DATABASE_WRITE
+  const readGrant = useGrant(
+    'POST /platform/pg-meta/{ref}/query',
+    { projectRef: project?.ref },
+    { variant: 'read' }
   )
+  const writeGrant = useGrant(
+    'POST /platform/pg-meta/{ref}/query',
+    { projectRef: project?.ref },
+    { variant: 'write' }
+  )
+  const canUpdateEventTriggers = writeGrant.status === 'granted'
 
   const {
     data: eventTriggers = EMPTY_ARR,
     error,
-    isPending,
+    isPending: isLoadingEventTriggers,
     isError,
-  } = useDatabaseEventTriggersQuery({
-    projectRef: project?.ref,
-    connectionString: project?.connectionString,
-  })
+  } = useQuery(
+    databaseEventTriggersQueryOptions({
+      projectRef: project?.ref,
+      connectionString: project?.connectionString,
+      grant: readGrant.grant,
+    })
+  )
+  const isPending =
+    readGrant.status === 'loading' || (readGrant.status === 'granted' && isLoadingEventTriggers)
 
   const { mutate: deleteEventTrigger, isPending: isDeletingEventTrigger } =
     useDatabaseEventTriggerDeleteMutation({
@@ -165,8 +176,7 @@ export const EventTriggersList = () => {
   )
 
   useShortcut(SHORTCUT_IDS.LIST_PAGE_RESET_FILTERS, () => {
-    setFilterString('')
-    setOwnerFilter(null)
+    void setFilters(null)
   })
 
   const showEmptyState = useMemo(() => {
@@ -177,6 +187,16 @@ export const EventTriggersList = () => {
       !hasPostgresOwnerTriggers
     )
   }, [eventTriggers, ownerFilterValue])
+
+  if (readGrant.status === 'denied') {
+    return <NoPermission resourceText="view event triggers" />
+  }
+
+  if (readGrant.status === 'error') {
+    return (
+      <AlertError error={readGrant.error} subject="Failed to check event triggers permissions" />
+    )
+  }
 
   if (isPending) {
     return <GenericSkeletonLoader />
@@ -210,7 +230,7 @@ export const EventTriggersList = () => {
               value: owner,
             }))}
             value={ownerFilterValue}
-            onChange={setOwnerFilter}
+            onChange={(values) => void setFilters({ owner: values })}
             showSearch
           />
         </div>
@@ -309,8 +329,13 @@ export const EventTriggersList = () => {
             return
           }
           if (!triggerToDelete) return
+          if (!writeGrant.grant) {
+            toast.error(getWriteGrantToastMessage(writeGrant.status, 'delete', 'event triggers'))
+            return
+          }
 
           deleteEventTrigger({
+            grant: writeGrant.grant,
             projectRef: project.ref,
             connectionString: project.connectionString,
             trigger: triggerToDelete,

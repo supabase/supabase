@@ -1,10 +1,14 @@
 import { createFileRoute } from '@tanstack/react-router'
 
-import { toWebHandler } from '@/compat/next/api'
-import nextHandler from '@/pages/api/platform/projects/[ref]/config/secrets/update-status'
-
-const handler = toWebHandler(nextHandler)
+import { createApiHandlers } from '@/lib/api/apiWrapper'
 
 export const Route = createFileRoute('/api/platform/projects/$ref/config/secrets/update-status')({
-  server: { handlers: { GET: handler } },
+  server: {
+    handlers: createApiHandlers({
+      // Self-hosted Studio cannot trigger JWT secret rotations, so there is never
+      // an in-flight update. Return null so the consuming UI renders the steady
+      // state instead of spinning a loader against a 404'd endpoint.
+      GET: () => Response.json({ update_status: null }),
+    }),
+  },
 })

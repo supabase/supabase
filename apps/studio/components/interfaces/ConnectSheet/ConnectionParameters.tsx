@@ -23,7 +23,7 @@ export const ConnectionParameters = ({ parameters, onCopy }: ConnectionParameter
           copyLabel="Copy all"
           text={copyAllText}
           aria-label="Copy all connection parameters"
-          onClick={() => onCopy?.('all')}
+          onCopied={() => onCopy?.('all')}
         />
       </div>
       <div className="divide-y">
@@ -42,7 +42,7 @@ export const ConnectionParameters = ({ parameters, onCopy }: ConnectionParameter
               iconOnly
               text={param.value}
               aria-label={`Copy ${param.key}`}
-              onClick={() => onCopy?.(param.key)}
+              onCopied={() => onCopy?.(param.key)}
             />
           </div>
         ))}

@@ -1,7 +1,6 @@
-import { useFlag, useParams } from 'common'
+import { Link } from '@tanstack/react-router'
+import { useFlag } from 'common'
 import { ExternalLinkIcon, RefreshCwIcon } from 'lucide-react'
-import Link from 'next/link'
-import { useQueryState } from 'nuqs'
 import { useEffect } from 'react'
 import { Button, cn, CriticalIcon, Separator } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
@@ -16,6 +15,7 @@ import { pickLogsQueryBuilder } from '@/data/logs/logs-endpoint'
 import { analyticsLiteral, safeSql } from '@/data/logs/safe-analytics-sql'
 import useLogsPreview from '@/hooks/analytics/useLogsPreview'
 import { useLogsUrlState } from '@/hooks/analytics/useLogsUrlState'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 
 interface UserLogsProps {
   user: User
@@ -44,10 +44,9 @@ const getApiLogsQueryOtel = (userId: string) => safeSql`
 `
 
 export const UserLogs = ({ user }: UserLogsProps) => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const useOtel = useFlag('otelLegacyLogs')
   const { filters, setFilters } = useLogsUrlState()
-  const [, setFiltersValue] = useQueryState('f')
   const apiLogsQuery = pickLogsQueryBuilder(
     useOtel,
     getApiLogsQueryOtel,
@@ -60,7 +59,7 @@ export const UserLogs = ({ user }: UserLogsProps) => {
     isLoading: isLoadingAuthLogs,
     refresh,
   } = useLogsPreview({
-    projectRef: ref as string,
+    projectRef: ref,
     table: LOGS_TABLES.auth,
     filterOverride: { search_query: user.id },
     limit: 5,
@@ -70,9 +69,9 @@ export const UserLogs = ({ user }: UserLogsProps) => {
     if (user.id) setFilters({ ...filters, search_query: user.id })
 
     return () => {
-      setFiltersValue(null)
+      setFilters({})
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
   }, [user.id])
 
   return (
@@ -84,7 +83,7 @@ export const UserLogs = ({ user }: UserLogsProps) => {
         </div>
 
         <Button asChild className="w-min">
-          <Link href={`/project/${ref}/logs/explorer?q=${encodeURIComponent(apiLogsQuery)}`}>
+          <Link to="/project/$ref/logs/explorer" params={{ ref }} search={{ q: apiLogsQuery }}>
             Open in Log Explorer
           </Link>
         </Button>
@@ -187,7 +186,11 @@ export const UserLogs = ({ user }: UserLogsProps) => {
                         tooltip={{ content: { text: 'Open in logs' } }}
                         className="px-1.5 absolute right-0 top-0 opacity-0 group-hover:opacity-100 transition bg-background focus-visible:opacity-100"
                       >
-                        <Link href={`/project/${ref}/logs/auth-logs?log=${log.id}`}>
+                        <Link
+                          to="/project/$ref/logs/auth-logs"
+                          params={{ ref }}
+                          search={{ log: log.id }}
+                        >
                           <ExternalLinkIcon size="12" className="text-foreground-light" />
                         </Link>
                       </ButtonTooltip>
@@ -202,7 +205,9 @@ export const UserLogs = ({ user }: UserLogsProps) => {
               variant="outline"
               className="transition rounded-t-none text-foreground-light hover:text-foreground"
             >
-              <Link href={`/project/${ref}/logs/auth-logs?s=${user.id}`}>See more logs</Link>
+              <Link to="/project/$ref/logs/auth-logs" params={{ ref }} search={{ s: user.id }}>
+                See more logs
+              </Link>
             </Button>
           </div>
         )}

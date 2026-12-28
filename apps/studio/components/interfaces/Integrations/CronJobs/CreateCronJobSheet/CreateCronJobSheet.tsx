@@ -257,17 +257,19 @@ export const CreateCronJobSheet = ({ open, selectedCronJob, onClose }: CreateCro
       endpoint,
       snippet: '',
     })
-    if (command) {
-      form.setValue('values.snippet', command)
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    if (!command) return
+
+    // Keep the stored command until a field changes
+    const isStoredCommand = isEditing && command === buildCommand(cronJobValues)
+    form.setValue('values.snippet', isStoredCommand ? cronJobValues.snippet : command)
+    // oxlint-disable-next-line react/exhaustive-deps
   }, [
     cronType,
     edgeFunctionName,
     endpoint,
     method,
     // for some reason, the httpHeaders are not memoized and cause the useEffect to trigger even when the value is the same
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
     JSON.stringify(httpHeaders),
     httpBody,
     timeoutMs,
@@ -278,7 +280,7 @@ export const CreateCronJobSheet = ({ open, selectedCronJob, onClose }: CreateCro
 
   useEffect(() => {
     if (open && !!pgCronExtension) form.reset(defaultValues)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
   }, [open])
 
   return (

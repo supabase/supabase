@@ -1,0 +1,72 @@
+---
+title: Prediction Cone
+description: Keeps a hover panel on its row while the pointer moves diagonally to the panel.
+component: true
+fragment: true
+---
+
+<ComponentPreview name="prediction-cone-demo" peekCode wide padded={false} />
+
+The demo copies the docs sidebar. Hover **Run and manage**, then move the pointer diagonally to the bottom of its card. On the way, the pointer crosses **Self-hosting** and **Reference**. Without the cone, the card closes on Self-hosting or switches to Reference.
+
+The cone is an invisible triangle from the pointer to the near edge of the panel. While the pointer is inside it, the rows under it get no pointer events. Turn on **Show the cone** in the demo to see it. The approach comes from a [thread by John Phamous](https://x.com/JohnPhamous/status/1657083267299028992).
+
+## Usage
+
+```tsx
+import {
+  PredictionCone,
+  PredictionConeArea,
+  PredictionConeDrawing,
+  PredictionConeSource,
+} from 'ui-patterns/PredictionCone/PredictionCone'
+```
+
+```tsx
+<PredictionCone>
+  <div className="flex gap-6">
+    <ul>
+      {rows.map((row) => (
+        <li key={row.id}>
+          <PredictionConeSource>
+            <button type="button" onPointerEnter={handleRowEnter} onFocus={handleRowEnter}>
+              {row.label}
+            </button>
+          </PredictionConeSource>
+        </li>
+      ))}
+    </ul>
+    <section>
+      {panelContent}
+      <PredictionConeArea />
+    </section>
+  </div>
+</PredictionCone>
+```
+
+- `PredictionConeSource` wraps each row and adds no element of its own.
+- `PredictionConeArea` goes inside the panel. Its parent element is the panel that the cone aims at.
+- The panel opens to the right of the rows. Other layouts get no cone.
+- In a Radix `NavigationMenu`, put the area inside `NavigationMenu.Content`. The area renders through a portal, so the menu counts the pointer in the cone as inside the content and keeps the panel open.
+
+## Behavior
+
+- The cone takes the pointer 100ms after it appears, so a quick move down the list still switches rows.
+- The cone leaves out the hovered row, so a click on that row still works.
+- The cone hides when the pointer leaves it, for example into the panel.
+- When the pointer stops in the cone for 300ms, the cone hides and the row under the pointer takes over.
+- A scroll hides the cone, because the rows and the panel move under it.
+
+## Props
+
+### `getTargetBox`
+
+Set on `PredictionCone`. Takes `{ source, target }`, the hovered row box and the panel element, and returns the left edge, top and bottom of the panel. The default reads the bounding box of the panel. Pass a function when the panel animates to its place, so the cone aims at the final place.
+
+### `className`
+
+Set on `PredictionConeArea`. The cone sits at `z-50` by default, so it covers rows inside positioned parents. Pass `z-40` to keep it under a `z-50` panel.
+
+## Drawing
+
+`PredictionConeDrawing` draws the whole cone, from the pointer to the panel, so you can see it while you debug. Render it anywhere inside `PredictionCone`. The fill is strong while the cone catches the pointer and faint after it lets go. The drawing stays until a scroll, and it takes no pointer events, so the hovered row stays clickable.

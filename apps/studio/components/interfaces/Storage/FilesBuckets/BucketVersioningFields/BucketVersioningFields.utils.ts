@@ -42,9 +42,9 @@ export const RETENTION_TIGHTENING_DESCRIPTION: Record<
   Exclude<RetentionTightening, 'none'>,
   string
 > = {
-  both: 'Saving permanently deletes noncurrent versions past the retention window, and any beyond the per-object cap.',
-  days: 'Saving permanently deletes noncurrent versions past the retention window.',
-  versions: 'Saving permanently deletes noncurrent versions beyond the per-object cap.',
+  both: 'Saving permanently deletes noncurrent versions past the retention window, and any beyond the per-object cap',
+  days: 'Saving permanently deletes noncurrent versions past the retention window',
+  versions: 'Saving permanently deletes noncurrent versions beyond the per-object cap',
 }
 
 export const toNullableNumber = (value: '' | number): number | null =>

@@ -1,18 +1,21 @@
 import { createFileRoute, Outlet, useMatches } from '@tanstack/react-router'
+import { z } from 'zod'
 
 import { DatabaseLayout } from '@/components/layouts/DatabaseLayout/DatabaseLayout'
+import { searchString } from '@/lib/search-params'
+
+const DatabaseSearchSchema = z.object({
+  schema: searchString(),
+})
 
 export const Route = createFileRoute('/project/$ref/database')({
+  validateSearch: DatabaseSearchSchema,
   component: DatabaseShell,
 })
 
 function DatabaseShell() {
   const shouldSkipLayout = useMatches({
-    select: (matches) =>
-      matches.some(
-        (match) =>
-          (match.staticData as { skipDatabaseLayout?: boolean } | undefined)?.skipDatabaseLayout
-      ),
+    select: (matches) => matches.some((match) => match.staticData.skipDatabaseLayout),
   })
   // useMatches() returns a fresh array reference on every router tick, which
   // re-renders the shell (and its subtree, e.g. DatabaseLayout → ProjectLayout
@@ -28,14 +31,16 @@ function DatabaseShell() {
       // while their leaf children (`triggers/data`, `triggers/event`, the
       // index) don't, so a leaf-only read would drop the title to ''.
       for (let i = matches.length - 1; i >= 0; i--) {
-        const data = matches[i]?.staticData as { databaseLayoutTitle?: string } | undefined
-        if (typeof data?.databaseLayoutTitle === 'string') return data.databaseLayoutTitle
+        const title = matches[i]?.staticData.databaseLayoutTitle
+        if (typeof title === 'string') return title
       }
       return ''
     },
   })
 
-  if (shouldSkipLayout) return <Outlet />
+  if (shouldSkipLayout) {
+    return <Outlet />
+  }
 
   return (
     <DatabaseLayout title={title}>

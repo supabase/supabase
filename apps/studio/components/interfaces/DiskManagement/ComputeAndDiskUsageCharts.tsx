@@ -23,13 +23,12 @@ import {
   getUsageMetricStatus,
   type UsageMetricStatus,
 } from './ComputeAndDiskUsageCharts.utils'
-import { hasBurstableIO } from './DiskManagement.utils'
 import type { InfraMonitoringAttribute } from '@/data/analytics/infra-monitoring-query'
 import {
   getInfraMonitoringAttributes,
   useInfraMonitoringAttributesQuery,
 } from '@/data/analytics/infra-monitoring-query'
-import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
+import { useProjectDiskLimits } from '@/hooks/misc/useProjectDiskLimits'
 import { formatBytes } from '@/lib/helpers'
 
 const USAGE_ATTRIBUTES = [
@@ -60,7 +59,7 @@ const COMPUTE_CHART_CONFIG = {
   },
   ramUsage: {
     label: 'Memory',
-    color: 'hsl(var(--warning-default))',
+    color: 'var(--chart-status-warning)',
   },
   diskIoBalance: {
     label: 'Disk IO balance',
@@ -75,7 +74,7 @@ const DISK_CHART_CONFIG = {
   },
   walUsagePercent: {
     label: 'WAL',
-    color: 'hsl(var(--warning-default))',
+    color: 'var(--chart-status-warning)',
   },
   systemUsagePercent: {
     label: 'System',
@@ -100,8 +99,7 @@ const getUsageCardClassName = (status: UsageMetricStatus) =>
 
 export const ComputeAndDiskUsageCharts = ({ className }: { className?: string }) => {
   const { ref: projectRef } = useParams()
-  const { data: project } = useSelectedProjectQuery()
-  const supportsBurstableIO = hasBurstableIO(project?.infra_compute_size)
+  const { isBurstable: supportsBurstableIO } = useProjectDiskLimits()
 
   // Anchor query key dates to mount time; fetch uses a rolling 7-day window on each refetch.
   const { startDate, endDate } = useMemo(getRollingWindow, [])
@@ -253,7 +251,7 @@ export const ComputeAndDiskUsageCharts = ({ className }: { className?: string })
             <ChartHeader align="start" className="min-h-[5.5rem]">
               <ChartMetric
                 label="Disk"
-                tooltip="Provisioned disk and used disk split by database, WAL, and system usage over the last 7 days."
+                tooltip="Database, WAL, and system usage as a share of provisioned disk. The percentage uses the latest complete daily sample from the last 7 days."
                 value={formatUsagePercent(latestDiskUsage)}
                 status={diskUsageStatus}
               />

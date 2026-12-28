@@ -1,6 +1,6 @@
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
 import { LockIcon, PaintbrushIcon, PlusCircleIcon, Trash2Icon } from 'lucide-react'
-import Link from 'next/link'
 import { parseAsBoolean, useQueryState } from 'nuqs'
 import { useMemo, useState } from 'react'
 import { toast } from 'sonner'
@@ -149,8 +149,12 @@ export const QueueTab = () => {
                   }}
                 >
                   <Link
-                    passHref
-                    href={`/project/${ref}/database/policies?search=${queueTable?.id}&schema=pgmq`}
+                    to="/project/$ref/database/policies"
+                    params={{ ref: ref ?? '_' }}
+                    search={{
+                      search: queueTable?.id !== undefined ? String(queueTable.id) : undefined,
+                      schema: 'pgmq',
+                    }}
                   >
                     Add RLS policy
                   </Link>
@@ -173,10 +177,14 @@ export const QueueTab = () => {
                   }
                 >
                   <Link
-                    passHref
-                    href={`/project/${ref}/database/policies?search=${queueTable?.id}&schema=pgmq`}
+                    to="/project/$ref/database/policies"
+                    params={{ ref: ref ?? '_' }}
+                    search={{
+                      search: queueTable?.id !== undefined ? String(queueTable.id) : undefined,
+                      schema: 'pgmq',
+                    }}
                   >
-                    Auth {queuePolicies.length > 1 ? 'policies' : 'policy'}
+                    Auth {queuePolicies.length > 1 ? <span>policies</span> : <span>policy</span>}
                   </Link>
                 </Button>
               )}
@@ -216,13 +224,10 @@ export const QueueTab = () => {
                     </>
                   ) : (
                     <>
-                      <Markdown
-                        className="[&>p]:leading-normal! text-xs [&>p]:m-0! flex flex-col gap-y-2"
-                        content={`
+                      <Markdown className="[&>p]:leading-normal! text-xs [&>p]:m-0! flex flex-col gap-y-2">{`
 RLS for queues is only relevant if exposure through PostgREST has been enabled, in which you can restrict and control who can manage this queue using Row Level Security.
 
-You may opt to manage your queues via any Supabase client libraries or PostgREST endpoints by enabling this in the [queues settings](/project/${project?.ref}/integrations/queues/settings).`}
-                      />
+You may opt to manage your queues via any Supabase client libraries or PostgREST endpoints by enabling this in the [queues settings](/project/${project?.ref}/integrations/queues/settings).`}</Markdown>
                       <Button
                         className="w-min"
                         onClick={() => setRlsConfirmModalOpen(!rlsConfirmModalOpen)}

@@ -2,7 +2,7 @@
 @import 'config/inline-code.css';
 @import 'config/typography.css';
 
-@source '../pages/**/*.{js,ts,jsx,tsx}';
+@source '../routes/**/*.{js,ts,jsx,tsx}';
 @source '../components/**/*.{js,ts,jsx,tsx}';
 @source './../../../packages/ui/src/**/*.{tsx,ts,js}';
 @source './../../../packages/ui-patterns/src/**/*.{tsx,ts,js}';
@@ -165,7 +165,6 @@
 
 html,
 body,
-#__next,
 .main {
   @apply bg-dash-sidebar relative;
   @apply text-foreground;
@@ -435,4 +434,35 @@ div[data-radix-portal]:not(.portal--toast) {
 strong,
 b {
   @apply font-bold;
+}
+
+@utility recessed-surface {
+  @apply border border-background/40 bg-surface-200;
+  box-shadow:
+    inset 0 -1px 2px hsl(var(--colors-black) / 0.05),
+    inset 0 1px 0 hsl(var(--colors-white) / 0.5);
+
+  @variant dark {
+    box-shadow:
+      inset 0 -1px 2px hsl(var(--colors-black) / 0.2),
+      inset 0 1px 0 hsl(var(--colors-white) / 0.02);
+  }
+}
+
+@utility codeblock-drop-shadow {
+  @variant dark {
+    filter: drop-shadow(0 1px 1px hsl(var(--colors-black) / 0.5));
+  }
+}
+
+@utility groove {
+  box-shadow:
+    inset 0 1px 0 var(--background),
+    inset 0 2px 0 hsl(var(--colors-white) / 0.8);
+
+  @variant dark {
+    box-shadow:
+      inset 0 1px 0 var(--background),
+      inset 0 2px 0 hsl(var(--colors-white) / 0.04);
+  }
 }

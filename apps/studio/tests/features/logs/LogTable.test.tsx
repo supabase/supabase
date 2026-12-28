@@ -16,8 +16,6 @@ dayjs.extend(utc)
 dayjs.extend(timezone)
 dayjs.extend(relativeTime)
 
-vi.mock('next/router', () => import('next-router-mock'))
-
 vi.mock('react-data-grid', async () => {
   const { createContext, useContext, useRef } = await import('react')
 
@@ -146,7 +144,7 @@ vi.mock('react-data-grid', async () => {
             </RowSelectionContext.Provider>
           )
         })}
-        {rows.length === 0 && renderers?.noRowsFallback}
+        {rows.length === 0 && <span>{renderers?.noRowsFallback}</span>}
       </div>
     )
   }
@@ -170,7 +168,7 @@ const LOG_DATA = {
 }
 
 test('displays log data and the total result count', async () => {
-  render(<LogTable projectRef="default" data={[LOG_DATA]} />)
+  render(<LogTable data={[LOG_DATA]} />)
 
   await screen.findAllByText(LOG_DATA.timestamp)
   expect(screen.getByText(/results \(1\)/i)).toBeInTheDocument()
@@ -183,7 +181,7 @@ test('dedupes log lines with exact id', async () => {
     event_message: 'some event happened',
     metadata: {},
   }
-  render(<LogTable projectRef="projectRef" data={[duplicate, { ...duplicate }]} />)
+  render(<LogTable data={[duplicate, { ...duplicate }]} />)
 
   expect(await screen.findAllByText(/some event happened/)).toHaveLength(1)
 })
@@ -191,7 +189,6 @@ test('dedupes log lines with exact id', async () => {
 test('can display standard preview table columns', async () => {
   render(
     <LogTable
-      projectRef="ref"
       queryType="auth"
       data={[{ id: '12345', event_message: 'some event message', timestamp: fakeMicroTimestamp }]}
     />
@@ -204,7 +201,6 @@ test('can display standard preview table columns', async () => {
 test("closes the selection if the selected row's data changes", async () => {
   const { rerender } = render(
     <LogTable
-      projectRef="ref"
       queryType="auth"
       data={[{ id: '1', event_message: 'some event message', timestamp: fakeMicroTimestamp }]}
     />
@@ -214,7 +210,6 @@ test("closes the selection if the selected row's data changes", async () => {
 
   rerender(
     <LogTable
-      projectRef="ref"
       queryType="auth"
       data={[{ id: '2', event_message: 'some other message', timestamp: fakeMicroTimestamp }]}
     />
@@ -290,20 +285,20 @@ test.each([
     excludes: [/\{/, /\}/],
   },
 ])('table col renderer for $queryType', async ({ queryType, data, includes, excludes }) => {
-  render(<LogTable projectRef="ref" queryType={queryType} data={data} />)
+  render(<LogTable queryType={queryType} data={data} />)
 
   await Promise.all(includes.map((text) => screen.findByText(text)))
   excludes.forEach((text) => expect(screen.queryByText(text)).not.toBeInTheDocument())
 })
 
 test('displays a string error message', () => {
-  render(<LogTable projectRef="ref" error={'some error message'} />)
+  render(<LogTable error={'some error message'} />)
 
   expect(screen.getByText('some error message')).toBeInTheDocument()
 })
 
 test('no results message handling', async () => {
-  render(<LogTable projectRef="ref" data={[]} />)
+  render(<LogTable data={[]} />)
   await screen.findByText(/No results/)
   await screen.findByText(/Try another search/)
 })
@@ -327,7 +322,7 @@ test('custom error message: Resources exceeded during query execution', async ()
   }
 
   // logs explorer, custom query
-  const { rerender } = render(<LogTable projectRef="ref" error={errorFromLogflare} />)
+  const { rerender } = render(<LogTable error={errorFromLogflare} />)
 
   // prompt user to reduce selected tables
   await screen.findByText(/This query requires too much memory to be executed/)
@@ -336,7 +331,7 @@ test('custom error message: Resources exceeded during query execution', async ()
   )
 
   // previewer, prompt to reduce time range
-  rerender(<LogTable projectRef="ref" queryType="api" error={errorFromLogflare} />)
+  rerender(<LogTable queryType="api" error={errorFromLogflare} />)
   await screen.findByText(/This query requires too much memory to be executed/)
   await screen.findByText(/Avoid querying across a large datetime range/)
   await screen.findByText(/Please contact support if this error persists/)
@@ -369,7 +364,7 @@ const shiftClick = async (user: ReturnType<typeof userEvent.setup>, element: Ele
 
 test('shift-click without an anchor toggles only the clicked row', async () => {
   const user = userEvent.setup()
-  render(<LogTable projectRef="projectRef" data={MULTI_SELECT_LOGS} />)
+  render(<LogTable data={MULTI_SELECT_LOGS} />)
 
   await shiftClick(user, getRowCheckboxes()[3])
 
@@ -379,7 +374,7 @@ test('shift-click without an anchor toggles only the clicked row', async () => {
 
 test('shift-click selects the range from the anchor, and shift-clicking a selected row deselects back to the anchor', async () => {
   const user = userEvent.setup()
-  render(<LogTable projectRef="projectRef" data={MULTI_SELECT_LOGS} />)
+  render(<LogTable data={MULTI_SELECT_LOGS} />)
 
   expect(getRowCheckboxes()).toHaveLength(MULTI_SELECT_LOGS.length)
   await user.click(getRowCheckboxes()[1])
@@ -396,7 +391,7 @@ test('shift-click selects the range from the anchor, and shift-clicking a select
 
 test('clicking a checked row again clears the selection', async () => {
   const user = userEvent.setup()
-  render(<LogTable projectRef="projectRef" data={MULTI_SELECT_LOGS} />)
+  render(<LogTable data={MULTI_SELECT_LOGS} />)
 
   await user.click(getRowCheckboxes()[2])
   expectCheckedIndexes([2])
@@ -411,13 +406,7 @@ test('clicking a checked row again clears the selection', async () => {
 test('checkbox clicks stay inside the checkbox column while a row click clears the selection', async () => {
   const user = userEvent.setup()
   const onSelectedLogChange = vi.fn()
-  render(
-    <LogTable
-      projectRef="projectRef"
-      data={MULTI_SELECT_LOGS}
-      onSelectedLogChange={onSelectedLogChange}
-    />
-  )
+  render(<LogTable data={MULTI_SELECT_LOGS} onSelectedLogChange={onSelectedLogChange} />)
 
   await user.click(getRowCheckboxes()[1])
   await shiftClick(user, getRowCheckboxes()[3])

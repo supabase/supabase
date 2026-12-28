@@ -12,8 +12,8 @@ import {
 import { QUEUE_MESSAGE_TYPE } from '@/components/interfaces/Integrations/Queues/SingleQueue/Queue.utils'
 import { unguarded } from '@/data/fetchers'
 import { executeSql } from '@/data/sql/execute-sql-mutation'
-import { DATE_FORMAT } from '@/lib/constants'
-import type { ResponseError, UseCustomInfiniteQueryOptions } from '@/types'
+import type { StudioError } from '@/lib/errors/studio-errors'
+import type { UseCustomInfiniteQueryOptions } from '@/types'
 
 export type DatabaseQueueVariables = {
   projectRef?: string
@@ -56,7 +56,7 @@ export async function getDatabaseQueue({
   // handles when scheduled and available are deselected
   const queueTable = safeSql`${ident('pgmq')}.${ident(pgmqQueueTable(queueName))}`
   const archivedTable = safeSql`${ident('pgmq')}.${ident(pgmqArchiveTable(queueName))}`
-  const nowLiteral = literal(dayjs(new Date()).format(DATE_FORMAT))
+  const nowLiteral = literal(dayjs(new Date()).format())
 
   let queueQuery: SafeSqlFragment | null = null
   if (status.includes('available') && status.includes('scheduled')) {
@@ -98,6 +98,8 @@ export async function getDatabaseQueue({
   const { result } = await executeSql({
     projectRef,
     connectionString,
+    sqlOrigin: 'studio',
+    queryName: 'database-queue-messages-infinite',
     sql,
     grant: unguarded.migrating,
   })
@@ -105,7 +107,7 @@ export async function getDatabaseQueue({
 }
 
 export type DatabaseQueueData = PostgresQueueMessage[]
-export type DatabaseQueueError = ResponseError
+export type DatabaseQueueError = StudioError
 
 export const useQueueMessagesInfiniteQuery = <TData = DatabaseQueueData>(
   { projectRef, connectionString, queueName, status }: DatabaseQueueVariables,

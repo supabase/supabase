@@ -28,7 +28,7 @@ export type AssistantContextMessage = { role: 'assistant'; content: string }
  */
 function buildLogsSnippetContext(): string {
   return [
-    "Some SQL snippets are marked with the dialect 'clickhouse', which means they query the Supabase logs backend, not the Postgres database. Any SQL you write, edit, or debug for that snippet must be ClickHouse SQL against the logs table described below — the database schema and the Postgres tools don't apply to it. To run a logs query, load `logs` knowledge then call `query_logs`; do not use `execute_sql`. Postgres SQL is still the right answer for anything else the user asks about their database, or for non-ClickHouse marked queries.",
+    "Some SQL snippets are marked with the dialect 'clickhouse', which means they query the Supabase logs backend, not the Postgres database. Any SQL you write, edit, or debug for that snippet must be ClickHouse SQL against the logs table described below — the database schema and the Postgres tools don't apply to it. Postgres SQL is still the right answer for anything else the user asks about their database, or for non-ClickHouse marked queries.",
     CLICKHOUSE_LOGS_COMPLETION_INSTRUCTIONS.trim(),
     buildClickhouseLogsSchemaSection().trim(),
   ].join('\n\n')
@@ -73,15 +73,18 @@ export function buildAssistantContextMessages({
   if (aiOptInLevel) {
     messages.push({
       role: 'assistant',
-      content: `The organization's AI opt-in level is ${aiOptInLevel}. Only call update_opt_in_level when the user asks to review or change it, or when a tool you need requires a higher level than this. Never call it for access the organization already has.`,
+      content: `The organization's AI opt-in level is ${aiOptInLevel}.`,
     })
   }
 
   if (supportMode) {
     messages.push({
       role: 'assistant',
-      content:
-        'This is an active support chat. Help the user while they wait for a human agent. Keep guidance practical and concise. If the user asks for a human, or if the issue cannot be safely resolved, call escalate_to_human with a short reason. Only call resolve_support_conversation after the user explicitly confirms the issue is resolved; otherwise keep helping.',
+      content: [
+        'This is an active support chat. The user has submitted a support request. Keep guidance practical and concise.',
+        'Do not promise or imply that a human will reply, or say when.',
+        'Do not offer, promise or suggest actions that only Supabase staff can take, such as exceptions, refunds, credits, limit increases, extensions or manually lifting a restriction. Only recommend steps the user can take themselves, as confirmed by the documentation or your tools.',
+      ].join('\n'),
     })
   }
 

@@ -83,11 +83,8 @@ export const LinterPageFooter = ({
       {!hideDbInspectCTA && (
         <div className="w-[33%] flex flex-col gap-y-1 text-sm">
           <p>Inspect your database for potential issues</p>
-          <Markdown
-            className="text-xs"
-            content={`The Supabase CLI comes with a range of tools to help inspect your Postgres instances for
-            potential issues. [Learn more here](${DOCS_URL}/guides/observability/inspect).`}
-          />
+          <Markdown className="text-xs">{`The Supabase CLI comes with a range of tools to help inspect your Postgres instances for
+            potential issues. [Learn more here](${DOCS_URL}/guides/observability/inspect).`}</Markdown>
         </div>
       )}
     </div>

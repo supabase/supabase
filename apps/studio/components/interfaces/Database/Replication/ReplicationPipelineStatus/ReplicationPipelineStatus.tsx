@@ -1,7 +1,5 @@
-import { useParams } from 'common'
+import { getRouteApi } from '@tanstack/react-router'
 import { ActivityIcon, ChevronDownIcon, RotateCcwIcon, SearchIcon, XIcon } from 'lucide-react'
-import Link from 'next/link'
-import { parseAsString, useQueryState } from 'nuqs'
 import { useMemo, useState } from 'react'
 import {
   Button,
@@ -11,6 +9,7 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
+  SplitButtonGroup,
   Table,
   TableBody,
   TableHead,
@@ -33,14 +32,22 @@ import { GenericTableLoader, ShimmeringLoader } from 'ui-patterns/ShimmeringLoad
 
 import { BatchRestartDialog } from '../BatchRestartDialog'
 import { ErrorDetailsDialog } from '../ErrorDetailsDialog'
-import { getStatusName } from '../Pipeline.utils'
+import {
+  getPipelineLegacyLogsUrl,
+  getPipelineUnifiedLogsUrl,
+  getStatusName,
+} from '../Pipeline.utils'
+import { useUrlReplicationClusterId } from '../PipelineClusterScope'
 import { PipelineStatusName } from '../Replication.constants'
 import { RestartTableDialog } from '../RestartTableDialog'
+import { usePipelineLifecycleState } from '../usePipelineLifecycleState'
 import { PipelineHealthSection } from './PipelineHealthSection'
 import { getPipelineStateNotice, getTableStatusEmptyState } from './PipelineOverview.utils'
 import { getDisabledStateConfig } from './ReplicationPipelineStatus.utils'
 import { TableReplicationRow } from './TableReplicationRow'
+import { useUnifiedLogsPreview } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
 import { AlertError } from '@/components/ui/AlertError'
+import { DynamicLink } from '@/components/ui/DynamicLink'
 import { TableRowNoResults } from '@/components/ui/TableRowNoResults'
 import { useReplicationPipelineByIdQuery } from '@/data/replication/pipeline-by-id-query'
 import {
@@ -48,6 +55,7 @@ import {
   type ReplicationPipelineTableStatus,
 } from '@/data/replication/pipeline-replication-status-query'
 import { useReplicationPipelineStatusQuery } from '@/data/replication/pipeline-status-query'
+import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
 import { onSearchInputEscape } from '@/lib/keyboard'
 import {
   PipelineStatusRequestStatus,
@@ -107,13 +115,21 @@ const PipelineOverviewSkeleton = () => (
   </>
 )
 
+const pipelineDetailRoute = getRouteApi('/project/$ref/database/pipelines/$pipelineId')
+const { useQueryState } = createQueryHooks(pipelineDetailRoute.id)
+
 /**
  * Component for displaying replication pipeline status and table replication details.
  * Supports both legacy 'error' state and new 'errored' state with retry policies.
  */
 export const ReplicationPipelineStatus = () => {
-  const { ref: projectRef, pipelineId } = useParams()
-  const [searchString, setSearchString] = useQueryState('search', parseAsString.withDefault(''))
+  const { ref: projectRef, pipelineId } = pipelineDetailRoute.useParams()
+  const clusterId = useUrlReplicationClusterId()
+  const { isEnabled: isUnifiedLogsEnabled } = useUnifiedLogsPreview()
+  const [searchString = '', setQuerySearch] = useQueryState('search')
+  const setSearchString = (value: string) => {
+    void setQuerySearch(value || undefined)
+  }
 
   const [showErrorDialog, setShowErrorDialog] = useState(false)
   const [selectedTableError, setSelectedTableError] = useState<{
@@ -130,7 +146,7 @@ export const ReplicationPipelineStatus = () => {
   const [showBatchRestartDialog, setShowBatchRestartDialog] = useState(false)
   const [batchRestartMode, setBatchRestartMode] = useState<'all' | 'errored' | null>(null)
   const [resettingTableIds, setResettingTableIds] = useState<Set<number>>(new Set())
-  const { getRequestStatus, isRequestPending } = usePipelineRequestStatus()
+  const { getRequestStatus, isRequestPending } = usePipelineRequestStatus({ clusterId })
   const requestStatus = getRequestStatus(pipelineId)
 
   const {
@@ -140,23 +156,31 @@ export const ReplicationPipelineStatus = () => {
     isError: isPipelineError,
   } = useReplicationPipelineByIdQuery({
     projectRef,
+    clusterId,
     pipelineId,
   })
 
   const { data: pipelineStatusData, isPending: isPipelineStatusLoading } =
-    useReplicationPipelineStatusQuery({ projectRef, pipelineId }, { enabled: !!pipelineId })
+    useReplicationPipelineStatusQuery(
+      { projectRef, clusterId, pipelineId },
+      { enabled: !!pipelineId }
+    )
 
   const {
     data: replicationStatusData,
     isPending: isStatusLoading,
     isError: isStatusError,
   } = useReplicationPipelineReplicationStatusQuery(
-    { projectRef, pipelineId },
+    { projectRef, clusterId, pipelineId },
     { enabled: !!pipelineId }
   )
 
   const statusName = getStatusName(pipelineStatusData?.status)
-  const config = getDisabledStateConfig({ requestStatus, statusName })
+  const lifecycleState = usePipelineLifecycleState(projectRef, pipeline, clusterId)
+  // A pipeline whose create, delete or move didn't finish accepts no table changes, whatever its
+  // runtime status.
+  const isReady = lifecycleState === undefined || lifecycleState === 'ready'
+  const config = getDisabledStateConfig({ requestStatus, statusName, lifecycleState })
 
   const tableStatuses = useMemo(
     () => replicationStatusData?.table_statuses ?? [],
@@ -207,20 +231,28 @@ export const ReplicationPipelineStatus = () => {
 
   const hasTableData = tableStatuses.length > 0
   const isPipelineActionable =
-    statusName === PipelineStatusName.STARTED ||
-    statusName === PipelineStatusName.STOPPED ||
-    statusName === PipelineStatusName.FAILED
+    isReady &&
+    (statusName === PipelineStatusName.STARTED ||
+      statusName === PipelineStatusName.STOPPED ||
+      statusName === PipelineStatusName.FAILED)
   const hasOptimisticStatus = requestStatus !== PipelineStatusRequestStatus.None
   const isPipelineBusy = hasOptimisticStatus || isRequestPending(pipelineId)
   const isAnyTableResetting = resettingTableIds.size > 0
+
   const showDisabledState = isPipelineBusy || !isPipelineActionable
   const canResetErroredTables = hasErroredTables && !showDisabledState
-  const stateNotice = getPipelineStateNotice({ requestStatus, statusName, tableStatuses })
+  // The header status already explains a pipeline that isn't ready, and the runtime notice would
+  // suggest actions it doesn't accept, such as starting it.
+  const stateNotice = isReady
+    ? getPipelineStateNotice({ requestStatus, statusName, tableStatuses })
+    : undefined
   const isSlotDisconnected =
     !isStatusError && statusName === PipelineStatusName.STARTED && applyLagMetrics?.active === false
-  const logsUrl = `/project/${projectRef}/logs/replication-logs?f=${encodeURIComponent(
-    JSON.stringify({ pipeline_id: pipelineId })
-  )}`
+
+  const logsUrl = isUnifiedLogsEnabled
+    ? getPipelineUnifiedLogsUrl({ projectRef, pipelineId })
+    : getPipelineLegacyLogsUrl({ projectRef, pipelineId })
+
   const emptyState = getTableStatusEmptyState({
     isDisabled: showDisabledState,
     disabledStateConfig: config,
@@ -255,7 +287,7 @@ export const ReplicationPipelineStatus = () => {
                 actions={
                   stateNotice.showLogsLink ? (
                     <Button asChild variant="default">
-                      <Link href={logsUrl}>View logs</Link>
+                      <DynamicLink href={logsUrl}>View logs</DynamicLink>
                     </Button>
                   ) : undefined
                 }
@@ -271,7 +303,7 @@ export const ReplicationPipelineStatus = () => {
                     ? '1 table stopped replicating'
                     : `${erroredTables.length} tables stopped replicating`
                 }
-                description="The rest of the pipeline keeps running. Open a table’s error to see what went wrong, then reset it to resume."
+                description="Open the error details before choosing recovery. Resetting a table clears its progress and replaces its destination data."
                 actions={
                   <Button
                     variant="default"
@@ -339,11 +371,10 @@ export const ReplicationPipelineStatus = () => {
                         )
                       }
                     />
-                    <div className="flex items-center">
+                    <SplitButtonGroup className="items-center">
                       <Button
                         size="tiny"
                         variant="default"
-                        className="rounded-r-none hover:z-10 focus-visible:z-10 focus-visible:rounded-r-sm"
                         icon={<RotateCcwIcon />}
                         disabled={isPipelineBusy || showDisabledState || isPipelineError}
                         loading={isPipelineBusy}
@@ -360,7 +391,7 @@ export const ReplicationPipelineStatus = () => {
                             variant="default"
                             aria-label="More reset options"
                             icon={<ChevronDownIcon />}
-                            className="shrink-0 rounded-l-none px-[4px] py-[5px] -ml-px focus-visible:z-10 focus-visible:rounded-l-sm"
+                            className="shrink-0 px-1 py-1.25"
                             disabled={showDisabledState || isPipelineError}
                           />
                         </DropdownMenuTrigger>
@@ -383,7 +414,7 @@ export const ReplicationPipelineStatus = () => {
                           </DropdownMenuItem>
                         </DropdownMenuContent>
                       </DropdownMenu>
-                    </div>
+                    </SplitButtonGroup>
                   </div>
 
                   <Card>
@@ -493,6 +524,7 @@ export const ReplicationPipelineStatus = () => {
       {/* Restart Table Confirmation Dialog */}
       {selectedTableForRestart && (
         <RestartTableDialog
+          clusterId={clusterId}
           open={showRestartDialog}
           onOpenChange={setShowRestartDialog}
           table={selectedTableForRestart}
@@ -500,6 +532,7 @@ export const ReplicationPipelineStatus = () => {
           sourceId={pipeline?.source_id}
           publicationName={pipeline?.config.publication_name}
           pipelineStatusName={statusName}
+          lifecycleState={lifecycleState}
           onResetStart={(tableId) => {
             setResettingTableIds((current) => new Set(current).add(tableId))
           }}
@@ -527,6 +560,7 @@ export const ReplicationPipelineStatus = () => {
       {/* Batch Restart Dialog */}
       {batchRestartMode && (
         <BatchRestartDialog
+          clusterId={clusterId}
           open={showBatchRestartDialog}
           onOpenChange={setShowBatchRestartDialog}
           mode={batchRestartMode}
@@ -535,6 +569,7 @@ export const ReplicationPipelineStatus = () => {
           publicationName={pipeline?.config.publication_name}
           tableSyncCopy={pipeline?.config.table_sync_copy}
           pipelineStatusName={statusName}
+          lifecycleState={lifecycleState}
           onResetStart={(tableIds) => {
             setResettingTableIds((current) => new Set([...current, ...tableIds]))
           }}

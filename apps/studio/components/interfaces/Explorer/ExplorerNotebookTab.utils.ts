@@ -5,6 +5,7 @@ import { convertResultsToMarkdown } from '@/components/interfaces/SQLEditor/Util
 import { formatTimeRange } from '@/components/ui/AIAssistantPanel/AssistantNotebookPreview.utils'
 import { type Cell } from '@/data/content/notebooks/notebook-schema'
 import { removeCommentsFromSql } from '@/lib/helpers'
+import { getCodeFence } from '@/lib/markdown'
 
 const MUTATING_STATEMENT_REGEX =
   /^\s*(insert|update|delete|create|alter|drop|truncate|grant|revoke|merge)\b/i
@@ -81,15 +82,6 @@ function formatQueryResult(
 
   const table = result.rows ? convertResultsToMarkdown([...result.rows]) : undefined
   return table ? `**Results:**\n\n${table}` : undefined
-}
-
-/**
- * A backtick fence long enough to enclose `content` without being closed early by a run of
- * backticks inside it (e.g. a SQL comment or string literal quoting markdown).
- */
-function getCodeFence(content: string): string {
-  const longestBacktickRun = Math.max(0, ...(content.match(/`+/g)?.map((run) => run.length) ?? []))
-  return '`'.repeat(Math.max(3, longestBacktickRun + 1))
 }
 
 /**

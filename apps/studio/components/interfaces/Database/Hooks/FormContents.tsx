@@ -1,6 +1,6 @@
 import type { PGTrigger } from '@supabase/pg-meta'
+import { useQuery } from '@tanstack/react-query'
 import { useParams } from 'common'
-import Image from 'next/legacy/image'
 import { useEffect } from 'react'
 import { UseFormReturn } from 'react-hook-form'
 import {
@@ -32,12 +32,12 @@ import {
   FormSectionContent,
   FormSectionLabel,
 } from '@/components/ui/Forms/FormSection'
-import { getKeys, useAPIKeysQuery } from '@/data/api-keys/api-keys-query'
+import { getKeys, revealedApiKeysQueryOptions } from '@/data/api-keys/api-keys-query'
 import { useEdgeFunctionsQuery } from '@/data/edge-functions/edge-functions-query'
 import { useTableNamesQuery } from '@/data/tables/table-names-query'
-import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { buildDatabaseEdgeFunctionUrl, isEdgeFunctionUrl } from '@/lib/api/edgeFunctions'
+import { useGrant } from '@/lib/grants'
 import { uuidv4 } from '@/lib/helpers'
 
 export interface FormContentsProps {
@@ -51,13 +51,14 @@ export const FormContents = ({ form, selectedHook }: FormContentsProps) => {
 
   const restUrl = project?.restUrl
 
-  const { can: canReadAPIKeys } = useAsyncCheckPermissionsV2([
-    FGA_PERMISSIONS.PROJECT.API_GATEWAY_KEYS_READ,
-    FGA_PERMISSIONS.PROJECT.API_GATEWAY_KEYS_SECRET_READ,
-  ])
-  const { data: keys = [] } = useAPIKeysQuery(
-    { projectRef: ref, reveal: true },
-    { enabled: canReadAPIKeys }
+  // Denied access is surfaced next to the headers (`HTTPHeaders`), so the form stays usable here
+  const apiKeysGrant = useGrant(
+    'GET /v1/projects/{ref}/api-keys',
+    { projectRef: ref },
+    { variant: 'reveal' }
+  )
+  const { data: keys = [] } = useQuery(
+    revealedApiKeysQueryOptions({ projectRef: ref, grant: apiKeysGrant.grant })
   )
   const { data: functions = [], isSuccess: isSuccessEdgeFunctions } = useEdgeFunctionsQuery({
     projectRef: ref,
@@ -252,12 +253,12 @@ export const FormContents = ({ form, selectedHook }: FormContentsProps) => {
                         showIndicator={false}
                       >
                         <div className="flex items-center gap-5">
-                          <Image
-                            alt={webhook.label}
+                          <img
+                            alt=""
+                            aria-hidden="true"
                             src={webhook.icon}
-                            layout="fixed"
-                            width="32"
-                            height="32"
+                            width={32}
+                            height={32}
                           />
                           <div className="flex-col space-y-0">
                             <div className="flex space-x-2">

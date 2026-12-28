@@ -8,21 +8,21 @@ breadcrumb: 'Framework Quickstarts'
 
 <$Partial path="quickstart_db_setup.mdx" />
 
-## 3. Create a Next.js app
+## 3. Create a Next.js app [#create-an-app]
 
-Use the `create-next-app` command and the `with-supabase` template, to create a Next.js app pre-configured with [Cookie-based Auth](/docs/guides/auth/server-side/creating-a-client?queryGroups=package-manager&package-manager=npm&queryGroups=framework&framework=nextjs&queryGroups=environment&environment=server), [TypeScript](https://www.typescriptlang.org/), and [Tailwind CSS](https://tailwindcss.com/).
+Use the `create-next-app` command and the `with-supabase` template to create a Next.js app preconfigured with [Cookie-based Auth](/docs/guides/auth/server-side/creating-a-client?queryGroups=package-manager&package-manager=npm&queryGroups=framework&framework=nextjs&queryGroups=environment&environment=server), [TypeScript](https://www.typescriptlang.org/), and [Tailwind CSS](https://tailwindcss.com/).
 
 ```bash
 npx create-next-app@latest my-app -e with-supabase
 ```
 
-## 4. Set up AI tooling (optional)
+## 4. Set up AI tooling (optional) [#set-up-ai-tooling]
 
 <$Partial path="quickstart_ai_tooling.mdx" />
 
-## 5. Declare Supabase environment variables
+## 5. Declare Supabase environment variables [#declare-environment-variables]
 
-Rename `.env.example` to `.env.local` and populate with your Supabase connection variables that you can get from the helper below, or [from the project **Connect** panel](/dashboard/project/_?showConnect=true&framework=nextjs&connectTab=frameworks).
+Rename `.env.example` to `.env.local` and add your Supabase connection variables. Get them from the following helper, or from the project [**Connect** panel](/dashboard/project/_?showConnect=true&framework=nextjs&connectTab=frameworks).
 
 <Button variant="primary" asChild>
   <a href="/dashboard/project/_?showConnect=true&connectTab=frameworks&framework=nextjs">
@@ -37,7 +37,7 @@ NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<SUBSTITUTE_SUPABASE_PUBLISHABLE_KEY>
 
 <$Partial path="api_settings.mdx" variables={{ "framework": "nextjs", "tab": "frameworks" }} />
 
-## 6. Allow public access to the instruments page
+## 6. Allow public access to the instruments page [#allow-public-access-to-the-instruments-page]
 
 The `with-supabase` template redirects unauthenticated visitors to the sign-in page for most routes. The `instruments` table is publicly readable, so update `lib/supabase/proxy.ts` to skip that redirect for `/instruments`.
 
@@ -65,13 +65,13 @@ Add a condition for `/instruments`:
   ) {
 ```
 
-## 7. Query Supabase data from Next.js
+## 7. Query data from the app [#query-data]
 
-The `with-supabase` template already installs `@supabase/supabase-js` and `@supabase/ssr` and creates the clients for you, in `lib/supabase/client.ts` for the browser and `lib/supabase/server.ts` for Server Components. The code below imports the server client from there.
+The `with-supabase` template already installs `@supabase/supabase-js` and `@supabase/ssr` and creates the clients for you, in `lib/supabase/client.ts` for the browser and `lib/supabase/server.ts` for Server Components. The following code imports the server client from there.
 
-Create a new file at `app/instruments/page.tsx` and populate with the following.
+Create a file at `app/instruments/page.tsx` and add the following code.
 
-This selects all the rows from the `instruments` table you created earlier and renders them on the page.
+This page selects all the rows from the `instruments` table you created earlier and renders them on the page.
 
 <$CodeTabs>
 
@@ -101,9 +101,9 @@ export default function Instruments() {
 
 </$CodeTabs>
 
-## 8. Start the app
+## 8. Start the app [#start-the-app]
 
-Run the development server, go to http://localhost:3000/instruments in a browser and you should see the list of instruments.
+Run the development server and go to `http://localhost:3000/instruments` in a browser. The page lists the instruments.
 
 ```bash
 npm run dev
@@ -113,7 +113,9 @@ npm run dev
 
 ## Next steps
 
+Build on this app with the following resources:
+
 - Set up [Auth](/docs/guides/auth) for your app
 - [Insert more data](/docs/guides/database/import-data) into your database
 - Upload and serve static files using [Storage](/docs/guides/storage)
-- Explore [drop-in UI components](/ui) for your Supabase app
+- Explore [drop-in UI components](/library) for your Supabase app

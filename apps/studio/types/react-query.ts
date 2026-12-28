@@ -5,6 +5,7 @@ import type {
   UseMutationOptions,
   UseQueryOptions,
 } from '@tanstack/react-query'
+import type { MutationTelemetryName } from 'common/telemetry-constants'
 
 export type UseCustomQueryOptions<
   TQueryFnData = unknown,
@@ -45,3 +46,12 @@ export type UseCustomInfiniteQueryOptions<
   UseInfiniteQueryOptions<TQueryFnData, TError, TData, TQueryKey, TPageParam>,
   'queryKey' | 'getNextPageParam' | 'initialPageParam'
 >
+
+declare module '@tanstack/react-query' {
+  interface Register {
+    mutationMeta: {
+      /** Opts the mutation into `resource_action_completed` telemetry under this name */
+      telemetry?: MutationTelemetryName
+    }
+  }
+}

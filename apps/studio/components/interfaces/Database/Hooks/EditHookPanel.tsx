@@ -1,9 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { keyword } from '@supabase/pg-meta'
 import type { PGTrigger, PGTriggerCreate } from '@supabase/pg-meta'
-import { useQueryClient } from '@tanstack/react-query'
-import { useParams } from 'common'
-import { parseAsBoolean, parseAsString, useQueryState } from 'nuqs'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
 import { SubmitHandler, useForm } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -12,20 +10,25 @@ import { Admonition } from 'ui-patterns/Admonition'
 
 import { FormSchema, WebhookFormValues } from './EditHookPanel.constants'
 import { FormContents } from './FormContents'
-import { useIsMarketplaceEnabled } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
 import { RequiredExtensionsSection } from '@/components/interfaces/Integrations/Integration/RequiredExtensionsSection'
 import { useInstallRequiredExtensions } from '@/components/interfaces/Integrations/Integration/useInstallRequiredExtensions'
 import { DiscardChangesConfirmationDialog } from '@/components/ui-patterns/Dialogs/DiscardChangesConfirmationDialog'
+import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { useDatabaseTriggerCreateMutation } from '@/data/database-triggers/database-trigger-create-mutation'
 import { useDatabaseTriggerUpdateMutation } from '@/data/database-triggers/database-trigger-update-transaction-mutation'
-import { useDatabaseHooksQuery } from '@/data/database-triggers/database-triggers-query'
+import { databaseHooksQueryOptions } from '@/data/database-triggers/database-triggers-query'
 import { useHooksEnableMutation } from '@/data/database/hooks-enable-mutation'
 import { useSchemasQuery } from '@/data/database/schemas-query'
 import { tableEditorQueryOptions } from '@/data/table-editor/table-editor-query'
+import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { useConfirmOnClose } from '@/hooks/ui/useConfirmOnClose'
 import { isEdgeFunctionUrl } from '@/lib/api/edgeFunctions'
+import { getWriteGrantToastMessage, getWriteGrantTooltip, useGrant } from '@/lib/grants'
 import { uuidv4 } from '@/lib/helpers'
+
+const { useQueryStates } = createQueryHooks()
 
 export type HTTPArgument = { id: string; name: string; value: string }
 
@@ -72,9 +75,8 @@ const parseParameters = (selectedHook?: PGTrigger): HTTPArgument[] => {
 }
 
 export const EditHookPanel = () => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const { data: project } = useSelectedProjectQuery()
-  const isMarketplaceEnabled = useIsMarketplaceEnabled()
 
   const [isLoadingTable, setIsLoadingTable] = useState(false)
 
@@ -92,25 +94,32 @@ export const EditHookPanel = () => {
   const { mutateAsync: enableHooks } = useHooksEnableMutation({ onError: () => {} })
 
   const needsWebhooksEnabled =
-    isMarketplaceEnabled &&
-    isSchemasLoaded &&
-    !schemas.some((schema) => schema.name === 'supabase_functions')
-  const isExtensionDataLoading = isExtensionsLoading || (isMarketplaceEnabled && !isSchemasLoaded)
+    isSchemasLoaded && !schemas.some((schema) => schema.name === 'supabase_functions')
+  const isExtensionDataLoading = isExtensionsLoading || !isSchemasLoaded
 
-  const { data: hooks = [], isSuccess } = useDatabaseHooksQuery({
-    projectRef: project?.ref,
-    connectionString: project?.connectionString,
-  })
-
-  const [showCreateHookForm, setShowCreateHookForm] = useQueryState(
-    'new',
-    parseAsBoolean.withDefault(false)
+  const readGrant = useGrant(
+    'POST /platform/pg-meta/{ref}/query',
+    { projectRef: project?.ref },
+    { variant: 'read' }
+  )
+  const writeGrant = useGrant(
+    'POST /platform/pg-meta/{ref}/query',
+    { projectRef: project?.ref },
+    { variant: 'write' }
   )
 
-  const [selectedHookIdToEdit, setSelectedHookIdToEdit] = useQueryState(
-    'edit',
-    parseAsString.withDefault('')
+  const { data: hooks = [], isSuccess } = useQuery(
+    databaseHooksQueryOptions({
+      projectRef: project?.ref,
+      connectionString: project?.connectionString,
+      grant: readGrant.grant,
+    })
   )
+
+  const [query, setHook] = useQueryStates(['new', 'edit'])
+  const create: unknown = query.new
+  const showCreateHookForm = create === true || create === 'true'
+  const selectedHookIdToEdit = typeof query.edit === 'string' ? query.edit : ''
   const selectedHook = hooks.find((hook) => hook.id.toString() === selectedHookIdToEdit)
 
   // Webhook IDs aren't stable across edits because the update mutation drops and recreates the
@@ -124,8 +133,7 @@ export const EditHookPanel = () => {
 
   const onClose = () => {
     isClosingRef.current = true
-    setShowCreateHookForm(false)
-    setSelectedHookIdToEdit(null)
+    void setHook(null)
   }
 
   const { mutate: createDatabaseTrigger, isPending: isCreating } = useDatabaseTriggerCreateMutation(
@@ -163,7 +171,7 @@ export const EditHookPanel = () => {
       table_id: selectedHook?.table_id?.toString() ?? '',
       http_url: selectedHook?.function_args?.[0] ?? '',
       http_method: (selectedHook?.function_args?.[1] as 'GET' | 'POST') ?? 'POST',
-      function_type: isEdgeFunctionUrl(selectedHook?.function_args?.[0] ?? '', ref ?? '', restUrl)
+      function_type: isEdgeFunctionUrl(selectedHook?.function_args?.[0] ?? '', ref, restUrl)
         ? 'supabase_function'
         : 'http_request',
       timeout_ms: Number(selectedHook?.function_args?.[4] ?? 5000),
@@ -176,9 +184,9 @@ export const EditHookPanel = () => {
   useEffect(() => {
     if (isSuccess && !!selectedHookIdToEdit && !selectedHook && !isClosingRef.current) {
       toast('Webhook not found')
-      setSelectedHookIdToEdit(null)
+      void setHook({ edit: null })
     }
-  }, [isSuccess, selectedHook, selectedHookIdToEdit, setSelectedHookIdToEdit])
+  }, [isSuccess, selectedHook, selectedHookIdToEdit, setHook])
 
   // Reset the closing ref when the panel fully closes
   useEffect(() => {
@@ -195,7 +203,7 @@ export const EditHookPanel = () => {
         table_id: selectedHook?.table_id?.toString() ?? '',
         http_url: selectedHook?.function_args?.[0] ?? '',
         http_method: (selectedHook?.function_args?.[1] as 'GET' | 'POST') ?? 'POST',
-        function_type: isEdgeFunctionUrl(selectedHook?.function_args?.[0] ?? '', ref ?? '', restUrl)
+        function_type: isEdgeFunctionUrl(selectedHook?.function_args?.[0] ?? '', ref, restUrl)
           ? 'supabase_function'
           : 'http_request',
         timeout_ms: Number(selectedHook?.function_args?.[4] ?? 5000),
@@ -210,6 +218,17 @@ export const EditHookPanel = () => {
   const onSubmit: SubmitHandler<WebhookFormValues> = async (values) => {
     if (!project?.ref) {
       return console.error('Project ref is required')
+    }
+
+    if (!writeGrant.grant) {
+      toast.error(
+        getWriteGrantToastMessage(
+          writeGrant.status,
+          selectedHook === undefined ? 'create' : 'update',
+          'webhooks'
+        )
+      )
+      return
     }
 
     if (isExtensionDataLoading) return
@@ -299,12 +318,14 @@ export const EditHookPanel = () => {
 
       if (selectedHook === undefined) {
         createDatabaseTrigger({
+          grant: writeGrant.grant,
           projectRef: project?.ref,
           connectionString: project?.connectionString,
           payload,
         })
       } else {
         updateDatabaseTrigger({
+          grant: writeGrant.grant,
           projectRef: project?.ref,
           connectionString: project?.connectionString,
           originalTrigger: selectedHook,
@@ -352,22 +373,32 @@ export const EditHookPanel = () => {
             <Button size="tiny" type="button" onClick={confirmOnClose} disabled={isSubmitting}>
               Cancel
             </Button>
-            <Button
+            <ButtonTooltip
               size="tiny"
               variant="primary"
               type="submit"
               form={FORM_ID}
-              disabled={isSubmitting || isExtensionDataLoading}
+              disabled={isSubmitting || isExtensionDataLoading || !writeGrant.grant}
               loading={isSubmitting}
+              tooltip={{
+                content: {
+                  side: 'top',
+                  text: getWriteGrantTooltip(
+                    writeGrant.status,
+                    selectedHook === undefined ? 'create' : 'update',
+                    'webhooks'
+                  ),
+                },
+              }}
             >
               {selectedHook === undefined ? 'Create webhook' : 'Update webhook'}
-            </Button>
+            </ButtonTooltip>
           </div>
         }
       >
         <Form {...form}>
           <form id={FORM_ID} onSubmit={form.handleSubmit(onSubmit)}>
-            {isMarketplaceEnabled && (
+            <fieldset disabled={!writeGrant.grant} className="contents">
               <div className="flex flex-col gap-y-4 border-b px-5 py-5">
                 {(needsExtensions || needsWebhooksEnabled) && (
                   <Admonition
@@ -378,8 +409,8 @@ export const EditHookPanel = () => {
                 )}
                 <RequiredExtensionsSection hideSeparator />
               </div>
-            )}
-            <FormContents form={form} selectedHook={selectedHook} />
+              <FormContents form={form} selectedHook={selectedHook} />
+            </fieldset>
           </form>
         </Form>
       </SidePanel>

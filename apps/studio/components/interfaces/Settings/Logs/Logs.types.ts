@@ -95,24 +95,8 @@ export type QueryType =
   | 'pg_upgrade'
   | 'pg_cron'
   | 'pgbouncer'
-  | 'etl'
+  | 'pipelines'
   | 'multigres'
-
-export type Mode = 'simple' | 'custom'
-
-export type Table = 'edge_logs' | 'postgres_logs'
-
-export interface FilterObject {
-  // severity?: string[]
-  // status_code?: string[]
-
-  // `q` for the editor query.
-  q?: string
-  // `s` for search query.
-  s?: string
-  // `te` for timestamp start value.
-  te?: string
-}
 
 export interface FilterSet {
   label: string
@@ -133,11 +117,6 @@ export type FilterTableSet = {
 
 export interface Filters {
   [key: string]: string | string[] | boolean | undefined | Filters
-}
-
-export type Override = {
-  key: string
-  value: string | string[] | undefined
 }
 
 export interface DatetimeHelper {

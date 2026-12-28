@@ -7,13 +7,10 @@ import {
 } from 'common'
 import { fullImageUrl } from 'common/marketplace-client'
 import { BoxesIcon } from 'lucide-react'
-import dynamic from 'next/dynamic'
-import Image from 'next/image'
-import { useContext, useMemo } from 'react'
+import { lazy, useContext, useMemo } from 'react'
 import { cn } from 'ui'
 
-import { INTEGRATIONS, Loading, type IntegrationDefinition } from './Integrations.constants'
-import { useIsMarketplaceEnabled } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
+import { INTEGRATIONS, type IntegrationDefinition } from './Integrations.constants'
 import {
   useMarketplaceIntegrationsQuery,
   type MarketplaceIntegration,
@@ -22,15 +19,20 @@ import { useCLIReleaseVersionQuery } from '@/data/misc/cli-release-version-query
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { useIsWarehouseEnabled } from '@/hooks/misc/useIsWarehouseEnabled'
 
+const MarketplaceIntegrationSettingsTab = lazy(() =>
+  import('@/components/interfaces/Integrations/Integration/MarketplaceIntegrationSettingsTab').then(
+    (mod) => ({ default: mod.MarketplaceIntegrationSettingsTab })
+  )
+)
+
 const renderMarketplaceLogo = (listingLogo?: string | null) => {
   const MarketplaceLogo = ({ className, ...props }: { className?: string } = {}) => (
     <div className="relative w-full h-full">
       {listingLogo ? (
-        <Image
-          fill
+        <img
           src={fullImageUrl(listingLogo)}
           alt=""
-          className={cn('p-2', className)}
+          className={cn('w-full h-full p-2', className)}
           {...props}
         />
       ) : (
@@ -56,16 +58,10 @@ const isPreviewEnabled = (featureFlags: FeatureFlagContextType, listingSlug: str
 
 const useMarketplaceListings = () => {
   const { hasLoaded } = useContext(FeatureFlagContext)
-  const isMarketplaceEnabled = useIsMarketplaceEnabled()
-
-  const { data: marketplaceData, error } = useMarketplaceIntegrationsQuery({
-    enabled: isMarketplaceEnabled,
-  })
-  const isPending =
-    IS_PLATFORM && (!hasLoaded || (isMarketplaceEnabled && !marketplaceData && !error))
-  const isSuccess =
-    !IS_PLATFORM || (hasLoaded && (!isMarketplaceEnabled || (!!marketplaceData && !error)))
-  const isError = IS_PLATFORM && isMarketplaceEnabled && !!error
+  const { data: marketplaceData, error } = useMarketplaceIntegrationsQuery()
+  const isPending = IS_PLATFORM && (!hasLoaded || (!marketplaceData && !error))
+  const isSuccess = !IS_PLATFORM || (hasLoaded && !!marketplaceData && !error)
+  const isError = IS_PLATFORM && !!error
 
   // This flag can globally enable preview listings for all partners for a given user (i.e. for Supabase users)
   const previewAllListingsEnabled = useFlag<boolean>('previewMarketplaceListingsEnabled')
@@ -178,26 +174,8 @@ export const useAvailableIntegrations = () => {
             ],
             navigate: ({ pageId = 'overview' }) => {
               switch (pageId) {
-                case 'overview':
-                  return dynamic(
-                    () =>
-                      import('@/components/interfaces/Integrations/Integration/MarketplaceIntegrationOverviewTab').then(
-                        (mod) => mod.MarketplaceIntegrationOverviewTab
-                      ),
-                    {
-                      loading: Loading,
-                    }
-                  )
                 case 'settings':
-                  return dynamic(
-                    () =>
-                      import('@/components/interfaces/Integrations/Integration/MarketplaceIntegrationSettingsTab').then(
-                        (mod) => mod.MarketplaceIntegrationSettingsTab
-                      ),
-                    {
-                      loading: Loading,
-                    }
-                  )
+                  return MarketplaceIntegrationSettingsTab
               }
               return null
             },

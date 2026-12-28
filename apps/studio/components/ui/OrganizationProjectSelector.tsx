@@ -140,7 +140,7 @@ export const OrganizationProjectSelector = ({
     if (!isLoadingProjects && isSuccessProjects) {
       onInitialLoad?.(projects)
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
   }, [isLoadingProjects, isSuccessProjects])
 
   function renderListContent() {
@@ -237,7 +237,7 @@ export const OrganizationProjectSelector = ({
         placeholder={searchPlaceholder}
         handleReset={() => setSearch('')}
         wrapperClassName={embedded ? 'shrink-0 border-b' : undefined}
-        className="text-base sm:text-sm"
+        className="text-sm"
       />
       <CommandList
         className={

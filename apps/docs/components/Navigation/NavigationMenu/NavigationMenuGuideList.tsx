@@ -7,8 +7,8 @@ import { cn } from 'ui'
 
 import { type NavMenuSection } from '../Navigation.types'
 import { MenuId } from './NavigationMenu'
-import NavigationMenuGuideListItems from './NavigationMenuGuideListItems'
-import { useIaNavReady, useNavItems } from '@/features/IaNav'
+import * as NavItems from './NavigationMenu.constants'
+import { NavigationMenuGuideListItems } from './NavigationMenuGuideListItems'
 
 const NavigationMenuGuideList = ({
   id,
@@ -19,9 +19,6 @@ const NavigationMenuGuideList = ({
 }) => {
   const pathname = usePathname()
   const firstLevelRoute = pathname?.split('/')?.slice(0, 4)?.join('/')
-  const NavItems = useNavItems()
-  const isNavReady = useIaNavReady()
-
   let menu = NavItems[id]
 
   if (id === MenuId.Integrations && additionalNavItems?.integrations) {
@@ -76,11 +73,7 @@ const NavigationMenuGuideList = ({
   }
 
   return (
-    <NavigationMenuGuideListWrapper
-      id={id}
-      firstLevelRoute={firstLevelRoute}
-      className={cn(!isNavReady && 'invisible noscript:visible')}
-    >
+    <NavigationMenuGuideListWrapper id={id} firstLevelRoute={firstLevelRoute}>
       <NavigationMenuGuideListItems menu={menu} id={id} />
     </NavigationMenuGuideListWrapper>
   )

@@ -1,6 +1,5 @@
 import { EditIcon, MoreVerticalIcon, TrashIcon } from 'lucide-react'
 import {
-  Button,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
@@ -14,7 +13,8 @@ import {
 } from 'ui'
 import { TimestampInfo } from 'ui-patterns/TimestampInfo'
 
-import CopyButton from '@/components/ui/CopyButton'
+import { OAuthAppId } from './OAuthAppId'
+import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import type { OAuthApp } from '@/data/oauth/oauth-apps-query'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 
@@ -39,7 +39,7 @@ export const OAuthAppRow = ({ app, onSelectEdit, onSelectDelete }: OAuthAppRowPr
           className="w-[30px] h-[30px] rounded-full bg-no-repeat bg-cover bg-center border border-control flex items-center justify-center text-xs"
           style={{ backgroundImage: app.icon ? `url('${app.icon}')` : 'none' }}
         >
-          {!!app.icon ? '' : `${app.name[0]}`}
+          {app.icon ? '' : `${app.name[0]}`}
         </div>
       </TableCell>
       <TableCell className="pl-0">
@@ -48,12 +48,10 @@ export const OAuthAppRow = ({ app, onSelectEdit, onSelectDelete }: OAuthAppRowPr
         </p>
       </TableCell>
       <TableCell>
-        <div className="flex items-center gap-x-2">
-          <p className="text-xs font-mono truncate" title={app.client_id}>
-            {app.client_id}
-          </p>
-          <CopyButton variant="default" iconOnly text={app.client_id ?? ''} className="px-1" />
-        </div>
+        <OAuthAppId id={app.id} />
+      </TableCell>
+      <TableCell>
+        <OAuthAppId id={app.client_id ?? ''} />
       </TableCell>
       <TableCell>
         <TimestampInfo
@@ -65,7 +63,11 @@ export const OAuthAppRow = ({ app, onSelectEdit, onSelectDelete }: OAuthAppRowPr
       <TableCell className="text-right">
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button icon={<MoreVerticalIcon />} className="px-1" />
+            <ButtonTooltip
+              icon={<MoreVerticalIcon />}
+              className="px-1"
+              tooltip={{ content: { side: 'bottom', text: 'More options' } }}
+            />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" side="bottom" className="w-32">
             <Tooltip>

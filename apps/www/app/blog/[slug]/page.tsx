@@ -83,6 +83,8 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
         description: blogPost.description,
         url: `${SITE_ORIGIN}/blog/${canonicalSlug}`,
         type: 'article',
+        publishedTime: blogPost.date || undefined,
+        modifiedTime: blogPost.updated ?? (blogPost.date || undefined),
         images: metaImageUrl ? [metaImageUrl] : undefined,
       },
       twitter: {

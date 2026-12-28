@@ -131,6 +131,7 @@ const ColumnForeignKey = ({
           table={{
             id: table.id,
             name: table.name,
+            schema: table.schema,
             columns:
               column.isNewColumn && column.name
                 ? formattedColumnsForFkSelector.concat({

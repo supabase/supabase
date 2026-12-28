@@ -111,6 +111,8 @@ export function StickyHeader({
         // Same for bottom
         'pb-8 -mb-3',
         'bg-linear-to-b from-background from-85% to-transparent to-100%',
+        // from lg the header crumb names the section, so the heading stays in the flow
+        'lg:static lg:bg-none lg:py-0 lg:mt-0.5 lg:mb-5',
         'text-2xl font-medium text-foreground',
         'scroll-mt-[calc(var(--header-height)+1rem)]',
         'focus:outline-hidden',

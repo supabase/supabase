@@ -1,7 +1,15 @@
 import type { ContentListingGroup } from '~/lib/content-listings.schema'
 
 import { aiToolsBuildingIntoApp, aiToolsSupportedAgents } from './ai-tools.data'
+import {
+  buildIntegrationApiBuild,
+  buildIntegrationCatalogPath,
+  buildIntegrationIntegrationPath,
+  buildIntegrationLandingPageBuild,
+  buildIntegrationOauthBuild,
+} from './build-a-supabase-integration.data'
 import { authGetStarted, authNextSteps, authPricing } from './auth.data'
+import { contributingDetails } from './contributing.data'
 import { databaseGetStarted, databaseMultigresWhatYouGet, databaseNextSteps } from './database.data'
 import {
   functionsExamplesAiMedia,
@@ -27,9 +35,14 @@ import { realtimeExamples, realtimeGetStarted, realtimeResources } from './realt
 import { resourcesMigrate, resourcesOverview, resourcesPostgres } from './resources.data'
 import {
   selfHostingCommunity,
+  selfHostingConfigureAuth,
   selfHostingGetStarted,
+  selfHostingKeysHttpsPostgres,
+  selfHostingMoveFromCloud,
+  selfHostingServicesExtensions,
   selfHostingSupport,
   selfHostingThirdPartyGuides,
+  selfHostingUpdateUpgrade,
 } from './self-hosting.data'
 import { storageExamples, storageGetStarted, storageResources } from './storage.data'
 import {
@@ -60,6 +73,12 @@ const ALL_GROUPS: readonly ContentListingGroup[] = [
   supabaseWayStorageBuild,
   supabaseWayFunctionsBuild,
   supabaseWayProductionBuild,
+  buildIntegrationCatalogPath,
+  buildIntegrationIntegrationPath,
+  buildIntegrationLandingPageBuild,
+  buildIntegrationOauthBuild,
+  buildIntegrationApiBuild,
+  contributingDetails,
   authGetStarted,
   authPricing,
   authNextSteps,
@@ -87,6 +106,11 @@ const ALL_GROUPS: readonly ContentListingGroup[] = [
   resourcesMigrate,
   resourcesPostgres,
   selfHostingGetStarted,
+  selfHostingKeysHttpsPostgres,
+  selfHostingUpdateUpgrade,
+  selfHostingConfigureAuth,
+  selfHostingServicesExtensions,
+  selfHostingMoveFromCloud,
   selfHostingCommunity,
   selfHostingThirdPartyGuides,
   selfHostingSupport,

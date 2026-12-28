@@ -1,12 +1,12 @@
 import { useQuery } from '@tanstack/react-query'
-import { useParams } from 'common'
-import { parseAsString, useQueryState } from 'nuqs'
+import { UserIcon } from 'lucide-react'
 import { Skeleton } from 'ui'
 
 import { ColumnSchema } from '../UnifiedLogs.schema'
 import type { QuerySearchParamsType } from '../UnifiedLogs.types'
 import { getLogTypeSource, getRowTimestampMs } from '../UnifiedLogs.utils'
 import { LogFieldRow } from './LogFieldRow'
+import { LogPanelEmptyState } from './LogPanelEmptyState'
 import { resolveRequestUser } from './LogUser.utils'
 import { UserCard } from '@/components/interfaces/Auth/Users/UserCard'
 import { UserFields } from '@/components/interfaces/Auth/Users/UserFields'
@@ -14,8 +14,12 @@ import { AlertError } from '@/components/ui/AlertError'
 import { useUserQuery } from '@/data/auth/user-query'
 import { unifiedLogRequestTimelineQueryOptions } from '@/data/logs/unified-log-request-timeline-query'
 import { useUnifiedLogsBackend } from '@/data/logs/unified-logs-infinite-query'
+import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { BASE_PATH } from '@/lib/constants'
+
+const { useSetQueryState } = createQueryHooks('/project/$ref/logs/')
 
 export function LogUser({
   row,
@@ -24,7 +28,7 @@ export function LogUser({
   row: ColumnSchema
   searchParameters: QuerySearchParamsType
 }) {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const isOtel = useUnifiedLogsBackend(searchParameters)
 
   const timelineQuery = unifiedLogRequestTimelineQueryOptions({
@@ -60,14 +64,15 @@ export function LogUser({
 
   if (requestUser.kind === 'none') {
     return (
-      <div className="flex flex-col gap-1 p-4 text-sm">
-        <p className="text-foreground-light">No signed-in user</p>
-        <p className="text-foreground-lighter">
-          {requestUser.role
+      <LogPanelEmptyState
+        icon={UserIcon}
+        title="No signed-in user"
+        description={
+          requestUser.role
             ? `This request used the ${requestUser.role} role rather than a user's access token.`
-            : "Only API Gateway requests made with a user's access token, and Auth events, are linked to a user."}
-        </p>
-      </div>
+            : "Only API Gateway requests made with a user's access token, and Auth events, are linked to a user."
+        }
+      />
     )
   }
 
@@ -83,13 +88,12 @@ export function LogUser({
     )
   }
 
-  return <SupabaseUser userId={requestUser.userId} />
+  return <SupabaseUser userId={requestUser.userId} projectRef={projectRef} />
 }
 
-function SupabaseUser({ userId }: { userId: string }) {
-  const { ref: projectRef } = useParams()
+function SupabaseUser({ userId, projectRef }: { userId: string; projectRef: string }) {
   const { data: project } = useSelectedProjectQuery()
-  const [, setUserFilter] = useQueryState('user', parseAsString)
+  const setUser = useSetQueryState('user')
   const {
     data: user,
     error,
@@ -137,19 +141,20 @@ function SupabaseUser({ userId }: { userId: string }) {
         linkLabel="Open in Authentication"
         className="mx-4 mb-1 mt-3"
       />
-      <UserFields user={user} onFilterByUser={() => setUserFilter(userId)} />
+      <UserFields user={user} onFilterByUser={() => void setUser(userId)} actionsMode="hover" />
     </>
   )
 }
 
 function UserIdRow({ label, userId }: { label: string; userId: string }) {
-  const [, setUserFilter] = useQueryState('user', parseAsString)
+  const setUser = useSetQueryState('user')
   return (
     <LogFieldRow
       label={label}
       value={userId}
       filterFields={[]}
-      onAddFilter={() => setUserFilter(userId)}
+      onAddFilter={() => void setUser(userId)}
+      filterOperators={['=']}
     />
   )
 }

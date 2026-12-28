@@ -1,17 +1,21 @@
 import { SettingsIcon, Trash2Icon, TriangleAlertIcon } from 'lucide-react'
-import Link from 'next/link'
 import { Badge, Button } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
 
 import { type ResourceGroup } from './MarketplaceIntegrationSettingsTab.types'
 import { type ConnectedResource } from '@/components/interfaces/Integrations/Landing/Landing.utils'
+import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
+import { DynamicLink } from '@/components/ui/DynamicLink'
 
 export const ResourceGroupSection = ({
   group,
   onRemove,
+  getRemoveDisabledReason,
 }: {
   group: ResourceGroup
   onRemove: (resource: ConnectedResource) => void
+  /** Returns why a resource can't be removed, which disables its Remove button. */
+  getRemoveDisabledReason?: (resource: ConnectedResource) => string | undefined
 }) => {
   return (
     <section className="flex flex-col gap-y-4 border-b py-8 first:pt-0 last:border-b-0">
@@ -47,7 +51,7 @@ export const ResourceGroupSection = ({
         group.manageAction && (
           <div className="max-w-2xl">
             <Button asChild icon={<SettingsIcon />}>
-              <Link href={group.manageAction.href}>{group.manageAction.label}</Link>
+              <DynamicLink href={group.manageAction.href}>{group.manageAction.label}</DynamicLink>
             </Button>
           </div>
         )
@@ -71,15 +75,15 @@ export const ResourceGroupSection = ({
               <div className="flex shrink-0 items-center gap-x-2">
                 {group.manageAction && (
                   <Button asChild icon={<SettingsIcon />}>
-                    <Link href={group.manageAction.href}>{group.manageAction.label}</Link>
+                    <DynamicLink href={group.manageAction.href}>
+                      {group.manageAction.label}
+                    </DynamicLink>
                   </Button>
                 )}
-                <Button
-                  icon={<Trash2Icon className="text-foreground-light" />}
+                <RemoveResourceButton
+                  disabledReason={getRemoveDisabledReason?.(item.resource)}
                   onClick={() => onRemove(item.resource)}
-                >
-                  Remove
-                </Button>
+                />
               </div>
             </div>
           ))}
@@ -88,3 +92,20 @@ export const ResourceGroupSection = ({
     </section>
   )
 }
+
+const RemoveResourceButton = ({
+  disabledReason,
+  onClick,
+}: {
+  disabledReason?: string
+  onClick: () => void
+}) => (
+  <ButtonTooltip
+    icon={<Trash2Icon className="text-foreground-light" />}
+    onClick={onClick}
+    disabled={disabledReason !== undefined}
+    tooltip={{ content: { side: 'bottom', text: disabledReason } }}
+  >
+    Remove
+  </ButtonTooltip>
+)

@@ -9,6 +9,7 @@ import {
   isSaveFailed,
   isSaving,
   statusOnEdit,
+  statusOnPersisted,
   statusOnSaveError,
   statusOnSaveStart,
   statusOnSaveSuccess,
@@ -93,6 +94,20 @@ describe('statusOnSaveStart', () => {
 describe('statusOnSaveSuccess', () => {
   it('always resolves to saved', () => {
     expect(statusOnSaveSuccess()).toBe('saved')
+  })
+})
+
+describe('statusOnPersisted', () => {
+  it.each<[SnippetStatus, SnippetStatus]>([
+    ['new', 'saved'],
+    ['new_saving', 'saving'],
+    ['new_save_failed', 'save_failed'],
+    ['saved', 'saved'],
+    ['unsaved', 'unsaved'],
+    ['saving', 'saving'],
+    ['save_failed', 'save_failed'],
+  ])('%s → %s', (status, expected) => {
+    expect(statusOnPersisted(status)).toBe(expected)
   })
 })
 

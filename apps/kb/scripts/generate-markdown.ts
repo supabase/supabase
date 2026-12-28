@@ -1,4 +1,4 @@
-// Pre-build step: exports every src/content/**/*.{md,mdx} file as a plain
+// Build step (the `generate:markdown` turbo task): exports every src/content/**/*.{md,mdx} file as a plain
 // .md file under public/markdown/, for agents/tools that want the raw
 // content instead of the rendered page (same idea as apps/docs' guides
 // markdown export, recreated here at a much smaller scale — see
@@ -13,11 +13,17 @@ import { unified } from 'unified'
 import YAML from 'yaml'
 
 import { BASE_PATH } from '../src/lib/constants.ts'
+import { parseDate, toIsoDay } from '../src/lib/format-date.ts'
 import { isInTopic, TOPICS, topicToSlug, type Topic } from '../src/lib/topics.ts'
+import {
+  getEntryMetadataBySlug,
+  type TroubleshootingEntryMetadata,
+} from '../src/lib/troubleshooting-db.ts'
 import { addBaseUrlPrefix, stripHeadingCustomIds } from './helpers.ts'
 
 const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url))
 const CONTENT_DIR = path.join(SCRIPT_DIR, '..', 'src', 'content')
+const COMMUNITY_GUIDES_PATH = path.join(SCRIPT_DIR, '..', 'src', 'data', 'community-guides.json')
 const OUTPUT_DIR = path.join(SCRIPT_DIR, '..', 'public', 'markdown')
 
 // Used to turn root-relative links into full URLs so the exported file still
@@ -107,16 +113,14 @@ export function absolutizeLinks(body: string): string {
 }
 
 /**
- * Renders the simplified export: the frontmatter title as an h1, the
- * description as the paragraph beneath it, then the (link-absolutized)
- * body.
+ * Renders the export: the title as an h1, then the description, the
+ * last-updated date, and the body.
  */
-export function renderMarkdown(data: Frontmatter, body: string): string {
+export function renderMarkdown(data: Frontmatter, body: string, lastUpdated?: Date): string {
   const heading = data.title ? `# ${data.title}\n\n` : ''
   const lead = data.description ? `${data.description}\n\n` : ''
-  // absolutizeLinks() already normalizes to exactly one trailing newline
-  // (remark-stringify's doing, not ours) — no extra "\n" needed here.
-  return `${heading}${lead}${absolutizeLinks(body.trim())}`
+  const updated = lastUpdated ? `Last updated: ${toIsoDay(lastUpdated)}\n\n` : ''
+  return `${heading}${lead}${updated}${absolutizeLinks(body.trim())}`
 }
 
 /**
@@ -178,12 +182,22 @@ function toMdExtension(fileName: string): string {
   return fileName
 }
 
-// Strips the .md/.mdx extension off a content-relative path and turns it
-// into the full, absolute URL of that page's markdown export.
+function withoutExtension(segments: string[]): string {
+  return toMdExtension(segments.join('/')).slice(0, -'.md'.length)
+}
+
 function toMdUrl(relativePath: string): string {
-  const posixPath = relativePath.split(path.sep).join('/')
-  const withoutExt = toMdExtension(posixPath).slice(0, -'.md'.length)
-  return `${SITE_ORIGIN}${BASE_PATH}/${withoutExt}.md`
+  return `${SITE_ORIGIN}${BASE_PATH}/${withoutExtension(relativePath.split(path.sep))}.md`
+}
+
+// The first folder under src/content, e.g. guides, faqs or troubleshooting.
+function collectionOf(relativePath: string): string {
+  return relativePath.split(path.sep)[0]
+}
+
+// Matches the entry id that src/content.config.ts gives the page.
+function troubleshootingSlug(relativePath: string): string {
+  return withoutExtension(relativePath.split(path.sep).slice(1))
 }
 
 const byTitle = (a: Entry, b: Entry) => a.title.localeCompare(b.title)
@@ -209,6 +223,15 @@ async function writeFileEnsuringDir(outputPath: string, contents: string) {
 async function main() {
   const files = await findContentFiles(CONTENT_DIR)
 
+  // Troubleshooting dates live in the database, as on the troubleshooting page.
+  const troubleshootingSlugs = files
+    .map((file) => path.relative(CONTENT_DIR, file))
+    .filter((relativePath) => collectionOf(relativePath) === 'troubleshooting')
+    .map(troubleshootingSlug)
+  const troubleshootingMetadata = troubleshootingSlugs.length
+    ? await getEntryMetadataBySlug(troubleshootingSlugs)
+    : new Map<string, TroubleshootingEntryMetadata>()
+
   const guidesByTopic = new Map<Topic, Entry[]>(TOPICS.map((topic) => [topic.name, []]))
   const entriesByCollection: Record<'guides' | 'faqs' | 'troubleshooting', Entry[]> = {
     guides: [],
@@ -222,12 +245,16 @@ async function main() {
       const { data, body } = parseFrontmatter(raw)
       const relativePath = path.relative(CONTENT_DIR, file)
 
-      const markdown = renderMarkdown(data, body)
+      const collection = collectionOf(relativePath) as keyof typeof entriesByCollection
+
+      const lastUpdated =
+        (collection === 'troubleshooting'
+          ? troubleshootingMetadata.get(troubleshootingSlug(relativePath))?.dateUpdated
+          : undefined) ?? parseDate(data.lastEdited)
+      const markdown = renderMarkdown(data, body, lastUpdated)
       const outputPath = path.join(OUTPUT_DIR, toMdExtension(relativePath))
       await writeFileEnsuringDir(outputPath, markdown)
 
-      // the first folder under src/content is the collection, e.g. guides, faqs or troubleshooting
-      const collection = relativePath.split(path.sep)[0] as keyof typeof entriesByCollection
       const topics: string[] = Array.isArray(data.topics) ? data.topics : []
       const entry: Entry = { title: data.title ?? relativePath, url: toMdUrl(relativePath) }
       entriesByCollection[collection]?.push(entry)
@@ -236,6 +263,19 @@ async function main() {
       }
     })
   )
+
+  // community guides have no markdown file of their own, so they link off-site
+  const communityGuides: { title: string; url: string; topics?: string[] }[] = JSON.parse(
+    await readFile(COMMUNITY_GUIDES_PATH, 'utf-8')
+  )
+  for (const { title, url, topics = [] } of communityGuides) {
+    for (const { name } of TOPICS) {
+      if (
+        isInTopic({ collection: 'communityGuides', topics: ['Community', ...topics], topic: name })
+      )
+        guidesByTopic.get(name)!.push({ title, url })
+    }
+  }
 
   const topicEntries: Entry[] = TOPICS.map((topic) => ({
     title: topic.name,

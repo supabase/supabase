@@ -5,7 +5,8 @@ import { toast } from 'sonner'
 import { organizationKeys } from './keys'
 import { handleError, post, unguarded } from '@/data/fetchers'
 import { organizationKeys as organizationKeysV1 } from '@/data/organizations/keys'
-import type { ResponseError, UseCustomMutationOptions } from '@/types'
+import type { StudioError } from '@/lib/errors/studio-errors'
+import type { UseCustomMutationOptions } from '@/types'
 
 export type OrganizationCreateInvitationVariables = {
   slug: string
@@ -22,9 +23,12 @@ export async function createOrganizationInvitation({
   projects,
   requireSso,
 }: OrganizationCreateInvitationVariables) {
-  const payload: components['schemas']['CreateInvitationBody'] = { emails, role_id: roleId }
-  if (projects !== undefined) payload.role_scoped_projects = projects
-  if (requireSso !== undefined) payload.require_sso = requireSso
+  const payload: components['schemas']['CreateInvitationBody'] = {
+    emails,
+    role_id: roleId,
+    ...(projects !== undefined ? { role_scoped_projects: projects } : {}),
+    ...(requireSso !== undefined ? { require_sso: requireSso } : {}),
+  }
 
   const { data, error } = await post('/platform/organizations/{slug}/members/invitations', {
     params: { path: { slug } },
@@ -45,7 +49,7 @@ export const useOrganizationCreateInvitationMutation = ({
 }: Omit<
   UseCustomMutationOptions<
     OrganizationMemberUpdateData,
-    ResponseError,
+    StudioError,
     OrganizationCreateInvitationVariables
   >,
   'mutationFn'
@@ -54,7 +58,7 @@ export const useOrganizationCreateInvitationMutation = ({
 
   return useMutation<
     OrganizationMemberUpdateData,
-    ResponseError,
+    StudioError,
     OrganizationCreateInvitationVariables
   >({
     mutationFn: (vars) => createOrganizationInvitation(vars),

@@ -100,6 +100,12 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return isPlainObject(value)
 }
 
+// diffProjectConfig normalizes these config.toml keys to the dashboard's signup paths.
+const DOCUMENT_PATH_ALIASES: Record<string, string[]> = {
+  'auth.email.enable_signup': ['auth.email.enabled'],
+  'auth.sms.enable_signup': ['auth.sms.enabled'],
+}
+
 /**
  * Whether `configPath` (dotted, e.g. `api.max_rows`) is declared anywhere in the raw config.toml
  * document — walking the parsed document itself rather than the decoded config, since decoding
@@ -112,12 +118,14 @@ function isPathDeclaredInDocument(
   document: Record<string, unknown> | undefined,
   configPath: string
 ): boolean {
-  let current: unknown = document
-  for (const segment of configPath.split('.')) {
-    if (!isRecord(current) || !(segment in current)) return false
-    current = current[segment]
-  }
-  return true
+  return [configPath, ...(DOCUMENT_PATH_ALIASES[configPath] ?? [])].some((path) => {
+    let current: unknown = document
+    for (const segment of path.split('.')) {
+      if (!isRecord(current) || !(segment in current)) return false
+      current = current[segment]
+    }
+    return true
+  })
 }
 
 export type ConfigDriftResult =
@@ -184,11 +192,11 @@ export function getConfigDriftSummary({
         continue
       }
 
-      const isTrackedInConfigToml = isPathDeclaredInDocument(
+      const isTrackedInConfigFile = isPathDeclaredInDocument(
         decodedGithubConfig.document,
         configPath
       )
-      if (unmanagedByPushPaths.has(configPath) || !isTrackedInConfigToml) {
+      if (unmanagedByPushPaths.has(configPath) || !isTrackedInConfigFile) {
         unmanagedFields.push({ section, configPath, dashboardValue: rawValue })
         continue
       }
@@ -204,12 +212,16 @@ export function getConfigDriftSummary({
  * Turns `GitHubConfigDecodeIssue[]` into a single-sentence, user-facing message for `AlertError`,
  * which renders `error.message` in a `<p>` — Effect's own multi-line default reads badly there.
  */
-export function formatGitHubConfigDecodeMessage(issues: GitHubConfigDecodeIssue[]): string {
+export function formatGitHubConfigDecodeMessage(
+  issues: GitHubConfigDecodeIssue[],
+  configFileName?: string
+): string {
+  const subject = configFileName ?? 'The config file'
   if (issues.length === 1) {
     const [issue] = issues
-    return `config.toml has an invalid value at ${issue.path}: ${lowerFirst(issue.message)}.`
+    return `${subject} has an invalid value at ${issue.path}: ${lowerFirst(issue.message)}.`
   }
 
   const details = issues.map((issue) => `${issue.path} (${lowerFirst(issue.message)})`).join(', ')
-  return `config.toml has invalid values: ${details}.`
+  return `${subject} has invalid values: ${details}.`
 }

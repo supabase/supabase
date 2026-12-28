@@ -111,6 +111,11 @@ h6:not(.font-mono),
   margin: 1.25rem 0;
 }
 
+/* the morph replaces the dialog animation. the dialog must leave the dom before the hero uses its transition names again */
+html[data-hero-search-open] [data-search-dialog] {
+  animation: none;
+}
+
 @media (width < 64rem) {
   html:has([data-toc-menu]) {
     scroll-padding-top: calc(var(--header-height) + 2.5rem);

@@ -4,8 +4,7 @@ import userEvent from '@testing-library/user-event'
 import type { platformComponents } from 'api-types'
 import { FeatureFlagContext } from 'common'
 import { HttpResponse } from 'msw'
-import { createDynamicRouteParser } from 'next-router-mock/dynamic-routes'
-import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 
 import { ColumnSchema } from '../UnifiedLogs.schema'
@@ -29,11 +28,6 @@ vi.mock('@/lib/constants', async (importOriginal) => ({
   },
 }))
 
-vi.unmock('common')
-const { default: routerMock } =
-  await vi.importMock<typeof import('next-router-mock')>('next/router')
-const removeRouteParser = routerMock.useParser(createDynamicRouteParser(['/project/[ref]/logs']))
-afterAll(removeRouteParser)
 const requestSchema = z.object({ sql: z.string() })
 
 const USER_ID = '6f1c1a8e-4a0b-4c1e-9b1e-2f3a4b5c6d7e'
@@ -85,7 +79,6 @@ function renderUser(
   } = {}
 ) {
   const logQueries: string[] = []
-  const urlUpdates: string[] = []
   addAPIMock({
     method: 'get',
     path: '/platform/projects/:ref',
@@ -142,7 +135,7 @@ function renderUser(
     response: () => HttpResponse.json<User[]>(users),
   })
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  customRender(
+  const { router } = customRender(
     <FeatureFlagContext.Provider
       value={{
         configcat: flag === null ? {} : { otelUnifiedLogs: flag },
@@ -156,10 +149,10 @@ function renderUser(
     </FeatureFlagContext.Provider>,
     {
       queryClient,
-      nuqs: { onUrlUpdate: ({ queryString }) => urlUpdates.push(queryString) },
+      initialUrl: '/project/default/logs',
     }
   )
-  return { logQueries, urlUpdates, queryClient }
+  return { logQueries, router, queryClient }
 }
 
 const user: User = {
@@ -172,7 +165,6 @@ const user: User = {
 describe('LogUser', () => {
   beforeEach(() => {
     deployment.basePath = ''
-    routerMock.setCurrentUrl('/project/default/logs')
   })
   it("shows the log's own user without looking up the rest of the request", async () => {
     const { logQueries } = renderUser({ ...baseLog, auth_user: USER_ID }, { users: [user] })
@@ -215,7 +207,7 @@ describe('LogUser', () => {
         }),
       ],
     })
-    expect(await screen.findByText('No signed-in user')).toBeVisible()
+    expect(await screen.findByRole('heading', { name: 'No signed-in user' })).toBeVisible()
     expect(screen.getByText(/used the anon role/)).toBeVisible()
   })
 
@@ -227,10 +219,10 @@ describe('LogUser', () => {
 
   it('filters the list to the user from the User ID row', async () => {
     const userActions = userEvent.setup()
-    const { urlUpdates } = renderUser({ ...baseLog, auth_user: USER_ID }, { users: [user] })
+    const { router } = renderUser({ ...baseLog, auth_user: USER_ID }, { users: [user] })
     await userActions.click(await screen.findByText('User ID'))
-    await userActions.click(await screen.findByRole('menuitem', { name: 'Add filter' }))
-    expect(urlUpdates.at(-1)).toContain(`user=${USER_ID}`)
+    await userActions.click(await screen.findByRole('menuitem', { name: 'Filter: equals' }))
+    await waitFor(() => expect(router.state.location.searchStr).toContain(`user=${USER_ID}`))
   })
 
   it('only offers the filter on the User ID row', async () => {
@@ -238,7 +230,7 @@ describe('LogUser', () => {
     renderUser({ ...baseLog, auth_user: USER_ID }, { users: [user] })
     await userActions.click(await screen.findByText('Providers'))
     expect(await screen.findByRole('menuitem', { name: /Copy/ })).toBeVisible()
-    expect(screen.queryByRole('menuitem', { name: 'Add filter' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('menuitem', { name: /^Filter:/ })).not.toBeInTheDocument()
   })
   it('reports a failed request lookup instead of claiming the request was anonymous', async () => {
     const { queryClient } = renderUser(baseLog, { failTimeline: true })

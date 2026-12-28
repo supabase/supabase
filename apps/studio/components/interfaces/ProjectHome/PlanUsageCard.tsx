@@ -1,5 +1,5 @@
+import { Link } from '@tanstack/react-router'
 import { ChevronRightIcon } from 'lucide-react'
-import Link from 'next/link'
 import { cn } from 'ui'
 
 import { UpgradePlanButton } from '@/components/ui/UpgradePlanButton'
@@ -133,7 +133,9 @@ const CompactMetricRow = ({
 
   return (
     <Link
-      href={`/org/${orgSlug}/usage#${config.anchor}`}
+      to="/org/$slug/usage"
+      params={{ slug: orgSlug ?? '_' }}
+      hash={config.anchor}
       className="group/row block hover:bg-surface-200 transition-colors"
     >
       <div className="flex items-center justify-between gap-2 py-2 border-0">

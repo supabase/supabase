@@ -4,11 +4,10 @@ export const Route = createFileRoute('/_auth')({
   component: AuthShell,
 })
 
-// No shared layout here. In Next only pages/sign-in.tsx wraps itself in
-// AuthenticationLayout via getLayout; every other auth page renders just its
-// inner layout (SignInLayout / ForgotPasswordLayout / InterstitialLayout) with
-// no AuthenticationLayout. The sign-in route wraps AuthenticationLayout at the
-// leaf to match.
+// No shared layout here. Only the sign-in route wraps itself in
+// AuthenticationLayout at the leaf; every other auth route renders just its
+// own inner layout (SignInLayout / ForgotPasswordLayout / InterstitialLayout)
+// without AuthenticationLayout.
 function AuthShell() {
   return <Outlet />
 }

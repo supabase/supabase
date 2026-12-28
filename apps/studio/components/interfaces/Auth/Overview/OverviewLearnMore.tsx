@@ -2,7 +2,6 @@ import { useParams } from 'common'
 import { Logs } from 'icons'
 import { BookOpenIcon } from 'lucide-react'
 import { useTheme } from 'next-themes'
-import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { AiIconAnimation, Button, Card, CardContent, CardHeader, CardTitle } from 'ui'
 import { Image } from 'ui-patterns/Image'
@@ -15,6 +14,7 @@ import {
 } from 'ui-patterns/PageSection'
 
 import { SIDEBAR_KEYS } from '@/components/layouts/ProjectLayout/LayoutSidebar/LayoutSidebarProvider'
+import { DynamicLink } from '@/components/ui/DynamicLink'
 import { BASE_PATH, DOCS_URL } from '@/lib/constants'
 import { useAiAssistantStateSnapshot } from '@/state/ai-assistant-state'
 import { useSidebarManagerSnapshot } from '@/state/sidebar-manager-state'
@@ -149,9 +149,9 @@ export const OverviewLearnMore = () => {
                             icon={action.icon}
                             asChild
                           >
-                            <Link href={action.href} className="inline-flex">
+                            <DynamicLink href={action.href} className="inline-flex">
                               {action.label}
-                            </Link>
+                            </DynamicLink>
                           </Button>
                         )
                       } else {

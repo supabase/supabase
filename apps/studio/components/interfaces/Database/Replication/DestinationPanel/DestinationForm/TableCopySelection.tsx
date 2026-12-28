@@ -24,7 +24,8 @@ import { useReplicationTablesQuery } from '@/data/replication/tables-query'
 interface TableCopySelectionProps {
   showLoadError?: boolean
   form: UseFormReturn<DestinationPanelSchemaType>
-  editMode: boolean
+  isEditing: boolean
+  clusterId?: string
 }
 
 const isSelectiveMode = (mode: DestinationPanelSchemaType['tableSyncCopyMode']) =>
@@ -34,11 +35,12 @@ const tableLabel = ({ schema, name }: { schema: string; name: string }) => `${sc
 
 export const TableCopySelection = ({
   form,
-  editMode,
+  isEditing,
+  clusterId,
   showLoadError = true,
 }: TableCopySelectionProps) => {
   const { ref: projectRef } = useParams()
-  const sourceId = useReplicationSourceId({ projectRef })
+  const sourceId = useReplicationSourceId({ projectRef, clusterId })
 
   const [publicationName, tableSyncCopyMode, tableSyncCopyTableIds] = useWatch({
     control: form.control,
@@ -52,7 +54,7 @@ export const TableCopySelection = ({
     isError: isErrorPublications,
     isSuccess: isSuccessPublication,
     refetch: refetchPublication,
-  } = useReplicationPublicationQuery({ projectRef, sourceId, publicationName })
+  } = useReplicationPublicationQuery({ projectRef, clusterId, sourceId, publicationName })
   const isLoadingPublicationTables =
     !!publicationName && isMetadataValueLoading(isPending || isFetching, selectedPublication)
   const { handleOpenChange: handleRefreshPublicationOnOpen } = useRefreshOnOpen({
@@ -77,7 +79,7 @@ export const TableCopySelection = ({
       ? 0
       : tableSyncCopyTableIds.filter((id) => !publicationTableIds.has(id)).length
   const { data: sourceTables = [] } = useReplicationTablesQuery(
-    { projectRef, sourceId },
+    { projectRef, clusterId, sourceId },
     { enabled: staleSelectedCount > 0 }
   )
   const sourceTableLabelsById = new Map(
@@ -147,7 +149,7 @@ export const TableCopySelection = ({
             <FormItemLayout
               layout="horizontal"
               label={`${tableSyncCopyMode === 'skip_tables' ? 'Tables to exclude' : 'Tables to include'}${
-                editMode ? '*' : ''
+                isEditing ? '*' : ''
               }`}
               description={getTableSyncSelectionDescription({
                 mode: tableSyncCopyMode === 'skip_tables' ? 'skip_tables' : 'include_tables',
@@ -212,7 +214,7 @@ export const TableCopySelection = ({
         />
       )}
 
-      {editMode && isSelectiveMode(tableSyncCopyMode) && (
+      {isEditing && isSelectiveMode(tableSyncCopyMode) && (
         <p className="text-sm text-foreground-lighter leading-normal">
           * Changes only affect tables whose initial sync has not completed. Use Reset table to sync
           existing rows again.

@@ -7,9 +7,6 @@ const sentryMocks = vi.hoisted(() => ({
   tanstackRouterBrowserTracingIntegration: vi.fn(() => ({
     name: 'TanStackRouterBrowserTracing',
   })),
-  // Imported at module scope by lib/sentry-client-options.ts, so the mock
-  // must provide it even though the TanStack init never enables it.
-  thirdPartyErrorFilterIntegration: vi.fn(() => ({ name: 'ThirdPartyErrorsFilter' })),
 }))
 
 vi.mock('@sentry/react', () => sentryMocks)
@@ -51,9 +48,28 @@ describe('initSentryTanStackClient', () => {
     expect(sentryMocks.init).toHaveBeenCalledWith(
       expect.objectContaining({
         dsn: 'https://public@sentry.example.com/1',
-        tracesSampleRate: 0.02,
+        tracesSampler: expect.any(Function),
       })
     )
+  })
+
+  it('removes the prerendered trace meta tags so the pageload starts a new trace', async () => {
+    document.head.innerHTML = `
+      <meta name="sentry-trace" content="d7246787d7246787d7246787d7246787-8dd0fadf246e9e78-0">
+      <meta name="baggage" content="sentry-sample_rate=0.02,sentry-sample_rand=0.457">
+      <meta name="viewport" content="width=device-width">
+    `
+    // Sentry reads the tags while it initializes, so they must be gone by then
+    sentryMocks.init.mockImplementationOnce(() => {
+      expect(document.querySelector('meta[name="sentry-trace"]')).toBeNull()
+      expect(document.querySelector('meta[name="baggage"]')).toBeNull()
+    })
+    const initSentryTanStackClient = await loadInitializer()
+
+    initSentryTanStackClient(fakeRouter)
+
+    expect(sentryMocks.init).toHaveBeenCalledTimes(1)
+    expect(document.querySelector('meta[name="viewport"]')).not.toBeNull()
   })
 
   it('passes an undefined dsn when NEXT_PUBLIC_SENTRY_DSN is unset (disabled-client no-op)', async () => {
@@ -95,7 +111,10 @@ describe('initSentryTanStackClient', () => {
 
     initSentryTanStackClient(fakeRouter)
 
-    expect(sentryMocks.tanstackRouterBrowserTracingIntegration).toHaveBeenCalledWith(fakeRouter)
+    expect(sentryMocks.tanstackRouterBrowserTracingIntegration).toHaveBeenCalledWith(
+      fakeRouter,
+      expect.any(Object)
+    )
 
     const [options] = sentryMocks.init.mock.calls[0]
     // `integrations` is the function form: Sentry.init calls it with the
@@ -109,18 +128,30 @@ describe('initSentryTanStackClient', () => {
     expect(integrations).toContainEqual({ name: 'BrowserSession' })
     expect(integrations).toContainEqual({ name: 'GlobalHandlers' })
     expect(integrations).toContainEqual({ name: 'TanStackRouterBrowserTracing' })
-    // The Vite build runs no Sentry bundler plugin, so frames carry no
-    // applicationKey metadata — the third-party filter must stay off or every
-    // event would be tagged third_party_code=true and dropped by beforeSend.
-    expect(sentryMocks.thirdPartyErrorFilterIntegration).not.toHaveBeenCalled()
-    expect(integrations).not.toContainEqual({ name: 'ThirdPartyErrorsFilter' })
+  })
+
+  it('opts out of per-asset resource spans', async () => {
+    // The Vite build ships ~250 immutable chunks on initial load and the
+    // browser tracing integration would make each one a child span of the
+    // pageload transaction — over half the project's span volume, enough to
+    // trip Sentry's spike protection (FE-4755). `http.client` spans are
+    // unaffected: the SDK excludes fetch/xhr initiators from resource spans.
+    const initSentryTanStackClient = await loadInitializer()
+
+    initSentryTanStackClient(fakeRouter)
+
+    expect(sentryMocks.tanstackRouterBrowserTracingIntegration).toHaveBeenCalledWith(
+      fakeRouter,
+      expect.objectContaining({
+        ignoreResourceSpans: ['resource.other', 'resource.link', 'resource.script'],
+      })
+    )
   })
 
   it('passes the Vercel commit SHA as the release so session envelopes are sent', async () => {
     // The SDK silently drops session envelopes when the client has no release
     // (`Client.sendSession` early-returns) — without this, Release Health
-    // sends no /envelope traffic at all on the TanStack build. The Next build
-    // instead gets its release injected at build time by withSentryConfig.
+    // sends no /envelope traffic at all.
     vi.stubEnv('NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA', 'abc123commit')
     const initSentryTanStackClient = await loadInitializer()
 

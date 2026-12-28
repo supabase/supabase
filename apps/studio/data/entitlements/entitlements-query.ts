@@ -3,9 +3,9 @@ import type { components } from 'api-types'
 
 import { get, handleError } from '@/data/fetchers'
 import { organizationKeys } from '@/data/organizations/keys'
-import { EMPTY_ARR } from '@/lib/void'
+import type { StudioError } from '@/lib/errors/studio-errors'
+import { arrayOrEmpty } from '@/lib/void'
 import { UseCustomQueryOptions } from '@/types'
-import { ResponseError } from '@/types/base'
 
 export type FeatureKey =
   components['schemas']['ListEntitlementsResponse_Output']['entitlements'][number]['feature']['key']
@@ -36,32 +36,12 @@ export async function getEntitlements(
 
   return {
     ...data,
-    entitlements: Array.isArray(data?.entitlements) ? data.entitlements : EMPTY_ARR,
+    entitlements: arrayOrEmpty(data?.entitlements),
   }
 }
 
 export type EntitlementsData = Awaited<ReturnType<typeof getEntitlements>>
-export type EntitlementsError = ResponseError
-
-/**
- * Helper to check a specific entitlement for an organization
- * For client-side components, please using useCheckEntitlements hook instead
- */
-export async function checkEntitlement(
-  slug: string,
-  featureKey: string,
-  signal?: AbortSignal,
-  headers?: HeadersInit
-): Promise<{ hasAccess: boolean; entitlement?: Entitlement }> {
-  const entitlements = await getEntitlements({ slug }, signal, headers)
-
-  const entitlement = entitlements.entitlements.find((e) => e.feature.key === (featureKey as any))
-
-  return {
-    hasAccess: entitlement?.hasAccess ?? false,
-    entitlement,
-  }
-}
+export type EntitlementsError = StudioError
 
 export const useEntitlementsQuery = <TData = EntitlementsData>(
   { slug }: EntitlementsVariables,

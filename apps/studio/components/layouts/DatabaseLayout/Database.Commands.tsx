@@ -91,6 +91,7 @@ export function useDatabaseGotoCommands(options?: CommandOptions) {
               id: 'nav-database-replication',
               name: 'Pipelines',
               value: 'Database: Pipelines',
+              keywords: ['replication', 'etl', 'cdc', 'destinations'],
               route: `/project/${ref}/database/pipelines`,
               defaultHidden: true,
             } as IRouteCommand,
@@ -101,6 +102,14 @@ export function useDatabaseGotoCommands(options?: CommandOptions) {
         name: 'Backups',
         value: 'Database: Backups',
         route: `/project/${ref}/database/backups/scheduled`,
+        defaultHidden: true,
+      },
+      {
+        id: 'nav-database-pitr',
+        name: 'Point in time recovery',
+        value: 'Database: Point in time recovery',
+        keywords: ['pitr', 'point in time', 'restore', 'backup'],
+        route: `/project/${ref}/database/backups/pitr`,
         defaultHidden: true,
       },
       ...(integrationsWrappers

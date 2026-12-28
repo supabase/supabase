@@ -5,8 +5,9 @@ import { tableKeys } from './keys'
 import { unguarded } from '@/data/fetchers'
 import { getQueryClient } from '@/data/query-client'
 import { executeSql } from '@/data/sql/execute-sql-mutation'
+import type { StudioError } from '@/lib/errors/studio-errors'
 import type { SafePostgresTable } from '@/lib/postgres-types'
-import type { ResponseError, UseCustomQueryOptions } from '@/types'
+import type { UseCustomQueryOptions } from '@/types'
 
 export type TablesVariables = {
   projectRef?: string
@@ -25,6 +26,8 @@ export async function getTable(
     {
       projectRef,
       connectionString,
+      sqlOrigin: 'studio',
+      queryName: 'table-retrieve',
       sql,
       queryKey: tableKeys.retrieve(projectRef, name, schema),
       grant: unguarded.migrating,
@@ -36,8 +39,7 @@ export async function getTable(
 }
 
 export type RetrieveTableResult = Awaited<ReturnType<typeof getTable>>
-export type RetrieveTableError = ResponseError
-export type RetrievedTableColumn = NonNullable<RetrieveTableResult['columns']>[number]
+export type RetrieveTableError = StudioError
 
 export const useTableQuery = <TData = RetrieveTableResult>(
   { projectRef, connectionString, name, schema }: TablesVariables,

@@ -1,17 +1,34 @@
+import { createRootRoute, createRoute } from '@tanstack/react-router'
 import { screen, within } from '@testing-library/react'
 import type { components } from 'api-types'
 import { HttpResponse } from 'msw'
-import { describe, expect, test, vi } from 'vitest'
+import { beforeEach, describe, expect, test } from 'vitest'
 
 import { ReplicationPipelineStatus } from './ReplicationPipelineStatus'
+import { Route as PipelinesLayoutRoute } from '@/routes/project/$ref/database/pipelines'
+import { Route as PipelineDetailRoute } from '@/routes/project/$ref/database/pipelines/$pipelineId'
 import { PipelineRequestStatusProvider } from '@/state/replication-pipeline-request-status'
-import { customRender } from '@/tests/lib/custom-render'
+import { createTestRouter, customRender } from '@/tests/lib/custom-render'
 import { addAPIMock } from '@/tests/lib/msw'
 
-vi.mock('common', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('common')>()),
-  useParams: () => ({ ref: 'default', pipelineId: '42' }),
-}))
+const createPipelineDetailRouter = (initialUrl = '/project/default/database/pipelines/42') => {
+  const rootRoute = createRootRoute()
+  const projectRoute = createRoute({ getParentRoute: () => rootRoute, path: 'project/$ref' })
+  const pipelinesRoute = createRoute({
+    getParentRoute: () => projectRoute,
+    path: 'database/pipelines',
+    validateSearch: PipelinesLayoutRoute.options.validateSearch,
+  })
+  const detailRoute = createRoute({
+    getParentRoute: () => pipelinesRoute,
+    path: '$pipelineId',
+    validateSearch: PipelineDetailRoute.options.validateSearch,
+  })
+  const routeTree = rootRoute.addChildren([
+    projectRoute.addChildren([pipelinesRoute.addChildren([detailRoute])]),
+  ])
+  return createTestRouter(initialUrl, routeTree)
+}
 
 type PipelineResponse = components['schemas']['PipelineResponse_Output']
 type PipelineStatusResponse = components['schemas']['PipelineStatusResponse_Output']
@@ -19,11 +36,13 @@ type PipelineReplicationStatusResponse =
   components['schemas']['PipelineReplicationStatusResponse_Output']
 
 const pipeline: PipelineResponse = {
-  id: 42,
+  id: '42',
+  cluster_id: 'cluster',
   config: { publication_name: 'analytics_publication' },
   destination_id: 7,
   destination_name: 'Analytics warehouse',
   replicator_id: 1,
+  lifecycle_state: 'ready',
   source_id: 2,
   source_name: 'main-db',
   tenant_id: 'default',
@@ -44,7 +63,7 @@ const mockPipelineQueries = ({
     path: '/platform/replication/:ref/pipelines/:pipeline_id/status',
     response: () =>
       HttpResponse.json<PipelineStatusResponse>({
-        pipeline_id: 42,
+        pipeline_id: '42',
         status: { name: 'started' },
       }),
   })
@@ -53,7 +72,7 @@ const mockPipelineQueries = ({
     path: '/platform/replication/:ref/pipelines/:pipeline_id/replication-status',
     response: () =>
       HttpResponse.json<PipelineReplicationStatusResponse>({
-        pipeline_id: 42,
+        pipeline_id: '42',
         apply_lag: {
           active: true,
           wal_status: 'reserved',
@@ -67,6 +86,17 @@ const mockPipelineQueries = ({
 }
 
 describe('ReplicationPipelineStatus', () => {
+  beforeEach(() => {
+    addAPIMock({
+      method: 'get',
+      path: '/platform/replication/:ref/pipelines',
+      response: () =>
+        HttpResponse.json<components['schemas']['PipelinesResponse_Output']>({
+          pipelines: [pipeline],
+        }),
+    })
+  })
+
   test('preserves the overview structure while pipeline details load', async () => {
     let resolvePipeline: (value: PipelineResponse) => void = () => {}
     let resolvePipelineStatus: (value: PipelineStatusResponse) => void = () => {}
@@ -92,7 +122,7 @@ describe('ReplicationPipelineStatus', () => {
       path: '/platform/replication/:ref/pipelines/:pipeline_id/replication-status',
       response: () =>
         HttpResponse.json<PipelineReplicationStatusResponse>({
-          pipeline_id: 42,
+          pipeline_id: '42',
           apply_lag: {
             active: true,
             wal_status: 'reserved',
@@ -107,7 +137,8 @@ describe('ReplicationPipelineStatus', () => {
     customRender(
       <PipelineRequestStatusProvider>
         <ReplicationPipelineStatus />
-      </PipelineRequestStatusProvider>
+      </PipelineRequestStatusProvider>,
+      { router: createPipelineDetailRouter() }
     )
 
     expect(screen.getByRole('status')).toHaveTextContent('Loading pipeline details')
@@ -122,7 +153,7 @@ describe('ReplicationPipelineStatus', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Loading pipeline details')
 
     resolvePipelineStatus({
-      pipeline_id: 42,
+      pipeline_id: '42',
       status: { name: 'started' },
     })
 
@@ -169,7 +200,8 @@ describe('ReplicationPipelineStatus', () => {
     customRender(
       <PipelineRequestStatusProvider>
         <ReplicationPipelineStatus />
-      </PipelineRequestStatusProvider>
+      </PipelineRequestStatusProvider>,
+      { router: createPipelineDetailRouter() }
     )
 
     expect(await screen.findByText('zebra')).toBeVisible()

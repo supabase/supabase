@@ -1,9 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
+import { Link, useNavigate } from '@tanstack/react-router'
 import { LOCAL_STORAGE_KEYS, useParams } from 'common'
 import dayjs from 'dayjs'
 import { GitBranchIcon, GitMergeIcon, MoreVerticalIcon, ShieldIcon } from 'lucide-react'
-import Link from 'next/link'
-import { useRouter } from 'next/router'
 import { useMemo } from 'react'
 import { toast } from 'sonner'
 import {
@@ -23,9 +22,11 @@ import { useBranchUpdateMutation } from '@/data/branches/branch-update-mutation'
 import { branchesQueryOptions } from '@/data/branches/branches-query'
 import { useProjectGitHubConnectionQuery } from '@/data/integrations/github-connections-query'
 import { useProjectDetailQuery } from '@/data/projects/project-detail-query'
+import { useBranchGrant } from '@/hooks/branches/useBranchGrant'
 import { useBranchMergeDiff } from '@/hooks/branches/useBranchMergeDiff'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { useGrant } from '@/lib/grants'
+import { navigateToUrl } from '@/lib/navigation'
 import { useTrack } from '@/lib/telemetry/track'
 
 export const MergeTitle = () => {
@@ -38,12 +39,12 @@ export const MergeTitle = () => {
   const branchesGrant = useGrant('GET /v1/projects/{ref}/branches', {
     projectRef: parentProjectRef,
   })
-  const { data: branches } = useQuery({
-    ...branchesQueryOptions({ projectRef: parentProjectRef, grant: branchesGrant.grant }),
-    refetchOnMount: 'always',
-    refetchOnWindowFocus: true,
-    staleTime: 0,
-  })
+  const { data: branches } = useQuery(
+    branchesQueryOptions(
+      { projectRef: parentProjectRef, grant: branchesGrant.grant },
+      { refetchOnMount: 'always', refetchOnWindowFocus: true, staleTime: 0 }
+    )
+  )
   const currentBranch = branches?.find((branch) => branch.project_ref === ref)
   const mainBranch = branches?.find((branch) => branch.is_default)
 
@@ -59,10 +60,14 @@ export const MergeTitle = () => {
 
         <span>into</span>
 
-        <Link href={`/project/${mainBranch?.project_ref}`} className="font-mono inline-flex gap-4">
+        <Link
+          to="/project/$ref"
+          params={{ ref: mainBranch?.project_ref ?? '_' }}
+          className="font-mono inline-flex gap-4"
+        >
           <code className="flex items-center font-mono gap-x-1.5 px-2 py-1 border border-border">
             <ShieldIcon strokeWidth={1.5} size={14} className="text-warning" />
-            {mainBranch?.name || 'main'}
+            {mainBranch?.name || <span>main</span>}
           </code>
         </Link>
       </div>
@@ -82,12 +87,12 @@ export const MergeSubtitle = () => {
   const branchesGrant = useGrant('GET /v1/projects/{ref}/branches', {
     projectRef: parentProjectRef,
   })
-  const { data: branches } = useQuery({
-    ...branchesQueryOptions({ projectRef: parentProjectRef, grant: branchesGrant.grant }),
-    refetchOnMount: 'always',
-    refetchOnWindowFocus: true,
-    staleTime: 0,
-  })
+  const { data: branches } = useQuery(
+    branchesQueryOptions(
+      { projectRef: parentProjectRef, grant: branchesGrant.grant },
+      { refetchOnMount: 'always', refetchOnWindowFocus: true, staleTime: 0 }
+    )
+  )
   const currentBranch = branches?.find((branch) => branch.project_ref === ref)
 
   const subtitle = useMemo(() => {
@@ -116,13 +121,15 @@ export const MergeSubtitle = () => {
 export const MergeActions = ({
   isWorkflowRunning,
   isSubmitting,
+  canMerge,
   onSelectMerge,
 }: {
   isWorkflowRunning: boolean
   isSubmitting: boolean
+  canMerge: boolean
   onSelectMerge: () => void
 }) => {
-  const router = useRouter()
+  const navigate = useNavigate()
   const { ref } = useParams()
   const { data: project } = useSelectedProjectQuery()
   const track = useTrack()
@@ -144,14 +151,18 @@ export const MergeActions = ({
   const branchesGrant = useGrant('GET /v1/projects/{ref}/branches', {
     projectRef: parentProjectRef,
   })
-  const { data: branches } = useQuery({
-    ...branchesQueryOptions({ projectRef: parentProjectRef, grant: branchesGrant.grant }),
-    refetchOnMount: 'always',
-    refetchOnWindowFocus: true,
-    staleTime: 0,
-  })
+  const { data: branches } = useQuery(
+    branchesQueryOptions(
+      { projectRef: parentProjectRef, grant: branchesGrant.grant },
+      { refetchOnMount: 'always', refetchOnWindowFocus: true, staleTime: 0 }
+    )
+  )
   const currentBranch = branches?.find((branch) => branch.project_ref === ref)
   const mainBranch = branches?.find((branch) => branch.is_default)
+  const updateBranchGrant = useBranchGrant('PATCH /v1/branches/{branch_id_or_ref}', {
+    projectRef: parentProjectRef,
+    isDefault: currentBranch?.is_default,
+  })
 
   const {
     diffContent,
@@ -160,6 +171,7 @@ export const MergeActions = ({
     hasChanges: combinedHasChanges,
   } = useBranchMergeDiff({
     currentBranchRef: ref,
+    isCurrentBranchDefault: currentBranch?.is_default,
     parentProjectRef,
     currentBranchConnectionString: project?.connectionString || undefined,
     parentBranchConnectionString: parentProject?.connectionString || undefined,
@@ -167,6 +179,7 @@ export const MergeActions = ({
   })
 
   const isMergeDisabled =
+    !canMerge ||
     !combinedHasChanges ||
     isCombinedDiffLoading ||
     isBranchOutOfDateOverall ||
@@ -187,13 +200,15 @@ export const MergeActions = ({
           tooltip={{
             content: {
               side: 'bottom',
-              text: !combinedHasChanges
-                ? 'No changes to merge'
-                : isWorkflowRunning
-                  ? 'Workflow is currently running'
-                  : !!ghConnection && Boolean(mainBranch?.git_branch)
-                    ? 'Deploy to production from GitHub is enabled'
-                    : 'Unable to merge at this time',
+              text: !canMerge
+                ? 'You need additional permissions to merge branches'
+                : !combinedHasChanges
+                  ? 'No changes to merge'
+                  : isWorkflowRunning
+                    ? 'Workflow is currently running'
+                    : !!ghConnection && Boolean(mainBranch?.git_branch)
+                      ? 'Deploy to production from GitHub is enabled'
+                      : 'Unable to merge at this time',
             },
           }}
           variant="primary"
@@ -222,10 +237,12 @@ export const MergeActions = ({
         <DropdownMenuContent side="bottom" align="end" className="w-52">
           <DropdownMenuItem
             className="gap-x-2"
+            disabled={updateBranchGrant.status !== 'granted'}
             onClick={() => {
-              if (!ref || !parentProjectRef) return
+              if (!ref || !parentProjectRef || updateBranchGrant.status !== 'granted') return
               updateBranch(
                 {
+                  grant: updateBranchGrant.grant,
                   branchRef: ref,
                   projectRef: parentProjectRef,
                   requestReview: false,
@@ -233,7 +250,7 @@ export const MergeActions = ({
                 {
                   onSuccess: () => {
                     toast.success('Successfully closed merge request')
-                    router.push(`/project/${project?.ref}/branches?tab=prs`)
+                    void navigateToUrl(navigate, `/project/${project?.ref}/branches?tab=prs`)
                     track('branch_close_merge_request_button_clicked', undefined, {
                       project: parentProjectRef,
                     })

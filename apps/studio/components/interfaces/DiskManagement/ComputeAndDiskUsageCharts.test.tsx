@@ -13,9 +13,39 @@ import { addAPIMock, type APIErrorBody } from '@/tests/lib/msw'
 function renderUsage(
   balances: Array<string | undefined>,
   computeSize = 'micro',
-  options: { hasError?: boolean; responseReady?: Promise<void> } = {}
+  options: {
+    hasError?: boolean
+    responseReady?: Promise<void>
+    instanceType?: string
+    walBytes?: string | null
+  } = {}
 ) {
   const windows: Array<{ startDate: string | null; endDate: string | null }> = []
+  if (options.instanceType) {
+    // Burstability resolves from the primary database's instance configuration;
+    // the global databases mock returns an always-bursting t4g.nano.
+    addAPIMock({
+      method: 'get',
+      path: '/platform/projects/:ref/databases',
+      response: [
+        {
+          cloud_provider: 'AWS',
+          connectionString: '123',
+          connection_string_read_only: '123',
+          db_host: '123',
+          db_name: 'postgres',
+          db_port: 5432,
+          db_user: 'postgres',
+          identifier: 'default',
+          inserted_at: '2025-02-16T22:24:42.115195',
+          region: 'us-east-1',
+          restUrl: 'https://default.supabase.co',
+          size: options.instanceType,
+          status: 'ACTIVE_HEALTHY',
+        },
+      ],
+    })
+  }
   addAPIMock({
     method: 'get',
     path: '/platform/projects/:ref/infra-monitoring',
@@ -35,7 +65,7 @@ function renderUsage(
           disk_io_budget: attributes.includes('disk_io_budget') ? balance : undefined,
           disk_io_consumption: balance === undefined ? undefined : String(100 - Number(balance)),
           pg_database_size: '40',
-          disk_fs_used_wal: '5',
+          disk_fs_used_wal: options.walBytes === null ? undefined : (options.walBytes ?? '5'),
           disk_fs_used_system: '5',
           disk_fs_size: '100',
         },
@@ -67,6 +97,19 @@ describe('ComputeAndDiskUsageCharts', () => {
     expect(await screen.findByText('No compute data')).toBeInTheDocument()
     expect(screen.getByText('No disk data')).toBeInTheDocument()
     expect(screen.queryByText('0%')).not.toBeInTheDocument()
+  })
+
+  it('keeps compute visible when the disk breakdown is incomplete', async () => {
+    renderUsage(['99'], 'micro', { walBytes: null })
+    expect(await screen.findByText('99%')).toBeInTheDocument()
+    expect(screen.getByText('No disk data')).toBeInTheDocument()
+    expect(screen.queryByText('45%')).not.toBeInTheDocument()
+  })
+
+  it('includes genuine zero WAL usage in a complete disk breakdown', async () => {
+    renderUsage(['99'], 'micro', { walBytes: '0' })
+    expect(await screen.findByText('45%')).toBeInTheDocument()
+    expect(screen.queryByText('No disk data')).not.toBeInTheDocument()
   })
 
   it('shows both chart errors when the usage request fails', async () => {
@@ -122,12 +165,19 @@ describe('ComputeAndDiskUsageCharts', () => {
   })
 
   it('hides burst balance and excludes it from compute usage on dedicated IO compute', async () => {
-    renderUsage(['5'], '4xlarge')
+    renderUsage(['5'], '4xlarge', { instanceType: 'm6g.4xlarge' })
 
     expect(await screen.findByText('40%')).toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Disk IO balance' })).not.toBeInTheDocument()
     expect(screen.getAllByText('60%')).toHaveLength(2)
     expect(screen.queryByText('95%')).not.toBeInTheDocument()
+  })
+
+  it('keeps burst balance for 4XL configurations whose disk IO bursts', async () => {
+    renderUsage(['99', '5', '90'], '4xlarge', { instanceType: 'm6i.4xlarge' })
+
+    expect(await screen.findByText('5%')).toBeInTheDocument()
+    expect(screen.getByText('95%')).toBeInTheDocument()
   })
 
   it('displays missing balance as unavailable without inflating compute usage', async () => {

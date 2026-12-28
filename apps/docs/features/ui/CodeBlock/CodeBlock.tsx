@@ -1,23 +1,56 @@
 import { type PropsWithChildren } from 'react'
 import { bundledLanguages, type BundledLanguage } from 'shiki'
-import { createTwoslasher, type ExtraFiles, type NodeHover } from 'twoslash'
+import { createTwoslasherAsync, type ExtraFiles, type NodeHover } from 'twoslash'
 import { highlightCode } from 'ui-patterns/CodeBlock/CodeBlock.highlight'
-import { getTokenClassName } from 'ui-patterns/CodeBlock/CodeBlock.tokens'
-import { CodeBlockControls } from 'ui-patterns/CodeBlock/CodeBlockControls'
+import { getCopyText, getTokenClassName } from 'ui-patterns/CodeBlock/CodeBlock.tokens'
 import {
   CodeBlockFrame,
   CodeBlockTokens,
   type CodeToken,
 } from 'ui-patterns/CodeBlock/CodeBlockFrame'
+import { TrackedCodeBlockControls } from './CodeBlockControls.client'
 import denoTypes from './types/lib.deno.d.ts.include'
 
 const extraFiles: ExtraFiles = { 'deno.d.ts': denoTypes }
 
-const twoslasher = createTwoslasher({
+const twoslasher = createTwoslasherAsync({
   extraFiles,
-  // todo: remove once Twoslash stops using deprecated baseUrl and node10 resolution
-  compilerOptions: { ignoreDeprecations: '6.0' },
 })
+
+// TypeScript 7's Twoslash session holds a background `tsc --lsp` process open.
+// Reuse it across bursts of code blocks, then close once idle so build workers
+// exit cleanly and dev/server processes don't keep an idle LSP alive.
+const TWOSLASH_IDLE_TIMEOUT_MS = 1_000
+let activeTwoslashCalls = 0
+let idleCloseTimer: ReturnType<typeof setTimeout> | undefined
+let pendingClose: Promise<void> | undefined
+
+async function runTwoslash(code: string) {
+  while (pendingClose) {
+    await pendingClose
+  }
+  if (idleCloseTimer) {
+    clearTimeout(idleCloseTimer)
+    idleCloseTimer = undefined
+  }
+  activeTwoslashCalls += 1
+  try {
+    return await twoslasher(code)
+  } finally {
+    activeTwoslashCalls -= 1
+    if (activeTwoslashCalls === 0 && typeof twoslasher.close === 'function') {
+      idleCloseTimer = setTimeout(() => {
+        idleCloseTimer = undefined
+        if (activeTwoslashCalls === 0 && !pendingClose) {
+          pendingClose = twoslasher.close().finally(() => {
+            pendingClose = undefined
+          })
+        }
+      }, TWOSLASH_IDLE_TIMEOUT_MS)
+      idleCloseTimer.unref()
+    }
+  }
+}
 const TWOSLASHABLE_LANGS: ReadonlyArray<string> = ['js', 'ts', 'javascript', 'typescript']
 
 const BUNDLED_LANGUAGES = Object.keys(bundledLanguages)
@@ -31,6 +64,7 @@ export async function CodeBlock({
   skipTypeGeneration,
   hideControls = false,
   compact = false,
+  copyId,
 }: PropsWithChildren<{
   className?: string
   lang?: string
@@ -39,6 +73,7 @@ export async function CodeBlock({
   skipTypeGeneration?: boolean
   hideControls?: boolean
   compact?: boolean
+  copyId?: string
 }>) {
   let code = (contents || extractCode(children)).trim()
   const lang = tryToBundledLanguage(langSetting || '') || extractLang(children)
@@ -46,7 +81,7 @@ export async function CodeBlock({
   let twoslashed = null as null | Map<number, Map<number, Array<NodeHover>>>
   if (!skipTypeGeneration && lang && TWOSLASHABLE_LANGS.includes(lang)) {
     try {
-      const { code: editedCode, nodes } = twoslasher(code)
+      const { code: editedCode, nodes } = await runTwoslash(code)
       const hoverNodes: Array<NodeHover> = nodes.filter((node) => node.type === 'hover')
       twoslashed = annotationsByLine(hoverNodes)
       code = editedCode
@@ -63,7 +98,15 @@ export async function CodeBlock({
       lang={lang}
       lineCount={tokens.length}
       compact={compact}
-      controls={hideControls ? null : <CodeBlockControls content={code.trim()} />}
+      controls={
+        hideControls ? null : (
+          <TrackedCodeBlockControls
+            content={getCopyText({ code: code.trim(), lang, tokens })}
+            lang={lang ?? undefined}
+            copyId={copyId}
+          />
+        )
+      }
     >
       <CodeBlockTokens
         lineNumbers={lineNumbers}

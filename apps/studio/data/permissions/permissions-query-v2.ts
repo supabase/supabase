@@ -1,10 +1,12 @@
-import { queryOptions, useQuery, type QueryClient } from '@tanstack/react-query'
+import { queryOptions, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useIsLoggedIn } from 'common'
+import { useCallback } from 'react'
 
 import { permissionKeys } from './keys'
 import { get, handleError } from '@/data/fetchers'
 import { IS_PLATFORM } from '@/lib/constants'
-import type { ResponseError, UseCustomQueryOptions } from '@/types'
+import type { StudioError } from '@/lib/errors/studio-errors'
+import type { UseCustomQueryOptions } from '@/types'
 
 export async function getPermissionsV2(signal?: AbortSignal) {
   const { data, error } = await get('/platform/profile/permissions/v2', { signal })
@@ -24,7 +26,7 @@ export async function getPermissionsV2(signal?: AbortSignal) {
 }
 
 export type PermissionsV2Data = Awaited<ReturnType<typeof getPermissionsV2>>
-export type PermissionsV2Error = ResponseError
+export type PermissionsV2Error = StudioError
 
 export const permissionsQueryOptionsV2 = () =>
   queryOptions({
@@ -60,6 +62,10 @@ export const usePermissionsQueryV2 = <TData = PermissionsV2Data>({
   })
 }
 
-export function invalidatePermissionsQueryV2(client: QueryClient) {
-  return client.invalidateQueries({ queryKey: permissionKeys.listV2() })
+export const useInvalidatePermissionsV2Query = () => {
+  const queryClient = useQueryClient()
+  const invalidatePermissionsQuery = useCallback(() => {
+    return queryClient.invalidateQueries({ queryKey: permissionKeys.listV2() })
+  }, [queryClient])
+  return { invalidatePermissionsQuery }
 }
