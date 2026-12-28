@@ -7,13 +7,13 @@ import { beforeEach, expect, it, vi } from 'vitest'
 
 import type { ReplicationClustersData } from '@/data/replication/clusters-query'
 import { replicationKeys } from '@/data/replication/keys'
+import { Route as PipelinesLayoutRoute } from '@/routes/project/$ref/database/pipelines'
 import { Route } from '@/routes/project/$ref/database/pipelines/new'
-import { CustomWrapper } from '@/tests/lib/custom-render'
 import { addAPIMock, type APIErrorBody } from '@/tests/lib/msw'
+import { createPipelineProjectFixture } from '@/tests/lib/pipeline-fixtures'
 import { renderRoute } from '@/tests/lib/route-render'
 
 const state = vi.hoisted(() => ({
-  hasProjectRef: true,
   navigate: vi.fn(),
   enabled: false,
   loading: false,
@@ -55,10 +55,6 @@ vi.mock('@tanstack/react-router', async (importOriginal) => ({
 }))
 vi.mock('common', async (importOriginal) => ({
   ...(await importOriginal<typeof import('common')>()),
-  useParams: () => {
-    useStateVersion()
-    return { ref: state.hasProjectRef ? 'default' : undefined }
-  },
   useFeatureFlags: () => ({ hasLoaded: state.flagsLoaded }),
 }))
 vi.mock('@/hooks/misc/withAuth', () => ({ withAuth: (component: unknown) => component }))
@@ -110,6 +106,12 @@ const pipelinesList = {
   to: '/project/$ref/database/pipelines',
   params: { ref: 'default' },
 }
+const pipelinesParentSearch = {
+  '/project/$ref/database/pipelines': {
+    validateSearch: PipelinesLayoutRoute.options.validateSearch,
+  },
+}
+
 const renderPage = ({
   queryClient,
   clusterId,
@@ -117,16 +119,8 @@ const renderPage = ({
   renderRoute(Route, {
     routeId: '/project/$ref/database/pipelines/new',
     url: `/project/default/database/pipelines/new${clusterId ? `?cluster_id=${clusterId}` : ''}`,
-    renderOptions: {
-      wrapper: ({ children }) => (
-        <CustomWrapper
-          queryClient={queryClient}
-          nuqs={{ searchParams: clusterId ? { cluster_id: clusterId } : undefined }}
-        >
-          {children}
-        </CustomWrapper>
-      ),
-    },
+    queryClient,
+    parentSearch: pipelinesParentSearch,
   })
 
 const mockSources = (sources: components['schemas']['SourcesResponse_Output']['sources']) =>
@@ -160,6 +154,11 @@ const regions: ReplicationClustersData = {
 }
 
 beforeEach(() => {
+  addAPIMock({
+    method: 'get',
+    path: '/platform/projects/:ref',
+    response: createPipelineProjectFixture('us-east-1'),
+  })
   state.navigate.mockClear()
   addAPIMock({
     method: 'get',
@@ -172,7 +171,6 @@ beforeEach(() => {
   })
   mockSources([source])
   Object.assign(state, {
-    hasProjectRef: true,
     enabled: true,
     loading: false,
     flagsLoaded: true,
@@ -275,14 +273,6 @@ it.each(['disabled', 'error'])(
   }
 )
 
-it.each([false, true])('waits for the project reference (preview: %s)', async (enabled) => {
-  state.enabled = enabled
-  state.hasProjectRef = false
-  await renderPage()
-  expect(screen.queryByText('Returning to Pipelines…')).not.toBeInTheDocument()
-  expect(screen.queryByText('Wizard form')).not.toBeInTheDocument()
-  expect(state.navigate).not.toHaveBeenCalled()
-})
 it('rechecks cached enablement before allowing direct entry', async () => {
   const queryClient = new QueryClient()
   queryClient.setQueryData(replicationKeys.sources('default'), {
@@ -388,20 +378,4 @@ it('keeps the same live status when loading finishes with a redirect', async () 
 
   expect(screen.getByRole('status', { name: 'Pipeline creation status' })).toBe(status)
   expect(status).toHaveTextContent('Opening Pipelines…')
-})
-
-it('only navigates on Close once the project reference is available', async () => {
-  state.hasProjectRef = false
-  state.loading = true
-  await renderPage()
-  const close = screen.getByRole('button', { name: 'Close' })
-  expect(close).toBeEnabled()
-  fireEvent.click(close)
-  expect(state.navigate).not.toHaveBeenCalled()
-
-  setState({ hasProjectRef: true })
-
-  expect(close).toBeEnabled()
-  fireEvent.click(close)
-  expect(state.navigate).toHaveBeenCalledWith(pipelinesList)
 })

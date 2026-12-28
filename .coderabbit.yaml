@@ -49,6 +49,18 @@ reviews:
         tracking for: passive views, page loads, UI-only state changes (e.g. expanding
         a panel, switching tabs in a settings page), developer/internal tooling
         interactions, or interactions clearly unrelated to product adoption.
+    - path: 'apps/studio/{components,routes}/**/!(*.test).tsx'
+      instructions: |
+        When the PR adds or rewrites a screen or component that renders from
+        queries, route params, or feature flags, post one comment with a state
+        table: each input's states (pending, error, empty, success; param
+        present or absent; flag on or off) and the UI each reachable
+        combination renders. Flag rows that render nothing, show an error for
+        an empty result (such as zero organizations or projects), or leave the
+        user in a blocking flow with no way forward or out (create, retry,
+        cancel). If a flag swaps in a replacement for an existing screen, list
+        the states the old screen handled that the new one does not. Skip
+        presentational-only changes.
     - path: 'apps/docs/content/**/*.mdx'
       instructions: |
         Flag style, terminology, and structure issues as usual. When a page has two or

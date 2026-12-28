@@ -1,8 +1,6 @@
-import { LOCAL_STORAGE_KEYS, useFlag } from 'common'
 import { useMemo } from 'react'
 
 import { useIsFeatureEnabled } from './useIsFeatureEnabled'
-import { useLocalStorageQuery } from './useLocalStorage'
 import {
   CHATGPT_IDENTITY_PROVIDER,
   CLAUDE_IDENTITY_PROVIDER,
@@ -26,21 +24,13 @@ export function useEnabledIdentityProviders(): ExternalIdentityProviderConfig[] 
     'dashboard_auth:sign_in_with_claude',
   ])
 
-  const [claudeLocalStorageEnabled] = useLocalStorageQuery(
-    LOCAL_STORAGE_KEYS.SIGN_IN_CLAUDE_ENABLED,
-    false
-  )
-  const claudeConfigCatEnabled = useFlag('showSignInWithClaudeButton')
-  const isClaudeEnabled =
-    claudeFeatureEnabled && (claudeConfigCatEnabled || claudeLocalStorageEnabled)
-
   return useMemo(
     () =>
       [
         githubEnabled && GITHUB_IDENTITY_PROVIDER,
         chatgptEnabled && CHATGPT_IDENTITY_PROVIDER,
-        isClaudeEnabled && CLAUDE_IDENTITY_PROVIDER,
+        claudeFeatureEnabled && CLAUDE_IDENTITY_PROVIDER,
       ].filter((p): p is ExternalIdentityProviderConfig => Boolean(p)),
-    [githubEnabled, chatgptEnabled, isClaudeEnabled]
+    [githubEnabled, chatgptEnabled, claudeFeatureEnabled]
   )
 }

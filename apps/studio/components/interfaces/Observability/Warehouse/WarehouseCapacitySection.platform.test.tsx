@@ -58,19 +58,22 @@ const renderSection = () =>
   )
 
 test('shows capacity limits and labelled rejection reasons without dropping zeroes', async () => {
-  const rejection = metric('admission_rejection_rate')
-  rejection.series = [
-    {
-      ...rejection.series[0],
-      labels: { reason: 'overloaded' },
-      points: [{ timestamp: 160, value: 0 }],
-    },
-    {
-      ...rejection.series[0],
-      labels: { reason: 'disabled' },
-      points: [{ timestamp: 160, value: 1 }],
-    },
-  ]
+  const base = metric('admission_rejection_rate')
+  const rejection: WarehouseMetric = {
+    ...base,
+    series: [
+      {
+        ...base.series[0],
+        labels: { reason: 'overloaded' },
+        points: [{ timestamp: 160, value: 0 }],
+      },
+      {
+        ...base.series[0],
+        labels: { reason: 'disabled' },
+        points: [{ timestamp: 160, value: 1 }],
+      },
+    ],
+  }
   addAPIMock({
     method: 'get',
     path: '/platform/warehouse/:ref/metrics',
@@ -109,11 +112,14 @@ test('keeps capacity errors recoverable', async () => {
 })
 
 test('limits large labelled responses and tells the user which series are shown', () => {
-  const rejection = metric('admission_rejection_rate')
-  rejection.series = Array.from({ length: 13 }, (_, index) => ({
-    ...rejection.series[0],
-    labels: { reason: `reason-${index.toString().padStart(2, '0')}` },
-  }))
+  const base = metric('admission_rejection_rate')
+  const rejection: WarehouseMetric = {
+    ...base,
+    series: Array.from({ length: 13 }, (_, index) => ({
+      ...base.series[0],
+      labels: { reason: `reason-${index.toString().padStart(2, '0')}` },
+    })),
+  }
   customRender(
     <WarehouseMetricChart
       metric={rejection}
@@ -132,12 +138,15 @@ test.each([
 ])(
   'keeps activity ahead of empty or zero-only series ($earlierValue)',
   ({ earlierValue, lastValue }) => {
-    const rejection = metric('admission_rejection_rate')
-    rejection.series = Array.from({ length: 13 }, (_, index) => ({
-      ...rejection.series[0],
-      labels: { reason: `reason-${index.toString().padStart(2, '0')}` },
-      points: [{ timestamp: 160, value: index === 12 ? lastValue : earlierValue }],
-    }))
+    const base = metric('admission_rejection_rate')
+    const rejection: WarehouseMetric = {
+      ...base,
+      series: Array.from({ length: 13 }, (_, index) => ({
+        ...base.series[0],
+        labels: { reason: `reason-${index.toString().padStart(2, '0')}` },
+        points: [{ timestamp: 160, value: index === 12 ? lastValue : earlierValue }],
+      })),
+    }
     customRender(
       <WarehouseMetricChart
         metric={rejection}

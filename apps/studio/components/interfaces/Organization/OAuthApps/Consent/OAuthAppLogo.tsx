@@ -18,7 +18,7 @@ type ImageStatus = 'pending' | ImageResult
 export const useOAuthAppLogo = (request: LogoRequest | undefined) => {
   const { resolvedTheme } = useTheme()
   const { src, isKnownClient } = getRequesterLogo({
-    icon: request?.icon ?? null,
+    icon: request?.icon,
     name: request?.name,
     redirectUri: request?.redirect_uri,
     useDarkVariant: resolvedTheme === 'dark',

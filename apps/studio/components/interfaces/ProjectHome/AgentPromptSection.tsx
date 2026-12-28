@@ -1,12 +1,12 @@
 import { CheckIcon, CopyIcon } from 'lucide-react'
 import { useTheme } from 'next-themes'
-import { parseAsBoolean, useQueryState } from 'nuqs'
 import { useId } from 'react'
 import { Button, Card, copyToClipboard } from 'ui'
 import { getMcpClientIconSrc } from 'ui-patterns/McpUrlBuilder/utils/getMcpIconSrc'
 
 import { useAgentPrompt } from './useAgentPrompt'
 import { useCopiedState } from './useCopiedState'
+import { useOpenConnectSheet } from '@/components/interfaces/ConnectSheet/useOpenConnectSheet'
 import { useTrack } from '@/lib/telemetry/track'
 import { useAppStateSnapshot } from '@/state/app-state'
 
@@ -117,13 +117,13 @@ function CopyPromptButton({ prompt, isLoading, onCopied }: CopyPromptButtonProps
 export const AgentPromptSection = () => {
   const { setConnectSheetSource } = useAppStateSnapshot()
   const track = useTrack()
-  const [, setShowConnect] = useQueryState('showConnect', parseAsBoolean.withDefault(false))
+  const openConnectSheet = useOpenConnectSheet()
 
   const { prompt, isLoading } = useAgentPrompt()
 
   const handleOpenConnect = () => {
     setConnectSheetSource('connect_section')
-    setShowConnect(true)
+    openConnectSheet()
   }
 
   return (

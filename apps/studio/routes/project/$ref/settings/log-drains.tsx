@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { IS_PLATFORM, useParams } from 'common'
+import { IS_PLATFORM } from 'common'
 import { ChevronDownIcon } from 'lucide-react'
 import { cloneElement, useState } from 'react'
 import { toast } from 'sonner'
@@ -54,7 +54,7 @@ function LogDrainsSettings() {
 
   const track = useTrack()
   const [open, setOpen] = useState(false)
-  const { ref } = useParams() as { ref: string }
+  const { ref } = Route.useParams()
   const [selectedLogDrain, setSelectedLogDrain] = useState<Partial<LogDrainData> | null>(null)
   const [isCreateConfirmModalOpen, setIsCreateConfirmModalOpen] = useState(false)
   const [pendingLogDrainValues, setPendingLogDrainValues] =

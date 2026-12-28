@@ -1,14 +1,16 @@
 import { QueryClient } from '@tanstack/react-query'
+import { createRootRoute, createRoute, useSearch } from '@tanstack/react-router'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import type { components } from 'api-types'
 import { mockAnimationsApi } from 'jsdom-testing-mocks'
 import { http, HttpResponse } from 'msw'
-import { useQueryState } from 'nuqs'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 
 import { Destinations } from './Destinations'
 import type { ReplicationClustersData } from '@/data/replication/clusters-query'
 import { replicationKeys } from '@/data/replication/keys'
+import { Route as PipelinesLayoutRoute } from '@/routes/project/$ref/database/pipelines'
+import { Route as PipelinesIndexRoute } from '@/routes/project/$ref/database/pipelines/index'
 import { PipelineRequestStatusProvider } from '@/state/replication-pipeline-request-status'
 import { createTestRouter, customRender, CustomWrapper } from '@/tests/lib/custom-render'
 import { addAPIMock, mswServer, type APIErrorBody } from '@/tests/lib/msw'
@@ -57,7 +59,13 @@ vi.mock('@/hooks/misc/useCheckEntitlements', () => ({
 }))
 vi.mock('./DestinationPanel/DestinationPanel', () => ({
   DestinationPanel: () => {
-    const [type] = useQueryState('destinationType')
+    const type = useSearch({
+      strict: false,
+      select: (search) => {
+        const raw: unknown = search.destinationType
+        return typeof raw === 'string' ? raw : null
+      },
+    })
     return type ? <h2>Creation sheet: {type}</h2> : null
   },
 }))
@@ -154,14 +162,44 @@ beforeEach(() => {
   })
 })
 const listPath = '/project/default/database/pipelines'
-const createListRouter = () => createTestRouter(listPath)
+const createListRouter = () => {
+  const rootRoute = createRootRoute()
+  const projectRoute = createRoute({ getParentRoute: () => rootRoute, path: 'project/$ref' })
+  const pipelinesRoute = createRoute({
+    getParentRoute: () => projectRoute,
+    path: 'database/pipelines',
+    validateSearch: PipelinesLayoutRoute.options.validateSearch,
+  })
+  const pipelinesIndexRoute = createRoute({
+    getParentRoute: () => pipelinesRoute,
+    path: '/',
+    validateSearch: PipelinesIndexRoute.options.validateSearch,
+  })
+  const pipelinesNewRoute = createRoute({
+    getParentRoute: () => pipelinesRoute,
+    path: 'new',
+    component: () => null,
+  })
+  const splatRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '$',
+    component: () => null,
+  })
+  const routeTree = rootRoute.addChildren([
+    projectRoute.addChildren([
+      pipelinesRoute.addChildren([pipelinesIndexRoute, pipelinesNewRoute]),
+    ]),
+    splatRoute,
+  ])
+  return createTestRouter(listPath, routeTree)
+}
 const mountList = (router: ReturnType<typeof createListRouter>) => {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false, retryDelay: 0 } },
   })
   const view = customRender(<Destinations />, {
     wrapper: ({ children }) => (
-      <CustomWrapper queryClient={queryClient} router={router} nuqs={{ hasMemory: true }}>
+      <CustomWrapper queryClient={queryClient} router={router}>
         <PipelineRequestStatusProvider>{children}</PipelineRequestStatusProvider>
       </CustomWrapper>
     ),
@@ -353,7 +391,8 @@ test('keeps request-access creation in the sheet when no wizard destination is a
   expect(
     await screen.findByRole('heading', { name: 'Creation sheet: BigQuery' })
   ).toBeInTheDocument()
-  expect(router.history.location.href).toBe(listPath)
+  expect(router.history.location.pathname).toBe(listPath)
+  expect(router.history.location.href).toBe(`${listPath}?destinationType=BigQuery`)
 })
 
 describe('regions', () => {
@@ -583,10 +622,10 @@ describe('regions', () => {
     renderRegions()
 
     expect(await screen.findByText('Singapore sync')).toBeInTheDocument()
-    expect(screen.getByText('Loading pipelines from remaining regions')).toBeInTheDocument()
+    expect(screen.getByText('Loading pipelines')).toBeInTheDocument()
     finishFrankfurt()
     expect(await screen.findByText('Frankfurt sync')).toBeInTheDocument()
-    expect(screen.queryByText('Loading pipelines from remaining regions')).not.toBeInTheDocument()
+    expect(screen.queryByText('Loading pipelines')).not.toBeInTheDocument()
   })
 
   test('keeps loading when an empty region finishes before another region', async () => {
@@ -627,7 +666,7 @@ describe('regions', () => {
     expect(screen.queryByText('Could not load results from Frankfurt')).not.toBeInTheDocument()
   })
 
-  test('uses one loading row and one warning for several unavailable regions', async () => {
+  test('announces loading once and shows one warning for several unavailable regions', async () => {
     mockRegions([
       SINGAPORE,
       FRANKFURT,
@@ -667,14 +706,14 @@ describe('regions', () => {
     renderRegions()
     try {
       await screen.findByText('Singapore sync')
-      expect(screen.getAllByText('Loading pipelines from remaining regions')).toHaveLength(1)
+      expect(screen.getAllByText('Loading pipelines')).toHaveLength(1)
     } finally {
       pending.resolve()
     }
     await screen.findByText('Could not load results from some regions')
     expect(screen.queryByText('Error: Unavailable')).not.toBeInTheDocument()
     expect(screen.getAllByText(': Unavailable')).toHaveLength(3)
-    expect(screen.queryByText('Loading pipelines from remaining regions')).not.toBeInTheDocument()
+    expect(screen.queryByText('Loading pipelines')).not.toBeInTheDocument()
     expect(screen.getAllByRole('button', { name: 'Retry' })).toHaveLength(1)
     const defaultRequests = requests.filter((cluster) => cluster === 'omitted').length
     unavailable = false

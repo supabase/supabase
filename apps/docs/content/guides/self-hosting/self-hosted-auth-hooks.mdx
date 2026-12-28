@@ -336,7 +336,7 @@ Secrets must match the Standard Webhooks format:
 
 ### Permission denied on Postgres function
 
-The `supabase_auth_admin` role needs `execute` on the function. By default every role inherits `execute` from the `public` role, but the setup in Step 1 revokes it from `public`, so you must grant it back to `supabase_auth_admin` explicitly. Otherwise sign-in fails with `500: Error running hook URI`, and the auth logs show a permission-denied error:
+The `supabase_auth_admin` role needs `execute` on the function. By default every role inherits `execute` from the `public` role, but the setup in Step 1 revokes it from `public`, so you must grant it back to `supabase_auth_admin` explicitly. Otherwise sign-in fails with `500: Error running hook: customize-access-token` (`500: Error running hook URI` before Auth v2.200.0), and the auth logs show a permission-denied error:
 
 ```sql
 grant execute on function public.your_hook_function

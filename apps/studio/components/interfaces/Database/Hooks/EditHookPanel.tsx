@@ -2,8 +2,6 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { keyword } from '@supabase/pg-meta'
 import type { PGTrigger, PGTriggerCreate } from '@supabase/pg-meta'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useParams } from 'common'
-import { parseAsBoolean, parseAsString, useQueryState } from 'nuqs'
 import { useEffect, useRef, useState } from 'react'
 import { SubmitHandler, useForm } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -22,11 +20,15 @@ import { databaseHooksQueryOptions } from '@/data/database-triggers/database-tri
 import { useHooksEnableMutation } from '@/data/database/hooks-enable-mutation'
 import { useSchemasQuery } from '@/data/database/schemas-query'
 import { tableEditorQueryOptions } from '@/data/table-editor/table-editor-query'
+import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { useConfirmOnClose } from '@/hooks/ui/useConfirmOnClose'
 import { isEdgeFunctionUrl } from '@/lib/api/edgeFunctions'
 import { getWriteGrantToastMessage, getWriteGrantTooltip, useGrant } from '@/lib/grants'
 import { uuidv4 } from '@/lib/helpers'
+
+const { useQueryStates } = createQueryHooks()
 
 export type HTTPArgument = { id: string; name: string; value: string }
 
@@ -73,7 +75,7 @@ const parseParameters = (selectedHook?: PGTrigger): HTTPArgument[] => {
 }
 
 export const EditHookPanel = () => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const { data: project } = useSelectedProjectQuery()
 
   const [isLoadingTable, setIsLoadingTable] = useState(false)
@@ -114,15 +116,10 @@ export const EditHookPanel = () => {
     })
   )
 
-  const [showCreateHookForm, setShowCreateHookForm] = useQueryState(
-    'new',
-    parseAsBoolean.withDefault(false)
-  )
-
-  const [selectedHookIdToEdit, setSelectedHookIdToEdit] = useQueryState(
-    'edit',
-    parseAsString.withDefault('')
-  )
+  const [query, setHook] = useQueryStates(['new', 'edit'])
+  const create: unknown = query.new
+  const showCreateHookForm = create === true || create === 'true'
+  const selectedHookIdToEdit = typeof query.edit === 'string' ? query.edit : ''
   const selectedHook = hooks.find((hook) => hook.id.toString() === selectedHookIdToEdit)
 
   // Webhook IDs aren't stable across edits because the update mutation drops and recreates the
@@ -136,8 +133,7 @@ export const EditHookPanel = () => {
 
   const onClose = () => {
     isClosingRef.current = true
-    setShowCreateHookForm(false)
-    setSelectedHookIdToEdit(null)
+    void setHook(null)
   }
 
   const { mutate: createDatabaseTrigger, isPending: isCreating } = useDatabaseTriggerCreateMutation(
@@ -175,7 +171,7 @@ export const EditHookPanel = () => {
       table_id: selectedHook?.table_id?.toString() ?? '',
       http_url: selectedHook?.function_args?.[0] ?? '',
       http_method: (selectedHook?.function_args?.[1] as 'GET' | 'POST') ?? 'POST',
-      function_type: isEdgeFunctionUrl(selectedHook?.function_args?.[0] ?? '', ref ?? '', restUrl)
+      function_type: isEdgeFunctionUrl(selectedHook?.function_args?.[0] ?? '', ref, restUrl)
         ? 'supabase_function'
         : 'http_request',
       timeout_ms: Number(selectedHook?.function_args?.[4] ?? 5000),
@@ -188,9 +184,9 @@ export const EditHookPanel = () => {
   useEffect(() => {
     if (isSuccess && !!selectedHookIdToEdit && !selectedHook && !isClosingRef.current) {
       toast('Webhook not found')
-      setSelectedHookIdToEdit(null)
+      void setHook({ edit: null })
     }
-  }, [isSuccess, selectedHook, selectedHookIdToEdit, setSelectedHookIdToEdit])
+  }, [isSuccess, selectedHook, selectedHookIdToEdit, setHook])
 
   // Reset the closing ref when the panel fully closes
   useEffect(() => {
@@ -207,7 +203,7 @@ export const EditHookPanel = () => {
         table_id: selectedHook?.table_id?.toString() ?? '',
         http_url: selectedHook?.function_args?.[0] ?? '',
         http_method: (selectedHook?.function_args?.[1] as 'GET' | 'POST') ?? 'POST',
-        function_type: isEdgeFunctionUrl(selectedHook?.function_args?.[0] ?? '', ref ?? '', restUrl)
+        function_type: isEdgeFunctionUrl(selectedHook?.function_args?.[0] ?? '', ref, restUrl)
           ? 'supabase_function'
           : 'http_request',
         timeout_ms: Number(selectedHook?.function_args?.[4] ?? 5000),

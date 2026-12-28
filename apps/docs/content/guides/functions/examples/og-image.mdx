@@ -13,7 +13,7 @@ Generate Open Graph images with Deno and Supabase Edge Functions. [View on GitHu
 
 Create a `handler.tsx` file to construct the OG image in React:
 
-```tsx handler.tsx
+```tsx name=handler.tsx
 import { ImageResponse } from 'npm:@vercel/og@^0'
 import React from 'npm:react@^19'
 
@@ -38,7 +38,7 @@ export default function handler(req: Request) {
 
 Create an `index.ts` file to execute the handler on incoming requests:
 
-```ts index.ts
+```ts name=index.ts
 import { withSupabase } from 'npm:@supabase/server@^1'
 
 import handler from './handler.tsx'

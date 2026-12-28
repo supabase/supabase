@@ -67,4 +67,24 @@ describe('SavedQueriesItem', () => {
     expect(requests[0].content.sql).toBe(LOGS_SQL)
     expect(requests[0].content).not.toHaveProperty('unchecked_sql')
   })
+
+  it('clears queryId, q, s, its, and ite atomically when deleting the active saved query', async () => {
+    addAPIMock({
+      method: 'delete',
+      path: '/platform/projects/:ref/content',
+      response: [{ id: ITEM_ID }],
+    })
+
+    const { router } = customRender(<SavedQueriesItem item={item} />, {
+      initialUrl: `/project/default/logs/explorer?queryId=${ITEM_ID}&q=select+1&s=err&its=2026-01-01&ite=2026-01-02`,
+    })
+
+    await userEvent.click(screen.getByRole('button', { name: 'Actions' }))
+    await userEvent.click(await screen.findByText('Delete query'))
+    await userEvent.click(await screen.findByRole('button', { name: 'Delete query' }))
+
+    await waitFor(() => {
+      expect(router.state.location.searchStr).toBe('')
+    })
+  })
 })

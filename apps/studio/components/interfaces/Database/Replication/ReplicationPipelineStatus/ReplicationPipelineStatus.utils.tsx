@@ -1,7 +1,11 @@
 import dayjs from 'dayjs'
 import duration from 'dayjs/plugin/duration'
 
-import { getPipelineDisplayState, normalizePipelineStatusName } from '../Pipeline.utils'
+import {
+  getPipelineDisplayState,
+  normalizePipelineStatusName,
+  type PipelineLifecycleState,
+} from '../Pipeline.utils'
 import {
   RetryPolicy,
   SlotLagMetrics,
@@ -46,12 +50,14 @@ export const getStatusConfig = (
 export const getDisabledStateConfig = ({
   requestStatus,
   statusName,
+  lifecycleState,
 }: {
   requestStatus: PipelineStatusRequestStatus
   statusName?: ReplicationPipelineStatusData['status']['name']
+  lifecycleState?: PipelineLifecycleState
 }) => {
   const normalizedStatusName = normalizePipelineStatusName(statusName)
-  const displayState = getPipelineDisplayState(requestStatus, normalizedStatusName)
+  const displayState = getPipelineDisplayState(requestStatus, normalizedStatusName, lifecycleState)
   const { title, message } = displayState
 
   return { title, message }
@@ -120,7 +126,7 @@ const COPYING_STATES: TableState['state']['name'][] = ['queued', 'copying_table'
  * while tables are still copying, so several surfaces need to know this to stay honest.
  */
 export const getInitialSyncProgress = (
-  tableStatuses: { state: { name: TableState['state']['name'] } }[]
+  tableStatuses: readonly { state: { name: TableState['state']['name'] } }[]
 ) => {
   const count = (name: TableState['state']['name']) =>
     tableStatuses.filter((table) => table.state.name === name).length

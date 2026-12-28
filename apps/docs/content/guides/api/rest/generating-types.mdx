@@ -62,7 +62,7 @@ create table public.movies (
 );
 ```
 
-```ts ./database.types.ts
+```ts name=./database.types.ts
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[]
 
 export interface Database {
@@ -97,7 +97,7 @@ export interface Database {
 
 You can supply the type definitions to `supabase-js` like so:
 
-```ts ./index.tsx
+```ts name=./index.tsx
 import { createClient } from '@supabase/supabase-js'
 
 import { Database } from './database.types'
@@ -114,7 +114,7 @@ You can use the following helper types to make the generated TypeScript types ea
 
 Sometimes the generated types are not what you expect. For example, a view's column may show up as nullable when you expect it to be `not null`. Using [type-fest](https://github.com/sindresorhus/type-fest), you can override the types like so:
 
-```ts ./database-generated.types.ts
+```ts name=./database-generated.types.ts
 export type Json = // ...
 
 export interface Database {
@@ -122,7 +122,7 @@ export interface Database {
 }
 ```
 
-```ts ./database.types.ts
+```ts name=./database.types.ts
 import { MergeDeep } from 'type-fest'
 
 import { Database as DatabaseGenerated } from './database-generated.types'
@@ -161,7 +161,7 @@ Starting from [supabase-js v2.48.0](https://github.com/supabase/supabase-js/rele
 
 You can extend your generated database types to include custom JSON schemas using `MergeDeep`:
 
-```ts ./database.types.ts
+```ts name=./database.types.ts
 import { MergeDeep } from 'type-fest'
 
 import { Database as DatabaseGenerated } from './database-generated.types'
@@ -250,7 +250,7 @@ const { data } = await supabase.from('countries').select().single().overrideType
 
 The generated types provide shorthands for accessing tables and enums.
 
-```ts ./index.ts
+```ts name=./index.ts
 import { Database, Tables, Enums } from "./database.types.ts";
 
 // Before 😕

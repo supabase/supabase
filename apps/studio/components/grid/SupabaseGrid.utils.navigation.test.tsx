@@ -9,7 +9,7 @@ import {
   type AnyRouter,
 } from '@tanstack/react-router'
 import { act, render, screen, waitFor } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 
 import { STORAGE_KEY_PREFIX } from './constants'
 import {
@@ -19,11 +19,6 @@ import {
 import { ENTITY_TYPE } from '@/data/entity-types/entity-type-constants'
 import type { ForeignTable } from '@/data/table-editor/table-editor-types'
 import { parseSearch, stringifySearch } from '@/lib/router-search-params'
-
-vi.mock('nuqs', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('nuqs')>()),
-  useQueryStates: () => [{}, vi.fn()],
-}))
 
 const tableA = '/project/default/editor/1?schema=public&filter=id%3Aeq%3A2'
 const tableB = '/project/default/editor/2?schema=public'

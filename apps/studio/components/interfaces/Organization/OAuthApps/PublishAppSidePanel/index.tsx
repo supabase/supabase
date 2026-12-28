@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import type { OAuthScope } from '@supabase/shared-types/out/constants'
 import { useFlag, useParams } from 'common'
-import { EditIcon, UploadIcon } from 'lucide-react'
+import { EditIcon, TrashIcon, UploadIcon, XIcon } from 'lucide-react'
 import { ChangeEvent, useEffect, useRef, useState } from 'react'
 import { Control, SubmitHandler, useFieldArray, useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -19,16 +19,17 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
   Form,
   FormControl,
   FormField,
   Input,
-  InputGroup,
-  InputGroupAddon,
   InputGroupButton,
-  InputGroupInput,
   SidePanel,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
 } from 'ui'
 import { FormItemLayout } from 'ui-patterns/form/FormItemLayout/FormItemLayout'
 
@@ -407,20 +408,22 @@ export const PublishAppSidePanel = ({
                 />
                 {selectedApp && (
                   <div className="space-y-4">
-                    <div className="space-y-1">
-                      <p className="text-sm text-foreground">Client ID</p>
-                      <p className="text-xs text-foreground-lighter">
-                        Used to identify your app when it makes OAuth requests to Supabase.
-                      </p>
+                    <FormItemLayout
+                      isReactForm={false}
+                      layout="vertical"
+                      label="Client ID"
+                      description="Used to identify your app when it makes OAuth requests to Supabase."
+                    >
                       <OAuthAppId id={selectedApp.client_id ?? ''} shorten={false} />
-                    </div>
-                    <div className="space-y-1">
-                      <p className="text-sm text-foreground">App ID</p>
-                      <p className="text-xs text-foreground-lighter">
-                        Used to manage your app on Supabase, such as updating or deleting it.
-                      </p>
+                    </FormItemLayout>
+                    <FormItemLayout
+                      isReactForm={false}
+                      layout="vertical"
+                      label="App ID"
+                      description="Used to manage your app on Supabase, such as updating or deleting it."
+                    >
                       <OAuthAppId id={selectedApp.id} shorten={false} />
-                    </div>
+                    </FormItemLayout>
                   </div>
                 )}
                 <FormField
@@ -450,26 +453,33 @@ export const PublishAppSidePanel = ({
                     <div className="absolute bottom-1 right-1">
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                          <Button className="px-1">
-                            <EditIcon />
-                          </Button>
+                          <Button
+                            aria-label="Edit logo"
+                            className="px-1 border shadow-sm bg-card hover:bg-card dark:bg-card dark:hover:bg-card data-[state=open]:bg-card"
+                            icon={<EditIcon />}
+                          />
                         </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" side="bottom">
+                        <DropdownMenuContent align="end" side="bottom" className="w-36">
                           <DropdownMenuItem
                             key="upload"
+                            className="gap-x-2"
                             onClick={() => {
                               uploadButtonRef.current?.click()
                             }}
                           >
+                            <UploadIcon size={14} />
                             <p>Upload image</p>
                           </DropdownMenuItem>
+                          <DropdownMenuSeparator />
                           <DropdownMenuItem
                             key="remove"
+                            className="gap-x-2"
                             onClick={() => {
                               setIconFile(undefined)
                               setIconUrl(undefined)
                             }}
                           >
+                            <TrashIcon size={14} />
                             <p>Remove image</p>
                           </DropdownMenuItem>
                         </DropdownMenuContent>
@@ -528,21 +538,30 @@ export const PublishAppSidePanel = ({
                       layout="vertical"
                       label={<span className="sr-only">Callback URL</span>}
                     >
-                      <FormControl>
-                        <InputGroup>
-                          <InputGroupInput {...field} placeholder="e.g https://my-website.com" />
-                          {callbackUrlsFields.length > 1 ? (
-                            <InputGroupAddon align="inline-end">
+                      <div className="w-full flex gap-2 items-center">
+                        <FormControl>
+                          <Input
+                            className="grow"
+                            placeholder="e.g https://my-website.com"
+                            {...field}
+                          />
+                        </FormControl>
+                        {callbackUrlsFields.length > 1 ? (
+                          <Tooltip>
+                            <TooltipTrigger asChild>
                               <InputGroupButton
+                                type="button"
+                                aria-label="Remove callback"
+                                aria-describedby={undefined}
                                 variant="default"
                                 onClick={() => removeCallbackUrl(index)}
-                              >
-                                Remove
-                              </InputGroupButton>
-                            </InputGroupAddon>
-                          ) : null}
-                        </InputGroup>
-                      </FormControl>
+                                icon={<XIcon />}
+                              />
+                            </TooltipTrigger>
+                            <TooltipContent>Remove callback</TooltipContent>
+                          </Tooltip>
+                        ) : null}
+                      </div>
                     </FormItemLayout>
                   )}
                 />

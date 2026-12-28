@@ -25,30 +25,19 @@ These values are exported from Figma as a .json file and transformed into Tailwi
 Any of these colors are available on any Tailwind utility that accepts color. For example:
 
 ```jsx
-// this uses the default foreground color for this theme
-<span className="text-foreground"></span>
-
-// this uses the 'light' foreground color for this theme (one notch 'softer' than the default)
-<span className="text-foreground-light"></span>
-
-// this uses the default warning color for this theme
-<span className="text-warning"></span>
-
-// this uses the '500' warning color
-<span className="text-warning-500"></span>
+<>
+  <span className="text-foreground">Default text</span>
+  <span className="text-foreground-light">Light text</span>
+  <span className="text-warning">Warning</span>
+  <span className="text-warning-500">Warning 500</span>
+</>
 ```
+
+<ComponentPreview name="color-usage-surface-studio" padded={false} showDottedGrid={false} />
 
 ## Shorthands
 
-We support shorthand classes for `background`, `foreground` and `border`. For example:
-
-- `text-muted` is the same as `text-foreground-muted`
-- `bg-surface` is the same as `bg-background-surface-100`
-- `border-strong` is the same as `border-border-strong`
-
-This will stop you from needing to 'double type' the same utility name.
-
-You might notice we use `foreground` and `background` as prefixes, this is only because it is a Design Token standard, where as Tailwind uses `bg` and `text`.
+Some utilities let you omit a repeated prefix. For example, `border-strong` and `border-border-strong` both use `--border-strong`.
 
 ## Mixing colors
 
@@ -56,27 +45,23 @@ Even with shorthands, remember you can use any color. For example, `foreground-l
 Similarly, background and border primitives can be used on other Tailwind utilities.
 
 ```jsx
-// use the text light color for some text
-<span className="text-light"></span>
-
-// we can use the same color for a background
-<div className="bg-foreground-light">
-    <span>I have the same background color as the above example</span>
-</div>
+<>
+  <span className="text-foreground-light">Light text</span>
+  <div className="bg-foreground-light">The same color as a background</div>
+</>
 ```
 
 ## Opacity support
 
-All colors are generated using Tailwind opacity, like `hsl(--background-default) / var(--tw-bg-opacity)`.
-This means all the color options in our themes can support opacity rules. For example:
+Add an opacity modifier to a color utility. For example, `bg-foreground/50` sets the background color to 50% opacity.
 
 ```jsx
 <div className="flex gap-3">
-  <div className="w-4 h-4 rounded-full bg-surface-300"></div>
-  <div className="w-4 h-4 rounded-full bg-surface-300/90"></div>
-  <div className="w-4 h-4 rounded-full bg-surface-300/80"></div>
-  <div className="w-4 h-4 rounded-full bg-surface-300/75"></div>
-  <div className="w-4 h-4 rounded-full bg-surface-300/50"></div>
+  <div className="w-4 h-4 rounded-full bg-foreground"></div>
+  <div className="w-4 h-4 rounded-full bg-foreground/90"></div>
+  <div className="w-4 h-4 rounded-full bg-foreground/80"></div>
+  <div className="w-4 h-4 rounded-full bg-foreground/75"></div>
+  <div className="w-4 h-4 rounded-full bg-foreground/50"></div>
 </div>
 ```
 
@@ -98,38 +83,28 @@ Note that the shade of the `DEFAULT` value on each scale pattern is variable. So
 Examples:
 
 ```jsx
-<div className="text-foreground">/div>
-<div className="text-foreground-light">/div>
-<div className="text-foreground-lighter">/div>
-<div className="text-foreground-muted">/div>
-<div className="bg-foreground-light">/div>
+<>
+  <div className="text-foreground">Default text</div>
+  <div className="text-foreground-light">Light text</div>
+  <div className="text-foreground-lighter">Lighter text</div>
+  <div className="text-foreground-muted">Muted text</div>
+  <div className="bg-foreground-light" />
+</>
 ```
 
 ---
 
 ### Background
 
-| Value                         | Usage                                                        |
-| ----------------------------- | ------------------------------------------------------------ |
-| `background-{DEFAULT}`        | Main body background (**DEFAULT** is optional)               |
-| `background-surface-100`      | Panels and surfaces on the same level of the main background |
-| `background-surface-200`      | Surfaces that overlap the main content (ex. dropdowns)       |
-| `background-surface-300`      | Surfaces that are stacked above background-surface-200       |
-| `background-alternative`      | Alternative background (inverted)                            |
-| `background-overlay`          | Overlays, Dropdowns, Popovers                                |
-| `background-control`          | Inputs, Radios, Checkboxes                                   |
-| `background-button-{DEFAULT}` | Button default                                               |
+Choose a background class based on the role of the surface.
 
-The `background` part can be omitted when used on the `bg` Tailwind utility.
-
-Examples:
-
-```
-bg-surface-100
-bg-overlay
-bg-alternative
-text-background-surface-100
-```
+| Class           | Usage                                        |
+| --------------- | -------------------------------------------- |
+| `bg-background` | Page background                              |
+| `bg-card`       | Panel that groups related content            |
+| `bg-muted`      | Translucent background for secondary details |
+| `bg-popover`    | Floating panel                               |
+| `bg-accent`     | Hover or selected state                      |
 
 ---
 

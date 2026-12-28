@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { IS_PLATFORM, useFlag } from 'common'
+import { IS_PLATFORM } from 'common'
 import { PageContainer } from 'ui-patterns/PageContainer'
 import {
   PageHeader,
@@ -9,7 +9,9 @@ import {
   PageHeaderTitle,
 } from 'ui-patterns/PageHeader'
 
+import { useIsLogVolumeControlEnabled } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
 import { subscriptionHasHipaaAddon } from '@/components/interfaces/Billing/Subscription/Subscription.utils'
+import { CollationSection } from '@/components/interfaces/Database/Collation/CollationSection'
 import { ComplianceConfig } from '@/components/interfaces/Settings/General/ComplianceConfig/ProjectComplianceMode'
 import { CustomDomainConfig } from '@/components/interfaces/Settings/General/CustomDomainConfig/CustomDomainConfig'
 import { DeleteBranchPanel } from '@/components/interfaces/Settings/General/DeleteBranchPanel'
@@ -42,7 +44,7 @@ function ProjectSettings() {
     { enabled: IS_PLATFORM }
   )
   const hasHipaaAddon = subscriptionHasHipaaAddon(subscription)
-  const isLogVolumeControlsEnabled = useFlag('enableLogVolumeControls')
+  const isLogVolumeControlsEnabled = useIsLogVolumeControlEnabled()
 
   return (
     <>
@@ -62,6 +64,7 @@ function ProjectSettings() {
           <>
             <Project />
             <ServiceVersionsSection />
+            <CollationSection />
             {isLogVolumeControlsEnabled && <LogVolumeControlSettings />}
             {/* this is only settable on compliance orgs, currently that means HIPAA orgs */}
             {!isBranch && hasHipaaAddon && <ComplianceConfig />}

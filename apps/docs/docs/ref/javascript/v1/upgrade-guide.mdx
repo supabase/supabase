@@ -42,7 +42,7 @@ _Optionally_ if you are using custom configuration with `createClient` then foll
 >
 <TabPanel id="1.0x" label="Before">
 
-```ts src/supabaseClient.ts
+```ts name=src/supabaseClient.ts
 const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
   schema: 'custom',
   persistSession: false,
@@ -52,7 +52,7 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
 </TabPanel>
 <TabPanel id="2.0x" label="After">
 
-```ts src/supabaseClient.ts
+```ts name=src/supabaseClient.ts
 const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
   db: {
     schema: 'custom',

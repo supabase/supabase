@@ -11,7 +11,6 @@ import { useEnabledIdentityProviders } from '@/hooks/misc/useEnabledIdentityProv
 import { useHydratedQuery } from '@/hooks/misc/useHydratedQuery'
 import { useInboundBranding } from '@/hooks/misc/useInboundBranding'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
-import { useSiwclaudeQueryParamOptIn } from '@/hooks/misc/useSiwclaudeQueryParamOptIn'
 import { getSignInQuery } from '@/lib/gotrue'
 import { buildStudioPageTitle } from '@/lib/page-title'
 
@@ -35,8 +34,6 @@ function SignUp() {
 }
 
 function SignUpPage() {
-  useSiwclaudeQueryParamOptIn()
-
   const [showOtherOptions, setShowOtherOptions] = useState(false)
   const [isSubmitted, setIsSubmitted] = useState(false)
   const query = useHydratedQuery()

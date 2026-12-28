@@ -6,6 +6,13 @@ vi.mock('server-only', () => {
   return {}
 })
 
+// radix measures elements with ResizeObserver, which jsdom does not have
+globalThis.ResizeObserver ??= class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+}
+
 let oldEnv: NodeJS.ProcessEnv
 
 beforeAll(() => {
