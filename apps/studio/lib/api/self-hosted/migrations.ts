@@ -41,7 +41,7 @@ const applyAndTrackMigrationsQuery = (query: string, name?: string) => {
     -- Versions are only compared as text, never parsed, so rows that aren't valid
     -- timestamps (e.g. 00000000000000_init) can't make the insert fail. Versions more
     -- than an hour ahead are ignored, so a far-future row can't block new versions. If
-    -- no second in the next hour qualifies, the version is null and the not-null
+    -- no second in the next two hours qualifies, the version is null and the not-null
     -- constraint rolls back the migration instead of applying it untracked.
     lock table supabase_migrations.schema_migrations in share row exclusive mode;
     insert into supabase_migrations.schema_migrations (version, name, statements)
@@ -60,7 +60,7 @@ const applyAndTrackMigrationsQuery = (query: string, name?: string) => {
         select candidate.version
         from window_start,
           latest,
-          generate_series(0, 3600) as offset_seconds,
+          generate_series(0, 7200) as offset_seconds,
           lateral (
             select to_char(
               window_start.ts + make_interval(secs => offset_seconds),
