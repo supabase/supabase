@@ -6,6 +6,7 @@ import { STORAGE_ROW_STATUS, STORAGE_VIEWS } from '../Storage.constants'
 import type { StorageColumn, StorageItem, StorageItemWithColumn } from '../Storage.types'
 import { useArchivedFilesContext } from './ArchivedFilesContext'
 import { getArchivedOverlayItems } from './archivedOverlay.utils'
+import { mergeColumnRows } from './columnOverlay.utils'
 import { FileExplorerColumn } from './FileExplorerColumn'
 import { compareStorageItems } from './StorageExplorer.utils'
 import { useStoragePreference } from './useStoragePreference'
@@ -42,11 +43,26 @@ export const FileExplorer = ({
   const isPreviewOpen = !!snap.selectedFilePreview
   const { isOverlayEnabled, archivedObjects } = useArchivedFilesContext()
 
+  const { pendingRows, rowOverrides } = snap
+
+  // Browser-only rows go in first, so the archived overlay below treats them like live rows.
+  const mergedColumns = useMemo(
+    () =>
+      columns.map((column) => {
+        const items = mergeColumnRows(column.items, {
+          pendingRows: pendingRows[column.path],
+          rowOverrides: rowOverrides[column.path],
+        })
+        return items === column.items ? column : { ...column, items }
+      }),
+    [columns, pendingRows, rowOverrides]
+  )
+
   const overlaidColumns = useMemo(() => {
-    if (!isOverlayEnabled || archivedObjects.length === 0) return columns
+    if (!isOverlayEnabled || archivedObjects.length === 0) return mergedColumns
     const compare = compareStorageItems({ column: sortBy, order: sortByOrder })
 
-    return columns.map((column) => {
+    return mergedColumns.map((column) => {
       const folderSegments = column.path.split('/').filter((segment) => segment !== '')
       const archivedItems = getArchivedOverlayItems({
         folderSegments,
@@ -61,7 +77,7 @@ export const FileExplorer = ({
       )
       return { ...column, items }
     })
-  }, [columns, archivedObjects, isOverlayEnabled, sortBy, sortByOrder])
+  }, [mergedColumns, archivedObjects, isOverlayEnabled, sortBy, sortByOrder])
 
   // Keep the deepest column in view. Also re-runs when the preview pane opens, since it
   // takes 450px off the container and would otherwise hide the column it belongs to.

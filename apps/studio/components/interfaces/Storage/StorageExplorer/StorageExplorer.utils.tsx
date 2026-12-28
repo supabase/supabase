@@ -103,7 +103,7 @@ export function validateFolderName(name: string): string | null {
  * When `columnIndex` is omitted it defaults to the last column.
  */
 export function sanitizeNameForDuplicateInColumn(
-  state: Pick<StorageExplorerState, 'columns'>,
+  state: Pick<StorageExplorerState, 'columns' | 'getColumnItems'>,
   {
     columnIndex,
     ...options
@@ -119,7 +119,10 @@ export function sanitizeNameForDuplicateInColumn(
   }
 ): string | null {
   const columnIndex_ = columnIndex !== undefined ? columnIndex : state.columns.length - 1
-  return sanitizeNameForDuplicate(state.columns[columnIndex_].items, options)
+  return sanitizeNameForDuplicate(
+    state.getColumnItems(state.columns[columnIndex_].path) ?? [],
+    options
+  )
 }
 
 /** `sanitizeNameForDuplicateInColumn` for callers that hold a column's items rather than the store. */

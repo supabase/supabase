@@ -99,6 +99,8 @@ describe('FileExplorer horizontal scroll', () => {
     mockUseStoragePreference.mockReturnValue({ view: STORAGE_VIEWS.COLUMNS })
     mockUseStorageExplorerStateSnapshot.mockReturnValue({
       projectRef: 'test-ref',
+      pendingRows: {},
+      rowOverrides: {},
       selectedFilePreview: undefined,
     })
   })
@@ -127,6 +129,8 @@ describe('FileExplorer horizontal scroll', () => {
     act(() => {
       mockUseStorageExplorerStateSnapshot.mockReturnValue({
         projectRef: 'test-ref',
+        pendingRows: {},
+        rowOverrides: {},
         selectedFilePreview: { id: 'file-1', name: 'app icon-2.svg', columnIndex: 3 },
       })
       applyLayout(container, { columnCount: 4, isPreviewOpen: true })
@@ -173,6 +177,8 @@ describe('FileExplorer archived overlay', () => {
     })
     mockUseStorageExplorerStateSnapshot.mockReturnValue({
       projectRef: 'test-ref',
+      pendingRows: {},
+      rowOverrides: {},
       selectedFilePreview: undefined,
     })
     mockUseArchivedFilesContext.mockReturnValue({

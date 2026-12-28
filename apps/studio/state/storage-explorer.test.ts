@@ -115,7 +115,9 @@ describe('fetchFoldersByPath', () => {
     })
 
     expect(missingPaths).toEqual([])
-    expect(state.columns[0]?.items.map((item) => item.name)).toEqual(['shared'])
+    expect(state.getColumnItems(state.columns[0]!.path)?.map((item) => item.name)).toEqual([
+      'shared',
+    ])
     expect(state.openedFolders.map((folder) => folder.name)).toEqual(['shared'])
   })
 })
@@ -299,7 +301,7 @@ describe('fetchMoreFolderContents', () => {
       makeObject(`file-${String(i).padStart(3, '0')}.txt`)
     )
     const listing = [makeObject(EMPTY_PLACEHOLDER), ...files]
-    const requestedCursors = mockPaginatedListing(listing)
+    const requestedCursors = mockPaginatedListing(listing, 'docs')
 
     const state = createState(makeBucket('bucket-a'))
     state.columns = [
@@ -310,6 +312,19 @@ describe('fetchMoreFolderContents', () => {
         status: STORAGE_ROW_STATUS.READY,
         items: [],
         cursor: null,
+      },
+    ]
+    state.openedFolders = [
+      {
+        id: null,
+        name: 'docs',
+        type: STORAGE_ROW_TYPES.FOLDER,
+        status: STORAGE_ROW_STATUS.READY,
+        metadata: null,
+        created_at: null,
+        updated_at: null,
+        last_accessed_at: null,
+        isCorrupted: false,
       },
     ]
     await state.fetchFolderContents({
@@ -327,7 +342,7 @@ describe('fetchMoreFolderContents', () => {
 
     await state.fetchMoreFolderContents({ index: 1, column: state.columns[1]! })
 
-    const names = state.columns[1]?.items.map((item) => item.name)
+    const names = state.getColumnItems(state.columns[1]!.path)?.map((item) => item.name)
     expect(names).toEqual(['aaa', ...files.map((file) => file.name)])
     expect(requestedCursors).toEqual([undefined, files[PAGE_SIZE - 2].name])
   })
@@ -364,7 +379,7 @@ describe('fetchMoreFolderContents', () => {
       state.updateFolderAfterEdit({ folderName: 'new-folder', columnIndex: 0 })
       await state.fetchMoreFolderContents({ index: 0, column: state.columns[0]! })
 
-      expect(state.columns[0]?.items.map((item) => item.name)).toEqual([
+      expect(state.getColumnItems(state.columns[0]!.path)?.map((item) => item.name)).toEqual([
         'new-folder',
         'page-2.txt',
         'page-1.txt',
@@ -482,7 +497,7 @@ describe('fetchMoreFolderContents', () => {
     await state.addNewFolder({ folderName: 'aaa-new', columnIndex: 1 })
     await state.fetchMoreFolderContents({ index: 1, column: state.columns[1]! })
 
-    expect(state.columns[1]?.items.map((item) => item.name)).toEqual([
+    expect(state.getColumnItems(state.columns[1]!.path)?.map((item) => item.name)).toEqual([
       'aaa-new',
       ...files.map((file) => file.name),
     ])
@@ -807,12 +822,15 @@ describe('temp rows', () => {
 
   function createStateWithColumns(...columns: StorageItem[][]) {
     const state = createState(makeBucket('bucket-a'))
-    state.columns = columns.map(makeColumn)
+    state.columns = columns.map((items, index) => ({ ...makeColumn(items), path: `col-${index}` }))
     return state
   }
 
+  const rows = (state: ReturnType<typeof createState>, columnIndex: number) =>
+    state.getColumnItems(state.columns[columnIndex]?.path ?? '') ?? []
+
   const names = (state: ReturnType<typeof createState>, columnIndex: number) =>
-    state.columns[columnIndex]?.items.map((item) => item.name)
+    rows(state, columnIndex).map((item) => item.name)
 
   describe('addTempRow', () => {
     const tempRow = {
@@ -841,11 +859,59 @@ describe('temp rows', () => {
       const state = createStateWithColumns([])
       state.addTempRow({ ...tempRow, columnIndex: 0 })
 
-      expect(state.columns[0]?.items[0]).not.toHaveProperty('id')
-      expect(state.columns[0]?.items[0]).toMatchObject({
+      expect(rows(state, 0)[0]).not.toHaveProperty('id')
+      expect(rows(state, 0)[0]).toMatchObject({
         type: STORAGE_ROW_TYPES.FOLDER,
         status: STORAGE_ROW_STATUS.EDITING,
       })
+    })
+  })
+
+  describe('overlay', () => {
+    it('leaves the server columns untouched', () => {
+      const state = createStateWithColumns([makeFile('a.png')])
+      state.addNewFolderPlaceholder(0)
+      state.updateRowStatus({ name: 'a.png', status: STORAGE_ROW_STATUS.LOADING, columnIndex: 0 })
+
+      expect(state.columns[0]?.items).toEqual([makeFile('a.png')])
+    })
+
+    it('keeps rows keyed to their folder when the columns change underneath', () => {
+      const state = createStateWithColumns([makeFile('a.png')], [makeFile('b.png')])
+      state.addTempRow({
+        type: STORAGE_ROW_TYPES.FILE,
+        name: 'up.png',
+        status: STORAGE_ROW_STATUS.LOADING,
+        columnIndex: 1,
+        metadata: null,
+      })
+      state.popColumnAtIndex(0)
+      state.pushColumnAtIndex(makeColumn([makeFile('b.png')]), 0)
+      state.columns[1].path = 'col-1'
+
+      expect(names(state, 1)).toEqual(['b.png', 'up.png'])
+    })
+
+    it('drops a row override once the row is ready again', () => {
+      const state = createStateWithColumns([makeFile('a.png')])
+      state.updateRowStatus({ name: 'a.png', status: STORAGE_ROW_STATUS.LOADING, columnIndex: 0 })
+      state.updateRowStatus({ name: 'a.png', status: STORAGE_ROW_STATUS.READY, columnIndex: 0 })
+
+      expect(state.rowOverrides).toEqual({})
+    })
+
+    it('shows the optimistic name under the original name and reverts on ready', () => {
+      const state = createStateWithColumns([makeFile('a.png')])
+      state.updateRowStatus({
+        name: 'a.png',
+        status: STORAGE_ROW_STATUS.LOADING,
+        columnIndex: 0,
+        updatedName: 'b.png',
+      })
+      expect(names(state, 0)).toEqual(['b.png'])
+
+      state.updateRowStatus({ name: 'a.png', status: STORAGE_ROW_STATUS.READY, columnIndex: 0 })
+      expect(names(state, 0)).toEqual(['a.png'])
     })
   })
 
@@ -854,7 +920,7 @@ describe('temp rows', () => {
       const state = createStateWithColumns([makeFile('a.png')])
       state.addNewFolderPlaceholder(0)
 
-      expect(state.columns[0]?.items[0]).toMatchObject({
+      expect(rows(state, 0)[0]).toMatchObject({
         name: 'Untitled folder',
         type: STORAGE_ROW_TYPES.FOLDER,
         status: STORAGE_ROW_STATUS.EDITING,
@@ -912,11 +978,11 @@ describe('temp rows', () => {
       )
       state.updateRowStatus({ name: 'a.png', status: STORAGE_ROW_STATUS.LOADING, columnIndex: 0 })
 
-      expect(state.columns[0]?.items.map((item) => item.status)).toEqual([
+      expect(rows(state, 0).map((item) => item.status)).toEqual([
         STORAGE_ROW_STATUS.LOADING,
         STORAGE_ROW_STATUS.READY,
       ])
-      expect(state.columns[1]?.items[0]?.status).toBe(STORAGE_ROW_STATUS.READY)
+      expect(rows(state, 1)[0]?.status).toBe(STORAGE_ROW_STATUS.READY)
     })
 
     it('renames the row when given an updatedName', () => {
@@ -947,8 +1013,8 @@ describe('temp rows', () => {
       const state = createStateWithColumns([makeFile('a.png')], [makeFile('a.png')])
       state.updateRowStatus({ name: 'a.png', status: STORAGE_ROW_STATUS.LOADING })
 
-      expect(state.columns[0]?.items[0]?.status).toBe(STORAGE_ROW_STATUS.READY)
-      expect(state.columns[1]?.items[0]?.status).toBe(STORAGE_ROW_STATUS.LOADING)
+      expect(rows(state, 0)[0]?.status).toBe(STORAGE_ROW_STATUS.READY)
+      expect(rows(state, 1)[0]?.status).toBe(STORAGE_ROW_STATUS.LOADING)
     })
   })
 
@@ -958,7 +1024,7 @@ describe('temp rows', () => {
       state.addNewFolderPlaceholder(0)
       state.updateFolderAfterEdit({ folderName: 'docs', columnIndex: 0 })
 
-      const [folder, file] = state.columns[0]!.items
+      const [folder, file] = rows(state, 0)
       expect(folder).toMatchObject({
         name: 'docs',
         type: STORAGE_ROW_TYPES.FOLDER,
@@ -980,7 +1046,7 @@ describe('temp rows', () => {
         status: STORAGE_ROW_STATUS.LOADING,
       })
 
-      expect(state.columns[0]?.items[0]?.status).toBe(STORAGE_ROW_STATUS.LOADING)
+      expect(rows(state, 0)[0]?.status).toBe(STORAGE_ROW_STATUS.LOADING)
     })
 
     it('targets the deepest column when no column index is given', () => {
@@ -989,11 +1055,11 @@ describe('temp rows', () => {
       state.addNewFolderPlaceholder(1)
       state.updateFolderAfterEdit({ folderName: 'docs' })
 
-      expect(state.columns[0]?.items[0]).toMatchObject({
+      expect(rows(state, 0)[0]).toMatchObject({
         name: 'Untitled folder',
         status: STORAGE_ROW_STATUS.EDITING,
       })
-      expect(state.columns[1]?.items[0]).toMatchObject({
+      expect(rows(state, 1)[0]).toMatchObject({
         name: 'docs',
         status: STORAGE_ROW_STATUS.READY,
       })

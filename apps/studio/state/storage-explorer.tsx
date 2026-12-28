@@ -17,6 +17,11 @@ import {
   StorageItemWithColumn,
 } from '@/components/interfaces/Storage/Storage.types'
 import {
+  mergeColumnRows,
+  type PendingRow,
+  type RowOverride,
+} from '@/components/interfaces/Storage/StorageExplorer/columnOverlay.utils'
+import {
   EMPTY_FOLDER_PLACEHOLDER_FILE_NAME,
   formatFolderItemsV2,
   getPathAlongFoldersToIndex,
@@ -140,11 +145,11 @@ export function createStorageExplorerState({
     projectRef,
     resumableUploadUrl,
     getSelectedBucket: () => state.selectedBucket,
-    getColumnItems: (columnIndex) => state.columns?.[columnIndex]?.items,
+    getColumnItems: (path) => state.getColumnItems(path),
     getColumnPath: (columnIndex) => state.columns?.[columnIndex]?.path,
     getOpenedFolderPath: (columnIndex) => getPathAlongFoldersToIndex(state, columnIndex),
-    addTempRow: (args) => state.addTempRow(args),
-    updateRowStatus: (args) => state.updateRowStatus(args),
+    addTempRow: ({ path, ...row }) => state.addPendingRow(path, row),
+    updateRowStatus: ({ path, ...args }) => state.setRowStatus(path, args),
     refetch: () => state.refetchAllOpenedFolders(),
   }
 
@@ -170,7 +175,25 @@ export function createStorageExplorerState({
       }
     },
 
+    /** Server data only; rows that exist just in the browser live in the overlay below. */
     columns: [] as StorageColumn[],
+    /** Browser-only rows (new-folder placeholder, files mid-upload), keyed by folder path. */
+    pendingRows: {} as Record<string, PendingRow[]>,
+    /** Status and optimistic name of rows the server lists, keyed by folder path then row name. */
+    rowOverrides: {} as Record<string, Record<string, RowOverride>>,
+    clearOverlay: () => {
+      state.pendingRows = {}
+      state.rowOverrides = {}
+    },
+    /** A column's rows as rendered, with the overlay merged in. */
+    getColumnItems: (path: string): StorageItem[] | undefined => {
+      const column = state.columns.find((col) => col.path === path)
+      if (!column) return undefined
+      return mergeColumnRows(column.items, {
+        pendingRows: state.pendingRows[path],
+        rowOverrides: state.rowOverrides[path],
+      })
+    },
     popColumn: () => {
       state.abortApiCalls()
       state.columns = state.columns.slice(0, state.getLatestColumnIndex())
@@ -331,7 +354,11 @@ export function createStorageExplorerState({
         })
       }
 
-      const newFolder = state.columns[columnIndex]?.items?.find((x) => x?.name === formattedName)
+      const columnPath = state.columns[columnIndex]?.path
+      const newFolder =
+        columnPath === undefined
+          ? undefined
+          : state.getColumnItems(columnPath)?.find((x) => x?.name === formattedName)
       if (newFolder) state.openFolder(columnIndex, newFolder)
     },
 
@@ -562,6 +589,8 @@ export function createStorageExplorerState({
 
       // Package into columns and update this.columns
       state.columns = formattedFolders
+      // The listings are fresh, so rows layered over the previous ones no longer apply.
+      state.clearOverlay()
 
       // Update openedFolders as well
       const missingPaths: string[] = []
@@ -772,30 +801,25 @@ export function createStorageExplorerState({
       columnIndex?: number
       status?: STORAGE_ROW_STATUS
     }) => {
-      const columnIndex_ = columnIndex !== undefined ? columnIndex : state.getLatestColumnIndex()
-      const updatedColumns = state.columns.map((column, idx) => {
-        if (idx === columnIndex_) {
-          const updatedItems = column.items.map((item): StorageItem => {
-            if (item.status === STORAGE_ROW_STATUS.EDITING) {
-              const currentTime = new Date().toISOString()
-              return {
-                ...item,
-                status,
-                name: folderName,
-                created_at: currentTime,
-                last_accessed_at: currentTime,
-                updated_at: currentTime,
-                metadata: null,
-                id: null,
-              }
-            }
-            return item
-          })
-          return { ...column, items: updatedItems }
+      const path = state.getColumnPathAt(columnIndex)
+      const pendingRows = path === undefined ? undefined : state.pendingRows[path]
+      if (path === undefined || !pendingRows) return
+
+      state.pendingRows[path] = pendingRows.map((row) => {
+        if (row.item.status !== STORAGE_ROW_STATUS.EDITING) return row
+        const currentTime = new Date().toISOString()
+        const item: StorageItem = {
+          ...row.item,
+          status,
+          name: folderName,
+          created_at: currentTime,
+          last_accessed_at: currentTime,
+          updated_at: currentTime,
+          metadata: null,
+          id: null,
         }
-        return column
+        return { ...row, item }
       })
-      state.columns = updatedColumns
     },
 
     openFolder: async (columnIndex: number, folder: StorageItem) => {
@@ -1061,7 +1085,7 @@ export function createStorageExplorerState({
     // ======== UI Helper functions ========
 
     selectRangeItems: (columnIndex: number, toItemId: string | null) => {
-      const columnItems = state.columns[columnIndex].items
+      const columnItems = state.getColumnItems(state.columns[columnIndex].path) ?? []
       // Addressed by id, not by the row's own position: the rendered column can carry
       // archived rows this list has never held, which shifts every index below them.
       const toItemIndex = toItemId === null ? -1 : findIndex(columnItems, { id: toItemId })
@@ -1100,13 +1124,33 @@ export function createStorageExplorerState({
       }
     },
 
+    /** `columnIndex` omitted means the deepest column; `undefined` when no such column is open. */
+    getColumnPathAt: (columnIndex?: number) =>
+      state.columns[columnIndex !== undefined ? columnIndex : state.getLatestColumnIndex()]?.path,
+
+    addPendingRow: (
+      path: string,
+      {
+        type,
+        name,
+        status,
+        metadata,
+        isPrepend = false,
+      }: {
+        type: STORAGE_ROW_TYPES
+        name: string
+        status: STORAGE_ROW_STATUS
+        metadata: StorageItemMetadata | null
+        isPrepend?: boolean
+      }
+    ) => {
+      const item = { type, name, status, metadata } as StorageItem
+      state.pendingRows[path] = [...(state.pendingRows[path] ?? []), { item, isPrepend }]
+    },
+
     addTempRow: ({
-      type,
-      name,
-      status,
       columnIndex,
-      metadata,
-      isPrepend = false,
+      ...row
     }: {
       type: STORAGE_ROW_TYPES
       name: string
@@ -1115,28 +1159,52 @@ export function createStorageExplorerState({
       metadata: StorageItemMetadata | null
       isPrepend?: boolean
     }) => {
-      const updatedColumns = state.columns.map((column, idx) => {
-        if (idx === columnIndex) {
-          const tempRow = { type, name, status, metadata } as StorageItem
-          const updatedItems = isPrepend
-            ? [tempRow].concat(column.items)
-            : column.items.concat([tempRow])
-          return { ...column, items: updatedItems }
-        }
-        return column
-      })
-      state.columns = updatedColumns
+      const path = state.getColumnPathAt(columnIndex)
+      if (path !== undefined) state.addPendingRow(path, row)
     },
 
     removeTempRows: (columnIndex: number) => {
-      const updatedColumns = state.columns.map((column, idx) => {
-        if (idx === columnIndex) {
-          const updatedItems = column.items.filter((item) => has(item, 'id'))
-          return { ...column, items: updatedItems }
-        }
-        return column
-      })
-      state.columns = updatedColumns
+      const path = state.getColumnPathAt(columnIndex)
+      const pendingRows = path === undefined ? undefined : state.pendingRows[path]
+      if (path === undefined || !pendingRows) return
+
+      // A row that has an id key, even a null one, is a folder that was just created.
+      const remaining = pendingRows.filter((row) => has(row.item, 'id'))
+      if (remaining.length > 0) state.pendingRows[path] = remaining
+      else delete state.pendingRows[path]
+    },
+
+    setRowStatus: (
+      path: string,
+      {
+        name,
+        status,
+        updatedName,
+      }: { name: string; status: STORAGE_ROW_STATUS; updatedName?: string }
+    ) => {
+      const pendingRows = state.pendingRows[path]
+      if (pendingRows?.some((row) => row.item.name === name)) {
+        state.pendingRows[path] = pendingRows.map((row) =>
+          row.item.name === name
+            ? { ...row, item: { ...row.item, status, ...(updatedName && { name: updatedName }) } }
+            : row
+        )
+        return
+      }
+
+      // Server rows are READY, so that override is just the absence of one.
+      if (status === STORAGE_ROW_STATUS.READY && !updatedName) {
+        const overrides = state.rowOverrides[path]
+        if (!overrides) return
+        delete overrides[name]
+        if (Object.keys(overrides).length === 0) delete state.rowOverrides[path]
+        return
+      }
+
+      state.rowOverrides[path] = {
+        ...state.rowOverrides[path],
+        [name]: { status, ...(updatedName && { updatedName }) },
+      }
     },
 
     updateRowStatus: ({
@@ -1150,23 +1218,8 @@ export function createStorageExplorerState({
       columnIndex?: number
       updatedName?: string
     }) => {
-      const columnIndex_ = columnIndex !== undefined ? columnIndex : state.getLatestColumnIndex()
-      const updatedColumns = state.columns.map((column, idx) => {
-        if (idx === columnIndex_) {
-          const updatedColumnItems = column.items.map((item) => {
-            return item.name === name
-              ? {
-                  ...item,
-                  status,
-                  ...(updatedName && { name: updatedName }),
-                }
-              : item
-          })
-          return { ...column, items: updatedColumnItems }
-        }
-        return column
-      })
-      state.columns = updatedColumns
+      const path = state.getColumnPathAt(columnIndex)
+      if (path !== undefined) state.setRowStatus(path, { name, status, updatedName })
     },
   })
 

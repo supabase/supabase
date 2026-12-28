@@ -147,7 +147,8 @@ describe('sanitizeNameForDuplicateInColumn', () => {
   // Build a state with one column per array of item overrides.
   // e.g. makeState([['a.txt'], ['b.txt', 'c.txt']]) → two columns
   function makeState(columns: Array<Array<Partial<StorageItem>>>) {
-    return {
+    const state = {
+      getColumnItems: (path: string) => state.columns.find((column) => column.path === path)?.items,
       columns: columns.map((columnItems, i) => ({
         id: null,
         name: `col-${i}`,
@@ -168,6 +169,7 @@ describe('sanitizeNameForDuplicateInColumn', () => {
         })),
       })),
     }
+    return state
   }
 
   it('returns the original name when there is no conflict', () => {
