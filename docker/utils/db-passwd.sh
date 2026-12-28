@@ -13,7 +13,7 @@
 # - No hardcoded values for database service and admin user
 # - Use .env for the admin user and database service port
 # - Change the password of supabase_read_only_user only if the role already has
-#   one and .env has POSTGRES_PASSWORD_READ_ONLY
+#   one and POSTGRES_PASSWORD_READ_ONLY is not empty in .env
 # - Print all values and confirm before updating
 # - Stop on any errors
 #
@@ -91,26 +91,7 @@ if ! test -t 0; then
     exit 0
 fi
 
-# Without a password the read-only role can't log in. Don't turn that on here.
-read_only_role_has_passwd=$(docker compose exec -T "$db_srv_name" \
-  psql -U "$db_admin_user" -d "_supabase" -tAc \
-  "select 1 from pg_authid where rolname = 'supabase_read_only_user' and rolpassword is not null" \
-  < /dev/null)
-
-new_read_only_passwd=""
-read_only_sql=""
-env_updates="s|^POSTGRES_PASSWORD=.*$|POSTGRES_PASSWORD=$new_passwd|"
-if [ "$read_only_role_has_passwd" = "1" ] && grep -q "^POSTGRES_PASSWORD_READ_ONLY=" .env; then
-    new_read_only_passwd="$(openssl rand -hex 16)"
-    read_only_sql="alter user supabase_read_only_user with password '${new_read_only_passwd}';"
-    env_updates="$env_updates
-s|^POSTGRES_PASSWORD_READ_ONLY=.*$|POSTGRES_PASSWORD_READ_ONLY=$new_read_only_passwd|"
-fi
-
 echo "New database password: $new_passwd"
-if [ -n "$new_read_only_passwd" ]; then
-    echo "New read-only role password: $new_read_only_passwd"
-fi
 echo ""
 
 printf "Update database passwords? (y/N) "
@@ -126,6 +107,28 @@ esac
 
 echo "Updating passwords..."
 echo "Connecting to the database service container..."
+
+# Without a password the read-only role can't log in. Don't turn that on here.
+# Check after the prompt: the password could be removed while it waits.
+read_only_role_has_passwd=$(docker compose exec -T "$db_srv_name" \
+  psql -U "$db_admin_user" -d "_supabase" -tAc \
+  "select 1 from pg_authid where rolname = 'supabase_read_only_user' and rolpassword is not null" \
+  < /dev/null)
+
+read_only_sql=""
+env_updates="s|^POSTGRES_PASSWORD=.*$|POSTGRES_PASSWORD=$new_passwd|"
+if [ "$read_only_role_has_passwd" = "1" ]; then
+    if grep -q "^POSTGRES_PASSWORD_READ_ONLY=." .env; then
+        new_read_only_passwd="$(openssl rand -hex 16)"
+        read_only_sql="alter user supabase_read_only_user with password '${new_read_only_passwd}';"
+        env_updates="$env_updates
+s|^POSTGRES_PASSWORD_READ_ONLY=.*$|POSTGRES_PASSWORD_READ_ONLY=$new_read_only_passwd|"
+        echo "New read-only role password: $new_read_only_passwd"
+    else
+        echo "Not changing the password of supabase_read_only_user:"
+        echo "POSTGRES_PASSWORD_READ_ONLY is not set in .env. See CONFIG.md."
+    fi
+fi
 
 docker compose exec -T "$db_srv_name" psql -U "$db_admin_user" -d "_supabase" -v ON_ERROR_STOP=1 <<EOF
 alter user anon with password '${new_passwd}';

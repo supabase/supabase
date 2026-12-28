@@ -647,21 +647,23 @@ echo "--- Read-only database role ---"
 read_only_password=$(grep '^POSTGRES_PASSWORD_READ_ONLY=' .env | cut -d= -f2-)
 if ! command -v docker >/dev/null 2>&1; then
     echo "  SKIP: docker not available"
-elif [ -z "$read_only_password" ]; then
-    echo "  SKIP: POSTGRES_PASSWORD_READ_ONLY not set"
 else
     # Connect to the 'db' host: connections over localhost don't ask for a password
     read_only_psql() {
         docker exec -e PGPASSWORD="$1" supabase-db \
             psql "host=db user=supabase_read_only_user dbname=postgres" -tAc "$2" 2>&1 || true
     }
-    check "Read-only role logs in with its own password" "supabase_read_only_user" \
-        "$(read_only_psql "$read_only_password" "select current_user;")"
     check "Read-only role rejects POSTGRES_PASSWORD" "1" \
         "$(read_only_psql "$pg_password" "select 1;" | grep -c "password authentication failed")"
-    check "Read-only role can't write" "1" \
-        "$(read_only_psql "$read_only_password" "delete from auth.users where false;" \
-            | grep -cE "read-only transaction|permission denied")"
+    if [ -z "$read_only_password" ]; then
+        echo "  SKIP: POSTGRES_PASSWORD_READ_ONLY not set"
+    else
+        check "Read-only role logs in with its own password" "supabase_read_only_user" \
+            "$(read_only_psql "$read_only_password" "select current_user;")"
+        check "Read-only role can't write" "1" \
+            "$(read_only_psql "$read_only_password" "delete from auth.users where false;" \
+                | grep -cE "read-only transaction|permission denied")"
+    fi
 fi
 
 # ---------------------------------------------
