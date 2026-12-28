@@ -12,6 +12,8 @@
     "@supabase/supabase-js": "catalog:"
   },
   "devDependencies": {
+    "@aws-sdk/client-s3": "^3.1041.0",
+    "@aws-sdk/s3-request-presigner": "^3.1041.0",
     "@types/node": "catalog:",
     "oxlint": "catalog:",
     "oxlint-config-supabase": "workspace:*",

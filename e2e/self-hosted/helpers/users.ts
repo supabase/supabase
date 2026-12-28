@@ -1,3 +1,5 @@
+import type { SupabaseClient } from '@supabase/supabase-js'
+
 import { publishableClient, secretClient } from './clients.ts'
 import { addSecret, redact } from './env.ts'
 import { onCleanup, uniqueName } from './names.ts'
@@ -26,9 +28,13 @@ export function removeUserOnCleanup(id: string): void {
 
 /**
  * Creates a confirmed user through the admin API, so it works whatever the
- * stack's email settings are, and removes it when the test file ends.
+ * stack's email settings are, and removes it when the test file ends. With
+ * `keep`, the removal is left to the caller.
  */
-export async function createTestUser(label = 'user'): Promise<TestUser> {
+export async function createTestUser(
+  label = 'user',
+  options: { keep?: boolean } = {}
+): Promise<TestUser> {
   const email = testEmail(label)
   const { data, error } = await secretClient().auth.admin.createUser({
     email,
@@ -36,17 +42,31 @@ export async function createTestUser(label = 'user'): Promise<TestUser> {
     email_confirm: true,
   })
   if (error) throw new Error(`Could not create a test user: ${redact(error.message)}`)
-  removeUserOnCleanup(data.user.id)
+  if (!options.keep) removeUserOnCleanup(data.user.id)
   return { id: data.user.id, email, password: TEST_PASSWORD }
 }
 
-/** Signs a user in and returns the access token, as Auth signed it. */
-export async function signIn(user: TestUser): Promise<string> {
-  const { data, error } = await publishableClient().auth.signInWithPassword(user)
+async function signInWith(client: SupabaseClient, user: TestUser): Promise<string> {
+  const { data, error } = await client.auth.signInWithPassword({
+    email: user.email,
+    password: user.password,
+  })
   if (error) throw new Error(`Could not sign in a test user: ${redact(error.message)}`)
   addSecret(data.session.access_token)
   addSecret(data.session.refresh_token)
   return data.session.access_token
+}
+
+/** Signs a user in and returns the access token, as Auth signed it. */
+export function signIn(user: TestUser): Promise<string> {
+  return signInWith(publishableClient(), user)
+}
+
+/** A supabase-js client that acts as the user: it is signed in, and sends the user's token. */
+export async function signedInClient(user: TestUser): Promise<SupabaseClient> {
+  const client = publishableClient()
+  await signInWith(client, user)
+  return client
 }
 
 let session: Promise<string> | undefined

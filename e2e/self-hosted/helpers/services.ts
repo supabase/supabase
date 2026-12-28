@@ -2,7 +2,7 @@ import { describe, inject, test } from 'vitest'
 
 import { config, type Gateway, type Pooler, type Service, type StorageBackend } from './config.ts'
 import type { DockerTier } from './docker.ts'
-import { flags } from './env.ts'
+import { baseUrl, flags, publicUrl } from './env.ts'
 
 export { config } from './config.ts'
 export type { Gateway, Pooler, Service, StackConfig, StorageBackend } from './config.ts'
@@ -38,6 +38,17 @@ export const need = {
     return config.storageBackend === backend
       ? null
       : `the Storage backend is ${config.storageBackend}, not ${backend}`
+  },
+  /**
+   * The suite reaches the stack under the host of its public URL. Storage
+   * checks the signature of an S3 request against that host, whatever
+   * address the request came in on, so an S3 client has to use it.
+   */
+  publicHost(): Unmet {
+    const host = publicUrl === undefined ? undefined : URL.parse(publicUrl)?.host
+    return host === new URL(baseUrl).host
+      ? null
+      : 'S3 requests have to be sent to the host of SUPABASE_PUBLIC_URL, and the base URL is another'
   },
   /** Docker and the stack's files on this host: container state, logs, `psql`. */
   docker(): Unmet {

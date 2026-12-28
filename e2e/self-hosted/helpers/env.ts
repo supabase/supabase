@@ -71,6 +71,13 @@ const vars = loadStackVars(stackDir)
 /** Base URL of the stack, without a trailing slash. */
 export const baseUrl = resolveBaseUrl(vars)
 
+/**
+ * The URL the stack itself is set up with, `SUPABASE_PUBLIC_URL`, without a
+ * trailing slash. `undefined` when the stack's `.env` doesn't set it. It is
+ * the base URL unless `SELF_HOSTED_BASE_URL` names another address.
+ */
+export const publicUrl = vars.SUPABASE_PUBLIC_URL?.trim().replace(/\/+$/, '') || undefined
+
 /** A variable from the stack's `.env`, or `undefined` when it is unset or empty. */
 export function stackVar(name: string): string | undefined {
   return vars[name] || undefined
@@ -120,6 +127,19 @@ export const dashboard = {
   },
   get password() {
     return requireStackVar('DASHBOARD_PASSWORD')
+  },
+}
+
+/** What an S3 client needs to sign a request for Storage's S3 protocol endpoint. */
+export const s3Protocol = {
+  get accessKeyId() {
+    return requireStackVar('S3_PROTOCOL_ACCESS_KEY_ID')
+  },
+  get secretAccessKey() {
+    return requireStackVar('S3_PROTOCOL_ACCESS_KEY_SECRET')
+  },
+  get region() {
+    return requireStackVar('REGION')
   },
 }
 
@@ -181,7 +201,8 @@ export function redact(text: string): string {
 
 /**
  * Fails when the stack's `.env` lacks a credential the suite uses in every
- * run. Called once, from the global setup.
+ * run, or what an S3 client needs to sign a request. Called once, from the
+ * global setup.
  */
 export function assertCredentials(): void {
   const hints: Record<string, string> = {
@@ -191,6 +212,9 @@ export function assertCredentials(): void {
     SERVICE_ROLE_KEY: 'run `sh utils/generate-keys.sh --update-env`',
     DASHBOARD_USERNAME: 'set it in .env',
     DASHBOARD_PASSWORD: 'set it in .env',
+    S3_PROTOCOL_ACCESS_KEY_ID: 'set it in .env, as in .env.example',
+    S3_PROTOCOL_ACCESS_KEY_SECRET: 'set it in .env, as in .env.example',
+    REGION: 'set it in .env, as in .env.example',
   }
   const missing = Object.keys(hints).filter((name) => stackVar(name) === undefined)
   if (missing.length > 0) {
