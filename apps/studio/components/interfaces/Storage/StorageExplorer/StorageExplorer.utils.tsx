@@ -2,13 +2,19 @@ import { escapeRegExp } from 'lodash'
 import { toast } from 'sonner'
 import { copyToClipboard } from 'ui'
 
-import { STORAGE_ROW_STATUS, STORAGE_ROW_TYPES } from '../Storage.constants'
+import {
+  STORAGE_ROW_STATUS,
+  STORAGE_ROW_TYPES,
+  STORAGE_SORT_BY,
+  STORAGE_SORT_BY_ORDER,
+} from '../Storage.constants'
 import { StorageItem, StorageItemMetadata } from '../Storage.types'
 import { inverseValidObjectKeyRegex, validObjectKeyRegex } from '../Storage.utils'
 import {
   willRetainVersionOnWrite,
   type BucketVersioningState,
 } from '../StorageVersioning.constants'
+import type { StorageObjectsPage } from '@/data/storage/bucket-objects-infinite-query'
 import type { StorageObject } from '@/data/storage/bucket-objects-list-mutation'
 import { BASE_PATH } from '@/lib/constants'
 import type { StorageExplorerState } from '@/state/storage-explorer'
@@ -281,7 +287,7 @@ export const calculateTotalRemainingTime = (progresses: UploadProgress[]) => {
   return totalRemainingTime
 }
 
-export const formatFolderItems = (
+const formatFolderItems = (
   items: readonly StorageObject[] = [],
   prefix?: string
 ): StorageItem[] => {
@@ -316,6 +322,107 @@ export const formatFolderItems = (
         return itemObj
       }) ?? []
   return formattedItems
+}
+
+/**
+ * v2's `name` is the full key/prefix from the bucket root (folders end with a trailing slash),
+ * not the bare file/folder name — strips the slash and takes the last path segment.
+ */
+export function getListV2EntryName(name: string): string {
+  const trimmed = name.replace(/\/$/, '')
+  return trimmed.split('/').pop() ?? trimmed
+}
+
+type SortableByColumn = {
+  name: string
+  type: STORAGE_ROW_TYPES
+  created_at: string | null
+  updated_at: string | null
+  last_accessed_at: string | null
+}
+
+/**
+ * Postgres `COLLATE "C"`, i.e. code point order. `<` on strings compares UTF-16 code units,
+ * which misplaces characters outside the BMP.
+ */
+function compareCodePoints(a: string, b: string): number {
+  const length = Math.min(a.length, b.length)
+  for (let i = 0; i < length; i++) {
+    const difference = (a.codePointAt(i) ?? 0) - (b.codePointAt(i) ?? 0)
+    if (difference !== 0) return difference
+  }
+  return a.length - b.length
+}
+
+/** The server orders by key, and a folder's key ends in a slash. */
+const getNameSortKey = (item: SortableByColumn) =>
+  item.type === STORAGE_ROW_TYPES.FOLDER ? `${item.name}/` : item.name
+
+/** To the millisecond, with a missing value as the epoch, as the server does. */
+const getSortTime = (value: string | null) => (value ? Date.parse(value) : 0)
+
+/**
+ * Mirrors list-v2's ORDER BY. Any other order would move items from a later page above ones
+ * already on screen. Time sorts break ties by name, in the same direction.
+ */
+export function compareStorageItems(sortBy: {
+  column: STORAGE_SORT_BY
+  order: STORAGE_SORT_BY_ORDER
+}) {
+  const { column, order } = sortBy
+  const direction = order === STORAGE_SORT_BY_ORDER.DESC ? -1 : 1
+  return (a: SortableByColumn, b: SortableByColumn) => {
+    const timeDifference =
+      column === STORAGE_SORT_BY.NAME ? 0 : getSortTime(a[column]) - getSortTime(b[column])
+    return direction * (timeDifference || compareCodePoints(getNameSortKey(a), getNameSortKey(b)))
+  }
+}
+
+/**
+ * Used both to order a single merged folders+files page and to re-sort a column's items after
+ * appending another page onto it — concatenating two independently-sorted pages does not itself
+ * produce a sorted list.
+ */
+export function sortStorageItems<T extends SortableByColumn>(
+  items: T[],
+  sortBy: { column: STORAGE_SORT_BY; order: STORAGE_SORT_BY_ORDER }
+): T[] {
+  return [...items].sort(compareStorageItems(sortBy))
+}
+
+// The API types declare only `key` and `name` on folders, but time sorts return timestamps too.
+type ListV2Folder = StorageObjectsPage['folders'][number] & {
+  created_at?: string | null
+  updated_at?: string | null
+  last_accessed_at?: string | null
+}
+
+/**
+ * v2 returns folders and files as two separate arrays; merges them into a single list, tagging
+ * folders with `id: null` per the v1-derived convention `formatFolderItems` expects.
+ * Re-sorted by the given column rather than left folders-first: v1's listing put folders first
+ * because its single query was a `UNION ALL` of a folders CTE then objects, but a chosen sort
+ * (e.g. by created_at) should interleave folders and files, not group all folders up front.
+ */
+export function formatFolderItemsV2(
+  page: { folders: readonly ListV2Folder[]; objects: StorageObjectsPage['objects'] },
+  sortBy: { column: STORAGE_SORT_BY; order: STORAGE_SORT_BY_ORDER },
+  prefix?: string
+): StorageItem[] {
+  const folders = page.folders.map((folder) => ({
+    id: null,
+    name: getListV2EntryName(folder.name),
+    created_at: folder.created_at ?? null,
+    updated_at: folder.updated_at ?? null,
+    last_accessed_at: folder.last_accessed_at ?? null,
+    metadata: null,
+  }))
+  const objects = page.objects.map((object) => ({
+    ...object,
+    name: getListV2EntryName(object.name),
+  }))
+  // Formatted before sorting, since the sort needs each row's type
+  return sortStorageItems(formatFolderItems([...folders, ...objects], prefix), sortBy)
 }
 
 export const getFile = async (fileEntry: FileSystemFileEntry): Promise<File | undefined> => {
