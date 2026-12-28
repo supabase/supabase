@@ -130,8 +130,9 @@ export const RolesList = () => {
                 <Button
                   size="tiny"
                   variant="text"
+                  aria-label="Clear filter"
                   onClick={() => setFilterString('')}
-                  className="px-1 mr-1"
+                  className="p-0 h-5 w-5"
                 >
                   <XIcon size={12} strokeWidth={2} />
                 </Button>
@@ -238,55 +239,59 @@ export const RolesList = () => {
         </div>
       </div>
 
-      <div className="space-y-4">
-        <section aria-labelledby="supabase-service-roles">
-          <div className="bg-surface-100 border border-default px-card py-3 rounded-t flex items-center space-x-4">
-            <h2 id="supabase-service-roles" className="text-sm text-foreground-light">
-              Roles managed by Supabase
-            </h2>
-            <Badge variant="success">Protected</Badge>
-          </div>
-
-          {isLoading
-            ? Array.from({ length: 5 }).map((_, i) => <RoleRowSkeleton key={i} index={i} />)
-            : supabaseRoles.map((role) => (
-                <RoleRow
-                  disabled
-                  key={role.id}
-                  role={role}
-                  onSelectDelete={(id) => void setRoleQuery({ delete: id })}
-                />
-              ))}
-        </section>
-
-        <section aria-labelledby="project-database-roles">
-          <div className="bg-surface-100 border border-default px-card py-3 rounded-t">
-            <div className="space-y-1">
-              <h2 id="project-database-roles" className="text-sm text-foreground-light">
-                Project database roles
+      <div className="flex flex-col gap-y-4">
+        {supabaseRoles.length > 0 && (
+          <section aria-labelledby="supabase-service-roles">
+            <div className="bg-surface-100 border border-default px-card py-3 rounded-t flex items-center space-x-4">
+              <h2 id="supabase-service-roles" className="text-sm text-foreground-light">
+                Roles managed by Supabase
               </h2>
-              <p className="text-xs text-foreground-lighter">
-                Includes the <code>postgres</code> administrator role and custom roles.
-              </p>
+              <Badge variant="success">Protected</Badge>
             </div>
-          </div>
 
-          {isLoading
-            ? Array.from({ length: 3 }).map((_, i) => <RoleRowSkeleton key={i} index={i} />)
-            : otherRoles.map((role) => (
-                <RoleRow
-                  key={role.id}
-                  disabled={!canUpdateRoles}
-                  role={role}
-                  onSelectDelete={(id) => void setRoleQuery({ delete: id })}
-                />
-              ))}
-        </section>
+            {isLoading
+              ? Array.from({ length: 5 }).map((_, i) => <RoleRowSkeleton key={i} index={i} />)
+              : supabaseRoles.map((role) => (
+                  <RoleRow
+                    disabled
+                    key={role.id}
+                    role={role}
+                    onSelectDelete={(id) => void setRoleQuery({ delete: id })}
+                  />
+                ))}
+          </section>
+        )}
+
+        {otherRoles.length > 0 && (
+          <section aria-labelledby="project-database-roles">
+            <div className="bg-surface-100 border border-default px-card py-3 rounded-t">
+              <div className="space-y-1">
+                <h2 id="project-database-roles" className="text-sm text-foreground-light">
+                  Project database roles
+                </h2>
+                <p className="text-xs text-foreground-lighter">
+                  Includes the <code>postgres</code> administrator role and custom roles.
+                </p>
+              </div>
+            </div>
+
+            {isLoading
+              ? Array.from({ length: 3 }).map((_, i) => <RoleRowSkeleton key={i} index={i} />)
+              : otherRoles.map((role) => (
+                  <RoleRow
+                    key={role.id}
+                    disabled={!canUpdateRoles}
+                    role={role}
+                    onSelectDelete={(id) => void setRoleQuery({ delete: id })}
+                  />
+                ))}
+          </section>
+        )}
+
+        {filterString.length > 0 && filteredRoles.length === 0 && (
+          <NoSearchResults searchString={filterString} onResetFilter={() => setFilterString('')} />
+        )}
       </div>
-
-      {filterString.length > 0 && filteredRoles.length === 0 && (
-        <NoSearchResults searchString={filterString} onResetFilter={() => setFilterString('')} />
-      )}
 
       <CreateRolePanel
         visible={isCreatingRole}
