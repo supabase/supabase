@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest'
 import { hydrateTruncatedRows } from './Header.utils'
 import type { SupaTable } from '@/components/grid/types'
 import { ENTITY_TYPE } from '@/data/entity-types/entity-type-constants'
+import { formatSql } from '@/lib/formatSql'
 import { addAPIMock } from '@/tests/lib/msw'
 
 const table: SupaTable = {
@@ -61,12 +62,11 @@ describe('hydrateTruncatedRows', () => {
       rows: [{ id: 1, scores, events }, rows[1]],
     })
     // Same types as the grid query, which reads arrays as text[] except for json ones
-    expect(queries).toHaveLength(2)
-    expect(queries).toContainEqual(
-      expect.stringContaining('select scores::text[] as scores from public.docs where id = 1')
-    )
-    expect(queries).toContainEqual(
-      expect.stringContaining('select events from public.docs where id = 1')
+    expect(queries.map((query) => formatSql(query)).sort()).toEqual(
+      [
+        'select events from public.docs where id = 1;',
+        'select scores::text[] as scores from public.docs where id = 1;',
+      ].map((query) => formatSql(query))
     )
   })
 

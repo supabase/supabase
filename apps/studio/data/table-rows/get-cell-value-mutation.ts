@@ -64,7 +64,10 @@ export async function getCellValue({
     isRoleImpersonationEnabled: isRoleImpersonationEnabled(roleImpersonationState?.role),
     grant: unguarded.migrating,
   })
-  return result?.[0][column]
+  // Without a match, a custom impersonated role returns the ROLE_IMPERSONATION_NO_RESULTS row instead of no rows
+  const row = result?.[0]
+  if (!row || !Object.hasOwn(row, column)) throw new Error('Row not found')
+  return row[column]
 }
 
 type TableRowCreateData = Awaited<ReturnType<typeof getCellValue>>
