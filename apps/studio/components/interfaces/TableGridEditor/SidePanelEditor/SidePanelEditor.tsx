@@ -197,7 +197,13 @@ const getOpenCreatePanel = ({ sidePanel }: TableEditorState) => {
 
 // Keeps the new table and new column panels in step with `?create=`, in both directions.
 // Isolated so that URL changes don't re-render the forms.
-function CreatePanelFromSearch({ hasSelectedTable }: { hasSelectedTable: boolean }) {
+function CreatePanelFromSearch({
+  hasSelectedTable,
+  onClose,
+}: {
+  hasSelectedTable: boolean
+  onClose: () => void
+}) {
   const [{ create, schema }, setSearch] = useQueryStates(['create', 'schema'])
   const { selectedSchema } = useQuerySchemaState()
   const editor = useContext(TableEditorStateContext)
@@ -207,14 +213,17 @@ function CreatePanelFromSearch({ hasSelectedTable }: { hasSelectedTable: boolean
     if (!schema && selectedSchema !== 'public') void setSearch({ schema: selectedSchema })
   })
 
-  // Panel opened or closed in the UI: update the URL
+  const closeFromSearch = useEffectEvent(onClose)
+
+  // Panel opened or closed in the UI: update the URL. Each adds a history entry, so that Back
+  // undoes it, as with the database functions and triggers panels
   useEffect(() => {
     let previous = getOpenCreatePanel(editor)
     return subscribe(editor, () => {
       const next = getOpenCreatePanel(editor)
       if (next === previous) return
       previous = next
-      void setSearch({ create: next ?? null })
+      void setSearch({ create: next ?? null }, { history: 'push' })
     })
   }, [editor, setSearch])
 
@@ -225,7 +234,7 @@ function CreatePanelFromSearch({ hasSelectedTable }: { hasSelectedTable: boolean
 
     if (create === 'table') openTableFromSearch()
     else if (create === 'column' && hasSelectedTable) editor.onAddColumn()
-    else if (!create) editor.closeSidePanel()
+    else if (!create) closeFromSearch()
   }, [create, hasSelectedTable, editor])
 
   return null
@@ -301,12 +310,14 @@ export const SidePanelEditor = ({
     }
   )
 
+  const closePanel = () => {
+    setIsEdited(false)
+    snap.closeSidePanel()
+  }
+
   const { confirmOnClose, modalProps } = useConfirmOnClose({
     checkIsDirty: () => isEdited,
-    onClose: () => {
-      setIsEdited(false)
-      snap.closeSidePanel()
-    },
+    onClose: closePanel,
   })
 
   const enumArrayColumns = (selectedTable?.columns ?? [])
@@ -1008,7 +1019,7 @@ export const SidePanelEditor = ({
 
   return (
     <>
-      <CreatePanelFromSearch hasSelectedTable={selectedTable !== undefined} />
+      <CreatePanelFromSearch hasSelectedTable={selectedTable !== undefined} onClose={closePanel} />
       {!isUndefined(selectedTable) && (
         <RowEditor
           row={snap.sidePanel?.type === 'row' ? snap.sidePanel.row : undefined}

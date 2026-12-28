@@ -370,6 +370,8 @@ describe('SidePanelEditor new-table draft schema binding', () => {
 
     // Opened by the URL, and closing the panel removes the param
     expect(await screen.findByRole('dialog')).toHaveTextContent('Create a new table')
+    // Already in the URL, so nothing is added for Back to step through
+    expect(router.history.length).toBe(1)
     act(() => tableEditor.closeSidePanel())
     await waitFor(() => expect(router.state.location.href).toBe('/project/default/editor'))
 
@@ -381,6 +383,44 @@ describe('SidePanelEditor new-table draft schema binding', () => {
     await act(async () => router.history.push('/project/default/editor'))
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     expect(tableEditor.sidePanel).toBeUndefined()
+  })
+
+  it('closes the new table panel on Back, without carrying its edits to the next one', async () => {
+    const user = userEvent.setup()
+    setupApiMocks({ dbSchema: 'public', executedQueries: [], executedQueryKeys: [] })
+
+    const router = createEditorRouter('/project/default/editor')
+    const tableEditor = createTableEditorState()
+
+    customRender(
+      <TableEditorStateContext.Provider value={tableEditor}>
+        <TabsStateContext.Provider value={createTabsState('default')}>
+          <SidePanelEditor />
+        </TabsStateContext.Provider>
+      </TableEditorStateContext.Provider>,
+      { router }
+    )
+
+    act(() => tableEditor.onAddTable())
+    await waitFor(() =>
+      expect(router.state.location.href).toBe('/project/default/editor?create=table')
+    )
+    await user.type(within(await screen.findByRole('dialog')).getByLabelText('Name'), 'drafts')
+
+    await act(async () => router.history.back())
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(router.state.location.href).toBe('/project/default/editor')
+
+    act(() => tableEditor.onAddTable())
+    const dialog = await screen.findByRole('dialog')
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    await waitFor(() => expect(router.state.location.href).toBe('/project/default/editor'))
+
+    // Closing adds an entry too, so Back reopens the panel
+    await act(async () => router.history.back())
+    expect(await screen.findByRole('dialog')).toHaveTextContent('Create a new table')
   })
 
   it('adds and removes `?create=column` along with the new column panel', async () => {
