@@ -44,7 +44,7 @@ export const need = {
     const tier = inject('dockerTier')
     return tier.available ? null : `needs the Docker tier: ${tier.reason}`
   },
-  /** Restarts a container or crashes a worker. */
+  /** Restarts a container or ends the process of a service. */
   disruptive(): Unmet {
     return flags.disruptive ? null : 'disruptive, set SELF_HOSTED_DISRUPTIVE=1 to run it'
   },

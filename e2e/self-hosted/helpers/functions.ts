@@ -1,4 +1,5 @@
-import { mkdir, rm, writeFile } from 'node:fs/promises'
+import { rmSync } from 'node:fs'
+import { chmod, mkdir, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 
 import { gatewayFetch, type GatewayResponse } from './clients.ts'
@@ -7,6 +8,25 @@ import { stackDir, stackVar } from './env.ts'
 import { onCleanup, uniqueName } from './names.ts'
 import { waitFor } from './ready.ts'
 import { need } from './services.ts'
+
+// The directories of the functions that exist right now. The cleanup registry
+// removes them when the file ends, which an interrupted run never reaches. So
+// when the process is told to stop, they are removed on the spot, and the
+// signal is passed on to whatever would have handled it.
+const directories = new Set<string>()
+let watchingSignals = false
+
+function removeOnInterrupt(dir: string): void {
+  directories.add(dir)
+  if (watchingSignals) return
+  watchingSignals = true
+  for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) {
+    process.once(signal, () => {
+      for (const left of directories) rmSync(left, { recursive: true, force: true })
+      process.kill(process.pid, signal)
+    })
+  }
+}
 
 /**
  * Writes a throwaway Edge Function into the stack's `volumes/functions` and
@@ -20,9 +40,17 @@ import { need } from './services.ts'
 export async function createFunction(label: string, source: string): Promise<string> {
   const name = uniqueName(label)
   const dir = join(stackDir, 'volumes', 'functions', name)
-  onCleanup(`function ${name}`, () => rm(dir, { recursive: true, force: true }))
+  onCleanup(`function ${name}`, async () => {
+    await rm(dir, { recursive: true, force: true })
+    directories.delete(dir)
+  })
+  removeOnInterrupt(dir)
   await mkdir(dir)
   await writeFile(join(dir, 'index.ts'), source)
+  // Readable whatever the umask of this process is: the runtime in the
+  // container can run as another user than the one that owns the files.
+  await chmod(dir, 0o755)
+  await chmod(join(dir, 'index.ts'), 0o644)
   return name
 }
 

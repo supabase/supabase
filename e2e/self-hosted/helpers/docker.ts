@@ -151,6 +151,23 @@ export async function stackContainers(): Promise<StackContainer[]> {
   }))
 }
 
+/**
+ * How often Docker has restarted the container of a service since it was
+ * created. Docker counts a restart when the process in the container ended by
+ * itself and the restart policy started it again, not a `docker compose restart`.
+ */
+export async function containerRestarts(service: string): Promise<number> {
+  const id = (await composeOrThrow(['ps', '--all', '--quiet', service])).trim()
+  if (id === '' || id.includes('\n')) {
+    throw new Error(`Expected one container for the service ${service}`)
+  }
+  const inspect = await run(['inspect', '--format', '{{.RestartCount}}', id])
+  if (inspect.code !== 0) throw failure('docker inspect', inspect)
+  const count = inspect.stdout.trim()
+  if (!/^\d+$/.test(count)) throw new Error(`docker inspect gave no restart count for ${service}`)
+  return Number(count)
+}
+
 export interface PsqlOptions {
   /** Database role. Defaults to `postgres`. */
   user?: string

@@ -31,8 +31,9 @@ export interface HelloCase {
 // at that moment can stay without an answer. `hello` is called all through a
 // run, so a case whose request got no answer in time has a second attempt. A
 // wrong answer is not tried again.
-const WORKER_RETIREMENT = { retry: { count: 1, condition: /got no response/ } }
-const ANSWER_TIMEOUT_MS = 10_000
+export const WORKER_RETIREMENT = { retry: { count: 1, condition: /got no response/ } }
+/** How long a request for `hello` waits before it counts as not answered. */
+export const ANSWER_TIMEOUT_MS = 10_000
 
 /** One test per case: who answers a request for `hello`, and with which status. */
 export function testHello(cases: HelloCase[]): void {
