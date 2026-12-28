@@ -17,6 +17,7 @@ import {
   formatFolderItemsV2,
   getListV2EntryName,
   getPathAlongFoldersToIndex,
+  getFolderPath,
   getPathAlongOpenedFolders,
   getReplaceableFileNames,
   getStorageExplorerUrlForItem,
@@ -29,17 +30,6 @@ import {
   sortStorageItems,
   validateFolderName,
 } from '@/components/interfaces/Storage/StorageExplorer/StorageExplorer.utils'
-
-function makeBucket(name: string) {
-  return {
-    id: name,
-    name,
-    owner: 'owner',
-    public: false,
-    created_at: '2024-01-01T00:00:00Z',
-    updated_at: '2024-01-01T00:00:00Z',
-  }
-}
 
 function makeFolder(name: string): StorageItem {
   return {
@@ -90,32 +80,25 @@ describe('validateFolderName', () => {
 })
 
 describe('getPathAlongOpenedFolders', () => {
-  const selectedBucket = makeBucket('my-bucket')
-
-  it('returns only the bucket name when there are no opened folders and includeBucket=true', () => {
-    expect(getPathAlongOpenedFolders({ openedFolders: [], selectedBucket })).toBe('my-bucket')
+  it('returns an empty string at the bucket root', () => {
+    expect(getPathAlongOpenedFolders({ openedFolders: [] })).toBe('')
   })
 
-  it('returns bucket/folder when one folder is open and includeBucket=true', () => {
-    expect(
-      getPathAlongOpenedFolders({ openedFolders: [makeFolder('images')], selectedBucket })
-    ).toBe('my-bucket/images')
-  })
-
-  it('returns the full path when multiple folders are open and includeBucket=true', () => {
-    const openedFolders = [makeFolder('images'), makeFolder('2024'), makeFolder('january')]
-    expect(getPathAlongOpenedFolders({ openedFolders, selectedBucket })).toBe(
-      'my-bucket/images/2024/january'
-    )
-  })
-
-  it('returns an empty string when there are no opened folders and includeBucket=false', () => {
-    expect(getPathAlongOpenedFolders({ openedFolders: [], selectedBucket }, false)).toBe('')
-  })
-
-  it('returns the folder path without the bucket when includeBucket=false', () => {
+  it('joins the opened folders', () => {
     const openedFolders = [makeFolder('images'), makeFolder('2024')]
-    expect(getPathAlongOpenedFolders({ openedFolders, selectedBucket }, false)).toBe('images/2024')
+    expect(getPathAlongOpenedFolders({ openedFolders })).toBe('images/2024')
+  })
+})
+
+describe('getFolderPath', () => {
+  const openedFolders = [makeFolder('a'), makeFolder('b')]
+
+  it.each([
+    ['from the opened folders', { name: 'c', columnIndex: 2 }, 'a/b/c'],
+    ['from the bucket root', { name: 'a', columnIndex: 0 }, 'a'],
+    ['from an explicit prefix', { name: 'c', columnIndex: 0, prefix: 'x/y' }, 'x/y/c'],
+  ])('derives the path %s', (_, folder, expected) => {
+    expect(getFolderPath({ openedFolders }, folder)).toBe(expected)
   })
 })
 

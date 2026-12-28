@@ -1,4 +1,6 @@
 import { useStorageExplorerNavigation } from './StorageExplorerNavigation'
+import { useStorageExplorerDownloads } from '@/components/interfaces/Storage/StorageExplorer/useStorageExplorerDownloads'
+import { useStorageExplorerListings } from '@/components/interfaces/Storage/StorageExplorer/useStorageExplorerListings'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 import { useShortcut } from '@/state/shortcuts/useShortcut'
@@ -23,10 +25,9 @@ export function useStorageExplorerShortcuts({ onClearSearch }: UseStorageExplore
     clearSelectedItems,
     setSelectedItemsToDelete,
     setSelectedItemsToMove,
-    downloadFile,
-    downloadSelectedFiles,
-    refetchAllOpenedFolders,
   } = useStorageExplorerStateSnapshot()
+  const { refetchAllOpenedFolders } = useStorageExplorerListings()
+  const { downloadFile, downloadSelectedFiles } = useStorageExplorerDownloads()
 
   const { clearPreviewedFile } = useStorageExplorerNavigation()
 

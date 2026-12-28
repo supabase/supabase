@@ -56,6 +56,10 @@ import { useStorageExplorerNavigation } from './StorageExplorerNavigation'
 import { useCopyUrl } from './useCopyUrl'
 import { useIsStorageVersioningEnabled } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
 import { PurgeBucketObjectCDNCacheModal } from '@/components/interfaces/Storage/FilesBuckets/PurgeBucketObjectCDNCacheModal'
+import { useSelectedBucket } from '@/components/interfaces/Storage/FilesBuckets/useSelectedBucket'
+import { useStorageExplorerDownloads } from '@/components/interfaces/Storage/StorageExplorer/useStorageExplorerDownloads'
+import { useStorageExplorerListings } from '@/components/interfaces/Storage/StorageExplorer/useStorageExplorerListings'
+import { useStorageExplorerUploads } from '@/components/interfaces/Storage/StorageExplorer/useStorageExplorerUploads'
 import { useArchivedObjectRestoreMutation } from '@/data/storage/versioning/archived-object-restore-mutation'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { IS_PLATFORM } from '@/lib/constants'
@@ -178,21 +182,20 @@ export const FileExplorerRow = ({
 }: FileExplorerRowProps) => {
   const {
     projectRef,
-    selectedBucket,
+    bucketId,
     selectedFilePreview,
     openedFolders,
     setSelectedFileCustomExpiry,
     setSelectedItems,
     setSelectedItemsToDelete,
     setItemsToPurge,
-    refetchAllOpenedFolders,
-    replaceFile,
-    downloadFile,
     setSelectedItemToRename,
     setSelectedItemsToMove,
-    downloadFolder,
-    selectRangeItems,
   } = useStorageExplorerStateSnapshot()
+  const { data: selectedBucket } = useSelectedBucket()
+  const { refetchAllOpenedFolders, selectRangeItems } = useStorageExplorerListings()
+  const { downloadFile, downloadFolder } = useStorageExplorerDownloads()
+  const { replaceFile } = useStorageExplorerUploads()
   const { openFolderAtIndex, setPreviewedFile, clearPreviewedFile, truncateToColumn } =
     useStorageExplorerNavigation()
   const { onCopyUrl } = useCopyUrl()
@@ -207,7 +210,7 @@ export const FileExplorerRow = ({
   const isArchivedFile = archivedObjectId !== undefined && item.type === STORAGE_ROW_TYPES.FILE
   const isArchivedFolder = isArchived && item.type === STORAGE_ROW_TYPES.FOLDER
 
-  const isPublic = selectedBucket.public
+  const isPublic = !!selectedBucket?.public
   const itemWithColumnIndex = { ...item, columnIndex }
   const isSelected = !!selectedItems.find((i) => i.id === item.id)
   const isOpened =
@@ -267,7 +270,7 @@ export const FileExplorerRow = ({
           openedFolders,
           item: itemWithColumnIndex,
           projectRef,
-          bucketId: selectedBucket.id,
+          bucketId,
         }),
     },
   ]
@@ -607,18 +610,20 @@ export const FileExplorerRow = ({
           )}
         </div>
       </div>
-      <PurgeBucketObjectCDNCacheModal
-        visible={showPurgeCDNCacheModal}
-        onClose={() => {
-          setShowPurgeCDNCacheModal(false)
-          setTimeout(() => {
-            if (menuTriggerRef.current == null) return
-            menuTriggerRef.current.focus()
-          })
-        }}
-        bucket={selectedBucket}
-        path={item.path!}
-      />
+      {selectedBucket && (
+        <PurgeBucketObjectCDNCacheModal
+          visible={showPurgeCDNCacheModal}
+          onClose={() => {
+            setShowPurgeCDNCacheModal(false)
+            setTimeout(() => {
+              if (menuTriggerRef.current == null) return
+              menuTriggerRef.current.focus()
+            })
+          }}
+          bucket={selectedBucket}
+          path={item.path!}
+        />
+      )}
     </div>
   )
 }

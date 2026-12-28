@@ -5,24 +5,28 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { STORAGE_ROW_STATUS, STORAGE_ROW_TYPES } from '../Storage.constants'
 import type { StorageItem } from '../Storage.types'
+import { getColumnItems } from './columnListings.utils'
 import { useStorageExplorerActions } from './useStorageExplorerActions'
 import { useStorageExplorerColumn } from './useStorageExplorerColumn'
 import { getQueryClient } from '@/data/query-client'
 import type { StorageObjectsPage } from '@/data/storage/bucket-objects-infinite-query'
-import type { Bucket } from '@/data/storage/buckets-query'
+import { storageKeys } from '@/data/storage/keys'
 import { createStorageExplorerState, type StorageExplorerState } from '@/state/storage-explorer'
 import { customRenderHook } from '@/tests/lib/custom-render'
 import { addAPIMock, mswServer } from '@/tests/lib/msw'
 
 const store = vi.hoisted(() => ({ current: undefined as unknown }))
 
+const { CLIENT_ENDPOINT } = vi.hoisted(() => ({ CLIENT_ENDPOINT: 'https://test-ref.storage.test' }))
+
+vi.mock('./useStorageClientEndpoint', () => ({
+  useStorageClientEndpoint: () => ({ clientEndpoint: CLIENT_ENDPOINT, isReady: true }),
+}))
 vi.mock('@/state/storage-explorer', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/state/storage-explorer')>()),
   useStorageExplorerState: () => store.current as StorageExplorerState,
   useStorageExplorerStateSnapshot: () => useSnapshot(store.current as StorageExplorerState),
 }))
-
-const CLIENT_ENDPOINT = 'https://test-ref.storage.test'
 
 const listedObject = (name: string) => ({
   id: name,
@@ -68,12 +72,11 @@ beforeEach(() => {
     '': { folders: ['docs/'] },
     'docs/': { files: ['docs/a.png', 'docs/b.png', 'docs/c.png'] },
   }
-  state = createStorageExplorerState({
-    projectRef: 'test-ref',
-    connectionString: 'connection-string',
-    bucket: { id: 'bucket-a', name: 'bucket-a', public: false } as Bucket,
-    resumableUploadUrl: '',
-    clientEndpoint: CLIENT_ENDPOINT,
+  state = createStorageExplorerState({ projectRef: 'test-ref', bucketId: 'bucket-a' })
+  getQueryClient().setQueryData(storageKeys.bucket('test-ref', 'bucket-a'), {
+    id: 'bucket-a',
+    name: 'bucket-a',
+    public: false,
   })
   state.openedFolders = [folderItem('docs')]
   store.current = state
@@ -145,10 +148,10 @@ async function renderExplorer() {
 }
 
 const rows = (path: string) =>
-  state.getColumnItems(path)?.map(({ name, status }) => ({ name, status }))
+  getColumnItems(state, path)?.map(({ name, status }) => ({ name, status }))
 
 const filesInDocs = () =>
-  (state.getColumnItems('docs') ?? []).map((item) => ({ ...item, columnIndex: 1 }))
+  (getColumnItems(state, 'docs') ?? []).map((item) => ({ ...item, columnIndex: 1 }))
 
 describe('useStorageExplorerActions', () => {
   it('moves every queued file despite a failure, then lists each open column once', async () => {
@@ -237,7 +240,7 @@ describe('useStorageExplorerActions', () => {
 
     await act(async () => {
       await result.current.actions.renameFolder({
-        folder: { ...state.getColumnItems('')![0], columnIndex: 0 },
+        folder: { ...getColumnItems(state, '')![0], columnIndex: 0 },
         newName: 'renamed',
         columnIndex: 0,
       })

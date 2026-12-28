@@ -18,6 +18,9 @@ const { mockSnapshot, mockColumn, mockArchivedContext } = vi.hoisted(() => ({
   mockArchivedContext: { current: {} as Record<string, unknown> },
 }))
 
+vi.mock('@/components/interfaces/Storage/FilesBuckets/useSelectedBucket', () => ({
+  useSelectedBucket: () => ({ data: { id: 'my-bucket', name: 'my-bucket' } }),
+}))
 vi.mock('@/state/storage-explorer', () => ({
   useStorageExplorerStateSnapshot: () => mockSnapshot.current,
 }))
@@ -151,7 +154,6 @@ describe('FileExplorerColumn', () => {
 
     it('keeps the loading state and shows a toast when the initial listing fails', () => {
       const toastError = vi.spyOn(toast, 'error').mockImplementation(() => 'listing-error')
-      mockSnapshot.current.selectedBucket = { name: 'my-bucket' }
       setColumn({ isPending: true })
       const { rerender } = render(<FileExplorerColumn />)
 

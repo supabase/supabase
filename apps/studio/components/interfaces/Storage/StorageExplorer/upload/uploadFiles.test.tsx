@@ -104,7 +104,8 @@ describe('uploadFiles name conflicts', () => {
     return {
       projectRef: 'test-ref',
       resumableUploadUrl: '',
-      getSelectedBucket: () => bucket,
+      getBucket: () => bucket,
+      isCurrent: () => true,
       getColumnItems: (path) => (path === '' ? items : undefined),
       getColumnPath: (columnIndex) => (columnIndex === 0 ? '' : undefined),
       getOpenedFolderPath: () => '',
@@ -181,6 +182,31 @@ describe('uploadFiles name conflicts', () => {
     expect(onConflict).toHaveBeenCalledWith(
       expect.objectContaining({ liveNames: [], archivedNames: ['Photo.png'] })
     )
+  })
+
+  it('writes nothing when the explorer moved to another bucket during the prompt', async () => {
+    addAPIMock({
+      method: 'post',
+      path: '/platform/storage/:ref/buckets/:id/objects/list-v2',
+      response: { folders: [], objects: [], hasNext: false },
+    })
+    let isCurrent = true
+    const onConflict = vi.fn(async () => {
+      isCurrent = false
+      return 'replace' as const
+    })
+
+    await uploadFiles(
+      { ...makeContext(['photo.png']), isCurrent: () => isCurrent },
+      {
+        files: [new File(['x'], 'photo.png')] as unknown as FileList,
+        columnIndex: 0,
+        onConflict,
+      }
+    )
+
+    expect(onConflict).toHaveBeenCalled()
+    expect(tusUploads).toEqual([])
   })
 
   it('tracks progress and cancellation per batch when uploads overlap', async () => {

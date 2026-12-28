@@ -26,7 +26,7 @@ export const useStorageExplorerColumn = (
     getColumnQueryOptions(
       {
         projectRef: snap.projectRef,
-        bucketId: snap.selectedBucket.id,
+        bucketId: snap.bucketId,
         path,
         sortBy: sort,
         // Only the folder you are standing in is searched, so it never vanishes from its parent.
@@ -40,7 +40,7 @@ export const useStorageExplorerColumn = (
   const childQueryKey = childFolder
     ? getColumnQueryOptions({
         projectRef: snap.projectRef,
-        bucketId: snap.selectedBucket.id,
+        bucketId: snap.bucketId,
         path: getPathAlongFoldersToIndex(snap, columnIndex + 1),
         sortBy: sort,
         search:

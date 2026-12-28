@@ -29,20 +29,32 @@ vi.mock(
   }
 )
 
+vi.mock('@/components/interfaces/Storage/FilesBuckets/useSelectedBucket', () => ({
+  useSelectedBucket: () => ({ data: selectedBucket.current }),
+}))
+vi.mock('@/components/interfaces/Storage/StorageExplorer/useStorageExplorerListings', () => ({
+  useStorageExplorerListings: () => ({
+    refetchAllOpenedFolders: vi.fn(),
+    selectRangeItems: vi.fn(),
+  }),
+}))
+vi.mock('@/components/interfaces/Storage/StorageExplorer/useStorageExplorerDownloads', () => ({
+  useStorageExplorerDownloads: () => ({ downloadFile: vi.fn(), downloadFolder: vi.fn() }),
+}))
+vi.mock('@/components/interfaces/Storage/StorageExplorer/useStorageExplorerUploads', () => ({
+  useStorageExplorerUploads: () => ({ replaceFile: vi.fn() }),
+}))
 vi.mock('@/state/storage-explorer', () => ({
   useStorageExplorerStateSnapshot: () => ({
     projectRef: 'abcdef',
-    selectedBucket: selectedBucket.current,
+    bucketId: 'my-bucket',
     selectedFilePreview: undefined,
     openedFolders: [],
     setSelectedFileCustomExpiry: vi.fn(),
     setSelectedItems: vi.fn(),
     setSelectedItemsToDelete: vi.fn(),
-    downloadFile: vi.fn(),
     setSelectedItemToRename: vi.fn(),
     setSelectedItemsToMove: vi.fn(),
-    downloadFolder: vi.fn(),
-    selectRangeItems: vi.fn(),
     setItemsToPurge: vi.fn(),
   }),
 }))

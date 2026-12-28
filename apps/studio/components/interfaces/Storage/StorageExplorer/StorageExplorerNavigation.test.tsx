@@ -14,6 +14,7 @@ import {
   STORAGE_SORT_BY_ORDER,
 } from '../Storage.constants'
 import type { StorageItem } from '../Storage.types'
+import { getColumnItems } from './columnListings.utils'
 import { getColumnQueryOptions } from './columnQuery.utils'
 import {
   StorageExplorerNavigationProvider,
@@ -22,7 +23,6 @@ import {
 import { useStorageExplorerColumn } from './useStorageExplorerColumn'
 import { getQueryClient } from '@/data/query-client'
 import type { StorageObjectsPage } from '@/data/storage/bucket-objects-infinite-query'
-import type { Bucket } from '@/data/storage/buckets-query'
 import { createStorageExplorerState, type StorageExplorerState } from '@/state/storage-explorer'
 import { addAPIMock, type APIErrorBody } from '@/tests/lib/msw'
 
@@ -30,11 +30,11 @@ const store = vi.hoisted(() => ({ current: undefined as unknown }))
 
 vi.mock('@/state/storage-explorer', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/state/storage-explorer')>()),
+  useStorageExplorerState: () => store.current as StorageExplorerState,
   useStorageExplorerStateSnapshot: () => useSnapshot(store.current as StorageExplorerState),
 }))
 
 const PROJECT_REF = 'test-ref'
-const makeBucket = (id: string) => ({ id, name: id, public: false }) as Bucket
 
 const file = (name: string, id = name) => ({
   id,
@@ -108,7 +108,7 @@ const Column = ({ index }: { index: number }) => {
 
 const Columns = () => {
   const snap = useSnapshot(store.current as StorageExplorerState)
-  if (snap.restoredBucketId !== snap.selectedBucket.id) return null
+  if (!snap.isRestored) return null
   return Array.from({ length: snap.openedFolders.length + 1 }, (_, index) => (
     <Column key={index} index={index} />
   ))
@@ -156,13 +156,7 @@ describe('StorageExplorerNavigation', () => {
   beforeEach(() => {
     localStorage.clear()
     getQueryClient().clear()
-    state = createStorageExplorerState({
-      projectRef: PROJECT_REF,
-      connectionString: '',
-      bucket: makeBucket('bucket-a'),
-      resumableUploadUrl: '',
-      clientEndpoint: '',
-    })
+    state = createStorageExplorerState({ projectRef: PROJECT_REF, bucketId: 'bucket-a' })
     store.current = state
   })
 
@@ -171,7 +165,7 @@ describe('StorageExplorerNavigation', () => {
       renderWithProvider({ searchParams: '?path=images', isBucketReady: false })
       await act(async () => {})
 
-      expect(state.restoredBucketId).toBeUndefined()
+      expect(state.isRestored).toBe(false)
       expect(state.openedFolders).toEqual([])
     })
 
@@ -180,7 +174,7 @@ describe('StorageExplorerNavigation', () => {
       const { onUrlUpdate } = renderWithProvider({ searchParams: '?path=images/2024' })
 
       await waitFor(() => expect(openedNames()).toEqual(['images', '2024']))
-      expect(state.restoredBucketId).toBe('bucket-a')
+      expect(state.isRestored).toBe(true)
       expect(onUrlUpdate).not.toHaveBeenCalled()
     })
 
@@ -305,11 +299,13 @@ describe('StorageExplorerNavigation', () => {
         if (prefix !== '') return page()
         return bucketId === 'bucket-a' ? staleRoot.promise : page({ folders: ['images'] })
       })
-      const { onUrlUpdate } = renderWithProvider({ searchParams: '?path=images' })
+      const { onUrlUpdate, rerender } = renderWithProvider({ searchParams: '?path=images' })
       await waitFor(() => expect(requests.some((request) => request.prefix === '')).toBe(true))
 
-      act(() => state.setSelectedBucket(makeBucket('bucket-b')))
-      await waitFor(() => expect(state.restoredBucketId).toBe('bucket-b'))
+      state = createStorageExplorerState({ projectRef: PROJECT_REF, bucketId: 'bucket-b' })
+      store.current = state
+      act(() => rerender())
+      await waitFor(() => expect(state.isRestored).toBe(true))
       await waitFor(() => expect(isConfirmed()).toBe(true))
       await act(async () => staleRoot.resolve(page()))
 
@@ -398,10 +394,10 @@ describe('StorageExplorerNavigation', () => {
     it('records an opened preview without adding a history entry', async () => {
       mockListV2(() => page({ objects: [file('a.png')] }))
       const { result, lastUrlUpdate } = renderWithProvider()
-      await waitFor(() => expect(state.getColumnItems('')).toHaveLength(1))
+      await waitFor(() => expect(getColumnItems(state, '')).toHaveLength(1))
 
       act(() =>
-        result.current.setPreviewedFile({ ...state.getColumnItems('')![0], columnIndex: 0 })
+        result.current.setPreviewedFile({ ...getColumnItems(state, '')![0], columnIndex: 0 })
       )
 
       await waitFor(() =>
@@ -417,7 +413,7 @@ describe('StorageExplorerNavigation', () => {
 
       // The store moves first; the URL still names the previous file, which is still listed
       await act(async () => {
-        state.setSelectedFilePreview({ ...state.getColumnItems('')![1], columnIndex: 0 })
+        state.setSelectedFilePreview({ ...getColumnItems(state, '')![1], columnIndex: 0 })
       })
 
       expect(state.selectedFilePreview?.name).toBe('b.png')
@@ -430,9 +426,9 @@ describe('StorageExplorerNavigation', () => {
       const { result, onUrlUpdate, lastUrlUpdate } = renderWithProvider({
         searchParams: '?path=images',
       })
-      await waitFor(() => expect(state.getColumnItems('')).toHaveLength(2))
+      await waitFor(() => expect(getColumnItems(state, '')).toHaveLength(2))
       await waitFor(() => expect(isConfirmed()).toBe(true))
-      const rootFile = state.getColumnItems('')!.find((item) => item.name === 'a.png')!
+      const rootFile = getColumnItems(state, '')!.find((item) => item.name === 'a.png')!
 
       act(() => result.current.setPreviewedFile({ ...rootFile, columnIndex: 0 }))
 

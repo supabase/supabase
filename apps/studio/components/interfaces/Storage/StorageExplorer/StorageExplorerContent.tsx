@@ -20,6 +20,9 @@ import { useStorageExplorerActions } from './useStorageExplorerActions'
 import { useStorageExplorerShortcuts } from './useStorageExplorerShortcuts'
 import { useUploadConflictPrompt } from './useUploadConflictPrompt'
 import { useIsStorageVersioningEnabled } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
+import { useSelectedBucket } from '@/components/interfaces/Storage/FilesBuckets/useSelectedBucket'
+import { useStorageExplorerListings } from '@/components/interfaces/Storage/StorageExplorer/useStorageExplorerListings'
+import { useStorageExplorerUploads } from '@/components/interfaces/Storage/StorageExplorer/useStorageExplorerUploads'
 import { useStorageExplorerStateSnapshot } from '@/state/storage-explorer'
 
 interface StorageExplorerContentProps {
@@ -38,18 +41,18 @@ export const StorageExplorerContent = ({
     openedFolders,
     selectedItems,
     selectedItemsToMove,
-    selectedBucket,
-    getColumnItems,
     getColumnPathAt,
-    uploadFiles,
     setSelectedItems,
     setSelectedItemsToMove,
     setIsSearching,
   } = useStorageExplorerStateSnapshot()
+  const { data: selectedBucket } = useSelectedBucket()
+  const { getColumnItems } = useStorageExplorerListings()
+  const { uploadFiles } = useStorageExplorerUploads()
   const { moveFiles } = useStorageExplorerActions()
   const columns = useMemo(
-    () => getStorageColumns({ selectedBucket, openedFolders }),
-    [selectedBucket, openedFolders]
+    () => getStorageColumns({ bucketName: selectedBucket?.name ?? '', openedFolders }),
+    [selectedBucket?.name, openedFolders]
   )
   const { truncateToColumn } = useStorageExplorerNavigation()
   const { isOverlayEnabled, isListingTruncated, selectedArchivedObject } = useArchivedFilesContext()
@@ -155,16 +158,18 @@ export const StorageExplorerContent = ({
 
       <ConfirmPurgeModal />
 
-      <MoveItemsModal
-        visible={selectedItemsToMove.length > 0}
-        projectRef={projectRef}
-        bucketId={selectedBucket.id}
-        bucketName={selectedBucket.name}
-        selectedItemsToMove={selectedItemsToMove}
-        openedFolders={openedFolders}
-        onSelectCancel={() => setSelectedItemsToMove([])}
-        onSelectMove={onMoveSelectedFiles}
-      />
+      {selectedBucket && (
+        <MoveItemsModal
+          visible={selectedItemsToMove.length > 0}
+          projectRef={projectRef}
+          bucketId={selectedBucket.id}
+          bucketName={selectedBucket.name}
+          selectedItemsToMove={selectedItemsToMove}
+          openedFolders={openedFolders}
+          onSelectCancel={() => setSelectedItemsToMove([])}
+          onSelectMove={onMoveSelectedFiles}
+        />
+      )}
 
       <CustomExpiryModal />
     </>

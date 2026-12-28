@@ -9,18 +9,30 @@ import type {
   StorageItemWithColumn,
 } from '@/components/interfaces/Storage/Storage.types'
 import {
+  getColumnItems,
+  openFolder,
+} from '@/components/interfaces/Storage/StorageExplorer/columnListings.utils'
+import { createBucketReader } from '@/components/interfaces/Storage/StorageExplorer/createBucketReader'
+import {
   EMPTY_FOLDER_PLACEHOLDER_FILE_NAME,
+  getFolderPath,
   getPathAlongFoldersToIndex,
   sanitizeNameForDuplicateInColumn,
   validateFolderName,
 } from '@/components/interfaces/Storage/StorageExplorer/StorageExplorer.utils'
 import {
+  getAllItemsAlongFolder,
   moveObjectsWithRetry,
   validateParentFolderEmpty,
 } from '@/components/interfaces/Storage/StorageExplorer/storageExplorerBulk.utils'
+import { useStorageClientEndpoint } from '@/components/interfaces/Storage/StorageExplorer/useStorageClientEndpoint'
+import { useStorageExplorerListings } from '@/components/interfaces/Storage/StorageExplorer/useStorageExplorerListings'
 import { useBucketObjectDeleteMutation } from '@/data/storage/bucket-object-delete-mutation'
 import { useBucketPrefixDeleteMutation } from '@/data/storage/bucket-prefix-delete-mutation'
+import type { Bucket } from '@/data/storage/buckets-query'
 import { useObjectMoveMutation } from '@/data/storage/object-move-mutation'
+import { useLatest } from '@/hooks/misc/useLatest'
+import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { createProjectSupabaseClient } from '@/lib/project-supabase-client'
 import { useStorageExplorerState } from '@/state/storage-explorer'
 
@@ -43,17 +55,29 @@ type FileToDelete = {
  */
 export const useStorageExplorerActions = () => {
   const state = useStorageExplorerState()
+  const { refetchAllOpenedFolders } = useStorageExplorerListings()
+  const { clientEndpoint } = useStorageClientEndpoint()
+  const clientEndpointRef = useLatest(clientEndpoint)
+  const { data: project } = useSelectedProjectQuery()
+  const connectionStringRef = useLatest(project?.connectionString ?? '')
   const { mutateAsync: moveObject } = useObjectMoveMutation(MUTATION_OPTIONS)
   const { mutateAsync: deleteObjects } = useBucketObjectDeleteMutation(MUTATION_OPTIONS)
   const { mutateAsync: deletePrefix } = useBucketPrefixDeleteMutation(MUTATION_OPTIONS)
 
   return useMemo(() => {
-    const restoreEmptyFolderPlaceholder = (parentFolderPrefix: string) =>
+    const restoreEmptyFolderPlaceholder = (bucket: Bucket, parentFolderPrefix: string) =>
       validateParentFolderEmpty({
         projectRef: state.projectRef,
-        bucket: state.selectedBucket,
-        clientEndpoint: state.clientEndpoint,
+        bucket,
+        clientEndpoint: clientEndpointRef.current,
         parentFolderPrefix,
+      })
+
+    const walkFolder = (folder: StorageItemWithColumn) =>
+      getAllItemsAlongFolder({
+        projectRef: state.projectRef,
+        bucketId: state.bucketId,
+        folderPath: getFolderPath(state, folder),
       })
 
     const addNewFolder = async ({
@@ -66,11 +90,13 @@ export const useStorageExplorerActions = () => {
       onError?: () => void
     }) => {
       const autofix = false
-      const formattedName = sanitizeNameForDuplicateInColumn(state, {
-        name: folderName,
-        autofix,
-        columnIndex,
-      })
+      const formattedName = sanitizeNameForDuplicateInColumn(
+        {
+          getColumnPathAt: state.getColumnPathAt,
+          getColumnItems: (path) => getColumnItems(state, path),
+        },
+        { name: folderName, autofix, columnIndex }
+      )
 
       if (formattedName === null) {
         onError?.()
@@ -97,9 +123,10 @@ export const useStorageExplorerActions = () => {
       const formattedPathToEmptyPlaceholderFile =
         pathToFolder.length > 0 ? `${pathToFolder}/${emptyPlaceholderFile}` : emptyPlaceholderFile
 
-      const client = await createProjectSupabaseClient(state.projectRef, state.clientEndpoint)
+      const getBucket = createBucketReader(state)
+      const client = await createProjectSupabaseClient(state.projectRef, clientEndpointRef.current)
       await client.storage
-        .from(state.selectedBucket.name)
+        .from(getBucket().name)
         .upload(
           formattedPathToEmptyPlaceholderFile,
           new File([], EMPTY_FOLDER_PLACEHOLDER_FILE_NAME)
@@ -108,7 +135,7 @@ export const useStorageExplorerActions = () => {
       if (pathToFolder.length > 0) {
         await deleteObjects({
           projectRef: state.projectRef,
-          bucketId: state.selectedBucket.id,
+          bucketId: state.bucketId,
           paths: [`${pathToFolder}/${EMPTY_FOLDER_PLACEHOLDER_FILE_NAME}`],
         })
       }
@@ -117,8 +144,8 @@ export const useStorageExplorerActions = () => {
       const newFolder =
         columnPath === undefined
           ? undefined
-          : state.getColumnItems(columnPath)?.find((x) => x?.name === formattedName)
-      if (newFolder) state.openFolder(columnIndex, newFolder)
+          : getColumnItems(state, columnPath)?.find((x) => x?.name === formattedName)
+      if (newFolder) openFolder(state, columnIndex, newFolder)
     }
 
     const deleteFiles = async ({
@@ -132,6 +159,7 @@ export const useStorageExplorerActions = () => {
       isArchive?: boolean
     }) => {
       state.setSelectedFilePreview(undefined)
+      const getBucket = createBucketReader(state)
 
       // If every file has the 'prefix' property, then just construct the prefix
       // directly (from delete folder). Otherwise go by the opened folders.
@@ -166,7 +194,7 @@ export const useStorageExplorerActions = () => {
       try {
         await deleteObjects({
           projectRef: state.projectRef,
-          bucketId: state.selectedBucket.id,
+          bucketId: state.bucketId,
           paths: prefixes,
         })
 
@@ -178,7 +206,9 @@ export const useStorageExplorerActions = () => {
               return segments.slice(0, segments.length - 1).join('/')
             })
           )
-          await Promise.all(parentFolderPrefixes.map(restoreEmptyFolderPlaceholder))
+          await Promise.all(
+            parentFolderPrefixes.map((prefix) => restoreEmptyFolderPlaceholder(getBucket(), prefix))
+          )
 
           toast.success(copy.success, {
             id: toastId,
@@ -186,7 +216,7 @@ export const useStorageExplorerActions = () => {
             duration: SONNER_DEFAULT_DURATION,
             description: undefined,
           })
-          await state.refetchAllOpenedFolders()
+          await refetchAllOpenedFolders()
           state.setSelectedItemsToDelete([])
         } else {
           toast.dismiss(toastId)
@@ -219,14 +249,15 @@ export const useStorageExplorerActions = () => {
     ) => {
       try {
         const isDeleteFolder = true
-        const files = await state.getAllItemsAlongFolder(folder)
+        const getBucket = createBucketReader(state)
+        const files = await walkFolder(folder)
 
         if (files.length === 0) {
           // [Joshen] This is to self-remediate orphan prefixes
           await deletePrefix({
             projectRef: state.projectRef,
-            connectionString: state.connectionString,
-            bucketId: state.selectedBucket.id,
+            connectionString: connectionStringRef.current,
+            bucketId: state.bucketId,
             prefix: folder.path,
           })
         } else {
@@ -240,10 +271,12 @@ export const useStorageExplorerActions = () => {
             .slice(0, folder.columnIndex)
             .map((folder) => folder.name)
             .join('/')
-          if (parentFolderPrefix.length > 0) await restoreEmptyFolderPlaceholder(parentFolderPrefix)
+          if (parentFolderPrefix.length > 0) {
+            await restoreEmptyFolderPlaceholder(getBucket(), parentFolderPrefix)
+          }
         }
 
-        await state.refetchAllOpenedFolders()
+        await refetchAllOpenedFolders()
         state.setSelectedItemsToDelete([])
         toast.success(
           isArchive ? `Successfully archived ${folder.name}` : `Successfully deleted ${folder.name}`
@@ -294,11 +327,11 @@ export const useStorageExplorerActions = () => {
           columnIndex,
           updatedName: newName,
         })
-        const files = await state.getAllItemsAlongFolder(folder)
+        const files = await walkFolder(folder)
 
         const { failedFiles } = await moveObjectsWithRetry({
           projectRef: state.projectRef,
-          bucketId: state.selectedBucket.id,
+          bucketId: state.bucketId,
           moves: files.map((file) => {
             const fromPath = `${file.prefix}/${file.name}`
             const pathSegments = fromPath.split('/')
@@ -342,7 +375,7 @@ export const useStorageExplorerActions = () => {
           state.setSelectedFilePreview(undefined)
           state.popOpenedFoldersAtIndex(columnIndex - 1)
         }
-        await state.refetchAllOpenedFolders()
+        await refetchAllOpenedFolders()
 
         // TODO: Should we invalidate the file preview cache when renaming folders?
       } catch (e) {
@@ -353,7 +386,7 @@ export const useStorageExplorerActions = () => {
         })
         // Reload rather than restore the old name, since some files may already have moved.
         // Callers don't await the rename, so a failed reload must not reject.
-        await state.refetchAllOpenedFolders().catch(() => {})
+        await refetchAllOpenedFolders().catch(() => {})
       }
     }
 
@@ -385,7 +418,7 @@ export const useStorageExplorerActions = () => {
           try {
             await moveObject({
               projectRef: state.projectRef,
-              bucketId: state.selectedBucket.id,
+              bucketId: state.bucketId,
               from: fromPath,
               to: toPath,
             })
@@ -409,7 +442,7 @@ export const useStorageExplorerActions = () => {
       toast.dismiss(toastId)
 
       // TODO: invalidate the file preview cache when moving files
-      await state.refetchAllOpenedFolders()
+      await refetchAllOpenedFolders()
       state.setSelectedItemsToMove([])
     }
 
@@ -432,7 +465,7 @@ export const useStorageExplorerActions = () => {
         try {
           await moveObject({
             projectRef: state.projectRef,
-            bucketId: state.selectedBucket.id,
+            bucketId: state.bucketId,
             from: fromPath,
             to: toPath,
           })
@@ -446,7 +479,7 @@ export const useStorageExplorerActions = () => {
             state.setSelectedFilePreview({ ...fileData, name: newName } as StorageItemWithColumn)
           }
 
-          await state.refetchAllOpenedFolders()
+          await refetchAllOpenedFolders()
         } catch (error) {
           toast.error(`Failed to rename file: ${(error as Error).message}`)
           state.updateRowStatus({
@@ -459,5 +492,13 @@ export const useStorageExplorerActions = () => {
     }
 
     return { renameFile, moveFiles, deleteFiles, addNewFolder, deleteFolder, renameFolder }
-  }, [state, moveObject, deleteObjects, deletePrefix])
+  }, [
+    state,
+    clientEndpointRef,
+    connectionStringRef,
+    refetchAllOpenedFolders,
+    moveObject,
+    deleteObjects,
+    deletePrefix,
+  ])
 }

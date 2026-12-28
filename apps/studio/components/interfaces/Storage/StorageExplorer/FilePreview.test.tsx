@@ -9,10 +9,12 @@ import { addAPIMock } from '@/tests/lib/msw'
 
 const SIGNED_URL = '/storage/v1/object/sign/my-bucket/photo.png?token=abc'
 
+vi.mock('@/components/interfaces/Storage/FilesBuckets/useSelectedBucket', () => ({
+  useSelectedBucket: () => ({ data: { id: 'my-bucket', name: 'my-bucket', public: false } }),
+}))
 vi.mock('@/state/storage-explorer', () => ({
   useStorageExplorerStateSnapshot: () => ({
     projectRef: 'abcdef',
-    selectedBucket: { id: 'my-bucket', name: 'my-bucket', public: false },
   }),
 }))
 

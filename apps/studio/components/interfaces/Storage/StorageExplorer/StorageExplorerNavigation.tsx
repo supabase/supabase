@@ -17,6 +17,7 @@ import {
   parseStoragePath,
 } from './StorageExplorer.utils'
 import { useStorageExplorerColumn } from './useStorageExplorerColumn'
+import { useStorageExplorerListings } from './useStorageExplorerListings'
 import { useStorageExplorerUrlState } from './useStorageExplorerUrlState'
 import { useStorageExplorerStateSnapshot } from '@/state/storage-explorer'
 
@@ -57,17 +58,18 @@ export const StorageExplorerNavigationProvider = ({
   children,
 }: PropsWithChildren<StorageExplorerNavigationProviderProps>) => {
   const snap = useStorageExplorerStateSnapshot()
+  const { openFolder, restoreOpenedFolders } = useStorageExplorerListings()
   const { urlPath, urlFolderPaths, urlPreview, setUrlLocation, setUrlPreview } =
     useStorageExplorerUrlState()
 
-  const storePath = getPathAlongOpenedFolders(snap, false)
+  const storePath = getPathAlongOpenedFolders(snap)
   const previewedFileName = snap.selectedFilePreview?.name
   const previewedFileId = snap.selectedFilePreview?.id
   const lastColumnIndex = snap.openedFolders.length
   const lastColumn = useStorageExplorerColumn(lastColumnIndex, { enabled: false })
   const isLastColumnReady = !lastColumn.isPending && !lastColumn.isError
-  /** `openedFolders` still belongs to another bucket (or nothing was restored yet). */
-  const isRestorePending = snap.restoredBucketId !== snap.selectedBucket.id
+  /** Nothing has been restored from the URL for this bucket yet. */
+  const isRestorePending = !snap.isRestored
 
   const previousStorePathRef = useRef(storePath)
   /** Marks a store move as deliberate navigation (push), not a mutation side effect (replace). */
@@ -78,7 +80,7 @@ export const StorageExplorerNavigationProvider = ({
     // `?preview` be resolved afresh once the new listing loads.
     previousPreviewRef.current = undefined
     snap.setSelectedFilePreview(undefined)
-    snap.restoreOpenedFolders(urlFolderPaths)
+    restoreOpenedFolders(urlFolderPaths)
   })
 
   const reconcileUrlToStore = useEffectEvent((history: 'push' | 'replace') => {
@@ -103,7 +105,7 @@ export const StorageExplorerNavigationProvider = ({
     } else {
       navigationHistoryModeRef.current = null
     }
-  }, [isBucketReady, urlPath, storePath, isRestorePending, snap.selectedBucket.id])
+  }, [isBucketReady, urlPath, storePath, isRestorePending, snap.bucketId])
 
   // Restoring `?preview` needs the full item, which only exists once its column has loaded.
   useEffect(() => {
@@ -157,7 +159,7 @@ export const StorageExplorerNavigationProvider = ({
   const context = useMemo(() => {
     const openFolderAtIndex = (columnIndex: number, folder: StorageItem) => {
       navigationHistoryModeRef.current = 'push'
-      snap.openFolder(columnIndex, folder)
+      openFolder(columnIndex, folder)
     }
 
     const goUpOneLevel = () => {
@@ -206,7 +208,7 @@ export const StorageExplorerNavigationProvider = ({
       setPreviewedFile,
       clearPreviewedFile,
     }
-  }, [setUrlLocation, setUrlPreview, snap])
+  }, [openFolder, setUrlLocation, setUrlPreview, snap])
 
   return (
     <StorageExplorerNavigationContext.Provider value={context}>

@@ -10,6 +10,7 @@ import { ConfirmDeleteModal } from './ConfirmDeleteModal'
 import { getQueryClient } from '@/data/query-client'
 import type { StorageObjectsPage } from '@/data/storage/bucket-objects-infinite-query'
 import type { Bucket } from '@/data/storage/buckets-query'
+import { storageKeys } from '@/data/storage/keys'
 import { createStorageExplorerState, type StorageExplorerState } from '@/state/storage-explorer'
 import { customRender } from '@/tests/lib/custom-render'
 import { addAPIMock } from '@/tests/lib/msw'
@@ -19,6 +20,16 @@ const mocks = vi.hoisted(() => ({
   isVersioningEnabled: false,
 }))
 
+vi.mock('./useStorageClientEndpoint', () => ({
+  useStorageClientEndpoint: () => ({ clientEndpoint: '', isReady: true }),
+}))
+vi.mock('@/components/interfaces/Storage/FilesBuckets/useSelectedBucket', async () => {
+  const { useQuery } = await import('@tanstack/react-query')
+  return {
+    useSelectedBucket: () =>
+      useQuery({ queryKey: ['projects', 'test-ref', 'buckets', 'bucket-a'], enabled: false }),
+  }
+})
 vi.mock('@/state/storage-explorer', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/state/storage-explorer')>()),
   useStorageExplorerState: () => mocks.state as StorageExplorerState,
@@ -62,12 +73,11 @@ function renderModal(
   itemsToDelete: StorageItemWithColumn[],
   { versioningStatus }: { versioningStatus?: Bucket['versioning_status'] } = {}
 ) {
-  const state = createStorageExplorerState({
-    projectRef: 'test-ref',
-    connectionString: '',
-    bucket: { id: 'bucket-a', name: 'bucket-a', versioning_status: versioningStatus } as Bucket,
-    resumableUploadUrl: '',
-    clientEndpoint: '',
+  const state = createStorageExplorerState({ projectRef: 'test-ref', bucketId: 'bucket-a' })
+  getQueryClient().setQueryData(storageKeys.bucket('test-ref', 'bucket-a'), {
+    id: 'bucket-a',
+    name: 'bucket-a',
+    versioning_status: versioningStatus,
   })
   state.setSelectedItemsToDelete(itemsToDelete)
   mocks.state = state

@@ -1,8 +1,14 @@
 // @vitest-environment jsdom
+import { renderHook } from '@testing-library/react'
 import { HttpResponse } from 'msw'
+import { createElement, type PropsWithChildren } from 'react'
 import { beforeEach, describe, expect, it } from 'vitest'
 
-import { createStorageExplorerState } from './storage-explorer'
+import {
+  createStorageExplorerState,
+  StorageExplorerStateContextProvider,
+  useStorageExplorerState,
+} from './storage-explorer'
 import {
   STORAGE_ROW_STATUS,
   STORAGE_ROW_TYPES,
@@ -10,6 +16,12 @@ import {
   STORAGE_SORT_BY_ORDER,
 } from '@/components/interfaces/Storage/Storage.constants'
 import type { StorageItem } from '@/components/interfaces/Storage/Storage.types'
+import {
+  getColumnItems,
+  refetchAllOpenedFolders,
+  restoreOpenedFolders,
+  selectRangeItems,
+} from '@/components/interfaces/Storage/StorageExplorer/columnListings.utils'
 import {
   getColumnQueryOptions,
   type ColumnSortBy,
@@ -58,14 +70,8 @@ const DEFAULT_SORT: ColumnSortBy = {
   order: STORAGE_SORT_BY_ORDER.ASC,
 }
 
-function createState(bucket: Bucket, clientEndpoint = '') {
-  return createStorageExplorerState({
-    projectRef: 'test-ref',
-    connectionString: '',
-    bucket,
-    resumableUploadUrl: '',
-    clientEndpoint,
-  })
+function createState(bucket: Bucket) {
+  return createStorageExplorerState({ projectRef: 'test-ref', bucketId: bucket.id })
 }
 
 type ExplorerState = ReturnType<typeof createState>
@@ -87,7 +93,7 @@ function makeFolder(name: string): StorageItem {
 function getColumnQueryKey(state: ExplorerState, path: string, search?: string) {
   return getColumnQueryOptions({
     projectRef: state.projectRef,
-    bucketId: state.selectedBucket.id,
+    bucketId: state.bucketId,
     path,
     sortBy: DEFAULT_SORT,
     search,
@@ -129,7 +135,7 @@ describe('restoreOpenedFolders', () => {
       metadata: null,
     })
 
-    state.restoreOpenedFolders(['images', '2025'])
+    restoreOpenedFolders(state, ['images', '2025'])
 
     const queryClient = getQueryClient()
     expect(queryClient.getQueryData(getColumnQueryKey(state, ''))).toBeDefined()
@@ -143,19 +149,19 @@ describe('restoreOpenedFolders', () => {
       ['images', undefined],
       ['2025', true],
     ])
-    expect(state.restoredBucketId).toBe('bucket-a')
+    expect(state.isRestored).toBe(true)
   })
 
   it('only truncates when going back up, keeping the listings and overlay still open', () => {
     const state = createState(makeBucket('bucket-a'))
-    state.restoredBucketId = 'bucket-a'
+    state.isRestored = true
     state.openedFolders = [makeFolder('images'), makeFolder('2024')]
     for (const path of ['', 'images', 'images/2024']) {
       seedColumn(state, path)
       state.setRowStatus(path, { name: 'a.png', status: STORAGE_ROW_STATUS.LOADING })
     }
 
-    state.restoreOpenedFolders(['images'])
+    restoreOpenedFolders(state, ['images'])
 
     const queryClient = getQueryClient()
     expect(queryClient.getQueryData(getColumnQueryKey(state, ''))).toBeDefined()
@@ -202,17 +208,17 @@ describe('refetchAllOpenedFolders', () => {
     const archivedKey = storageKeys.archivedObjects('test-ref', 'bucket-a')
     queryClient.setQueryData(archivedKey, [])
 
-    const refresh = state.refetchAllOpenedFolders()
+    const refresh = refetchAllOpenedFolders(state)
     await started.promise
     try {
-      expect(state.getColumnItems('')?.map((item) => item.name)).toContain('old-page-two.png')
+      expect(getColumnItems(state, '')?.map((item) => item.name)).toContain('old-page-two.png')
     } finally {
       finished.resolve()
       await refresh
     }
 
     expect(cursors).toEqual([undefined])
-    expect(state.getColumnItems('')?.map((item) => item.name)).toEqual(['shared'])
+    expect(getColumnItems(state, '')?.map((item) => item.name)).toEqual(['shared'])
     expect(queryClient.getQueryData(rootKey)?.pages[0].nextCursor).toBe('new')
     expect(queryClient.getQueryState(archivedKey)?.isInvalidated).toBe(true)
     expect(
@@ -232,7 +238,7 @@ describe('refetchAllOpenedFolders', () => {
     state.addNewFolderPlaceholder(0)
     state.updateRowStatus({ name: 'a.png', status: STORAGE_ROW_STATUS.LOADING, columnIndex: 0 })
 
-    await state.refetchAllOpenedFolders()
+    await refetchAllOpenedFolders(state)
 
     expect(state.pendingRows).toEqual({})
     expect(state.rowOverrides).toEqual({})
@@ -245,15 +251,15 @@ describe('getColumnItems', () => {
     state.openedFolders = [makeFolder('shared')]
     seedColumn(state, '', FOLDER_LISTING)
 
-    expect(state.getColumnItems('elsewhere')).toBeUndefined()
-    expect(state.getColumnItems('shared')).toBeUndefined()
+    expect(getColumnItems(state, 'elsewhere')).toBeUndefined()
+    expect(getColumnItems(state, 'shared')).toBeUndefined()
   })
 
   it('reads pending rows before the first listing has returned', () => {
     const state = createState(makeBucket('bucket-a'))
     state.addNewFolderPlaceholder(0)
 
-    expect(state.getColumnItems('')?.map((item) => item.name)).toEqual(['Untitled folder'])
+    expect(getColumnItems(state, '')?.map((item) => item.name)).toEqual(['Untitled folder'])
   })
 
   it('formats every loaded page of the cached listing as one sorted list', () => {
@@ -270,7 +276,7 @@ describe('getColumnItems', () => {
       pageParams: [undefined, 'cursor-1'],
     })
 
-    expect(state.getColumnItems('')?.map((item) => item.name)).toEqual([
+    expect(getColumnItems(state, '')?.map((item) => item.name)).toEqual([
       'a-folder',
       'b.png',
       'c.png',
@@ -285,8 +291,8 @@ describe('getColumnItems', () => {
     seedColumn(state, 'shared', { objects: [makeListedObject('unfiltered.png')] })
     seedColumn(state, 'shared', { objects: [makeListedObject('logo.png')] }, 'logo')
 
-    expect(state.getColumnItems('')?.map((item) => item.name)).toEqual(['root.png'])
-    expect(state.getColumnItems('shared')?.map((item) => item.name)).toEqual(['logo.png'])
+    expect(getColumnItems(state, '')?.map((item) => item.name)).toEqual(['root.png'])
+    expect(getColumnItems(state, 'shared')?.map((item) => item.name)).toEqual(['logo.png'])
   })
 })
 
@@ -302,8 +308,6 @@ describe('column paths', () => {
       undefined,
     ])
     expect(state.getColumnPathAt()).toBe('a/b')
-    expect(state.getColumnIndexAt('a/b')).toBe(2)
-    expect(state.getColumnIndexAt('b')).toBeUndefined()
   })
 })
 
@@ -316,7 +320,7 @@ describe('selectRangeItems', () => {
 
   const select = (state: ExplorerState, id: string) =>
     state.setSelectedItems([
-      { ...state.getColumnItems('')!.find((item) => item.id === id)!, columnIndex: 0 },
+      { ...getColumnItems(state, '')!.find((item) => item.id === id)!, columnIndex: 0 },
     ])
 
   it('resolves the range from the item id, not a rendered row position', () => {
@@ -325,7 +329,7 @@ describe('selectRangeItems', () => {
 
     // The rendered column interleaves archived rows, so 'c' sits at a higher index there
     // than it does here. Addressing it by id is what keeps the two in agreement.
-    state.selectRangeItems(0, 'c')
+    selectRangeItems(state, 0, 'c')
 
     expect(state.selectedItems.map((item) => item.id)).toEqual(['a', 'b', 'c'])
   })
@@ -334,42 +338,9 @@ describe('selectRangeItems', () => {
     const state = createStateWithColumn(['a', 'b'])
     select(state, 'a')
 
-    state.selectRangeItems(0, 'archived-only')
+    selectRangeItems(state, 0, 'archived-only')
 
     expect(state.selectedItems.map((item) => item.id)).toEqual(['a'])
-  })
-})
-
-describe('getAllItemsAlongFolder', () => {
-  it.each([
-    ['from the opened folders', { name: 'c', columnIndex: 2 }, 'a/b/c'],
-    ['from the bucket root', { name: 'a', columnIndex: 0 }, 'a'],
-    ['from an explicit prefix', { name: 'c', columnIndex: 0, prefix: 'x/y' }, 'x/y/c'],
-  ])('lists the folder path derived %s', async (_, folder, expectedPath) => {
-    const listedPrefixes: string[] = []
-    addAPIMock({
-      method: 'post',
-      path: '/platform/storage/:ref/buckets/:id/objects/list-v2',
-      response: async ({ request }) => {
-        const { prefix } = (await request.json()) as { prefix: string }
-        listedPrefixes.push(prefix)
-        return HttpResponse.json<StorageObjectsPage>({
-          folders: [],
-          objects: [{ ...makeListedObject(`${prefix}a.png`), id: 'f1', metadata: null }],
-          hasNext: false,
-        })
-      },
-    })
-
-    const state = createState(makeBucket('bucket-a'))
-    state.openedFolders = [makeFolder('a'), makeFolder('b')]
-
-    const items = await state.getAllItemsAlongFolder(folder)
-
-    expect(listedPrefixes).toEqual([`${expectedPath}/`])
-    expect(items.map(({ name, prefix }) => ({ name, prefix }))).toEqual([
-      { name: 'a.png', prefix: expectedPath },
-    ])
   })
 })
 
@@ -385,12 +356,12 @@ describe('temp rows', () => {
   }
 
   const rows = (state: ExplorerState, columnIndex: number) =>
-    state.getColumnItems(state.getColumnPathAt(columnIndex) ?? '') ?? []
+    getColumnItems(state, state.getColumnPathAt(columnIndex) ?? '') ?? []
 
   const names = (state: ExplorerState, columnIndex: number) =>
     rows(state, columnIndex).map((item) => item.name)
 
-  describe('addTempRow', () => {
+  describe('addPendingRow', () => {
     const tempRow = {
       type: STORAGE_ROW_TYPES.FOLDER,
       name: 'new-folder',
@@ -400,7 +371,7 @@ describe('temp rows', () => {
 
     it('appends to the targeted column only', () => {
       const state = createStateWithColumns(['a.png'], ['b.png'])
-      state.addTempRow({ ...tempRow, columnIndex: 0 })
+      state.addPendingRow(state.getColumnPathAt(0)!, { ...tempRow })
 
       expect(names(state, 0)).toEqual(['a.png', 'new-folder'])
       expect(names(state, 1)).toEqual(['b.png'])
@@ -408,14 +379,14 @@ describe('temp rows', () => {
 
     it('puts the row first when prepending', () => {
       const state = createStateWithColumns(['a.png'])
-      state.addTempRow({ ...tempRow, columnIndex: 0, isPrepend: true })
+      state.addPendingRow(state.getColumnPathAt(0)!, { ...tempRow, isPrepend: true })
 
       expect(names(state, 0)).toEqual(['new-folder', 'a.png'])
     })
 
     it('adds a row without an id, which is what marks it as not yet on the server', () => {
       const state = createStateWithColumns([])
-      state.addTempRow({ ...tempRow, columnIndex: 0 })
+      state.addPendingRow(state.getColumnPathAt(0)!, { ...tempRow })
 
       expect(rows(state, 0)[0]).not.toHaveProperty('id')
       expect(rows(state, 0)[0]).toMatchObject({
@@ -439,14 +410,13 @@ describe('temp rows', () => {
 
     it('keeps rows keyed to their folder when the opened folders change underneath', () => {
       const state = createStateWithColumns(['a.png'], ['b.png'])
-      state.addTempRow({
+      state.addPendingRow(state.getColumnPathAt(1)!, {
         type: STORAGE_ROW_TYPES.FILE,
         name: 'up.png',
         status: STORAGE_ROW_STATUS.LOADING,
-        columnIndex: 1,
         metadata: null,
       })
-      state.clearOpenedFolders()
+      state.openedFolders = []
       state.pushOpenedFolderAtIndex(makeFolder('col-0'), 0)
 
       expect(names(state, 1)).toEqual(['b.png', 'up.png'])
@@ -500,18 +470,16 @@ describe('temp rows', () => {
   describe('removeTempRows', () => {
     it('drops rows without an id from the targeted column and keeps saved rows', () => {
       const state = createStateWithColumns(['a.png'], ['b.png'])
-      state.addTempRow({
+      state.addPendingRow(state.getColumnPathAt(0)!, {
         type: STORAGE_ROW_TYPES.FOLDER,
         name: 'draft-0',
         status: STORAGE_ROW_STATUS.EDITING,
-        columnIndex: 0,
         metadata: null,
       })
-      state.addTempRow({
+      state.addPendingRow(state.getColumnPathAt(1)!, {
         type: STORAGE_ROW_TYPES.FILE,
         name: 'draft-1',
         status: STORAGE_ROW_STATUS.LOADING,
-        columnIndex: 1,
         metadata: null,
       })
       state.removeTempRows(0)
@@ -621,5 +589,32 @@ describe('temp rows', () => {
         status: STORAGE_ROW_STATUS.READY,
       })
     })
+  })
+})
+
+describe('StorageExplorerStateContextProvider', () => {
+  it('starts a new store for another bucket and marks the previous one replaced', () => {
+    let bucketId = 'bucket-a'
+    const { result, rerender } = renderHook(() => useStorageExplorerState(), {
+      wrapper: ({ children }: PropsWithChildren) =>
+        createElement(
+          StorageExplorerStateContextProvider,
+          { projectRef: 'test-ref', bucketId },
+          children
+        ),
+    })
+    const first = result.current
+    first.openedFolders = [makeFolder('images')]
+
+    rerender()
+    expect(result.current).toBe(first)
+    expect(first.isReplaced).toBe(false)
+
+    bucketId = 'bucket-b'
+    rerender()
+
+    expect(result.current.bucketId).toBe('bucket-b')
+    expect(result.current.openedFolders).toEqual([])
+    expect(first.isReplaced).toBe(true)
   })
 })

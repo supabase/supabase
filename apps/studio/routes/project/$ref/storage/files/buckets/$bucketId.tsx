@@ -97,7 +97,11 @@ function BucketPage() {
   }
 
   return (
-    <StorageExplorerStateContextProvider key={`storage-explorer-state-${ref}`}>
+    <StorageExplorerStateContextProvider
+      key={`storage-explorer-state-${ref}`}
+      projectRef={ref}
+      bucketId={bucketId}
+    >
       <div className="w-full min-h-full flex flex-col items-stretch">
         <PageBreadcrumbs
           actions={

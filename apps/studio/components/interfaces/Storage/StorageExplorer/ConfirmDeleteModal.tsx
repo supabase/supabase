@@ -5,12 +5,13 @@ import { STORAGE_ROW_TYPES } from '../Storage.constants'
 import { getBucketVersioningState, isVersioningActive } from '../StorageVersioning.constants'
 import { useStorageExplorerActions } from './useStorageExplorerActions'
 import { useIsStorageVersioningEnabled } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
+import { useSelectedBucket } from '@/components/interfaces/Storage/FilesBuckets/useSelectedBucket'
 import { useStorageExplorerStateSnapshot } from '@/state/storage-explorer'
 
 export const ConfirmDeleteModal = () => {
   const [deleting, setDeleting] = useState(false)
-  const { selectedBucket, selectedItemsToDelete, setSelectedItemsToDelete } =
-    useStorageExplorerStateSnapshot()
+  const { selectedItemsToDelete, setSelectedItemsToDelete } = useStorageExplorerStateSnapshot()
+  const { data: selectedBucket } = useSelectedBucket()
   const { deleteFolder, deleteFiles } = useStorageExplorerActions()
 
   const isStorageVersioningEnabled = useIsStorageVersioningEnabled()

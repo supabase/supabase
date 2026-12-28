@@ -56,12 +56,15 @@ const SELECTED: StorageItemWithColumn[] = [
   },
 ]
 
+vi.mock('@/components/interfaces/Storage/FilesBuckets/useSelectedBucket', () => ({
+  useSelectedBucket: () => ({ data: selectedBucket.current }),
+}))
+vi.mock('@/components/interfaces/Storage/StorageExplorer/useStorageExplorerDownloads', () => ({
+  useStorageExplorerDownloads: () => ({ downloadFile: vi.fn(), downloadSelectedFiles: vi.fn() }),
+}))
 vi.mock('@/state/storage-explorer', () => ({
   useStorageExplorerStateSnapshot: () => ({
-    selectedBucket: selectedBucket.current,
     selectedItems: SELECTED,
-    downloadFile: vi.fn(),
-    downloadSelectedFiles: vi.fn(),
     clearSelectedItems: vi.fn(),
     setSelectedItemsToMove: vi.fn(),
     ...actions,

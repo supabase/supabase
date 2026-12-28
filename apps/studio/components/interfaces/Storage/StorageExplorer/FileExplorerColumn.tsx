@@ -37,6 +37,7 @@ import { FileExplorerRowContextMenuProvider } from './FileExplorerRowContextMenu
 import { useArchivedOverlaidItems } from './useArchivedOverlaidItems'
 import { useStorageExplorerColumn } from './useStorageExplorerColumn'
 import { useStoragePreference } from './useStoragePreference'
+import { useSelectedBucket } from '@/components/interfaces/Storage/FilesBuckets/useSelectedBucket'
 import { InfiniteListDefault, LoaderForIconMenuItems } from '@/components/ui/InfiniteList'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { BASE_PATH } from '@/lib/constants'
@@ -105,6 +106,7 @@ export const FileExplorerColumn = ({
   const fileExplorerColumnRef = useRef<any>(null)
 
   const snap = useStorageExplorerStateSnapshot()
+  const { data: selectedBucket } = useSelectedBucket()
   const {
     path,
     items: columnRows,
@@ -219,7 +221,7 @@ export const FileExplorerColumn = ({
 
   // A refresh reports its own failures, so a column that mounts with one stays quiet.
   const reportedError = useRef(error)
-  const folderName = path.split('/').at(-1) || snap.selectedBucket?.name
+  const folderName = path.split('/').at(-1) || selectedBucket?.name
   useEffect(() => {
     if (!error || error === reportedError.current || isLoading) return
     reportedError.current = error

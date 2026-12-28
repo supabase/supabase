@@ -54,6 +54,8 @@ import { useStorageExplorerNavigation } from './StorageExplorerNavigation'
 import { useFileExplorerHeaderShortcuts } from './useFileExplorerHeaderShortcuts'
 import { useStoragePreference } from './useStoragePreference'
 import { useIsStorageVersioningEnabled } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
+import { useSelectedBucket } from '@/components/interfaces/Storage/FilesBuckets/useSelectedBucket'
+import { useStorageExplorerListings } from '@/components/interfaces/Storage/StorageExplorer/useStorageExplorerListings'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { ShortcutTooltip } from '@/components/ui/ShortcutTooltip'
 import { storageKeys } from '@/data/storage/keys'
@@ -158,14 +160,10 @@ export const FileExplorerHeader = ({
   const searchInputRef = useRef<HTMLInputElement>(null)
   const previousBreadcrumbs = useRef<string[] | null>(null)
 
-  const {
-    projectRef,
-    selectedBucket,
-    openedFolders,
-    refetchAllOpenedFolders,
-    addNewFolderPlaceholder,
-    setSelectedFilePreview,
-  } = useStorageExplorerStateSnapshot()
+  const { projectRef, openedFolders, addNewFolderPlaceholder, setSelectedFilePreview } =
+    useStorageExplorerStateSnapshot()
+  const { data: selectedBucket } = useSelectedBucket()
+  const { refetchAllOpenedFolders } = useStorageExplorerListings()
   const { goUpOneLevel, navigateToPath } = useStorageExplorerNavigation()
   const {
     view,
@@ -182,13 +180,16 @@ export const FileExplorerHeader = ({
 
   const isRefreshing =
     useIsFetching({
-      queryKey: storageKeys.bucketObjects(projectRef, selectedBucket.id),
+      queryKey: storageKeys.bucketObjects(projectRef, selectedBucket?.id),
       predicate: (query) => query.meta?.storageExplorerRefresh === true,
     }) > 0
 
   const breadcrumbs = useMemo(
-    () => getStorageColumns({ selectedBucket, openedFolders }).map((column) => column.name),
-    [selectedBucket, openedFolders]
+    () =>
+      getStorageColumns({ bucketName: selectedBucket?.name ?? '', openedFolders }).map(
+        (column) => column.name
+      ),
+    [selectedBucket?.name, openedFolders]
   )
   const isListView = view === STORAGE_VIEWS.LIST
   const isBucketRoot = breadcrumbs.length <= 1

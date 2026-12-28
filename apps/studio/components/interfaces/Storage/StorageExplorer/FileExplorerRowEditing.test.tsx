@@ -10,17 +10,21 @@ import {
   STORAGE_SORT_BY_ORDER,
   STORAGE_VIEWS,
 } from '../Storage.constants'
+import { getColumnItems } from './columnListings.utils'
 import { getColumnQueryOptions } from './columnQuery.utils'
 import { FileExplorerRowEditing } from './FileExplorerRowEditing'
 import { getQueryClient } from '@/data/query-client'
 import type { StorageObjectsPage } from '@/data/storage/bucket-objects-infinite-query'
-import type { Bucket } from '@/data/storage/buckets-query'
+import { storageKeys } from '@/data/storage/keys'
 import { createStorageExplorerState, type StorageExplorerState } from '@/state/storage-explorer'
 import { customRender } from '@/tests/lib/custom-render'
 import { addAPIMock } from '@/tests/lib/msw'
 
 const store = vi.hoisted(() => ({ current: undefined as unknown }))
 
+vi.mock('./useStorageClientEndpoint', () => ({
+  useStorageClientEndpoint: () => ({ clientEndpoint: '', isReady: true }),
+}))
 vi.mock('@/state/storage-explorer', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/state/storage-explorer')>()),
   useStorageExplorerState: () => store.current as StorageExplorerState,
@@ -49,14 +53,12 @@ beforeEach(() => {
   localStorage.clear()
   getQueryClient().clear()
   requests = []
-  state = createStorageExplorerState({
-    projectRef: 'test-ref',
-    connectionString: '',
-    bucket: { id: 'bucket-a', name: 'bucket-a' } as Bucket,
-    resumableUploadUrl: '',
-    clientEndpoint: '',
-  })
+  state = createStorageExplorerState({ projectRef: 'test-ref', bucketId: 'bucket-a' })
   store.current = state
+  getQueryClient().setQueryData(storageKeys.bucket('test-ref', 'bucket-a'), {
+    id: 'bucket-a',
+    name: 'bucket-a',
+  })
 
   const { queryKey } = getColumnQueryOptions({
     projectRef: 'test-ref',
@@ -81,7 +83,7 @@ beforeEach(() => {
   })
 })
 
-const findRow = (name: string) => state.getColumnItems('')?.find((item) => item.name === name)
+const findRow = (name: string) => getColumnItems(state, '')?.find((item) => item.name === name)
 
 function renderEditing(name: string) {
   const item = findRow(name)!

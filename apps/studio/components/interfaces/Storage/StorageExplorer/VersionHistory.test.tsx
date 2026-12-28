@@ -9,12 +9,16 @@ import { addAPIMock } from '@/tests/lib/msw'
 
 const refetchAllOpenedFolders = vi.fn().mockResolvedValue(undefined)
 
+vi.mock('@/components/interfaces/Storage/FilesBuckets/useSelectedBucket', () => ({
+  useSelectedBucket: () => ({ data: { id: 'my-bucket', name: 'my-bucket', public: true } }),
+}))
+vi.mock('@/components/interfaces/Storage/StorageExplorer/useStorageExplorerListings', () => ({
+  useStorageExplorerListings: () => ({ refetchAllOpenedFolders }),
+}))
 vi.mock('@/state/storage-explorer', () => ({
   useStorageExplorerStateSnapshot: () => ({
-    refetchAllOpenedFolders,
     // The thumbnails resolve an image version's own bytes through the bucket.
     projectRef: 'abcdef',
-    selectedBucket: { id: 'my-bucket', name: 'my-bucket', public: true },
   }),
 }))
 // The versions query is platform-only, and `IS_PLATFORM` is false under vitest.

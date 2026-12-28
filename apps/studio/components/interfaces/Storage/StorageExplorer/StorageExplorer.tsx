@@ -4,24 +4,30 @@ import { useSelectedBucket } from '../FilesBuckets/useSelectedBucket'
 import { ArchivedFilesProvider } from './ArchivedFilesContext'
 import { StorageExplorerContent } from './StorageExplorerContent'
 import { StorageExplorerNavigationProvider } from './StorageExplorerNavigation'
+import { useStorageClientEndpoint } from './useStorageClientEndpoint'
 import { useProjectStorageConfigQuery } from '@/data/config/project-storage-config-query'
-import { IS_PLATFORM } from '@/lib/constants'
+import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
+import { IS_PLATFORM, PROJECT_STATUS } from '@/lib/constants'
 import { useStorageExplorerStateSnapshot } from '@/state/storage-explorer'
 
 export const StorageExplorer = () => {
-  const { ref, bucketId } = useParams()
-  const {
-    selectedBucket,
-    restoredBucketId,
-    debouncedSearchString,
-    itemSearchString,
-    setItemSearchString,
-  } = useStorageExplorerStateSnapshot()
+  const { ref } = useParams()
+  const { bucketId, isRestored, debouncedSearchString, itemSearchString, setItemSearchString } =
+    useStorageExplorerStateSnapshot()
   useProjectStorageConfigQuery({ projectRef: ref }, { enabled: IS_PLATFORM })
   const { data: bucket, isLoading: isBucketQueryLoading } = useSelectedBucket()
 
-  // Guards the gap where the query has settled but the store still holds another bucket.
-  const isBucketReady = !isBucketQueryLoading && !!bucket && bucketId === selectedBucket.id
+  const { data: project } = useSelectedProjectQuery()
+  const isProjectPaused = project?.status === PROJECT_STATUS.INACTIVE
+  const { isReady: isEndpointReady } = useStorageClientEndpoint()
+
+  // Nothing may be listed or written before the project, its endpoint and the bucket are known.
+  const isBucketReady =
+    !isBucketQueryLoading &&
+    bucket?.id === bucketId &&
+    !!project &&
+    !isProjectPaused &&
+    isEndpointReady
 
   // Deliberately not in the URL, so a shared link points at a folder, not someone's filter.
 
@@ -39,7 +45,7 @@ export const StorageExplorer = () => {
           <StorageExplorerContent
             itemSearchString={itemSearchString}
             setItemSearchString={setItemSearchString}
-            isLoading={!isBucketReady || restoredBucketId !== selectedBucket.id}
+            isLoading={!isBucketReady || !isRestored}
           />
         </StorageExplorerNavigationProvider>
       </div>
