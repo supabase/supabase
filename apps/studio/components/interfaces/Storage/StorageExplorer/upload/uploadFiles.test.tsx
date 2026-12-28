@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
+import { waitFor } from '@testing-library/react'
 import { HttpResponse } from 'msw'
+import type { ReactElement } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { uploadFiles, type UploadContext } from './uploadFiles'
-import { createUploadStore } from './uploadStore'
 import {
   STORAGE_ROW_STATUS,
   STORAGE_ROW_TYPES,
@@ -13,18 +14,30 @@ import { getQueryClient } from '@/data/query-client'
 import type { Bucket } from '@/data/storage/buckets-query'
 import { addAPIMock } from '@/tests/lib/msw'
 
-const { tusUploads } = vi.hoisted(() => ({
+const { tusUploads, tusInstances, uploadsControl, toastCalls } = vi.hoisted(() => ({
   tusUploads: [] as { objectName: string; upsert?: string }[],
+  tusInstances: [] as {
+    options: {
+      onProgress: (bytesSent: number, bytesTotal: number) => void
+      onSuccess: () => void
+    }
+    abort: ReturnType<typeof vi.fn>
+  }[],
+  /** While true, started uploads stay in flight until a test completes them. */
+  uploadsControl: { hold: false },
+  toastCalls: [] as { id: string | number; element: ReactElement<any> }[],
 }))
 
 vi.mock('tus-js-client', () => ({
   DetailedError: class extends Error {},
   Upload: class {
+    abort = vi.fn(async () => {})
     constructor(
       _file: File,
-      private options: {
+      public options: {
         metadata: { objectName: string }
         headers: Record<string, string>
+        onProgress: (bytesSent: number, bytesTotal: number) => void
         onSuccess: () => void
       }
     ) {}
@@ -34,10 +47,25 @@ vi.mock('tus-js-client', () => ({
         objectName: this.options.metadata.objectName,
         upsert: this.options.headers['x-upsert'],
       })
-      this.options.onSuccess()
+      tusInstances.push(this)
+      if (!uploadsControl.hold) this.options.onSuccess()
     }
   },
 }))
+
+vi.mock('sonner', async (importOriginal) => {
+  let nextId = 0
+  const original = await importOriginal<typeof import('sonner')>()
+  const toast = Object.assign(
+    vi.fn((element: ReactElement<any>, options?: { id?: string | number }) => {
+      const id = options?.id ?? `toast-${++nextId}`
+      toastCalls.push({ id, element })
+      return id
+    }),
+    { error: vi.fn(), success: vi.fn(), dismiss: vi.fn(), loading: vi.fn() }
+  )
+  return { ...original, toast }
+})
 
 describe('uploadFiles name conflicts', () => {
   const makeRow = (name: string, overrides: Record<string, unknown> = {}) => ({
@@ -115,7 +143,7 @@ describe('uploadFiles name conflicts', () => {
     })
 
     const onConflict = vi.fn().mockResolvedValue('replace')
-    await uploadFiles(makeContext(live), createUploadStore(), {
+    await uploadFiles(makeContext(live), {
       files: [new File(['x'], fileName)] as unknown as FileList,
       columnIndex: 0,
       onConflict,
@@ -126,6 +154,9 @@ describe('uploadFiles name conflicts', () => {
   beforeEach(() => {
     getQueryClient().clear()
     tusUploads.length = 0
+    tusInstances.length = 0
+    toastCalls.length = 0
+    uploadsControl.hold = false
   })
 
   it.each(['photo.png', 'Photo.png'])(
@@ -150,5 +181,43 @@ describe('uploadFiles name conflicts', () => {
     expect(onConflict).toHaveBeenCalledWith(
       expect.objectContaining({ liveNames: [], archivedNames: ['Photo.png'] })
     )
+  })
+
+  it('tracks progress and cancellation per batch when uploads overlap', async () => {
+    addAPIMock({
+      method: 'delete',
+      path: '/platform/storage/:ref/buckets/:id/objects',
+      response: () => HttpResponse.json([]),
+    })
+    uploadsControl.hold = true
+
+    const batchA = uploadFiles(makeContext([]), {
+      files: [new File(['a'], 'a.png')] as unknown as FileList,
+      columnIndex: 0,
+    })
+    const batchB = uploadFiles(makeContext([]), {
+      files: [new File(['b'], 'b.png'), new File(['c'], 'c.png')] as unknown as FileList,
+      columnIndex: 0,
+    })
+    await waitFor(() => expect(tusInstances).toHaveLength(3))
+    const [uploadA, uploadB1, uploadB2] = tusInstances
+
+    uploadA.options.onProgress(50, 100)
+    uploadB1.options.onProgress(10, 100)
+
+    const lastToastFor = (message: string) =>
+      toastCalls.filter((call) => call.element.props.message === message).at(-1)!.element
+    expect(lastToastFor('Uploading 1 file...').props.progress).toBe(50)
+    expect(lastToastFor('Uploading 2 files...').props.progress).toBe(5)
+
+    // Cancelling the first batch leaves the second one running
+    lastToastFor('Uploading 1 file...').props.action.props.onClick()
+    expect(uploadA.abort).toHaveBeenCalledTimes(1)
+    expect(uploadB1.abort).not.toHaveBeenCalled()
+    expect(uploadB2.abort).not.toHaveBeenCalled()
+
+    uploadB1.options.onSuccess()
+    uploadB2.options.onSuccess()
+    await Promise.all([batchA, batchB])
   })
 })

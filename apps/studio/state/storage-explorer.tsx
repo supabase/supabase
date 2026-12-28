@@ -37,7 +37,6 @@ import {
   replaceFile,
   type UploadContext,
 } from '@/components/interfaces/Storage/StorageExplorer/upload/uploadFiles'
-import { createUploadStore } from '@/components/interfaces/Storage/StorageExplorer/upload/uploadStore'
 import {
   getStoragePreference,
   toListV2SortColumn,
@@ -136,8 +135,6 @@ export function createStorageExplorerState({
       .join('/')
     return pathToFolder.length > 0 ? `${pathToFolder}/${name}` : name
   }
-
-  const uploadStore = createUploadStore()
 
   const uploadContext: UploadContext = {
     projectRef,
@@ -839,8 +836,8 @@ export function createStorageExplorerState({
 
     // ======== Files CRUD ========
 
-    uploadFiles: (args: Parameters<typeof uploadFiles>[2]) =>
-      uploadFiles(uploadContext, uploadStore, {
+    uploadFiles: (args: Parameters<typeof uploadFiles>[1]) =>
+      uploadFiles(uploadContext, {
         ...args,
         columnIndex: args.columnIndex === -1 ? state.getLatestColumnIndex() : args.columnIndex,
       }),

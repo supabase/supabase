@@ -4,7 +4,6 @@ import { toast } from 'sonner'
 import * as tus from 'tus-js-client'
 import { Button, SONNER_DEFAULT_DURATION, SonnerProgress } from 'ui'
 
-import type { UploadStore } from './uploadStore'
 import {
   STORAGE_ROW_STATUS,
   STORAGE_ROW_TYPES,
@@ -24,6 +23,7 @@ import {
   getUploadNameConflicts,
   sanitizeNameForDuplicate,
   type UploadConflictResolution,
+  type UploadProgress,
   type UploadConflicts,
 } from '@/components/interfaces/Storage/StorageExplorer/StorageExplorer.utils'
 import { convertFromBytes } from '@/components/interfaces/Storage/StorageSettings/StorageSettings.utils'
@@ -72,13 +72,25 @@ export type UploadContext = {
   refetch: () => Promise<void>
 }
 
-export function showUploadProgressToast(uploadStore: UploadStore, toastId?: string | number) {
-  const totalFiles = uploadStore.uploadProgresses.length
+/**
+ * Progress and abort callbacks of one `uploadFiles` call. Local to the call, so overlapping
+ * uploads each track and cancel only their own files.
+ */
+type UploadBatch = {
+  progresses: UploadProgress[]
+  abortCallbacks: (() => void)[]
+}
+
+const abortBatch = (batch: UploadBatch) => {
+  batch.abortCallbacks.forEach((callback) => callback())
+  batch.abortCallbacks = []
+}
+
+function showUploadProgressToast(batch: UploadBatch, toastId?: string | number) {
+  const totalFiles = batch.progresses.length
   const progress =
-    (uploadStore.uploadProgresses.reduce((acc, { percentage }) => acc + percentage, 0) /
-      totalFiles) *
-    100
-  const remainingTime = calculateTotalRemainingTime(uploadStore.uploadProgresses)
+    (batch.progresses.reduce((acc, { percentage }) => acc + percentage, 0) / totalFiles) * 100
+  const remainingTime = calculateTotalRemainingTime(batch.progresses)
 
   return toast(
     <SonnerProgress
@@ -87,7 +99,7 @@ export function showUploadProgressToast(uploadStore: UploadStore, toastId?: stri
       progressPrefix={`${remainingTime && !isNaN(remainingTime) && isFinite(remainingTime) && remainingTime !== 0 ? `${formatTime(remainingTime)} remaining – ` : ''}`}
       action={
         toastId && (
-          <Button size="tiny" className="ml-6" onClick={() => uploadStore.abortUploads(toastId)}>
+          <Button size="tiny" className="ml-6" onClick={() => abortBatch(batch)}>
             Cancel
           </Button>
         )
@@ -99,7 +111,6 @@ export function showUploadProgressToast(uploadStore: UploadStore, toastId?: stri
 
 export async function uploadFiles(
   ctx: UploadContext,
-  uploadStore: UploadStore,
   {
     files,
     columnIndex,
@@ -295,13 +306,16 @@ export async function uploadFiles(
   /** Overwritten paths, whose cached preview bytes and version list go stale. */
   const replacedPaths: string[] = []
 
-  uploadStore.uploadProgresses = new Array(formattedFilesToUpload.length).fill({
-    percentage: 0,
-    elapsed: 0,
-    uploadSpeed: 0,
-    remainingBytes: 0,
-    remainingTime: 0,
-  })
+  const batch: UploadBatch = {
+    progresses: new Array(formattedFilesToUpload.length).fill({
+      percentage: 0,
+      elapsed: 0,
+      uploadSpeed: 0,
+      remainingBytes: 0,
+      remainingTime: 0,
+    }),
+    abortCallbacks: [],
+  }
   const uploadedTopLevelFolders: string[] = []
   const numberOfFilesToUpload = formattedFilesToUpload.length
   let numberOfFilesUploadedSuccess = 0
@@ -309,7 +323,7 @@ export async function uploadFiles(
 
   const pathToFile = ctx.getOpenedFolderPath(columnIndex)
 
-  const toastId = showUploadProgressToast(uploadStore)
+  const toastId = showUploadProgressToast(batch)
 
   // Upload files in batches
   const promises = formattedFilesToUpload.map((file, index) => {
@@ -513,14 +527,14 @@ export async function uploadFiles(
             const remainingBytes = bytesTotal - realBytesSent
             const remainingTime = remainingBytes / uploadSpeed // in seconds
 
-            uploadStore.uploadProgresses[index] = {
+            batch.progresses[index] = {
               percentage,
               elapsed,
               uploadSpeed,
               remainingBytes,
               remainingTime,
             }
-            showUploadProgressToast(uploadStore, toastId)
+            showUploadProgressToast(batch, toastId)
           },
           onSuccess() {
             numberOfFilesUploadedSuccess += 1
@@ -528,7 +542,7 @@ export async function uploadFiles(
           },
         })
 
-        uploadStore.addAbortCallback(toastId, () => {
+        batch.abortCallbacks.push(() => {
           // abort(true) returns a promise that rejects if the terminate request fails
           // (e.g. network unreachable). The upload is already stopped locally, so the
           // failure is safe to ignore, but it must be caught to avoid an unhandled rejection.
@@ -560,7 +574,7 @@ export async function uploadFiles(
     await batchedPromises.reduce(async (previousPromise, nextBatch) => {
       await previousPromise
       await Promise.allSettled(nextBatch.map((batch) => batch()))
-      showUploadProgressToast(uploadStore, toastId)
+      showUploadProgressToast(batch, toastId)
     }, Promise.resolve())
 
     if (numberOfFilesUploadedSuccess > 0) {
