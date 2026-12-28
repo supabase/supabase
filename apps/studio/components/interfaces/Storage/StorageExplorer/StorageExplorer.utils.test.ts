@@ -97,13 +97,13 @@ describe('getPathAlongOpenedFolders', () => {
   })
 
   it('returns bucket/folder when one folder is open and includeBucket=true', () => {
-    expect(
-      getPathAlongOpenedFolders({ openedFolders: [makeFolder('images')], selectedBucket })
-    ).toBe('my-bucket/images')
+    expect(getPathAlongOpenedFolders({ openedFolders: ['images'], selectedBucket })).toBe(
+      'my-bucket/images'
+    )
   })
 
   it('returns the full path when multiple folders are open and includeBucket=true', () => {
-    const openedFolders = [makeFolder('images'), makeFolder('2024'), makeFolder('january')]
+    const openedFolders = ['images', '2024', 'january']
     expect(getPathAlongOpenedFolders({ openedFolders, selectedBucket })).toBe(
       'my-bucket/images/2024/january'
     )
@@ -114,13 +114,13 @@ describe('getPathAlongOpenedFolders', () => {
   })
 
   it('returns the folder path without the bucket when includeBucket=false', () => {
-    const openedFolders = [makeFolder('images'), makeFolder('2024')]
+    const openedFolders = ['images', '2024']
     expect(getPathAlongOpenedFolders({ openedFolders, selectedBucket }, false)).toBe('images/2024')
   })
 })
 
 describe('getPathAlongFoldersToIndex', () => {
-  const openedFolders = [makeFolder('images'), makeFolder('2024'), makeFolder('january')]
+  const openedFolders = ['images', '2024', 'january']
 
   it('returns an empty string for index 0', () => {
     expect(getPathAlongFoldersToIndex({ openedFolders }, 0)).toBe('')
@@ -383,14 +383,14 @@ describe('getStoragePathForItem', () => {
   })
 
   it('joins the opened folder chain above the item', () => {
-    const openedFolders = [makeFolder('avatars'), makeFolder('2024')]
+    const openedFolders = ['avatars', '2024']
     expect(getStoragePathForItem(openedFolders, { ...makeFile('photo.png'), columnIndex: 2 })).toBe(
       'avatars/2024/photo.png'
     )
   })
 
   it('uses the same shape for folders', () => {
-    const openedFolders = [makeFolder('avatars')]
+    const openedFolders = ['avatars']
     expect(getStoragePathForItem(openedFolders, { ...makeFolder('2024'), columnIndex: 1 })).toBe(
       'avatars/2024'
     )
@@ -404,7 +404,7 @@ describe('getStorageExplorerUrlForItem', () => {
   it('points a folder link at the folder itself', () => {
     const url = new URL(
       getStorageExplorerUrlForItem({
-        openedFolders: [makeFolder('avatars')],
+        openedFolders: ['avatars'],
         item: { ...makeFolder('2024'), columnIndex: 1 },
         projectRef,
         bucketId,
@@ -419,7 +419,7 @@ describe('getStorageExplorerUrlForItem', () => {
   it('points a file link at its parent folder plus the file', () => {
     const url = new URL(
       getStorageExplorerUrlForItem({
-        openedFolders: [makeFolder('avatars'), makeFolder('2024')],
+        openedFolders: ['avatars', '2024'],
         item: { ...makeFile('photo.png'), columnIndex: 2 },
         projectRef,
         bucketId,
@@ -465,7 +465,7 @@ describe('clipboard helpers', () => {
   })
 
   it('announces a copied relative path only once the write has landed', () => {
-    copyStoragePath([makeFolder('images')], { ...makeFile('photo.png'), columnIndex: 1 })
+    copyStoragePath(['images'], { ...makeFile('photo.png'), columnIndex: 1 })
 
     const [text, onCopied] = vi.mocked(copyToClipboard).mock.calls[0]
     expect(text).toBe('images/photo.png')
@@ -494,7 +494,7 @@ describe('clipboard helpers', () => {
 })
 
 describe('getStorageItemPath', () => {
-  const openedFolders = [makeFolder('images'), makeFolder('2024'), makeFolder('january')]
+  const openedFolders = ['images', '2024', 'january']
 
   it('returns the bare name for an item at the bucket root', () => {
     expect(getStorageItemPath({ openedFolders }, { name: 'avatar.png', columnIndex: 0 })).toBe(

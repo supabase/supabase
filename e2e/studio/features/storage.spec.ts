@@ -18,8 +18,10 @@ import {
 import {
   createBucket as createBucketViaApi,
   deleteBucket as deleteBucketViaApi,
+  seedBucket,
 } from '../utils/storage/index.js'
 import { test, withSetupCleanup } from '../utils/test.js'
+import { toUrl } from '../utils/to-url.js'
 import { waitForApiResponse } from '../utils/wait-for-response.js'
 
 const bucketNamePrefix = 'pw_bucket'
@@ -237,58 +239,66 @@ test.describe('Storage', () => {
 
   test('deep links to a nested folder and file via the URL', async ({ page, ref }) => {
     const bucketName = `${bucketNamePrefix}_deeplink`
-    const folderName = 'deeplink_folder'
-    const fileName = 'test-file.txt'
+    const parentName = 'deeplink_parent'
+    const childName = 'deeplink_child'
+    const fileName = 'deeplink-file.txt'
 
     await using _ = await withSetupCleanup(
-      async () => {
-        await createBucketViaApi(bucketName, false)
-      },
-      async () => {
-        await deleteBucketViaApi(bucketName)
-      }
+      () => seedBucket(bucketName, [`${parentName}/${childName}/${fileName}`]),
+      () => deleteBucketViaApi(bucketName)
     )
     await navigateToStorageFiles(page, ref)
     await navigateToBucket(page, ref, bucketName)
 
-    // Creating a folder drills into it, so the upload lands inside the folder
-    await createFolder(page, folderName)
-    await expect(page.getByText('Drop your files here')).toBeVisible()
-    const filePath = path.join(import.meta.dirname, 'files', fileName)
-    await uploadFile(page, filePath, fileName)
+    const deepLink = toUrl(
+      `/project/${ref}/storage/files/buckets/${bucketName}?path=${parentName}/${childName}&preview=${fileName}`
+    )
+    await page.goto(deepLink)
 
-    // Reload at the bucket root so opening the folder is a real navigation rather than
-    // the store drilling in on its own — only the former pushes a history entry
-    await navigateToStorageFiles(page, ref)
-    await navigateToBucket(page, ref, bucketName)
-    await page.getByTitle(folderName).click()
-    // Compare the parsed params rather than regex-matching the URL, so dots and other
-    // regex metacharacters in file names are treated literally
-    await expect(page).toHaveURL((url) => url.searchParams.get('path') === folderName)
-
-    // Opening the file records it in the URL alongside the folder
-    await page.getByTitle(fileName).click()
-    await expect(page).toHaveURL((url) => url.searchParams.get('path') === folderName)
+    await expect(page.getByTitle(parentName), 'Parent folder should be listed').toBeVisible()
+    await expect(page.getByTitle(childName), 'Child folder should be listed').toBeVisible()
+    await expect(page.getByTitle(fileName), 'Linked file should be listed').toBeVisible()
+    await expect(
+      page.getByRole('button', { name: `Get URL for ${fileName}` }),
+      'Preview pane should be open for the linked file'
+    ).toBeVisible()
+    // Compare the parsed params rather than the raw URL, which may encode the slash
+    await expect(page).toHaveURL(
+      (url) => url.searchParams.get('path') === `${parentName}/${childName}`
+    )
     await expect(page).toHaveURL((url) => url.searchParams.get('preview') === fileName)
 
-    // A reload restores the same location rather than dropping back to bucket root
-    const deepLink = page.url()
-    await page.reload()
-    await expect(
-      page.getByTitle(fileName),
-      'File should still be visible after reloading the deep link'
-    ).toBeVisible()
-    expect(page.url()).toBe(deepLink)
-
-    // Back walks up out of the folder
+    // Back leaves the deep link for the bucket root
     await page.goBack()
     await expect(page).toHaveURL((url) => url.searchParams.get('path') === null)
     await expect(
-      page.getByTitle(folderName),
+      page.getByTitle(parentName),
       'Should be back at bucket root showing the folder'
     ).toBeVisible()
+  })
 
-    await deleteBucketViaApi(bucketName)
+  test('truncates a deep link at the first folder that no longer exists', async ({ page, ref }) => {
+    const bucketName = `${bucketNamePrefix}_missingfolder`
+    const parentName = 'deeplink_parent'
+    const fileName = 'deeplink-file.txt'
+
+    await using _ = await withSetupCleanup(
+      () => seedBucket(bucketName, [`${parentName}/${fileName}`]),
+      () => deleteBucketViaApi(bucketName)
+    )
+
+    await page.goto(
+      toUrl(
+        `/project/${ref}/storage/files/buckets/${bucketName}?path=${parentName}/deleted&preview=gone.txt`
+      )
+    )
+
+    await expect(page.getByText(`Folder "deleted" doesn't exist`)).toBeVisible()
+    await expect(page).toHaveURL(
+      (url) =>
+        url.searchParams.get('path') === parentName && url.searchParams.get('preview') === null
+    )
+    await expect(page.getByTitle(fileName), 'Parent contents should be visible').toBeVisible()
   })
 
   test('can rename a file', async ({ page, ref }) => {

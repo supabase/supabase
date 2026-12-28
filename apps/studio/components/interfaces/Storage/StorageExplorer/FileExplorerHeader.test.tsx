@@ -46,17 +46,12 @@ vi.mock('./useStoragePreference', () => ({
   useStoragePreference: (...args: any[]) => mockUseStoragePreference(...args),
 }))
 
-function makeFolder(name: string) {
-  return { id: name, name, type: 'FOLDER', status: 'READY', metadata: null }
-}
-
 function createSnapshot() {
   return {
     projectRef: 'test-ref',
-    openedFolders: [makeFolder('images'), makeFolder('2024')],
+    openedFolders: ['images', '2024'],
     popOpenedFolders: vi.fn(),
     popOpenedFoldersAtIndex: vi.fn(),
-    fetchFoldersByPath: vi.fn().mockResolvedValue(undefined),
     refetchAllOpenedFolders: vi.fn().mockResolvedValue(undefined),
     addNewFolderPlaceholder: vi.fn(),
     clearOpenedFolders: vi.fn(),

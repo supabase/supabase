@@ -37,23 +37,24 @@ export const useStorageExplorerColumn = (
   )
 
   const childFolder = snap.openedFolders[columnIndex]
-  const childQueryKey = childFolder
-    ? getColumnQueryOptions({
-        projectRef: snap.projectRef,
-        bucketId: snap.selectedBucket.id,
-        path: getPathAlongFoldersToIndex(snap, columnIndex + 1),
-        sortBy: sort,
-        search:
-          columnIndex + 1 === snap.openedFolders.length ? snap.debouncedSearchString : undefined,
-      }).queryKey
-    : undefined
+  const childQueryKey =
+    childFolder !== undefined
+      ? getColumnQueryOptions({
+          projectRef: snap.projectRef,
+          bucketId: snap.selectedBucket.id,
+          path: getPathAlongFoldersToIndex(snap, columnIndex + 1),
+          sortBy: sort,
+          search:
+            columnIndex + 1 === snap.openedFolders.length ? snap.debouncedSearchString : undefined,
+        }).queryKey
+      : undefined
   const childIsLoading =
     useIsFetching({
       queryKey: childQueryKey,
       exact: true,
       predicate: (query) => enabled && !!childQueryKey && query.state.data === undefined,
     }) > 0
-  const loadingFolderName = childIsLoading ? childFolder?.name : undefined
+  const loadingFolderName = childIsLoading ? childFolder : undefined
 
   const serverItems = useMemo(
     () => formatColumnPages(query.data, sort, path),
@@ -68,6 +69,9 @@ export const useStorageExplorerColumn = (
   )
 
   const {
+    data,
+    dataUpdatedAt,
+    refetch,
     isPending,
     isError,
     isLoadingError,
@@ -79,10 +83,19 @@ export const useStorageExplorerColumn = (
     fetchNextPage,
   } = query
 
+  // Asked of the raw pages, since the rows hide a folder's placeholder
+  const isEmptyOnServer =
+    !!data &&
+    !hasNextPage &&
+    data.pages.every((page) => page.folders.length === 0 && page.objects.length === 0)
+
   return useMemo(
     () => ({
       path,
       items,
+      isEmptyOnServer,
+      dataUpdatedAt,
+      refetch,
       isPending,
       isError,
       isLoadingError,
@@ -97,6 +110,9 @@ export const useStorageExplorerColumn = (
     [
       path,
       items,
+      isEmptyOnServer,
+      dataUpdatedAt,
+      refetch,
       isPending,
       isError,
       isLoadingError,

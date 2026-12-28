@@ -1,426 +1,717 @@
-import { act, renderHook, waitFor } from '@testing-library/react'
-import { NuqsTestingAdapter } from 'nuqs/adapters/testing'
-import type { PropsWithChildren } from 'react'
+import { QueryClientProvider } from '@tanstack/react-query'
+import { act, render, renderHook, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { LOCAL_STORAGE_KEYS } from 'common'
+import { HttpResponse } from 'msw'
+import { NuqsTestingAdapter, type OnUrlUpdateFunction } from 'nuqs/adapters/testing'
+import { Fragment, type PropsWithChildren } from 'react'
+import { Toaster } from 'sonner'
+import { useSnapshot } from 'valtio'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { STORAGE_ROW_STATUS, STORAGE_ROW_TYPES } from '../Storage.constants'
+import {
+  STORAGE_ROW_STATUS,
+  STORAGE_ROW_TYPES,
+  STORAGE_SORT_BY,
+  STORAGE_SORT_BY_ORDER,
+} from '../Storage.constants'
 import type { StorageItem } from '../Storage.types'
+import { ArchivedFilesProvider } from './ArchivedFilesContext'
+import { getColumnQueryOptions } from './columnQuery.utils'
 import {
   StorageExplorerNavigationProvider,
   useStorageExplorerNavigation,
 } from './StorageExplorerNavigation'
+import { useStorageExplorerColumn } from './useStorageExplorerColumn'
+import { getQueryClient } from '@/data/query-client'
+import type { StorageObjectsPage } from '@/data/storage/bucket-objects-infinite-query'
+import type { Bucket } from '@/data/storage/buckets-query'
+import { storageKeys } from '@/data/storage/keys'
+import { getLocalStorageQueryKey } from '@/hooks/misc/useLocalStorage'
+import { createStorageExplorerState, type StorageExplorerState } from '@/state/storage-explorer'
+import { addAPIMock, type APIErrorBody } from '@/tests/lib/msw'
 
-const { mockUseStorageExplorerStateSnapshot, lastColumn } = vi.hoisted(() => ({
-  mockUseStorageExplorerStateSnapshot: vi.fn(),
-  lastColumn: { current: {} as Record<string, unknown> },
+const store = vi.hoisted(() => ({ current: undefined as unknown }))
+
+vi.mock('@/state/storage-explorer', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/state/storage-explorer')>()),
+  useStorageExplorerStateSnapshot: () => useSnapshot(store.current as StorageExplorerState),
 }))
 
-vi.mock('@/state/storage-explorer', () => ({
-  useStorageExplorerStateSnapshot: () => mockUseStorageExplorerStateSnapshot(),
-}))
-vi.mock('./useStorageExplorerColumn', () => ({
-  useStorageExplorerColumn: () => lastColumn.current,
-}))
+vi.mock(
+  '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext',
+  async (importOriginal) => ({
+    ...(await importOriginal<
+      typeof import('@/components/interfaces/App/FeaturePreview/FeaturePreviewContext')
+    >()),
+    useIsStorageVersioningEnabled: () => true,
+    useFeaturePreviewContext: () => ({ flags: {}, isInitialized: true, onUpdateFlag: () => {} }),
+  })
+)
 
-function makeFolder(name: string): StorageItem {
-  return {
-    id: null,
-    name,
-    type: STORAGE_ROW_TYPES.FOLDER,
-    status: STORAGE_ROW_STATUS.READY,
-    metadata: null,
-    isCorrupted: false,
-    created_at: null,
-    updated_at: null,
-    last_accessed_at: null,
-  }
+const PROJECT_REF = 'test-ref'
+const makeBucket = (id: string) => ({ id, name: id, public: false }) as Bucket
+
+const file = (name: string, id = name) => ({
+  id,
+  name,
+  created_at: '2024-01-01T00:00:00Z',
+  updated_at: '2024-01-01T00:00:00Z',
+  last_accessed_at: '2024-01-01T00:00:00Z',
+  metadata: { size: 1, mimetype: 'text/plain' },
+})
+
+const page = ({
+  folders = [],
+  objects = [],
+  nextCursor,
+}: {
+  folders?: string[]
+  objects?: StorageObjectsPage['objects']
+  nextCursor?: string
+} = {}): StorageObjectsPage => ({
+  folders: folders.map((name) => ({ name })),
+  objects,
+  hasNext: !!nextCursor,
+  ...(nextCursor ? { nextCursor } : {}),
+})
+
+const makeFolder = (name: string): StorageItem => ({
+  id: null,
+  name,
+  type: STORAGE_ROW_TYPES.FOLDER,
+  status: STORAGE_ROW_STATUS.READY,
+  metadata: null,
+  isCorrupted: false,
+  created_at: null,
+  updated_at: null,
+  last_accessed_at: null,
+})
+
+const emptyFolderPage = () => page({ objects: [file('.emptyFolderPlaceholder')] })
+
+type ListRequest = {
+  prefix: string
+  cursor?: string
+  bucketId: string
+  with_delimiter?: boolean
 }
 
-function makeFile(name: string): StorageItem {
-  return { ...makeFolder(name), id: name, type: STORAGE_ROW_TYPES.FILE }
+const mockListV2 = (
+  respond: (request: ListRequest) => StorageObjectsPage | Promise<StorageObjectsPage>
+) => {
+  const requests: ListRequest[] = []
+  addAPIMock({
+    method: 'post',
+    path: '/platform/storage/:ref/buckets/:id/objects/list-v2',
+    response: async ({ request, params }) => {
+      const body = (await request.json()) as Omit<ListRequest, 'bucketId'>
+      const listRequest = { ...body, bucketId: params.id as string }
+      requests.push(listRequest)
+      return HttpResponse.json<StorageObjectsPage>(await respond(listRequest))
+    },
+  })
+  return requests
 }
 
-/** The listing of the deepest opened column, which is what a `?preview` is resolved against. */
-function setLastColumn(items: StorageItem[] = [], hasMoreItems = false) {
-  lastColumn.current = { path: '', items, isPending: false, isError: false, hasMoreItems }
+/** Stands in for the explorer's columns, which fetch the listing of every open folder. */
+const Column = ({ index }: { index: number }) => {
+  const { isPending, isError, hasMoreItems, fetchNextPage } = useStorageExplorerColumn(index)
+  return (
+    <>
+      {!isPending && <p>Column {index} loaded</p>}
+      {isError && <p>Column {index} failed</p>}
+      {hasMoreItems && (
+        <button tabIndex={0} onClick={() => fetchNextPage()}>
+          Load more {index}
+        </button>
+      )}
+    </>
+  )
 }
 
-/** `openedFolders` excludes the bucket root, so a store at `images/2024` has two opened folders. */
-function createSnapshot({
-  openedFolders = [] as StorageItem[],
-  restoredBucketId = 'bucket-id' as string | null,
-  selectedFilePreview = undefined as any,
-} = {}) {
-  return {
-    selectedBucket: { id: 'bucket-id', name: 'my-bucket' },
-    restoredBucketId,
-    openedFolders,
-    selectedFilePreview,
-    fetchFoldersByPath: vi.fn().mockResolvedValue({ missingPaths: [] }),
-    openFolder: vi.fn(),
-    popOpenedFolders: vi.fn(),
-    popOpenedFoldersAtIndex: vi.fn(),
-    clearSelectedItems: vi.fn(),
-    setSelectedFilePreview: vi.fn(),
-  }
+/** List view mounts only the deepest column. */
+const Columns = ({ isListView }: { isListView: boolean }) => {
+  const snap = useSnapshot(store.current as StorageExplorerState)
+  if (snap.restoredBucketId !== snap.selectedBucket.id) return null
+  const count = snap.openedFolders.length + 1
+  return Array.from({ length: count }, (_, index) =>
+    isListView && index !== count - 1 ? null : <Column key={index} index={index} />
+  )
 }
 
-/**
- * The nuqs adapter has to sit outside the provider, so the wrapper is composed here
- * rather than going through `customRenderHook` (whose `wrapper` option would replace
- * the adapter instead of nesting inside it).
- */
 function renderWithProvider({
   searchParams = '',
   searchString = '',
   isBucketReady = true,
-  hasMemory = false,
-}: {
-  searchParams?: string
-  searchString?: string
-  isBucketReady?: boolean
-  /** Lets `setSearchParams` stand in for Back/forward or a pasted link. */
-  hasMemory?: boolean
+  isListView = false,
+  withArchive = false,
 } = {}) {
-  const onUrlUpdate = vi.fn()
+  render(<Toaster />)
+  const ArchiveProvider = withArchive ? ArchivedFilesProvider : Fragment
+  const onUrlUpdate = vi.fn<OnUrlUpdateFunction>()
   let currentSearchParams = searchParams
   const utils = renderHook(() => useStorageExplorerNavigation(), {
     wrapper: ({ children }: PropsWithChildren) => (
-      <NuqsTestingAdapter
-        searchParams={currentSearchParams}
-        onUrlUpdate={onUrlUpdate}
-        hasMemory={hasMemory}
-      >
-        <StorageExplorerNavigationProvider
-          isBucketReady={isBucketReady}
-          searchString={searchString}
-        >
-          {children}
-        </StorageExplorerNavigationProvider>
-      </NuqsTestingAdapter>
+      <QueryClientProvider client={getQueryClient()}>
+        <NuqsTestingAdapter searchParams={currentSearchParams} onUrlUpdate={onUrlUpdate} hasMemory>
+          <ArchiveProvider>
+            <StorageExplorerNavigationProvider
+              isBucketReady={isBucketReady}
+              searchString={searchString}
+            >
+              <Columns isListView={isListView} />
+              {children}
+            </StorageExplorerNavigationProvider>
+          </ArchiveProvider>
+        </NuqsTestingAdapter>
+      </QueryClientProvider>
     ),
   })
   return {
     ...utils,
     onUrlUpdate,
+    /** Stands in for Back/forward or a pasted link. */
     setSearchParams: (next: string) => {
       currentSearchParams = next
-      utils.rerender()
+      act(() => utils.rerender())
+    },
+    lastUrlUpdate: () => {
+      const [update] = onUrlUpdate.mock.calls.at(-1)!
+      return { params: Object.fromEntries(update.searchParams), history: update.options.history }
     },
   }
 }
 
 describe('StorageExplorerNavigation', () => {
+  let state: StorageExplorerState
+
+  const listingsSettled = () => waitFor(() => expect(getQueryClient().isFetching()).toBe(0))
+  const getQueryKey = (path: string) =>
+    getColumnQueryOptions({
+      projectRef: PROJECT_REF,
+      bucketId: 'bucket-a',
+      path,
+      sortBy: { column: STORAGE_SORT_BY.NAME, order: STORAGE_SORT_BY_ORDER.ASC },
+    }).queryKey
+
   beforeEach(() => {
-    mockUseStorageExplorerStateSnapshot.mockReset()
-    setLastColumn()
+    localStorage.clear()
+    getQueryClient().clear()
+    state = createStorageExplorerState({
+      projectRef: PROJECT_REF,
+      connectionString: '',
+      bucket: makeBucket('bucket-a'),
+      resumableUploadUrl: '',
+      clientEndpoint: '',
+    })
+    store.current = state
   })
 
-  it('restores the column stack from ?path on mount', async () => {
-    const snapshot = createSnapshot({ restoredBucketId: null })
-    mockUseStorageExplorerStateSnapshot.mockReturnValue(snapshot)
+  describe('restoring ?path', () => {
+    it('waits for the bucket to be ready', async () => {
+      renderWithProvider({ searchParams: '?path=images', isBucketReady: false })
+      await act(async () => {})
 
-    renderWithProvider({ searchParams: '?path=images/2024' })
+      expect(state.restoredBucketId).toBeUndefined()
+      expect(state.openedFolders).toEqual([])
+    })
 
-    await waitFor(() => {
-      expect(snapshot.fetchFoldersByPath).toHaveBeenCalledWith({
-        paths: ['images', '2024'],
-        searchString: '',
-        signal: expect.any(AbortSignal),
+    it('opens every folder before any listing has returned', async () => {
+      mockListV2(() => new Promise<never>(() => {}))
+      const { onUrlUpdate } = renderWithProvider({ searchParams: '?path=images/2024' })
+
+      await waitFor(() => expect(state.openedFolders).toEqual(['images', '2024']))
+      expect(state.restoredBucketId).toBe('bucket-a')
+      expect(onUrlUpdate).not.toHaveBeenCalled()
+    })
+
+    it('restores the path written by jumping to a folder', async () => {
+      mockListV2(({ prefix }) =>
+        prefix === '' ? page({ folders: ['archive'] }) : emptyFolderPage()
+      )
+      const { result, lastUrlUpdate } = renderWithProvider()
+
+      act(() => result.current.navigateToPath(['archive']))
+
+      await waitFor(() => expect(state.openedFolders).toEqual(['archive']))
+      expect(lastUrlUpdate()).toEqual({ params: { path: 'archive' }, history: 'push' })
+    })
+
+    it('ignores the old listing when ?path changes mid-restore', async () => {
+      const stale = Promise.withResolvers<StorageObjectsPage>()
+      const requests = mockListV2(({ prefix }) =>
+        prefix === 'images/2024/' ? stale.promise : emptyFolderPage()
+      )
+      const { onUrlUpdate, setSearchParams } = renderWithProvider({
+        searchParams: '?path=images/2024',
       })
+      await waitFor(() =>
+        expect(requests.some(({ prefix }) => prefix === 'images/2024/')).toBe(true)
+      )
+
+      setSearchParams('?path=archive')
+      await waitFor(() => expect(state.openedFolders).toEqual(['archive']))
+      await act(async () => stale.resolve(page()))
+      await listingsSettled()
+
+      expect(state.openedFolders).toEqual(['archive'])
+      expect(onUrlUpdate).not.toHaveBeenCalled()
     })
-    expect(snapshot.fetchFoldersByPath).toHaveBeenCalledTimes(1)
+
+    it('ignores the old listing when the bucket changes mid-restore', async () => {
+      const stale = Promise.withResolvers<StorageObjectsPage>()
+      const requests = mockListV2(({ prefix, bucketId }) =>
+        prefix === 'images/' && bucketId === 'bucket-a' ? stale.promise : emptyFolderPage()
+      )
+      const { onUrlUpdate } = renderWithProvider({ searchParams: '?path=images' })
+      await waitFor(() => expect(requests.some(({ prefix }) => prefix === 'images/')).toBe(true))
+
+      act(() => state.setSelectedBucket(makeBucket('bucket-b')))
+      await waitFor(() => expect(state.restoredBucketId).toBe('bucket-b'))
+      await act(async () => stale.resolve(page()))
+      await listingsSettled()
+
+      expect(state.openedFolders).toEqual(['images'])
+      expect(onUrlUpdate).not.toHaveBeenCalled()
+    })
   })
 
-  it('fetches the bucket root when there is no ?path', async () => {
-    const snapshot = createSnapshot({ restoredBucketId: null })
-    mockUseStorageExplorerStateSnapshot.mockReturnValue(snapshot)
+  describe('missing folders', () => {
+    it.each([
+      {
+        searchParams: '?path=images/deleted&preview=gone.txt',
+        opened: ['images'],
+        params: { path: 'images' },
+        closed: 'deleted',
+        isListView: false,
+      },
+      {
+        searchParams: '?path=deleted/nested',
+        opened: [],
+        params: {},
+        closed: 'deleted',
+        isListView: false,
+      },
+      {
+        searchParams: '?path=images/deleted/nested',
+        opened: ['images'],
+        params: { path: 'images' },
+        closed: 'deleted',
+        isListView: true,
+      },
+    ])(
+      'closes up to the last existing folder of $searchParams (list view: $isListView)',
+      async ({ searchParams, opened, params, closed, isListView }) => {
+        mockListV2(({ prefix }) => {
+          if (prefix === '') return page({ folders: ['images'] })
+          if (prefix === 'images/') return page({ objects: [file('a.png')] })
+          return page()
+        })
+        const { lastUrlUpdate } = renderWithProvider({ searchParams, isListView })
 
-    renderWithProvider()
-
-    await waitFor(() => {
-      expect(snapshot.fetchFoldersByPath).toHaveBeenCalledWith({
-        paths: [],
-        searchString: '',
-        signal: expect.any(AbortSignal),
-      })
-    })
-  })
-
-  it('does not fetch until the bucket is ready', async () => {
-    const snapshot = createSnapshot({ restoredBucketId: null })
-    mockUseStorageExplorerStateSnapshot.mockReturnValue(snapshot)
-
-    renderWithProvider({ searchParams: '?path=images', isBucketReady: false })
-
-    await Promise.resolve()
-    expect(snapshot.fetchFoldersByPath).not.toHaveBeenCalled()
-  })
-
-  it('drills down through the store without re-fetching the whole path', async () => {
-    // Store and URL already agree on `images`; opening a child must not trigger a restore.
-    const snapshot = createSnapshot({
-      openedFolders: [makeFolder('images')],
-    })
-    mockUseStorageExplorerStateSnapshot.mockReturnValue(snapshot)
-
-    const { result } = renderWithProvider({ searchParams: '?path=images' })
-
-    act(() => {
-      result.current.openFolderAtIndex(1, makeFolder('2024'))
-    })
-
-    expect(snapshot.openFolder).toHaveBeenCalledTimes(1)
-    expect(snapshot.openFolder).toHaveBeenCalledWith(1, expect.objectContaining({ name: '2024' }))
-    expect(snapshot.fetchFoldersByPath).not.toHaveBeenCalled()
-  })
-
-  it('writes the URL when jumping to a path and lets the restore effect fetch it', async () => {
-    const snapshot = createSnapshot({
-      openedFolders: [makeFolder('images')],
-    })
-    mockUseStorageExplorerStateSnapshot.mockReturnValue(snapshot)
-
-    const { result, onUrlUpdate } = renderWithProvider({ searchParams: '?path=images' })
-
-    act(() => {
-      result.current.navigateToPath(['archive', '2025'])
-    })
-
-    await waitFor(() => expect(onUrlUpdate).toHaveBeenCalled())
-    const [update] = onUrlUpdate.mock.calls.at(-1)!
-    expect(update.queryString).toContain('path=archive/2025')
-    expect(update.options.history).toBe('push')
-  })
-
-  it('falls back to the bucket root when a path segment no longer exists', async () => {
-    const snapshot = createSnapshot({ restoredBucketId: null })
-    snapshot.fetchFoldersByPath
-      .mockResolvedValueOnce({ missingPaths: ['2024'] })
-      .mockResolvedValue({ missingPaths: [] })
-    mockUseStorageExplorerStateSnapshot.mockReturnValue(snapshot)
-
-    const { onUrlUpdate } = renderWithProvider({ searchParams: '?path=images/2024' })
-
-    // Re-fetches the root rather than leaving the store on the dead path
-    await waitFor(() => {
-      expect(snapshot.fetchFoldersByPath).toHaveBeenCalledWith({
-        paths: [],
-        searchString: '',
-        signal: expect.any(AbortSignal),
-      })
-    })
-    // ...and corrects the URL to match, without a history entry
-    await waitFor(() => expect(onUrlUpdate).toHaveBeenCalled())
-    const [update] = onUrlUpdate.mock.calls.at(-1)!
-    expect(update.queryString).not.toContain('path=')
-    expect(update.options.history).toBe('replace')
-  })
-
-  it('keeps ?preview while the listing is incomplete, and resolves it once a later page brings the file in', async () => {
-    // The file sits beyond the first LIMIT-sized page, so it is absent from the initial
-    // listing. Dropping the param would lose the deep link; instead it is kept, and the
-    // preview opens when pagination loads it.
-    const snapshot = createSnapshot()
-    setLastColumn([makeFile('other.png')], true)
-    mockUseStorageExplorerStateSnapshot.mockReturnValue(snapshot)
-
-    const { rerender, onUrlUpdate } = renderWithProvider({ searchParams: '?preview=a.png' })
-    await Promise.resolve()
-    expect(onUrlUpdate).not.toHaveBeenCalled()
-    expect(snapshot.setSelectedFilePreview).not.toHaveBeenCalled()
-
-    setLastColumn([makeFile('other.png'), makeFile('a.png')], false)
-    await act(async () => {
-      rerender()
-    })
-
-    expect(snapshot.setSelectedFilePreview).toHaveBeenCalledWith(
-      expect.objectContaining({ name: 'a.png' })
+        await waitFor(() => expect(state.openedFolders).toEqual(opened))
+        await waitFor(() => expect(lastUrlUpdate()).toEqual({ params, history: 'replace' }))
+        await listingsSettled()
+        expect(state.openedFolders).toEqual(opened)
+        expect(await screen.findByText(`Folder "${closed}" doesn't exist`)).toBeInTheDocument()
+        expect(screen.getAllByText(/doesn't exist/)).toHaveLength(1)
+      }
     )
-  })
 
-  it('drops ?preview when the file is gone from a complete listing', async () => {
-    const snapshot = createSnapshot()
-    setLastColumn([makeFile('other.png')])
-    mockUseStorageExplorerStateSnapshot.mockReturnValue(snapshot)
+    it('keeps a folder that only holds its placeholder', async () => {
+      mockListV2(() => emptyFolderPage())
+      const { onUrlUpdate } = renderWithProvider({ searchParams: '?path=images' })
 
-    const { onUrlUpdate } = renderWithProvider({ searchParams: '?preview=a.png' })
+      await waitFor(() => expect(state.openedFolders).toEqual(['images']))
+      await listingsSettled()
 
-    await waitFor(() => expect(onUrlUpdate).toHaveBeenCalled())
-    const [update] = onUrlUpdate.mock.calls.at(-1)!
-    expect(update.queryString).not.toContain('preview=')
-  })
-
-  it('keeps ?preview while the deep link is still being restored', async () => {
-    const snapshot = createSnapshot({ restoredBucketId: null })
-    // The root listing is all that exists until the restore commits `openedFolders`.
-    setLastColumn([makeFile('other.png')])
-    snapshot.fetchFoldersByPath.mockReturnValue(new Promise(() => {}))
-    mockUseStorageExplorerStateSnapshot.mockReturnValue(snapshot)
-
-    const { onUrlUpdate } = renderWithProvider({ searchParams: '?path=images&preview=a.png' })
-
-    await waitFor(() => expect(snapshot.fetchFoldersByPath).toHaveBeenCalled())
-    expect(snapshot.setSelectedFilePreview).not.toHaveBeenCalled()
-    expect(onUrlUpdate).not.toHaveBeenCalled()
-  })
-
-  it('records an opened preview in ?preview without adding a history entry', async () => {
-    const snapshot = createSnapshot()
-    setLastColumn([makeFile('a.png')])
-    mockUseStorageExplorerStateSnapshot.mockReturnValue(snapshot)
-
-    const { result, onUrlUpdate } = renderWithProvider()
-
-    act(() => {
-      result.current.setPreviewedFile({ ...makeFile('a.png'), columnIndex: 0 })
+      expect(state.openedFolders).toEqual(['images'])
+      expect(onUrlUpdate).not.toHaveBeenCalled()
     })
 
-    expect(snapshot.setSelectedFilePreview).toHaveBeenCalled()
-    await waitFor(() => expect(onUrlUpdate).toHaveBeenCalled())
-    const [update] = onUrlUpdate.mock.calls.at(-1)!
-    expect(update.queryString).toContain('preview=a.png')
-    expect(update.options.history).toBe('replace')
-  })
+    it('does not rely on a cached parent listing from an earlier visit', async () => {
+      getQueryClient().setQueryData(getQueryKey(''), { pages: [page()], pageParams: [undefined] })
+      mockListV2(() => page({ objects: [file('a.png')] }))
+      const { onUrlUpdate } = renderWithProvider({ searchParams: '?path=images' })
 
-  it('restores a previewed file from ?preview once its column has loaded', async () => {
-    const snapshot = createSnapshot()
-    setLastColumn([makeFile('a.png')])
-    mockUseStorageExplorerStateSnapshot.mockReturnValue(snapshot)
+      await waitFor(() => expect(state.openedFolders).toEqual(['images']))
+      await listingsSettled()
 
-    renderWithProvider({ searchParams: '?preview=a.png' })
+      expect(state.openedFolders).toEqual(['images'])
+      expect(onUrlUpdate).not.toHaveBeenCalled()
+    })
 
-    await waitFor(() => {
-      expect(snapshot.setSelectedFilePreview).toHaveBeenCalledWith(
-        expect.objectContaining({ name: 'a.png', columnIndex: 0 })
+    it('keeps the folder while a search is narrowing its listing', async () => {
+      state.itemSearchString = 'logo'
+      state.debouncedSearchString = 'logo'
+      const requests = mockListV2(() => page())
+      const { onUrlUpdate } = renderWithProvider({
+        searchParams: '?path=images',
+        searchString: 'logo',
+      })
+
+      await waitFor(() => expect(requests.length).toBeGreaterThan(0))
+      await listingsSettled()
+
+      expect(state.openedFolders).toEqual(['images'])
+      expect(onUrlUpdate).not.toHaveBeenCalled()
+    })
+
+    it('keeps the folder when its listing fails', async () => {
+      addAPIMock({
+        method: 'post',
+        path: '/platform/storage/:ref/buckets/:id/objects/list-v2',
+        response: () =>
+          HttpResponse.json<APIErrorBody>({ message: 'Listing failed' }, { status: 500 }),
+      })
+      const { onUrlUpdate } = renderWithProvider({ searchParams: '?path=images' })
+
+      await screen.findByText('Column 1 failed')
+      expect(state.openedFolders).toEqual(['images'])
+      expect(onUrlUpdate).not.toHaveBeenCalled()
+    })
+
+    it('keeps the folder when refreshing it fails, however empty it looked before', async () => {
+      let isFailing = false
+      addAPIMock({
+        method: 'post',
+        path: '/platform/storage/:ref/buckets/:id/objects/list-v2',
+        response: () =>
+          isFailing
+            ? HttpResponse.json<APIErrorBody>({ message: 'Listing failed' }, { status: 500 })
+            : HttpResponse.json<StorageObjectsPage>(page()),
+      })
+      const { result } = renderWithProvider()
+      await screen.findByText('Column 0 loaded')
+      // A pending row is what holds an empty folder open until the refresh clears it
+      act(() => {
+        state.addPendingRow('', {
+          type: STORAGE_ROW_TYPES.FOLDER,
+          name: 'brand-new',
+          status: STORAGE_ROW_STATUS.READY,
+          metadata: null,
+        })
+        result.current.openFolderAtIndex(0, makeFolder('brand-new'))
+      })
+      await screen.findByText('Column 1 loaded')
+      await listingsSettled()
+
+      isFailing = true
+      await act(() => state.refetchAllOpenedFolders())
+
+      await screen.findByText('Column 1 failed')
+      expect(state.pendingRows).toEqual({})
+      expect(state.openedFolders).toEqual(['brand-new'])
+    })
+
+    it('only closes the folder once its last page is empty too', async () => {
+      mockListV2(({ prefix, cursor }) => {
+        if (prefix === '') return page({ folders: ['images'] })
+        return page(cursor ? {} : { nextCursor: 'page-2' })
+      })
+      renderWithProvider({ searchParams: '?path=images' })
+
+      const loadMore = await screen.findByRole('button', { name: 'Load more 1' })
+      await listingsSettled()
+      expect(state.openedFolders).toEqual(['images'])
+
+      await userEvent.click(loadMore)
+
+      await waitFor(() => expect(state.openedFolders).toEqual([]))
+    })
+
+    it('closes a folder emptied since it was opened, and re-reads its parent', async () => {
+      let isEmptied = false
+      mockListV2(({ prefix }) => {
+        if (prefix === '') return page({ folders: isEmptied ? [] : ['images'] })
+        return isEmptied ? page() : page({ objects: [file('a.png')] })
+      })
+      const { lastUrlUpdate } = renderWithProvider({ searchParams: '?path=images' })
+      await waitFor(() => expect(state.getColumnItems('images')).toHaveLength(1))
+
+      isEmptied = true
+      await act(() => state.refetchAllOpenedFolders())
+
+      await waitFor(() => expect(state.openedFolders).toEqual([]))
+      await waitFor(() => expect(lastUrlUpdate()).toEqual({ params: {}, history: 'replace' }))
+      await waitFor(() => expect(state.getColumnItems('')).toEqual([]))
+      expect(getQueryClient().getQueryData(getQueryKey('images'))).toBeUndefined()
+    })
+
+    it('drops the row of a missing folder from a parent that no column is showing', async () => {
+      let isDeleted = false
+      mockListV2(({ prefix }) => {
+        if (prefix === '') return page({ folders: isDeleted ? [] : ['images'] })
+        return page()
+      })
+      const { result } = renderWithProvider({ isListView: true })
+      await waitFor(() => expect(state.getColumnItems('')).toHaveLength(1))
+
+      isDeleted = true
+      act(() => result.current.openFolderAtIndex(0, makeFolder('images')))
+
+      await waitFor(() => expect(state.openedFolders).toEqual([]))
+      await waitFor(() => expect(state.getColumnItems('')).toEqual([]))
+    })
+
+    it('closes an empty folder that its parent still lists', async () => {
+      const orphan = Promise.withResolvers<StorageObjectsPage>()
+      mockListV2(({ prefix }) => (prefix === '' ? page({ folders: ['orphan'] }) : orphan.promise))
+      const { result, lastUrlUpdate } = renderWithProvider()
+      await waitFor(() => expect(state.getColumnItems('')).toHaveLength(1))
+
+      act(() => result.current.openFolderAtIndex(0, makeFolder('orphan')))
+      await waitFor(() =>
+        expect(lastUrlUpdate()).toEqual({ params: { path: 'orphan' }, history: 'push' })
       )
-    })
-  })
+      await act(async () => orphan.resolve(page()))
 
-  it('does not let a stale ?preview revert a freshly previewed file', async () => {
-    // Clicking a file mutates the store synchronously; the URL is written a render later.
-    // On that in-between render `?preview` still names the *previous* file, which is very
-    // much still in the column — so without a "which side moved" guard this effect finds
-    // it and pushes the preview back, undoing the click.
-    setLastColumn([makeFile('a.png'), makeFile('b.png')])
-    const snapshot = createSnapshot({
-      selectedFilePreview: { ...makeFile('a.png'), columnIndex: 0 },
-    })
-    mockUseStorageExplorerStateSnapshot.mockReturnValue(snapshot)
-
-    const { rerender } = renderWithProvider({ searchParams: '?preview=a.png' })
-    snapshot.setSelectedFilePreview.mockClear()
-
-    // Store now previews b.png while the URL still says a.png
-    mockUseStorageExplorerStateSnapshot.mockReturnValue({
-      ...snapshot,
-      selectedFilePreview: { ...makeFile('b.png'), columnIndex: 0 },
-    })
-    await act(async () => {
-      rerender()
+      await waitFor(() => expect(lastUrlUpdate()).toEqual({ params: {}, history: 'replace' }))
+      expect(state.openedFolders).toEqual([])
     })
 
-    expect(snapshot.setSelectedFilePreview).not.toHaveBeenCalled()
-  })
+    it('keeps a folder that is still being created', async () => {
+      mockListV2(() => page())
+      const { result } = renderWithProvider()
+      await waitFor(() => expect(getQueryClient().getQueryData(getQueryKey(''))).toBeDefined())
 
-  it('collapses the stack and records the file in a single URL write', async () => {
-    // The file sits in the bucket root while the store is a level deeper, so selecting it
-    // has to drop `path` and add `preview` at once — two writes would leave `images`
-    // paired with a root-level file in history.
-    const snapshot = createSnapshot({
-      openedFolders: [makeFolder('images')],
-    })
-    setLastColumn([makeFile('a.png')])
-    snapshot.popOpenedFoldersAtIndex.mockImplementation((index: number) => {
-      snapshot.openedFolders = snapshot.openedFolders.slice(0, index + 1)
-    })
-    mockUseStorageExplorerStateSnapshot.mockReturnValue(snapshot)
-
-    const { result, onUrlUpdate } = renderWithProvider({ searchParams: '?path=images' })
-
-    act(() => {
-      result.current.setPreviewedFile({ ...makeFile('a.png'), columnIndex: 0 })
-    })
-
-    await waitFor(() => expect(onUrlUpdate).toHaveBeenCalled())
-    expect(onUrlUpdate).toHaveBeenCalledTimes(1)
-    const [update] = onUrlUpdate.mock.calls.at(-1)!
-    expect(update.queryString).toContain('preview=a.png')
-    expect(update.queryString).not.toContain('path=images')
-    // Collapsing columns is a navigation, so Back returns to the deeper folder
-    expect(update.options.history).toBe('push')
-    expect(snapshot.popOpenedFoldersAtIndex).toHaveBeenCalledWith(-1)
-  })
-
-  it('applies a ?path change that lands mid-restore instead of overwriting it', async () => {
-    const firstRestore = Promise.withResolvers<{ missingPaths: string[] }>()
-    const snapshot = createSnapshot({ restoredBucketId: null })
-    snapshot.fetchFoldersByPath.mockReturnValueOnce(firstRestore.promise)
-    mockUseStorageExplorerStateSnapshot.mockReturnValue(snapshot)
-
-    const { onUrlUpdate, setSearchParams } = renderWithProvider({
-      searchParams: '?path=images/2024',
-      hasMemory: true,
-    })
-    await waitFor(() => expect(snapshot.fetchFoldersByPath).toHaveBeenCalledTimes(1))
-
-    // Back, while the first restore is still in flight
-    act(() => setSearchParams('?path=images&preview=a.png'))
-    await waitFor(() => expect(snapshot.fetchFoldersByPath).toHaveBeenCalledTimes(2))
-    expect(snapshot.fetchFoldersByPath).toHaveBeenLastCalledWith({
-      paths: ['images'],
-      searchString: '',
-      signal: expect.any(AbortSignal),
-    })
-
-    await act(async () => {
-      firstRestore.resolve({ missingPaths: ['2024'] })
-    })
-    expect(snapshot.fetchFoldersByPath).toHaveBeenCalledTimes(2)
-    expect(onUrlUpdate).not.toHaveBeenCalled()
-  })
-
-  it('swaps the preview when ?preview names a same-named file in another folder', async () => {
-    const snapshot = createSnapshot({
-      openedFolders: [makeFolder('archive')],
-      selectedFilePreview: { ...makeFile('photo.png'), id: 'images/photo.png', columnIndex: 1 },
-    })
-    setLastColumn([{ ...makeFile('photo.png'), id: 'archive/photo.png' }])
-    mockUseStorageExplorerStateSnapshot.mockReturnValue(snapshot)
-
-    renderWithProvider({ searchParams: '?path=archive&preview=photo.png' })
-
-    await waitFor(() => {
-      expect(snapshot.setSelectedFilePreview).toHaveBeenCalledWith(
-        expect.objectContaining({ id: 'archive/photo.png', columnIndex: 1 })
+      act(() => {
+        state.addPendingRow('', {
+          type: STORAGE_ROW_TYPES.FOLDER,
+          name: 'brand-new',
+          status: STORAGE_ROW_STATUS.READY,
+          metadata: null,
+        })
+        result.current.openFolderAtIndex(0, makeFolder('brand-new'))
+      })
+      await waitFor(() =>
+        expect(getQueryClient().getQueryData(getQueryKey('brand-new'))).toBeDefined()
       )
+      await listingsSettled()
+
+      expect(state.openedFolders).toEqual(['brand-new'])
+
+      // Only the pending row was holding it open
+      act(() => state.clearOverlay())
+
+      await waitFor(() => expect(state.openedFolders).toEqual([]))
     })
   })
 
-  it('leaves ?preview alone while a search is narrowing the folder listing', async () => {
-    const snapshot = createSnapshot()
-    setLastColumn([makeFile('other.png')])
-    mockUseStorageExplorerStateSnapshot.mockReturnValue(snapshot)
+  describe('missing folders with archived files shown', () => {
+    const archivedRows = [
+      { ...file('docs/old.txt'), version: 'marker', is_delete_marker: true },
+      {
+        ...file('docs/old.txt'),
+        version: 'v1',
+        is_delete_marker: false,
+        archived_at: '2024-01-02T00:00:00Z',
+      },
+    ]
 
-    const { onUrlUpdate } = renderWithProvider({
-      searchParams: '?preview=a.png',
-      searchString: 'other',
+    beforeEach(() => {
+      const key = LOCAL_STORAGE_KEYS.STORAGE_PREFERENCE(PROJECT_REF)
+      const preference = {
+        sortBy: STORAGE_SORT_BY.NAME,
+        sortByOrder: STORAGE_SORT_BY_ORDER.ASC,
+        showArchivedInline: true,
+      }
+      localStorage.setItem(key, JSON.stringify(preference))
+      // Loaded ahead of any listing, as in the browser; a mocked request can otherwise beat it
+      getQueryClient().setQueryData(getLocalStorageQueryKey(key), preference)
     })
 
-    await act(async () => {})
-    expect(onUrlUpdate).not.toHaveBeenCalled()
-    expect(snapshot.setSelectedFilePreview).not.toHaveBeenCalled()
+    it.each(['the listing', 'the archive'])(
+      'keeps a folder whose files are all archived when %s arrives first',
+      async (first) => {
+        const listing = Promise.withResolvers<StorageObjectsPage>()
+        const archive = Promise.withResolvers<StorageObjectsPage>()
+        mockListV2(({ with_delimiter, prefix }) => {
+          if (with_delimiter === false) return archive.promise
+          return prefix === 'docs/' ? listing.promise : page({ folders: ['docs'] })
+        })
+        const { onUrlUpdate } = renderWithProvider({
+          searchParams: '?path=docs',
+          withArchive: true,
+        })
+        const resolveListing = () => act(async () => listing.resolve(page()))
+        const resolveArchive = () =>
+          act(async () => archive.resolve(page({ objects: archivedRows })))
+
+        await (first === 'the listing' ? resolveListing() : resolveArchive())
+        await (first === 'the listing' ? resolveArchive() : resolveListing())
+        await screen.findByText('Column 1 loaded')
+        await listingsSettled()
+
+        expect(state.openedFolders).toEqual(['docs'])
+        expect(onUrlUpdate).not.toHaveBeenCalled()
+      }
+    )
+
+    it('closes a folder with nothing archived in it', async () => {
+      mockListV2(({ with_delimiter }) =>
+        page(with_delimiter === false ? { objects: archivedRows } : {})
+      )
+      renderWithProvider({ searchParams: '?path=deleted', withArchive: true })
+
+      await waitFor(() => expect(state.openedFolders).toEqual([]))
+    })
+
+    /** Opens an archived-only folder, then returns what a restore or a window focus triggers. */
+    const openArchivedFolder = async () => {
+      const { onUrlUpdate } = renderWithProvider({ searchParams: '?path=docs', withArchive: true })
+      const archiveKey = storageKeys.archivedObjects(PROJECT_REF, 'bucket-a')
+      await screen.findByText('Column 1 loaded')
+      await waitFor(() => expect(getQueryClient().getQueryData(archiveKey)).toBeDefined())
+      await listingsSettled()
+      return {
+        onUrlUpdate,
+        rereadArchive: () =>
+          act(() => getQueryClient().invalidateQueries({ queryKey: archiveKey })),
+      }
+    }
+
+    it('re-reads the folder when its files leave the archive, rather than closing it', async () => {
+      let isRestored = false
+      mockListV2(({ with_delimiter }) => {
+        if (with_delimiter === false) return page({ objects: isRestored ? [] : archivedRows })
+        return page(isRestored ? { objects: [file('old.txt')] } : {})
+      })
+      const { onUrlUpdate, rereadArchive } = await openArchivedFolder()
+
+      isRestored = true
+      await rereadArchive()
+
+      await waitFor(() => expect(state.getColumnItems('docs')).toHaveLength(1))
+      expect(state.openedFolders).toEqual(['docs'])
+      expect(onUrlUpdate).not.toHaveBeenCalled()
+    })
   })
 
-  it('refetches the bucket root when switching buckets without a path', async () => {
-    // The provider is keyed per project, not per bucket, so the store can still hold
-    // the previous bucket's folders.
-    const snapshot = createSnapshot({ restoredBucketId: 'another-bucket-id' })
-    mockUseStorageExplorerStateSnapshot.mockReturnValue(snapshot)
+  describe('?preview', () => {
+    it('opens the file once the nested column has loaded', async () => {
+      const images = Promise.withResolvers<StorageObjectsPage>()
+      mockListV2(({ prefix }) => (prefix === '' ? page({ folders: ['images'] }) : images.promise))
+      const { onUrlUpdate } = renderWithProvider({ searchParams: '?path=images&preview=a.png' })
 
-    renderWithProvider()
+      await waitFor(() => expect(state.openedFolders).toEqual(['images']))
+      expect(state.selectedFilePreview).toBeUndefined()
 
-    await waitFor(() => expect(snapshot.fetchFoldersByPath).toHaveBeenCalled())
+      await act(async () => images.resolve(page({ objects: [file('a.png')] })))
+
+      await waitFor(() =>
+        expect(state.selectedFilePreview).toMatchObject({ name: 'a.png', columnIndex: 1 })
+      )
+      expect(onUrlUpdate).not.toHaveBeenCalled()
+    })
+
+    it('closes the preview as soon as ?path changes, then opens the file in the new folder', async () => {
+      const archive = Promise.withResolvers<StorageObjectsPage>()
+      mockListV2(({ prefix }) => {
+        if (prefix === '') return page({ folders: ['images', 'archive'] })
+        if (prefix === 'archive/') return archive.promise
+        return page({ objects: [file('photo.png', 'in-images')] })
+      })
+      const { setSearchParams } = renderWithProvider({
+        searchParams: '?path=images&preview=photo.png',
+      })
+      await waitFor(() => expect(state.selectedFilePreview?.id).toBe('in-images'))
+
+      setSearchParams('?path=archive&preview=photo.png')
+
+      // The pane addresses its file through the opened folders, so it cannot outlive them
+      await waitFor(() => expect(state.selectedFilePreview).toBeUndefined())
+      await act(async () => archive.resolve(page({ objects: [file('photo.png', 'in-archive')] })))
+      await waitFor(() => expect(state.selectedFilePreview?.id).toBe('in-archive'))
+    })
+
+    it('is kept while the listing is incomplete, and resolved by a later page', async () => {
+      mockListV2(({ cursor }) =>
+        cursor
+          ? page({ objects: [file('a.png')] })
+          : page({ objects: [file('other.png')], nextCursor: 'page-2' })
+      )
+      const { onUrlUpdate } = renderWithProvider({ searchParams: '?preview=a.png' })
+
+      const loadMore = await screen.findByRole('button', { name: 'Load more 0' })
+      expect(onUrlUpdate).not.toHaveBeenCalled()
+      expect(state.selectedFilePreview).toBeUndefined()
+
+      await userEvent.click(loadMore)
+
+      await waitFor(() => expect(state.selectedFilePreview?.name).toBe('a.png'))
+    })
+
+    it('is dropped when the file is gone from a complete listing', async () => {
+      mockListV2(() => page({ objects: [file('other.png')] }))
+      const { onUrlUpdate, lastUrlUpdate } = renderWithProvider({ searchParams: '?preview=a.png' })
+
+      await waitFor(() => expect(onUrlUpdate).toHaveBeenCalled())
+      expect(lastUrlUpdate().params).toEqual({})
+    })
+
+    it('is left alone while a search is narrowing the listing', async () => {
+      state.debouncedSearchString = 'other'
+      const requests = mockListV2(() => page({ objects: [file('other.png')] }))
+      const { onUrlUpdate } = renderWithProvider({
+        searchParams: '?preview=a.png',
+        searchString: 'other',
+      })
+
+      await waitFor(() => expect(requests).toHaveLength(1))
+      await waitFor(() => expect(getQueryClient().isFetching()).toBe(0))
+      expect(onUrlUpdate).not.toHaveBeenCalled()
+      expect(state.selectedFilePreview).toBeUndefined()
+    })
+
+    it('records an opened preview without adding a history entry', async () => {
+      mockListV2(() => page({ objects: [file('a.png')] }))
+      const { result, lastUrlUpdate } = renderWithProvider()
+      await waitFor(() => expect(state.getColumnItems('')).toHaveLength(1))
+
+      act(() =>
+        result.current.setPreviewedFile({ ...state.getColumnItems('')![0], columnIndex: 0 })
+      )
+
+      await waitFor(() =>
+        expect(lastUrlUpdate()).toEqual({ params: { preview: 'a.png' }, history: 'replace' })
+      )
+      expect(state.selectedFilePreview?.name).toBe('a.png')
+    })
+
+    it('does not revert a freshly previewed file to the one still in the URL', async () => {
+      mockListV2(() => page({ objects: [file('a.png'), file('b.png')] }))
+      renderWithProvider({ searchParams: '?preview=a.png' })
+      await waitFor(() => expect(state.selectedFilePreview?.name).toBe('a.png'))
+
+      // The store moves first; the URL still names the previous file, which is still listed
+      await act(async () => {
+        state.setSelectedFilePreview({ ...state.getColumnItems('')![1], columnIndex: 0 })
+      })
+
+      expect(state.selectedFilePreview?.name).toBe('b.png')
+    })
+
+    it('collapses the columns and records the file in a single URL write', async () => {
+      mockListV2(({ prefix }) =>
+        prefix === '' ? page({ folders: ['images'], objects: [file('a.png')] }) : emptyFolderPage()
+      )
+      const { result, onUrlUpdate, lastUrlUpdate } = renderWithProvider({
+        searchParams: '?path=images',
+      })
+      await waitFor(() => expect(state.getColumnItems('')).toHaveLength(2))
+      await listingsSettled()
+      const rootFile = state.getColumnItems('')!.find((item) => item.name === 'a.png')!
+
+      act(() => result.current.setPreviewedFile({ ...rootFile, columnIndex: 0 }))
+
+      // Collapsing columns is a navigation, so Back returns to the deeper folder
+      await waitFor(() =>
+        expect(lastUrlUpdate()).toEqual({ params: { preview: 'a.png' }, history: 'push' })
+      )
+      expect(onUrlUpdate).toHaveBeenCalledTimes(1)
+      expect(state.openedFolders).toEqual([])
+    })
   })
 })

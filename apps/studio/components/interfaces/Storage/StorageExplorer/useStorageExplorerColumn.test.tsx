@@ -31,13 +31,6 @@ type ListBody = { prefix: string; cursor?: string; sortBy?: { column: string; or
 
 const PROJECT_REF = 'test-ref'
 const makeBucket = (id: string) => ({ id, name: id, public: false }) as Bucket
-const folderItem = (name: string) =>
-  ({
-    id: null,
-    name,
-    type: STORAGE_ROW_TYPES.FOLDER,
-    status: STORAGE_ROW_STATUS.READY,
-  }) as StorageItem
 const file = (name: string) => ({
   id: `id-${name}`,
   name,
@@ -117,7 +110,7 @@ describe('useStorageExplorerColumn', () => {
   })
 
   it('derives a nested column path from openedFolders', async () => {
-    state.openedFolders = [folderItem('photos'), folderItem('2024')]
+    state.openedFolders = ['photos', '2024']
     const bodies = mockListV2(() => page(['pic.png']))
     const { result } = renderColumn(2)
 
@@ -206,7 +199,7 @@ describe('useStorageExplorerColumn', () => {
 
   describe('search', () => {
     beforeEach(() => {
-      state.openedFolders = [folderItem('photos')]
+      state.openedFolders = ['photos']
     })
 
     it('applies the debounced search only to the last column', async () => {

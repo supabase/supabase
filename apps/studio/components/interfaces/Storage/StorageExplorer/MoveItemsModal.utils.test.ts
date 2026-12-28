@@ -15,10 +15,10 @@ import {
   MAX_FOLDER_SEARCH_RESULTS,
 } from './MoveItemsModal.utils'
 
-const createItem = (name: string, type = STORAGE_ROW_TYPES.FILE): StorageItem => ({
+const createItem = (name: string): StorageItem => ({
   id: name,
   name,
-  type,
+  type: STORAGE_ROW_TYPES.FILE,
   status: STORAGE_ROW_STATUS.READY,
   metadata: null,
   created_at: null,
@@ -35,10 +35,7 @@ const createItemWithColumn = (name: string, columnIndex: number): StorageItemWit
 const createFolder = (path: string) => ({ name: path.split('/').pop()!, path })
 
 describe('getSourcePaths', () => {
-  const openedFolders = [
-    createItem('photos', STORAGE_ROW_TYPES.FOLDER),
-    createItem('2024', STORAGE_ROW_TYPES.FOLDER),
-  ]
+  const openedFolders = ['photos', '2024']
 
   it('returns the root for items in the first column', () => {
     expect(getSourcePaths([createItemWithColumn('a.png', 0)], openedFolders)).toEqual([''])
