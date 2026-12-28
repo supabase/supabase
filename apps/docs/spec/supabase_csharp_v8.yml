@@ -3609,7 +3609,7 @@ functions:
     notes: |
       - Policy permissions required:
         - `buckets` permissions: none
-        - `objects` permissions: `update` and `select`
+        - `objects` permissions: `select`, `insert`, and `update`
       - Takes a local file path or a `byte[]`. Returns the path prefixed with the bucket id.
       - The content type comes from the extension of the local file, or of the path in the bucket for a `byte[]`. Set `FileOptions.ContentType` to send another type.
       - `FileOptions.Progress` reports how many bytes have been sent.

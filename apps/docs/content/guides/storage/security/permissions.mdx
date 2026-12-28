@@ -15,7 +15,7 @@ File operations need policies on `storage.objects` only. In a public bucket, dow
 | ------------------------------------------------ | --------------------------------------------- | ------------------------------------------------------ | ------------------------------------ |
 | Upload a file                                    | `upload()`                                    | `INSERT`                                               | `storage.object.upload`              |
 | Upload over an existing file                     | `upload()` with `upsert: true`                | `SELECT`, `INSERT`, and `UPDATE`                       | `storage.object.upload`              |
-| Replace a file                                   | `update()`                                    | `SELECT` and `UPDATE`                                  | `storage.object.upload_update`       |
+| Replace a file                                   | `update()`                                    | `SELECT`, `INSERT`, and `UPDATE`                       | `storage.object.upload_update`       |
 | Download a file                                  | `download()`                                  | `SELECT`                                               | `storage.object.get_authenticated`   |
 | Download a transformed image                     | `download()` with `transform`                 | `SELECT`                                               | `storage.render.image_authenticated` |
 | Get a file's info                                | `info()`                                      | `SELECT`                                               | `object.get_authenticated_info`      |

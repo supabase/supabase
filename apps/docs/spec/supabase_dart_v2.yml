@@ -5071,7 +5071,7 @@ functions:
     notes: |
       - Policy permissions required:
         - `buckets` permissions: none
-        - `objects` permissions: `update` and `select`
+        - `objects` permissions: `select`, `insert`, and `update`
       - Refer to the [Storage guide](https://supabase.com/docs/guides/storage/security/access-control) on how access control works
     params:
       - name: path
