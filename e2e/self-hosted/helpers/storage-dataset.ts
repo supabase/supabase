@@ -5,6 +5,7 @@ import { expect } from 'vitest'
 import { gatewayFetch, publishableClient, secretClient } from './clients.ts'
 import { psql } from './docker.ts'
 import { addSecret, baseUrl, redact } from './env.ts'
+import { dimensions, imageInfo } from './images.ts'
 import { onCleanup, uniqueName, uniqueSqlName } from './names.ts'
 import { need, testWhen } from './services.ts'
 import {
@@ -384,6 +385,21 @@ export const STORAGE_CHECKS: StorageCheck[] = [
       expect(response.status).toBe(200)
       expect(response.headers.get('content-type')).toBe('image/png')
       expectSame(response.bytes, state.objects.png)
+    },
+  },
+  {
+    name: 'the PNG in the public bucket is resized on request',
+    run: async (state) => {
+      const { bucket, path } = state.objects.png
+      const response = await gatewayFetch(
+        `/storage/v1/render/image/public/${bucket}/${path}?width=40`
+      )
+      expect(response.status).toBe(200)
+      expect(response.headers.get('content-type')).toBe('image/png')
+      // The PNG is 64x48, so 40 wide is 30 high.
+      const resized = imageInfo(response.bytes)
+      expect(resized?.format).toBe('png')
+      expect(dimensions(resized)).toBe('40x30')
     },
   },
   {

@@ -66,6 +66,15 @@ function resolveBaseUrl(vars: Record<string, string>): string {
 /** The stack's `docker/` directory. Its `.env` describes the stack under test. */
 export const stackDir = resolveStackDir()
 
+/**
+ * The directory that groups write their result files into, from
+ * `SELF_HOSTED_RESULTS_DIR`. `undefined` when it is not set: nothing is
+ * written then.
+ */
+export const resultsDir = process.env.SELF_HOSTED_RESULTS_DIR
+  ? resolve(callerDir, process.env.SELF_HOSTED_RESULTS_DIR)
+  : undefined
+
 const vars = loadStackVars(stackDir)
 
 /** Base URL of the stack, without a trailing slash. */
