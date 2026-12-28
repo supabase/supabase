@@ -47,6 +47,11 @@ export const BLOCKED: Answer = {
   bodyMatches: { envoy: /^RBAC: access denied$/, kong: /Access is forbidden/, why: OWN_WORDS },
 }
 
+/** The expected status as it appears in the name of a row. */
+export function statusLabel(expected: PerGateway<number>): string {
+  return typeof expected === 'number' ? String(expected) : 'a status per gateway'
+}
+
 /** One request to the gateway and what has to come back. */
 export interface Row extends Answer {
   name: string
@@ -99,7 +104,7 @@ export function routeRows(
   const { route: title, ...request } = route
   return Object.entries(expectations).map(([as, expected]) => {
     const answer = typeof expected === 'number' ? { expect: expected } : expected
-    const status = typeof answer.expect === 'number' ? answer.expect : 'a status per gateway'
+    const status = statusLabel(answer.expect)
     return { ...request, ...answer, as: as as Credential, name: `${title}, ${as} -> ${status}` }
   })
 }

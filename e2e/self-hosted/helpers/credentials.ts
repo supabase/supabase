@@ -1,3 +1,4 @@
+import { dashboardAuthHeaders } from './clients.ts'
 import { keys } from './env.ts'
 import { mintHs256 } from './jwt.ts'
 import { sessionToken } from './users.ts'
@@ -17,6 +18,9 @@ const both = (key: string, token: string): Headers => ({ ...apikey(key), ...bear
 // headers: the first part is in `apikey`, the second in `Authorization`.
 const CREDENTIALS = {
   none: () => ({}),
+
+  // The dashboard's basic auth, for Studio's routes.
+  dashboard: () => dashboardAuthHeaders(),
 
   // The `sb_` keys.
   publishable: () => apikey(keys.publishable),
