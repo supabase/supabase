@@ -22,6 +22,17 @@ If you depend on any of these overrides, plan to migrate before they are removed
 
 ---
 
+## Unreleased
+
+### Documentation
+- Added the check script to the [Docker guide](https://supabase.com/docs/guides/self-hosting/docker) and the [updating guide](https://supabase.com/docs/guides/self-hosting/updating), to run after an install or an update - PR [#PR_NUMBER](https://github.com/supabase/supabase/pull/PR_NUMBER)
+
+### Utils and tests
+- ⚠️ Changed: `tests/test-self-hosted.sh` is now a short check for your own server. It uses the new API keys, needs no URL argument and removes what it creates - PR [#PR_NUMBER](https://github.com/supabase/supabase/pull/PR_NUMBER)
+- Removed `tests/test-auth-keys.sh`, `tests/test-functions-codes.sh`, `tests/test-functions-cors.sh`, `tests/test-response-sandbox.sh` and `tests/test-s3.sh`. Their checks moved to the test suite in `e2e/self-hosted` - PR [#PR_NUMBER](https://github.com/supabase/supabase/pull/PR_NUMBER)
+
+---
+
 ## [0.8.7](https://github.com/supabase/supabase/releases/tag/self-hosted/v0.8.7) - 2026-12-21
 
 ⚠️ **Note:** This update includes **important changes**. Please check the details below:

@@ -1,651 +1,352 @@
 #!/bin/sh
 #
-# Smoke test for self-hosted Supabase - verifies core functionality end-to-end.
+# Check that a self-hosted Supabase install works, for example after an
+# install or an update. One request or two per service, safe to run on a stack
+# with real data: it creates one user and one bucket with a sh-check- name and
+# removes them again. It never prints keys or passwords.
 #
-# Usage:
-#   sh test-self-hosted.sh              # Uses http://localhost:8000
-#   sh test-self-hosted.sh <base_url>   # Custom URL
+# Usage, from the directory with your .env:
+#   sh tests/test-self-hosted.sh          # the URL comes from .env
+#   sh tests/test-self-hosted.sh <url>    # check this URL instead
 #
-# Prerequisites:
-#   - Running self-hosted Supabase instance
-#   - .env file with keys configured
-#   - jq (for JSON parsing)
-#   - sha256sum or shasum (for file integrity checks)
-#
-
-set -e
-
-cleanup_files=""
-trap 'rm -f $cleanup_files' EXIT
-
-BASE_URL="${1:-http://localhost:8000}"
+# Needs curl and jq. The container and pooler checks also need Docker.
+# For a certificate from a private CA, set CURL_CA_BUNDLE to the CA's file.
 
 if [ ! -f .env ]; then
-    echo "Error: .env file not found. Run from the project directory."
+    echo "Error: .env not found. Run this from the directory with your .env."
     exit 1
 fi
+for tool in curl jq; do
+    if ! command -v "$tool" >/dev/null 2>&1; then
+        echo "Error: $tool not found. Install it and run this again."
+        exit 1
+    fi
+done
 
-if ! command -v jq >/dev/null 2>&1; then
-    echo "Error: jq not found. Install it: https://jqlang.github.io/jq/download/"
-    exit 1
-fi
+# A value from .env, without surrounding quotes, carriage returns or a comment
+env_value() {
+    sed -n "s/^$1=//p" .env | tail -n 1 | tr -d '\r' |
+        sed -e 's/^"\([^"]*\)".*/\1/' -e t -e "s/^'\([^']*\)'.*/\1/" -e t \
+            -e 's/[[:space:]]#.*//' -e 's/[[:space:]]*$//'
+}
 
-# Portable file hash: prefers sha256sum (Linux), falls back to shasum (macOS)
-if command -v sha256sum >/dev/null 2>&1; then
-    file_hash() { sha256sum "$1" | awk '{print $1}'; }
-elif command -v shasum >/dev/null 2>&1; then
-    file_hash() { shasum -a 256 "$1" | awk '{print $1}'; }
-else
-    echo "Error: sha256sum or shasum not found."
-    exit 1
-fi
+# As for Docker Compose, a COMPOSE_FILE in the environment wins over .env
+compose_files="${COMPOSE_FILE:-$(env_value COMPOSE_FILE)}"
+uses_override() {
+    case ":$compose_files:" in *"docker-compose.$1.yml:"*) return 0 ;; esac
+    return 1
+}
 
-# Read keys from .env
-ANON_KEY=$(grep '^ANON_KEY=' .env | cut -d= -f2-)
-SERVICE_ROLE_KEY=$(grep '^SERVICE_ROLE_KEY=' .env | cut -d= -f2-)
-SUPABASE_PUBLISHABLE_KEY=$(grep '^SUPABASE_PUBLISHABLE_KEY=' .env | cut -d= -f2-)
-SUPABASE_SECRET_KEY=$(grep '^SUPABASE_SECRET_KEY=' .env | cut -d= -f2-)
-DASHBOARD_USERNAME=$(grep '^DASHBOARD_USERNAME=' .env | cut -d= -f2-)
-DASHBOARD_PASSWORD=$(grep '^DASHBOARD_PASSWORD=' .env | cut -d= -f2-)
+tmp=$(mktemp -d) || exit 1
+random=$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')
+name="sh-check-$(date +%s)-$(printf '%.8s' "$random")"
+# The user gets an id chosen here, so it can be removed even when the answer to
+# its creation never arrives.
+user_id=$(echo "$random" | sed 's/^\(.\{8\}\)\(.\{4\}\).\(.\{3\}\).\(.\{3\}\)\(.\{12\}\)$/\1-\2-4\3-8\4-\5/')
+user_email="$name@example.com"
+user_password="Aa1!$random"
+# *_left: there may be something to remove. *_made: it was confirmed to exist.
+user_left=0
+user_made=0
+bucket_left=0
+bucket_made=0
 
 pass=0
 fail=0
+skip=0
 
-check() {
-    test_name="$1"
-    expected="$2"
-    actual="$3"
-
-    if [ "$actual" = "$expected" ]; then
-        echo "  PASS: $test_name"
-        pass=$((pass + 1))
+passed() {
+    echo "  PASS: $1"
+    pass=$((pass + 1))
+}
+# failed <check> <what happened> <what to look at next>
+failed() {
+    echo "  FAIL: $1 ($2). Next: $3"
+    fail=$((fail + 1))
+}
+skipped() {
+    echo "  SKIP: $1 ($2)"
+    skip=$((skip + 1))
+}
+# expect <check> <wanted status> <status> <service for the logs>
+expect() {
+    if [ "$3" = "$2" ]; then
+        passed "$1"
     else
-        echo "  FAIL: $test_name (expected $expected, got $actual)"
-        fail=$((fail + 1))
+        status="HTTP $3"
+        [ "$3" = "000" ] && status="no answer"
+        failed "$1" "$status, expected $2" "sh run.sh logs $4"
     fi
 }
 
-http_status() {
-    url="$1"
+# Print the status of a request. The response body goes to $tmp/body.
+request() {
+    : >"$tmp/body"
+    curl -s -o "$tmp/body" -w '%{http_code}' --connect-timeout 5 --max-time 30 "$@"
+}
+# A request with a key: the apikey header, and for a legacy key Authorization too
+with_key() {
+    key=$1
     shift
-    curl -s -o /dev/null -w "%{http_code}" "$@" "$url"
+    [ "$legacy_only" = 0 ] || set -- -H "Authorization: Bearer $key" "$@"
+    request -H "apikey: $key" "$@"
 }
+as_admin() { with_key "$secret_key" "$@"; }
+as_client() { with_key "$client_key" "$@"; }
+section() { printf '\n--- %s ---\n' "$1"; }
 
-http_body() {
-    url="$1"
-    shift
-    curl -s "$@" "$url"
-}
-
-# Is a compose service running? Falls back to a label lookup so it works
-# regardless of which override files are loaded in this shell.
-service_running() {
-    svc="$1"
-    docker compose ps --services --status running 2>/dev/null | grep -qx "$svc" && return 0
-    docker ps --filter "label=com.docker.compose.project=${COMPOSE_PROJECT_NAME:-supabase}" \
-        --filter "label=com.docker.compose.service=$svc" \
-        --filter "status=running" --quiet | grep -q '.'
-}
-
-echo ""
-echo "=== Self-hosted smoke test against $BASE_URL ==="
-echo ""
-
-# ---------------------------------------------
-# 1. Container health (via docker compose)
-# ---------------------------------------------
-
-echo "--- Container health ---"
-if command -v docker >/dev/null 2>&1; then
-    container_status=$(docker compose ps --format json 2>/dev/null | jq -rs '
-        [.[] | select(.State != "running" or (.Health != "" and .Health != "healthy"))]
-        | (length | tostring) + "|" + ([.[] | .Service + ": State=" + .State + " Health=" + (.Health // "none")] | join(", "))
-    ' 2>/dev/null || echo "?|")
-    unhealthy="${container_status%%|*}"
-    container_issues="${container_status#*|}"
-    if [ "$unhealthy" = "0" ]; then
-        check "All containers healthy" "0" "$unhealthy"
-    elif [ "$unhealthy" = "?" ]; then
-        echo "  SKIP: Could not check container health"
-    else
-        check "All containers healthy ($container_issues)" "0" "$unhealthy"
+cleanup() {
+    trap '' INT TERM HUP
+    if [ "$user_left" = 1 ]; then
+        status=$(as_admin -X DELETE "$url/auth/v1/admin/users/$user_id")
+        [ "$status" = "200" ] || [ "$user_made" = 0 ] ||
+            echo "Warning: could not remove the user $user_email, remove it in Studio."
     fi
-else
-    echo "  SKIP: docker not available"
-fi
-
-# ---------------------------------------------
-# 2. Studio dashboard
-# ---------------------------------------------
-
-echo ""
-echo "--- Studio dashboard ---"
-# Studio may redirect (307/302) after auth - follow redirects
-check "Studio accessible with basic auth" "200" \
-    "$(http_status "$BASE_URL/" -L -u "$DASHBOARD_USERNAME:$DASHBOARD_PASSWORD")"
-check "Studio rejects without auth" "401" \
-    "$(http_status "$BASE_URL/")"
-
-# ---------------------------------------------
-# 3. Auth: create user, sign in, get user, public signup, delete
-# ---------------------------------------------
-
-echo ""
-echo "--- Auth: user lifecycle ---"
-
-test_email="smoke-test-$$@example.com"
-test_password="smoke-test-password-123456"
-
-# Create user via admin API (works regardless of email autoconfirm setting)
-create_resp=$(http_body "$BASE_URL/auth/v1/admin/users" \
-    -X POST \
-    -H "apikey: $SERVICE_ROLE_KEY" \
-    -H "Authorization: Bearer $SERVICE_ROLE_KEY" \
-    -H "Content-Type: application/json" \
-    -d "{\"email\":\"$test_email\",\"password\":\"$test_password\",\"email_confirm\":true}")
-
-user_id=$(echo "$create_resp" | jq -r '.id // empty' 2>/dev/null)
-
-if [ -n "$user_id" ]; then
-    check "Create user (admin)" "true" "true"
-
-    # Sign in via public endpoint
-    signin_resp=$(http_body "$BASE_URL/auth/v1/token?grant_type=password" \
-        -H "apikey: $ANON_KEY" \
-        -H "Content-Type: application/json" \
-        -d "{\"email\":\"$test_email\",\"password\":\"$test_password\"}")
-
-    access_token=$(echo "$signin_resp" | jq -r '.access_token // empty' 2>/dev/null)
-
-    if [ -n "$access_token" ]; then
-        check "Sign in user" "true" "true"
-
-        # Get user profile with session JWT
-        check "Get user profile" "200" \
-            "$(http_status "$BASE_URL/auth/v1/user" \
-                -H "apikey: $ANON_KEY" \
-                -H "Authorization: Bearer $access_token")"
-    else
-        check "Sign in user" "true" "false"
+    if [ "$bucket_left" = 1 ]; then
+        for object in small.txt large.bin; do
+            as_admin -X DELETE "$url/storage/v1/object/$name/$object" >/dev/null
+        done
+        status=$(as_admin -X DELETE "$url/storage/v1/bucket/$name")
+        [ "$status" = "200" ] || [ "$bucket_made" = 0 ] ||
+            echo "Warning: could not remove the bucket $name, remove it in Studio."
     fi
+    rm -rf "$tmp"
+}
+trap cleanup EXIT
+trap 'exit 129' HUP
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
-    # Delete user
-    delete_status=$(http_status "$BASE_URL/auth/v1/admin/users/$user_id" \
-        -X DELETE \
-        -H "apikey: $SERVICE_ROLE_KEY" \
-        -H "Authorization: Bearer $SERVICE_ROLE_KEY")
-    check "Delete user (admin)" "200" "$delete_status"
+# --- Keys and URL ------------------------------------------------------------
+
+client_key=$(env_value SUPABASE_PUBLISHABLE_KEY)
+secret_key=$(env_value SUPABASE_SECRET_KEY)
+anon_key=$(env_value ANON_KEY)
+service_role_key=$(env_value SERVICE_ROLE_KEY)
+legacy_only=0
+if [ -z "$client_key" ] || [ -z "$secret_key" ]; then
+    legacy_only=1
+    client_key=$anon_key
+    secret_key=$service_role_key
+fi
+
+answers() {
+    [ "$(curl -s -o /dev/null -w '%{http_code}' --connect-timeout 5 --max-time 10 "$1/")" != "000" ]
+}
+
+proxy=0
+if uses_override caddy || uses_override nginx; then proxy=1; fi
+gateway_port=$(env_value API_GW_HTTP_PORT)
+[ -n "$gateway_port" ] || gateway_port=$(env_value KONG_HTTP_PORT)
+local_url="http://localhost:${gateway_port:-8000}"
+
+if [ -n "${1:-}" ]; then
+    url=$1
+    source="the argument"
+elif [ "$proxy" = 1 ]; then
+    url="https://$(env_value PROXY_DOMAIN)"
+    source="PROXY_DOMAIN"
 else
-    check "Create user (admin)" "true" "false"
+    url=$(env_value SUPABASE_PUBLIC_URL)
+    source="SUPABASE_PUBLIC_URL"
+    if [ -z "$url" ]; then
+        url=$local_url
+        source="the default, SUPABASE_PUBLIC_URL is not set"
+    fi
 fi
-
-# Public signup (optional - depends on email autoconfirm setting)
-signup_email="smoke-signup-$$@example.com"
-signup_resp=$(http_body "$BASE_URL/auth/v1/signup" \
-    -H "apikey: $ANON_KEY" \
-    -H "Content-Type: application/json" \
-    -d "{\"email\":\"$signup_email\",\"password\":\"$test_password\"}")
-
-signup_token=$(echo "$signup_resp" | jq -r '.access_token // empty' 2>/dev/null)
-signup_user_id=$(echo "$signup_resp" | jq -r '.id // .user.id // empty' 2>/dev/null)
-
-if [ -n "$signup_token" ]; then
-    check "Public signup (autoconfirm on)" "true" "true"
-else
-    echo "  SKIP: Public signup (autoconfirm is off)"
-fi
-
-# Clean up signup user if created
-if [ -n "$signup_user_id" ]; then
-    http_status "$BASE_URL/auth/v1/admin/users/$signup_user_id" \
-        -X DELETE \
-        -H "apikey: $SERVICE_ROLE_KEY" \
-        -H "Authorization: Bearer $SERVICE_ROLE_KEY" >/dev/null 2>&1
-fi
-
-# ---------------------------------------------
-# 4. PostgREST: query
-# ---------------------------------------------
+url=${url%/}
 
 echo ""
-echo "--- PostgREST ---"
-check "REST API route with anon key" "403" \
-    "$(http_status "$BASE_URL/rest/v1/" \
-        -H "apikey: $ANON_KEY")"
+version=$(sed -n 's/^ref=//p' .supabase-version 2>/dev/null | head -n 1)
+[ -z "$version" ] || echo "Installed version: $version"
+echo "Checking $url (from $source)"
 
-echo ""
-echo "--- PostgREST ---"
-check "REST API route with service role key" "200" \
-    "$(http_status "$BASE_URL/rest/v1/" \
-        -H "apikey: $SERVICE_ROLE_KEY")"
-
-# ---------------------------------------------
-# 5. GraphQL
-# ---------------------------------------------
-
-echo ""
-echo "--- GraphQL (optional; off by default) ---"
-# pg_graphql is OFF by default since the PG17 image (the image drops the extension
-# on init, matching platform behavior for new projects), but users may enable it
-# (Studio extensions UI / CREATE EXTENSION pg_graphql). Both are valid states. A
-# healthy endpoint returns HTTP 200 either way:
-#   enabled  => {"data": ...}
-#   disabled => {"errors":[{"message":"pg_graphql extension is not enabled."}]}
-# Assert the status AND the response shape, so a non-200, non-JSON, or empty body
-# (a real gateway/runtime failure) is not silently classified as "disabled".
-gql_status=$(http_status "$BASE_URL/graphql/v1" \
-    -H "apikey: $ANON_KEY" \
-    -H "Content-Type: application/json" \
-    -d '{"query":"{ __typename }"}')
-gql_body=$(http_body "$BASE_URL/graphql/v1" \
-    -H "apikey: $ANON_KEY" \
-    -H "Content-Type: application/json" \
-    -d '{"query":"{ __typename }"}')
-if [ "$gql_status" = "200" ] && echo "$gql_body" | jq -e '.data' >/dev/null 2>&1; then
-    gql_state="enabled"
-elif [ "$gql_status" = "200" ] && echo "$gql_body" | jq -e '.errors' >/dev/null 2>&1; then
-    gql_state="disabled"
-else
-    gql_state="unhealthy (HTTP $gql_status)"
+if ! answers "$url"; then
+    # With a proxy the gateway has no port on the host, so there is no other way in.
+    if [ "$source" = "SUPABASE_PUBLIC_URL" ] && [ "$url" != "$local_url" ] && answers "$local_url"; then
+        echo "WARNING: $url does not answer from this machine."
+        echo "WARNING: Checking $local_url instead. The stack is checked, the public route is NOT."
+        url=$local_url
+    else
+        echo "Error: nothing answers at $url. Next: docker compose ps"
+        exit 1
+    fi
 fi
-case "$gql_state" in
-    enabled | disabled) gql_health="healthy" ;;
-    *) gql_health="unhealthy" ;;
-esac
-check "GraphQL endpoint healthy" "healthy" "$gql_health"
-echo "  (GraphQL is $gql_state)"
+if [ "$legacy_only" = 1 ]; then
+    echo "Note: .env has no sb_ API keys, so the legacy keys are used. To add the new keys:"
+    echo "  sh utils/add-new-auth-keys.sh --update-env"
+fi
 
-# ---------------------------------------------
-# 6. Storage: create bucket, upload >6MB file, download, cleanup
-# ---------------------------------------------
-
-echo ""
-echo "--- Storage: bucket + file lifecycle ---"
-
-bucket_name="smoke-test-$$"
-
-# Create bucket
-create_bucket_status=$(http_status "$BASE_URL/storage/v1/bucket" \
-    -X POST \
-    -H "apikey: $SERVICE_ROLE_KEY" \
-    -H "Authorization: Bearer $SERVICE_ROLE_KEY" \
-    -H "Content-Type: application/json" \
-    -d "{\"id\":\"$bucket_name\",\"name\":\"$bucket_name\",\"public\":true}")
-check "Create bucket" "200" "$create_bucket_status"
-
-if [ "$create_bucket_status" = "200" ]; then
-    # Generate a ~7MB file
-    tmpfile=$(mktemp); cleanup_files="$cleanup_files $tmpfile"
-    dd if=/dev/urandom of="$tmpfile" bs=1048576 count=7 2>/dev/null
-
-    # Upload file
-    upload_status=$(http_status "$BASE_URL/storage/v1/object/$bucket_name/test-large-file.bin" \
-        -X POST \
-        -H "apikey: $SERVICE_ROLE_KEY" \
-        -H "Authorization: Bearer $SERVICE_ROLE_KEY" \
-        -H "Content-Type: application/octet-stream" \
-        --data-binary "@$tmpfile")
-    check "Upload 7MB file" "200" "$upload_status"
-
-    # Download file and verify integrity
-    download_tmp=$(mktemp); cleanup_files="$cleanup_files $download_tmp"
-    curl -s "$BASE_URL/storage/v1/object/public/$bucket_name/test-large-file.bin" -o "$download_tmp"
-    original_size=$(wc -c < "$tmpfile" | tr -d ' ')
-    download_size=$(wc -c < "$download_tmp" | tr -d ' ')
-    check "Download file (size matches)" "$original_size" "$download_size"
-    original_hash=$(file_hash "$tmpfile")
-    download_hash=$(file_hash "$download_tmp")
-    check "Download file (hash matches)" "$original_hash" "$download_hash"
-    rm -f "$download_tmp"
-
-    rm -f "$tmpfile"
-
-    # Signed URL: upload a small file, create signed URL, fetch without auth
-    sign_upload_status=$(http_status "$BASE_URL/storage/v1/object/$bucket_name/sign-test.txt" \
-        -X POST \
-        -H "apikey: $SERVICE_ROLE_KEY" \
-        -H "Authorization: Bearer $SERVICE_ROLE_KEY" \
-        -H "Content-Type: text/plain" \
-        --data-binary "signed url test content")
-    check "Upload file for signing" "200" "$sign_upload_status"
-
-    if [ "$sign_upload_status" = "200" ]; then
-        sign_resp=$(http_body "$BASE_URL/storage/v1/object/sign/$bucket_name/sign-test.txt" \
-            -X POST \
-            -H "apikey: $SERVICE_ROLE_KEY" \
-            -H "Authorization: Bearer $SERVICE_ROLE_KEY" \
-            -H "Content-Type: application/json" \
-            -d '{"expiresIn": 600}')
-        signed_path=$(echo "$sign_resp" | jq -r '.signedURL // empty' 2>/dev/null)
-
-        if [ -n "$signed_path" ]; then
-            check "Create signed URL" "true" "true"
-            # Fetch signed URL without any auth headers (goes through the API gateway)
-            signed_content=$(curl -s "$BASE_URL/storage/v1$signed_path")
-            check "Fetch signed URL (no auth)" "signed url test content" "$signed_content"
+section "Containers"
+has_docker=0
+services=""
+pooler=supavisor
+if uses_override pgbouncer; then pooler=pgbouncer; fi
+if command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; then
+    has_docker=1
+    config=$(docker compose config --format json 2>/dev/null)
+    project=$(echo "$config" | jq -r '.name // empty')
+    # One-shot services, such as a bucket setup job, are not expected to stay up
+    services=$(echo "$config" |
+        jq -r '.services | to_entries[] | select((.value.restart // "no") != "no") | .key')
+    has_container() {
+        [ -n "$(docker ps -aq --filter "label=com.docker.compose.project=$project" \
+            --filter "label=com.docker.compose.service=$1")" ]
+    }
+    # A stack started with "docker compose -f" can run PgBouncer without
+    # listing it in COMPOSE_FILE, so the containers decide
+    if has_container pgbouncer && ! has_container supavisor; then
+        pooler=pgbouncer
+        services="$(echo "$services" | grep -vx -e supavisor -e pgbouncer) pgbouncer"
+    fi
+    healthy=$(docker ps --filter "label=com.docker.compose.project=$project" --filter status=running \
+        --format '{{.Label "com.docker.compose.service"}} {{.Status}}' |
+        grep -v -e unhealthy -e 'health: starting' | cut -d ' ' -f 1)
+    if [ -z "$config" ]; then
+        failed "Containers" "the compose configuration can't be read" "sh run.sh config"
+    else
+        down=""
+        for service in $services; do
+            echo "$healthy" | grep -qx "$service" || down="$down $service"
+        done
+        if [ -z "$down" ]; then
+            passed "Every service is up and healthy"
         else
-            check "Create signed URL" "true" "false"
+            failed "Every service is up and healthy" "not so:$down" "sh run.sh logs$down"
         fi
     fi
-
-    # Delete file
-    delete_file_status=$(http_status "$BASE_URL/storage/v1/object/$bucket_name/test-large-file.bin" \
-        -X DELETE \
-        -H "apikey: $SERVICE_ROLE_KEY" \
-        -H "Authorization: Bearer $SERVICE_ROLE_KEY")
-    check "Delete file" "200" "$delete_file_status"
-
-    # Delete signed test file
-    http_status "$BASE_URL/storage/v1/object/$bucket_name/sign-test.txt" \
-        -X DELETE \
-        -H "apikey: $SERVICE_ROLE_KEY" \
-        -H "Authorization: Bearer $SERVICE_ROLE_KEY" >/dev/null 2>&1
-
-    # Delete bucket
-    delete_bucket_status=$(http_status "$BASE_URL/storage/v1/bucket/$bucket_name" \
-        -X DELETE \
-        -H "apikey: $SERVICE_ROLE_KEY" \
-        -H "Authorization: Bearer $SERVICE_ROLE_KEY")
-    check "Delete bucket" "200" "$delete_bucket_status"
-fi
-
-# ---------------------------------------------
-# 6b. Storage: TUS resumable upload
-# ---------------------------------------------
-
-echo ""
-echo "--- Storage: TUS resumable upload ---"
-
-tus_bucket="smoke-tus-$$"
-
-tus_bucket_status=$(http_status "$BASE_URL/storage/v1/bucket" \
-    -X POST \
-    -H "apikey: $SERVICE_ROLE_KEY" \
-    -H "Authorization: Bearer $SERVICE_ROLE_KEY" \
-    -H "Content-Type: application/json" \
-    -d "{\"id\":\"$tus_bucket\",\"name\":\"$tus_bucket\",\"public\":true}")
-check "TUS: create bucket" "200" "$tus_bucket_status"
-
-if [ "$tus_bucket_status" = "200" ]; then
-    # Generate a ~7MB file (above Studio's 6MB TUS threshold)
-    tusfile=$(mktemp); cleanup_files="$cleanup_files $tusfile"
-    dd if=/dev/urandom of="$tusfile" bs=1048576 count=7 2>/dev/null
-    tus_file_size=$(wc -c < "$tusfile" | tr -d ' ')
-    tus_chunk_size=$((4 * 1048576))  # 4MB first chunk
-
-    # Encode TUS metadata values as base64
-    tus_bucket_b64=$(printf '%s' "$tus_bucket" | base64)
-    tus_object_b64=$(printf '%s' "tus-test-file.bin" | base64)
-    tus_mime_b64=$(printf '%s' "application/octet-stream" | base64)
-
-    # 1. Create resumable upload
-    tus_create_resp=$(curl -s -i -X POST \
-        "$BASE_URL/storage/v1/upload/resumable" \
-        -H "apikey: $SERVICE_ROLE_KEY" \
-        -H "Authorization: Bearer $SERVICE_ROLE_KEY" \
-        -H "Tus-Resumable: 1.0.0" \
-        -H "Upload-Length: $tus_file_size" \
-        -H "Upload-Metadata: bucketName $tus_bucket_b64,objectName $tus_object_b64,contentType $tus_mime_b64" \
-        -H "x-upsert: true")
-    tus_create_status=$(echo "$tus_create_resp" | grep -m1 '^HTTP/' | grep -o '[0-9][0-9][0-9]')
-    # Supabase Storage always returns an absolute Location URL (see generateUrl in storage/src/http/routes/tus/lifecycle.ts)
-    tus_location=$(echo "$tus_create_resp" | grep -i '^location:' | tr -d '\r' | sed 's/^[Ll]ocation: *//')
-    check "TUS: create resumable upload" "201" "$tus_create_status"
-
-    if [ -n "$tus_location" ]; then
-        # 2. Upload first chunk (0 to 4MB)
-        tus_chunk1_status=$(dd if="$tusfile" bs=1048576 count=4 2>/dev/null | \
-            curl -s -o /dev/null -w "%{http_code}" -X PATCH \
-            "$tus_location" \
-            -H "apikey: $SERVICE_ROLE_KEY" \
-            -H "Authorization: Bearer $SERVICE_ROLE_KEY" \
-            -H "Tus-Resumable: 1.0.0" \
-            -H "Upload-Offset: 0" \
-            -H "Content-Type: application/offset+octet-stream" \
-            --data-binary @-)
-        check "TUS: upload chunk 1 (4MB)" "204" "$tus_chunk1_status"
-
-        # 3. Upload second chunk (4MB to end)
-        tus_remaining=$((tus_file_size - tus_chunk_size))
-        tus_chunk2_status=$(dd if="$tusfile" bs=1048576 skip=4 count=3 2>/dev/null | \
-            curl -s -o /dev/null -w "%{http_code}" -X PATCH \
-            "$tus_location" \
-            -H "apikey: $SERVICE_ROLE_KEY" \
-            -H "Authorization: Bearer $SERVICE_ROLE_KEY" \
-            -H "Tus-Resumable: 1.0.0" \
-            -H "Upload-Offset: $tus_chunk_size" \
-            -H "Content-Type: application/offset+octet-stream" \
-            --data-binary @-)
-        check "TUS: upload chunk 2 (remaining)" "204" "$tus_chunk2_status"
-
-        # 4. Verify download matches original (hash check proves correct chunk reassembly)
-        tus_download_tmp=$(mktemp); cleanup_files="$cleanup_files $tus_download_tmp"
-        curl -s "$BASE_URL/storage/v1/object/public/$tus_bucket/tus-test-file.bin" -o "$tus_download_tmp"
-        tus_download_size=$(wc -c < "$tus_download_tmp" | tr -d ' ')
-        check "TUS: download size matches" "$tus_file_size" "$tus_download_size"
-        tus_original_hash=$(file_hash "$tusfile")
-        tus_download_hash=$(file_hash "$tus_download_tmp")
-        check "TUS: download hash matches" "$tus_original_hash" "$tus_download_hash"
-        rm -f "$tus_download_tmp"
-    fi
-
-    rm -f "$tusfile"
-
-    # Cleanup: delete file and bucket
-    http_status "$BASE_URL/storage/v1/object/$tus_bucket/tus-test-file.bin" \
-        -X DELETE \
-        -H "apikey: $SERVICE_ROLE_KEY" \
-        -H "Authorization: Bearer $SERVICE_ROLE_KEY" >/dev/null 2>&1
-
-    tus_delete_bucket=$(http_status "$BASE_URL/storage/v1/bucket/$tus_bucket" \
-        -X DELETE \
-        -H "apikey: $SERVICE_ROLE_KEY" \
-        -H "Authorization: Bearer $SERVICE_ROLE_KEY")
-    check "TUS: delete bucket" "200" "$tus_delete_bucket"
-fi
-
-# ---------------------------------------------
-# 7. Edge Functions
-# ---------------------------------------------
-
-echo ""
-echo "--- Edge Functions ---"
-fn_resp=$(http_body "$BASE_URL/functions/v1/hello" \
-    -X POST \
-    -H "apikey: $SUPABASE_PUBLISHABLE_KEY" \
-    -H "Content-Type: application/json" \
-    -d '{}')
-check "Call hello function" '{"message":"Hello from Edge Functions!"}' "$fn_resp"
-
-metrics_headers=$(mktemp)
-metrics_body=$(mktemp)
-cleanup_files="$cleanup_files $metrics_headers $metrics_body"
-check "Edge Runtime metrics blocked at the API gateway" "404" \
-    "$(curl -sS --max-time 5 -D "$metrics_headers" -o "$metrics_body" -w '%{http_code}' \
-        "$BASE_URL/functions/v1/_internal/metrics")"
-check "Blocked metrics use the function-not-found body" \
-    '{"code":"NOT_FOUND","message":"Requested function was not found"}' \
-    "$(cat "$metrics_body")"
-
-if command -v docker >/dev/null 2>&1; then
-    # Studio shares the same Compose network as the observability collector.
-    if docker exec supabase-studio node --input-type=module -e '
-        import assert from "node:assert/strict"
-
-        const url = "http://functions:9000/_internal/metrics"
-        const response = await fetch(url, { signal: AbortSignal.timeout(5000) })
-        assert.equal(response.status, 200)
-        assert.match(response.headers.get("content-type") ?? "", /^text\/plain; version=0\.0\.4\b/)
-        const body = await response.text()
-        for (const name of ["edge_functions_heap_used_bytes", "edge_functions_heap_external_bytes"]) {
-          const lines = body.split("\n").filter((line) => line.includes(name))
-          assert.equal(lines.length, 4, name)
-          assert.ok(lines[0].startsWith(`# HELP ${name} `))
-          assert.equal(lines[1], `# TYPE ${name} gauge`)
-          assert.ok(lines[2].startsWith(`${name}{worker="main"} `))
-          assert.ok(lines[3].startsWith(`${name}{worker="event"} `))
-        }
-        const post = await fetch(url, { method: "POST", signal: AbortSignal.timeout(5000) })
-        assert.equal(post.status, 405)
-        assert.equal(post.headers.get("allow"), "GET")
-    '; then
-        check "Edge Runtime metrics reachable from the Compose network" "success" "success"
-    else
-        check "Edge Runtime metrics reachable from the Compose network" "success" "failed"
-    fi
-fi
-
-fn_headers=$(mktemp); cleanup_files="$cleanup_files $fn_headers"
-fn_missing_status=$(http_status "$BASE_URL/functions/v1/smoke-test-missing-$$" \
-    -H "apikey: $SUPABASE_PUBLISHABLE_KEY" \
-    -D "$fn_headers")
-check "Unknown function returns 404" "404" "$fn_missing_status"
-fn_error_code=$(awk 'tolower($1) == "sb-error-code:" { sub(/^[^:]*:[[:space:]]*/, ""); sub(/[[:space:]]*$/, ""); print }' "$fn_headers")
-check "Unknown function returns sb-error-code header" "NOT_FOUND" "$fn_error_code"
-# Router errors carry their own CORS headers, so browsers can read them.
-# Allow-Headers is checked too: no gateway adds it to non-preflight responses,
-# so it only passes when the router sets the headers itself.
-fn_error_header() {
-    awk -v name="$1:" 'tolower($1) == name { sub(/^[^:]*:[[:space:]]*/, ""); sub(/[[:space:]]*$/, ""); print }' "${2:-$fn_headers}"
-}
-check "Unknown function returns Access-Control-Allow-Origin" "*" \
-    "$(fn_error_header access-control-allow-origin)"
-check "Unknown function returns Access-Control-Allow-Headers" \
-    "authorization, x-client-info, apikey" \
-    "$(fn_error_header access-control-allow-headers)"
-for name in content-type sb-error-code access-control-allow-origin access-control-allow-headers \
-    access-control-expose-headers content-security-policy; do
-    check "Blocked metrics match the unknown function $name header" \
-        "$(fn_error_header "$name")" "$(fn_error_header "$name" "$metrics_headers")"
-done
-
-# A non-sb_ value (typo / legacy / third-party JWT) is not rejected at the
-# gateway - it passes to the function, where the Supabase Server SDK rejects it.
-# (Detailed sb_-key translation/rejection is covered in test-auth-keys.sh.)
-check "Functions reject non-sb_ apikey (Server SDK)" "401" \
-    "$(http_status "$BASE_URL/functions/v1/hello" \
-        -X POST \
-        -H "apikey: invalid-key" \
-        -H "Content-Type: application/json" \
-        -d '{}')"
-
-# A main worker crash exits the edge-runtime process and Docker restarts it,
-# after which the requests above can still pass. Catch that here.
-if command -v docker >/dev/null 2>&1; then
-    fn_restarts=$(docker inspect -f '{{.RestartCount}}' supabase-edge-functions 2>/dev/null || echo missing)
-    check "Functions container has not restarted" "0" "$fn_restarts"
 else
-    echo "  SKIP: docker not available"
+    skipped "Every service is up and healthy" "no access to Docker"
 fi
 
-# ---------------------------------------------
-# 8. pg-meta (Studio backend)
-# ---------------------------------------------
+section "Studio"
+expect "Dashboard opens with its password" 200 \
+    "$(request -L -u "$(env_value DASHBOARD_USERNAME):$(env_value DASHBOARD_PASSWORD)" "$url/")" studio
+expect "Dashboard is closed without a password" 401 "$(request "$url/")" api-gw
 
-echo ""
-echo "--- pg-meta ---"
-check "pg-meta with service_role key" "200" \
-    "$(http_status "$BASE_URL/pg/schemas" \
-        -H "apikey: $SERVICE_ROLE_KEY")"
-check "pg-meta rejects anon key" "403" \
-    "$(http_status "$BASE_URL/pg/schemas" \
-        -H "apikey: $ANON_KEY")"
-check "pg-meta rejects no key" "401" \
-    "$(http_status "$BASE_URL/pg/schemas")"
-
-echo ""
-echo "--- MCP (blocked by default) ---"
-check "/api/mcp blocked" "403" \
-    "$(http_status "$BASE_URL/api/mcp")"
-check "/mcp blocked" "403" \
-    "$(http_status "$BASE_URL/mcp")"
-
-echo "--- Studio routes: no CORS ---"
-# These routes are called only by Studio's own pages, from the same origin,
-# and by MCP clients, which aren't browsers, so the gateway doesn't approve
-# preflights or add CORS headers on them.
-# cors_allow_origin <path> [curl args]: Access-Control-Allow-Origin, "none" when
-# the response has no such header, or "request failed" when there's no response
-cors_allow_origin() {
-    path="$1"
-    shift
-    response_headers=$(curl -s -o /dev/null -D - --max-time 10 \
-        -H "Origin: https://other.example.com" "$@" "$BASE_URL$path") || {
-        echo "request failed"
-        return
-    }
-    value=$(printf '%s\n' "$response_headers" |
-        awk 'tolower($1) == "access-control-allow-origin:" { sub(/^[^:]*:[[:space:]]*/, ""); sub(/[[:space:]]*$/, ""); print }')
-    echo "${value:-none}"
-}
-for path in / /api/platform/pg-meta/default/query /mcp /api/mcp; do
-    check "Preflight to $path not approved" "none" \
-        "$(cors_allow_origin "$path" -X OPTIONS \
-            -H "Access-Control-Request-Method: POST" \
-            -H "Access-Control-Request-Headers: content-type")"
-done
-check "Cross-origin GET to Studio has no Allow-Origin" "none" \
-    "$(cors_allow_origin / -u "$DASHBOARD_USERNAME:$DASHBOARD_PASSWORD")"
-
-# ---------------------------------------------
-# 9. Realtime
-# ---------------------------------------------
-
-echo ""
-echo "--- Realtime ---"
-check "Realtime health (ping)" "200" \
-    "$(http_status "$BASE_URL/realtime/v1/api/ping" \
-        -H "apikey: $ANON_KEY")"
-
-# Management endpoints must be blocked at the gateway (even with a valid key)
-check "Realtime /api/tenants blocked" "403" \
-    "$(http_status "$BASE_URL/realtime/v1/api/tenants" \
-        -H "apikey: $ANON_KEY")"
-check "Realtime /api/openapi blocked" "403" \
-    "$(http_status "$BASE_URL/realtime/v1/api/openapi" \
-        -H "apikey: $ANON_KEY")"
-
-# ---------------------------------------------
-# 10. Database pooler (transaction mode)
-# ---------------------------------------------
-
-echo ""
-echo "--- Database pooler (transaction mode) ---"
-if command -v docker >/dev/null 2>&1; then
-    pg_password=$(grep '^POSTGRES_PASSWORD=' .env | cut -d= -f2-)
-    pooler_tenant_id=$(grep '^POOLER_TENANT_ID=' .env | cut -d= -f2-)
-    # Connect as the postgres role through whichever transaction pooler is running:
-    #   Supavisor (default) -> service 'supavisor', port 6543, user 'postgres.<tenant>'
-    #   PgBouncer (override) -> service 'pgbouncer', port 6432 (published as 6543), user 'postgres'
-    # psql runs inside the db container (always has a client) and reaches the
-    # pooler over the compose network.
-    if service_running supavisor; then
-        pooler_user="postgres.$pooler_tenant_id"; pooler_host="supavisor"; pooler_port=6543
-    elif service_running pgbouncer; then
-        pooler_user="postgres"; pooler_host="pgbouncer"; pooler_port=6432
-    else
-        pooler_user=""
-    fi
-    if [ -n "$pooler_user" ]; then
-        pooler_result=$(docker exec -e PGPASSWORD="$pg_password" supabase-db \
-            psql "host=$pooler_host port=$pooler_port user=$pooler_user dbname=postgres sslmode=disable" \
-            -tAc "select 'pooler_ok';" 2>/dev/null | tr -d '[:space:]')
-        check "Pooler transaction-mode query (as postgres)" "pooler_ok" "$pooler_result"
-    else
-        check "Pooler running (supavisor or pgbouncer)" "true" "false"
-    fi
+section "Auth"
+user_left=1
+status=$(as_admin -X POST "$url/auth/v1/admin/users" -H "Content-Type: application/json" \
+    -d "{\"id\":\"$user_id\",\"email\":\"$user_email\",\"password\":\"$user_password\",\"email_confirm\":true}")
+expect "Create a user" 200 "$status" auth
+if [ "$status" != "200" ]; then
+    skipped "Sign in, get the user, delete the user" "there is no user"
 else
-    echo "  SKIP: docker not available"
+    user_made=1
+    if [ "$(env_value ENABLE_EMAIL_SIGNUP)" = "false" ]; then
+        skipped "Sign in and get the user" "email sign-in is turned off"
+    else
+        status=$(as_client -X POST "$url/auth/v1/token?grant_type=password" \
+            -H "Content-Type: application/json" \
+            -d "{\"email\":\"$user_email\",\"password\":\"$user_password\"}")
+        expect "Sign in" 200 "$status" auth
+        token=$(jq -r '.access_token // empty' "$tmp/body" 2>/dev/null)
+        if [ -n "$token" ]; then
+            expect "Get the user" 200 \
+                "$(request "$url/auth/v1/user" -H "apikey: $client_key" -H "Authorization: Bearer $token")" auth
+        fi
+    fi
+    status=$(as_admin -X DELETE "$url/auth/v1/admin/users/$user_id")
+    expect "Delete the user" 200 "$status" auth
+    [ "$status" != "200" ] || user_left=0
 fi
 
-# ---------------------------------------------
-# Summary
-# ---------------------------------------------
+section "REST"
+expect "Read the API description" 200 "$(as_admin "$url/rest/v1/")" rest
+expect "A request without a key is refused" 401 "$(request "$url/rest/v1/")" api-gw
 
-echo ""
-echo "=== Results: $pass passed, $fail failed ==="
-echo ""
-
-if [ "$fail" -gt 0 ]; then
-    exit 1
+section "Storage"
+bucket_left=1
+status=$(as_admin -X POST "$url/storage/v1/bucket" -H "Content-Type: application/json" \
+    -d "{\"id\":\"$name\",\"name\":\"$name\",\"public\":false}")
+expect "Create a bucket" 200 "$status" storage
+if [ "$status" != "200" ]; then
+    skipped "Upload and download" "there is no bucket"
+else
+    bucket_made=1
+    echo "sh-check $name" >"$tmp/small.txt"
+    expect "Upload a file" 200 "$(as_admin -X POST "$url/storage/v1/object/$name/small.txt" \
+        -H "Content-Type: text/plain" --data-binary "@$tmp/small.txt")" storage
+    status=$(as_admin "$url/storage/v1/object/authenticated/$name/small.txt")
+    if [ "$status" = "200" ] && cmp -s "$tmp/small.txt" "$tmp/body"; then
+        passed "Download the same file"
+    else
+        failed "Download the same file" "HTTP $status, or other content" "sh run.sh logs storage"
+    fi
+    # Over 6 MB: a proxy in front of the stack can have a smaller body limit
+    dd if=/dev/urandom of="$tmp/large.bin" bs=1048576 count=7 2>/dev/null
+    expect "Upload a 7 MB file" 200 "$(as_admin -X POST "$url/storage/v1/object/$name/large.bin" \
+        -H "Content-Type: application/octet-stream" --data-binary "@$tmp/large.bin")" storage
 fi
+
+section "Edge Functions"
+if [ ! -f volumes/functions/hello/index.ts ]; then
+    skipped "Call the hello function" "it was removed"
+else
+    status=$(as_client -X POST "$url/functions/v1/hello" -H "Content-Type: application/json" -d '{}')
+    if [ "$legacy_only" = 1 ] && [ "$status" = "401" ]; then
+        skipped "Call the hello function" "it needs an sb_ key"
+    else
+        expect "Call the hello function" 200 "$status" functions
+    fi
+fi
+
+section "Realtime"
+expect "Ping" 200 "$(as_client "$url/realtime/v1/api/ping")" realtime
+# An accepted WebSocket stays open, so curl runs into its time limit
+status=$(curl -s -o /dev/null -w '%{http_code}' --http1.1 --connect-timeout 5 --max-time 3 \
+    -H "Connection: Upgrade" -H "Upgrade: websocket" -H "Sec-WebSocket-Version: 13" \
+    -H "Sec-WebSocket-Key: c2gtY2hlY2stc29ja2V0MQ==" \
+    "$url/realtime/v1/websocket?apikey=$client_key&vsn=1.0.0")
+expect "Open a WebSocket" 101 "$status" realtime
+
+section "Database pooler"
+if [ "$has_docker" = 0 ]; then
+    skipped "Query through the pooler" "no access to Docker"
+else
+    if [ "$pooler" = "pgbouncer" ]; then
+        pooler_port=6432
+        pooler_user=postgres
+    else
+        pooler_port=6543
+        pooler_user="postgres.$(env_value POOLER_TENANT_ID)"
+    fi
+    # psql from the database container, over the network to the pooler. The
+    # password is passed in the environment, not on a command line.
+    database=$(env_value POSTGRES_DB)
+    result=$(PGPASSWORD=$(env_value POSTGRES_PASSWORD) docker compose exec -T -e PGPASSWORD db \
+        psql "host=$pooler port=$pooler_port user=$pooler_user dbname=${database:-postgres} sslmode=disable connect_timeout=10" \
+        -tAc "select 'pooler_ok'" 2>/dev/null | tr -d '[:space:]')
+    if [ "$result" = "pooler_ok" ]; then
+        passed "Query through the pooler"
+    else
+        failed "Query through the pooler" "no result" "sh run.sh logs $pooler db"
+    fi
+fi
+
+# Only when analytics is part of the config
+if uses_override logs || echo "$services" | grep -qx analytics; then
+    section "Logs"
+    status=$(request -G -u "$(env_value DASHBOARD_USERNAME):$(env_value DASHBOARD_PASSWORD)" \
+        "$url/api/platform/projects/default/analytics/endpoints/logs.all" \
+        --data-urlencode "sql=select id from edge_logs limit 1")
+    if [ "$status" = "200" ] && jq -e '.error == null and (.result | type) == "array"' "$tmp/body" >/dev/null 2>&1; then
+        passed "Query the logs"
+    else
+        failed "Query the logs" "HTTP $status, or an error in the answer" "sh run.sh logs analytics studio"
+    fi
+fi
+
+# Apps may still use the legacy keys next to the new ones
+if [ "$legacy_only" = 0 ] && [ -n "$anon_key" ] && [ -n "$service_role_key" ]; then
+    section "Legacy API keys"
+    expect "Request with the anon key" 200 "$(request "$url/auth/v1/settings" \
+        -H "apikey: $anon_key" -H "Authorization: Bearer $anon_key")" auth
+    expect "Request with the service_role key" 200 "$(request "$url/rest/v1/" \
+        -H "apikey: $service_role_key" -H "Authorization: Bearer $service_role_key")" rest
+fi
+
+echo ""
+echo "=== Results: $pass passed, $fail failed, $skip skipped ==="
+echo ""
+[ "$fail" -eq 0 ]

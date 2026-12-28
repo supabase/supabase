@@ -269,6 +269,10 @@ Tests are not retried: a test that passes on a second attempt has still shown a 
 
 A `compose()` command is stopped after 25 seconds by default, which is below the default test timeout of 30 seconds, so a command can't outlive its test and overlap with the next one. A test that needs longer raises both: the test's `timeout` and the command's `timeoutMs`.
 
+### The user check
+
+[`docker/tests/test-self-hosted.sh`](../../docker/tests/test-self-hosted.sh) is not part of the suite. Users run it on their own server to see that an install or an update works, with `curl`, `jq` and Docker only, and CI runs it in every config. It has one happy path per service, is safe on real data and restarts nothing. New coverage goes into the suite: change the script only when a happy path changes. It must not subscribe to Postgres Changes, or the Realtime group waits up to a minute after it.
+
 ## Add a test
 
 1. Find the group it belongs to. A new row in an existing table is better than a new test, and a new test is better than a new file.
