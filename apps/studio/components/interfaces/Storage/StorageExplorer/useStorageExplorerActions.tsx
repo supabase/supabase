@@ -332,7 +332,7 @@ export const useStorageExplorerActions = () => {
           )
         }
 
-        if (state.openedFolders[columnIndex]?.name === folder.name) {
+        if (state.openedFolders[columnIndex] === folder.name) {
           state.setSelectedFilePreview(undefined)
           state.popOpenedFoldersAtIndex(columnIndex - 1)
         }

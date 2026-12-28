@@ -1,4 +1,4 @@
-import type { OpenedFolder, StorageItemWithColumn } from '../Storage.types'
+import type { StorageItemWithColumn } from '../Storage.types'
 import { getPathAlongFoldersToIndex } from './StorageExplorer.utils'
 import type { StorageFolder } from '@/data/storage/bucket-folders-query'
 
@@ -10,7 +10,7 @@ export const MAX_FOLDER_SEARCH_RESULTS = 100
  */
 export function getSourcePaths(
   items: StorageItemWithColumn[],
-  openedFolders: readonly OpenedFolder[]
+  openedFolders: readonly string[]
 ): string[] {
   const paths = items.map((item) => getPathAlongFoldersToIndex({ openedFolders }, item.columnIndex))
   return Array.from(new Set(paths))

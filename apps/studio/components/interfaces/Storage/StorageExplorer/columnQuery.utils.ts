@@ -1,4 +1,4 @@
-import type { InfiniteData } from '@tanstack/react-query'
+import type { InfiniteData, Query } from '@tanstack/react-query'
 
 import type { STORAGE_SORT_BY_ORDER } from '../Storage.constants'
 import type { StorageItem } from '../Storage.types'
@@ -8,6 +8,7 @@ import {
   bucketObjectsInfiniteQueryOptions,
   type StorageObjectsPage,
 } from '@/data/storage/bucket-objects-infinite-query'
+import { storageKeys } from '@/data/storage/keys'
 
 export type ColumnSortBy = { column: ListV2SortColumn; order: STORAGE_SORT_BY_ORDER }
 
@@ -45,6 +46,19 @@ export const getColumnQueryOptions = (
   refetchOnWindowFocus: false,
   refetchOnReconnect: false,
 })
+
+/** Matches one folder's listings under every sort and search, and no other folder's. */
+export const getFolderListingsFilter = (projectRef: string, bucketId: string, path: string) => {
+  const bucketKey = storageKeys.bucketObjects(projectRef, bucketId)
+  return {
+    queryKey: bucketKey,
+    // The key holds the path right after the bucket prefix, and omits it for the root
+    predicate: ({ queryKey }: Query) => {
+      const segment = queryKey[bucketKey.length]
+      return path ? segment === path : typeof segment !== 'string'
+    },
+  }
+}
 
 /** Every loaded page of a column as one list, sorted across page boundaries. */
 export const formatColumnPages = (

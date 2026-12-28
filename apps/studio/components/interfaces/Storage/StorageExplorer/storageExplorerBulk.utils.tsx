@@ -4,7 +4,6 @@ import { toast } from 'sonner'
 import { SONNER_DEFAULT_DURATION, SonnerProgress } from 'ui'
 
 import type {
-  OpenedFolder,
   StorageItemWithColumn,
   StorageObjectV2Object,
 } from '@/components/interfaces/Storage/Storage.types'
@@ -373,16 +372,13 @@ export const downloadSelectedFiles = async ({
   projectRef: string
   bucket: BucketRef
   files: StorageItemWithColumn[]
-  openedFolders: readonly OpenedFolder[]
+  openedFolders: readonly string[]
 }) => {
   const lowestColumnIndex = Math.min(...files.map((file) => file.columnIndex))
 
   const formattedFilesWithPrefix = files.map((file) => {
     const { name, columnIndex } = file
-    const pathToFile = openedFolders
-      .slice(lowestColumnIndex, columnIndex)
-      .map((folder) => folder.name)
-      .join('/')
+    const pathToFile = openedFolders.slice(lowestColumnIndex, columnIndex).join('/')
     const formattedPathToFile = pathToFile.length > 0 ? `${pathToFile}/${name}` : name
     return { ...file, formattedPathToFile }
   })

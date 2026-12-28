@@ -8,7 +8,7 @@ import {
   STORAGE_SORT_BY,
   STORAGE_SORT_BY_ORDER,
 } from '../Storage.constants'
-import { OpenedFolder, StorageItem, StorageItemMetadata } from '../Storage.types'
+import { StorageItem, StorageItemMetadata } from '../Storage.types'
 import { inverseValidObjectKeyRegex, validObjectKeyRegex } from '../Storage.utils'
 import {
   willRetainVersionOnWrite,
@@ -38,10 +38,10 @@ export function getPathAlongOpenedFolders(
 ): string {
   if (includeBucket) {
     return state.openedFolders.length > 0
-      ? `${state.selectedBucket.name}/${state.openedFolders.map((folder) => folder.name).join('/')}`
+      ? `${state.selectedBucket.name}/${state.openedFolders.join('/')}`
       : state.selectedBucket.name
   }
-  return state.openedFolders.map((folder) => folder.name).join('/')
+  return state.openedFolders.join('/')
 }
 
 /**
@@ -66,21 +66,18 @@ export function getStorageColumns(
 ): StorageColumnRef[] {
   return [
     { name: state.selectedBucket.name, path: '' },
-    ...state.openedFolders.map((folder, index) => ({
-      name: folder.name,
+    ...state.openedFolders.map((name, index) => ({
+      name,
       path: getPathAlongFoldersToIndex(state, index + 1),
     })),
   ]
 }
 
 export function getPathAlongFoldersToIndex(
-  state: { openedFolders: readonly OpenedFolder[] },
+  state: { openedFolders: readonly string[] },
   index: number
 ): string {
-  return state.openedFolders
-    .slice(0, index)
-    .map((folder) => folder.name)
-    .join('/')
+  return state.openedFolders.slice(0, index).join('/')
 }
 
 /**
@@ -223,10 +220,10 @@ export const getReplaceableFileNames = ({
 
 /** Bucket-relative path to an item */
 export function getStoragePathForItem(
-  openedFolders: readonly OpenedFolder[],
+  openedFolders: readonly string[],
   item: StorageItem & { columnIndex: number }
 ): string {
-  const folders = openedFolders.slice(0, item.columnIndex).map((folder) => folder.name)
+  const folders = openedFolders.slice(0, item.columnIndex)
   return folders.length > 0 ? `${folders.join('/')}/${item.name}` : item.name
 }
 
@@ -237,12 +234,12 @@ export function getStorageExplorerUrlForItem({
   projectRef,
   bucketId,
 }: {
-  openedFolders: readonly OpenedFolder[]
+  openedFolders: readonly string[]
   item: StorageItem & { columnIndex: number }
   projectRef: string
   bucketId: string
 }): string {
-  const folders = openedFolders.slice(0, item.columnIndex).map((folder) => folder.name)
+  const folders = openedFolders.slice(0, item.columnIndex)
   const isFolder = item.type === STORAGE_ROW_TYPES.FOLDER
 
   const url = new URL(
@@ -257,7 +254,7 @@ export function getStorageExplorerUrlForItem({
 }
 
 export const copyStoragePath = (
-  openedFolders: readonly OpenedFolder[],
+  openedFolders: readonly string[],
   item: StorageItem & { columnIndex: number }
 ) => {
   // Toast from the callback: the write is async and reports its own failures.
@@ -267,7 +264,7 @@ export const copyStoragePath = (
 }
 
 export const copyStorageExplorerUrl = (params: {
-  openedFolders: readonly OpenedFolder[]
+  openedFolders: readonly string[]
   item: StorageItem & { columnIndex: number }
   projectRef: string
   bucketId: string

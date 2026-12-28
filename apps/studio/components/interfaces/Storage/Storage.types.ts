@@ -25,13 +25,6 @@ export interface StorageItem {
 
 export type StorageItemWithColumn = StorageItem & { columnIndex: number }
 
-/** A folder the explorer has a column open for. */
-export type OpenedFolder = {
-  name: string
-  /** Restored from `?path` and not yet found in its parent's listing, so it may not exist. */
-  isUnconfirmed?: true
-}
-
 export interface StorageItemMetadata {
   cacheControl: string
   contentLength: number

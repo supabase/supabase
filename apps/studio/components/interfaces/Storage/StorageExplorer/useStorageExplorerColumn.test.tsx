@@ -110,7 +110,7 @@ describe('useStorageExplorerColumn', () => {
   })
 
   it('derives a nested column path from openedFolders', async () => {
-    state.openedFolders = [{ name: 'photos' }, { name: '2024' }]
+    state.openedFolders = ['photos', '2024']
     const bodies = mockListV2(() => page(['pic.png']))
     const { result } = renderColumn(2)
 
@@ -199,7 +199,7 @@ describe('useStorageExplorerColumn', () => {
 
   describe('search', () => {
     beforeEach(() => {
-      state.openedFolders = [{ name: 'photos' }]
+      state.openedFolders = ['photos']
     })
 
     it('applies the debounced search only to the last column', async () => {

@@ -1,3 +1,4 @@
+import { useQueryClient } from '@tanstack/react-query'
 import {
   createContext,
   useContext,
@@ -7,10 +8,13 @@ import {
   useRef,
   type PropsWithChildren,
 } from 'react'
+import { toast } from 'sonner'
 
 import { STORAGE_ROW_TYPES } from '../Storage.constants'
 import type { StorageItem, StorageItemWithColumn } from '../Storage.types'
-import { RestoredFolderCheck } from './RestoredFolderCheck'
+import { useArchivedFilesContext } from './ArchivedFilesContext'
+import { getArchivedObjectsUnderFolder } from './archivedOverlay.utils'
+import { getFolderListingsFilter } from './columnQuery.utils'
 import {
   getPathAlongFoldersToIndex,
   getPathAlongOpenedFolders,
@@ -28,6 +32,9 @@ interface StorageExplorerNavigationContextValue {
   setPreviewedFile: (item: StorageItemWithColumn) => void
   clearPreviewedFile: () => void
 }
+
+/** Shared, so that closing several folders in a row leaves one toast. */
+const MISSING_FOLDER_TOAST_ID = 'storage-explorer-missing-folder'
 
 const StorageExplorerNavigationContext =
   createContext<StorageExplorerNavigationContextValue | null>(null)
@@ -65,6 +72,13 @@ export const StorageExplorerNavigationProvider = ({
   const previewedFileId = snap.selectedFilePreview?.id
   const lastColumnIndex = snap.openedFolders.length
   const lastColumn = useStorageExplorerColumn(lastColumnIndex, { enabled: false })
+  const queryClient = useQueryClient()
+  const {
+    isOverlayEnabled,
+    archivedObjects,
+    isArchiveIncomplete,
+    listingUpdatedAt: archiveUpdatedAt,
+  } = useArchivedFilesContext()
   const isLastColumnReady = !lastColumn.isPending && !lastColumn.isError
   /** `openedFolders` still belongs to another bucket (or nothing was restored yet). */
   const isRestorePending = snap.restoredBucketId !== snap.selectedBucket.id
@@ -146,13 +160,70 @@ export const StorageExplorerNavigationProvider = ({
     searchString,
   ])
 
-  const handleMissingFolder = (columnIndex: number) => {
+  const lastFolderName = snap.openedFolders.at(-1)
+  /**
+   * Listing a folder that doesn't exist isn't an error, it comes back empty, while a real one
+   * always holds something, if only its placeholder. So the deepest folder is missing when
+   * its listing is empty, and its parents are judged in turn as each becomes the deepest.
+   */
+  const isLastFolderMissing =
+    isBucketReady &&
+    !isRestorePending &&
+    storePath === urlPath &&
+    lastFolderName !== undefined &&
+    !snap.itemSearchString &&
+    !searchString &&
+    !lastColumn.isFetching &&
+    !lastColumn.isError &&
+    lastColumn.isEmptyOnServer &&
+    lastColumn.items.length === 0 &&
+    // A folder being created shows in its parent before its placeholder is uploaded
+    !snap.pendingRows[getPathAlongFoldersToIndex(snap, lastColumnIndex - 1)]?.some(
+      (row) => row.item.name === lastFolderName
+    ) &&
+    // A folder whose files are all archived is empty in the live listing
+    !isArchiveIncomplete &&
+    !(
+      isOverlayEnabled &&
+      getArchivedObjectsUnderFolder({
+        folderSegments: lastColumn.path.split('/'),
+        archivedObjects,
+      }).length > 0
+    )
+
+  const closeMissingFolder = useEffectEvent(() => {
+    // The archive is re-read without the listing (after a restore, or on window focus), so an
+    // older listing may predate files that have since left the archive.
+    if (isOverlayEnabled && lastColumn.dataUpdatedAt < archiveUpdatedAt) {
+      void lastColumn.refetch()
+      return
+    }
+
+    const { projectRef, selectedBucket } = snap
+    const getListings = (path: string) =>
+      getFolderListingsFilter(projectRef, selectedBucket.id, path)
+
     // A click that didn't move the store can leave 'push' behind.
     navigationHistoryModeRef.current = null
-    snap.popOpenedFoldersAtIndex(columnIndex - 1)
+    // By depth rather than `popOpenedFolders`, so that running twice can't close two folders
+    snap.popOpenedFoldersAtIndex(lastColumnIndex - 2)
     snap.setSelectedFilePreview(undefined)
     snap.clearSelectedItems()
-  }
+    toast(`Folder "${lastFolderName}" doesn't exist`, { id: MISSING_FOLDER_TOAST_ID })
+
+    // After popping, so no column is left to refetch it. A folder later renamed to this name
+    // must not start from the empty listing.
+    queryClient.removeQueries(getListings(lastColumn.path))
+    // The parent may still list the folder
+    void queryClient.invalidateQueries({
+      ...getListings(getPathAlongFoldersToIndex(snap, lastColumnIndex - 1)),
+      refetchType: 'all',
+    })
+  })
+
+  useEffect(() => {
+    if (isLastFolderMissing) closeMissingFolder()
+  }, [isLastFolderMissing, lastColumn.path, lastColumn.dataUpdatedAt, archiveUpdatedAt])
 
   const context = useMemo(() => {
     const openFolderAtIndex = (columnIndex: number, folder: StorageItem) => {
@@ -178,7 +249,7 @@ export const StorageExplorerNavigationProvider = ({
     }
 
     const setPreviewedFile = (item: StorageItemWithColumn) => {
-      const paths = snap.openedFolders.slice(0, item.columnIndex).map((folder) => folder.name)
+      const paths = snap.openedFolders.slice(0, item.columnIndex)
       // Collapsing back to the file's own column is a navigation; previewing in place isn't.
       const isCollapsingColumns = item.columnIndex < snap.openedFolders.length
 
@@ -211,19 +282,6 @@ export const StorageExplorerNavigationProvider = ({
   return (
     <StorageExplorerNavigationContext.Provider value={context}>
       {children}
-      {/* Here rather than in the columns, since list view mounts only the deepest one. */}
-      {isBucketReady &&
-        !isRestorePending &&
-        snap.openedFolders.map(
-          (folder, index) =>
-            folder.isUnconfirmed && (
-              <RestoredFolderCheck
-                key={getPathAlongFoldersToIndex(snap, index + 1)}
-                columnIndex={index}
-                onMissing={handleMissingFolder}
-              />
-            )
-        )}
     </StorageExplorerNavigationContext.Provider>
   )
 }

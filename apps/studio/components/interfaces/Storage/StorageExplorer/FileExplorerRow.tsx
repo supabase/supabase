@@ -210,8 +210,7 @@ export const FileExplorerRow = ({
   const isPublic = selectedBucket.public
   const itemWithColumnIndex = { ...item, columnIndex }
   const isSelected = !!selectedItems.find((i) => i.id === item.id)
-  const isOpened =
-    openedFolders.length > columnIndex ? openedFolders[columnIndex].name === item.name : false
+  const isOpened = openedFolders[columnIndex] === item.name
   const isPreviewed =
     (!isEmpty(selectedFilePreview) && isEqual(selectedFilePreview?.id, item.id)) ||
     (isArchivedFile && selectedArchivedObject?.id === archivedObjectId)

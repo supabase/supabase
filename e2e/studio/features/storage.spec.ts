@@ -293,6 +293,7 @@ test.describe('Storage', () => {
       )
     )
 
+    await expect(page.getByText(`Folder "deleted" doesn't exist`)).toBeVisible()
     await expect(page).toHaveURL(
       (url) =>
         url.searchParams.get('path') === parentName && url.searchParams.get('preview') === null

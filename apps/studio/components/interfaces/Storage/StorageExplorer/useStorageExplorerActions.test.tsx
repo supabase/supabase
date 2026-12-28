@@ -62,7 +62,7 @@ beforeEach(() => {
     resumableUploadUrl: '',
     clientEndpoint: CLIENT_ENDPOINT,
   })
-  state.openedFolders = [{ name: 'docs' }]
+  state.openedFolders = ['docs']
   store.current = state
 
   addAPIMock({
@@ -213,7 +213,7 @@ describe('useStorageExplorerActions', () => {
       'delete:docs/.emptyFolderPlaceholder',
     ])
     expect(rows('docs')?.filter((row) => row.name === 'new')).toHaveLength(1)
-    expect(state.openedFolders.map((folder) => folder.name)).toEqual(['docs', 'new'])
+    expect(state.openedFolders).toEqual(['docs', 'new'])
   })
 
   it('reloads the listing when a folder rename fails, so the row does not stay loading', async () => {

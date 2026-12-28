@@ -35,7 +35,7 @@ const createItemWithColumn = (name: string, columnIndex: number): StorageItemWit
 const createFolder = (path: string) => ({ name: path.split('/').pop()!, path })
 
 describe('getSourcePaths', () => {
-  const openedFolders = [{ name: 'photos' }, { name: '2024' }]
+  const openedFolders = ['photos', '2024']
 
   it('returns the root for items in the first column', () => {
     expect(getSourcePaths([createItemWithColumn('a.png', 0)], openedFolders)).toEqual([''])

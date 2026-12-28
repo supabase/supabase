@@ -10,7 +10,11 @@ import {
 
 import { getMergedArchivedVersions, type ArchivedVersionRow } from './archivedVersions.utils'
 import { useStoragePreference } from './useStoragePreference'
-import { useIsStorageVersioningEnabled } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
+import {
+  useFeaturePreviewContext,
+  useIsStorageVersioningEnabled,
+} from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
+import { useProjectStorageConfigQuery } from '@/data/config/project-storage-config-query'
 import {
   archivedObjectsQueryOptions,
   type ArchivedObject,
@@ -22,6 +26,9 @@ interface ArchivedFilesContextValue {
   archivedObjects: ArchivedObject[]
   /** The bucket holds more rows than one listing run can carry, so `archivedObjects` is a subset. */
   isListingTruncated: boolean
+  /** The overlay is wanted, but `archivedObjects` cannot (yet) be trusted to be all of them. */
+  isArchiveIncomplete: boolean
+  listingUpdatedAt: number
   selectedArchivedObject: ArchivedObject | undefined
   selectedArchivedVersion: ArchivedVersionRow | undefined
   setSelectedArchivedVersion: (version?: ArchivedVersionRow) => void
@@ -33,6 +40,8 @@ const ArchivedFilesContext = createContext<ArchivedFilesContextValue>({
   isOverlayEnabled: false,
   archivedObjects: [],
   isListingTruncated: false,
+  isArchiveIncomplete: false,
+  listingUpdatedAt: 0,
   selectedArchivedObject: undefined,
   selectedArchivedVersion: undefined,
   setSelectedArchivedVersion: () => {},
@@ -50,6 +59,11 @@ export const ArchivedFilesProvider = ({ children }: PropsWithChildren) => {
   const { projectRef, selectedBucket } = useStorageExplorerStateSnapshot()
   const { showArchivedInline } = useStoragePreference(projectRef)
   const isStorageVersioningEnabled = useIsStorageVersioningEnabled()
+  const { isInitialized: isPreviewStateKnown } = useFeaturePreviewContext()
+  const { isLoading: isConfigLoading, isError: isConfigError } = useProjectStorageConfigQuery(
+    { projectRef },
+    { enabled: !!projectRef }
+  )
 
   const [selectedArchivedObjectId, setSelectedArchivedObjectId] = useState<string>()
   const [selectedVersionId, setSelectedVersionId] = useState<string>()
@@ -57,13 +71,25 @@ export const ArchivedFilesProvider = ({ children }: PropsWithChildren) => {
   const bucketId = selectedBucket?.id
   const isOverlayEnabled = isStorageVersioningEnabled && showArchivedInline
 
-  const { data: listing } = useQuery({
+  const {
+    data: listing,
+    dataUpdatedAt: listingUpdatedAt,
+    isFetching,
+    isError,
+  } = useQuery({
     ...archivedObjectsQueryOptions({ projectRef, bucketId }),
     enabled: isOverlayEnabled && !!projectRef && !!bucketId,
   })
 
   const archivedObjects = listing?.objects ?? NO_ARCHIVED_OBJECTS
   const isListingTruncated = listing?.isTruncated ?? false
+  // Whether the overlay applies and what it holds can both arrive after a live listing does
+  const isArchiveIncomplete =
+    showArchivedInline &&
+    (!isPreviewStateKnown ||
+      isConfigLoading ||
+      isConfigError ||
+      (isOverlayEnabled && (!listing || isFetching || isError || isListingTruncated)))
 
   // Held by id and resolved against the listing rather than snapshotted: a snapshot outlives
   // the listing it came from, so a purged version stays on show and a restored file — or one
@@ -98,6 +124,8 @@ export const ArchivedFilesProvider = ({ children }: PropsWithChildren) => {
       isOverlayEnabled,
       archivedObjects,
       isListingTruncated,
+      isArchiveIncomplete,
+      listingUpdatedAt,
       selectedArchivedObject,
       selectedArchivedVersion,
       setSelectedArchivedVersion,
@@ -108,6 +136,8 @@ export const ArchivedFilesProvider = ({ children }: PropsWithChildren) => {
       isOverlayEnabled,
       archivedObjects,
       isListingTruncated,
+      isArchiveIncomplete,
+      listingUpdatedAt,
       selectedArchivedObject,
       selectedArchivedVersion,
       setSelectedArchivedVersion,

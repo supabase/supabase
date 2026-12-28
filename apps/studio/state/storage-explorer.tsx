@@ -11,7 +11,6 @@ import {
   STORAGE_ROW_TYPES,
 } from '@/components/interfaces/Storage/Storage.constants'
 import {
-  OpenedFolder,
   StorageItem,
   StorageItemMetadata,
   StorageItemWithColumn,
@@ -168,8 +167,8 @@ export function createStorageExplorerState({
 
     /** Which bucket `openedFolders` belongs to; a mismatch with `selectedBucket` means a restore is due. */
     restoredBucketId: undefined as string | undefined,
-    openedFolders: [] as OpenedFolder[],
-    pushOpenedFolderAtIndex: (folder: OpenedFolder, index: number) => {
+    openedFolders: [] as string[],
+    pushOpenedFolderAtIndex: (folder: string, index: number) => {
       state.openedFolders = state.openedFolders.slice(0, index).concat(folder)
     },
     popOpenedFolders: () => {
@@ -259,7 +258,7 @@ export function createStorageExplorerState({
       const refreshId = ++latestRefresh
       const queryClient = getQueryClient()
       const sortBy = getSortOptions()
-      const paths = state.openedFolders.map((folder) => folder.name)
+      const paths = [...state.openedFolders]
       const options = ['', ...paths].map((_, index) =>
         getColumnQueryOptions({
           projectRef,
@@ -309,23 +308,17 @@ export function createStorageExplorerState({
       state.clearOverlay()
     },
 
-    /**
-     * Opens every folder along a URL path without waiting for any listing. The folders not
-     * already open are flagged unconfirmed until their parent listing is seen to have them.
-     */
+    /** Opens every folder along a URL path without waiting for any listing. */
     restoreOpenedFolders: (paths: string[]) => {
       const { id: bucketId } = state.selectedBucket
       if (!bucketId) return
       const sortBy = getSortOptions()
       const queryClient = getQueryClient()
 
-      const firstChange = paths.findIndex(
-        (name, index) => state.openedFolders[index]?.name !== name
-      )
+      const firstChange = paths.findIndex((name, index) => state.openedFolders[index] !== name)
       const sharedCount = firstChange === -1 ? paths.length : firstChange
 
-      // Going back up has nothing to prove, so like `popOpenedFolders` it keeps every listing
-      // that stays open.
+      // Going back up is like `popOpenedFolders`: every listing that stays open is kept.
       const isGoingUp = state.restoredBucketId === bucketId && sharedCount === paths.length
       const firstResetColumn = isGoingUp ? paths.length + 1 : sharedCount
 
@@ -347,18 +340,8 @@ export function createStorageExplorerState({
       state.pendingRows = pickBy(state.pendingRows, (_, path) => keptColumnPaths.has(path))
       state.rowOverrides = pickBy(state.rowOverrides, (_, path) => keptColumnPaths.has(path))
 
-      const unconfirmedFolders = paths
-        .slice(sharedCount)
-        .map((name): OpenedFolder => ({ name, isUnconfirmed: true }))
-      state.openedFolders = state.openedFolders.slice(0, sharedCount).concat(unconfirmedFolders)
+      state.openedFolders = [...paths]
       state.restoredBucketId = bucketId
-    },
-
-    /** Marks a restored folder as found in its parent's listing. */
-    confirmOpenedFolder: (index: number, name: string) => {
-      const openedFolder = state.openedFolders[index]
-      if (!openedFolder?.isUnconfirmed || openedFolder.name !== name) return
-      state.openedFolders[index] = { name }
     },
 
     updateFolderAfterEdit: ({
@@ -404,7 +387,7 @@ export function createStorageExplorerState({
       // A new visit starts at page one even if this folder was opened before.
       void getQueryClient().resetQueries({ queryKey, exact: true })
       state.popOpenedFoldersAtIndex(columnIndex - 1)
-      state.pushOpenedFolderAtIndex({ name: folder.name }, columnIndex)
+      state.pushOpenedFolderAtIndex(folder.name, columnIndex)
     },
 
     downloadFolder: (folder: StorageItemWithColumn) =>
