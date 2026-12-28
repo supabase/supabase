@@ -40,8 +40,8 @@ export const getColumnQueryOptions = (
   retry: false,
   retryOnMount: false,
   // Freshness is explicit (opening a folder, restoring a URL, refreshing), so a column that
-  // remounts reuses its listing.
-  refetchOnMount: false,
+  // remounts reuses its listing unless a write or refresh has since marked it out of date.
+  refetchOnMount: (query: { state: { isInvalidated: boolean } }) => query.state.isInvalidated,
   refetchOnWindowFocus: false,
   refetchOnReconnect: false,
 })

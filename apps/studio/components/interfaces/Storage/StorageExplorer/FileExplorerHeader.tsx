@@ -160,8 +160,7 @@ export const FileExplorerHeader = ({
   const searchInputRef = useRef<HTMLInputElement>(null)
   const previousBreadcrumbs = useRef<string[] | null>(null)
 
-  const { projectRef, openedFolders, addNewFolderPlaceholder, setSelectedFilePreview } =
-    useStorageExplorerStateSnapshot()
+  const { projectRef, openedFolders, addNewFolderPlaceholder } = useStorageExplorerStateSnapshot()
   const { data: selectedBucket } = useSelectedBucket()
   const { refetchAllOpenedFolders } = useStorageExplorerListings()
   const { goUpOneLevel, navigateToPath } = useStorageExplorerNavigation()
@@ -169,9 +168,9 @@ export const FileExplorerHeader = ({
     view,
     setView,
     sortBy,
-    setSortBy: setPreferenceSortBy,
+    setSortBy,
     sortByOrder,
-    setSortByOrder: setPreferenceSortByOrder,
+    setSortByOrder,
     showArchivedInline,
     setShowArchivedInline,
   } = useStoragePreference(projectRef)
@@ -211,18 +210,6 @@ export const FileExplorerHeader = ({
     addNewFolderPlaceholder,
     setView,
   })
-
-  const setSortBy = async (value: STORAGE_SORT_BY) => {
-    setPreferenceSortBy(value)
-    setSelectedFilePreview(undefined)
-    await refetchAllOpenedFolders()
-  }
-
-  const setSortByOrder = async (value: STORAGE_SORT_BY_ORDER) => {
-    setPreferenceSortByOrder(value)
-    setSelectedFilePreview(undefined)
-    await refetchAllOpenedFolders()
-  }
 
   useEffect(() => {
     // [Joshen] Somehow toggle search triggers this despite breadcrumbs

@@ -194,6 +194,24 @@ export function createStorageExplorerState({
       state.pendingRows[path] = [...(state.pendingRows[path] ?? []), { item, isPrepend }]
     },
 
+    /**
+     * Drops the browser-only rows a listing now returns itself, which would otherwise show twice.
+     * The unnamed new-folder placeholder is kept, since it can share its name with a real folder.
+     */
+    dropListedPendingRows: (path: string, listedRows: readonly StorageItem[]) => {
+      const pendingRows = state.pendingRows[path]
+      if (!pendingRows) return
+
+      const remaining = pendingRows.filter(
+        ({ item }) =>
+          item.status === STORAGE_ROW_STATUS.EDITING ||
+          !listedRows.some((row) => row.name === item.name && row.type === item.type)
+      )
+      if (remaining.length === pendingRows.length) return
+      if (remaining.length > 0) state.pendingRows[path] = remaining
+      else delete state.pendingRows[path]
+    },
+
     removeTempRows: (columnIndex: number) => {
       const path = state.getColumnPathAt(columnIndex)
       const pendingRows = path === undefined ? undefined : state.pendingRows[path]

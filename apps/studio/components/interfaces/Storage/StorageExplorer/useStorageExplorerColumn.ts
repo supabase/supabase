@@ -1,5 +1,5 @@
 import { useInfiniteQuery, useIsFetching } from '@tanstack/react-query'
-import { useMemo } from 'react'
+import { useEffect, useMemo } from 'react'
 
 import { mergeColumnRows } from './columnOverlay.utils'
 import { formatColumnPages, getColumnQueryOptions } from './columnQuery.utils'
@@ -62,6 +62,10 @@ export const useStorageExplorerColumn = (
 
   const pendingRows = snap.pendingRows[path]
   const rowOverrides = snap.rowOverrides[path]
+  const { dropListedPendingRows } = snap
+  useEffect(() => {
+    dropListedPendingRows(path, serverItems)
+  }, [dropListedPendingRows, path, serverItems, pendingRows])
   const items = useMemo(
     () => mergeColumnRows(serverItems, { pendingRows, rowOverrides }),
     [serverItems, pendingRows, rowOverrides]

@@ -618,3 +618,33 @@ describe('StorageExplorerStateContextProvider', () => {
     expect(first.isReplaced).toBe(true)
   })
 })
+
+describe('dropListedPendingRows', () => {
+  const listed = (name: string, type = STORAGE_ROW_TYPES.FOLDER) =>
+    ({ name, type, status: STORAGE_ROW_STATUS.READY }) as StorageItem
+
+  it('keeps the unnamed placeholder, unlisted rows and same-named rows of another type', () => {
+    const state = createStorageExplorerState({ projectRef: 'test-ref', bucketId: 'bucket-a' })
+    state.addNewFolderPlaceholder(0)
+    for (const name of ['created', 'unlisted', 'mixed']) {
+      state.addPendingRow('', {
+        type: STORAGE_ROW_TYPES.FOLDER,
+        name,
+        status: STORAGE_ROW_STATUS.READY,
+        metadata: null,
+      })
+    }
+
+    state.dropListedPendingRows('', [
+      listed('Untitled folder'),
+      listed('created'),
+      listed('mixed', STORAGE_ROW_TYPES.FILE),
+    ])
+
+    expect(state.pendingRows[''].map((row) => row.item.name)).toEqual([
+      'Untitled folder',
+      'unlisted',
+      'mixed',
+    ])
+  })
+})
