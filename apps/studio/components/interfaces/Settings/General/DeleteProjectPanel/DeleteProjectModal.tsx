@@ -1,4 +1,5 @@
 import { useNavigate, useRouter } from '@tanstack/react-router'
+import { shuffle } from 'lodash'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { Card, CardContent, cn, TextArea } from 'ui'
@@ -63,7 +64,7 @@ export const DeleteProjectModal = ({
   const textareaLabel = getReasonLabel(selectedReason[0])
 
   const [shuffledReasons] = useState(() => [
-    ...CANCELLATION_REASONS.sort(() => Math.random() - 0.5),
+    ...shuffle(CANCELLATION_REASONS),
     { value: 'None of the above' },
   ])
 

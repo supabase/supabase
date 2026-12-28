@@ -1,4 +1,5 @@
 import { useFlag, useParams } from 'common'
+import { shuffle } from 'lodash'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import {
@@ -81,7 +82,7 @@ export const ExitSurveyModal = ({ visible, projects, onClose }: ExitSurveyModalP
   const hasProjectsWithComputeDowngrade = projectsWithComputeDowngrade.length > 0
 
   const [shuffledReasons] = useState(() => [
-    ...CANCELLATION_REASONS.sort(() => Math.random() - 0.5),
+    ...shuffle(CANCELLATION_REASONS),
     { value: 'None of the above' },
   ])
 
