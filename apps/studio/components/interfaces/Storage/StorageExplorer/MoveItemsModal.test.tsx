@@ -56,7 +56,7 @@ const BUCKET_CONTENTS: Record<string, StorageObject[]> = {
 }
 
 const mockObjectsList = () => {
-  // Used by the migrated infinite-query hook (folder contents in the picker's main listing)
+  // Used by the picker's main listing and by the folder crawl behind search results
   addAPIMock({
     method: 'post',
     path: '/platform/storage/:ref/buckets/:id/objects/list-v2',
@@ -80,16 +80,6 @@ const mockObjectsList = () => {
           .map((object) => toV2Object({ ...object, name: fullPath(object.name) })),
         hasNext: false,
       })
-    },
-  })
-
-  // Still v1: used by bucket-folders-query.ts's crawl, which powers the search results list
-  addAPIMock({
-    method: 'post',
-    path: '/platform/storage/:ref/buckets/:id/objects/list',
-    response: async ({ request }) => {
-      const body = (await request.json()) as { path: string }
-      return HttpResponse.json(BUCKET_CONTENTS[body.path] ?? [])
     },
   })
 }
@@ -271,5 +261,39 @@ describe('MoveItemsModal', () => {
     await user.click(await screen.findByRole('button', { name: 'Move to 2024' }))
 
     expect(onSelectMove).toHaveBeenCalledWith('photos/2024')
+  })
+
+  it('follows the cursor while searching to find folders on later pages', async () => {
+    const user = userEvent.setup()
+    addAPIMock({
+      method: 'post',
+      path: '/platform/storage/:ref/buckets/:id/objects/list-v2',
+      response: async ({ request }) => {
+        const body = (await request.json()) as { prefix: string; cursor?: string }
+        if (body.prefix === '') {
+          return HttpResponse.json(
+            body.cursor === 'page-2'
+              ? { folders: [{ name: 'archive/' }], objects: [], hasNext: false }
+              : { folders: [{ name: 'photos/' }], objects: [], hasNext: true, nextCursor: 'page-2' }
+          )
+        }
+        if (body.prefix === 'archive/') {
+          return HttpResponse.json({
+            folders: [{ name: 'archive/2019/' }],
+            objects: [],
+            hasNext: false,
+          })
+        }
+        return HttpResponse.json({ folders: [], objects: [], hasNext: false })
+      },
+    })
+
+    renderModal()
+
+    await screen.findByRole('button', { name: 'photos' })
+    await user.click(screen.getByPlaceholderText('Search folders in avatars...'))
+    await user.paste('2019')
+
+    expect(await screen.findByRole('button', { name: '2019 in archive' })).toBeInTheDocument()
   })
 })
