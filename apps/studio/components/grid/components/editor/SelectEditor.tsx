@@ -15,6 +15,7 @@ export function SelectEditor<TRow, TSummaryRow = unknown>({
   row,
   column,
   onRowChange,
+  onClose,
   options,
   isNullable,
 }: SelectEditorProps<TRow, TSummaryRow>) {
@@ -30,7 +31,13 @@ export function SelectEditor<TRow, TSummaryRow = unknown>({
       defaultValue={value == null ? 'null' : encodeEnumValue(value)}
       onValueChange={onChange}
     >
-      <SelectTrigger style={{ width: `${column.width}px` }}>
+      <SelectTrigger
+        style={{ width: `${column.width}px` }}
+        onBlur={(event) => {
+          // Opening the menu moves focus into the portal. Let focus leave the grid when it is closed.
+          if (event.currentTarget.getAttribute('aria-expanded') === 'false') onClose(false, false)
+        }}
+      >
         <SelectValue id="select-editor" placeholder="NULL" />
       </SelectTrigger>
       <SelectContent>
