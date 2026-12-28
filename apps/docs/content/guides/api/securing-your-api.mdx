@@ -354,6 +354,8 @@ You can only rate-limit `POST`, `PUT`, `PATCH`, and `DELETE` requests. `GET` and
 **Create the table:**
 
 ```sql
+create schema if not exists private;
+
 create unlogged table private.rate_limits (
   ip inet,
   request_at timestamp
@@ -370,7 +372,7 @@ Postgres skips the write-ahead log for unlogged tables, which makes writes faste
 **Create the request check:** Create the `public.check_request` function:
 
 ```sql
-create function public.check_request()
+create or replace function public.check_request()
   returns void
   language plpgsql
   security definer
@@ -397,10 +399,12 @@ begin
   if count_in_five_mins > 100 then
     raise sqlstate 'PGRST' using
       message = json_build_object(
+        'code',    'rate_limit_exceeded',
         'message', 'Rate limit exceeded, try again after a while')::text,
       detail = json_build_object(
         'status',  420,
-        'status_text', 'Enhance Your Calm')::text;
+        'status_text', 'Enhance Your Calm',
+        'headers', json_build_object())::text;
   end if;
 
   insert into private.rate_limits (ip, request_at) values (req_ip, now());
@@ -439,6 +443,8 @@ Use application-managed API keys when you need another access check. This approa
 **Create the table:**
 
 ```sql
+create schema if not exists private;
+
 create table private.anon_api_keys (
   id uuid primary key
   -- other relevant fields
@@ -448,7 +454,7 @@ create table private.anon_api_keys (
 **Create the request check:** Create the `public.check_request` function:
 
 ```sql
-create function public.check_request()
+create or replace function public.check_request()
   returns void
   language plpgsql
   security definer
@@ -478,9 +484,11 @@ begin
 
   raise sqlstate 'PGRST' using
     message = json_build_object(
+      'code',    'api_key_not_registered',
       'message', 'No registered API key found in x-app-api-key header.')::text,
     detail = json_build_object(
-      'status', 403)::text;
+      'status',  403,
+      'headers', json_build_object())::text;
 end;
   $$;
 ```
