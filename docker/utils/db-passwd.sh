@@ -118,7 +118,7 @@ read_only_role_has_passwd=$(docker compose exec -T "$db_srv_name" \
 read_only_sql=""
 env_updates="s|^POSTGRES_PASSWORD=.*$|POSTGRES_PASSWORD=$new_passwd|"
 if [ "$read_only_role_has_passwd" = "1" ]; then
-    if grep -q "^POSTGRES_PASSWORD_READ_ONLY=." .env; then
+    if grep -q "^POSTGRES_PASSWORD_READ_ONLY=[\"']*[^\"']" .env; then
         new_read_only_passwd="$(openssl rand -hex 16)"
         read_only_sql="alter user supabase_read_only_user with password '${new_read_only_passwd}';"
         env_updates="$env_updates

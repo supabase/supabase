@@ -644,7 +644,7 @@ fi
 
 echo ""
 echo "--- Read-only database role ---"
-read_only_password=$(grep '^POSTGRES_PASSWORD_READ_ONLY=' .env | cut -d= -f2-)
+read_only_password=$(grep '^POSTGRES_PASSWORD_READ_ONLY=' .env | cut -d= -f2- | sed "s/^['\"]//;s/['\"]$//")
 if ! command -v docker >/dev/null 2>&1; then
     echo "  SKIP: docker not available"
 else
@@ -662,7 +662,7 @@ else
             "$(read_only_psql "$read_only_password" "select current_user;")"
         check "Read-only role can't write" "1" \
             "$(read_only_psql "$read_only_password" "delete from auth.users where false;" \
-                | grep -cE "read-only transaction|permission denied")"
+                | grep -cE "^ERROR:.*(read-only transaction|permission denied)")"
     fi
 fi
 
