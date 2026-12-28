@@ -105,7 +105,7 @@ describe('uploadFiles name conflicts', () => {
       projectRef: 'test-ref',
       resumableUploadUrl: '',
       getSelectedBucket: () => bucket,
-      getColumnItems: (columnIndex) => (columnIndex === 0 ? items : undefined),
+      getColumnItems: (path) => (path === '' ? items : undefined),
       getColumnPath: (columnIndex) => (columnIndex === 0 ? '' : undefined),
       getOpenedFolderPath: () => '',
       addTempRow: ({ type, name, status, metadata }) => {
