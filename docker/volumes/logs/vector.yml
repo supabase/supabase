@@ -60,6 +60,13 @@ transforms:
       if err != null {
         abort
       }
+      # The gateways append the caller's W3C traceparent, so gateway logs can
+      # be joined to the caller's traces.
+      tp, tp_err = parse_regex(.event_message, r' "00-(?P<trace_id>[0-9a-f]{32})-(?P<span_id>[0-9a-f]{16})-[0-9a-f]{2}"$')
+      if tp_err == null {
+          .trace_id = tp.trace_id
+          .span_id = tp.span_id
+      }
   # Ignores non nginx errors since they are related with kong booting up
   kong_err:
     type: remap
