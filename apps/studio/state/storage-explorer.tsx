@@ -844,16 +844,16 @@ export function createStorageExplorerState({
       const columnIndex_ = columnIndex !== undefined ? columnIndex : state.getLatestColumnIndex()
       const updatedColumns = state.columns.map((column, idx) => {
         if (idx === columnIndex_) {
-          const updatedItems = column.items.map((item) => {
+          const updatedItems = column.items.map((item): StorageItem => {
             if (item.status === STORAGE_ROW_STATUS.EDITING) {
               const currentTime = new Date().toISOString()
               return {
                 ...item,
                 status,
                 name: folderName,
-                createdAt: currentTime,
-                lastAccessedAt: currentTime,
-                updatedAt: currentTime,
+                created_at: currentTime,
+                last_accessed_at: currentTime,
+                updated_at: currentTime,
                 metadata: null,
                 id: null,
               }

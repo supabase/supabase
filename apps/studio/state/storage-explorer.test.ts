@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { LOCAL_STORAGE_KEYS } from 'common'
 import { http, HttpResponse } from 'msw'
 import { beforeEach, describe, expect, it } from 'vitest'
 
@@ -330,6 +331,46 @@ describe('fetchMoreFolderContents', () => {
     expect(names).toEqual(['aaa', ...files.map((file) => file.name)])
     expect(requestedCursors).toEqual([undefined, files[PAGE_SIZE - 2].name])
   })
+
+  it.each(['created_at', 'updated_at'])(
+    'keeps a new folder on top after the next page loads, sorted by newest %s',
+    async (sortBy) => {
+      localStorage.setItem(
+        LOCAL_STORAGE_KEYS.STORAGE_PREFERENCE('test-ref'),
+        JSON.stringify({ sortBy, sortByOrder: 'desc' })
+      )
+      addAPIMock({
+        method: 'post',
+        path: '/platform/storage/:ref/buckets/:id/objects/list-v2',
+        response: async ({ request }) => {
+          const { cursor } = (await request.json()) as { cursor?: string }
+          return HttpResponse.json<StorageObjectsPage>({
+            folders: [],
+            objects: [makeObject(cursor ? 'page-2.txt' : 'page-1.txt')],
+            hasNext: !cursor,
+            nextCursor: cursor ? undefined : 'cursor-1',
+          })
+        },
+      })
+
+      const state = createState(makeBucket('bucket-a'))
+      await state.fetchFolderContents({
+        bucketId: 'bucket-a',
+        folderId: null,
+        folderName: 'bucket-a',
+        index: -1,
+      })
+      state.addNewFolderPlaceholder(0)
+      state.updateFolderAfterEdit({ folderName: 'new-folder', columnIndex: 0 })
+      await state.fetchMoreFolderContents({ index: 0, column: state.columns[0]! })
+
+      expect(state.columns[0]?.items.map((item) => item.name)).toEqual([
+        'new-folder',
+        'page-2.txt',
+        'page-1.txt',
+      ])
+    }
+  )
 
   it('counts from the live column when archived rows are overlaid on the rendered one', async () => {
     const files = Array.from({ length: 300 }, (_, i) =>
