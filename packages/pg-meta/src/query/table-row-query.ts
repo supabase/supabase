@@ -264,13 +264,14 @@ export const getTableRowsSql = ({
     if (index >= 0) {
       // We cast to text[] but limit the array size if the total size of the array is too large (same logic than for text fields)
       // This returns the first MAX_ARRAY_SIZE elements of the array (adjustable) and adds '...' if truncated
+      // Arrays with at most MAX_ARRAY_SIZE elements are returned in full, as the marker would be saved as a real element on edit
       // NOTE: this is not optimal, as the first element in the array could still be very large (more than 10Kb) and in such case
       // the trimming might fail.
       // Multi-dimensional arrays are sliced the same way, but the marker has to be a whole extra entry of the first
       // dimension (so that the array stays rectangular). It's filled with the marker, using the lengths of the other dimensions.
       selectExpressions[index] = safeSql`
         case 
-          when octet_length(${col}::text) > ${literal(maxCharacters)} 
+          when octet_length(${col}::text) > ${literal(maxCharacters)} and array_length(${col}, 1) > ${literal(maxArraySize)}
           then
             case
               when array_ndims(${col}) = 1
