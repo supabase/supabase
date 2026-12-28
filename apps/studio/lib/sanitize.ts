@@ -202,7 +202,13 @@ export function sanitizeArrayOfObjects(
         // An IP-literal hostname is PII the string patterns would redact;
         // the hostname setter rejects the redaction placeholder, so swap
         // in a reserved invalid host instead of leaking the address.
-        if (redactString(sanitizedUrl.hostname) !== sanitizedUrl.hostname) {
+        const hostname = sanitizedUrl.hostname
+        const isIpLiteral =
+          /^\[(?:[0-9a-fA-F:]+)\]$/.test(hostname) ||
+          /^(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)$/.test(
+            hostname
+          )
+        if (isIpLiteral) {
           sanitizedUrl.hostname = 'redacted.invalid'
         }
         if (sanitizedUrl.pathname.length > 0 && sanitizedUrl.pathname.length <= 2048) {
@@ -216,7 +222,7 @@ export function sanitizeArrayOfObjects(
         const newSearchParams = new URLSearchParams()
         for (const [k, v] of sanitizedUrl.searchParams.entries()) {
           newSearchParams.append(
-            redactString(k),
+            k.length > 512 ? redaction : redactString(k),
             shouldRedactByKey(k) || v.length > 2048 ? redaction : redactString(v)
           )
         }

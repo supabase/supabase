@@ -181,5 +181,24 @@ describe('sanitizeArrayOfObjects', () => {
     expect(result).not.toContain('192.168.0.1')
     expect(result).not.toContain('user@example.com')
     expect(result).toContain('redacted.invalid')
+    expect([...new URL(result).searchParams.keys()]).not.toContain('user@example.com')
+  })
+
+  it('preserves ordinary hostnames but redacts IPv6-literal hostnames', () => {
+    const [ordinary, ipv6] = sanitizeArrayOfObjects([
+      new URL('https://api.example.com/path'),
+      new URL('https://[2001:db8::1]/path'),
+    ]) as Array<any>
+
+    expect(ordinary).toBe('https://api.example.com/path')
+    expect(ipv6).toBe('https://redacted.invalid/path')
+  })
+
+  it('redacts oversized search-param names without scanning them', () => {
+    const [result] = sanitizeArrayOfObjects([
+      new URL(`https://example.com/?${'a'.repeat(513)}=1`),
+    ]) as Array<any>
+
+    expect([...new URL(result).searchParams.keys()]).toEqual(['[REDACTED]'])
   })
 })
