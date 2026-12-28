@@ -471,36 +471,6 @@ describe('getAllItemsAlongFolder', () => {
   })
 })
 
-describe('renameFolder', () => {
-  it('reloads the listing when the rename fails, so the row does not stay loading', async () => {
-    addAPIMock({
-      method: 'post',
-      path: '/platform/storage/:ref/buckets/:id/objects/list-v2',
-      response: async ({ request }) => {
-        const { prefix } = (await request.json()) as { prefix: string }
-        // Fails the walk of the folder's files, while the listing that holds the folder works
-        if (prefix === 'shared/') {
-          return HttpResponse.json({ message: 'Listing failed' }, { status: 400 })
-        }
-        return HttpResponse.json<StorageObjectsPage>(FOLDER_LISTING)
-      },
-    })
-
-    const state = createState(makeBucket('bucket-a'))
-    seedColumn(state, '', FOLDER_LISTING)
-
-    await state.renameFolder({
-      folder: { ...state.getColumnItems('')![0], columnIndex: 0 },
-      newName: 'renamed',
-      columnIndex: 0,
-    })
-
-    expect(state.getColumnItems('')?.map(({ name, status }) => ({ name, status }))).toEqual([
-      { name: 'shared', status: STORAGE_ROW_STATUS.READY },
-    ])
-  })
-})
-
 describe('temp rows', () => {
   /** One column per list of file names: the root, then one per opened folder `col-<n>`. */
   function createStateWithColumns(...columns: string[][]) {

@@ -1,9 +1,8 @@
 import { isCancelledError } from '@tanstack/react-query'
-import { compact, debounce, findIndex, has, uniq, uniqBy } from 'lodash'
+import { debounce, findIndex, has, uniqBy } from 'lodash'
 import { createContext, PropsWithChildren, useContext, useEffect, useState } from 'react'
 import { useLatest } from 'react-use'
 import { toast } from 'sonner'
-import { SONNER_DEFAULT_DURATION, SonnerProgress } from 'ui'
 import { proxy, useSnapshot } from 'valtio'
 
 import { useSelectedBucket } from '@/components/interfaces/Storage/FilesBuckets/useSelectedBucket'
@@ -26,11 +25,8 @@ import {
   getColumnQueryOptions,
 } from '@/components/interfaces/Storage/StorageExplorer/columnQuery.utils'
 import {
-  EMPTY_FOLDER_PLACEHOLDER_FILE_NAME,
   formatFolderItemsV2,
   getPathAlongFoldersToIndex,
-  sanitizeNameForDuplicateInColumn,
-  validateFolderName,
 } from '@/components/interfaces/Storage/StorageExplorer/StorageExplorer.utils'
 import {
   downloadFile,
@@ -38,7 +34,6 @@ import {
   downloadFolder,
   downloadSelectedFiles,
   getAllItemsAlongFolder,
-  moveObjectsWithRetry,
 } from '@/components/interfaces/Storage/StorageExplorer/storageExplorerBulk.utils'
 import {
   uploadFiles,
@@ -51,19 +46,11 @@ import {
 } from '@/components/interfaces/Storage/StorageExplorer/useStoragePreference'
 import { useProjectApiUrl } from '@/data/config/project-endpoint-query'
 import { getQueryClient } from '@/data/query-client'
-import { deleteBucketObject } from '@/data/storage/bucket-object-delete-mutation'
-import { listBucketObjectsV2, toListV2Prefix } from '@/data/storage/bucket-objects-list-mutation'
-import { deleteBucketPrefix } from '@/data/storage/bucket-prefix-delete-mutation'
 import type { Bucket } from '@/data/storage/buckets-query'
 import { storageKeys } from '@/data/storage/keys'
-import { moveStorageObject } from '@/data/storage/object-move-mutation'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { PROJECT_STATUS } from '@/lib/constants'
-import type { StudioError } from '@/lib/errors/studio-errors'
 import { getErrorMessage } from '@/lib/get-error-message'
-import { createProjectSupabaseClient } from '@/lib/project-supabase-client'
-
-const STORAGE_PROGRESS_INFO_TEXT = "Do not close the browser until it's completed"
 
 export function createStorageExplorerState({
   projectRef,
@@ -128,6 +115,7 @@ export function createStorageExplorerState({
       state.debouncedSearchString = value
     }, 500),
     resumableUploadUrl,
+    clientEndpoint,
     selectedBucket: bucket as Bucket,
     setSelectedBucket: (bucket: Bucket) => {
       if (state.selectedBucket.id !== bucket.id) {
@@ -267,71 +255,6 @@ export function createStorageExplorerState({
         metadata: null,
         isPrepend,
       })
-    },
-
-    addNewFolder: async ({
-      folderName,
-      columnIndex,
-      onError,
-    }: {
-      folderName: string
-      columnIndex: number
-      onError?: () => void
-    }) => {
-      const autofix = false
-      const formattedName = sanitizeNameForDuplicateInColumn(state, {
-        name: folderName,
-        autofix,
-        columnIndex,
-      })
-
-      if (formattedName === null) {
-        onError?.()
-        return
-      }
-
-      if (formattedName.length === 0) {
-        return state.removeTempRows(columnIndex)
-      }
-
-      const folderNameError = validateFolderName(formattedName)
-      if (folderNameError) {
-        onError?.()
-        return toast.error(folderNameError)
-      }
-
-      state.updateFolderAfterEdit({ folderName: formattedName, columnIndex })
-
-      const emptyPlaceholderFile = `${formattedName}/${EMPTY_FOLDER_PLACEHOLDER_FILE_NAME}`
-      const pathToFolder = state.openedFolders
-        .slice(0, columnIndex)
-        .map((folder) => folder.name)
-        .join('/')
-      const formattedPathToEmptyPlaceholderFile =
-        pathToFolder.length > 0 ? `${pathToFolder}/${emptyPlaceholderFile}` : emptyPlaceholderFile
-
-      const client = await createProjectSupabaseClient(state.projectRef, clientEndpoint)
-      await client.storage
-        .from(state.selectedBucket.name)
-        .upload(
-          formattedPathToEmptyPlaceholderFile,
-          new File([], EMPTY_FOLDER_PLACEHOLDER_FILE_NAME)
-        )
-
-      if (pathToFolder.length > 0) {
-        await deleteBucketObject({
-          projectRef: state.projectRef,
-          bucketId: state.selectedBucket.id,
-          paths: [`${pathToFolder}/${EMPTY_FOLDER_PLACEHOLDER_FILE_NAME}`],
-        })
-      }
-
-      const columnPath = state.getColumnPathAt(columnIndex)
-      const newFolder =
-        columnPath === undefined
-          ? undefined
-          : state.getColumnItems(columnPath)?.find((x) => x?.name === formattedName)
-      if (newFolder) state.openFolder(columnIndex, newFolder)
     },
 
     refetchAllOpenedFolders: async () => {
@@ -479,174 +402,6 @@ export function createStorageExplorerState({
       return { missingPaths }
     },
 
-    /**
-     * Check parent folder if its empty, if yes, reinstate .emptyFolderPlaceholder. Used when deleting folder or deleting files
-     */
-    validateParentFolderEmpty: async (parentFolderPrefix: string) => {
-      try {
-        const page = await listBucketObjectsV2({
-          projectRef: state.projectRef,
-          bucketId: state.selectedBucket.id,
-          prefix: toListV2Prefix(parentFolderPrefix),
-          options: { limit: 1 },
-        })
-
-        if (page.folders.length === 0 && page.objects.length === 0) {
-          const prefixToPlaceholder = `${parentFolderPrefix}/${EMPTY_FOLDER_PLACEHOLDER_FILE_NAME}`
-          const client = await createProjectSupabaseClient(state.projectRef, clientEndpoint)
-          await client.storage
-            .from(state.selectedBucket.name)
-            .upload(prefixToPlaceholder, new File([], EMPTY_FOLDER_PLACEHOLDER_FILE_NAME))
-        }
-      } catch (error) {}
-    },
-
-    deleteFolder: async (
-      folder: StorageItemWithColumn,
-      { isArchive = false }: { isArchive?: boolean } = {}
-    ) => {
-      try {
-        const isDeleteFolder = true
-        const files = await state.getAllItemsAlongFolder(folder)
-
-        if (files.length === 0) {
-          // [Joshen] This is to self-remediate orphan prefixes
-          await deleteBucketPrefix({
-            projectRef: state.projectRef,
-            connectionString: state.connectionString,
-            bucketId: state.selectedBucket.id,
-            prefix: folder.path,
-          })
-        } else {
-          await state.deleteFiles({ files: files as any[], isDeleteFolder, isArchive })
-        }
-
-        state.popOpenedFoldersAtIndex(folder.columnIndex - 1)
-
-        if (folder.columnIndex > 0) {
-          const parentFolderPrefix = state.openedFolders
-            .slice(0, folder.columnIndex)
-            .map((folder) => folder.name)
-            .join('/')
-          if (parentFolderPrefix.length > 0)
-            await state.validateParentFolderEmpty(parentFolderPrefix)
-        }
-
-        await state.refetchAllOpenedFolders()
-        state.setSelectedItemsToDelete([])
-        toast.success(
-          isArchive ? `Successfully archived ${folder.name}` : `Successfully deleted ${folder.name}`
-        )
-      } catch (error: any) {
-        toast.error(
-          isArchive
-            ? `Failed to archive folder: ${error.message}`
-            : `Failed to delete folder: ${error.message}`
-        )
-      }
-    },
-
-    renameFolder: async ({
-      folder,
-      newName,
-      columnIndex,
-      onError,
-    }: {
-      folder: StorageItemWithColumn
-      newName: string
-      columnIndex: number
-      onError?: () => void
-    }) => {
-      const originalName = folder.name
-      if (originalName === newName) {
-        return state.updateRowStatus({
-          name: originalName,
-          status: STORAGE_ROW_STATUS.READY,
-          columnIndex,
-        })
-      }
-
-      const folderNameError = validateFolderName(newName)
-      if (folderNameError) {
-        onError?.()
-        return toast.error(folderNameError)
-      }
-
-      const toastId = toast(
-        <SonnerProgress progress={0} message={`Renaming folder to ${newName}`} />,
-        { closeButton: false, position: 'top-right' }
-      )
-
-      try {
-        state.updateRowStatus({
-          name: originalName,
-          status: STORAGE_ROW_STATUS.LOADING,
-          columnIndex,
-          updatedName: newName,
-        })
-        const files = await state.getAllItemsAlongFolder(folder)
-
-        const { failedFiles } = await moveObjectsWithRetry({
-          projectRef: state.projectRef,
-          bucketId: state.selectedBucket.id,
-          moves: files.map((file) => {
-            const fromPath = `${file.prefix}/${file.name}`
-            const pathSegments = fromPath.split('/')
-            const toPath = pathSegments
-              .slice(0, columnIndex)
-              .concat(newName)
-              .concat(pathSegments.slice(columnIndex + 1))
-              .join('/')
-            return { from: fromPath, to: toPath }
-          }),
-          toastId,
-          message: `Renaming folder to ${newName}`,
-        })
-
-        if (failedFiles === 0) {
-          toast.success(`Successfully renamed folder to ${newName}`, {
-            id: toastId,
-            closeButton: true,
-            duration: SONNER_DEFAULT_DURATION,
-          })
-        } else {
-          toast.error(
-            <div>
-              <p>
-                Renamed folder to {newName} with {failedFiles} error
-                {failedFiles > 1 ? <span>s</span> : ''}
-              </p>
-              <p className="text-foreground-light">
-                You may try again to rename the folder {originalName} to {newName}
-              </p>
-            </div>,
-            {
-              id: toastId,
-              closeButton: true,
-              duration: Infinity,
-            }
-          )
-        }
-
-        if (state.openedFolders[columnIndex]?.name === folder.name) {
-          state.setSelectedFilePreview(undefined)
-          state.popOpenedFoldersAtIndex(columnIndex - 1)
-        }
-        await state.refetchAllOpenedFolders()
-
-        // TODO: Should we invalidate the file preview cache when renaming folders?
-      } catch (e: any) {
-        toast.error(`Failed to rename folder to ${newName}: ${e.message}`, {
-          id: toastId,
-          closeButton: true,
-          duration: SONNER_DEFAULT_DURATION,
-        })
-        // Reload rather than restore the old name, since some files may already have moved.
-        // Callers don't await the rename, so a failed reload must not reject.
-        await state.refetchAllOpenedFolders().catch(() => {})
-      }
-    },
-
     updateFolderAfterEdit: ({
       folderName,
       columnIndex,
@@ -723,162 +478,12 @@ export function createStorageExplorerState({
         columnIndex: args.columnIndex === -1 ? state.getLatestColumnIndex() : args.columnIndex,
       }),
 
-    moveFiles: async (newPathToFile: string) => {
-      const newPaths = compact(newPathToFile.split('/'))
-      const formattedNewPathToFile = newPaths.join('/')
-      let numberOfFilesMovedFail = 0
-      state.clearSelectedItems()
-
-      const toastId = toast(
-        `Moving ${state.selectedItemsToMove.length} file${state.selectedItemsToMove.length > 1 ? 's' : ''}...`,
-        {
-          description: STORAGE_PROGRESS_INFO_TEXT,
-          duration: Infinity,
-        }
-      )
-
-      await Promise.all(
-        state.selectedItemsToMove.map(async (item) => {
-          const pathToFile = state.openedFolders
-            .slice(0, item.columnIndex)
-            .map((folder) => folder.name)
-            .join('/')
-
-          const fromPath = pathToFile.length > 0 ? `${pathToFile}/${item.name}` : item.name
-          const toPath =
-            newPathToFile.length > 0 ? `${formattedNewPathToFile}/${item.name}` : item.name
-
-          try {
-            await moveStorageObject({
-              projectRef: state.projectRef,
-              bucketId: state.selectedBucket.id,
-              from: fromPath,
-              to: toPath,
-            })
-          } catch (error: any) {
-            numberOfFilesMovedFail += 1
-            toast.error(error.message)
-          }
-        })
-      )
-
-      if (numberOfFilesMovedFail === state.selectedItemsToMove.length) {
-        toast.error('Failed to move files')
-      } else {
-        toast(
-          `Successfully moved ${
-            state.selectedItemsToMove.length - numberOfFilesMovedFail
-          } files to ${formattedNewPathToFile.length > 0 ? formattedNewPathToFile : 'the root of your bucket'}`
-        )
-      }
-
-      toast.dismiss(toastId)
-
-      // TODO: invalidate the file preview cache when moving files
-      await state.refetchAllOpenedFolders()
-      state.setSelectedItemsToMove([])
-    },
-
     /**
      * Overwrites an object in place, which on a versioned bucket is what creates a new
      * version. Not `uploadFiles`: that renames rather than overwrites on a name clash.
      */
     replaceFile: (args: { file: File; item: StorageItemWithColumn }) =>
       replaceFile(uploadContext, args),
-
-    deleteFiles: async ({
-      files,
-      isDeleteFolder = false,
-      isArchive = false,
-    }: {
-      files: (StorageItemWithColumn & { prefix?: string })[]
-      isDeleteFolder?: boolean
-      /** On a versioned bucket the object survives behind a delete marker, so the copy says archive. */
-      isArchive?: boolean
-    }) => {
-      state.setSelectedFilePreview(undefined)
-
-      // If every file has the 'prefix' property, then just construct the prefix
-      // directly (from delete folder). Otherwise go by the opened folders.
-      const prefixes = !files.some((f) => f.prefix)
-        ? files.map((file) => {
-            const { name, columnIndex } = file
-            const pathToFile = state.openedFolders
-              .slice(0, columnIndex)
-              .map((folder) => folder.name)
-              .join('/')
-            state.updateRowStatus({ name, status: STORAGE_ROW_STATUS.LOADING, columnIndex })
-            return pathToFile.length > 0 ? `${pathToFile}/${name}` : name
-          })
-        : files.map((file) => `${file.prefix}/${file.name}`)
-
-      state.clearSelectedItems()
-
-      const copy = isArchive
-        ? {
-            loading: `Archiving ${prefixes.length} file(s)...`,
-            success: `Successfully archived ${prefixes.length} file(s)`,
-            error: `Failed to archive ${prefixes.length} file(s)`,
-          }
-        : {
-            loading: `Deleting ${prefixes.length} file(s)...`,
-            success: `Successfully deleted ${prefixes.length} file(s)`,
-            error: `Failed to delete ${prefixes.length} file(s)`,
-          }
-
-      const toastId = toast.loading(copy.loading)
-
-      try {
-        await deleteBucketObject({
-          projectRef: state.projectRef,
-          bucketId: state.selectedBucket.id,
-          paths: prefixes,
-        })
-
-        if (!isDeleteFolder) {
-          // If parent folders are empty, reinstate .emptyFolderPlaceholder to persist them
-          const parentFolderPrefixes = uniq(
-            prefixes.map((prefix) => {
-              const segments = prefix.split('/')
-              return segments.slice(0, segments.length - 1).join('/')
-            })
-          )
-          await Promise.all(
-            parentFolderPrefixes.map((prefix) => state.validateParentFolderEmpty(prefix))
-          )
-
-          toast.success(copy.success, {
-            id: toastId,
-            closeButton: true,
-            duration: SONNER_DEFAULT_DURATION,
-            description: undefined,
-          })
-          await state.refetchAllOpenedFolders()
-          state.setSelectedItemsToDelete([])
-        } else {
-          toast.dismiss(toastId)
-        }
-      } catch (err) {
-        if (!isDeleteFolder) {
-          toast.error(copy.error, {
-            id: toastId,
-            closeButton: true,
-            duration: SONNER_DEFAULT_DURATION,
-            description: (err as StudioError).message,
-          })
-
-          if (!files.some((f) => f.prefix)) {
-            files.forEach((file) => {
-              const { name, columnIndex } = file
-              state.updateRowStatus({ name, status: STORAGE_ROW_STATUS.READY, columnIndex })
-            })
-          }
-        } else {
-          toast.dismiss(toastId)
-          throw err
-        }
-      }
-    },
 
     downloadFile: (file: StorageItemWithColumn, showToast = true) =>
       downloadFile({ projectRef: state.projectRef, bucket: state.selectedBucket, file, showToast }),
@@ -893,51 +498,6 @@ export function createStorageExplorerState({
         files,
         openedFolders: state.openedFolders,
       }),
-
-    renameFile: async (file: StorageItem, newName: string, columnIndex: number) => {
-      const originalName = file.name
-      if (originalName === newName || newName.length === 0) {
-        state.updateRowStatus({ name: originalName, status: STORAGE_ROW_STATUS.READY, columnIndex })
-      } else {
-        state.updateRowStatus({
-          name: originalName,
-          status: STORAGE_ROW_STATUS.LOADING,
-          columnIndex,
-          updatedName: newName,
-        })
-        const pathToFile = getPathAlongFoldersToIndex(state, columnIndex)
-
-        const fromPath = pathToFile.length > 0 ? `${pathToFile}/${originalName}` : originalName
-        const toPath = pathToFile.length > 0 ? `${pathToFile}/${newName}` : newName
-
-        try {
-          await moveStorageObject({
-            projectRef: state.projectRef,
-            bucketId: state.selectedBucket.id,
-            from: fromPath,
-            to: toPath,
-          })
-
-          toast.success(`Successfully renamed "${originalName}" to "${newName}"`)
-
-          // TODO: Should we invalidate the file preview cache when renaming files?
-
-          if (state.selectedFilePreview?.name === originalName) {
-            const { previewUrl, ...fileData } = file as any
-            state.setSelectedFilePreview({ ...fileData, name: newName })
-          }
-
-          await state.refetchAllOpenedFolders()
-        } catch (error: any) {
-          toast.error(`Failed to rename file: ${error.message}`)
-          state.updateRowStatus({
-            name: originalName,
-            status: STORAGE_ROW_STATUS.READY,
-            columnIndex,
-          })
-        }
-      }
-    },
 
     // ======== UI Helper functions ========
 
@@ -1165,6 +725,11 @@ export const StorageExplorerStateContextProvider = ({ children }: PropsWithChild
       {children}
     </StorageExplorerStateContext.Provider>
   )
+}
+
+/** The live store, which does not re-render on change. Render from the snapshot instead. */
+export function useStorageExplorerState() {
+  return useContext(StorageExplorerStateContext)
 }
 
 export function useStorageExplorerStateSnapshot(options?: Parameters<typeof useSnapshot>[1]) {

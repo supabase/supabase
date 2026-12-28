@@ -8,13 +8,17 @@ import type {
   StorageItemWithColumn,
   StorageObjectV2Object,
 } from '@/components/interfaces/Storage/Storage.types'
-import { getListV2EntryName } from '@/components/interfaces/Storage/StorageExplorer/StorageExplorer.utils'
+import {
+  EMPTY_FOLDER_PLACEHOLDER_FILE_NAME,
+  getListV2EntryName,
+} from '@/components/interfaces/Storage/StorageExplorer/StorageExplorer.utils'
 import { fetchFileUrl } from '@/components/interfaces/Storage/StorageExplorer/useFetchFileUrlQuery'
 import { signBucketObjects } from '@/data/storage/bucket-object-sign-mutation'
 import { listBucketObjectsV2, toListV2Prefix } from '@/data/storage/bucket-objects-list-mutation'
 import type { Bucket } from '@/data/storage/buckets-query'
 import { moveStorageObject } from '@/data/storage/object-move-mutation'
 import type { StudioError } from '@/lib/errors/studio-errors'
+import { createProjectSupabaseClient } from '@/lib/project-supabase-client'
 
 // The list endpoint's documented default; its confirmed hard limit is unknown
 const LIST_ALL_PAGE_SIZE = 1000
@@ -94,6 +98,38 @@ export const getAllItemsAlongFolder = async ({
   })
 
   return items
+}
+
+/**
+ * Check parent folder if its empty, if yes, reinstate .emptyFolderPlaceholder. Used when deleting folder or deleting files
+ */
+export const validateParentFolderEmpty = async ({
+  projectRef,
+  bucket,
+  clientEndpoint,
+  parentFolderPrefix,
+}: {
+  projectRef: string
+  bucket: Pick<Bucket, 'id' | 'name'>
+  clientEndpoint: string
+  parentFolderPrefix: string
+}) => {
+  try {
+    const page = await listBucketObjectsV2({
+      projectRef,
+      bucketId: bucket.id,
+      prefix: toListV2Prefix(parentFolderPrefix),
+      options: { limit: 1 },
+    })
+
+    if (page.folders.length === 0 && page.objects.length === 0) {
+      const prefixToPlaceholder = `${parentFolderPrefix}/${EMPTY_FOLDER_PLACEHOLDER_FILE_NAME}`
+      const client = await createProjectSupabaseClient(projectRef, clientEndpoint)
+      await client.storage
+        .from(bucket.name)
+        .upload(prefixToPlaceholder, new File([], EMPTY_FOLDER_PLACEHOLDER_FILE_NAME))
+    }
+  } catch (error) {}
 }
 
 export const downloadFolder = async ({
