@@ -406,6 +406,26 @@ describe('StorageExplorerNavigation', () => {
       expect(state.selectedFilePreview?.name).toBe('a.png')
     })
 
+    it('follows a renamed preview without adding a history entry', async () => {
+      mockListV2(() => page({ objects: [file('a.png')] }))
+      const { lastUrlUpdate } = renderWithProvider({ searchParams: '?preview=a.png' })
+      await waitFor(() => expect(state.selectedFilePreview?.name).toBe('a.png'))
+
+      act(() => {
+        state.setRowStatus('', {
+          name: 'a.png',
+          status: STORAGE_ROW_STATUS.LOADING,
+          updatedName: 'z.png',
+        })
+        state.setSelectedFilePreview({ ...state.selectedFilePreview!, name: 'z.png' })
+      })
+
+      await waitFor(() =>
+        expect(lastUrlUpdate()).toEqual({ params: { preview: 'z.png' }, history: 'replace' })
+      )
+      expect(state.selectedFilePreview?.name).toBe('z.png')
+    })
+
     it('does not revert a freshly previewed file to the one still in the URL', async () => {
       mockListV2(() => page({ objects: [file('a.png'), file('b.png')] }))
       renderWithProvider({ searchParams: '?preview=a.png' })

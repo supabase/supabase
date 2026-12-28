@@ -286,4 +286,80 @@ describe('useStorageExplorerActions', () => {
     expect(requests).toContain('move:docs/a.png>renamed/a.png')
     expect(openedNames()).toEqual(['renamed'])
   })
+
+  const previewKeys = (bucketId: string) => [
+    storageKeys.fileUrl({
+      projectRef: 'test-ref',
+      bucketId,
+      isBucketPublic: false,
+      path: 'docs/a.png',
+    }),
+    storageKeys.fileUrl({
+      projectRef: 'test-ref',
+      bucketId,
+      isBucketPublic: true,
+      path: 'docs/a.png',
+    }),
+    storageKeys.objectVersions('test-ref', bucketId, 'docs/a.png'),
+  ]
+  const seedPreviewCache = () =>
+    [...previewKeys('bucket-a'), ...previewKeys('bucket-b')].forEach((key) =>
+      getQueryClient().setQueryData(key, 'cached')
+    )
+  const invalidated = (bucketId: string) =>
+    previewKeys(bucketId).map((key) => getQueryClient().getQueryState(key)?.isInvalidated)
+
+  it('marks the cached previews stale and keeps a renamed preview open on its new path', async () => {
+    const result = await renderExplorer()
+    seedPreviewCache()
+    state.setSelectedFilePreview(filesInDocs()[0])
+
+    await act(() => result.current.actions.renameFile(filesInDocs()[0], 'z.png', 1))
+
+    expect(state.selectedFilePreview).toMatchObject({
+      name: 'z.png',
+      path: 'docs/z.png',
+      columnIndex: 1,
+    })
+    expect(invalidated('bucket-a')).toEqual([true, true, true])
+    expect(invalidated('bucket-b')).toEqual([false, false, false])
+  })
+
+  it('closes the preview of a moved file', async () => {
+    const result = await renderExplorer()
+    seedPreviewCache()
+    state.setSelectedFilePreview(filesInDocs()[0])
+    state.setSelectedItemsToMove(filesInDocs().slice(0, 1))
+
+    await act(() => result.current.actions.moveFiles('archive'))
+
+    expect(state.selectedFilePreview).toBeUndefined()
+    expect(invalidated('bucket-a')).toEqual([true, true, true])
+  })
+
+  it('keeps the preview of a file that failed to move', async () => {
+    const result = await renderExplorer()
+    state.setSelectedFilePreview(filesInDocs()[0])
+    state.setSelectedItemsToMove(filesInDocs().slice(0, 1))
+    failingRequests = ['move:docs/a.png>archive/a.png']
+
+    await act(() => result.current.actions.moveFiles('archive'))
+
+    expect(state.selectedFilePreview?.name).toBe('a.png')
+  })
+
+  it('marks the cached previews stale after a folder rename', async () => {
+    const result = await renderExplorer()
+    seedPreviewCache()
+
+    await act(async () => {
+      await result.current.actions.renameFolder({
+        folder: rootFolder('docs'),
+        newName: 'renamed',
+        columnIndex: 0,
+      })
+    })
+
+    expect(invalidated('bucket-a')).toEqual([true, true, true])
+  })
 })

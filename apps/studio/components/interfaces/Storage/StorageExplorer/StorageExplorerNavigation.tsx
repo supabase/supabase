@@ -74,11 +74,11 @@ export const StorageExplorerNavigationProvider = ({
   const previousStorePathRef = useRef(storePath)
   /** Marks a store move as deliberate navigation (push), not a mutation side effect (replace). */
   const navigationHistoryModeRef = useRef<'push' | null>(null)
-  const previousPreviewRef = useRef(previewedFileName)
+  const previousPreviewRef = useRef({ name: previewedFileName, id: previewedFileId })
   const restoreFromUrl = useEffectEvent(() => {
     // The open preview belongs to the location being left. Forgetting it on both sides lets
     // `?preview` be resolved afresh once the new listing loads.
-    previousPreviewRef.current = undefined
+    previousPreviewRef.current = { name: undefined, id: undefined }
     snap.setSelectedFilePreview(undefined)
     restoreOpenedFolders(urlFolderPaths)
   })
@@ -112,9 +112,14 @@ export const StorageExplorerNavigationProvider = ({
     // Mid-restore the last column is still the one being replaced, so a missing file there proves nothing.
     if (!isBucketReady || !isLastColumnReady || isRestorePending || storePath !== urlPath) return
 
-    const hasPreviewChangedInStore = previewedFileName !== previousPreviewRef.current
-    previousPreviewRef.current = previewedFileName
-    if (hasPreviewChangedInStore) return
+    const previous = previousPreviewRef.current
+    previousPreviewRef.current = { name: previewedFileName, id: previewedFileId }
+    if (previewedFileName !== previous.name) {
+      // A rename keeps the file open under a new name, which `?preview` has to follow.
+      const isRename = previewedFileId !== undefined && previewedFileId === previous.id
+      if (isRename && urlPreview === previous.name) setUrlPreview(previewedFileName ?? null)
+      return
+    }
 
     if (!urlPreview) {
       if (previewedFileName) snap.setSelectedFilePreview(undefined)

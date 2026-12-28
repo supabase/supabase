@@ -28,9 +28,11 @@ import {
 } from '@/components/interfaces/Storage/StorageExplorer/storageExplorerBulk.utils'
 import { useStorageClientEndpoint } from '@/components/interfaces/Storage/StorageExplorer/useStorageClientEndpoint'
 import { useStorageExplorerListings } from '@/components/interfaces/Storage/StorageExplorer/useStorageExplorerListings'
+import { getQueryClient } from '@/data/query-client'
 import { useBucketObjectDeleteMutation } from '@/data/storage/bucket-object-delete-mutation'
 import { useBucketPrefixDeleteMutation } from '@/data/storage/bucket-prefix-delete-mutation'
 import type { Bucket } from '@/data/storage/buckets-query'
+import { storageKeys } from '@/data/storage/keys'
 import { useObjectMoveMutation } from '@/data/storage/object-move-mutation'
 import { useLatest } from '@/hooks/misc/useLatest'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
@@ -80,6 +82,24 @@ export const useStorageExplorerActions = () => {
         bucketId: state.bucketId,
         folderPath: getFolderPath(state, folder),
       })
+
+    /**
+     * A moved object leaves the URLs and version lists cached for both its old and new path wrong.
+     * Marked stale only, since an open preview may still be on the old path.
+     */
+    const invalidatePreviews = () => {
+      const { projectRef, bucketId } = state
+      const queryKeys = [
+        storageKeys.bucketFileUrls({ projectRef, bucketId, isBucketPublic: true }),
+        storageKeys.bucketFileUrls({ projectRef, bucketId, isBucketPublic: false }),
+        storageKeys.bucketObjectVersions(projectRef, bucketId),
+      ]
+      return Promise.all(
+        queryKeys.map((queryKey) =>
+          getQueryClient().invalidateQueries({ queryKey, refetchType: 'none' })
+        )
+      )
+    }
 
     const addNewFolder = async ({
       folderName,
@@ -372,11 +392,10 @@ export const useStorageExplorerActions = () => {
           )
         }
 
+        await invalidatePreviews()
         // After a partial failure the old folder still holds files, so stay in it.
         if (files.length > 0 && failedFiles === 0) state.settleOpenedFolder(folderPath, newName)
         await refetchAllOpenedFolders()
-
-        // TODO: Should we invalidate the file preview cache when renaming folders?
       } catch (e) {
         toast.error(`Failed to rename folder to ${newName}: ${(e as Error).message}`, {
           id: toastId,
@@ -393,6 +412,7 @@ export const useStorageExplorerActions = () => {
       const newPaths = compact(newPathToFile.split('/'))
       const formattedNewPathToFile = newPaths.join('/')
       let numberOfFilesMovedFail = 0
+      const movedIds = new Set<string | null>()
       state.clearSelectedItems()
 
       const toastId = toast(
@@ -421,6 +441,7 @@ export const useStorageExplorerActions = () => {
               from: fromPath,
               to: toPath,
             })
+            movedIds.add(item.id)
           } catch (error) {
             numberOfFilesMovedFail += 1
             toast.error((error as Error).message)
@@ -440,7 +461,10 @@ export const useStorageExplorerActions = () => {
 
       toast.dismiss(toastId)
 
-      // TODO: invalidate the file preview cache when moving files
+      await invalidatePreviews()
+      if (state.selectedFilePreview && movedIds.has(state.selectedFilePreview.id)) {
+        state.setSelectedFilePreview(undefined)
+      }
       await refetchAllOpenedFolders()
       state.setSelectedItemsToMove([])
     }
@@ -471,11 +495,10 @@ export const useStorageExplorerActions = () => {
 
           toast.success(`Successfully renamed "${originalName}" to "${newName}"`)
 
-          // TODO: Should we invalidate the file preview cache when renaming files?
-
-          if (state.selectedFilePreview?.name === originalName) {
+          await invalidatePreviews()
+          if (state.selectedFilePreview?.id === file.id) {
             const { previewUrl, ...fileData } = file as StorageItem & { previewUrl?: string }
-            state.setSelectedFilePreview({ ...fileData, name: newName } as StorageItemWithColumn)
+            state.setSelectedFilePreview({ ...fileData, name: newName, path: toPath, columnIndex })
           }
 
           await refetchAllOpenedFolders()
