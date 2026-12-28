@@ -1,6 +1,6 @@
 import { partition, sortBy } from 'lodash'
 import { PlusIcon, SearchIcon, XIcon } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
 import { toast } from 'sonner'
 import { Badge, Button, cn, Tooltip, TooltipContent, TooltipTrigger } from 'ui'
 import { Input } from 'ui-patterns/DataInputs/Input'
@@ -10,6 +10,7 @@ import { CreateRolePanel } from './CreateRolePanel'
 import { RoleRow } from './RoleRow'
 import { RoleRowSkeleton } from './RoleRowSkeleton'
 import { isSupabaseManagedRole } from './Roles.utils'
+import { AlertError } from '@/components/ui/AlertError'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { NoSearchResults } from '@/components/ui/NoSearchResults'
 import { Shortcut } from '@/components/ui/Shortcut'
@@ -29,9 +30,18 @@ const { useQueryStates } = createQueryHooks('/project/$ref/database/roles')
 export const RolesList = () => {
   const { data: project } = useSelectedProjectQuery()
 
-  const [filterString, setFilterString] = useState('')
-  const [filterType, setFilterType] = useState<'all' | 'active'>('all')
   const searchInputRef = useRef<HTMLInputElement>(null)
+
+  const [{ search: filterString = '', filter: filterType = 'all' }, setFilters] = useQueryStates([
+    'search',
+    'filter',
+  ])
+  const setFilterString = (value: string) => void setFilters({ search: value || undefined })
+  const setFilterType = (value: 'all' | 'active') =>
+    void setFilters({ filter: value === 'all' ? undefined : value })
+  const [{ new: isCreatingRoleFlag, delete: selectedRoleIdToDelete }, setRoleQuery] =
+    useQueryStates(['new', 'delete'])
+  const isCreatingRole = isCreatingRoleFlag === true
 
   const { can: canUpdateRoles } = useAsyncCheckPermissionsV2(FGA_PERMISSIONS.PROJECT.DATABASE_WRITE)
 
@@ -45,8 +55,7 @@ export const RolesList = () => {
   )
 
   useShortcut(SHORTCUT_IDS.LIST_PAGE_RESET_FILTERS, () => {
-    setFilterString('')
-    setFilterType('all')
+    void setFilters(null)
   })
 
   const { data: maxConnData } = useMaxConnectionsQuery({
@@ -57,7 +66,9 @@ export const RolesList = () => {
 
   const {
     data,
+    error,
     isPending: isLoading,
+    isError,
     isSuccess,
   } = useDatabaseRolesQuery({
     projectRef: project?.ref,
@@ -75,9 +86,6 @@ export const RolesList = () => {
     },
   })
 
-  const [{ new: isCreatingRoleFlag, delete: selectedRoleIdToDelete }, setRoleQuery] =
-    useQueryStates(['new', 'delete'])
-  const isCreatingRole = isCreatingRoleFlag === true
   const roles = sortBy(data ?? [], (r) => r.name.toLocaleLowerCase())
   const roleToDelete = roles?.find((role) => role.id.toString() === selectedRoleIdToDelete)
 
@@ -130,8 +138,9 @@ export const RolesList = () => {
                 <Button
                   size="tiny"
                   variant="text"
+                  aria-label="Clear filter"
                   onClick={() => setFilterString('')}
-                  className="px-1 mr-1"
+                  className="p-0 h-5 w-5"
                 >
                   <XIcon size={12} strokeWidth={2} />
                 </Button>
@@ -238,55 +247,78 @@ export const RolesList = () => {
         </div>
       </div>
 
-      <div className="space-y-4">
-        <section aria-labelledby="supabase-service-roles">
-          <div className="bg-surface-100 border border-default px-card py-3 rounded-t flex items-center space-x-4">
-            <h2 id="supabase-service-roles" className="text-sm text-foreground-light">
-              Roles managed by Supabase
-            </h2>
-            <Badge variant="success">Protected</Badge>
-          </div>
-
-          {isLoading
-            ? Array.from({ length: 5 }).map((_, i) => <RoleRowSkeleton key={i} index={i} />)
-            : supabaseRoles.map((role) => (
-                <RoleRow
-                  disabled
-                  key={role.id}
-                  role={role}
-                  onSelectDelete={(id) => void setRoleQuery({ delete: id })}
-                />
-              ))}
-        </section>
-
-        <section aria-labelledby="project-database-roles">
-          <div className="bg-surface-100 border border-default px-card py-3 rounded-t">
-            <div className="space-y-1">
-              <h2 id="project-database-roles" className="text-sm text-foreground-light">
-                Project database roles
+      <div className="flex flex-col gap-y-4">
+        {(isLoading || supabaseRoles.length > 0) && (
+          <section aria-labelledby="supabase-service-roles">
+            <div className="bg-surface-100 border border-default px-card py-3 rounded-t flex items-center space-x-4">
+              <h2 id="supabase-service-roles" className="text-sm text-foreground-light">
+                Roles managed by Supabase
               </h2>
-              <p className="text-xs text-foreground-lighter">
-                Includes the <code>postgres</code> administrator role and custom roles.
-              </p>
+              <Badge variant="success">Protected</Badge>
             </div>
-          </div>
 
-          {isLoading
-            ? Array.from({ length: 3 }).map((_, i) => <RoleRowSkeleton key={i} index={i} />)
-            : otherRoles.map((role) => (
-                <RoleRow
-                  key={role.id}
-                  disabled={!canUpdateRoles}
-                  role={role}
-                  onSelectDelete={(id) => void setRoleQuery({ delete: id })}
-                />
-              ))}
-        </section>
+            {isLoading
+              ? Array.from({ length: 5 }).map((_, i) => <RoleRowSkeleton key={i} index={i} />)
+              : supabaseRoles.map((role) => (
+                  <RoleRow
+                    disabled
+                    key={role.id}
+                    role={role}
+                    onSelectDelete={(id) => void setRoleQuery({ delete: id })}
+                  />
+                ))}
+          </section>
+        )}
+
+        {(isLoading || otherRoles.length > 0) && (
+          <section aria-labelledby="project-database-roles">
+            <div className="bg-surface-100 border border-default px-card py-3 rounded-t">
+              <div className="space-y-1">
+                <h2 id="project-database-roles" className="text-sm text-foreground-light">
+                  Project database roles
+                </h2>
+                <p className="text-xs text-foreground-lighter">
+                  Includes the <code>postgres</code> administrator role and custom roles.
+                </p>
+              </div>
+            </div>
+
+            {isLoading
+              ? Array.from({ length: 3 }).map((_, i) => <RoleRowSkeleton key={i} index={i} />)
+              : otherRoles.map((role) => (
+                  <RoleRow
+                    key={role.id}
+                    disabled={!canUpdateRoles}
+                    role={role}
+                    onSelectDelete={(id) => void setRoleQuery({ delete: id })}
+                  />
+                ))}
+          </section>
+        )}
+
+        {isError && (
+          <AlertError
+            error={error}
+            projectRef={project?.ref}
+            subject="Failed to retrieve database roles"
+          />
+        )}
+
+        {isSuccess && filterString.length > 0 && filteredRoles.length === 0 && (
+          <NoSearchResults searchString={filterString} onResetFilter={() => setFilterString('')} />
+        )}
+
+        {isSuccess &&
+          filterString.length === 0 &&
+          filterType === 'active' &&
+          filteredRoles.length === 0 && (
+            <NoSearchResults
+              label="No active roles"
+              description="No roles have active connections"
+              onResetFilter={() => setFilterType('all')}
+            />
+          )}
       </div>
-
-      {filterString.length > 0 && filteredRoles.length === 0 && (
-        <NoSearchResults searchString={filterString} onResetFilter={() => setFilterString('')} />
-      )}
 
       <CreateRolePanel
         visible={isCreatingRole}
