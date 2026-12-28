@@ -69,6 +69,7 @@ describe('api/self-hosted/util', () => {
   describe('getConnectionString', () => {
     beforeEach(() => {
       vi.resetModules()
+      vi.unstubAllEnvs()
     })
 
     it('should build connection string with read-write user', async () => {
@@ -100,11 +101,47 @@ describe('api/self-hosted/util', () => {
       expect(result).toBe('postgresql://readonly_user:secret@db.example.com:5433/mydb')
     })
 
+    it('should use a separate password for the read-only user', async () => {
+      vi.stubEnv('POSTGRES_HOST', 'db.example.com')
+      vi.stubEnv('POSTGRES_PORT', '5433')
+      vi.stubEnv('POSTGRES_DB', 'mydb')
+      vi.stubEnv('POSTGRES_PASSWORD', 'secret')
+      vi.stubEnv('POSTGRES_PASSWORD_READ_ONLY', 'readonly-secret')
+      vi.stubEnv('POSTGRES_USER_READ_WRITE', 'admin_user')
+      vi.stubEnv('POSTGRES_USER_READ_ONLY', 'readonly_user')
+
+      const { getConnectionString } = await import('./util')
+
+      expect(getConnectionString({ readOnly: true })).toBe(
+        'postgresql://readonly_user:readonly-secret@db.example.com:5433/mydb'
+      )
+      expect(getConnectionString({ readOnly: false })).toBe(
+        'postgresql://admin_user:secret@db.example.com:5433/mydb'
+      )
+    })
+
+    // docker-entrypoint.sh exports the variable as an empty string when it isn't set.
+    it('should fall back to POSTGRES_PASSWORD when the read-only password is empty', async () => {
+      vi.stubEnv('POSTGRES_HOST', 'db.example.com')
+      vi.stubEnv('POSTGRES_PORT', '5433')
+      vi.stubEnv('POSTGRES_DB', 'mydb')
+      vi.stubEnv('POSTGRES_PASSWORD', 'secret')
+      vi.stubEnv('POSTGRES_PASSWORD_READ_ONLY', '')
+      vi.stubEnv('POSTGRES_USER_READ_ONLY', 'readonly_user')
+
+      const { getConnectionString } = await import('./util')
+
+      expect(getConnectionString({ readOnly: true })).toBe(
+        'postgresql://readonly_user:secret@db.example.com:5433/mydb'
+      )
+    })
+
     it('should use default values when env vars not set', async () => {
       vi.stubEnv('POSTGRES_HOST', '')
       vi.stubEnv('POSTGRES_PORT', '')
       vi.stubEnv('POSTGRES_DB', '')
       vi.stubEnv('POSTGRES_PASSWORD', '')
+      vi.stubEnv('POSTGRES_PASSWORD_READ_ONLY', '')
       vi.stubEnv('POSTGRES_USER_READ_WRITE', '')
       vi.stubEnv('POSTGRES_USER_READ_ONLY', '')
 

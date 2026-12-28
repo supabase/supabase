@@ -12,8 +12,8 @@
 # - POSIX shell compatibility
 # - No hardcoded values for database service and admin user
 # - Use .env for the admin user and database service port
-# - Does _not_ set password for supabase_read_only_user (this role is not
-#   supposed to have a password)
+# - Set a separate password for supabase_read_only_user, and only if .env has
+#   POSTGRES_PASSWORD_READ_ONLY
 # - Print all values and confirm before updating
 # - Stop on any errors
 #
@@ -39,6 +39,11 @@ new_passwd="$(openssl rand -hex 16)"
 # If replacing with a custom password, avoid using @/?#:&
 # https://supabase.com/docs/guides/database/postgres/roles#passwords
 # new_passwd="d0notUseSpecialSymbolsForPq123-"
+
+new_read_only_passwd=""
+if grep -q "^POSTGRES_PASSWORD_READ_ONLY=" .env; then
+    new_read_only_passwd="$(openssl rand -hex 16)"
+fi
 
 # Check Postgres service
 db_image_prefix="supabase.postgres:"
@@ -92,6 +97,9 @@ if ! test -t 0; then
 fi
 
 echo "New database password: $new_passwd"
+if [ -n "$new_read_only_passwd" ]; then
+    echo "New read-only role password: $new_read_only_passwd"
+fi
 echo ""
 
 printf "Update database passwords? (y/N) "
@@ -122,6 +130,19 @@ alter user supabase_functions_admin with password '${new_passwd}';
 alter user supabase_replication_admin with password '${new_passwd}';
 alter user supabase_storage_admin with password '${new_passwd}';
 
+-- Databases created with older images may not have this role
+DO \$\$
+BEGIN
+  IF '${new_read_only_passwd}' <> '' AND EXISTS (
+    SELECT 1
+    FROM pg_roles
+    WHERE rolname = 'supabase_read_only_user'
+  ) THEN
+    ALTER USER supabase_read_only_user WITH PASSWORD '${new_read_only_passwd}';
+  END IF;
+END
+\$\$;
+
 DROP SCHEMA _supavisor CASCADE;
 create schema if not exists _supavisor;
 alter schema _supavisor owner to supabase_admin;
@@ -147,8 +168,12 @@ END
 \$\$;
 EOF
 
-echo "Updating POSTGRES_PASSWORD in .env..."
-sed -i.old "s|^POSTGRES_PASSWORD=.*$|POSTGRES_PASSWORD=$new_passwd|" .env
+echo "Updating database passwords in .env..."
+sed \
+    -i.old \
+    -e "s|^POSTGRES_PASSWORD=.*$|POSTGRES_PASSWORD=$new_passwd|" \
+    -e "s|^POSTGRES_PASSWORD_READ_ONLY=.*$|POSTGRES_PASSWORD_READ_ONLY=$new_read_only_passwd|" \
+    .env
 
 echo ""
 echo "Success. To update and restart containers use:"
