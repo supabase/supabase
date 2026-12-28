@@ -178,6 +178,19 @@ export const flags = {
   docker: process.env.SELF_HOSTED_DOCKER,
   disruptive: process.env.SELF_HOSTED_DISRUPTIVE === '1',
   slow: process.env.SELF_HOSTED_SLOW === '1',
+  /** Length of the Realtime soak in minutes. `0` when the variable is not set: no soak. */
+  realtimeSoakMinutes: soakMinutes(process.env.SELF_HOSTED_REALTIME_SOAK_MINUTES),
+}
+
+// A value that is not a time would turn the soak off without a word, so it
+// stops the run.
+function soakMinutes(value: string | undefined): number {
+  if (value === undefined || value === '') return 0
+  const minutes = Number(value)
+  if (!Number.isFinite(minutes) || minutes < 0) {
+    throw new Error('SELF_HOSTED_REALTIME_SOAK_MINUTES has to be a number of minutes, such as 15')
+  }
+  return minutes
 }
 
 // Shorter values are settings such as an expiry, and masking them would hide

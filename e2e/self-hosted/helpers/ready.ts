@@ -6,7 +6,8 @@ export interface WaitOptions {
   intervalMs?: number
 }
 
-const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+/** Waits for a time. */
+export const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
 
 /**
  * Calls `attempt` until it returns something other than `undefined`, and
