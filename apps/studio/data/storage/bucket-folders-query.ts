@@ -1,9 +1,9 @@
 import { queryOptions } from '@tanstack/react-query'
 
-import { listBucketObjects } from './bucket-objects-list-mutation'
+import { listBucketObjectsV2 } from './bucket-objects-list-mutation'
 import { storageKeys } from './keys'
 
-/** Number of objects requested per folder listing */
+/** Number of entries requested per folder listing */
 const PAGE_LIMIT = 1000
 /** Cap on how many listings the crawl issues */
 const MAX_LISTINGS = 200
@@ -35,7 +35,10 @@ const listFolderNames = async (
   signal?: AbortSignal
 ): Promise<{ names: string[]; isTruncated: boolean }> => {
   const names: string[] = []
-  let offset = 0
+  // Without the trailing slash, v2 matches siblings that share the name as a prefix
+  // (e.g. "docs" also matches "docs-old") instead of listing the folder's contents
+  const prefix = path.length > 0 ? `${path}/` : ''
+  let cursor: string | undefined
 
   while (true) {
     if (listingsState.count >= MAX_LISTINGS) {
@@ -43,22 +46,29 @@ const listFolderNames = async (
     }
 
     listingsState.count++
-    const objects = await listBucketObjects(
+    const page = await listBucketObjectsV2(
       {
         projectRef,
         bucketId,
-        path,
-        options: { limit: PAGE_LIMIT, offset, sortBy: { column: 'name', order: 'asc' } },
+        prefix,
+        cursor,
+        options: { limit: PAGE_LIMIT, sortBy: { column: 'name', order: 'asc' } },
       },
       signal
     )
 
-    const page = objects ?? []
-    // Objects without an id are prefixes (folders) rather than files
-    names.push(...page.filter((object) => !object.id).map((object) => object.name))
+    // v2 returns each folder's full path from the bucket root with a trailing slash
+    // (e.g. "outer/inner/"), so keep only the last segment
+    for (const folder of page.folders) {
+      const name = folder.name.replace(/\/$/, '').split('/').pop()
+      if (name) names.push(name)
+    }
 
-    if (page.length < PAGE_LIMIT) return { names, isTruncated: false }
-    offset += PAGE_LIMIT
+    // A cursor that doesn't advance would refetch the same page forever, so treat it as the end
+    if (!page.hasNext || !page.nextCursor || page.nextCursor === cursor) {
+      return { names, isTruncated: false }
+    }
+    cursor = page.nextCursor
   }
 }
 
