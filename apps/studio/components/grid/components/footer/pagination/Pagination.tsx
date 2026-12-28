@@ -84,6 +84,7 @@ export const Pagination = ({ enableForeignRowsQuery = true }: PaginationProps) =
     data,
     isPending: isLoading,
     isSuccess,
+    isPlaceholderData,
     isError,
     isFetching,
     error,
@@ -105,6 +106,7 @@ export const Pagination = ({ enableForeignRowsQuery = true }: PaginationProps) =
   const countString = data?.is_estimate ? formatEstimatedCount(count) : count.toLocaleString()
   const maxPages = Math.ceil(count / tableEditorSnap.rowsPerPage)
   const totalPages = count > 0 ? maxPages : 1
+  const canJumpToPage = !isPlaceholderData && data?.count != null && hasCountData
 
   const preflightCheck = !tableEditorSnap.tablesToIgnorePreflightCheck.includes(id ?? -1)
 
@@ -165,9 +167,15 @@ export const Pagination = ({ enableForeignRowsQuery = true }: PaginationProps) =
     snap.setPage(nextPage)
   }
 
-  const onPageChange = (page: number) => {
-    const pageNum = page > maxPages ? maxPages : page
-    snap.setPage(pageNum || 1)
+  const onPageChange = (requestedPage: number) => {
+    const nextPage = Math.min(requestedPage, totalPages)
+
+    if (!isForeignTableSelected && nextPage === page) {
+      setValue(String(page))
+      return
+    }
+
+    snap.setPage(nextPage)
   }
 
   const onRowsPerPageChange = (value: string | number) => {
@@ -198,6 +206,7 @@ export const Pagination = ({ enableForeignRowsQuery = true }: PaginationProps) =
       return
     }
     snap.setPage(1)
+    setValue('1')
     // oxlint-disable-next-line react/exhaustive-deps
   }, [filters])
 
@@ -263,7 +272,8 @@ export const Pagination = ({ enableForeignRowsQuery = true }: PaginationProps) =
           className="w-12"
           size="tiny"
           min={1}
-          max={isSuccess ? maxPages : undefined}
+          max={canJumpToPage ? totalPages : undefined}
+          disabled={!canJumpToPage}
           value={value}
           onChange={(e) => setValue(e.target.value)}
           onKeyDown={(e) => {
