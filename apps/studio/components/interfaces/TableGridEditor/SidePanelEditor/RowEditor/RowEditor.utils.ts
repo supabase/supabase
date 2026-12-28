@@ -336,7 +336,10 @@ export const generateRowObjectFromFields = ({
       if (typeof field.value === 'object') {
         rowObject[field.name] = value
       } else if (isString(value)) {
-        rowObject[field.name] = tryParseJson(value)
+        const parsedValue = tryParseJson(value)
+        // The save keeps JSON text as is for these columns, whereas the parsed value may be rounded
+        const keepText = JSON_TYPES.includes(field.format) && parsedValue !== undefined
+        rowObject[field.name] = keepText ? value : parsedValue
       }
     } else if (field.format === 'bool' && value) {
       if (value === 'null') rowObject[field.name] = null

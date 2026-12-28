@@ -7,6 +7,7 @@ import { toast } from 'sonner'
 import { Button, cn, SidePanel } from 'ui'
 
 import { ActionBar } from '../../ActionBar'
+import { JSON_TYPES } from '../../SidePanelEditor.constants'
 import { isValueTruncated } from '../RowEditor.utils'
 import { DrilldownViewer } from './DrilldownViewer/DrilldownViewer'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
@@ -28,7 +29,7 @@ interface JsonEditProps {
   applyButtonLabel?: string
   readOnly?: boolean
   closePanel: () => void
-  onSaveJSON: (value: string | number | null, resolve: () => void) => void
+  onSaveJSON: (value: string | null, resolve: () => void) => void
 }
 
 export const JsonEditor = ({
@@ -59,6 +60,7 @@ export const JsonEditor = ({
   const columnFormat = selectedTable?.columns?.find(
     (candidate) => candidate.name === column
   )?.format
+  const isJsonColumn = JSON_TYPES.includes(columnFormat ?? '')
   const isTruncated = isValueTruncated(jsonString, columnFormat)
 
   const { mutate: getCellValue, isPending, isSuccess, reset } = useGetCellValueMutation()
@@ -118,6 +120,7 @@ export const JsonEditor = ({
         table: { schema: selectedTable.schema, name: selectedTable.name },
         column: column,
         pkMatch,
+        asText: isJsonColumn,
         projectRef: project?.ref,
         connectionString: project?.connectionString,
         roleImpersonationState: roleImpersonationState as RoleImpersonationState,
@@ -125,7 +128,7 @@ export const JsonEditor = ({
       {
         onSuccess: (data: unknown | undefined) => {
           if (data === undefined) return
-          setJsonStr(JSON.stringify(data))
+          setJsonStr(isJsonColumn ? String(data ?? '') : JSON.stringify(data))
         },
       }
     )

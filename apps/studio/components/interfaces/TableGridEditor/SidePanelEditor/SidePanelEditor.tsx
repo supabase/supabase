@@ -15,6 +15,7 @@ import { RowEditor } from './RowEditor/RowEditor'
 import { convertByteaToHex } from './RowEditor/RowEditor.utils'
 import { TextEditor } from './RowEditor/TextEditor'
 import { SchemaEditor } from './SchemaEditor'
+import { JSON_TYPES } from './SidePanelEditor.constants'
 import type { ColumnField, CreateColumnPayload, UpdateColumnPayload } from './SidePanelEditor.types'
 import {
   createColumn,
@@ -376,7 +377,7 @@ export const SidePanelEditor = ({
     }
   }
 
-  const onSaveColumnValue = async (value: string | number | null, resolve: () => void) => {
+  const onSaveColumnValue = async (value: string | null, resolve: () => void) => {
     if (selectedTable === undefined) return
 
     let payload
@@ -386,7 +387,10 @@ export const SidePanelEditor = ({
     if (snap.sidePanel?.type === 'json') {
       const selectedValueForJsonEdit = snap.sidePanel.jsonValue
       const { row, column } = selectedValueForJsonEdit
-      payload = { [column]: value === null ? null : JSON.parse(value as any) }
+      const format = selectedTable.columns?.find((x) => x.name === column)?.format
+      // Array columns also open in the JSON editor, but their values are saved parsed
+      const keepText = value === null || JSON_TYPES.includes(format ?? '')
+      payload = { [column]: keepText ? value : JSON.parse(value) }
       selectedTable.primary_keys.forEach((column) => (identifiers[column.name] = row![column.name]))
       configuration = { identifiers: getStableRowIdentifiers(row!, identifiers), rowIdx: row.idx }
     } else if (snap.sidePanel?.type === 'cell') {

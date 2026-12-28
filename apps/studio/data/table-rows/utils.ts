@@ -1,6 +1,12 @@
 import type { ServiceError } from '@/components/grid/types'
 import { Entity, isTableLike } from '@/data/table-editor/table-editor-types'
 
+const JSON_FORMATS = ['json', 'jsonb']
+
+export function getJsonColumnNames(columns: { name: string; format: string }[] = []) {
+  return columns.filter(({ format }) => JSON_FORMATS.includes(format)).map(({ name }) => name)
+}
+
 export function getPrimaryKeys({ table }: { table: Entity }): {
   primaryKeys?: string[]
   error?: ServiceError

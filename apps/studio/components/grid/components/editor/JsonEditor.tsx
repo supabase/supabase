@@ -22,7 +22,7 @@ import { useTableEditorQuery } from '@/data/table-editor/table-editor-query'
 import { isTableLike } from '@/data/table-editor/table-editor-types'
 import { useGetCellValueMutation } from '@/data/table-rows/get-cell-value-mutation'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
-import { prettifyJSON, removeJSONTrailingComma, tryParseJson } from '@/lib/helpers'
+import { minifyJSON, prettifyJSON, removeJSONTrailingComma, tryParseJson } from '@/lib/helpers'
 import { RoleImpersonationState } from '@/lib/role-impersonation'
 import { useTrack } from '@/lib/telemetry/track'
 import { useRoleImpersonationStateSnapshot } from '@/state/role-impersonation-state'
@@ -41,13 +41,15 @@ interface JsonEditorProps<TRow, TSummaryRow = unknown> extends RenderEditCellPro
   TSummaryRow
 > {
   isEditable: boolean
+  /** Array values are saved parsed, whereas json and jsonb values are saved as JSON text */
+  isArray?: boolean
   onExpandEditor: (column: string, row: TRow) => void
 }
 
 const tryFormatInitialValue = (value: string) => {
   try {
-    const jsonValue = JSON.parse(value)
-    return JSON.stringify(jsonValue)
+    JSON.parse(value)
+    return value
   } catch (err) {
     if (typeof value === 'string') {
       return value.replaceAll(`\"`, `"`)
@@ -61,6 +63,7 @@ export const JsonEditor = <TRow, TSummaryRow = unknown>({
   row,
   column,
   isEditable = true,
+  isArray = false,
   onRowChange,
   onExpandEditor,
 }: JsonEditorProps<TRow, TSummaryRow>) => {
@@ -107,13 +110,14 @@ export const JsonEditor = <TRow, TSummaryRow = unknown>({
         table: { schema: selectedTable.schema, name: selectedTable.name },
         column: column.name as string,
         pkMatch,
+        asText: !isArray,
         projectRef: project?.ref,
         connectionString: project?.connectionString,
         roleImpersonationState: roleImpersonationState as RoleImpersonationState,
       },
       {
         onSuccess: (data) => {
-          setValue(JSON.stringify(data))
+          setValue(isArray ? JSON.stringify(data) : data)
         },
       }
     )
@@ -145,9 +149,10 @@ export const JsonEditor = <TRow, TSummaryRow = unknown>({
   const onSelectExpand = () => {
     track('table_editor_cell_editor_opened', { editorType: 'json' })
     cancelChanges()
+    const parsedValue = tryParseJson(value)
     onExpandEditor(column.key, {
       ...row,
-      [column.key]: tryParseJson(value) || (row as any)[column.key],
+      [column.key]: (isArray ? parsedValue : parsedValue && value) || (row as any)[column.key],
     })
   }
 
@@ -158,8 +163,10 @@ export const JsonEditor = <TRow, TSummaryRow = unknown>({
       onRowChange({ ...row, [column.key]: null }, true)
       setIsPopoverOpen(false)
     } else if (verifyJSON(newValue)) {
-      const jsonValue = JSON.parse(newValue)
-      onRowChange({ ...row, [column.key]: jsonValue }, true)
+      onRowChange(
+        { ...row, [column.key]: isArray ? JSON.parse(newValue) : minifyJSON(newValue) },
+        true
+      )
       setIsPopoverOpen(false)
     } else {
       toast.error('Please enter a valid JSON')

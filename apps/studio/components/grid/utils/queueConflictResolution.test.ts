@@ -6,6 +6,7 @@ import {
   resolveEditCellConflicts,
   upsertOperation,
 } from './queueConflictResolution'
+import type { Entity } from '@/data/table-editor/table-editor-types'
 import {
   QueuedOperation,
   QueuedOperationType,
@@ -636,6 +637,29 @@ describe('upsertOperation', () => {
     const result = upsertOperation(operations, newOperation)
 
     expect(result.operations).toHaveLength(0)
+  })
+
+  test.each([
+    { newValue: '{"id":1866542978912034817}', expected: 0 },
+    { newValue: '{"id":1866542978912034818}', expected: 1 },
+  ])('should compare JSON column text exactly ($newValue)', ({ newValue, expected }) => {
+    const table = { ...mockTable, columns: [{ name: 'metadata', format: 'jsonb' }] } as Entity
+    const payload = { rowIdentifiers: { id: 1 }, columnName: 'metadata', table }
+    const existingOp: QueuedOperation = {
+      id: 'edit_cell_content:1:metadata:id:1',
+      type: QueuedOperationType.EDIT_CELL_CONTENT,
+      tableId: 1,
+      timestamp: Date.now() - 1000,
+      payload: { ...payload, oldValue: '{"id": 1866542978912034817}', newValue: '{"id":1}' },
+    }
+
+    const result = upsertOperation([existingOp], {
+      type: QueuedOperationType.EDIT_CELL_CONTENT,
+      tableId: 1,
+      payload: { ...payload, oldValue: '{"id":1}', newValue },
+    })
+
+    expect(result.operations).toHaveLength(expected)
   })
 
   test('should update existing DELETE_ROW operation', () => {

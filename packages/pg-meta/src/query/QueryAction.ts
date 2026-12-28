@@ -35,10 +35,15 @@ export class QueryAction implements IQueryAction {
    *
    * @param values             The values to insert.
    * @param options.returning  If `true`, return the inserted row(s) in the response.
+   * @param options.jsonTextColumns  Columns whose string values are JSON text, kept as is.
    */
   insert(
     values: Array<Dictionary<any>>,
-    options?: { returning: boolean; enumArrayColumns?: Array<string> }
+    options?: {
+      returning: boolean
+      enumArrayColumns?: Array<string>
+      jsonTextColumns?: Array<string>
+    }
   ) {
     return new QueryFilter(this.table, { action: 'insert', actionValue: values }, options)
   }
@@ -57,10 +62,15 @@ export class QueryAction implements IQueryAction {
    *
    * @param value  The value to update.
    * @param options.returning  If `true`, return the updated row(s) in the response.
+   * @param options.jsonTextColumns  Columns whose string values are JSON text, kept as is.
    */
   update(
     value: Dictionary<any>,
-    options?: { returning: boolean; enumArrayColumns?: Array<string> }
+    options?: {
+      returning: boolean
+      enumArrayColumns?: Array<string>
+      jsonTextColumns?: Array<string>
+    }
   ) {
     return new QueryFilter(this.table, { action: 'update', actionValue: value }, options)
   }

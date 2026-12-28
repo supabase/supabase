@@ -5,6 +5,7 @@ import type { SupaRow } from '../../types'
 import { isColumnMasked } from '../../utils/sensitive-data'
 import { EmptyValue } from '../common/EmptyValue'
 import { NullValue } from '../common/NullValue'
+import { minifyJSON } from '@/lib/helpers'
 import { useTableEditorTableStateSnapshot } from '@/state/table-editor-table'
 
 export const JsonFormatter = (p: PropsWithChildren<RenderCellProps<SupaRow, unknown>>) => {
@@ -27,8 +28,7 @@ export const JsonFormatter = (p: PropsWithChildren<RenderCellProps<SupaRow, unkn
   if (isTruncated) return <>{value}</>
 
   try {
-    const jsonValue = JSON.parse(value)
-    return <>{JSON.stringify(jsonValue)}</>
+    return <>{minifyJSON(value)}</>
   } catch (err) {
     return <>{JSON.stringify(value)}</>
   }

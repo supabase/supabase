@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 
 import { tableRowKeys } from './keys'
+import { getJsonColumnNames } from './utils'
 import { isUserFaultForValues } from '@/data/error-classification'
 import { unguarded } from '@/data/fetchers'
 import { executeSql } from '@/data/sql/execute-sql-mutation'
@@ -15,7 +16,13 @@ import type { UseCustomMutationOptions } from '@/types'
 export type TableRowCreateVariables = {
   projectRef: string
   connectionString?: string | null
-  table: { id: number; name: string; schema?: string }
+  table: {
+    id: number
+    name: string
+    schema?: string
+    columns?: { name: string; format: string }[]
+  }
+  /** Strings for json and jsonb columns must be JSON text, so that numbers keep their precision */
   payload: any
   enumArrayColumns: string[]
   returning?: boolean
@@ -30,7 +37,11 @@ export function getTableRowCreateSql({
 }: Pick<TableRowCreateVariables, 'table' | 'payload' | 'enumArrayColumns' | 'returning'>) {
   return new Query()
     .from(table.name, table.schema ?? undefined)
-    .insert([payload], { returning, enumArrayColumns })
+    .insert([payload], {
+      returning,
+      enumArrayColumns,
+      jsonTextColumns: getJsonColumnNames(table.columns),
+    })
     .toSql()
 }
 

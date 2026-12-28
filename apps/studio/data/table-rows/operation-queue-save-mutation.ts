@@ -50,6 +50,7 @@ function getOperationSql(operation: QueuedOperation): SafeSqlFragment {
           id: payload.table.id,
           name: payload.table.name,
           schema: payload.table.schema,
+          columns: payload.table.columns,
         },
         configuration: { identifiers: payload.rowIdentifiers },
         payload: { [payload.columnName]: payload.newValue },
@@ -62,7 +63,12 @@ function getOperationSql(operation: QueuedOperation): SafeSqlFragment {
       // Clean internal fields before SQL generation
       const { __tempId, idx, ...cleanRowData } = payload.rowData as PendingAddRow
       return getTableRowCreateSql({
-        table: { id: payload.table.id, name: payload.table.name, schema: payload.table.schema },
+        table: {
+          id: payload.table.id,
+          name: payload.table.name,
+          schema: payload.table.schema,
+          columns: payload.table.columns,
+        },
         payload: cleanRowData,
         enumArrayColumns: payload.enumArrayColumns ?? [],
         returning: false,
@@ -129,7 +135,7 @@ export function getOperationSqlStatements(
     statements.push(
       stripTrailingSemicolon(
         getTableRowUpdateSql({
-          table: { id: table.id, name: table.name, schema: table.schema },
+          table: { id: table.id, name: table.name, schema: table.schema, columns: table.columns },
           configuration: { identifiers: rowIdentifiers },
           payload: Object.fromEntries(
             editCellOperations.map(({ payload }) => [payload.columnName, payload.newValue])

@@ -21,7 +21,12 @@ export class QueryModifier implements IQueryModifier {
     protected table: QueryTable,
     protected actionConfig: ActionConfig,
     protected options?: {
-      actionOptions?: { returning?: boolean; cascade?: boolean; enumArrayColumns?: Array<string> }
+      actionOptions?: {
+        returning?: boolean
+        cascade?: boolean
+        enumArrayColumns?: Array<string>
+        jsonTextColumns?: Array<string>
+      }
       filters?: Array<Filter>
       sorts?: Array<Sort>
     }
@@ -60,6 +65,7 @@ export class QueryModifier implements IQueryModifier {
           return insertQuery(this.table, this.actionConfig.actionValue, {
             returning: actionOptions?.returning,
             enumArrayColumns: actionOptions?.enumArrayColumns,
+            jsonTextColumns: actionOptions?.jsonTextColumns,
           })
         }
         case 'select': {
@@ -80,6 +86,7 @@ export class QueryModifier implements IQueryModifier {
             filters,
             returning: actionOptions?.returning,
             enumArrayColumns: actionOptions?.enumArrayColumns,
+            jsonTextColumns: actionOptions?.jsonTextColumns,
           })
         }
         case 'truncate': {

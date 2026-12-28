@@ -21,26 +21,52 @@ export const tryParseJson = (jsonString: any) => {
   }
 }
 
+/**
+ * Formats JSON like `JSON.stringify(JSON.parse(json), undefined, indent)`, but keeps every number as
+ * written, because a round trip through JS numbers rounds large integers. Throws on invalid JSON.
+ */
+const formatJSON = (json: string, indent = 0) => {
+  JSON.parse(json)
+
+  const tokens = json.match(/"[^"\\]*(?:\\.[^"\\]*)*"|[{}[\],:]|[^\s{}[\],:"]+/g) ?? []
+  const lineBreak = (depth: number) => (indent > 0 ? `\n${' '.repeat(indent * depth)}` : '')
+  let depth = 0
+
+  return tokens
+    .map((token, index) => {
+      switch (token) {
+        case '{':
+        case '[': {
+          const isEmpty = ['}', ']'].includes(tokens[index + 1])
+          depth += 1
+          return isEmpty ? token : token + lineBreak(depth)
+        }
+        case '}':
+        case ']': {
+          const isEmpty = ['{', '['].includes(tokens[index - 1])
+          depth -= 1
+          return isEmpty ? token : lineBreak(depth) + token
+        }
+        case ',':
+          return token + lineBreak(depth)
+        case ':':
+          return indent > 0 ? ': ' : token
+        default:
+          return token
+      }
+    })
+    .join('')
+}
+
 export const minifyJSON = (prettifiedJSON: string) => {
-  try {
-    if (prettifiedJSON.trim() === '') {
-      return null
-    }
-    const res = JSON.stringify(JSON.parse(prettifiedJSON))
-    if (!isNaN(Number(res))) {
-      return Number(res)
-    } else {
-      return res
-    }
-  } catch (err) {
-    throw err
-  }
+  if (prettifiedJSON.trim() === '') return null
+  return formatJSON(prettifiedJSON)
 }
 
 export const prettifyJSON = (minifiedJSON: string) => {
   try {
     if (minifiedJSON && minifiedJSON.length > 0) {
-      return JSON.stringify(JSON.parse(minifiedJSON), undefined, 2)
+      return formatJSON(minifiedJSON, 2)
     } else {
       return minifiedJSON
     }
