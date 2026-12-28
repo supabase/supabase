@@ -7,6 +7,7 @@ import { createFunction, waitForFunction } from '../../helpers/functions.ts'
 import { onCleanup, uniqueName, uniqueSqlName } from '../../helpers/names.ts'
 import { waitFor } from '../../helpers/ready.ts'
 import { describeWhen, need } from '../../helpers/services.ts'
+import { removeBucketOnCleanup } from '../../helpers/storage.ts'
 import { send } from '../../helpers/tables.ts'
 
 // Files in Storage, answers of Edge Functions and answers of PostgREST come
@@ -43,17 +44,7 @@ describeWhen(need.service('storage'))('sandbox on Storage', () => {
   ]
 
   beforeAll(async () => {
-    onCleanup(`bucket ${bucket}`, async () => {
-      await send({ method: 'POST', path: `/storage/v1/bucket/${bucket}/empty`, as: 'secret' })
-      const removed = await send({
-        method: 'DELETE',
-        path: `/storage/v1/bucket/${bucket}`,
-        as: 'secret',
-      })
-      // Storage reports a bucket that was never created with 404 in the body.
-      const gone = removed.status === 404 || /"statusCode":"404"/.test(removed.body)
-      if (removed.status !== 200 && !gone) throw new Error(`delete answered ${removed.status}`)
-    })
+    removeBucketOnCleanup(bucket)
     const created = await send({
       method: 'POST',
       path: '/storage/v1/bucket',
