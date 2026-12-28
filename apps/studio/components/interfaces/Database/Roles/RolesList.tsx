@@ -1,6 +1,6 @@
 import { partition, sortBy } from 'lodash'
 import { PlusIcon, SearchIcon, XIcon } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
 import { toast } from 'sonner'
 import { Badge, Button, cn, Tooltip, TooltipContent, TooltipTrigger } from 'ui'
 import { Input } from 'ui-patterns/DataInputs/Input'
@@ -30,9 +30,18 @@ const { useQueryStates } = createQueryHooks('/project/$ref/database/roles')
 export const RolesList = () => {
   const { data: project } = useSelectedProjectQuery()
 
-  const [filterString, setFilterString] = useState('')
-  const [filterType, setFilterType] = useState<'all' | 'active'>('all')
   const searchInputRef = useRef<HTMLInputElement>(null)
+
+  const [{ search: filterString = '', filter: filterType = 'all' }, setFilters] = useQueryStates([
+    'search',
+    'filter',
+  ])
+  const setFilterString = (value: string) => void setFilters({ search: value || undefined })
+  const setFilterType = (value: 'all' | 'active') =>
+    void setFilters({ filter: value === 'all' ? undefined : value })
+  const [{ new: isCreatingRoleFlag, delete: selectedRoleIdToDelete }, setRoleQuery] =
+    useQueryStates(['new', 'delete'])
+  const isCreatingRole = isCreatingRoleFlag === true
 
   const { can: canUpdateRoles } = useAsyncCheckPermissionsV2(FGA_PERMISSIONS.PROJECT.DATABASE_WRITE)
 
@@ -46,8 +55,7 @@ export const RolesList = () => {
   )
 
   useShortcut(SHORTCUT_IDS.LIST_PAGE_RESET_FILTERS, () => {
-    setFilterString('')
-    setFilterType('all')
+    void setFilters(null)
   })
 
   const { data: maxConnData } = useMaxConnectionsQuery({
@@ -78,9 +86,6 @@ export const RolesList = () => {
     },
   })
 
-  const [{ new: isCreatingRoleFlag, delete: selectedRoleIdToDelete }, setRoleQuery] =
-    useQueryStates(['new', 'delete'])
-  const isCreatingRole = isCreatingRoleFlag === true
   const roles = sortBy(data ?? [], (r) => r.name.toLocaleLowerCase())
   const roleToDelete = roles?.find((role) => role.id.toString() === selectedRoleIdToDelete)
 
