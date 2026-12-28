@@ -13,7 +13,7 @@ export type ColumnSortBy = { column: ListV2SortColumn; order: STORAGE_SORT_BY_OR
 
 /**
  * The one place a column's listing query is described, so the column hook, the store's
- * imperative reads and the deep-link prefetch all land on the same cache entry.
+ * imperative reads and resets all land on the same cache entry.
  */
 export const getColumnQueryOptions = (
   {
@@ -39,7 +39,8 @@ export const getColumnQueryOptions = (
   staleTime: 0,
   retry: false,
   retryOnMount: false,
-  // The URL restore already fetches the listing before mounting the columns.
+  // Freshness is explicit (opening a folder, restoring a URL, refreshing), so a column that
+  // remounts reuses its listing.
   refetchOnMount: false,
   refetchOnWindowFocus: false,
   refetchOnReconnect: false,
