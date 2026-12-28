@@ -17,6 +17,7 @@ sed -e "s|\${ANON_KEY}|${ANON_KEY}|g" \
     -e "s|\${SUPABASE_SECRET_KEY}|${SUPABASE_SECRET_KEY}|g" \
     -e "s|\${SUPABASE_PUBLIC_URL}|${SUPABASE_PUBLIC_URL}|g" \
     -e "s|\${DASHBOARD_BASIC_AUTH}|${DASHBOARD_BASIC_AUTH}|g" \
+    -e "s|\${LOGFLARE_PUBLIC_ACCESS_TOKEN}|${LOGFLARE_PUBLIC_ACCESS_TOKEN:-}|g" \
     /etc/envoy/lds.template.yaml > /etc/envoy/lds.yaml
 
 if [ -n "$SUPABASE_SECRET_KEY" ] && \
