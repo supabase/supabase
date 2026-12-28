@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "test:self-hosted": "vitest run --project smoke",
+    "test:static": "vitest run --project static",
     "typecheck": "tsc --noEmit",
     "lint": "oxlint ."
   },
@@ -19,6 +20,7 @@
     "oxlint-config-supabase": "workspace:*",
     "postgres": "^3.4.11",
     "typescript": "catalog:",
-    "vitest": "catalog:"
+    "vitest": "catalog:",
+    "yaml": "^2.9.1"
   }
 }

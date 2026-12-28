@@ -1,38 +1,11 @@
 import { existsSync, readFileSync } from 'node:fs'
-import { isAbsolute, join, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { join, resolve } from 'node:path'
 
-const packageDir = fileURLToPath(new URL('..', import.meta.url))
+import { callerDir, stackDir } from './dirs.ts'
+import { parseDotenv } from './dotenv.ts'
 
-// pnpm runs a script from the package directory and keeps the directory it was
-// called from in INIT_CWD. Relative paths are resolved against the caller's.
-const callerDir = process.env.INIT_CWD ?? process.cwd()
-
-function resolveStackDir(): string {
-  const fromEnv = process.env.SELF_HOSTED_DIR
-  if (!fromEnv) return resolve(packageDir, '../../docker')
-  return isAbsolute(fromEnv) ? fromEnv : resolve(callerDir, fromEnv)
-}
-
-/**
- * Parses a compose `.env` file the way Docker Compose reads it, so the suite
- * sees the values the containers got, with one exception: `$` is never
- * expanded. A quoted value is the text between the quotes. An unquoted value
- * ends at a ` #` comment and loses trailing whitespace. A later line wins
- * over an earlier one with the same name.
- */
-export function parseDotenv(text: string): Record<string, string> {
-  const vars: Record<string, string> = {}
-  for (const line of text.split(/\r?\n/)) {
-    const match = /^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)$/.exec(line)
-    if (!match) continue
-    const raw = match[2]
-    const quote = raw[0]
-    const closing = quote === '"' || quote === "'" ? raw.indexOf(quote, 1) : -1
-    vars[match[1]] = closing > 0 ? raw.slice(1, closing) : raw.replace(/\s+#.*$/, '').trimEnd()
-  }
-  return vars
-}
+export { stackDir } from './dirs.ts'
+export { parseDotenv } from './dotenv.ts'
 
 function loadStackVars(dir: string): Record<string, string> {
   const file = join(dir, '.env')
@@ -62,9 +35,6 @@ function resolveBaseUrl(vars: Record<string, string>): string {
   }
   return (url.origin + url.pathname).replace(/\/+$/, '')
 }
-
-/** The stack's `docker/` directory. Its `.env` describes the stack under test. */
-export const stackDir = resolveStackDir()
 
 /**
  * The directory that groups write their result files into, from

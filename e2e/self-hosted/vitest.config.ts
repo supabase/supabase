@@ -1,8 +1,8 @@
 import { defineConfig } from 'vitest/config'
 import { BaseSequencer, type TestSpecification } from 'vitest/node'
 
-// Every file talks to the same stack, so the order is fixed and the same on
-// every run: the health group first, then the other files by path.
+// Every smoke file talks to the same stack, so the order is fixed and the same
+// on every run: the health group first, then the other files by path.
 class StackSequencer extends BaseSequencer {
   override async sort(files: TestSpecification[]): Promise<TestSpecification[]> {
     const rank = (file: TestSpecification) =>
@@ -28,6 +28,15 @@ export default defineConfig({
           include: ['smoke/**/*.test.ts'],
           globalSetup: ['helpers/global-setup.ts'],
           setupFiles: ['helpers/setup.ts'],
+          testTimeout: 30_000,
+          hookTimeout: 60_000,
+        },
+      },
+      {
+        // Checks of the files in docker/. No stack, so no global setup.
+        test: {
+          name: 'static',
+          include: ['static/**/*.test.ts'],
           testTimeout: 30_000,
           hookTimeout: 60_000,
         },

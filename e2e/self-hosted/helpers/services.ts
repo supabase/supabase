@@ -1,11 +1,13 @@
-import { describe, inject, test } from 'vitest'
+import { inject } from 'vitest'
 
 import { config, type Gateway, type Pooler, type Service, type StorageBackend } from './config.ts'
 import type { DockerTier } from './docker.ts'
 import { baseUrl, flags, publicUrl } from './env.ts'
+import type { Unmet } from './when.ts'
 
 export { config } from './config.ts'
 export type { Gateway, Pooler, Service, StackConfig, StorageBackend } from './config.ts'
+export { describeWhen, testWhen, type Unmet } from './when.ts'
 
 declare module 'vitest' {
   export interface ProvidedContext {
@@ -16,12 +18,6 @@ declare module 'vitest' {
 export function hasService(name: Service): boolean {
   return config.services.includes(name)
 }
-
-/**
- * A requirement that is not met, as the reason to show for the skip, or
- * `null` when it is met.
- */
-export type Unmet = string | null
 
 /** Requirements a test or a group can have. Pass them to `testWhen` or `describeWhen`. */
 export const need = {
@@ -63,55 +59,4 @@ export const need = {
   slow(): Unmet {
     return flags.slow ? null : 'slow, set SELF_HOSTED_SLOW=1 to run it'
   },
-}
-
-type Register = (name: string, ...rest: unknown[]) => unknown
-type Registrar = Register & Record<'each' | 'for', (...table: unknown[]) => Register>
-
-// Wraps `test` or `describe`. With a reason, everything registered through
-// the wrapper is skipped and the reason is appended to the name, so it shows
-// in every reporter. Only a direct call, `.each` and `.for` are allowed, with
-// or without a reason: other modifiers (`.skipIf`, `.runIf`, `.extend`) build
-// a new test that no longer carries the skip, and a test that should skip
-// would run.
-function conditional<T extends typeof test | typeof describe>(api: T, reason: Unmet): T {
-  const target = (reason === null ? api : api.skip) as unknown as Registrar
-  const named = (register: Register): Register =>
-    reason === null
-      ? register
-      : (name, ...rest) => register(`${name} [skipped: ${reason}]`, ...rest)
-
-  return new Proxy(named(target), {
-    get(wrapper, property) {
-      if (property === 'each' || property === 'for') {
-        return (...table: unknown[]) => named(target[property](...table))
-      }
-      if (typeof property === 'symbol' || property in Function.prototype) {
-        return Reflect.get(wrapper, property)
-      }
-      throw new Error(
-        `testWhen() and describeWhen() take a direct call, .each or .for, not .${property}`
-      )
-    },
-  }) as unknown as T
-}
-
-function firstUnmet(needs: Unmet[]): Unmet {
-  return needs.find((reason) => reason !== null) ?? null
-}
-
-/**
- * `test` for a case with requirements. It is skipped, with the reason in its
- * name, when one of them is not met:
- *
- *     testWhen(need.docker())('every service is healthy', async () => { ... })
- *     testWhen(need.gateway('kong')).each(rows)('$name', async (row) => { ... })
- */
-export function testWhen(...needs: Unmet[]): typeof test {
-  return conditional(test, firstUnmet(needs))
-}
-
-/** `describe` for a group with requirements. See `testWhen`. */
-export function describeWhen(...needs: Unmet[]): typeof describe {
-  return conditional(describe, firstUnmet(needs))
 }
