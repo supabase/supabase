@@ -10,6 +10,7 @@ import { CreateRolePanel } from './CreateRolePanel'
 import { RoleRow } from './RoleRow'
 import { RoleRowSkeleton } from './RoleRowSkeleton'
 import { isSupabaseManagedRole } from './Roles.utils'
+import { AlertError } from '@/components/ui/AlertError'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { NoSearchResults } from '@/components/ui/NoSearchResults'
 import { Shortcut } from '@/components/ui/Shortcut'
@@ -57,7 +58,9 @@ export const RolesList = () => {
 
   const {
     data,
+    error,
     isPending: isLoading,
+    isError,
     isSuccess,
   } = useDatabaseRolesQuery({
     projectRef: project?.ref,
@@ -240,7 +243,7 @@ export const RolesList = () => {
       </div>
 
       <div className="flex flex-col gap-y-4">
-        {supabaseRoles.length > 0 && (
+        {(isLoading || supabaseRoles.length > 0) && (
           <section aria-labelledby="supabase-service-roles">
             <div className="bg-surface-100 border border-default px-card py-3 rounded-t flex items-center space-x-4">
               <h2 id="supabase-service-roles" className="text-sm text-foreground-light">
@@ -262,7 +265,7 @@ export const RolesList = () => {
           </section>
         )}
 
-        {otherRoles.length > 0 && (
+        {(isLoading || otherRoles.length > 0) && (
           <section aria-labelledby="project-database-roles">
             <div className="bg-surface-100 border border-default px-card py-3 rounded-t">
               <div className="space-y-1">
@@ -288,9 +291,28 @@ export const RolesList = () => {
           </section>
         )}
 
-        {filterString.length > 0 && filteredRoles.length === 0 && (
+        {isError && (
+          <AlertError
+            error={error}
+            projectRef={project?.ref}
+            subject="Failed to retrieve database roles"
+          />
+        )}
+
+        {isSuccess && filterString.length > 0 && filteredRoles.length === 0 && (
           <NoSearchResults searchString={filterString} onResetFilter={() => setFilterString('')} />
         )}
+
+        {isSuccess &&
+          filterString.length === 0 &&
+          filterType === 'active' &&
+          filteredRoles.length === 0 && (
+            <NoSearchResults
+              label="No active roles"
+              description="No roles have active connections"
+              onResetFilter={() => setFilterType('all')}
+            />
+          )}
       </div>
 
       <CreateRolePanel
