@@ -11,6 +11,7 @@ import {
   STORAGE_ROW_TYPES,
 } from '@/components/interfaces/Storage/Storage.constants'
 import {
+  OpenedFolder,
   StorageItem,
   StorageItemMetadata,
   StorageItemWithColumn,
@@ -80,10 +81,7 @@ export function createStorageExplorerState({
     prefix?: string
   }) => {
     if (prefix !== undefined) return `${prefix}/${name}`
-    const pathToFolder = state.openedFolders
-      .slice(0, columnIndex)
-      .map((folder) => folder.name)
-      .join('/')
+    const pathToFolder = getPathAlongFoldersToIndex(state, columnIndex)
     return pathToFolder.length > 0 ? `${pathToFolder}/${name}` : name
   }
 
@@ -170,8 +168,8 @@ export function createStorageExplorerState({
 
     /** Which bucket `openedFolders` belongs to; a mismatch with `selectedBucket` means a restore is due. */
     restoredBucketId: undefined as string | undefined,
-    openedFolders: [] as StorageItem[],
-    pushOpenedFolderAtIndex: (folder: StorageItem, index: number) => {
+    openedFolders: [] as OpenedFolder[],
+    pushOpenedFolderAtIndex: (folder: OpenedFolder, index: number) => {
       state.openedFolders = state.openedFolders.slice(0, index).concat(folder)
     },
     popOpenedFolders: () => {
@@ -349,28 +347,18 @@ export function createStorageExplorerState({
       state.pendingRows = pickBy(state.pendingRows, (_, path) => keptColumnPaths.has(path))
       state.rowOverrides = pickBy(state.rowOverrides, (_, path) => keptColumnPaths.has(path))
 
-      const unconfirmedFolders = paths.slice(sharedCount).map((name): StorageItem => ({
-        id: null,
-        name,
-        type: STORAGE_ROW_TYPES.FOLDER,
-        status: STORAGE_ROW_STATUS.READY,
-        metadata: null,
-        isCorrupted: false,
-        created_at: null,
-        updated_at: null,
-        last_accessed_at: null,
-        isUnconfirmed: true,
-      }))
+      const unconfirmedFolders = paths
+        .slice(sharedCount)
+        .map((name): OpenedFolder => ({ name, isUnconfirmed: true }))
       state.openedFolders = state.openedFolders.slice(0, sharedCount).concat(unconfirmedFolders)
       state.restoredBucketId = bucketId
     },
 
-    /** Swaps a restored folder for the row its parent listing returned. */
-    confirmOpenedFolder: (index: number, folder: StorageItem) => {
+    /** Marks a restored folder as found in its parent's listing. */
+    confirmOpenedFolder: (index: number, name: string) => {
       const openedFolder = state.openedFolders[index]
-      if (!openedFolder?.isUnconfirmed || openedFolder.name !== folder.name) return
-      // Copied because the row can come from a frozen snapshot.
-      state.openedFolders[index] = { ...folder }
+      if (!openedFolder?.isUnconfirmed || openedFolder.name !== name) return
+      state.openedFolders[index] = { name }
     },
 
     updateFolderAfterEdit: ({
@@ -416,7 +404,7 @@ export function createStorageExplorerState({
       // A new visit starts at page one even if this folder was opened before.
       void getQueryClient().resetQueries({ queryKey, exact: true })
       state.popOpenedFoldersAtIndex(columnIndex - 1)
-      state.pushOpenedFolderAtIndex(folder, columnIndex)
+      state.pushOpenedFolderAtIndex({ name: folder.name }, columnIndex)
     },
 
     downloadFolder: (folder: StorageItemWithColumn) =>

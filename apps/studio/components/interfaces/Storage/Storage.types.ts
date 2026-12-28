@@ -21,11 +21,16 @@ export interface StorageItem {
   isCorrupted: boolean
   path?: string
   archived?: { archivedObjectId?: string }
-  /** Restored from `?path` and not yet found in its parent's listing, so it may not exist. */
-  isUnconfirmed?: true
 }
 
 export type StorageItemWithColumn = StorageItem & { columnIndex: number }
+
+/** A folder the explorer has a column open for. */
+export type OpenedFolder = {
+  name: string
+  /** Restored from `?path` and not yet found in its parent's listing, so it may not exist. */
+  isUnconfirmed?: true
+}
 
 export interface StorageItemMetadata {
   cacheControl: string

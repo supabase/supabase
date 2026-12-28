@@ -9,7 +9,6 @@ import {
   STORAGE_SORT_BY,
   STORAGE_SORT_BY_ORDER,
 } from '@/components/interfaces/Storage/Storage.constants'
-import type { StorageItem } from '@/components/interfaces/Storage/Storage.types'
 import {
   getColumnQueryOptions,
   type ColumnSortBy,
@@ -70,20 +69,6 @@ function createState(bucket: Bucket, clientEndpoint = '') {
 
 type ExplorerState = ReturnType<typeof createState>
 
-function makeFolder(name: string): StorageItem {
-  return {
-    id: null,
-    name,
-    type: STORAGE_ROW_TYPES.FOLDER,
-    status: STORAGE_ROW_STATUS.READY,
-    metadata: null,
-    isCorrupted: false,
-    created_at: null,
-    updated_at: null,
-    last_accessed_at: null,
-  }
-}
-
 function getColumnQueryKey(state: ExplorerState, path: string, search?: string) {
   return getColumnQueryOptions({
     projectRef: state.projectRef,
@@ -115,7 +100,7 @@ beforeEach(() => {
 describe('restoreOpenedFolders', () => {
   it('keeps the listings and overlay of shared columns and resets the changed ones', () => {
     const state = createState(makeBucket('bucket-a'))
-    state.openedFolders = [makeFolder('images'), makeFolder('2024')]
+    state.openedFolders = [{ name: 'images' }, { name: '2024' }]
     state.debouncedSearchString = 'logo'
     seedColumn(state, '')
     seedColumn(state, 'images')
@@ -149,7 +134,7 @@ describe('restoreOpenedFolders', () => {
   it('only truncates when going back up, keeping the listings and overlay still open', () => {
     const state = createState(makeBucket('bucket-a'))
     state.restoredBucketId = 'bucket-a'
-    state.openedFolders = [makeFolder('images'), makeFolder('2024')]
+    state.openedFolders = [{ name: 'images' }, { name: '2024' }]
     for (const path of ['', 'images', 'images/2024']) {
       seedColumn(state, path)
       state.setRowStatus(path, { name: 'a.png', status: STORAGE_ROW_STATUS.LOADING })
@@ -161,7 +146,7 @@ describe('restoreOpenedFolders', () => {
     expect(queryClient.getQueryData(getColumnQueryKey(state, ''))).toBeDefined()
     expect(queryClient.getQueryData(getColumnQueryKey(state, 'images'))).toBeDefined()
     expect(Object.keys(state.rowOverrides)).toEqual(['', 'images'])
-    expect(state.openedFolders).toEqual([makeFolder('images')])
+    expect(state.openedFolders).toEqual([{ name: 'images' }])
   })
 })
 
@@ -169,7 +154,7 @@ describe('refetchAllOpenedFolders', () => {
   it('refreshes open columns from page one and invalidates the other listings in the bucket', async () => {
     const state = createState(makeBucket('bucket-a'))
     const otherBucket = createState(makeBucket('bucket-b'))
-    state.openedFolders = [makeFolder('shared')]
+    state.openedFolders = [{ name: 'shared' }]
     const rootKey = getColumnQueryKey(state, '')
     const queryClient = getQueryClient()
     queryClient.setQueryData(rootKey, {
@@ -242,7 +227,7 @@ describe('refetchAllOpenedFolders', () => {
 describe('getColumnItems', () => {
   it('has no rows for a path that is not an open column or whose listing has not loaded', () => {
     const state = createState(makeBucket('bucket-a'))
-    state.openedFolders = [makeFolder('shared')]
+    state.openedFolders = [{ name: 'shared' }]
     seedColumn(state, '', FOLDER_LISTING)
 
     expect(state.getColumnItems('elsewhere')).toBeUndefined()
@@ -279,7 +264,7 @@ describe('getColumnItems', () => {
 
   it('reads the searched listing for the deepest column only', () => {
     const state = createState(makeBucket('bucket-a'))
-    state.openedFolders = [makeFolder('shared')]
+    state.openedFolders = [{ name: 'shared' }]
     state.debouncedSearchString = 'logo'
     seedColumn(state, '', { objects: [makeListedObject('root.png')] })
     seedColumn(state, 'shared', { objects: [makeListedObject('unfiltered.png')] })
@@ -293,7 +278,7 @@ describe('getColumnItems', () => {
 describe('column paths', () => {
   it('derives a column path from the opened folders, and none past the deepest column', () => {
     const state = createState(makeBucket('bucket-a'))
-    state.openedFolders = [makeFolder('a'), makeFolder('b')]
+    state.openedFolders = [{ name: 'a' }, { name: 'b' }]
 
     expect([0, 1, 2, 3].map((index) => state.getColumnPathAt(index))).toEqual([
       '',
@@ -362,7 +347,7 @@ describe('getAllItemsAlongFolder', () => {
     })
 
     const state = createState(makeBucket('bucket-a'))
-    state.openedFolders = [makeFolder('a'), makeFolder('b')]
+    state.openedFolders = [{ name: 'a' }, { name: 'b' }]
 
     const items = await state.getAllItemsAlongFolder(folder)
 
@@ -377,7 +362,7 @@ describe('temp rows', () => {
   /** One column per list of file names: the root, then one per opened folder `col-<n>`. */
   function createStateWithColumns(...columns: string[][]) {
     const state = createState(makeBucket('bucket-a'))
-    state.openedFolders = columns.slice(1).map((_, index) => makeFolder(`col-${index}`))
+    state.openedFolders = columns.slice(1).map((_, index) => ({ name: `col-${index}` }))
     columns.forEach((names, index) => {
       seedColumn(state, state.getColumnPathAt(index)!, { objects: names.map(makeListedObject) })
     })
@@ -447,7 +432,7 @@ describe('temp rows', () => {
         metadata: null,
       })
       state.clearOpenedFolders()
-      state.pushOpenedFolderAtIndex(makeFolder('col-0'), 0)
+      state.pushOpenedFolderAtIndex({ name: 'col-0' }, 0)
 
       expect(names(state, 1)).toEqual(['b.png', 'up.png'])
     })

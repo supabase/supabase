@@ -4,7 +4,7 @@ import { toast } from 'sonner'
 import { SONNER_DEFAULT_DURATION, SonnerProgress } from 'ui'
 
 import type {
-  StorageItem,
+  OpenedFolder,
   StorageItemWithColumn,
   StorageObjectV2Object,
 } from '@/components/interfaces/Storage/Storage.types'
@@ -373,7 +373,7 @@ export const downloadSelectedFiles = async ({
   projectRef: string
   bucket: BucketRef
   files: StorageItemWithColumn[]
-  openedFolders: readonly StorageItem[]
+  openedFolders: readonly OpenedFolder[]
 }) => {
   const lowestColumnIndex = Math.min(...files.map((file) => file.columnIndex))
 

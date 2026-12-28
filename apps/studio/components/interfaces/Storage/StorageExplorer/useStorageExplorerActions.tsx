@@ -90,10 +90,7 @@ export const useStorageExplorerActions = () => {
       state.updateFolderAfterEdit({ folderName: formattedName, columnIndex })
 
       const emptyPlaceholderFile = `${formattedName}/${EMPTY_FOLDER_PLACEHOLDER_FILE_NAME}`
-      const pathToFolder = state.openedFolders
-        .slice(0, columnIndex)
-        .map((folder) => folder.name)
-        .join('/')
+      const pathToFolder = getPathAlongFoldersToIndex(state, columnIndex)
       const formattedPathToEmptyPlaceholderFile =
         pathToFolder.length > 0 ? `${pathToFolder}/${emptyPlaceholderFile}` : emptyPlaceholderFile
 
@@ -138,10 +135,10 @@ export const useStorageExplorerActions = () => {
       const prefixes = !files.some((f) => f.prefix)
         ? files.map((file) => {
             const { name, columnIndex } = file
-            const pathToFile = state.openedFolders
-              .slice(0, columnIndex)
-              .map((folder) => folder.name)
-              .join('/')
+            const pathToFile = getPathAlongFoldersToIndex(
+              state,
+              columnIndex ?? state.openedFolders.length
+            )
             state.updateRowStatus({ name, status: STORAGE_ROW_STATUS.LOADING, columnIndex })
             return pathToFile.length > 0 ? `${pathToFile}/${name}` : name
           })
@@ -236,10 +233,7 @@ export const useStorageExplorerActions = () => {
         state.popOpenedFoldersAtIndex(folder.columnIndex - 1)
 
         if (folder.columnIndex > 0) {
-          const parentFolderPrefix = state.openedFolders
-            .slice(0, folder.columnIndex)
-            .map((folder) => folder.name)
-            .join('/')
+          const parentFolderPrefix = getPathAlongFoldersToIndex(state, folder.columnIndex)
           if (parentFolderPrefix.length > 0) await restoreEmptyFolderPlaceholder(parentFolderPrefix)
         }
 
@@ -373,10 +367,7 @@ export const useStorageExplorerActions = () => {
 
       await Promise.all(
         state.selectedItemsToMove.map(async (item) => {
-          const pathToFile = state.openedFolders
-            .slice(0, item.columnIndex)
-            .map((folder) => folder.name)
-            .join('/')
+          const pathToFile = getPathAlongFoldersToIndex(state, item.columnIndex)
 
           const fromPath = pathToFile.length > 0 ? `${pathToFile}/${item.name}` : item.name
           const toPath =

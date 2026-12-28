@@ -24,7 +24,7 @@ export const RestoredFolderCheck = ({ columnIndex, onMissing }: RestoredFolderCh
   const isMissing = !folder && !isPending && !isFetching && !isError && !hasMoreItems
 
   const settle = useEffectEvent(() => {
-    if (folder) snap.confirmOpenedFolder(columnIndex, folder)
+    if (folder) snap.confirmOpenedFolder(columnIndex, folder.name)
     else if (isMissing) onMissing(columnIndex)
   })
 

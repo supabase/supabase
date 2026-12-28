@@ -11,7 +11,7 @@ import {
   DialogTitle,
 } from 'ui'
 
-import { StorageItem, StorageItemWithColumn } from '../Storage.types'
+import { OpenedFolder, StorageItemWithColumn } from '../Storage.types'
 import { MoveItemsFolderPicker } from './MoveItemsFolderPicker'
 import {
   getDestinationName,
@@ -27,7 +27,7 @@ interface MoveItemsModalProps {
   bucketName: string
   visible: boolean
   selectedItemsToMove: StorageItemWithColumn[]
-  openedFolders: readonly StorageItem[]
+  openedFolders: readonly OpenedFolder[]
   onSelectCancel: () => void
   onSelectMove: (path: string) => void
 }

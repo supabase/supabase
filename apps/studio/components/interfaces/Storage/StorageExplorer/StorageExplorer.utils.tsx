@@ -8,7 +8,7 @@ import {
   STORAGE_SORT_BY,
   STORAGE_SORT_BY_ORDER,
 } from '../Storage.constants'
-import { StorageItem, StorageItemMetadata } from '../Storage.types'
+import { OpenedFolder, StorageItem, StorageItemMetadata } from '../Storage.types'
 import { inverseValidObjectKeyRegex, validObjectKeyRegex } from '../Storage.utils'
 import {
   willRetainVersionOnWrite,
@@ -74,7 +74,7 @@ export function getStorageColumns(
 }
 
 export function getPathAlongFoldersToIndex(
-  state: Pick<StorageExplorerState, 'openedFolders'>,
+  state: { openedFolders: readonly OpenedFolder[] },
   index: number
 ): string {
   return state.openedFolders
@@ -223,7 +223,7 @@ export const getReplaceableFileNames = ({
 
 /** Bucket-relative path to an item */
 export function getStoragePathForItem(
-  openedFolders: readonly StorageItem[],
+  openedFolders: readonly OpenedFolder[],
   item: StorageItem & { columnIndex: number }
 ): string {
   const folders = openedFolders.slice(0, item.columnIndex).map((folder) => folder.name)
@@ -237,7 +237,7 @@ export function getStorageExplorerUrlForItem({
   projectRef,
   bucketId,
 }: {
-  openedFolders: readonly StorageItem[]
+  openedFolders: readonly OpenedFolder[]
   item: StorageItem & { columnIndex: number }
   projectRef: string
   bucketId: string
@@ -257,7 +257,7 @@ export function getStorageExplorerUrlForItem({
 }
 
 export const copyStoragePath = (
-  openedFolders: readonly StorageItem[],
+  openedFolders: readonly OpenedFolder[],
   item: StorageItem & { columnIndex: number }
 ) => {
   // Toast from the callback: the write is async and reports its own failures.
@@ -267,7 +267,7 @@ export const copyStoragePath = (
 }
 
 export const copyStorageExplorerUrl = (params: {
-  openedFolders: readonly StorageItem[]
+  openedFolders: readonly OpenedFolder[]
   item: StorageItem & { columnIndex: number }
   projectRef: string
   bucketId: string

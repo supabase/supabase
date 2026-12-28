@@ -3,8 +3,7 @@ import { http, HttpResponse } from 'msw'
 import { useSnapshot } from 'valtio'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { STORAGE_ROW_STATUS, STORAGE_ROW_TYPES } from '../Storage.constants'
-import type { StorageItem } from '../Storage.types'
+import { STORAGE_ROW_STATUS } from '../Storage.constants'
 import { useStorageExplorerActions } from './useStorageExplorerActions'
 import { useStorageExplorerColumn } from './useStorageExplorerColumn'
 import { getQueryClient } from '@/data/query-client'
@@ -31,18 +30,6 @@ const listedObject = (name: string) => ({
   updated_at: '2024-01-01T00:00:00Z',
   last_accessed_at: '2024-01-01T00:00:00Z',
   metadata: { size: 1, mimetype: 'image/png' },
-})
-
-const folderItem = (name: string): StorageItem => ({
-  id: null,
-  name,
-  type: STORAGE_ROW_TYPES.FOLDER,
-  status: STORAGE_ROW_STATUS.READY,
-  metadata: null,
-  isCorrupted: false,
-  created_at: null,
-  updated_at: null,
-  last_accessed_at: null,
 })
 
 let state: StorageExplorerState
@@ -75,7 +62,7 @@ beforeEach(() => {
     resumableUploadUrl: '',
     clientEndpoint: CLIENT_ENDPOINT,
   })
-  state.openedFolders = [folderItem('docs')]
+  state.openedFolders = [{ name: 'docs' }]
   store.current = state
 
   addAPIMock({
