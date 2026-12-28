@@ -20,6 +20,21 @@ test('improved email search count uses plain email and raw bounds', () => {
   expect(sql).not.toContain('lower(email)')
 })
 
+test('improved email search count includes verification and provider filters', () => {
+  const sql = getUsersCountSQL({
+    keywords: 'John',
+    column: 'email',
+    improvedSearchEnabled: true,
+    filter: 'verified',
+    providers: ['google'],
+    forceExactCount: true,
+  })
+  expect(sql).toContain(`email >= 'John'`)
+  expect(sql).toContain(`email < 'Joho'`)
+  expect(sql).toContain(`email_confirmed_at IS NOT NULL or phone_confirmed_at IS NOT NULL`)
+  expect(sql).toContain(`(raw_app_meta_data->>'providers')::jsonb ?| array['google']`)
+})
+
 test('legacy email search count uses lower(email) and lowercased bounds', () => {
   const sql = getUsersCountSQL({
     keywords: 'John',
@@ -28,6 +43,19 @@ test('legacy email search count uses lower(email) and lowercased bounds', () => 
   })
   expect(sql).toContain(`lower(email) >= 'john'`)
   expect(sql).toContain(`lower(email) < 'joho'`)
+})
+
+test('legacy optimized email count ignores verification and provider filters', () => {
+  const sql = getUsersCountSQL({
+    keywords: 'John',
+    column: 'email',
+    filter: 'verified',
+    providers: ['google'],
+    forceExactCount: true,
+  })
+  expect(sql).toContain(`lower(email) >= 'john'`)
+  expect(sql).not.toContain('email_confirmed_at')
+  expect(sql).not.toContain('raw_app_meta_data')
 })
 
 const withTestDatabase = (

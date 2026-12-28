@@ -1,6 +1,7 @@
 import { randomUUID } from 'crypto'
 import { afterAll, expect, test } from 'vitest'
 
+import { getUsersCountSQL } from '../../../src/sql/studio/auth/get-users-count'
 import { getPaginatedUsersSQL } from '../../../src/sql/studio/auth/get-users-paginated'
 import { cleanupRoot, createDatabaseWithAuthSchema, createTestDatabase } from '../../db/utils'
 
@@ -341,6 +342,35 @@ withTestDatabase('includes provider information from identities', async ({ execu
   expect(result[0].providers).toContain('google')
   expect(result[0].providers).toContain('github')
 })
+
+withTestDatabase(
+  'improved email search count matches filtered listing results',
+  async ({ executeQuery }) => {
+    await executeQuery(`
+    INSERT INTO auth.users (id, email, email_confirmed_at, raw_app_meta_data, created_at)
+    VALUES
+      ('${randomUUID()}', 'John.google@supabase.io', NOW(), '{"providers": ["google"]}', NOW()),
+      ('${randomUUID()}', 'John.github@supabase.io', NOW(), '{"providers": ["github"]}', NOW()),
+      ('${randomUUID()}', 'John.unverified@supabase.io', NULL, '{"providers": ["google"]}', NOW())
+  `)
+
+    const search = {
+      column: 'email' as const,
+      keywords: 'John',
+      improvedSearchEnabled: true,
+      providers: ['google'],
+    }
+    const listing = await executeQuery<Array<{ email: string }>>(
+      getPaginatedUsersSQL({ ...search, verified: 'verified', sort: 'created_at', order: 'desc' })
+    )
+    const count = await executeQuery<Array<{ count: number }>>(
+      getUsersCountSQL({ ...search, filter: 'verified', forceExactCount: true })
+    )
+
+    expect(listing.map((user) => user.email)).toEqual(['John.google@supabase.io'])
+    expect(count[0].count).toBe(listing.length)
+  }
+)
 
 // Pure SQL-string tests: no database needed. The optimized email search
 // compares lower(email) against the keyword range, so the bounds must be

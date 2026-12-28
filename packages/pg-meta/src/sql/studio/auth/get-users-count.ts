@@ -79,7 +79,11 @@ export const getUsersCountSQL = ({
         safeSql`id::text ilike ${escapedFilterKeywords} or email ilike ${escapedFilterKeywords} or phone ilike ${escapedFilterKeywords}`
       )
     }
+  }
 
+  // Improved email searches can combine the prefix with verification and provider filters.
+  // Legacy optimized searches deliberately ignore those filters, just like their listing.
+  if (!optimizedSearchMode || (column === 'email' && improvedSearchEnabled)) {
     if (filter === 'verified') {
       conditions.push(safeSql`email_confirmed_at IS NOT NULL or phone_confirmed_at IS NOT NULL`)
     } else if (filter === 'anonymous') {
