@@ -37,3 +37,30 @@ Supabase Auth does not manage refreshing the provider token for the user. Your a
 - Additional scopes need to be specified in order for the OAuth provider to return a refresh token.
 
 Provider tokens are intentionally not stored in your project's database. This is because provider tokens give access to potentially sensitive user data in third-party systems. Different applications have different needs, and one application's OAuth scopes may be significantly more permissive than another. If you want to use the provider token outside of the browser that completed the OAuth flow, it is recommended to send it to a trusted and secure server you control.
+
+## User metadata from OAuth providers
+
+When a user signs in with an OAuth provider, Supabase Auth stores profile attributes returned by the provider in `auth.users.raw_user_meta_data` (exposed on the client as `user.user_metadata`).
+
+The exact fields depend on the provider, the scopes you request, and what the user shares. Do not assume optional fields such as `user_name` or `full_name` are always present—use nullable columns or fallbacks in database triggers that copy profile data into your own tables.
+
+Commonly populated fields include:
+
+| Field | Description | Notes |
+| --- | --- | --- |
+| `email` | User's email address | Present when the provider returns an email for the requested scopes. |
+| `email_verified` | Whether the provider verified the email | Boolean. |
+| `phone_verified` | Whether the provider verified the phone number | Boolean when provided. |
+| `sub` / `provider_id` | Provider's unique identifier for the user | String. |
+| `name` / `full_name` | User's display or full name | Varies by provider (for example, Google, GitHub, Discord). |
+| `avatar_url` / `picture` | URL to the user's profile image | Varies by provider. |
+| `user_name` / `preferred_username` | Handle or username | Returned by providers such as GitHub; not returned by Google. |
+
+To inspect the exact JSON stored for a user in your project, query `auth.users.raw_user_meta_data` as shown in [Managing user data](/docs/guides/auth/managing-user-data#viewing-user-metadata).
+
+<Admonition type="caution">
+
+Users can edit their own `user_metadata` via `updateUser()`. Never use `user_metadata` (or `raw_user_meta_data`) in RLS policies or authorization checks.
+
+</Admonition>
+
