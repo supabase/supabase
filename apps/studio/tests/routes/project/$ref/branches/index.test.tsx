@@ -45,6 +45,7 @@ const PREVIEW_BRANCH = createTestBranch({
 
 const PREVIEW_BRANCH_DETAIL: components['schemas']['BranchDetailResponse_Output'] = {
   ref: BRANCH_TEST_SCOPE.branchRef,
+  region: 'us-east-1',
   postgres_version: '15.1.0',
   postgres_engine: '15',
   release_channel: 'ga',

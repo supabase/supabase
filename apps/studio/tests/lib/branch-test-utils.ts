@@ -16,6 +16,7 @@ export const createTestBranch = (overrides: Partial<Branch> = {}): Branch => ({
   parent_project_ref: 'parent-ref',
   persistent: false,
   project_ref: 'branch-ref',
+  region: 'us-east-1',
   status: 'MIGRATIONS_PASSED',
   updated_at: '2026-01-01T00:00:00Z',
   with_data: false,
