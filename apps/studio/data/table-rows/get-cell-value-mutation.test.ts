@@ -15,9 +15,9 @@ describe('getCellValueSql', () => {
     expect(sql).not.toContain('::text')
   })
 
-  it('casts the column to text under its own name when asText is set', () => {
-    expect(getCellValueSql({ ...base, asText: true })).toContain(
-      'select meta::text as meta from public.docs'
+  it.each(['text', 'text[]'] as const)('casts the column to %s under its own name', (castTo) => {
+    expect(getCellValueSql({ ...base, castTo })).toContain(
+      `select meta::${castTo} as meta from public.docs`
     )
   })
 })

@@ -10,6 +10,11 @@ import { RoleImpersonationState, wrapWithRoleImpersonation } from '@/lib/role-im
 import { isRoleImpersonationEnabled } from '@/state/role-impersonation-state'
 import type { UseCustomMutationOptions } from '@/types'
 
+const CASTS = {
+  text: safeSql`::text`,
+  'text[]': safeSql`::text[]`,
+}
+
 export type GetCellValueVariables = {
   projectRef: string
   connectionString?: string | null
@@ -18,21 +23,21 @@ export type GetCellValueVariables = {
   pkMatch: { [key: string]: any }
   roleImpersonationState?: RoleImpersonationState
   /**
-   * Return the value as text. For json/jsonb columns this keeps the exact JSON text, whereas the
-   * default returns a parsed value that can lose number precision.
+   * Return the value as text, or an array with its entries as text. This keeps the exact JSON text
+   * and numbers, whereas the default returns parsed values that can lose number precision.
    */
-  asText?: boolean
+  castTo?: keyof typeof CASTS
 }
 
 export function getCellValueSql({
   table,
   column,
   pkMatch,
-  asText = false,
-}: Pick<GetCellValueVariables, 'table' | 'column' | 'pkMatch' | 'asText'>) {
+  castTo,
+}: Pick<GetCellValueVariables, 'table' | 'column' | 'pkMatch' | 'castTo'>) {
   return new Query()
     .from(table.name, table.schema ?? undefined)
-    .select(asText ? safeSql`${ident(column)}::text as ${ident(column)}` : ident(column))
+    .select(castTo ? safeSql`${ident(column)}${CASTS[castTo]} as ${ident(column)}` : ident(column))
     .match(pkMatch)
     .toSql()
 }
@@ -44,10 +49,10 @@ export async function getCellValue({
   column,
   pkMatch,
   roleImpersonationState,
-  asText,
+  castTo,
 }: GetCellValueVariables) {
   const sql = wrapWithRoleImpersonation(
-    getCellValueSql({ table, column, pkMatch, asText }),
+    getCellValueSql({ table, column, pkMatch, castTo }),
     roleImpersonationState
   )
   const { result } = await executeSql({

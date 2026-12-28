@@ -49,18 +49,18 @@ export const hydrateTruncatedRows = async ({
    */
   jsonAsText?: boolean
 }): Promise<HydrateTruncatedRowsResult> => {
-  const textColumns = new Set(
-    jsonAsText
-      ? table.columns
-          .filter((col) => col.format?.includes('json') && col.dataType !== 'ARRAY')
-          .map((col) => col.name)
-      : []
-  )
+  // Fetch values in the form the grid carries them, see getTableRowsSql
+  const getCast = (columnName: string) => {
+    const column = table.columns.find((col) => col.name === columnName)
+    const isJson = column?.format?.includes('json')
+    if (column?.dataType === 'ARRAY') return isJson ? undefined : 'text[]'
+    return isJson && jsonAsText ? 'text' : undefined
+  }
+
   const jobs: { rowIdx: number; column: string }[] = []
   rows.forEach((row, rowIdx) => {
     Object.keys(row).forEach((column) => {
-      const value = row[column]
-      if (typeof value === 'string' && isValueTruncated(value)) {
+      if (isValueTruncated(row[column])) {
         jobs.push({ rowIdx, column })
       }
     })
@@ -90,7 +90,7 @@ export const hydrateTruncatedRows = async ({
           column,
           pkMatch,
           roleImpersonationState,
-          asText: textColumns.has(column),
+          castTo: getCast(column),
         })
       })
     )

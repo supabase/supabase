@@ -365,6 +365,29 @@ describe('isValueTruncated', () => {
     expect(isValueTruncated('[{"data": "normal", "truncated": false}]')).toBe(false)
     expect(isValueTruncated('{"truncated": true}')).toBe(false)
   })
+
+  describe('arrays, as the grid carries them', () => {
+    const items = Array.from({ length: MAX_ARRAY_SIZE }, (_, i) => `item ${i}`)
+
+    it.each([
+      ['cut to MAX_ARRAY_SIZE entries', [...items, '...']],
+      ['cut and containing nulls', [...items.map((item, i) => (i % 2 ? item : null)), '...']],
+      ['cut multidimensional', [...items.map((item) => [item, item]), ['...', '...']]],
+      ['cut json', [...items.map((item) => ({ item })), { truncated: true }]],
+      ['complete but with the marker added', ['a'.repeat(6000), 'b'.repeat(6000), '...']],
+    ])('flags an array %s', (_, value) => {
+      expect(isValueTruncated(value)).toBe(true)
+    })
+
+    it.each([
+      ['empty', []],
+      ['empty multidimensional', [[]]],
+      ['complete', items],
+      ['small and genuinely ending in an ellipsis', ['to', 'be', 'continued', '...']],
+    ])('does not flag an array that is %s', (_, value) => {
+      expect(isValueTruncated(value)).toBe(false)
+    })
+  })
 })
 
 describe('convertByteaToHex', () => {
