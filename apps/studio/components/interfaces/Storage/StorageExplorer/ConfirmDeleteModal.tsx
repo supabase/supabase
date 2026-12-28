@@ -3,18 +3,15 @@ import ConfirmationModal from 'ui-patterns/Dialogs/ConfirmationModal'
 
 import { STORAGE_ROW_TYPES } from '../Storage.constants'
 import { getBucketVersioningState, isVersioningActive } from '../StorageVersioning.constants'
+import { useStorageExplorerActions } from './useStorageExplorerActions'
 import { useIsStorageVersioningEnabled } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
 import { useStorageExplorerStateSnapshot } from '@/state/storage-explorer'
 
 export const ConfirmDeleteModal = () => {
   const [deleting, setDeleting] = useState(false)
-  const {
-    selectedBucket,
-    selectedItemsToDelete,
-    deleteFolder,
-    deleteFiles,
-    setSelectedItemsToDelete,
-  } = useStorageExplorerStateSnapshot()
+  const { selectedBucket, selectedItemsToDelete, setSelectedItemsToDelete } =
+    useStorageExplorerStateSnapshot()
+  const { deleteFolder, deleteFiles } = useStorageExplorerActions()
 
   const isStorageVersioningEnabled = useIsStorageVersioningEnabled()
   // Only an enabled bucket soft-deletes. A suspended bucket still writes a delete marker,

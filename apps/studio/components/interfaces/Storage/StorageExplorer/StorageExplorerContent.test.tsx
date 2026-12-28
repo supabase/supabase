@@ -33,6 +33,9 @@ vi.mock('./ArchivedFilesContext', () => ({
     selectedArchivedObject: undefined,
   }),
 }))
+vi.mock('./useStorageExplorerActions', () => ({
+  useStorageExplorerActions: () => ({ moveFiles: mocks.moveFiles }),
+}))
 vi.mock('./useStorageExplorerShortcuts', () => ({ useStorageExplorerShortcuts: vi.fn() }))
 vi.mock('./useUploadConflictPrompt', () => ({
   useUploadConflictPrompt: () => ({
@@ -155,7 +158,6 @@ beforeEach(() => {
     getColumnPathAt: () => undefined,
     getColumnItems: () => undefined,
     uploadFiles: mocks.uploadFiles,
-    moveFiles: mocks.moveFiles,
     setSelectedItems: mocks.setSelectedItems,
     setSelectedItemsToMove: mocks.setSelectedItemsToMove,
     setIsSearching: vi.fn(),

@@ -1,10 +1,14 @@
 import { waitFor } from '@testing-library/react'
-import { HttpResponse } from 'msw'
+import { http, HttpResponse } from 'msw'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { getAllItemsAlongFolder, moveObjectsWithRetry } from './storageExplorerBulk.utils'
+import {
+  getAllItemsAlongFolder,
+  moveObjectsWithRetry,
+  validateParentFolderEmpty,
+} from './storageExplorerBulk.utils'
 import type { StorageObjectsPage } from '@/data/storage/bucket-objects-infinite-query'
-import { addAPIMock } from '@/tests/lib/msw'
+import { addAPIMock, mswServer, type APIErrorBody } from '@/tests/lib/msw'
 
 describe('getAllItemsAlongFolder', () => {
   it('follows cursor pages and recurses into subfolders, dropping full paths to bare names', async () => {
@@ -180,5 +184,62 @@ describe('moveObjectsWithRetry', () => {
 
     await expect(result).resolves.toEqual({ failedFiles: 1 })
     expect(attempts).toEqual([MOVES[0], MOVES[0], MOVES[0], MOVES[1]])
+  })
+})
+
+describe('validateParentFolderEmpty', () => {
+  const CLIENT_ENDPOINT = 'https://test-ref.storage.test'
+  let uploads: string[]
+
+  const run = () =>
+    validateParentFolderEmpty({
+      projectRef: 'test-ref',
+      bucket: { id: 'bucket-a', name: 'bucket-a' },
+      clientEndpoint: CLIENT_ENDPOINT,
+      parentFolderPrefix: 'docs',
+    })
+
+  beforeEach(() => {
+    uploads = []
+    addAPIMock({
+      method: 'post',
+      path: '/platform/projects/:ref/api-keys/temporary',
+      response: { api_key: 'temporary-key' },
+    })
+    mswServer.use(
+      http.post(`${CLIENT_ENDPOINT}/storage/v1/object/bucket-a/*`, ({ request }) => {
+        uploads.push(new URL(request.url).pathname)
+        return HttpResponse.json({})
+      })
+    )
+  })
+
+  it.each([
+    ['is left empty', [], ['/storage/v1/object/bucket-a/docs/.emptyFolderPlaceholder']],
+    ['still has a subfolder', [{ name: 'docs/inner/' }], []],
+  ])('reinstates the placeholder only if the folder %s', async (_, folders, expected) => {
+    addAPIMock({
+      method: 'post',
+      path: '/platform/storage/:ref/buckets/:id/objects/list-v2',
+      response: () =>
+        HttpResponse.json<StorageObjectsPage>({ folders, objects: [], hasNext: false }),
+    })
+
+    await run()
+
+    expect(uploads).toEqual(expected)
+  })
+
+  // The delete it follows has already succeeded
+  it('does not reject when the folder cannot be listed', async () => {
+    addAPIMock({
+      method: 'post',
+      path: '/platform/storage/:ref/buckets/:id/objects/list-v2',
+      response: () =>
+        HttpResponse.json<APIErrorBody>({ message: 'Listing failed' }, { status: 400 }),
+    })
+
+    await expect(run()).resolves.toBeUndefined()
+    expect(uploads).toEqual([])
   })
 })

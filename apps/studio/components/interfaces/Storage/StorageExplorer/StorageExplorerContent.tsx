@@ -16,6 +16,7 @@ import { PreviewPane } from './PreviewPane'
 import { getStorageColumns } from './StorageExplorer.utils'
 import { useStorageExplorerNavigation } from './StorageExplorerNavigation'
 import { UploadConflictModal } from './UploadConflictModal'
+import { useStorageExplorerActions } from './useStorageExplorerActions'
 import { useStorageExplorerShortcuts } from './useStorageExplorerShortcuts'
 import { useUploadConflictPrompt } from './useUploadConflictPrompt'
 import { useIsStorageVersioningEnabled } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
@@ -41,11 +42,11 @@ export const StorageExplorerContent = ({
     getColumnItems,
     getColumnPathAt,
     uploadFiles,
-    moveFiles,
     setSelectedItems,
     setSelectedItemsToMove,
     setIsSearching,
   } = useStorageExplorerStateSnapshot()
+  const { moveFiles } = useStorageExplorerActions()
   const columns = useMemo(
     () => getStorageColumns({ selectedBucket, openedFolders }),
     [selectedBucket, openedFolders]

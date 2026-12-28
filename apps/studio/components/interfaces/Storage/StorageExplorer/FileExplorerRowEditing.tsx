@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { STORAGE_ROW_STATUS, STORAGE_ROW_TYPES, STORAGE_VIEWS } from '../Storage.constants'
 import { StorageItem } from '../Storage.types'
 import { StorageRowIcon } from '../StorageRowIcon'
+import { useStorageExplorerActions } from './useStorageExplorerActions'
 import { useStorageExplorerStateSnapshot } from '@/state/storage-explorer'
 
 export interface FileExplorerRowEditingProps {
@@ -19,8 +20,8 @@ export const FileExplorerRowEditing = ({
   columnIndex,
   style,
 }: FileExplorerRowEditingProps) => {
-  const { renameFile, renameFolder, addNewFolder, updateRowStatus } =
-    useStorageExplorerStateSnapshot()
+  const { updateRowStatus } = useStorageExplorerStateSnapshot()
+  const { renameFile, renameFolder, addNewFolder } = useStorageExplorerActions()
 
   const inputRef = useRef<any>(null)
   const [itemName, setItemName] = useState(item.name)
