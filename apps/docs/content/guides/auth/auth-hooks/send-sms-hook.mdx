@@ -313,6 +313,8 @@ create table job_queue (
 
 Create the hook:
 
+If you created `send_sms` from an earlier version of this example, run `drop function send_sms(jsonb);` first. `create or replace function` can't change the return type of a function.
+
 ```sql
 create or replace function send_sms(event jsonb) returns jsonb as $$
 declare
