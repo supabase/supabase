@@ -70,6 +70,7 @@ describe('api/self-hosted/util', () => {
     beforeEach(() => {
       vi.resetModules()
       vi.unstubAllEnvs()
+      vi.stubEnv('POSTGRES_PASSWORD_READ_ONLY', '')
     })
 
     it('should build connection string with read-write user', async () => {

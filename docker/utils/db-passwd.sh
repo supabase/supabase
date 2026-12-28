@@ -12,8 +12,8 @@
 # - POSIX shell compatibility
 # - No hardcoded values for database service and admin user
 # - Use .env for the admin user and database service port
-# - Set a separate password for supabase_read_only_user, and only if .env has
-#   POSTGRES_PASSWORD_READ_ONLY
+# - Change the password of supabase_read_only_user only if the role already has
+#   one and .env has POSTGRES_PASSWORD_READ_ONLY
 # - Print all values and confirm before updating
 # - Stop on any errors
 #
@@ -39,11 +39,6 @@ new_passwd="$(openssl rand -hex 16)"
 # If replacing with a custom password, avoid using @/?#:&
 # https://supabase.com/docs/guides/database/postgres/roles#passwords
 # new_passwd="d0notUseSpecialSymbolsForPq123-"
-
-new_read_only_passwd=""
-if grep -q "^POSTGRES_PASSWORD_READ_ONLY=" .env; then
-    new_read_only_passwd="$(openssl rand -hex 16)"
-fi
 
 # Check Postgres service
 db_image_prefix="supabase.postgres:"
@@ -96,6 +91,22 @@ if ! test -t 0; then
     exit 0
 fi
 
+# Without a password the read-only role can't log in. Don't turn that on here.
+read_only_role_has_passwd=$(docker compose exec -T "$db_srv_name" \
+  psql -U "$db_admin_user" -d "_supabase" -tAc \
+  "select 1 from pg_authid where rolname = 'supabase_read_only_user' and rolpassword is not null" \
+  < /dev/null)
+
+new_read_only_passwd=""
+read_only_sql=""
+env_updates="s|^POSTGRES_PASSWORD=.*$|POSTGRES_PASSWORD=$new_passwd|"
+if [ "$read_only_role_has_passwd" = "1" ] && grep -q "^POSTGRES_PASSWORD_READ_ONLY=" .env; then
+    new_read_only_passwd="$(openssl rand -hex 16)"
+    read_only_sql="alter user supabase_read_only_user with password '${new_read_only_passwd}';"
+    env_updates="$env_updates
+s|^POSTGRES_PASSWORD_READ_ONLY=.*$|POSTGRES_PASSWORD_READ_ONLY=$new_read_only_passwd|"
+fi
+
 echo "New database password: $new_passwd"
 if [ -n "$new_read_only_passwd" ]; then
     echo "New read-only role password: $new_read_only_passwd"
@@ -129,19 +140,7 @@ alter user supabase_auth_admin with password '${new_passwd}';
 alter user supabase_functions_admin with password '${new_passwd}';
 alter user supabase_replication_admin with password '${new_passwd}';
 alter user supabase_storage_admin with password '${new_passwd}';
-
--- Databases created with older images may not have this role
-DO \$\$
-BEGIN
-  IF '${new_read_only_passwd}' <> '' AND EXISTS (
-    SELECT 1
-    FROM pg_roles
-    WHERE rolname = 'supabase_read_only_user'
-  ) THEN
-    ALTER USER supabase_read_only_user WITH PASSWORD '${new_read_only_passwd}';
-  END IF;
-END
-\$\$;
+${read_only_sql}
 
 DROP SCHEMA _supavisor CASCADE;
 create schema if not exists _supavisor;
@@ -169,11 +168,7 @@ END
 EOF
 
 echo "Updating database passwords in .env..."
-sed \
-    -i.old \
-    -e "s|^POSTGRES_PASSWORD=.*$|POSTGRES_PASSWORD=$new_passwd|" \
-    -e "s|^POSTGRES_PASSWORD_READ_ONLY=.*$|POSTGRES_PASSWORD_READ_ONLY=$new_read_only_passwd|" \
-    .env
+sed -i.old "$env_updates" .env
 
 echo ""
 echo "Success. To update and restart containers use:"

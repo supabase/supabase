@@ -40,7 +40,6 @@
         "PGRST_DB_MAX_ROWS",
         "PGRST_DB_EXTRA_SEARCH_PATH",
         "POSTGRES_PASSWORD",
-        "POSTGRES_PASSWORD_READ_ONLY",
         "POSTGRES_HOST",
         "POSTGRES_USER_READ_WRITE",
         "POSTGRES_USER_READ_ONLY",
@@ -103,6 +102,7 @@
         "EDGE_FUNCTIONS_MANAGEMENT_FOLDER",
         "S3_PROTOCOL_ACCESS_KEY_ID",
         "S3_PROTOCOL_ACCESS_KEY_SECRET",
+        "POSTGRES_PASSWORD_READ_ONLY",
       ],
       "outputs": [
         // TanStack Start via Nitro: node server and Vercel Build Output.
