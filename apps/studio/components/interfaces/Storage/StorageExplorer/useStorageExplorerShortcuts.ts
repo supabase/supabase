@@ -25,7 +25,7 @@ export function useStorageExplorerShortcuts({ onClearSearch }: UseStorageExplore
     setSelectedItemsToMove,
     downloadFile,
     downloadSelectedFiles,
-    refreshAll,
+    refetchAllOpenedFolders,
   } = useStorageExplorerStateSnapshot()
 
   const { clearPreviewedFile } = useStorageExplorerNavigation()
@@ -33,7 +33,7 @@ export function useStorageExplorerShortcuts({ onClearSearch }: UseStorageExplore
   const { can: canUpdateFiles } = useAsyncCheckPermissionsV2(FGA_PERMISSIONS.PROJECT.STORAGE_WRITE)
 
   useShortcut(SHORTCUT_IDS.STORAGE_EXPLORER_REFRESH, () => {
-    refreshAll()
+    refetchAllOpenedFolders()
   })
 
   useShortcut(

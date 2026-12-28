@@ -10,8 +10,13 @@ import { useStorageExplorerStateSnapshot } from '@/state/storage-explorer'
 
 export const StorageExplorer = () => {
   const { ref, bucketId } = useParams()
-  const { selectedBucket, debouncedSearchString, itemSearchString, setItemSearchString } =
-    useStorageExplorerStateSnapshot()
+  const {
+    selectedBucket,
+    restoredBucketId,
+    debouncedSearchString,
+    itemSearchString,
+    setItemSearchString,
+  } = useStorageExplorerStateSnapshot()
   useProjectStorageConfigQuery({ projectRef: ref }, { enabled: IS_PLATFORM })
   const { data: bucket, isLoading: isBucketQueryLoading } = useSelectedBucket()
 
@@ -34,7 +39,7 @@ export const StorageExplorer = () => {
           <StorageExplorerContent
             itemSearchString={itemSearchString}
             setItemSearchString={setItemSearchString}
-            isLoading={!isBucketReady}
+            isLoading={!isBucketReady || restoredBucketId !== selectedBucket.id}
           />
         </StorageExplorerNavigationProvider>
       </div>

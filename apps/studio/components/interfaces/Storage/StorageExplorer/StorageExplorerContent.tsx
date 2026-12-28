@@ -1,5 +1,5 @@
 import { compact, get, isEmpty, uniqBy } from 'lodash'
-import { useCallback } from 'react'
+import { useCallback, useMemo } from 'react'
 import { Admonition } from 'ui-patterns/Admonition'
 
 import { STORAGE_ROW_TYPES } from '../Storage.constants'
@@ -13,6 +13,7 @@ import { FileExplorerHeader } from './FileExplorerHeader'
 import { FileExplorerHeaderSelection } from './FileExplorerHeaderSelection'
 import { MoveItemsModal } from './MoveItemsModal'
 import { PreviewPane } from './PreviewPane'
+import { getStorageColumns } from './StorageExplorer.utils'
 import { useStorageExplorerNavigation } from './StorageExplorerNavigation'
 import { UploadConflictModal } from './UploadConflictModal'
 import { useStorageExplorerShortcuts } from './useStorageExplorerShortcuts'
@@ -33,18 +34,22 @@ export const StorageExplorerContent = ({
 }: StorageExplorerContentProps) => {
   const {
     projectRef,
-    columns,
     openedFolders,
     selectedItems,
     selectedItemsToMove,
     selectedBucket,
-    fetchMoreFolderContents,
+    getColumnItems,
+    getColumnPathAt,
     uploadFiles,
     moveFiles,
     setSelectedItems,
     setSelectedItemsToMove,
     setIsSearching,
   } = useStorageExplorerStateSnapshot()
+  const columns = useMemo(
+    () => getStorageColumns({ selectedBucket, openedFolders }),
+    [selectedBucket, openedFolders]
+  )
   const { truncateToColumn } = useStorageExplorerNavigation()
   const { isOverlayEnabled, isListingTruncated, selectedArchivedObject } = useArchivedFilesContext()
   const isStorageVersioningEnabled = useIsStorageVersioningEnabled()
@@ -61,9 +66,10 @@ export const StorageExplorerContent = ({
   /** [Joshen] We'll only support checkbox selection for files ONLY */
 
   const onSelectAllItemsInColumn = (columnIndex: number) => {
-    const columnFiles = columns[columnIndex].items
+    const columnPath = getColumnPathAt(columnIndex)
+    const columnFiles = ((columnPath === undefined ? undefined : getColumnItems(columnPath)) ?? [])
       // An archived row has no live object, so the bulk actions have nothing to act on.
-      .filter((item) => item.type === STORAGE_ROW_TYPES.FILE && item.archived === undefined)
+      .filter((item) => item.type === STORAGE_ROW_TYPES.FILE && item.id && !item.archived)
       .map((item) => {
         return { ...item, columnIndex }
       })
@@ -134,9 +140,6 @@ export const StorageExplorerContent = ({
           onFilesUpload={onFilesUpload}
           onSelectAllItemsInColumn={onSelectAllItemsInColumn}
           onSelectColumnEmptySpace={truncateToColumn}
-          onColumnLoadMore={(index, column) =>
-            fetchMoreFolderContents({ index, column, searchString: itemSearchString })
-          }
         />
         {selectedArchivedObject !== undefined ? <ArchivedFilePreviewPane /> : <PreviewPane />}
       </div>

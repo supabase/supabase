@@ -57,6 +57,22 @@ export function getStorageItemPath(
   return folderPath.length > 0 ? `${folderPath}/${item.name}` : item.name
 }
 
+/** A column of the explorer: the bucket root, then one per opened folder. */
+export type StorageColumnRef = { name: string; path: string }
+
+/** Columns follow `openedFolders` exactly, so there is no separate column state to keep in step. */
+export function getStorageColumns(
+  state: Pick<StorageExplorerState, 'openedFolders' | 'selectedBucket'>
+): StorageColumnRef[] {
+  return [
+    { name: state.selectedBucket.name, path: '' },
+    ...state.openedFolders.map((folder, index) => ({
+      name: folder.name,
+      path: getPathAlongFoldersToIndex(state, index + 1),
+    })),
+  ]
+}
+
 export function getPathAlongFoldersToIndex(
   state: Pick<StorageExplorerState, 'openedFolders'>,
   index: number
@@ -103,7 +119,7 @@ export function validateFolderName(name: string): string | null {
  * When `columnIndex` is omitted it defaults to the last column.
  */
 export function sanitizeNameForDuplicateInColumn(
-  state: Pick<StorageExplorerState, 'columns' | 'getColumnItems'>,
+  state: Pick<StorageExplorerState, 'getColumnPathAt' | 'getColumnItems'>,
   {
     columnIndex,
     ...options
@@ -112,15 +128,15 @@ export function sanitizeNameForDuplicateInColumn(
     columnIndex?: number
     autofix?: boolean
     /**
-     * Names that are taken in the destination but absent from `state.columns` — archived
+     * Names that are taken in the destination but absent from the column's listing — archived
      * objects, which only exist in the rendered overlay.
      */
     reservedNames?: string[]
   }
 ): string | null {
-  const columnIndex_ = columnIndex !== undefined ? columnIndex : state.columns.length - 1
+  const path = state.getColumnPathAt(columnIndex)
   return sanitizeNameForDuplicate(
-    state.getColumnItems(state.columns[columnIndex_].path) ?? [],
+    (path === undefined ? undefined : state.getColumnItems(path)) ?? [],
     options
   )
 }

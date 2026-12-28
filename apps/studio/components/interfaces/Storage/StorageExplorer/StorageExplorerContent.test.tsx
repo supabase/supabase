@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { STORAGE_ROW_STATUS, STORAGE_ROW_TYPES } from '../Storage.constants'
-import type { StorageColumn, StorageItem } from '../Storage.types'
+import type { StorageItem } from '../Storage.types'
 import { StorageExplorerContent } from './StorageExplorerContent'
 
 const mocks = vi.hoisted(() => ({
@@ -12,7 +12,6 @@ const mocks = vi.hoisted(() => ({
   promptForConflicts: vi.fn(),
   uploadFiles: vi.fn(),
   moveFiles: vi.fn(),
-  fetchMoreFolderContents: vi.fn(),
   setSelectedItems: vi.fn(),
   setSelectedItemsToMove: vi.fn(),
   truncateToColumn: vi.fn(),
@@ -48,11 +47,8 @@ vi.mock('./FileExplorer', () => ({
   FileExplorer: (props: {
     onFilesUpload: (event: unknown, columnIndex?: number) => Promise<void>
     onSelectAllItemsInColumn: (columnIndex: number) => void
-    onColumnLoadMore: (index: number, column: StorageColumn) => void
-    columns: StorageColumn[]
   }) => (
     <div>
-      <button onClick={() => props.onColumnLoadMore(1, props.columns[1])}>load more</button>
       <button onClick={() => props.onSelectAllItemsInColumn(0)}>select all</button>
       <button
         onClick={() =>
@@ -130,15 +126,10 @@ function makeItem(name: string, overrides: Partial<StorageItem> = {}): StorageIt
   }
 }
 
-function makeColumn(items: StorageItem[]): StorageColumn {
-  return {
-    id: null,
-    name: 'my-bucket',
-    path: '',
-    status: STORAGE_ROW_STATUS.READY,
-    items,
-    cursor: null,
-  }
+/** Stands in for the store's per-path column cache. */
+function setColumnItems(items: StorageItem[]) {
+  mocks.snapshot.getColumnPathAt = (index: number) => (index === 0 ? '' : undefined)
+  mocks.snapshot.getColumnItems = (path: string) => (path === '' ? items : undefined)
 }
 
 function renderContent(itemSearchString = '') {
@@ -157,12 +148,12 @@ beforeEach(() => {
   PICKER_TARGET.value = 'C:\\photo.png'
   mocks.snapshot = {
     projectRef: 'abcdef',
-    columns: [makeColumn([]), makeColumn([])],
     openedFolders: [],
     selectedItems: [],
     selectedItemsToMove: [],
     selectedBucket: { id: 'my-bucket', name: 'my-bucket' },
-    fetchMoreFolderContents: mocks.fetchMoreFolderContents,
+    getColumnPathAt: () => undefined,
+    getColumnItems: () => undefined,
     uploadFiles: mocks.uploadFiles,
     moveFiles: mocks.moveFiles,
     setSelectedItems: mocks.setSelectedItems,
@@ -182,17 +173,6 @@ describe('StorageExplorerContent', () => {
     renderContent()
     expect(screen.getByText('selection header')).toBeInTheDocument()
     expect(screen.queryByText(/header search/)).not.toBeInTheDocument()
-  })
-
-  it('loads the next page of a column together with the current search string', async () => {
-    renderContent('cat')
-    await userEvent.click(screen.getByRole('button', { name: 'load more' }))
-
-    expect(mocks.fetchMoreFolderContents).toHaveBeenCalledWith({
-      index: 1,
-      column: (mocks.snapshot.columns as StorageColumn[])[1],
-      searchString: 'cat',
-    })
   })
 
   describe('upload', () => {
@@ -262,13 +242,11 @@ describe('StorageExplorerContent', () => {
 
   describe('select all in column', () => {
     it('selects the files of the column, leaving out folders and archived rows', async () => {
-      mocks.snapshot.columns = [
-        makeColumn([
-          makeItem('a.png'),
-          makeItem('docs', { type: STORAGE_ROW_TYPES.FOLDER }),
-          makeItem('old.png', { archived: { archivedObjectId: 'x' } }),
-        ]),
-      ]
+      setColumnItems([
+        makeItem('a.png'),
+        makeItem('docs', { type: STORAGE_ROW_TYPES.FOLDER }),
+        makeItem('old.png', { archived: { archivedObjectId: 'x' } }),
+      ])
       renderContent()
       await userEvent.click(screen.getByRole('button', { name: 'select all' }))
 
@@ -279,7 +257,7 @@ describe('StorageExplorerContent', () => {
 
     it('deselects them again when they are all selected already', async () => {
       const other = { ...makeItem('other.png'), columnIndex: 1 }
-      mocks.snapshot.columns = [makeColumn([makeItem('a.png')])]
+      setColumnItems([makeItem('a.png')])
       mocks.snapshot.selectedItems = [{ ...makeItem('a.png'), columnIndex: 0 }, other]
       renderContent()
       await userEvent.click(screen.getByRole('button', { name: 'select all' }))

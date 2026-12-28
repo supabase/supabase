@@ -1,4 +1,5 @@
 import { faker } from '@faker-js/faker'
+import { QueryClient } from '@tanstack/react-query'
 import { fireEvent, screen, waitFor } from '@testing-library/dom'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
@@ -7,7 +8,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { EmptyBucketModal } from './EmptyBucketModal'
 import { ProjectContextProvider } from '@/components/layouts/ProjectLayout/ProjectContext'
 import { Bucket } from '@/data/storage/buckets-query'
-import { render } from '@/tests/helpers'
+import { storageKeys } from '@/data/storage/keys'
+import { customRender as render } from '@/tests/lib/custom-render'
 import { addAPIMock } from '@/tests/lib/msw'
 
 const bucket: Bucket = {
@@ -78,9 +80,12 @@ describe(`EmptyBucketModal`, () => {
     // POST /platform/storage/:ref/buckets/:id/objects/list-v2
   })
 
-  it(`renders a confirmation dialog`, async () => {
+  it(`renders a confirmation dialog and refreshes the bucket's listings once emptied`, async () => {
     const onClose = vi.fn()
-    render(<Page onClose={onClose} />)
+    const queryClient = new QueryClient()
+    const listingKey = [...storageKeys.bucketObjects('default', bucket.id), '', 'listing']
+    queryClient.setQueryData(listingKey, { pages: [], pageParams: [] })
+    render(<Page onClose={onClose} />, { queryClient })
 
     const openButton = screen.getByRole(`button`, { name: `Open` })
     await userEvent.click(openButton)
@@ -91,5 +96,6 @@ describe(`EmptyBucketModal`, () => {
     fireEvent.click(confirmButton)
 
     await waitFor(() => expect(onClose).toHaveBeenCalledOnce())
+    expect(queryClient.getQueryState(listingKey)?.isInvalidated).toBe(true)
   })
 })

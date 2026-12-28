@@ -4,7 +4,6 @@ import {
   classifyError,
   classifyResponseError,
   classifySqlResponseError,
-  isRequestAborted,
   isUserFaultForSql,
   isUserFaultForValues,
   NETWORK_UNREACHABLE_MESSAGE,
@@ -433,23 +432,6 @@ describe('classifySqlResponseError', () => {
     const err = classifySqlResponseError(sqlBody, { origin: 'studio', queryName: 'tables' })
     expect(err.message).toBe(sqlBody.message)
     expect(err.sentryMessage).toBe('Postgres error 42702 in query tables')
-  })
-})
-
-describe('isRequestAborted', () => {
-  it('accepts raw aborts and RequestAborted errors', () => {
-    expect(isRequestAborted(new DOMException('aborted', 'AbortError'))).toBe(true)
-    expect(isRequestAborted(new RequestAbortedError({ message: 'aborted' }))).toBe(true)
-    expect(isRequestAborted(classifyError(new DOMException('aborted', 'AbortError')))).toBe(true)
-  })
-
-  it.each([
-    ['a platform error', new PlatformError({ code: 500 })],
-    ['a plain error', new Error('boom')],
-    ['undefined', undefined],
-    ['a string', 'AbortError'],
-  ])('rejects %s', (_, value) => {
-    expect(isRequestAborted(value)).toBe(false)
   })
 })
 

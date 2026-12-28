@@ -31,13 +31,16 @@ import {
   STORAGE_SORT_BY_ORDER,
   STORAGE_VIEWS,
 } from '../Storage.constants'
-import type { StorageColumn, StorageItemWithColumn } from '../Storage.types'
+import type { StorageItemWithColumn } from '../Storage.types'
 import { FileExplorerRow } from './FileExplorerRow'
 import { FileExplorerRowContextMenuProvider } from './FileExplorerRowContextMenu'
+import { useArchivedOverlaidItems } from './useArchivedOverlaidItems'
+import { useStorageExplorerColumn } from './useStorageExplorerColumn'
 import { useStoragePreference } from './useStoragePreference'
 import { InfiniteListDefault, LoaderForIconMenuItems } from '@/components/ui/InfiniteList'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { BASE_PATH } from '@/lib/constants'
+import { getErrorMessage } from '@/lib/get-error-message'
 import { formatBytes } from '@/lib/helpers'
 import { useStorageExplorerStateSnapshot } from '@/state/storage-explorer'
 
@@ -78,31 +81,47 @@ const DragOverOverlay = ({ isOpen, onDragLeave, onDrop, folderIsEmpty }: any) =>
 
 export interface FileExplorerColumnProps {
   index?: number
-  column: StorageColumn
+  /** Renders the loading state without fetching, while the bucket itself is still resolving. */
+  isLoading?: boolean
   fullWidth?: boolean
   selectedItems?: StorageItemWithColumn[]
   itemSearchString?: string
   onFilesUpload?: (event: any, index: number) => void
   onSelectAllItemsInColumn?: (index: number) => void
   onSelectColumnEmptySpace?: (index: number) => void
-  onColumnLoadMore?: (index: number, column: StorageColumn) => void
 }
 
 export const FileExplorerColumn = ({
   index = 0,
-  column,
+  isLoading = false,
   fullWidth = false,
   selectedItems = [],
   itemSearchString = '',
   onFilesUpload = noop,
   onSelectAllItemsInColumn = noop,
   onSelectColumnEmptySpace = noop,
-  onColumnLoadMore = noop,
 }: FileExplorerColumnProps) => {
   const [isDraggedOver, setIsDraggedOver] = useState(false)
   const fileExplorerColumnRef = useRef<any>(null)
 
   const snap = useStorageExplorerStateSnapshot()
+  const {
+    path,
+    items: columnRows,
+    isPending,
+    isLoadingError,
+    isFetchNextPageError,
+    error,
+    isFetching,
+    loadingFolderName,
+    hasMoreItems,
+    isLoadingMoreItems,
+    fetchNextPage,
+  } = useStorageExplorerColumn(index, { enabled: !isLoading })
+  const overlaidItems = useArchivedOverlaidItems(path, columnRows)
+  const items = isLoading ? [] : overlaidItems
+  const isColumnLoading = isLoading || isPending || isLoadingError
+  const hasLoaded = !isColumnLoading
   const { view, setSortByOrder, setSortBy, setView } = useStoragePreference(snap.projectRef)
   const { can: canUpdateStorage } = useAsyncCheckPermissionsV2(
     FGA_PERMISSIONS.PROJECT.STORAGE_WRITE
@@ -115,21 +134,29 @@ export const FileExplorerColumn = ({
         fileExplorerColumnRef.current.scrollTop += scrollHeight - clientHeight
       }
     }
-  }, [column])
+  }, [items])
 
   const haveSelectedItems = selectedItems.length > 0
-  const columnItemsId = column.items.map((item) => item.id)
-  const columnFiles = column.items.filter((item) => item.type === STORAGE_ROW_TYPES.FILE)
+  const columnItemsId = items.map((item) => item.id)
+  const columnFiles = items.filter(
+    (item) => item.type === STORAGE_ROW_TYPES.FILE && item.id && !item.archived
+  )
   const selectedItemsFromColumn = selectedItems.filter((item) => columnItemsId.includes(item.id))
   const selectedFilesFromColumn = selectedItemsFromColumn.filter(
     (item) => item.type === STORAGE_ROW_TYPES.FILE
   )
 
-  const columnItems = column.items.map((item, index) => ({ ...item, columnIndex: index }))
+  const columnItems = items.map((item) => ({
+    ...item,
+    columnIndex: index,
+    status:
+      item.type === STORAGE_ROW_TYPES.FOLDER && item.name === loadingFolderName
+        ? STORAGE_ROW_STATUS.LOADING
+        : item.status,
+  }))
   const columnItemsSize = sum(columnItems.map((item) => get(item, ['metadata', 'size'], 0)))
 
-  const isEmpty =
-    column.items.filter((item) => item.status !== STORAGE_ROW_STATUS.LOADING).length === 0
+  const isEmpty = items.filter((item) => item.status !== STORAGE_ROW_STATUS.LOADING).length === 0
 
   const onDragOver = (event: any) => {
     if (event) {
@@ -173,9 +200,7 @@ export const FileExplorerColumn = ({
   }
 
   const onSelectAllItems = () => {
-    const colFiles = snap.columns[index].items
-      .filter((item) => item.type === STORAGE_ROW_TYPES.FILE)
-      .map((item) => ({ ...item, columnIndex: index }))
+    const colFiles = columnFiles.map((item) => ({ ...item, columnIndex: index }))
     const colFilesId = colFiles.map((item) => item.id).filter(Boolean)
     const selectedFromCol = selectedItems.filter((item) => item.id && colFilesId.includes(item.id))
 
@@ -187,6 +212,30 @@ export const FileExplorerColumn = ({
       snap.setSelectedItems(uniqBy(selectedItems.concat(colFiles), 'id'))
     }
   }
+
+  const requestNextPage = useCallback(() => {
+    if (!isFetching) void fetchNextPage({ cancelRefetch: false })
+  }, [fetchNextPage, isFetching])
+
+  // Restore and refresh already report their own failures if the column mounts with one.
+  const reportedError = useRef(error)
+  const folderName = path.split('/').at(-1) || snap.selectedBucket?.name
+  useEffect(() => {
+    if (!error || error === reportedError.current || isLoading) return
+    reportedError.current = error
+    const message = getErrorMessage(error, 'Unknown error')
+    if (isFetchNextPageError) {
+      const toastId = toast.error(`Failed to retrieve more folder contents: ${message}`, {
+        action: { label: 'Retry', onClick: requestNextPage },
+      })
+      return () => {
+        toast.dismiss(toastId)
+      }
+    }
+    if (isLoadingError) {
+      toast.error(`Failed to retrieve folder contents from "${folderName}": ${message}`)
+    }
+  }, [error, folderName, isFetchNextPageError, isLoading, isLoadingError, requestNextPage])
 
   return (
     <ContextMenu modal={false}>
@@ -273,7 +322,7 @@ export const FileExplorerColumn = ({
           )}
 
           {/* Shimmering loaders while fetching contents */}
-          {column.status === STORAGE_ROW_STATUS.LOADING && (
+          {isColumnLoading && (
             <div
               className={`
                 ${fullWidth ? 'w-full' : 'w-64 border-r border-default'}
@@ -297,17 +346,17 @@ export const FileExplorerColumn = ({
                 getItemSize={(index) => (index !== 0 && index === columnItems.length ? 85 : 37)}
                 ItemComponent={FileExplorerRow}
                 LoaderComponent={LoaderForIconMenuItems}
-                hasNextPage={column.status !== STORAGE_ROW_STATUS.LOADING && column.hasMoreItems}
-                isLoadingNextPage={column.isLoadingMoreItems}
-                onLoadNextPage={() => onColumnLoadMore(index, column)}
+                hasNextPage={!isColumnLoading && hasMoreItems && !isFetchNextPageError}
+                isLoadingNextPage={isLoadingMoreItems || isFetching}
+                onLoadNextPage={requestNextPage}
               />
             </FileExplorerRowContextMenuProvider>
           )}
 
           {/* Drag drop upload CTA for when column is empty */}
           {!(snap.isSearching && itemSearchString.length > 0) &&
-            column.items.length === 0 &&
-            column.status !== STORAGE_ROW_STATUS.LOADING && (
+            items.length === 0 &&
+            hasLoaded && (
               <div className="h-full w-full flex flex-col items-center justify-center">
                 <img
                   alt="storage-placeholder"
@@ -321,17 +370,14 @@ export const FileExplorerColumn = ({
               </div>
             )}
 
-          {snap.isSearching &&
-            itemSearchString.length > 0 &&
-            isEmpty &&
-            column.status !== STORAGE_ROW_STATUS.LOADING && (
-              <div className="h-full w-full flex flex-col items-center justify-center">
-                <p className="text-sm my-3 text-foreground">No results found in this folder</p>
-                <p className="w-40 text-center text-sm text-foreground-light">
-                  Your search for "{itemSearchString}" did not return any results
-                </p>
-              </div>
-            )}
+          {snap.isSearching && itemSearchString.length > 0 && isEmpty && hasLoaded && (
+            <div className="h-full w-full flex flex-col items-center justify-center">
+              <p className="text-sm my-3 text-foreground">No results found in this folder</p>
+              <p className="w-40 text-center text-sm text-foreground-light">
+                Your search for "{itemSearchString}" did not return any results
+              </p>
+            </div>
+          )}
 
           {/* Drag drop upload CTA for when column has files */}
           <DragOverOverlay

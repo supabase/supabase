@@ -123,14 +123,6 @@ export function isAbortError(err: unknown): err is { name: 'AbortError'; message
   return typeof err === 'object' && err !== null && 'name' in err && err.name === 'AbortError'
 }
 
-/**
- * True for a raw abort or for the tagged `RequestAborted` error the fetch layer turns it into.
- * Use this instead of checking `error.name === 'AbortError'`.
- */
-export function isRequestAborted(err: unknown): boolean {
-  return isAbortError(err) || (isStudioError(err) && err._tag === 'RequestAborted')
-}
-
 export const NETWORK_UNREACHABLE_MESSAGE =
   'Unable to reach the server. Please check your network or try again later.'
 
