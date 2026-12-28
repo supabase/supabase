@@ -249,4 +249,41 @@ describe('useStorageExplorerActions', () => {
     expect(rows('')).toEqual([{ name: 'docs', status: STORAGE_ROW_STATUS.READY }])
     expect(requests).toEqual(['list:docs/', 'list:'])
   })
+
+  const openedNames = () => state.openedFolders.map((folder) => folder.name)
+  const rootFolder = (name: string) => ({ ...folderItem(name), columnIndex: 0 })
+
+  it('keeps the open folder when a sibling folder is deleted', async () => {
+    listings[''].folders = ['docs/', 'photos/']
+    listings['photos/'] = { files: ['photos/a.png'] }
+    const result = await renderExplorer()
+
+    await act(() => result.current.actions.deleteFolder(rootFolder('photos')))
+
+    expect(requests).toContain('delete:photos/a.png')
+    expect(openedNames()).toEqual(['docs'])
+  })
+
+  it('closes the open folder when it is deleted', async () => {
+    const result = await renderExplorer()
+
+    await act(() => result.current.actions.deleteFolder(rootFolder('docs')))
+
+    expect(openedNames()).toEqual([])
+  })
+
+  it('follows an open folder to its new name', async () => {
+    const result = await renderExplorer()
+
+    await act(async () => {
+      await result.current.actions.renameFolder({
+        folder: rootFolder('docs'),
+        newName: 'renamed',
+        columnIndex: 0,
+      })
+    })
+
+    expect(requests).toContain('move:docs/a.png>renamed/a.png')
+    expect(openedNames()).toEqual(['renamed'])
+  })
 })

@@ -62,6 +62,24 @@ export function createStorageExplorerState({
       state.openedFolders = state.openedFolders.slice(0, index + 1)
     },
 
+    /** Follows a renamed folder, or closes a deleted one. Does nothing unless it is open. */
+    settleOpenedFolder: (folderPath: string, newName?: string) => {
+      const index = state.openedFolders.findIndex(
+        (_, i) => getPathAlongFoldersToIndex(state, i + 1) === folderPath
+      )
+      if (index === -1) return
+
+      state.openedFolders =
+        newName === undefined
+          ? state.openedFolders.slice(0, index)
+          : state.openedFolders.map((folder, i) =>
+              i === index ? { ...folder, name: newName } : folder
+            )
+      // Both can hold paths inside the folder, which no longer exist.
+      state.selectedFilePreview = undefined
+      state.selectedItems = state.selectedItems.filter((item) => item.columnIndex <= index)
+    },
+
     selectedItems: [] as StorageItemWithColumn[],
     setSelectedItems: (items: StorageItemWithColumn[]) => (state.selectedItems = items),
     clearSelectedItems: (columnIndex?: number) => {

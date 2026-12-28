@@ -17,6 +17,7 @@ import {
   EMPTY_FOLDER_PLACEHOLDER_FILE_NAME,
   getFolderPath,
   getPathAlongFoldersToIndex,
+  getStorageItemPath,
   sanitizeNameForDuplicateInColumn,
   validateFolderName,
 } from '@/components/interfaces/Storage/StorageExplorer/StorageExplorer.utils'
@@ -158,7 +159,8 @@ export const useStorageExplorerActions = () => {
       /** On a versioned bucket the object survives behind a delete marker, so the copy says archive. */
       isArchive?: boolean
     }) => {
-      state.setSelectedFilePreview(undefined)
+      // A folder delete closes the preview only if the folder is open, once it is gone.
+      if (!isDeleteFolder) state.setSelectedFilePreview(undefined)
       const getBucket = createBucketReader(state)
 
       // If every file has the 'prefix' property, then just construct the prefix
@@ -250,6 +252,9 @@ export const useStorageExplorerActions = () => {
       try {
         const isDeleteFolder = true
         const getBucket = createBucketReader(state)
+        // Read before the first await, since the user can navigate elsewhere meanwhile.
+        const folderPath = getFolderPath(state, folder)
+        const parentPath = getPathAlongFoldersToIndex(state, folder.columnIndex)
         const files = await walkFolder(folder)
 
         if (files.length === 0) {
@@ -264,16 +269,10 @@ export const useStorageExplorerActions = () => {
           await deleteFiles({ files, isDeleteFolder, isArchive })
         }
 
-        state.popOpenedFoldersAtIndex(folder.columnIndex - 1)
+        state.settleOpenedFolder(folderPath)
 
-        if (folder.columnIndex > 0) {
-          const parentFolderPrefix = state.openedFolders
-            .slice(0, folder.columnIndex)
-            .map((folder) => folder.name)
-            .join('/')
-          if (parentFolderPrefix.length > 0) {
-            await restoreEmptyFolderPlaceholder(getBucket(), parentFolderPrefix)
-          }
+        if (parentPath.length > 0) {
+          await restoreEmptyFolderPlaceholder(getBucket(), parentPath)
         }
 
         await refetchAllOpenedFolders()
@@ -319,6 +318,8 @@ export const useStorageExplorerActions = () => {
         <SonnerProgress progress={0} message={`Renaming folder to ${newName}`} />,
         { closeButton: false, position: 'top-right' }
       )
+
+      const folderPath = getStorageItemPath(state, { name: originalName, columnIndex })
 
       try {
         state.updateRowStatus({
@@ -371,10 +372,8 @@ export const useStorageExplorerActions = () => {
           )
         }
 
-        if (state.openedFolders[columnIndex]?.name === folder.name) {
-          state.setSelectedFilePreview(undefined)
-          state.popOpenedFoldersAtIndex(columnIndex - 1)
-        }
+        // After a partial failure the old folder still holds files, so stay in it.
+        if (files.length > 0 && failedFiles === 0) state.settleOpenedFolder(folderPath, newName)
         await refetchAllOpenedFolders()
 
         // TODO: Should we invalidate the file preview cache when renaming folders?

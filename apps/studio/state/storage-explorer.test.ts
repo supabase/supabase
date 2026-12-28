@@ -648,3 +648,46 @@ describe('dropListedPendingRows', () => {
     ])
   })
 })
+
+describe('settleOpenedFolder', () => {
+  const folder = (name: string) => ({ name, type: STORAGE_ROW_TYPES.FOLDER }) as StorageItem
+  const item = (name: string, columnIndex: number) => ({ name, columnIndex }) as never
+
+  const openState = () => {
+    const state = createStorageExplorerState({ projectRef: 'test-ref', bucketId: 'bucket-a' })
+    state.openedFolders = ['a', 'docs', '2024'].map(folder)
+    state.setSelectedFilePreview(item('pic.png', 3))
+    state.setSelectedItems([item('parent.png', 1), item('inside.png', 2)])
+    return state
+  }
+  const opened = (state: ReturnType<typeof openState>) => state.openedFolders.map((f) => f.name)
+
+  it('closes a deleted folder and everything opened inside it', () => {
+    const state = openState()
+
+    state.settleOpenedFolder('a/docs')
+
+    expect(opened(state)).toEqual(['a'])
+    expect(state.selectedFilePreview).toBeUndefined()
+    expect(state.selectedItems.map((i) => i.name)).toEqual(['parent.png'])
+  })
+
+  it('follows a renamed folder, keeping the folders inside it open', () => {
+    const state = openState()
+
+    state.settleOpenedFolder('a/docs', 'files')
+
+    expect(opened(state)).toEqual(['a', 'files', '2024'])
+    expect(state.selectedFilePreview).toBeUndefined()
+  })
+
+  it('leaves everything alone for a same-named folder at another path', () => {
+    const state = openState()
+
+    state.settleOpenedFolder('b/docs')
+
+    expect(opened(state)).toEqual(['a', 'docs', '2024'])
+    expect(state.selectedFilePreview).toBeDefined()
+    expect(state.selectedItems).toHaveLength(2)
+  })
+})
