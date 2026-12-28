@@ -523,7 +523,7 @@ test('foreign table diffing: moving a table to a new schema emits SET SCHEMA bef
   expect(sql.indexOf('set schema')).toBeLessThan(sql.indexOf('rename to'))
 })
 
-test('foreign table diffing: retyping a column drops and re-adds it, since ALTER COLUMN TYPE is unsupported for foreign tables', () => {
+test('foreign table diffing: retypes a column in place and only drops or adds changed columns', () => {
   const sql = getUpdateFDWSql({
     wrapper: {
       id: 42,
@@ -535,7 +535,11 @@ test('foreign table diffing: retyping a column drops and re-adds it, since ALTER
           id: 1,
           schema: 'public',
           name: 'orders',
-          columns: [{ name: 'amount', type: 'integer' }],
+          columns: [
+            { name: 'amount', type: 'integer' },
+            { name: 'obsolete', type: 'text' },
+            { name: 'unchanged', type: 'text' },
+          ],
           options: [],
         },
       ],
@@ -555,14 +559,21 @@ test('foreign table diffing: retyping a column drops and re-adds it, since ALTER
         id: 1,
         schema_name: 'public',
         table_name: 'orders',
-        columns: [{ name: 'amount', type: 'numeric' }],
+        columns: [
+          { name: 'amount', type: 'numeric' },
+          { name: 'fresh', type: 'text' },
+          { name: 'unchanged', type: 'text' },
+        ],
         is_new_schema: false,
       },
     ],
   })
 
-  expect(sql).toContain('alter foreign table public.orders\n          drop column amount')
-  expect(sql).toContain('alter foreign table public.orders\n          add column amount numeric')
+  expect(sql.replace(/\s+/g, ' ').trim()).toBe(
+    'alter foreign table public.orders drop column obsolete; ' +
+      'alter foreign table public.orders add column fresh text; ' +
+      'alter foreign table public.orders alter column amount type numeric;'
+  )
 })
 
 test('editing an existing foreign table excludes catalog fields from its options', () => {
@@ -641,46 +652,50 @@ test('creating a foreign table accepts parameterized and multi-word column types
   expect(sql).toContain('tags text[]')
 })
 
-test('retyping a column to a parameterized type drops and re-adds it', () => {
-  const sql = getUpdateFDWSql({
-    wrapper: {
-      id: 42,
-      name: 'bigquery_fdw',
-      server_name: 'bigquery_server',
-      server_options: [],
+test('retyping a column to a parameterized type preserves the column', () => {
+  const buildSql = (type: string) =>
+    getUpdateFDWSql({
+      wrapper: {
+        id: 42,
+        name: 'bigquery_fdw',
+        server_name: 'bigquery_server',
+        server_options: [],
+        tables: [
+          {
+            id: 1,
+            schema: 'public',
+            name: 'orders',
+            columns: [{ name: 'name', type: 'text' }],
+            options: [],
+          },
+        ],
+      },
+      wrapperMeta: {
+        name: 'bigquery_fdw',
+        handlerName: 'big_query_fdw_handler',
+        validatorName: 'big_query_fdw_validator',
+        server: { options: [] },
+      },
+      formState: {
+        wrapper_name: 'bigquery_fdw',
+        server_name: 'bigquery_server',
+      },
       tables: [
         {
           id: 1,
-          schema: 'public',
-          name: 'orders',
-          columns: [{ name: 'name', type: 'text' }],
-          options: [],
+          schema_name: 'public',
+          table_name: 'orders',
+          columns: [{ name: 'name', type }],
+          is_new_schema: false,
         },
       ],
-    },
-    wrapperMeta: {
-      name: 'bigquery_fdw',
-      handlerName: 'big_query_fdw_handler',
-      validatorName: 'big_query_fdw_validator',
-      server: { options: [] },
-    },
-    formState: {
-      wrapper_name: 'bigquery_fdw',
-      server_name: 'bigquery_server',
-    },
-    tables: [
-      {
-        id: 1,
-        schema_name: 'public',
-        table_name: 'orders',
-        columns: [{ name: 'name', type: 'character varying(100)' }],
-        is_new_schema: false,
-      },
-    ],
-  })
+    })
 
-  expect(sql).toContain('drop column name')
-  expect(sql).toContain('add column name character varying(100)')
+  const sql = buildSql('character varying(100)')
+  expect(sql.replace(/\s+/g, ' ').trim()).toBe(
+    'alter foreign table public.orders alter column name type character varying(100);'
+  )
+  expect(() => buildSql('text NOT NULL')).toThrow('Not a valid type name')
 })
 
 test('a column type that is not a valid type spelling is rejected', () => {
