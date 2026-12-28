@@ -1,7 +1,7 @@
-import Link from 'next/link'
-import type { ComponentProps, PropsWithChildren } from 'react'
+import type { PropsWithChildren } from 'react'
 
 import { createSupportFormUrl, type SupportFormUrlKeys } from './SupportForm.utils'
+import { DynamicLink, type DynamicLinkProps } from '@/components/ui/DynamicLink'
 import { takeBreadcrumbSnapshot } from '@/lib/breadcrumbs'
 
 export const SupportLink = ({
@@ -9,20 +9,18 @@ export const SupportLink = ({
   queryParams,
   ...props
 }: PropsWithChildren<
-  { queryParams?: Partial<SupportFormUrlKeys> } & Omit<ComponentProps<typeof Link>, 'href'>
+  { queryParams?: Partial<SupportFormUrlKeys> } & Omit<DynamicLinkProps, 'href'>
 >) => {
-  const href = createSupportFormUrl(queryParams ?? {})
-
   return (
-    <Link
+    <DynamicLink
       {...props}
-      href={href}
+      href={createSupportFormUrl(queryParams ?? {})}
       onClick={(event) => {
         takeBreadcrumbSnapshot()
         props.onClick?.(event)
       }}
     >
       {children}
-    </Link>
+    </DynamicLink>
   )
 }

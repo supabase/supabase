@@ -1,13 +1,12 @@
 import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { AnimatePresence, motion } from 'framer-motion'
-import { X } from 'lucide-react'
+import { XIcon } from 'lucide-react'
+import { AnimatePresence, motion } from 'motion/react'
 import { useMemo, type KeyboardEvent } from 'react'
 import { cn, TabsTrigger } from 'ui'
 
 import { useEditorType } from '../editors/EditorsLayout.hooks'
 import { EntityTypeIcon } from '@/components/ui/EntityTypeIcon'
-import { useQuerySchemaState } from '@/hooks/misc/useSchemaQueryState'
 import { useTabsStateSnapshot, type Tab } from '@/state/tabs'
 
 /**
@@ -30,11 +29,13 @@ export const SortableTab = ({
   tab,
   index,
   openTabs,
+  currentSchema,
   onClose,
 }: {
   tab: Tab
   index: number
   openTabs: Tab[]
+  currentSchema?: string
   onClose: (id: string) => void
 }) => {
   const editor = useEditorType()
@@ -44,7 +45,6 @@ export const SortableTab = ({
   // is still picked up. The layout stays agnostic of what the indicator shows.
   void tabs.handlerRegistrationVersion
   const StatusIndicator = tabs.getTabStatusIndicator(tab.type)
-  const { selectedSchema: currentSchema } = useQuerySchemaState()
   const { setNodeRef, listeners, transform, transition, isDragging } = useSortable({
     id: tab.id,
   })
@@ -79,7 +79,7 @@ export const SortableTab = ({
       layoutId={tab.id}
       transition={{ duration: 0.045 }}
       animate={{ opacity: isDragging ? 0 : 1 }}
-      className={cn('flex items-center h-(--header-height) first-of-type:border-l')}
+      className={cn('flex items-center h-(--header-height)', index === 0 && 'border-l')}
     >
       <div className="group/tab relative flex h-full min-w-0 items-center">
         <TabsTrigger
@@ -128,7 +128,7 @@ export const SortableTab = ({
             aria-hidden
           >
             {StatusIndicator && (
-              <span className="absolute inset-0 flex items-center justify-center group-hover/tab:opacity-0 group-focus-within/tab:opacity-0">
+              <span className="absolute inset-0 flex items-center justify-center group-hover/tab:opacity-0 group-focus-visible/tab:opacity-0">
                 <StatusIndicator tab={tab} />
               </span>
             )}
@@ -159,12 +159,12 @@ export const SortableTab = ({
             className={cn(
               'absolute top-1/2 right-2.5 z-10 -translate-y-1/2',
               'flex size-5 items-center justify-center rounded-xs',
-              'opacity-0 group-hover/tab:opacity-100 group-focus-within/tab:opacity-100 focus-visible:opacity-100',
+              'opacity-0 group-hover/tab:opacity-100 group-focus-visible/tab:opacity-100 focus-visible:opacity-100',
               'hover:bg-200 focus-ring',
               'cursor-pointer'
             )}
           >
-            <X size={12} className="text-foreground-light" />
+            <XIcon size={12} className="text-foreground-light" />
           </button>
         )}
       </div>

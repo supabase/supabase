@@ -1,4 +1,4 @@
-import { SupportedAssistantEntities } from './AIAssistant.types'
+import type { AiOptInLevel } from '@/hooks/misc/useOrgOptedIntoAi'
 
 export const ASSISTANT_ERRORS = {
   'context-exceeded': {
@@ -9,15 +9,6 @@ export const ASSISTANT_ERRORS = {
     message: 'If the error persists while retrying, you may try creating a new chat and try again.',
   },
 }
-
-export const ASSISTANT_SUPPORT_ENTITIES: {
-  id: SupportedAssistantEntities
-  label: string
-  name: string
-}[] = [
-  { id: 'rls-policies', label: 'RLS Policies', name: 'RLS policy' },
-  { id: 'functions', label: 'Functions', name: 'database function' },
-]
 
 export const SAFE_FUNCTIONS = [
   'count(',
@@ -44,3 +35,10 @@ export const SAFE_FUNCTIONS = [
   'now(',
   'left(',
 ]
+
+export const AI_OPT_IN_LEVEL_LABELS: Record<AiOptInLevel, string> = {
+  disabled: 'Disabled',
+  schema: 'Schema Only',
+  schema_and_log: 'Schema & Logs',
+  schema_and_log_and_data: 'Schema, Logs & Database Data',
+}

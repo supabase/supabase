@@ -119,7 +119,7 @@ const ColumnForeignKey = ({
           </div>
         )}
 
-        <Button variant="default" className="w-min" onClick={() => setOpen(true)}>
+        <Button className="w-min" onClick={() => setOpen(true)}>
           Add foreign key
         </Button>
       </div>
@@ -131,6 +131,7 @@ const ColumnForeignKey = ({
           table={{
             id: table.id,
             name: table.name,
+            schema: table.schema,
             columns:
               column.isNewColumn && column.name
                 ? formattedColumnsForFkSelector.concat({

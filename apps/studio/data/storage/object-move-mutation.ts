@@ -1,8 +1,4 @@
-import { useMutation } from '@tanstack/react-query'
-import { toast } from 'sonner'
-
 import { handleError, post } from '@/data/fetchers'
-import type { ResponseError, UseCustomMutationOptions } from '@/types'
 
 type MoveStorageObjectParams = {
   projectRef: string
@@ -33,30 +29,4 @@ export const moveStorageObject = async ({
 
   if (error) handleError(error)
   return data
-}
-
-type MoveBucketObjectData = Awaited<ReturnType<typeof moveStorageObject>>
-
-export const useGetSignBucketObjectMutation = ({
-  onSuccess,
-  onError,
-  ...options
-}: Omit<
-  UseCustomMutationOptions<MoveBucketObjectData, ResponseError, MoveStorageObjectParams>,
-  'mutationFn'
-> = {}) => {
-  return useMutation<MoveBucketObjectData, ResponseError, MoveStorageObjectParams>({
-    mutationFn: (vars) => moveStorageObject(vars),
-    async onSuccess(data, variables, context) {
-      await onSuccess?.(data, variables, context)
-    },
-    async onError(data, variables, context) {
-      if (onError === undefined) {
-        toast.error(`Failed to move bucket object: ${data.message}`)
-      } else {
-        onError(data, variables, context)
-      }
-    },
-    ...options,
-  })
 }

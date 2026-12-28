@@ -1,7 +1,7 @@
-import Link from 'next/link'
 import { cn, sidebarMenuButtonVariants, SidebarMenuItem } from 'ui'
 
 import { isDirectLinkAtTopLevel } from './useMobileMenuNavigation'
+import { DynamicLink } from '@/components/ui/DynamicLink'
 import type { Route } from '@/components/ui/ui.types'
 
 export interface TopLevelRouteItemProps {
@@ -54,14 +54,14 @@ export function TopLevelRouteItem({
             {content}
           </span>
         ) : (
-          <Link
+          <DynamicLink
             href={route.link}
             onClick={onCloseSheet}
             data-active={isActive}
             className={menuButtonClass}
           >
             {content}
-          </Link>
+          </DynamicLink>
         )
       ) : (
         <span data-active={false} className={cn(menuButtonClass, 'cursor-default')}>

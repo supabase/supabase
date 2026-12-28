@@ -1,7 +1,19 @@
 name: 'Pull Request Labeler'
 
 on:
-  pull_request_target:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+  workflow_dispatch:
+    inputs:
+      since:
+        description: Label open PRs updated on or after this date (YYYY-MM-DD). Defaults to the last hour.
+        required: false
+
+permissions: {}
+
+concurrency:
+  group: label-prs
+  cancel-in-progress: false
 
 jobs:
   labeler:
@@ -10,17 +22,17 @@ jobs:
       pull-requests: write
     runs-on: ubuntu-latest
     steps:
-      - id: label
-        uses: actions/labeler@b8dd2d9be0f68b860e7dae5dae7d772984eacd6d # v6.2.0
+      - name: Find recently updated PRs
+        id: prs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SINCE: ${{ inputs.since }}
+        run: |
+          since="${SINCE:-$(date -u -d '1 hour ago' +%Y-%m-%dT%H:%M:%SZ)}"
+          numbers=$(gh pr list --repo "$GITHUB_REPOSITORY" --state open --limit 1000 --search "updated:>=$since" --json number --jq '.[].number')
+          { echo 'numbers<<EOF'; echo "$numbers"; echo 'EOF'; } >> "$GITHUB_OUTPUT"
 
-      - name: Comment when api-deploy-required is auto-applied
-        if: contains(steps.label.outputs.new-labels, 'api-deploy-required')
-        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+      - uses: actions/labeler@b8dd2d9be0f68b860e7dae5dae7d772984eacd6d # v6.2.0
+        if: steps.prs.outputs.numbers != ''
         with:
-          script: |
-            await github.rest.issues.createComment({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              issue_number: context.issue.number,
-              body: 'The `api-deploy-required` label was auto-applied to this PR because it updates the API types. Ensure that the new or updated API, if any, is deployed on production before **removing the label** and merging this PR.',
-            })
+          pr-number: ${{ steps.prs.outputs.numbers }}

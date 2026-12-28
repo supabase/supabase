@@ -1,4 +1,3 @@
-import { keepPreviousData } from '@tanstack/react-query'
 import { useDebounce } from '@uidotdev/usehooks'
 import { LOCAL_STORAGE_KEYS, useParams } from 'common'
 import { parseAsArrayOf, parseAsString, parseAsStringLiteral, useQueryState } from 'nuqs'
@@ -29,13 +28,13 @@ import { AlertError } from '@/components/ui/AlertError'
 import { NoSearchResults } from '@/components/ui/NoSearchResults'
 import { useGitHubConnectionsQuery } from '@/data/integrations/github-connections-query'
 import { useOrgIntegrationsQuery } from '@/data/integrations/integrations-query-org-only'
+import type { Organization } from '@/data/organizations/organizations-query'
 import { usePermissionsQuery } from '@/data/permissions/permissions-query'
 import { useOrgProjectsInfiniteQuery } from '@/data/projects/org-projects-infinite-query'
 import { useResourceWarningsQuery } from '@/data/usage/resource-warnings-query'
 import { useLocalStorageQuery } from '@/hooks/misc/useLocalStorage'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { IS_PLATFORM } from '@/lib/constants'
-import type { Organization } from '@/types'
 
 export interface ProjectListProps {
   organization?: Organization
@@ -71,17 +70,12 @@ export const ProjectList = ({ organization: organization_, rewriteHref }: Projec
     isFetchingNextPage,
     hasNextPage,
     fetchNextPage,
-  } = useOrgProjectsInfiniteQuery(
-    {
-      slug,
-      sort,
-      search: search.length === 0 ? search : debouncedSearch,
-      statuses: filterStatus,
-    },
-    {
-      placeholderData: keepPreviousData,
-    }
-  )
+  } = useOrgProjectsInfiniteQuery({
+    slug,
+    sort,
+    search: search.length === 0 ? search : debouncedSearch,
+    statuses: filterStatus,
+  })
   const orgProjects =
     useMemo(() => data?.pages.flatMap((page) => page.projects), [data?.pages]) || []
 

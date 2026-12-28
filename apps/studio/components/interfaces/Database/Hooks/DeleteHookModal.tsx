@@ -1,24 +1,40 @@
-import { parseAsString, useQueryState } from 'nuqs'
+import { useQuery } from '@tanstack/react-query'
 import { useEffect } from 'react'
 import { toast } from 'sonner'
 
 import { TextConfirmModal } from '@/components/ui/TextConfirmModalWrapper'
 import { useDatabaseTriggerDeleteMutation } from '@/data/database-triggers/database-trigger-delete-mutation'
-import { useDatabaseHooksQuery } from '@/data/database-triggers/database-triggers-query'
+import { databaseHooksQueryOptions } from '@/data/database-triggers/database-triggers-query'
+import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
+import { getWriteGrantToastMessage, useGrant } from '@/lib/grants'
+
+const { useQueryState } = createQueryHooks()
 
 export const DeleteHookModal = () => {
   const { data: project } = useSelectedProjectQuery()
 
-  const { data: hooks = [], isSuccess } = useDatabaseHooksQuery({
-    projectRef: project?.ref,
-    connectionString: project?.connectionString,
-  })
-
-  const [selectedHookIdToDelete, setSelectedHookIdToDelete] = useQueryState(
-    'delete',
-    parseAsString.withDefault('')
+  const readGrant = useGrant(
+    'POST /platform/pg-meta/{ref}/query',
+    { projectRef: project?.ref },
+    { variant: 'read' }
   )
+  const writeGrant = useGrant(
+    'POST /platform/pg-meta/{ref}/query',
+    { projectRef: project?.ref },
+    { variant: 'write' }
+  )
+
+  const { data: hooks = [], isSuccess } = useQuery(
+    databaseHooksQueryOptions({
+      projectRef: project?.ref,
+      connectionString: project?.connectionString,
+      grant: readGrant.grant,
+    })
+  )
+
+  const [rawId, setHookToDelete] = useQueryState('delete')
+  const selectedHookIdToDelete = typeof rawId === 'string' ? rawId : ''
   const selectedHook = hooks.find((hook) => hook.id.toString() === selectedHookIdToDelete)
   const { name, schema } = selectedHook ?? {}
 
@@ -29,15 +45,19 @@ export const DeleteHookModal = () => {
   } = useDatabaseTriggerDeleteMutation({
     onSuccess: () => {
       toast.success(`Successfully deleted ${name}`)
-      setSelectedHookIdToDelete(null)
+      void setHookToDelete(null)
     },
   })
 
   async function handleDelete() {
     if (!project) return console.error('Project ref is required')
     if (!selectedHook) return toast.error('Unable to find selected hook')
+    if (!writeGrant.grant) {
+      return toast.error(getWriteGrantToastMessage(writeGrant.status, 'delete', 'webhooks'))
+    }
 
     deleteDatabaseTrigger({
+      grant: writeGrant.grant,
       trigger: selectedHook,
       projectRef: project.ref,
       connectionString: project.connectionString,
@@ -47,16 +67,16 @@ export const DeleteHookModal = () => {
   useEffect(() => {
     if (isSuccess && !!selectedHookIdToDelete && !selectedHook && !isSuccessDelete) {
       toast('Webhook not found')
-      setSelectedHookIdToDelete(null)
+      void setHookToDelete(null)
     }
-  }, [isSuccess, isSuccessDelete, selectedHook, selectedHookIdToDelete, setSelectedHookIdToDelete])
+  }, [isSuccess, isSuccessDelete, selectedHook, selectedHookIdToDelete, setHookToDelete])
 
   return (
     <TextConfirmModal
       variant="destructive"
       visible={!!selectedHook}
       size="small"
-      onCancel={() => setSelectedHookIdToDelete(null)}
+      onCancel={() => void setHookToDelete(null)}
       onConfirm={handleDelete}
       title="Delete database webhook"
       loading={isDeleting}

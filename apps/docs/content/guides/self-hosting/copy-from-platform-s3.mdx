@@ -1,10 +1,8 @@
 ---
 title: 'Copy Storage Objects from Platform'
 description: 'Copy storage objects from a managed Supabase project to a self-hosted instance using rclone.'
-subtitle: 'Copy storage objects from a managed Supabase project to a self-hosted instance using rclone.'
 ---
 
-{/* supa-mdx-lint-disable-next-line Rule003Spelling */}
 This guide walks you through copying storage objects from a managed Supabase platform project to a self-hosted instance using [rclone](https://rclone.org/) with S3-to-S3 copy.
 
 <Admonition type="caution">
@@ -13,6 +11,8 @@ Direct file copy (e.g., downloading files and placing them into `volumes/storage
 
 </Admonition>
 
+To keep the owner of each object, restore your platform database with the [restore guide](/docs/guides/self-hosting/restore-from-platform) before you copy the objects. Objects that you copy into an instance without the restored object records have no owner, so Row Level Security policies that check `owner_id` don't match them.
+
 ## Before you begin
 
 You need:
@@ -20,7 +20,6 @@ You need:
 - A working self-hosted Supabase instance with the S3 protocol endpoint enabled - see [Configure S3 Storage](/docs/guides/self-hosting/self-hosted-s3#enable-the-s3-protocol-endpoint)
 - Your platform project's S3 credentials - generated from the [S3 Configuration](/dashboard/project/_/storage/s3) page
 - Matching buckets created on your self-hosted instance
-  {/* supa-mdx-lint-disable-next-line Rule003Spelling */}
 - [rclone](https://rclone.org/install/) installed on the machine running the copy
 
 ## Step 1: Get platform S3 credentials
@@ -64,14 +63,11 @@ on conflict (id) do nothing;
 
 Repeat for each bucket, setting `public` to `true` or `false` as appropriate.
 
-{/* supa-mdx-lint-disable-next-line Rule003Spelling */}
-
 ## Step 3: Configure rclone
 
-{/* supa-mdx-lint-disable-next-line Rule003Spelling */}
 Create or edit your rclone configuration file (`~/.config/rclone/rclone.conf`):
 
-```ini rclone.conf
+```ini name=rclone.conf
 [platform]
 type = s3
 provider = Other
@@ -117,6 +113,16 @@ for bucket in $(rclone lsf platform: | tr -d '/'); do
 done
 ```
 
+When you restored your platform database with the [restore guide](/docs/guides/self-hosting/restore-from-platform) before this step, add `--ignore-times` to these commands:
+
+```sh
+rclone copy platform:your-storage-bucket self-hosted:your-storage-bucket --ignore-times --progress
+```
+
+The restore also copies the object records, so your self-hosted instance lists every object before any file exists. Without `--ignore-times`, rclone finds the objects in the destination listing, transfers nothing, and reports no error. With the flag, rclone transfers every object each time you run the command.
+
+rclone doesn't copy the `Cache-Control` value of an object by default. To keep it, add `--metadata`. With this flag, rclone also stores the object's creation time in its user metadata.
+
 <Admonition type="note">
 
 For large migrations, consider adding `--transfers 4` to increase parallelism, or `--checkers 8` to speed up the comparison phase. See the [flags documentation](https://rclone.org/flags/) for all options.
@@ -132,6 +138,19 @@ rclone size platform:your-storage-bucket && \
 rclone size self-hosted:your-storage-bucket
 ```
 
+`rclone size` compares the object listings. After a database restore, the listings match even when no file was copied. To confirm that the files exist, compare the content of the objects:
+
+```sh
+rclone check --download platform:your-storage-bucket self-hosted:your-storage-bucket \
+  --retries 1 --low-level-retries 1
+```
+
+This command downloads every object from both sides, and reports each object that is missing or different. For a large bucket, download a single object instead:
+
+```sh
+rclone cat self-hosted:your-storage-bucket/path/to/object --low-level-retries 1 > /dev/null
+```
+
 Open Studio on your self-hosted instance and browse the storage buckets to confirm files are accessible.
 
 ## Troubleshooting
@@ -141,17 +160,14 @@ Open Studio on your self-hosted instance and browse the storage buckets to confi
 If you see `SignatureDoesNotMatch` when connecting to either remote:
 
 - **Platform**: Regenerate S3 access keys from your project's Storage Settings. Ensure the endpoint URL includes `/storage/v1/s3`.
-  {/* supa-mdx-lint-disable-next-line Rule003Spelling */}
 - **Self-hosted**: Verify that `REGION`, `S3_PROTOCOL_ACCESS_KEY_ID` and `S3_PROTOCOL_ACCESS_KEY_SECRET` in `.env` file match your rclone config.
 
 ### Bucket not found
 
-{/* supa-mdx-lint-disable-next-line Rule003Spelling */}
 If rclone reports that a bucket doesn't exist on the self-hosted side, create it first - see [Step 2](#step-2-create-buckets-on-self-hosted). The S3 protocol does not auto-create buckets on copy.
 
 ### Timeouts on large files
 
-{/* supa-mdx-lint-disable-next-line Rule003Spelling */}
 For very large files, increase rclone's timeout:
 
 ```sh

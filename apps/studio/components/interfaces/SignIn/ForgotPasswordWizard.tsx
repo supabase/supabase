@@ -1,6 +1,6 @@
 import HCaptcha from '@hcaptcha/react-hcaptcha'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useRouter } from 'next/router'
+import { useNavigate } from '@tanstack/react-router'
 import { useRef, useState } from 'react'
 import { SubmitHandler, useForm } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -18,7 +18,7 @@ const forgotPasswordSchema = z.object({
 })
 
 const codeSchema = z.object({
-  code: z.string().regex(/^\d{6}$/, 'Code must be 6 digits'),
+  code: z.string().regex(/^\d{10}$/, 'Code must be 10 digits'),
 })
 
 type ForgotPasswordFormData = z.infer<typeof forgotPasswordSchema>
@@ -35,7 +35,7 @@ export const ForgotPasswordWizard = () => {
 }
 
 const ConfirmResetCodeForm = ({ email }: { email: string }) => {
-  const router = useRouter()
+  const navigate = useNavigate()
   const [isLoading, setIsLoading] = useState(false)
 
   const codeForm = useForm<CodeFormData>({
@@ -58,17 +58,10 @@ const ConfirmResetCodeForm = ({ email }: { email: string }) => {
       setIsLoading(false)
       toast.error(`Failed to verify code: ${error.message}`)
     } else {
-      if (user?.factors?.length) {
-        await router.push({
-          pathname: '/forgot-password-mfa',
-          query: router.query,
-        })
-      } else {
-        await router.push({
-          pathname: '/reset-password',
-          query: router.query,
-        })
-      }
+      await navigate({
+        to: user?.factors?.length ? '/forgot-password-mfa' : '/reset-password',
+        search: true,
+      })
     }
   }
 
@@ -91,7 +84,12 @@ const ConfirmResetCodeForm = ({ email }: { email: string }) => {
           render={({ field }) => (
             <FormItemLayout label="Code">
               <FormControl>
-                <Input {...field} placeholder="123456" autoComplete="off" disabled={isLoading} />
+                <Input
+                  {...field}
+                  placeholder="1234567890"
+                  autoComplete="off"
+                  disabled={isLoading}
+                />
               </FormControl>
             </FormItemLayout>
           )}
@@ -99,7 +97,14 @@ const ConfirmResetCodeForm = ({ email }: { email: string }) => {
 
         <div className="border-t border-overlay-border" />
 
-        <Button block form="code-input-form" type="submit" size="medium" loading={isLoading}>
+        <Button
+          variant="primary"
+          block
+          form="code-input-form"
+          type="submit"
+          size="medium"
+          loading={isLoading}
+        >
           Confirm reset code
         </Button>
       </form>
@@ -188,6 +193,7 @@ const ForgotPasswordForm = ({ onSuccess }: { onSuccess: (email: string) => void 
         <div className="border-t border-overlay-border" />
 
         <Button
+          variant="primary"
           block
           form="forgot-password-form"
           type="submit"

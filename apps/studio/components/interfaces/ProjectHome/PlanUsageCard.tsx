@@ -1,5 +1,5 @@
-import { ChevronRight } from 'lucide-react'
-import Link from 'next/link'
+import { Link } from '@tanstack/react-router'
+import { ChevronRightIcon } from 'lucide-react'
 import { cn } from 'ui'
 
 import { UpgradePlanButton } from '@/components/ui/UpgradePlanButton'
@@ -36,6 +36,18 @@ const METRICS: MetricConfig[] = [
     label: 'File storage',
     unit: 'gigabytes',
     anchor: 'storageSize',
+  },
+  {
+    key: PricingMetric.LOG_INGESTION,
+    label: 'Log Ingestion',
+    unit: 'gigabytes',
+    anchor: 'logIngestion',
+  },
+  {
+    key: PricingMetric.LOG_QUERYING,
+    label: 'Log Query',
+    unit: 'gigabytes',
+    anchor: 'logQuery',
   },
 ]
 
@@ -94,7 +106,7 @@ const ProgressRing = ({
         transform="rotate(-90 9 9)"
         className={cn(
           'transition-[stroke-dashoffset] duration-500',
-          isOver ? 'text-warning-600' : isApproaching ? 'text-warning' : 'text-brand'
+          isOver ? 'text-warning-600' : isApproaching ? 'text-warning' : 'text-primary'
         )}
       />
     </svg>
@@ -121,7 +133,9 @@ const CompactMetricRow = ({
 
   return (
     <Link
-      href={`/org/${orgSlug}/usage#${config.anchor}`}
+      to="/org/$slug/usage"
+      params={{ slug: orgSlug ?? '_' }}
+      hash={config.anchor}
       className="group/row block hover:bg-surface-200 transition-colors"
     >
       <div className="flex items-center justify-between gap-2 py-2 border-0">
@@ -137,7 +151,7 @@ const CompactMetricRow = ({
             <span className="text-muted"> / </span>
             <span className="text-foreground-lighter">{formatted.limit}</span>
           </span>
-          <ChevronRight
+          <ChevronRightIcon
             size={12}
             strokeWidth={1.5}
             className="text-foreground w-0 ml-0 opacity-0 overflow-hidden group-hover/row:w-3 group-hover/row:ml-1 group-hover/row:opacity-100 transition-all"

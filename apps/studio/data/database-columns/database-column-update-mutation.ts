@@ -1,11 +1,9 @@
 import pgMeta from '@supabase/pg-meta'
 import { PGColumn } from '@supabase/pg-meta/src/pg-meta-columns'
-import { useMutation } from '@tanstack/react-query'
-import { toast } from 'sonner'
 
 import { CreateColumnBody } from './database-column-create-mutation'
+import { unguarded } from '@/data/fetchers'
 import { executeSql } from '@/data/sql/execute-sql-mutation'
-import type { ResponseError, UseCustomMutationOptions } from '@/types'
 
 export type UpdateColumnBody = Partial<
   Omit<CreateColumnBody, 'schema' | 'table' | 'isPrimaryKey'>
@@ -53,35 +51,12 @@ export async function updateDatabaseColumn({
   const { result } = await executeSql({
     projectRef,
     connectionString,
+    sqlOrigin: 'studio',
+    queryName: 'column-update',
     sql,
     queryKey: ['column', 'update', originalColumn.id],
+    grant: unguarded.migrating,
   })
 
   return result
-}
-
-type DatabaseColumnUpdateData = Awaited<ReturnType<typeof updateDatabaseColumn>>
-
-export const useDatabaseColumnUpdateMutation = ({
-  onSuccess,
-  onError,
-  ...options
-}: Omit<
-  UseCustomMutationOptions<DatabaseColumnUpdateData, ResponseError, DatabaseColumnUpdateVariables>,
-  'mutationFn'
-> = {}) => {
-  return useMutation<DatabaseColumnUpdateData, ResponseError, DatabaseColumnUpdateVariables>({
-    mutationFn: (vars) => updateDatabaseColumn(vars),
-    async onSuccess(data, variables, context) {
-      await onSuccess?.(data, variables, context)
-    },
-    async onError(data, variables, context) {
-      if (onError === undefined) {
-        toast.error(`Failed to update database column: ${data.message}`)
-      } else {
-        onError(data, variables, context)
-      }
-    },
-    ...options,
-  })
 }

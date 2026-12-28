@@ -1,5 +1,5 @@
 import type { PGPolicy } from '@supabase/pg-meta'
-import { Search } from 'lucide-react'
+import { SearchIcon } from 'lucide-react'
 import { useState } from 'react'
 import {
   Badge,
@@ -73,7 +73,7 @@ export const PolicyTemplates = ({
           onChange={(e) => setSearch(e.target.value)}
         />
         <InputGroupAddon>
-          <Search />
+          <SearchIcon />
         </InputGroupAddon>
       </InputGroup>
 
@@ -125,7 +125,7 @@ export const PolicyTemplates = ({
                     </div>
                   }
                 >
-                  <Markdown content={template.description} className="[&>p]:m-0 space-y-2" />
+                  <Markdown className="[&>p]:m-0 space-y-2">{template.description}</Markdown>
                 </CardButton>
               </HoverCardTrigger>
               <HoverCardContent

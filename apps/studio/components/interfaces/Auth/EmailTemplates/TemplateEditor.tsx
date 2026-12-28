@@ -1,10 +1,8 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { PermissionAction } from '@supabase/shared-types/out/constants'
 import { useParams } from 'common'
 import type { editor } from 'monaco-editor'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
-import ReactMarkdown from 'react-markdown'
 import { toast } from 'sonner'
 import {
   Button,
@@ -14,7 +12,6 @@ import {
   FormControl,
   FormField,
   Input,
-  Label,
   Tooltip,
   TooltipContent,
   TooltipTrigger,
@@ -31,6 +28,7 @@ import type { AuthTemplate } from './EmailTemplates.types'
 import { hasCustomEmailSender } from './EmailTemplates.utils'
 import { ResetTemplateDialog } from './ResetTemplateDialog'
 import { SpamValidation } from './SpamValidation'
+import { Markdown } from '@/components/interfaces/Markdown'
 import { DiscardChangesConfirmationDialog } from '@/components/ui-patterns/Dialogs/DiscardChangesConfirmationDialog'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { CodeEditor } from '@/components/ui/CodeEditor/CodeEditor'
@@ -40,7 +38,7 @@ import type { AuthConfigResponse } from '@/data/auth/auth-config-query'
 import { useAuthConfigQuery } from '@/data/auth/auth-config-query'
 import { useAuthConfigUpdateMutation } from '@/data/auth/auth-config-update-mutation'
 import { useValidateSpamMutation, ValidateSpamResponse } from '@/data/auth/validate-spam-mutation'
-import { useAsyncCheckPermissions } from '@/hooks/misc/useCheckPermissions'
+import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { usePreventNavigationOnUnsavedChanges } from '@/hooks/ui/usePreventNavigationOnUnsavedChanges'
 import { DOCS_URL } from '@/lib/constants'
 
@@ -89,9 +87,8 @@ const getPreviewSrcDoc = (html: string) => {
 
 export const TemplateEditor = ({ template, isReadOnly = false }: TemplateEditorProps) => {
   const { ref: projectRef } = useParams()
-  const { can: canUpdateConfig } = useAsyncCheckPermissions(
-    PermissionAction.UPDATE,
-    'custom_config_gotrue'
+  const { can: canUpdateConfig } = useAsyncCheckPermissionsV2(
+    FGA_PERMISSIONS.PROJECT.AUTH_CONFIG_WRITE
   )
   const canEdit = canUpdateConfig && !isReadOnly
 
@@ -264,7 +261,7 @@ export const TemplateEditor = ({ template, isReadOnly = false }: TemplateEditorP
         },
       })
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
   }, [id])
 
   useEffect(() => {
@@ -299,16 +296,16 @@ export const TemplateEditor = ({ template, isReadOnly = false }: TemplateEditorP
                       label={property.title}
                       description={
                         property.description ? (
-                          <ReactMarkdown unwrapDisallowed disallowedElements={['p']}>
+                          <Markdown unwrapDisallowed disallowedElements={['p']}>
                             {property.description}
-                          </ReactMarkdown>
+                          </Markdown>
                         ) : null
                       }
                       labelOptional={
                         property.descriptionOptional ? (
-                          <ReactMarkdown unwrapDisallowed disallowedElements={['p']}>
+                          <Markdown className="inline" unwrapDisallowed disallowedElements={['p']}>
                             {property.descriptionOptional}
-                          </ReactMarkdown>
+                          </Markdown>
                         ) : null
                       }
                     >
@@ -328,7 +325,7 @@ export const TemplateEditor = ({ template, isReadOnly = false }: TemplateEditorP
           <>
             <CardContent className="flex flex-col gap-4">
               <div className="flex items-center justify-between gap-2">
-                <Label>Body</Label>
+                <p className="text-sm leading-none">Body</p>
                 <TwoOptionToggle
                   width={60}
                   options={['preview', 'source']}
@@ -353,7 +350,7 @@ export const TemplateEditor = ({ template, isReadOnly = false }: TemplateEditorP
                       id="code-id"
                       language="html"
                       isReadOnly={!canEdit}
-                      className="mb-0! relative h-96 outline-hidden outline-offset-0 outline-width-0 outline-0"
+                      className="mb-0! relative h-96 outline-hidden outline-offset-0 outline-0"
                       onInputChange={(e: string | undefined) => {
                         setBodyValue(e ?? '')
                         if (bodyValue !== e) setHasUnsavedChanges(true)
@@ -396,8 +393,7 @@ export const TemplateEditor = ({ template, isReadOnly = false }: TemplateEditorP
                             {variable.name === 'Token' &&
                               template.variables.some((x) => x.name === 'ConfirmationURL') && (
                                 <>
-                                  , which can be used instead of{' '}
-                                  <code className="text-code-inline">ConfirmationURL</code>
+                                  , which can be used instead of <code>ConfirmationURL</code>
                                 </>
                               )}
 
@@ -451,7 +447,6 @@ export const TemplateEditor = ({ template, isReadOnly = false }: TemplateEditorP
               <div className="ml-auto flex flex-row gap-2">
                 {hasChanges && (
                   <Button
-                    variant="default"
                     type="button"
                     onClick={() => {
                       form.reset(INITIAL_VALUES)

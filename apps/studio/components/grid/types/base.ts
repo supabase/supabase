@@ -7,11 +7,6 @@ export interface SavedState {
   sensitiveDataColumns?: string[]
 }
 
-export interface DragItem {
-  index: number
-  key: string
-}
-
 export type ColumnType =
   | 'array'
   | 'boolean'

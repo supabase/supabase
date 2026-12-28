@@ -1,8 +1,9 @@
-import { Eye, EyeOff } from 'lucide-react'
+import { EyeIcon, EyeOffIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button, cn, Tooltip, TooltipContent, TooltipTrigger } from 'ui'
 
 import { ConnectServerEnvSecret, SERVER_ENV_VARS } from '../../../useConnectServerEnv'
+import { useTrackConnectCopy } from '../../../useTrackConnectCopy'
 import { EnvRow } from './EnvRow'
 import CopyButton from '@/components/ui/CopyButton'
 
@@ -12,6 +13,7 @@ export interface SecretEnvRowProps {
 
 export function SecretEnvRow({ secret }: SecretEnvRowProps) {
   const isDisabled = !secret.exists || !secret.canReveal
+  const trackCopy = useTrackConnectCopy({ mode: 'server' })
 
   const onToggle = () => {
     secret.toggle().catch(() => toast.error('Failed to reveal secret API key'))
@@ -39,12 +41,11 @@ export function SecretEnvRow({ secret }: SecretEnvRowProps) {
       <Tooltip>
         <TooltipTrigger asChild>
           <Button
-            variant="default"
             size="tiny"
             className={cn('px-1.5', isDisabled && 'opacity-50')}
             aria-label={secret.isRevealed ? 'Hide secret key' : 'Reveal secret key'}
             loading={secret.isRevealed && secret.isRevealing}
-            icon={secret.isRevealed ? <EyeOff strokeWidth={2} /> : <Eye strokeWidth={2} />}
+            icon={secret.isRevealed ? <EyeOffIcon strokeWidth={2} /> : <EyeIcon strokeWidth={2} />}
             onClick={onToggle}
             disabled={isDisabled}
           />
@@ -58,6 +59,9 @@ export function SecretEnvRow({ secret }: SecretEnvRowProps) {
         aria-label="Copy secret key"
         asyncText={onCopy}
         disabled={isDisabled}
+        onCopied={(copiedText) => {
+          if (copiedText) trackCopy('Secret key')
+        }}
       />
     </EnvRow>
   )

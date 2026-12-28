@@ -1,3 +1,5 @@
+import type { HelpOptionClickedEvent } from 'common/telemetry-constants'
+
 export type HelpOptionId =
   | 'assistant'
   | 'docs'
@@ -5,6 +7,8 @@ export type HelpOptionId =
   | 'discord'
   | 'status'
   | 'support'
+
+export type HelpOptionsSource = HelpOptionClickedEvent['properties']['source']
 
 export const HELP_OPTION_IDS = [
   'assistant',

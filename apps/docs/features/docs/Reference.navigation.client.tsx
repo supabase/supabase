@@ -1,10 +1,15 @@
 'use client'
 
+import {
+  NavSectionCaret,
+  NavSectionContent,
+  NavSectionList,
+} from '~/components/Navigation/NavSection'
 import type { AbbrevApiReferenceSection } from '~/features/docs/Reference.utils'
 import { isElementInViewport } from '~/features/ui/helpers.dom'
+import { HeadingSlotCrumb, type CrumbHeading } from '~/layouts/HeadingSlot'
 import { BASE_PATH } from '~/lib/constants'
 import { debounce } from 'lodash-es'
-import { ChevronUp } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { Collapsible } from 'radix-ui'
@@ -20,6 +25,11 @@ import {
   useSyncExternalStore,
 } from 'react'
 import { cn } from 'ui'
+
+interface ReferenceActiveCrumbProps {
+  basePath: string
+  headings: CrumbHeading[]
+}
 
 export const ReferenceContentInitiallyScrolledContext = createContext<boolean>(false)
 
@@ -93,24 +103,19 @@ export function ReferenceContentScrollHandler({
   const [initiallyScrolled, setInitiallyScrolled] = useState(false)
 
   const pathname = usePathname()
+  // the url follows the section on screen, so the deep link target comes from the first render
+  const [initialSelectedSection] = useState(() =>
+    pathname.replace(`/reference/${libPath}/${isLatestVersion ? '' : `${version}/`}`, '')
+  )
 
   useEffect(() => {
-    if (!initiallyScrolled) {
-      const initialSelectedSection = pathname.replace(
-        `/reference/${libPath}/${isLatestVersion ? '' : `${version}/`}`,
-        ''
-      )
-      if (initialSelectedSection) {
-        const section = document.getElementById(initialSelectedSection)
-        if (section) {
-          window.scrollTo(0, section.offsetTop - 60 /* space for header + padding */)
-          section.querySelector('h2')?.focus()
-        }
-      }
-
-      setInitiallyScrolled(true)
+    const section = initialSelectedSection ? document.getElementById(initialSelectedSection) : null
+    if (section) {
+      window.scrollTo(0, section.offsetTop - 60 /* space for header + padding */)
+      section.querySelector('h2')?.focus()
     }
-  }, [pathname, libPath, version, isLatestVersion, initiallyScrolled])
+    setInitiallyScrolled(true)
+  }, [initialSelectedSection])
 
   return (
     <ReferenceContentInitiallyScrolledContext.Provider value={initiallyScrolled}>
@@ -122,38 +127,27 @@ export function ReferenceContentScrollHandler({
 export function ReferenceNavigationScrollHandler({
   children,
   ...rest
-}: PropsWithChildren & HTMLAttributes<HTMLDivElement>) {
-  const parentRef = useRef<HTMLElement | null>(null)
-  const ref = useRef<HTMLDivElement | null>(null)
+}: PropsWithChildren & HTMLAttributes<HTMLElement>) {
+  const ref = useRef<HTMLElement | null>(null)
   const initialScrollHappened = useContext(ReferenceContentInitiallyScrolledContext)
 
-  useEffect(() => {
-    if (!ref.current) return
+  const scrollActiveIntoView = useCallback(() => {
+    if (!ref.current?.offsetParent) return
+
+    const currentLink = ref.current.querySelector<HTMLElement>('[aria-current=page]')
+    if (!currentLink || isElementInViewport(currentLink)) return
 
     let scrollingParent: HTMLElement = ref.current
-
-    while (scrollingParent && !(scrollingParent.scrollHeight > scrollingParent.clientHeight)) {
-      const parent = scrollingParent.parentElement
-      if (!parent) break
-      scrollingParent = parent
+    while (scrollingParent.scrollHeight <= scrollingParent.clientHeight) {
+      if (!scrollingParent.parentElement) return
+      scrollingParent = scrollingParent.parentElement
     }
 
-    parentRef.current = scrollingParent
-  }, [])
-
-  const scrollActiveIntoView = useCallback(() => {
-    const currentLink = ref.current?.querySelector('[aria-current=page]') as HTMLElement
-    if (currentLink && !isElementInViewport(currentLink)) {
-      // Calculate the offset of the current link relative to scrollingParent
-      // and scroll the parent to the top of the link.
-      const offsetTop = currentLink.offsetTop
-      const parentOffsetTop = parentRef.current?.offsetTop ?? 0
-      const scrollPosition = offsetTop - parentOffsetTop
-
-      parentRef.current?.scrollTo({
-        top: scrollPosition - 60 /* space for header + padding */,
-      })
-    }
+    const linkOffset =
+      currentLink.getBoundingClientRect().top - scrollingParent.getBoundingClientRect().top
+    scrollingParent.scrollTo({
+      top: scrollingParent.scrollTop + linkOffset - 60 /* space for header + padding */,
+    })
   }, [])
 
   useEffect(() => {
@@ -170,24 +164,30 @@ export function ReferenceNavigationScrollHandler({
   }, [scrollActiveIntoView])
 
   return (
-    <div ref={ref} {...rest}>
+    <nav ref={ref} {...rest}>
       {children}
-    </div>
+    </nav>
   )
 }
+
+// the base path shows the introduction, so it counts as the introduction link
+const getActiveRefPath = (basePath: string, pathname: string) =>
+  pathname === basePath ? `${basePath}/introduction` : pathname
 
 function deriveHref(basePath: string, section: AbbrevApiReferenceSection) {
   return 'slug' in section ? `${basePath}/${section.slug}` : ''
 }
 
-function getLinkStyles(isActive: boolean, className?: string) {
-  return cn(
-    'text-sm text-foreground-lighter',
-    !isActive && 'hover:text-foreground',
-    isActive && 'text-brand',
-    'transition-colors',
-    className
-  )
+export function ReferenceActiveCrumb({ basePath, headings }: ReferenceActiveCrumbProps) {
+  const pathname = useCurrentPathname()
+  const activePath = getActiveRefPath(basePath, pathname)
+  const index = headings.findIndex((heading) => heading.url === activePath)
+
+  return <HeadingSlotCrumb heading={headings[index]} index={index} />
+}
+
+function getLinkStyles(className?: string) {
+  return cn('docs-rail-link transition-colors', className)
 }
 
 /**
@@ -254,13 +254,12 @@ export function RefLink({
 
   const pathname = useCurrentPathname()
   const href = deriveHref(basePath, section)
-  const isActive =
-    pathname === href || (pathname === basePath && href.replace(basePath, '') === '/introduction')
+  const isActive = getActiveRefPath(basePath, pathname) === href
 
   useEffect(() => {
     if (ref.current) {
       ref.current.ariaCurrent = isActive ? 'page' : null
-      ref.current.className = getLinkStyles(isActive, className)
+      ref.current.className = getLinkStyles(className)
     }
   }, [isActive, className])
 
@@ -288,7 +287,7 @@ export function RefLink({
           // pages omit the prop and keep Next.js's default prefetch behavior.
           {...(!realNavigation ? { prefetch: false } : {})}
           href={href}
-          className={getLinkStyles(isActive, className)}
+          className={getLinkStyles(className)}
           onClick={onClick}
         >
           {section.title}
@@ -349,29 +348,27 @@ function CompoundRefLink({
             'flex items-center justify-between gap-2'
           )}
         >
-          <span className={getLinkStyles(false)}>{section.title}</span>
-          <ChevronUp
-            width={16}
-            className={cn(
-              'group-disabled:cursor-not-allowed group-disabled:opacity-10',
-              'data-open-parent:rotate-0 data-closed-parent:rotate-90',
-              'transition'
-            )}
-          />
+          <span className={getLinkStyles()}>{section.title}</span>
+          <NavSectionCaret className="group-disabled:cursor-not-allowed group-disabled:opacity-10" />
         </button>
       </Collapsible.Trigger>
-      <Collapsible.Content
-        className={cn('border-l border-control pl-3 ml-1 data-open:mt-2 grid gap-2.5')}
-      >
-        <ul className="space-y-2">
-          {(section.items || []).map((item, idx) => {
-            return (
-              <li key={`${section.id}-${idx}`}>
-                <RefLink basePath={basePath} section={item} realNavigation={realNavigation} />
-              </li>
-            )
-          })}
-        </ul>
+      <Collapsible.Content asChild>
+        <NavSectionContent>
+          <NavSectionList>
+            {(section.items || []).map((item, idx) => {
+              return (
+                <li key={`${section.id}-${idx}`}>
+                  <RefLink
+                    basePath={basePath}
+                    section={item}
+                    className="docs-active-bar"
+                    realNavigation={realNavigation}
+                  />
+                </li>
+              )
+            })}
+          </NavSectionList>
+        </NavSectionContent>
       </Collapsible.Content>
     </Collapsible.Root>
   )

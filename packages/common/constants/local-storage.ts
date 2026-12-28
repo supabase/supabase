@@ -1,22 +1,29 @@
 import { safeLocalStorage } from '../safe-storage'
 
+const ONBOARDING_SURVEY_FOLLOW_UP_PREFIX = 'supabase-onboarding-survey-follow-up-'
+
 export const LOCAL_STORAGE_KEYS = {
   /**
    * STUDIO
    */
+  LOG_PRICING_ANNOUNCEMENT_DISMISSED: 'log-pricing-announcement-dismissed',
   AI_ASSISTANT_STATE: (projectRef: string | undefined) =>
     `supabase-ai-assistant-state-${projectRef}`,
   SIDEBAR_BEHAVIOR: 'supabase-sidebar-behavior',
+  EXPLORER_PREFERENCES: 'supabase-explorer-preferences',
   PROJECTS_VIEW: 'projects-view',
   PROJECTS_FILTER: 'projects-filter',
   PROJECTS_SORT: 'projects-sort',
   FEEDBACK_WIDGET_CONTENT: 'feedback-widget-content',
   FEEDBACK_WIDGET_SCREENSHOT: 'feedback-widget-screenshot',
-  INCIDENT_BANNER_DISMISSED_IDS: 'incident-banner-dismissed-ids',
+  STATUS_BANNER_DISMISSED_KEYS: 'status-banner-dismissed-keys',
   DASHBOARD_PREFERENCES: (ref: string) => `dashboard-preferences-${ref}`,
+  LOG_VOLUME_CONTROL: (ref: string) => `log-volume-control-${ref}`,
+  HOME_CHART_INTERVAL: (ref: string) => `home-chart-interval-${ref}`,
   UNIFIED_LOGS_DOCK: 'unified-logs-dock',
 
   UI_TIMEZONE: 'supabase-ui-timezone',
+  UI_THEME_OVERRIDES: 'supabase-ui-theme-overrides',
   UI_PREVIEW_CLS: 'supabase-ui-cls',
   UI_PREVIEW_INLINE_EDITOR: 'supabase-ui-preview-inline-editor',
   UI_PREVIEW_UNIFIED_LOGS: 'supabase-ui-preview-unified-logs',
@@ -26,9 +33,11 @@ export const LOCAL_STORAGE_KEYS = {
   UI_PREVIEW_PLATFORM_WEBHOOKS: 'supabase-ui-platform-webhooks',
   UI_PREVIEW_JIT_DB_ACCESS: 'supabase-ui-jit-db-access',
   UI_PREVIEW_SQL_EDITOR_MANUAL_SAVE: 'supabase-ui-sql-editor-manual-save',
-  UI_PREVIEW_MARKETPLACE: 'supabase-ui-marketplace',
-  UI_PREVIEW_DATABASE_CONNECTIONS: 'preview-database-connections',
   UI_PREVIEW_EXPLORER: 'preview-explorer',
+  UI_PREVIEW_PIPELINE_CREATION: 'supabase-ui-pipeline-creation',
+  UI_PREVIEW_STORAGE_VERSIONING: 'supabase-ui-storage-versioning',
+  UI_PREVIEW_TRACES: 'supabase-ui-traces',
+  UI_PREVIEW_LOG_VOLUME_CONTROL: 'supabase-ui-log-volume-control',
 
   AI_ASSISTANT_MCP_OPT_IN: 'ai-assistant-mcp-opt-in',
 
@@ -51,11 +60,10 @@ export const LOCAL_STORAGE_KEYS = {
   SQL_EDITOR_SECTION_STATE: (ref: string) => `sql-editor-section-state-${ref}`,
   SQL_EDITOR_SORT: (ref: string) => `sql-editor-sort-${ref}`,
   SQL_EDITOR_MANUAL_SAVE_NOTICE_DISMISSED: 'sql-editor-manual-save-notice-dismissed',
-  // Set when a user follows the "temporarily switch to SQL Editor" link from Explorer;
-  // shows a way back and is cleared once they return to Explorer
-  SQL_EDITOR_TEMPORARY_FROM_EXPLORER: (ref: string) => `sql-editor-temporary-from-explorer-${ref}`,
+  SQL_EDITOR_CONFIRM_UNSAVED_CHANGES: 'sql-editor-confirm-unsaved-changes',
 
   EXPLORER_QUERY_DRAFTS: (ref: string) => `explorer-query-drafts-${ref}`,
+  NOTEBOOK_DRAFTS: (ref: string) => `notebook-drafts-${ref}`,
 
   LOG_EXPLORER_SPLIT_SIZE: 'supabase_log-explorer-split-size',
   GRAPHQL_INTROSPECTION_NOTICE_COLLAPSED: (ref: string) =>
@@ -68,6 +76,8 @@ export const LOCAL_STORAGE_KEYS = {
   ACCOUNT_DELETION_REQUEST: 'supabase-account-deletion-request',
   // Used for storing the last sign in method used by the user
   LAST_SIGN_IN_METHOD: 'supabase-last-sign-in-method',
+  // Used for prefilling the email on the SSO sign in page
+  LAST_SSO_SIGN_IN_EMAIL: 'supabase-last-sso-sign-in-email',
   // Key to track the last selected schema. The project ref is intentionally put at the end for easier search in the browser console.
   LAST_SELECTED_SCHEMA: (ref: string) => `last-selected-schema-${ref}`,
   // Track position of nodes for schema visualizer
@@ -77,8 +87,8 @@ export const LOCAL_STORAGE_KEYS = {
   EXPAND_NAVIGATION_PANEL: 'supabase-expand-navigation-panel',
   GITHUB_AUTHORIZATION_STATE: 'supabase-github-authorization-state',
   // Notice banner keys
+  TERMS_DPA_UPDATE_2026_12: 'terms-dpa-update-2026-12-dismissed',
   API_KEYS_FEEDBACK_DISMISSED: (ref: string) => `supabase-api-keys-feedback-dismissed-${ref}`,
-  TERMS_OF_SERVICE_UPDATE: 'terms-of-service-update-2026-08-01',
   SUPAVISOR_MAINTENANCE: (ref: string) => `supavisor-maintenance-2026-06-09-${ref}`,
   REPORT_DATERANGE: 'supabase-report-daterange',
   PROJECT_PAUSING_STARTED_AT: (ref: string) => `supabase-project-pausing-started-at-${ref}`,
@@ -107,32 +117,31 @@ export const LOCAL_STORAGE_KEYS = {
   // RLS event trigger banner dismissed
   RLS_EVENT_TRIGGER_BANNER_DISMISSED: (ref: string) => `rls-event-trigger-banner-dismissed-${ref}`,
 
-  // Read replicas moved from Replication → Infrastructure
-  READ_REPLICAS_MOVED_CALLOUT_DISMISSED: (ref: string) =>
-    `read-replicas-moved-callout-dismissed-${ref}`,
-
   PROJECT_SECURITY_DISMISSED_AT: (ref: string) => `project-security-dismissed-at-${ref}`,
 
-  DATABASE_CONNECTIONS_BANNER_DISMISSED: (ref: string) =>
-    `database-connections-banner-dismissed-${ref}`,
   ORGANIZATION_MARKETPLACE_BANNER_DISMISSED: (orgSlug: string, managedBy: string) =>
     `organization-marketplace-banner-dismissed-${orgSlug}-${managedBy}`,
   PROJECT_INTEGRATION_BANNER_DISMISSED: (ref: string, integrationSource: string) =>
     `project-integration-banner-dismissed-${ref}-${integrationSource}`,
   EXPLORER_BANNER_DISMISSED: `explorer-banner-dismissed`,
+  EXPLORER_BANNER_EXPOSED_AT: `explorer-banner-exposed-at`,
+  STORAGE_VERSIONING_PREVIEW_BANNER_DISMISSED: (ref: string) =>
+    `storage-versioning-preview-banner-dismissed-${ref}`,
 
   TABLE_EDITOR_QUEUE_OPERATIONS_BANNER_DISMISSED: (ref: string) =>
     `table-editor-queue-operations-banner-dismissed-${ref}`,
-  FREE_MICRO_UPGRADE_BANNER_DISMISSED: (ref: string) =>
-    `free-micro-upgrade-banner-dismissed-${ref}`,
+  FREE_MICRO_UPGRADE_BANNER_DISMISSED_AT: (ref: string) =>
+    `free-micro-upgrade-banner-dismissed-at-${ref}`,
   PROJECT_UPGRADE_FAILED_BANNER_DISMISSED_AT: (ref: string) =>
     `project-upgrade-failed-banner-dismissed-at-${ref}`,
+  COLLATION_CHECK_TOAST_DISMISSED_AT: (ref: string) => `collation-check-toast-dismissed-at-${ref}`,
   UNIFIED_LOGS_SIDEBAR_BANNER_DISMISSED: 'unified-logs-sidebar-banner-dismissed',
-  // Dated so the key retires with the banner; see BannerLogsAllDeprecation
-  LOGS_ALL_DEPRECATION_2026_09_23: 'logs-all-deprecation-2026-09-23-dismissed',
   SCOPED_TOKENS_MIGRATION_ADMONITION_DISMISSED: 'scoped-tokens-migration-admonition-dismissed',
   STORAGE_PUBLIC_BUCKET_SELECT_POLICY_WARNING_DISMISSED: (ref: string, bucketId: string) =>
     `storage-public-bucket-select-policy-warning-dismissed-${ref}-${bucketId}`,
+  ONBOARDING_SURVEY_FOLLOW_UP: (profileId: string, orgSlug: string) =>
+    `${ONBOARDING_SURVEY_FOLLOW_UP_PREFIX}${profileId}-${orgSlug}`,
+
   /**
    * COMMON
    */
@@ -145,8 +154,7 @@ export const LOCAL_STORAGE_KEYS = {
   SAVED_ORG: 'docs.ui.user.selected.org',
   SAVED_PROJECT: 'docs.ui.user.selected.project',
   SAVED_BRANCH: 'docs.ui.user.selected.branch',
-
-  HIDE_PROMO_TOAST: 'supabase-hide-promo-toast-lw15-ticket',
+  DOCS_PAGE_ACTION: 'docs.ui.page-action',
 
   /**
    * WWW
@@ -171,19 +179,38 @@ const LOCAL_STORAGE_KEYS_ALLOWLIST = [
   LOCAL_STORAGE_KEYS.UI_PREVIEW_JIT_DB_ACCESS,
   LOCAL_STORAGE_KEYS.UI_PREVIEW_SQL_EDITOR_MANUAL_SAVE,
   LOCAL_STORAGE_KEYS.SQL_EDITOR_MANUAL_SAVE_NOTICE_DISMISSED,
-  LOCAL_STORAGE_KEYS.UI_PREVIEW_MARKETPLACE,
+  LOCAL_STORAGE_KEYS.UI_PREVIEW_PIPELINE_CREATION,
+  LOCAL_STORAGE_KEYS.UI_PREVIEW_STORAGE_VERSIONING,
+  LOCAL_STORAGE_KEYS.UI_PREVIEW_TRACES,
   LOCAL_STORAGE_KEYS.LAST_SIGN_IN_METHOD,
-  LOCAL_STORAGE_KEYS.HIDE_PROMO_TOAST,
+  LOCAL_STORAGE_KEYS.LAST_SSO_SIGN_IN_EMAIL,
   LOCAL_STORAGE_KEYS.BLOG_VIEW,
+  LOCAL_STORAGE_KEYS.DOCS_PAGE_ACTION,
   LOCAL_STORAGE_KEYS.AI_ASSISTANT_MCP_OPT_IN,
   LOCAL_STORAGE_KEYS.LINTER_SHOW_FOOTER,
   LOCAL_STORAGE_KEYS.SIDEBAR_BEHAVIOR,
+  LOCAL_STORAGE_KEYS.EXPLORER_PREFERENCES,
   LOCAL_STORAGE_KEYS.UI_TIMEZONE,
+  LOCAL_STORAGE_KEYS.UI_THEME_OVERRIDES,
 ]
 
 export function clearLocalStorage() {
   for (const key of safeLocalStorage.keys()) {
-    if (!LOCAL_STORAGE_KEYS_ALLOWLIST.includes(key)) {
+    const isRecoveryReminder = key.startsWith('account-recovery-reminder:')
+    // Per-profile, and holds the new org's type and size until the follow-up saves them
+    const isOnboardingSurveyFollowUp = key.startsWith(ONBOARDING_SURVEY_FOLLOW_UP_PREFIX)
+    // Consent belongs to the browser, so an opt-out has to survive sign-out
+    const isConsentRecord =
+      key.startsWith('uc_') ||
+      key === 'ucData' ||
+      key === 'ucString' ||
+      key.startsWith('__ph_opt_in_out_')
+    if (
+      !LOCAL_STORAGE_KEYS_ALLOWLIST.includes(key) &&
+      !isRecoveryReminder &&
+      !isOnboardingSurveyFollowUp &&
+      !isConsentRecord
+    ) {
       safeLocalStorage.removeItem(key)
     }
   }

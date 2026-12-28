@@ -1,6 +1,7 @@
 import { getPaginatedUsersSQL } from '@supabase/pg-meta'
 
 import { authKeys } from '@/data/auth/keys'
+import { unguarded } from '@/data/fetchers'
 import { getQueryClient } from '@/data/query-client'
 import { executeSql } from '@/data/sql/execute-sql-mutation'
 
@@ -21,7 +22,7 @@ export async function searchAuthUsers(
   const result = await queryClient.fetchQuery<
     { id: string; email: string | null; created_at: string; last_sign_in_at: string | null }[]
   >({
-    // eslint-disable-next-line @tanstack/query/exhaustive-deps
+    // oxlint-disable-next-line @tanstack/query/exhaustive-deps
     queryKey: authKeys.usersSearch(projectRef, keywords),
     queryFn: () => {
       const sql = getPaginatedUsersSQL({
@@ -32,7 +33,17 @@ export async function searchAuthUsers(
       })
       return executeSql<
         { id: string; email: string | null; created_at: string; last_sign_in_at: string | null }[]
-      >({ projectRef, connectionString, sql }, signal).then((res) => res.result)
+      >(
+        {
+          projectRef,
+          connectionString,
+          sql,
+          sqlOrigin: 'studio',
+          queryName: 'user-journeys-users-search',
+          grant: unguarded.migrating,
+        },
+        signal
+      ).then((res) => res.result)
     },
   })
   return result.map((row) => ({

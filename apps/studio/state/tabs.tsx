@@ -1,11 +1,12 @@
-import { safeLocalStorage, useParams } from 'common'
+import { useNavigate, useSearch } from '@tanstack/react-router'
+import { safeLocalStorage } from 'common'
 import { partition } from 'lodash'
-import { type NextRouter } from 'next/router'
 import {
   createContext,
   PropsWithChildren,
   useContext,
   useEffect,
+  useMemo,
   useState,
   type ComponentType,
 } from 'react'
@@ -15,6 +16,37 @@ import { buildTableEditorUrl } from '@/components/grid/SupabaseGrid.utils'
 import type { SqlSnippetSource } from '@/components/interfaces/SQLEditor/querySource'
 import type { EditorType } from '@/components/layouts/editors/EditorsLayout.hooks'
 import type { ENTITY_TYPE } from '@/data/entity-types/entity-type-constants'
+import { useProjectRef } from '@/hooks/misc/routeParams'
+import { navigateToUrl } from '@/lib/navigation'
+
+export type TabRouter = {
+  push: (url: string) => unknown
+  query: { ref?: string | string[]; schema?: string | string[] }
+}
+
+function editorHomeUrl({ query }: TabRouter, editor: EditorType) {
+  const path = editor === 'table' ? 'editor' : editor
+  const schema = query.schema
+  const search =
+    editor === 'table' && typeof schema === 'string' && schema
+      ? `?schema=${encodeURIComponent(schema)}`
+      : ''
+  return `/project/${query.ref}/${path}${search}`
+}
+
+export const useTabRouter = (): TabRouter => {
+  const navigate = useNavigate()
+  const ref = useProjectRef()
+  const schema = useSearch({ strict: false, select: (s) => s.schema })
+
+  return useMemo(
+    () => ({
+      push: (url: string) => navigateToUrl(navigate, url),
+      query: { ref, schema },
+    }),
+    [navigate, ref, schema]
+  )
+}
 
 export const editorEntityTypes = {
   table: ['r', 'v', 'm', 'f', 'p'],
@@ -90,6 +122,11 @@ export interface Tab {
 export interface TabCloseConfirmation {
   title: string
   description: string
+  /**
+   * Offers a "don't ask again" checkbox. `onOptOut` runs when the user ticks it
+   * and confirms the close.
+   */
+  optOut?: { label: string; onOptOut: () => void }
 }
 
 /**
@@ -419,7 +456,7 @@ export function createTabsState(projectRef: string) {
 
     // TABS HANDLERS
 
-    handleTabNavigation: (id: string, router: NextRouter) => {
+    handleTabNavigation: (id: string, router: TabRouter) => {
       const tab = store.tabsMap[id]
       if (!tab) return
 
@@ -531,7 +568,7 @@ export function createTabsState(projectRef: string) {
       onClearDashboardHistory,
     }: {
       id: string
-      router: NextRouter
+      router: TabRouter
       editor?: EditorType
       onClose?: (id: string) => void
       onClearDashboardHistory: () => void
@@ -590,10 +627,10 @@ export function createTabsState(projectRef: string) {
             case 'm':
             case 'f':
             case 'p':
-              router.push(`/project/${router.query.ref}/editor`)
+              router.push(editorHomeUrl(router, 'table'))
               break
             default:
-              router.push(`/project/${router.query.ref}/${editor === 'table' ? 'editor' : 'sql'}`)
+              router.push(editorHomeUrl(router, editor ?? 'sql'))
           }
         }
       }
@@ -610,21 +647,41 @@ export function createTabsState(projectRef: string) {
       editor,
       router,
       onClearDashboardHistory,
+      tabIds,
     }: {
       editor: 'sql' | 'table' | 'explorer'
-      router: NextRouter
+      router: TabRouter
       onClearDashboardHistory: () => void
+      tabIds?: string[]
     }) => {
-      const tabsToClose = store.openTabs.filter((id) => {
+      const isEditorTab = (id: string) => {
         const tab = store.tabsMap[id]
         return tab !== undefined && editorEntityTypes[editor].includes(tab.type)
-      })
+      }
+      const tabsToClose = (tabIds ?? store.openTabs).filter(isEditorTab)
+      const previousActiveTab = store.activeTab
+      const closedTabIds = new Set(
+        tabsToClose.filter((id) => store.tabsMap[id]?.closable !== false)
+      )
+
       store.closeTabs(tabsToClose)
-      onClearDashboardHistory()
-      const editorPath = editor === 'table' ? 'editor' : editor
-      router.push(`/project/${router.query.ref}/${editorPath}`)
+
+      const remainingEditorTabIds = store.openTabs.filter(isEditorTab)
+      if (remainingEditorTabIds.length === 0) {
+        onClearDashboardHistory()
+        router.push(editorHomeUrl(router, editor))
+        return
+      }
+
+      if (previousActiveTab !== null && closedTabIds.has(previousActiveTab)) {
+        const nextTabId =
+          store.activeTab && remainingEditorTabIds.includes(store.activeTab)
+            ? store.activeTab
+            : remainingEditorTabIds[remainingEditorTabIds.length - 1]
+        store.handleTabNavigation(nextTabId, router)
+      }
     },
-    handleTabDragEnd: (oldIndex: number, newIndex: number, tabId: string, router: NextRouter) => {
+    handleTabDragEnd: (oldIndex: number, newIndex: number, tabId: string, router: TabRouter) => {
       // Make permanent if needed
       const draggedTab = store.tabsMap[tabId]
       if (draggedTab?.isPreview) {
@@ -651,13 +708,15 @@ export type TabsState = ReturnType<typeof createTabsState>
 
 export const TabsStateContext = createContext<TabsState>(createTabsState(''))
 
-export const TabsStateContextProvider = ({ children }: PropsWithChildren) => {
-  const { ref: projectRef } = useParams()
-  const [state, setState] = useState(createTabsState(projectRef ?? ''))
+export const TabsStateContextProvider = ({
+  children,
+  projectRef,
+}: PropsWithChildren<{ projectRef: string | undefined }>) => {
+  const [state, setState] = useState(() => createTabsState(projectRef ?? ''))
 
   useEffect(() => {
     if (typeof window !== 'undefined' && !!projectRef) {
-      setState(createTabsState(projectRef ?? ''))
+      setState(createTabsState(projectRef))
     }
   }, [projectRef])
 

@@ -1,0 +1,44 @@
+{
+  "name": "oxlint-config-supabase",
+  "version": "1.0.0",
+  "license": "MIT",
+  "type": "module",
+  "main": "./react.ts",
+  "types": "./react.ts",
+  "exports": {
+    ".": "./react.ts",
+    "./next": "./next.ts",
+    "./react": "./react.ts",
+    "./shadcn": "./shadcn.ts",
+    "./shared": "./shared.ts",
+    "./plugin": "./plugin.cjs",
+    "./ratchet-oxlint-rules.ts": "./ratchet-oxlint-rules.ts",
+    "./ratchet-rules.json": "./ratchet-rules.json"
+  },
+  "files": [
+    "*.ts",
+    "*.cjs",
+    "ratchet-rules.json",
+    "plugins/*.cjs",
+    "rules/*.cjs"
+  ],
+  "scripts": {
+    "clean": "rimraf .turbo tsconfig.tsbuildinfo",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@shadcn/lint": "0.1.5",
+    "@tanstack/eslint-plugin-query": "^5.104.5",
+    "eslint-plugin-turbo": "^2.5.0"
+  },
+  "peerDependencies": {
+    "oxlint": "^1.96.0"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "oxlint": "catalog:",
+    "tsx": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

@@ -1,7 +1,6 @@
 // End of third-party imports
 
-import { ChevronRight } from 'lucide-react'
-import Link from 'next/link'
+import { ChevronRightIcon } from 'lucide-react'
 import type { UseFormReturn } from 'react-hook-form'
 import {
   Badge,
@@ -15,6 +14,7 @@ import {
 import { FormItemLayout } from 'ui-patterns/form/FormItemLayout/FormItemLayout'
 
 import type { SupportFormValues } from './SupportForm.schema'
+import { InlineLink } from '@/components/ui/InlineLink'
 
 interface SupportAccessToggleProps {
   form: UseFormReturn<SupportFormValues>
@@ -51,7 +51,7 @@ export function SupportAccessToggle({ form, align = 'left', className }: Support
                       'group flex items-center gap-x-1 group-data-open:text-foreground hover:text-foreground transition'
                     }
                   >
-                    <ChevronRight
+                    <ChevronRightIcon
                       size={14}
                       className="transition-all group-data-open:rotate-90 text-foreground-muted -ml-1"
                     />
@@ -68,14 +68,7 @@ export function SupportAccessToggle({ form, align = 'left', className }: Support
                     <p>
                       We are committed to maintaining strict data privacy and security standards in
                       all support activities.{' '}
-                      <Link
-                        href="https://supabase.com/privacy"
-                        target="_blank"
-                        rel="noreferrer"
-                        className="text-foreground-light underline hover:text-foreground transition"
-                      >
-                        Privacy Policy
-                      </Link>
+                      <InlineLink href="https://supabase.com/privacy">Privacy Policy</InlineLink>
                     </p>
                   </CollapsibleContent>
                 </Collapsible>

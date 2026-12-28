@@ -1,8 +1,9 @@
-import { Archive, ArchiveRestoreIcon, ExternalLink } from 'lucide-react'
-import Link from 'next/link'
+import { Link } from '@tanstack/react-router'
+import { ArchiveIcon, ArchiveRestoreIcon, ExternalLinkIcon } from 'lucide-react'
 import { Button } from 'ui'
 
 import { Markdown } from '@/components/interfaces/Markdown'
+import { DynamicLink } from '@/components/ui/DynamicLink'
 import { Notification, NotificationData } from '@/data/notifications/notifications-v2-query'
 import { useOrganizationsQuery } from '@/data/organizations/organizations-query'
 import { useProjectDetailQuery } from '@/data/projects/project-detail-query'
@@ -39,7 +40,8 @@ export const NotificationDetail = ({ notification, onUpdateStatus }: Notificatio
             {organization !== undefined && (
               <Link
                 title={organization.name}
-                href={`/org/${organization.slug}/general`}
+                to="/org/$slug/general"
+                params={{ slug: organization.slug }}
                 className="text-sm text-link"
               >
                 {organization.name}
@@ -48,7 +50,8 @@ export const NotificationDetail = ({ notification, onUpdateStatus }: Notificatio
             {project !== undefined && (
               <Link
                 title={project.name}
-                href={`/project/${project.ref}`}
+                to="/project/$ref"
+                params={{ ref: project.ref }}
                 className="text-sm text-link"
               >
                 {project.name}
@@ -61,10 +64,9 @@ export const NotificationDetail = ({ notification, onUpdateStatus }: Notificatio
       {data.message !== undefined && (
         <>
           <h3 className="text-sm mb-2">Message</h3>
-          <Markdown
-            className="leading-6 text-sm text-foreground-light mb-6"
-            content={data.message}
-          />
+          <Markdown className="leading-6 text-sm text-foreground-light mb-6">
+            {data.message}
+          </Markdown>
         </>
       )}
 
@@ -79,19 +81,15 @@ export const NotificationDetail = ({ notification, onUpdateStatus }: Notificatio
                 ? action.url.replace('[slug]', organization?.slug ?? data.org_slug ?? '_')
                 : action.url
             return (
-              <Button key={key} variant="default" icon={<ExternalLink strokeWidth={1.5} />} asChild>
-                <Link href={url} target="_blank" rel="noreferrer">
+              <Button key={key} icon={<ExternalLinkIcon strokeWidth={1.5} />} asChild>
+                <DynamicLink href={url} target="_blank" rel="noreferrer">
                   {action.label}
-                </Link>
+                </DynamicLink>
               </Button>
             )
           } else if (action.action_type !== undefined) {
             return (
-              <Button
-                key={key}
-                variant="default"
-                onClick={() => onButtonAction(action.action_type)}
-              >
+              <Button key={key} onClick={() => onButtonAction(action.action_type)}>
                 {action.label}
               </Button>
             )
@@ -101,7 +99,6 @@ export const NotificationDetail = ({ notification, onUpdateStatus }: Notificatio
         })}
         {notification.status === 'archived' ? (
           <Button
-            variant="default"
             icon={<ArchiveRestoreIcon size={14} strokeWidth={1.5} />}
             onClick={() => onUpdateStatus(notification.id, 'seen')}
           >
@@ -109,8 +106,7 @@ export const NotificationDetail = ({ notification, onUpdateStatus }: Notificatio
           </Button>
         ) : (
           <Button
-            variant="default"
-            icon={<Archive size={14} strokeWidth={1.5} />}
+            icon={<ArchiveIcon size={14} strokeWidth={1.5} />}
             onClick={() => onUpdateStatus(notification.id, 'archived')}
           >
             Archive

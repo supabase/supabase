@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { QueryClient } from '@tanstack/react-query'
 import { waitFor } from '@testing-library/react'
 import { HttpResponse } from 'msw'
@@ -9,10 +10,14 @@ import { addAPIMock } from '@/tests/lib/msw'
 import { setupSqlEditorMocks } from '@/tests/lib/sql-editor-test-utils'
 
 vi.mock('@/components/ui/CodeEditor/Providers/PgSQLCompletionProvider', () => ({
-  default: vi.fn((_monaco: unknown, pgInfoRef: unknown) => ({ __pgInfoRef: pgInfoRef })),
+  getPgsqlCompletionProvider: vi.fn((_monaco: unknown, pgInfoRef: unknown) => ({
+    __pgInfoRef: pgInfoRef,
+  })),
 }))
 vi.mock('@/components/ui/CodeEditor/Providers/PgSQLSignatureHelpProvider', () => ({
-  default: vi.fn((_monaco: unknown, pgInfoRef: unknown) => ({ __pgInfoRef: pgInfoRef })),
+  getPgsqlSignatureHelpProvider: vi.fn((_monaco: unknown, pgInfoRef: unknown) => ({
+    __pgInfoRef: pgInfoRef,
+  })),
 }))
 
 describe('acquireSharedRegistration', () => {
@@ -90,13 +95,14 @@ describe('useAddDefinitions', () => {
         registerSignatureHelpProvider: vi.fn(() => ({ dispose: vi.fn() })),
         registerDocumentFormattingEditProvider: vi.fn(() => ({ dispose: vi.fn() })),
       },
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      // oxlint-disable-next-line typescript/no-explicit-any
     }) as any
 
   it('keeps the registered provider reading fresh data after the registering editor unmounts, as long as a sibling editor is still active', async () => {
-    const getPgsqlCompletionProvider = (
-      await import('@/components/ui/CodeEditor/Providers/PgSQLCompletionProvider')
-    ).default as unknown as ReturnType<typeof vi.fn>
+    const { getPgsqlCompletionProvider } =
+      (await import('@/components/ui/CodeEditor/Providers/PgSQLCompletionProvider')) as unknown as {
+        getPgsqlCompletionProvider: ReturnType<typeof vi.fn>
+      }
 
     let keywordWords = ['select']
     setupSqlEditorMocks()

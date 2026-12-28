@@ -7,6 +7,8 @@ import {
   MetaQueryResponse,
   ReportQueryDb,
 } from '@/components/interfaces/Reports/Reports.types'
+import type { SqlOrigin } from '@/data/error-classification'
+import { unguarded } from '@/data/fetchers'
 import { useReadReplicasQuery } from '@/data/read-replicas/replicas-query'
 import { executeSql } from '@/data/sql/execute-sql-mutation'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
@@ -29,11 +31,17 @@ export interface DbQueryHook<T = any> {
 // [Joshen] Atm this is being used only in query performance
 const useDbQuery = ({
   sql,
+  sqlOrigin,
+  queryName,
+  databaseScope = 'selected',
   params = DEFAULT_QUERY_PARAMS,
   where,
   orderBy,
 }: {
   sql: ReportQueryDb['safeSql'] | SafeSqlFragment
+  sqlOrigin: SqlOrigin
+  queryName: string
+  databaseScope?: 'selected' | 'primary'
   params?: BaseReportParams
   where?: string
   orderBy?: string
@@ -42,14 +50,14 @@ const useDbQuery = ({
   const state = useDatabaseSelectorStateSnapshot()
 
   const { data: databases } = useReadReplicasQuery({ projectRef: project?.ref })
+  const identifier = databaseScope === 'primary' ? project?.ref : state.selectedDatabaseId
   const connectionString = (databases || []).find(
-    (db) => db.identifier === state.selectedDatabaseId
+    (db) => db.identifier === identifier
   )?.connection_string_read_only // default to using the read_only string
-  const identifier = state.selectedDatabaseId
 
   // When a read-replica is selected, require its connection string before fetching.
   // Falling back to the primary's connection string would silently query the wrong database.
-  const isPrimarySelected = !state.selectedDatabaseId || state.selectedDatabaseId === project?.ref
+  const isPrimarySelected = !identifier || identifier === project?.ref
   const effectiveConnectionString = isPrimarySelected
     ? (connectionString ?? project?.connectionString)
     : connectionString
@@ -67,7 +75,14 @@ const useDbQuery = ({
       'projects',
       project?.ref,
       'db',
-      { ...params, sql: resolvedSql, identifier, connectionString: effectiveConnectionString },
+      {
+        ...params,
+        sql: resolvedSql,
+        sqlOrigin,
+        queryName,
+        identifier,
+        connectionString: effectiveConnectionString,
+      },
       where,
       orderBy,
     ],
@@ -77,6 +92,9 @@ const useDbQuery = ({
           projectRef: project?.ref,
           connectionString: effectiveConnectionString,
           sql: resolvedSql,
+          sqlOrigin,
+          queryName,
+          grant: unguarded.migrating,
         },
         signal
       ).then((res) => res.result) as Promise<MetaQueryResponse>

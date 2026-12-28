@@ -1,5 +1,5 @@
 import dayjs from 'dayjs'
-import { ChevronDown } from 'lucide-react'
+import { ChevronDownIcon } from 'lucide-react'
 import { ReactNode, useEffect, useState } from 'react'
 import {
   Button,
@@ -11,8 +11,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from 'ui'
-
-import { DATE_FORMAT } from '@/lib/constants'
 
 /**
  * There's timestamp rounding that kicks in if there are more than 50 data points
@@ -57,10 +55,10 @@ export const DateRangePicker = ({
     handleChange(value)
   }, [loading])
 
-  const startOfMonth = dayjs().startOf('month').format(DATE_FORMAT)
-  const nextMonth = dayjs().add(1, 'month').startOf('month').format(DATE_FORMAT)
+  const startOfMonth = dayjs().startOf('month').format()
+  const nextMonth = dayjs().add(1, 'month').startOf('month').format()
 
-  const today = dayjs().format(DATE_FORMAT)
+  const today = dayjs().format()
 
   function handleChange(x: any) {
     setTimePeriod(x)
@@ -72,11 +70,11 @@ export const DateRangePicker = ({
       case 'currentBillingCycle':
         onChange({
           period_start: {
-            date: dayjs.unix(currentBillingPeriodStart ?? 0).format(DATE_FORMAT),
+            date: dayjs.unix(currentBillingPeriodStart ?? 0).format(),
             time_period: '1d',
           },
           period_end: {
-            date: dayjs.unix(currentBillingPeriodEnd ?? 0).format(DATE_FORMAT),
+            date: dayjs.unix(currentBillingPeriodEnd ?? 0).format(),
             time_period: 'today',
           },
           interval: '1d',
@@ -88,11 +86,11 @@ export const DateRangePicker = ({
             date: dayjs
               .unix(currentBillingPeriodStart ?? 0)
               .subtract(1, 'month')
-              .format(DATE_FORMAT),
+              .format(),
             time_period: '1d',
           },
           period_end: {
-            date: dayjs.unix(currentBillingPeriodStart ?? 0).format(DATE_FORMAT),
+            date: dayjs.unix(currentBillingPeriodStart ?? 0).format(),
             time_period: 'today',
           },
           interval: '1d',
@@ -103,7 +101,7 @@ export const DateRangePicker = ({
       case '10m':
         onChange({
           period_start: {
-            date: dayjs().subtract(10, 'minutes').format(DATE_FORMAT),
+            date: dayjs().subtract(10, 'minutes').format(),
             time_period: '1d',
           },
           period_end: {
@@ -116,7 +114,7 @@ export const DateRangePicker = ({
       case '30m':
         onChange({
           period_start: {
-            date: dayjs().subtract(30, 'minutes').format(DATE_FORMAT),
+            date: dayjs().subtract(30, 'minutes').format(),
             time_period: '1d',
           },
           period_end: {
@@ -129,7 +127,7 @@ export const DateRangePicker = ({
       case '1d':
         onChange({
           period_start: {
-            date: dayjs().subtract(24, 'hour').format(DATE_FORMAT),
+            date: dayjs().subtract(24, 'hour').format(),
             time_period: '1d',
           },
           period_end: {
@@ -142,7 +140,7 @@ export const DateRangePicker = ({
       case '3h':
         onChange({
           period_start: {
-            date: dayjs().subtract(3, 'hour').format(DATE_FORMAT),
+            date: dayjs().subtract(3, 'hour').format(),
             time_period: '3h',
           },
           period_end: {
@@ -155,7 +153,7 @@ export const DateRangePicker = ({
       case '1h':
         onChange({
           period_start: {
-            date: dayjs().subtract(1, 'hour').format(DATE_FORMAT),
+            date: dayjs().subtract(1, 'hour').format(),
             time_period: '1h',
           },
           period_end: {
@@ -168,7 +166,7 @@ export const DateRangePicker = ({
       case '7d':
         onChange({
           period_start: {
-            date: dayjs().subtract(7, 'day').format(DATE_FORMAT),
+            date: dayjs().subtract(7, 'day').format(),
             time_period: '7d',
           },
           period_end: {
@@ -181,7 +179,7 @@ export const DateRangePicker = ({
       case '30d':
         onChange({
           period_start: {
-            date: dayjs().subtract(30, 'day').format(DATE_FORMAT),
+            date: dayjs().subtract(30, 'day').format(),
             time_period: '30d',
           },
           period_end: {
@@ -194,7 +192,7 @@ export const DateRangePicker = ({
       case '60d':
         onChange({
           period_start: {
-            date: dayjs().subtract(60, 'day').format(DATE_FORMAT),
+            date: dayjs().subtract(60, 'day').format(),
             time_period: '60d',
           },
           period_end: {
@@ -227,7 +225,7 @@ export const DateRangePicker = ({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="default" iconRight={<ChevronDown />}>
+        <Button iconRight={<ChevronDownIcon />}>
           <span>{timePeriod && options.find((x) => x.key === timePeriod)?.label}</span>
         </Button>
       </DropdownMenuTrigger>

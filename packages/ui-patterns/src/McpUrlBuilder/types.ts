@@ -2,6 +2,8 @@ export interface McpFeatureGroup {
   id: string
   name: string
   description: string
+  /** Opt-in groups that the server also leaves off when `features` is omitted. */
+  defaultDisabled?: boolean
 }
 
 export type McpOnCopyCallback = 'url' | 'config' | 'command'
@@ -60,15 +62,6 @@ export interface VSCodeMcpConfig {
     supabase: {
       type: 'http'
       url: string
-    }
-  }
-}
-
-export interface WindsurfMcpConfig {
-  mcpServers: {
-    supabase: {
-      command: 'npx'
-      args: ['-y', 'mcp-remote', string]
     }
   }
 }
@@ -163,10 +156,12 @@ export interface GeminiMcpConfig {
 export interface OpenCodeMcpConfig {
   $schema: string
   mcp: {
-    supabase: {
-      type: 'remote'
-      url: string
-      enabled?: boolean
+    servers: {
+      supabase: {
+        type: 'remote'
+        url: string
+        disabled?: boolean
+      }
     }
   }
 }
@@ -214,6 +209,19 @@ export interface KimiMcpConfig extends McpClientBaseConfig {
     }
   }
 }
+/**
+ * Configuration format for the omp CLI MCP client.
+ * omp keys servers under `mcpServers` and requires an explicit `type: "http"`:
+ * an entry with a `url` but no `type` is validated as stdio and rejected.
+ */
+export interface OmpMcpConfig extends McpClientBaseConfig {
+  mcpServers: {
+    supabase: {
+      type: 'http'
+      url: string
+    }
+  }
+}
 
 // Union of all possible config types
 export type McpClientConfig =
@@ -230,10 +238,10 @@ export type McpClientConfig =
   | GrokMcpConfig
   | KimiMcpConfig
   | McpClientBaseConfig
+  | OmpMcpConfig
   | OpenCodeMcpConfig
   | OtherMcpConfig
   | VSCodeMcpConfig
-  | WindsurfMcpConfig
 
 // Type guards
 export function isVSCodeMcpConfig(config: McpClientConfig): config is VSCodeMcpConfig {
@@ -257,7 +265,12 @@ export function isGeminiMcpConfig(config: McpClientConfig): config is GeminiMcpC
 }
 
 export function isOpenCodeMcpConfig(config: McpClientConfig): config is OpenCodeMcpConfig {
-  return '$schema' in config && 'mcp' in config && 'supabase' in config.mcp
+  return (
+    '$schema' in config &&
+    'mcp' in config &&
+    'servers' in config.mcp &&
+    'supabase' in config.mcp.servers
+  )
 }
 
 export function isFxMcpConfig(config: McpClientConfig): config is FxMcpConfig {
@@ -293,7 +306,7 @@ export function getMcpUrl(config: McpClientConfig): string {
     return config.mcpServers.supabase.httpUrl
   }
   if (isOpenCodeMcpConfig(config)) {
-    return config.mcp.supabase.url
+    return config.mcp.servers.supabase.url
   }
   if (isFxMcpConfig(config)) {
     return config.mcp.supabase.url

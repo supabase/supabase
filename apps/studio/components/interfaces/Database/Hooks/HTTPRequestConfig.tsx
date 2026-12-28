@@ -1,5 +1,5 @@
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
-import Link from 'next/link'
 import { UseFormReturn } from 'react-hook-form'
 import {
   Button,
@@ -93,8 +93,10 @@ export const HTTPRequestConfig = ({ form }: HTTPRequestConfigProps) => {
             <p className="text-sm text-foreground-light">Select which edge function to trigger</p>
             <div className="px-4 py-4 border rounded-sm bg-surface-300 border-strong flex items-center justify-between space-x-4">
               <p className="text-sm">No edge functions created yet</p>
-              <Button asChild>
-                <Link href={`/project/${ref}/functions`}>Create an edge function</Link>
+              <Button variant="primary" asChild>
+                <Link to="/project/$ref/functions" params={{ ref: ref ?? '_' }}>
+                  Create an edge function
+                </Link>
               </Button>
             </div>
           </div>

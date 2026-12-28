@@ -1,5 +1,5 @@
+import { getRouteApi, useLocation } from '@tanstack/react-router'
 import { useFlag, useParams } from 'common'
-import { useRouter } from 'next/router'
 
 import {
   generateOrganizationSettingsSections,
@@ -8,18 +8,19 @@ import {
 import { useIsPlatformWebhooksEnabled } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
 import { SubMenu } from '@/components/ui/ProductMenu/SubMenu'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
-import { getPathnameWithoutQuery } from '@/lib/pathname.utils'
 
 export interface OrganizationSettingsMenuProps {
   onCloseSheet?: () => void
 }
 
-export function OrganizationSettingsMenu({ onCloseSheet }: OrganizationSettingsMenuProps) {
-  const router = useRouter()
-  const { slug } = useParams()
-  const organizationSlug = slug ?? (router.query.orgSlug as string) ?? ''
+const rootRouteApi = getRouteApi('__root__')
 
-  const pathname = getPathnameWithoutQuery(router.asPath, router.pathname)
+export function OrganizationSettingsMenu({ onCloseSheet }: OrganizationSettingsMenuProps) {
+  const pathname = useLocation({ select: (location) => location.pathname })
+  const { slug } = useParams()
+  const orgSlug = rootRouteApi.useSearch({ select: (s) => s.orgSlug })
+  const organizationSlug = slug ?? orgSlug ?? ''
+
   const currentPath = normalizeOrganizationSettingsPath(pathname)
   const showPlatformWebhooks = useIsPlatformWebhooksEnabled()
   const showPrivateApps = useFlag('privateApps')

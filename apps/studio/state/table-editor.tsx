@@ -1,4 +1,4 @@
-import * as Sentry from '@sentry/nextjs'
+import * as Sentry from '@sentry/react'
 import type { PGColumn } from '@supabase/pg-meta'
 import { useConstant } from 'common'
 import { createContext, PropsWithChildren, useContext } from 'react'
@@ -21,21 +21,21 @@ import { ForeignKey } from '@/components/interfaces/TableGridEditor/SidePanelEdi
 import type { EditValue } from '@/components/interfaces/TableGridEditor/SidePanelEditor/RowEditor/RowEditor.types'
 import type { TableField } from '@/components/interfaces/TableGridEditor/SidePanelEditor/TableEditor/TableEditor.types'
 import type { SafePostgresColumn } from '@/lib/postgres-types'
-import type { Dictionary } from '@/types'
 
 export const TABLE_EDITOR_DEFAULT_ROWS_PER_PAGE = 100
 
 type ForeignKeyState = {
   foreignKey: ForeignKey
-  row: Dictionary<any>
+  row: SupaRow
   column: PGColumn
 }
 
 export type SidePanel =
-  | { type: 'cell'; value?: { column: string; row: Dictionary<any> } }
-  | { type: 'row'; row?: Dictionary<any> }
+  | { type: 'cell'; value?: { column: string; row: SupaRow } }
+  | { type: 'row'; row?: SupaRow; duplicateFrom?: SupaRow }
   | { type: 'column'; column?: SafePostgresColumn }
-  | { type: 'table'; mode: 'new' | 'edit' | 'duplicate'; templateData?: Partial<TableField> }
+  | { type: 'table'; mode: 'new'; templateData?: Partial<TableField> }
+  | { type: 'table'; mode: 'edit' | 'duplicate'; tableId: number }
   | { type: 'schema'; mode: 'new' | 'edit' }
   | { type: 'json'; jsonValue: EditValue }
   | {
@@ -46,9 +46,9 @@ export type SidePanel =
   | { type: 'operation-queue' }
 
 export type ConfirmationDialog =
-  | { type: 'table'; isDeleteWithCascade: boolean }
-  | { type: 'view'; isDeleteWithCascade: boolean }
-  | { type: 'materialized-view'; isDeleteWithCascade: boolean }
+  | { type: 'table'; tableId: number; isDeleteWithCascade: boolean }
+  | { type: 'view'; tableId: number; isDeleteWithCascade: boolean }
+  | { type: 'materialized-view'; tableId: number; isDeleteWithCascade: boolean }
   | { type: 'column'; column: SafePostgresColumn; isDeleteWithCascade: boolean }
   // [Joshen] Just FYI callback, numRows, allRowsSelected is a temp workaround so that
   // DeleteConfirmationDialog can trigger dispatch methods after the successful deletion of rows.
@@ -119,34 +119,34 @@ export const createTableEditorState = () => {
         sidePanel: { type: 'table', mode: 'new', templateData },
       }
     },
-    onEditTable: () => {
+    onEditTable: (tableId: number) => {
       state.ui = {
         open: 'side-panel',
-        sidePanel: { type: 'table', mode: 'edit' },
+        sidePanel: { type: 'table', mode: 'edit', tableId },
       }
     },
-    onDuplicateTable: () => {
+    onDuplicateTable: (tableId: number) => {
       state.ui = {
         open: 'side-panel',
-        sidePanel: { type: 'table', mode: 'duplicate' },
+        sidePanel: { type: 'table', mode: 'duplicate', tableId },
       }
     },
-    onDeleteTable: () => {
+    onDeleteTable: (tableId: number) => {
       state.ui = {
         open: 'confirmation-dialog',
-        confirmationDialog: { type: 'table', isDeleteWithCascade: false },
+        confirmationDialog: { type: 'table', tableId, isDeleteWithCascade: false },
       }
     },
-    onDeleteView: () => {
+    onDeleteView: (tableId: number) => {
       state.ui = {
         open: 'confirmation-dialog',
-        confirmationDialog: { type: 'view', isDeleteWithCascade: false },
+        confirmationDialog: { type: 'view', tableId, isDeleteWithCascade: false },
       }
     },
-    onDeleteMaterializedView: () => {
+    onDeleteMaterializedView: (tableId: number) => {
       state.ui = {
         open: 'confirmation-dialog',
-        confirmationDialog: { type: 'materialized-view', isDeleteWithCascade: false },
+        confirmationDialog: { type: 'materialized-view', tableId, isDeleteWithCascade: false },
       }
     },
 
@@ -177,10 +177,16 @@ export const createTableEditorState = () => {
         sidePanel: { type: 'row' },
       }
     },
-    onEditRow: (row: Dictionary<any>) => {
+    onEditRow: (row: SupaRow) => {
       state.ui = {
         open: 'side-panel',
         sidePanel: { type: 'row', row },
+      }
+    },
+    onDuplicateRow: (row: SupaRow) => {
+      state.ui = {
+        open: 'side-panel',
+        sidePanel: { type: 'row', duplicateFrom: row },
       }
     },
     onDeleteRows: (
@@ -205,7 +211,7 @@ export const createTableEditorState = () => {
         sidePanel: { type: 'json', jsonValue },
       }
     },
-    onExpandTextEditor: (column: string, row: Dictionary<any>) => {
+    onExpandTextEditor: (column: string, row: SupaRow) => {
       state.ui = {
         open: 'side-panel',
         sidePanel: { type: 'cell', value: { column, row } },
@@ -351,7 +357,7 @@ export const createTableEditorState = () => {
 
     hasPendingCellChange: (
       tableId: number,
-      rowIdentifiers: Dictionary<unknown>,
+      rowIdentifiers: Record<string, unknown>,
       columnName: string
     ): boolean => {
       const key = generateTableChangeKey({

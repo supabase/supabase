@@ -1,5 +1,3 @@
-## Project setup
-
 Before you start building you need to set up the Database and API. You can do this by starting a new Project in Supabase and then creating a "schema" inside the database.
 
 ### Create a project
@@ -32,7 +30,7 @@ You can pull the database schema down to your local project by running the `db p
 ```bash
 supabase link --project-ref <project-id>
 # You can get <project-id> from your project's dashboard URL: https://supabase.com/dashboard/project/<project-id>
-supabase db pull
+supabase db pull --remote
 ```
 
 </Admonition>

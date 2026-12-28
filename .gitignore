@@ -7,6 +7,8 @@ tmp
 *.swp
 
 coverage
+# vitest reporter output (json/junit/html/attachments)
+.vitest
 allure-results
 allure-report
 .nyc_output
@@ -68,9 +70,6 @@ next-env.d.ts
 
 # Optional npm cache directory
 .npm
-
-# Optional eslint cache
-.eslintcache
 
 # Optional REPL history
 .node_repl_history
@@ -166,3 +165,6 @@ keys.json
 examples/**/package-lock.json
 examples/**/yarn.lock
 examples/**/pnpm-lock.yaml
+
+# local-only lockfile for the mcp-server registry block
+apps/ui-library/registry/default/blocks/mcp-server/supabase/functions/mcp-server/deno.lock

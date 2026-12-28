@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import { Link } from '@tanstack/react-router'
 import { Button, HoverCard, HoverCardContent, HoverCardTrigger } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
 
@@ -89,8 +89,8 @@ export function VercelIntegrationInterstitialErrorState({
           </>
         }
       />
-      <Button variant="default" block asChild>
-        <Link href="/">Back to dashboard</Link>
+      <Button block asChild>
+        <Link to="/">Back to dashboard</Link>
       </Button>
     </div>
   )

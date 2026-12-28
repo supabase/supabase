@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
-import { ExternalLink } from 'lucide-react'
-import Link from 'next/link'
+import { Link } from '@tanstack/react-router'
+import { ExternalLinkIcon } from 'lucide-react'
 import {
   useCallback,
   useEffect,
@@ -23,7 +23,6 @@ import { useTableApiAccessQuery } from '@/data/privileges/table-api-access-query
 import { useLoadBalancersQuery } from '@/data/read-replicas/load-balancers-query'
 import { useReadReplicasQuery } from '@/data/read-replicas/replicas-query'
 import { useIsSchemaExposed } from '@/hooks/misc/useIsSchemaExposed'
-import { useQuerySchemaState } from '@/hooks/misc/useSchemaQueryState'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import {
   checkDataApiPrivilegesNonEmpty,
@@ -38,6 +37,7 @@ import { useDatabaseSelectorStateSnapshot } from '@/state/database-selector'
 namespace ApiAccessToggleProps {
   type New = {
     type: 'new'
+    schemaName: string
   }
   type Duplicate = {
     type: 'duplicate'
@@ -87,12 +87,8 @@ const useTableApiAccessHandler = (
   const isDuplicate = params.type === 'duplicate'
   const isExisting = params.type === 'edit'
 
-  const { selectedSchema } = useQuerySchemaState()
-  const currentTableSchema = isNewTable
-    ? selectedSchema
-    : isDuplicate
-      ? params.templateSchemaName
-      : params.schemaName
+  const currentTableSchema =
+    params.type === 'duplicate' ? params.templateSchemaName : params.schemaName
 
   const { data: project } = useSelectedProjectQuery({ enabled })
   const schemaExposure = useIsSchemaExposed(
@@ -164,7 +160,7 @@ const useTableApiAccessHandler = (
   })
   useEffect(() => {
     resetState()
-  }, [params.type, selectedSchema, permissionsTemplateSchema, permissionsTemplateTable])
+  }, [params.type, currentTableSchema, permissionsTemplateSchema, permissionsTemplateTable])
 
   const syncDefaultPrivileges = useEffectEvent(() => {
     if (!isNewTable) return
@@ -329,11 +325,12 @@ export const ApiAccessToggle = ({
               disabled={isDisabled}
             />
           ) : (
-            <Button asChild variant="default" icon={<ExternalLink />}>
+            <Button asChild icon={<ExternalLinkIcon />}>
               <Link
                 target="_blank"
                 rel="noopener noreferrer"
-                href={`/project/${projectRef}/integrations/data_api/settings`}
+                to="/project/$ref/integrations/$id/$pageId"
+                params={{ ref: projectRef ?? '_', id: 'data_api', pageId: 'settings' }}
               >
                 Manage access
               </Link>
@@ -418,7 +415,8 @@ const SchemaExposureOptions = ({
               To enable API access for this table, you need to first expose the{' '}
               <code className="text-xs">{schemaName}</code> schema in your{' '}
               <Link
-                href={`/project/${projectRef}/integrations/data_api/overview`}
+                to="/project/$ref/integrations/$id/$pageId"
+                params={{ ref: projectRef ?? '_', id: 'data_api', pageId: 'overview' }}
                 className="text-foreground hover:underline"
               >
                 API settings

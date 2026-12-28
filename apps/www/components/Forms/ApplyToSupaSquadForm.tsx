@@ -222,8 +222,8 @@ const FormContent = memo(function FormContent({
                       <MultiSelector
                         onValuesChange={(values) => {
                           // Convert selected headings back to track objects
-                          const selectedTracks = values.map(
-                            (heading) => tracks.find((track) => track.heading === heading)!
+                          const selectedTracks = values.map((heading) =>
+                            tracks.find((track) => track.heading === heading)!
                           )
                           field.onChange(selectedTracks)
                         }}
@@ -551,7 +551,13 @@ const FormContent = memo(function FormContent({
               >
                 Cancel
               </Button>
-              <Button size="small" type="submit" disabled={isSubmitting} className="flex-1">
+              <Button
+                variant="primary"
+                size="small"
+                type="submit"
+                disabled={isSubmitting}
+                className="flex-1"
+              >
                 {isSubmitting ? <>Submitting...</> : <>Submit Application</>}
               </Button>
             </div>

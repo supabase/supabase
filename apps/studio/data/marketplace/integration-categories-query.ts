@@ -1,11 +1,10 @@
 import { useQuery } from '@tanstack/react-query'
-import { createMarketplaceClient, type Category } from 'common/marketplace-client'
+import { createMarketplaceClient } from 'common/marketplace-client'
 
 import { marketplaceIntegrationsKeys } from './keys'
 import { handleError } from '@/data/fetchers'
-import type { ResponseError, UseCustomQueryOptions } from '@/types'
-
-export type MarketplaceCategory = Category
+import type { StudioError } from '@/lib/errors/studio-errors'
+import type { UseCustomQueryOptions } from '@/types'
 
 export async function getMarketplaceCategories(signal?: AbortSignal) {
   const marketplaceClient = createMarketplaceClient()
@@ -18,7 +17,7 @@ export async function getMarketplaceCategories(signal?: AbortSignal) {
 }
 
 export type MarketplaceCategoriesData = Awaited<ReturnType<typeof getMarketplaceCategories>>
-export type MarketplaceCategoriesError = ResponseError
+export type MarketplaceCategoriesError = StudioError
 
 export const useMarketplaceCategoriesQuery = <TData = MarketplaceCategoriesData>({
   enabled = true,

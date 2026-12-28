@@ -1,11 +1,26 @@
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, Navigate } from '@tanstack/react-router'
+import { z } from 'zod'
 
-import DatabaseTriggersIndexPage from '@/pages/project/[ref]/database/triggers/index'
+import { searchBoolean, searchString, searchStringArray } from '@/lib/search-params'
 
-export const Route = createFileRoute('/project/$ref/database/triggers/')({
-  component: DatabaseTriggersIndexRoute,
+const triggersIndexSearchSchema = z.object({
+  search: searchString(),
+  tables: searchStringArray(undefined, { acceptLegacyJson: true }),
+  new: searchBoolean(),
+  edit: searchString(),
+  duplicate: searchString(),
+  delete: searchString(),
 })
 
-function DatabaseTriggersIndexRoute() {
-  return <DatabaseTriggersIndexPage dehydratedState={undefined} />
+export const Route = createFileRoute('/project/$ref/database/triggers/')({
+  validateSearch: triggersIndexSearchSchema,
+  component: DatabaseTriggersIndexPage,
+})
+
+function DatabaseTriggersIndexPage() {
+  const { ref } = Route.useParams()
+
+  return (
+    <Navigate to="/project/$ref/database/triggers/data" params={{ ref }} search={true} replace />
+  )
 }

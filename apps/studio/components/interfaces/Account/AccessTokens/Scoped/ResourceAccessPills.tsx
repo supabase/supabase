@@ -1,15 +1,9 @@
-import { Box, Boxes } from 'lucide-react'
+import { BoxesIcon, BoxIcon } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Badge, cn } from 'ui'
 
 import { OrganizationsData } from '@/data/organizations/organizations-query'
 import { useProjectDetailQuery } from '@/data/projects/project-detail-query'
-
-export interface ResourceAccessPillItem {
-  key: string
-  label: string
-  isInaccessible?: boolean
-}
 
 export const OrganizationAccessPill = ({
   slug,
@@ -27,7 +21,7 @@ export const OrganizationAccessPill = ({
         'text-foreground': !isInaccessible,
       })}
     >
-      <Boxes
+      <BoxesIcon
         size={14}
         strokeWidth={1.5}
         className={cn('shrink-0', {
@@ -51,7 +45,7 @@ export const ProjectAccessPill = ({ projectRef }: { projectRef: string }) => {
         'text-foreground': !isInaccessible,
       })}
     >
-      <Box
+      <BoxIcon
         size={14}
         strokeWidth={1.5}
         className={cn('shrink-0', {

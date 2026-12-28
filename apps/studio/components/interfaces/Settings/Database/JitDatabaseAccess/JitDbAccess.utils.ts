@@ -12,6 +12,7 @@ import type {
   JitUserRule,
   JitUserRuleDraft,
 } from './JitDbAccess.types'
+import { isSupabaseManagedRole } from '@/components/interfaces/Database/Roles/Roles.utils'
 import { type DatabaseRolesData, type PgRole } from '@/data/database-roles/database-roles-query'
 import type { JitDbAccessMembersData } from '@/data/jit-db-access/jit-db-access-members-query'
 import type { OrganizationMembersData } from '@/data/organizations/organization-members-query'
@@ -183,25 +184,37 @@ export function getInvalidIpRangeRows(value: JitIpRangeDraft[]) {
   return parseIpRangeRows(value).filter((cidr) => !isValidCidr(cidr))
 }
 
-function isAssignableJitRole(role: PgRole) {
+function isGrantableJitRole(role: PgRole) {
   return (
-    role.canLogin &&
     !role.isSuperuser &&
     !role.name.startsWith('pg_') &&
-    (!role.name.startsWith('supabase_') || role.name === 'supabase_read_only_user') &&
-    !['pgbouncer', 'authenticator'].includes(role.name)
+    (role.name === 'supabase_read_only_user' || !isSupabaseManagedRole(role))
   )
 }
 
-function serializeAllowedNetworks(roleObj: {
+function isAssignableJitRole(role: PgRole) {
+  return role.canLogin && isGrantableJitRole(role)
+}
+
+export function serializeAllowedNetworks(roleObj: {
   allowed_networks?: {
-    allowed_cidrs?: Array<{ cidr: string }>
-    allowed_cidrs_v6?: Array<{ cidr: string }>
+    allowed_cidrs?: ReadonlyArray<{ cidr: string }>
+    allowed_cidrs_v6?: ReadonlyArray<{ cidr: string }>
   }
 }) {
   const cidrs = roleObj.allowed_networks?.allowed_cidrs?.map((item) => item.cidr) ?? []
   const cidrsV6 = roleObj.allowed_networks?.allowed_cidrs_v6?.map((item) => item.cidr) ?? []
   return [...cidrs, ...cidrsV6]
+}
+
+/** Roles that would be assignable if they could log in, so the picker can say why they are missing. */
+export function getJitRolesWithoutLogin(databaseRoles?: DatabaseRolesData | null) {
+  return (
+    databaseRoles
+      ?.filter((role) => !role.canLogin && isGrantableJitRole(role))
+      .map((role) => role.name)
+      .sort((a, b) => a.localeCompare(b)) ?? []
+  )
 }
 
 export function getAssignableJitRoleOptions(

@@ -1,5 +1,5 @@
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
-import Link from 'next/link'
 import { type ReactNode } from 'react'
 import { cn } from 'ui'
 
@@ -35,7 +35,8 @@ export const NotExposedEntitiesIndicator = ({
 
   return (
     <Link
-      href={`/project/${ref}/integrations/data_api/settings`}
+      to="/project/$ref/integrations/$id/$pageId"
+      params={{ ref: ref ?? '_', id: 'data_api', pageId: 'settings' }}
       onClick={onNavigate}
       className={cn(
         'block text-foreground-lighter transition hover:text-foreground',

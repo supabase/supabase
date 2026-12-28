@@ -1,19 +1,18 @@
 import type { OptimizedSearchColumns } from '@supabase/pg-meta'
 import { USER_SEARCH_INDEXES } from '@supabase/pg-meta'
 import { keepPreviousData, useQueryClient } from '@tanstack/react-query'
+import { Link, useNavigate } from '@tanstack/react-router'
 import AwesomeDebouncePromise from 'awesome-debounce-promise'
 import { LOCAL_STORAGE_KEYS, useFlag, useParams } from 'common'
 import {
   ExternalLinkIcon,
   InfoIcon,
-  RefreshCw,
-  Trash,
-  Users,
+  RefreshCwIcon,
+  TrashIcon,
+  UsersIcon,
   WandSparklesIcon,
-  X,
+  XIcon,
 } from 'lucide-react'
-import Link from 'next/link'
-import { useRouter } from 'next/router'
 import { parseAsArrayOf, parseAsString, parseAsStringEnum, useQueryState } from 'nuqs'
 import { UIEvent, useEffect, useMemo, useRef, useState } from 'react'
 import DataGrid, { Column, DataGridHandle, Row } from 'react-data-grid'
@@ -38,6 +37,12 @@ import {
   TooltipTrigger,
 } from 'ui'
 import ConfirmationModal from 'ui-patterns/Dialogs/ConfirmationModal'
+import {
+  PageHeader,
+  PageHeaderMeta,
+  PageHeaderSummary,
+  PageHeaderTitle,
+} from 'ui-patterns/PageHeader'
 import { GenericSkeletonLoader } from 'ui-patterns/ShimmeringLoader'
 
 import { AddUserDropdown } from './AddUserDropdown'
@@ -60,7 +65,6 @@ import { buildUnifiedLogsUrl } from '@/components/interfaces/UnifiedLogs/Unified
 import { AlertError } from '@/components/ui/AlertError'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { FilterPopover } from '@/components/ui/FilterPopover'
-import { FormHeader } from '@/components/ui/Forms/FormHeader'
 import { InlineLink } from '@/components/ui/InlineLink'
 import { useAuthConfigQuery } from '@/data/auth/auth-config-query'
 import { useAuthConfigUpdateMutation } from '@/data/auth/auth-config-update-mutation'
@@ -70,27 +74,54 @@ import { useUserDeleteMutation } from '@/data/auth/user-delete-mutation'
 import { useUserIndexStatusesQuery } from '@/data/auth/user-search-indexes-query'
 import { useUsersCountQuery } from '@/data/auth/users-count-query'
 import { User, useUsersInfiniteQuery } from '@/data/auth/users-infinite-query'
+import { pickLogsQueryBuilder } from '@/data/logs/logs-endpoint'
+import { safeSql } from '@/data/logs/safe-analytics-sql'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { useLocalStorageQuery } from '@/hooks/misc/useLocalStorage'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { PROJECT_STATUS } from '@/lib/constants/infrastructure'
 import { cleanPointerEventsNoneOnBody, isAtBottom } from '@/lib/helpers'
+import { navigateToUrl } from '@/lib/navigation'
 import { useTrack } from '@/lib/telemetry/track'
 import { useRoleImpersonationStateSnapshot } from '@/state/role-impersonation-state'
 
 const SORT_BY_VALUE_COUNT_THRESHOLD = 10_000
 const IMPROVED_SEARCH_COUNT_THRESHOLD = 10_000
 
-const INDEX_WORKER_LOGS_SEARCH_STRING = `select id, auth_logs.timestamp, metadata.level, event_message, metadata.msg as msg, metadata.error
-from auth_logs
-cross join unnest(metadata) as metadata
-where metadata.worker_type = 'apiworker_index_worker'
-  and auth_logs.timestamp >= timestamp_sub(current_timestamp(), interval 3 hour)
-order by timestamp desc
-limit 100`
+const INDEX_WORKER_LOGS_QUERY = safeSql`
+  select
+    id,
+    auth_logs.timestamp,
+    metadata.level,
+    event_message,
+    metadata.msg as msg,
+    metadata.error
+  from auth_logs
+  cross join unnest(metadata) as metadata
+  where metadata.worker_type = 'apiworker_index_worker'
+    and auth_logs.timestamp >= timestamp_sub(current_timestamp(), interval 3 hour)
+  order by timestamp desc
+  limit 100
+`
+
+const INDEX_WORKER_LOGS_QUERY_OTEL = safeSql`
+  select
+    id,
+    timestamp,
+    log_attributes['level'] as level,
+    event_message,
+    log_attributes['msg'] as msg,
+    log_attributes['error'] as error
+  from logs
+  where source = 'auth_logs'
+    and log_attributes['worker_type'] = 'apiworker_index_worker'
+    and timestamp >= now() - interval 3 hour
+  order by timestamp desc
+  limit 100
+`
 
 export const UsersV2 = () => {
-  const router = useRouter()
+  const navigate = useNavigate()
   const queryClient = useQueryClient()
   const { ref: projectRef } = useParams()
   const {
@@ -99,6 +130,12 @@ export const UsersV2 = () => {
     isError: isProjectError,
   } = useSelectedProjectQuery()
   const roleImpersonationState = useRoleImpersonationStateSnapshot()
+  const useOtel = useFlag('otelLegacyLogs')
+  const indexWorkerLogsQuery = pickLogsQueryBuilder(
+    useOtel,
+    INDEX_WORKER_LOGS_QUERY_OTEL,
+    INDEX_WORKER_LOGS_QUERY
+  )
 
   const gridRef = useRef<DataGridHandle>(null)
   const searchInputRef = useRef<HTMLInputElement>(null)
@@ -286,6 +323,10 @@ export const UsersV2 = () => {
     authConfig?.INDEX_WORKER_ENSURE_USER_SEARCH_INDEXES_EXIST === true &&
     indexWorkerStatus?.is_in_progress === true
 
+  // Avoids refetching an identical query when only the filter column changes (column is part of the query key).
+  const shouldUseColumnSearch =
+    filterKeywords.length > 0 && (improvedSearchEnabled || specificFilterColumn !== 'freeform')
+
   const {
     data,
     error,
@@ -311,7 +352,7 @@ export const UsersV2 = () => {
       sort: sortColumn as 'id' | 'created_at' | 'email' | 'phone',
       order: sortOrder as 'asc' | 'desc',
       // improved search will always have a column specified
-      ...(specificFilterColumn !== 'freeform' || improvedSearchEnabled
+      ...(shouldUseColumnSearch
         ? { column: specificFilterColumn as OptimizedSearchColumns }
         : { column: undefined }),
 
@@ -340,16 +381,24 @@ export const UsersV2 = () => {
     sort_order: sortOrder,
     providers: selectedProviders,
     user_type: filterUserType === 'all' ? undefined : filterUserType,
-    keywords: filterKeywords,
     filter_column: specificFilterColumn === 'freeform' ? undefined : specificFilterColumn,
   }
 
   const updateStorageFilter = (value: SpecificFilterColumn) => {
+    const resetsSort = value !== 'freeform' && !improvedSearchEnabled
     setLocalStorageFilter(value)
     setSpecificFilterColumn(value)
-    if (value !== 'freeform' && !improvedSearchEnabled) {
+    if (resetsSort) {
       updateSortByValue('id:asc')
     }
+    // Tracked here rather than in the select's handler so that choosing "freeform" is only counted
+    // once the user confirms the warning dialog. Sort is reported as it is after the change.
+    track('auth_users_search_submitted', {
+      trigger: 'filter_column_change',
+      ...telemetryProps,
+      filter_column: value === 'freeform' ? undefined : value,
+      ...(resetsSort && { sort_column: 'id', sort_order: 'asc' }),
+    })
   }
 
   const updateSortByValue = (value: string) => {
@@ -367,16 +416,16 @@ export const UsersV2 = () => {
     })
 
     if (destination === 'sql') {
-      router.push(`/project/${projectRef}/sql`)
+      navigateToUrl(navigate, `/project/${projectRef}/sql`)
     } else {
-      router.push(`/project/${projectRef}/editor`)
+      navigateToUrl(navigate, `/project/${projectRef}/editor`)
     }
   }
 
   const onSelectViewLogs = (user: User) => {
     const identifier = user.id || user.email
     if (!projectRef || !identifier) return
-    router.push(buildUnifiedLogsUrl({ projectRef, user: identifier }))
+    navigateToUrl(navigate, buildUnifiedLogsUrl({ projectRef, user: identifier }))
   }
 
   const handleScroll = (event: UIEvent<HTMLDivElement>) => {
@@ -495,7 +544,7 @@ export const UsersV2 = () => {
         setSelectedColumns(columns.filter((col) => col.key !== 'img').map((col) => col.key))
       }
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
   }, [
     isSuccess,
     isRefetching,
@@ -522,13 +571,19 @@ export const UsersV2 = () => {
         setSortByValue(localStorageSortByValue)
       }
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
   }, [isLocalStorageFilterLoaded, isLocalStorageSortByValueLoaded, isCountLoaded])
 
   return (
     <>
       <div className="h-full flex flex-col">
-        <FormHeader className="py-4 px-6 mb-0! border-b" title="Users" />
+        <PageHeader size="full" className="py-4 border-b [&>div]:px-6 [&>div]:xl:px-6">
+          <PageHeaderMeta>
+            <PageHeaderSummary>
+              <PageHeaderTitle>Users</PageHeaderTitle>
+            </PageHeaderSummary>
+          </PageHeaderMeta>
+        </PageHeader>
 
         {showImprovedSearchOptIn && (
           <Alert className="rounded-none mb-0 border-0 relative">
@@ -537,7 +592,7 @@ export const UsersV2 = () => {
                 onClick={() => setImprovedSearchDismissed(true)}
                 className="absolute top-3 right-3 opacity-30 hover:opacity-100 transition-opacity"
               >
-                <X size={14} className="text-foreground-light" />
+                <XIcon size={14} className="text-foreground-light" />
               </TooltipTrigger>
               <TooltipContent side="bottom">Dismiss</TooltipContent>
             </Tooltip>
@@ -551,7 +606,6 @@ export const UsersV2 = () => {
                 icon={<WandSparklesIcon />}
                 onClick={() => setShowCreateIndexesModal(true)}
                 loading={isUpdatingAuthConfig}
-                variant="default"
               >
                 Upgrade search
               </Button>
@@ -571,7 +625,9 @@ export const UsersV2 = () => {
 
               <Button variant="link" iconRight={<ExternalLinkIcon />} asChild>
                 <Link
-                  href={`/project/${projectRef}/logs/explorer?q=${encodeURI(INDEX_WORKER_LOGS_SEARCH_STRING)}`}
+                  to="/project/$ref/logs/explorer"
+                  params={{ ref: projectRef ?? '_' }}
+                  search={{ q: indexWorkerLogsQuery }}
                   target="_blank"
                 >
                   View logs
@@ -584,12 +640,11 @@ export const UsersV2 = () => {
         <div className="bg-surface-200 py-3 px-4 md:px-6 flex flex-col lg:flex-row lg:items-start justify-between gap-2">
           {selectedUsers.size > 0 ? (
             <div className="flex items-center gap-x-2">
-              <Button variant="default" icon={<Trash />} onClick={() => setShowDeleteModal(true)}>
+              <Button icon={<TrashIcon />} onClick={() => setShowDeleteModal(true)}>
                 Delete {selectedUsers.size} users
               </Button>
               <ButtonTooltip
-                variant="default"
-                icon={<X />}
+                icon={<XIcon />}
                 className="px-1.5"
                 onClick={() => setSelectedUsers(new Set([]))}
                 tooltip={{ content: { side: 'bottom', text: 'Cancel selection' } }}
@@ -729,6 +784,19 @@ export const UsersV2 = () => {
                     setSelectedColumns(value)
                     setColumns(updatedColumns)
                     saveColumnConfiguration('toggle', { columns: updatedColumns })
+
+                    // A reset also restores column order and widths, so it always counts. Saving an
+                    // unchanged selection changes nothing.
+                    const isReset = value.length === 0
+                    const isUnchanged =
+                      value.length === selectedColumns.length &&
+                      value.every((col) => selectedColumns.includes(col))
+                    if (isReset || !isUnchanged) {
+                      track('auth_users_columns_updated', {
+                        visibleColumnCount: isReset ? userTableColumns.length - 1 : value.length,
+                        isReset,
+                      })
+                    }
                   }}
                 />
 
@@ -756,8 +824,7 @@ export const UsersV2 = () => {
               <div className="flex items-center gap-x-2">
                 <ButtonTooltip
                   size="tiny"
-                  icon={<RefreshCw />}
-                  variant="default"
+                  icon={<RefreshCwIcon />}
                   className="w-7"
                   loading={isRefetching && !isFetchingNextPage}
                   onClick={handleRefresh}
@@ -854,7 +921,7 @@ export const UsersV2 = () => {
                     </div>
                   ) : isSuccess ? (
                     <div className="absolute top-20 px-6 flex flex-col items-center justify-center w-full gap-y-2">
-                      <Users className="text-foreground-lighter" strokeWidth={1} />
+                      <UsersIcon className="text-foreground-lighter" strokeWidth={1} />
                       <div className="text-center">
                         <p className="text-foreground">
                           {filterUserType !== 'all' || filterKeywords.length > 0
@@ -899,15 +966,18 @@ export const UsersV2 = () => {
       >
         <p className="text-sm text-foreground-light">
           This is permanent! Are you sure you want to delete the{' '}
-          {selectedUsers.size === 1 ? '' : `selected ${selectedUsers.size} `}user
-          {selectedUsers.size > 1 ? 's' : ''}
+          {selectedUsers.size === 1 ? '' : <span>{`selected ${selectedUsers.size} `}</span>}
+          <span>user</span>
+          {selectedUsers.size > 1 ? <span>s</span> : ''}
           {selectedUsers.size === 1 ? (
             <span className="text-foreground">
               {' '}
-              {selectedUserFromCheckbox?.email ?? selectedUserFromCheckbox?.phone ?? 'this user'}
+              {selectedUserFromCheckbox?.email ?? selectedUserFromCheckbox?.phone ?? (
+                <span>this user</span>
+              )}
             </span>
           ) : null}
-          ?
+          <span>?</span>
         </p>
       </ConfirmationModal>
 
@@ -966,7 +1036,7 @@ export const UsersV2 = () => {
           <li className="marker:text-foreground-light">
             You can monitor the progress in the{' '}
             <InlineLink
-              href={`/project/${projectRef}/logs/explorer?q=${encodeURI(INDEX_WORKER_LOGS_SEARCH_STRING)}`}
+              href={`/project/${projectRef}/logs/explorer?q=${encodeURIComponent(indexWorkerLogsQuery)}`}
               target="_blank"
             >
               project logs

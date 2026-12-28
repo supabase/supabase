@@ -25,7 +25,6 @@ On a fresh Postgres 17 deployment, the `pg_graphql` extension is **disabled by d
 
 </Admonition>
 
-{/* supa-mdx-lint-disable-next-line Rule003Spelling */}
 If the new Postgres 17 container fails to start, make sure to check for an old `db-config` Docker volume. See [Postgres 17 fails to start with a leftover db-config volume](#postgres-17-fails-to-start-with-a-leftover-db-config-volume) for details.
 
 ## Upgrade an existing Postgres 15 deployment
@@ -51,7 +50,7 @@ You should create your own independent backup in case of disk failure or other i
 
 </Admonition>
 
-The upgrade script automatically preserves the pgsodium key and original data directory as `./volumes/db/data.bak.pg15` as the final step. However, it is recommended to **always** create your own independent backup before starting:
+The upgrade script automatically preserves the [pgsodium](/docs/guides/database/extensions/pgsodium) key and original data directory as `./volumes/db/data.bak.pg15` as the final step. However, it is recommended to **always** create your own independent backup before starting:
 
 Back up the database data directory:
 
@@ -199,8 +198,6 @@ After both phases, the upgrade script applies migrations that normally run only 
 
 ## Troubleshooting
 
-{/* supa-mdx-lint-disable-next-line Rule001HeadingCase */}
-
 ### pg_upgrade fails with replication slot errors
 
 `pg_upgrade` cannot proceed if there are active replication slots. Default self-hosted installs don't have any, but if you set up logical replication or have custom replication configurations, drop the slots before upgrading:
@@ -222,8 +219,6 @@ The upgrade script fixes file ownership automatically (Postgres 15 and 17 use di
 docker compose run --rm db \
 chown -R postgres:postgres /var/lib/postgresql/data
 ```
-
-{/* supa-mdx-lint-disable-next-line Rule001HeadingCase */}
 
 ### pgsodium / Supabase Vault errors
 
@@ -253,23 +248,24 @@ sudo TMPDIR=/mnt/my-tmp bash utils/upgrade-pg17.sh
 
 If you run out of space mid-upgrade, the safest path is to roll back and free up disk space before retrying.
 
-{/* supa-mdx-lint-disable-next-line Rule003Spelling */}
-
 ### Postgres 17 fails to start with a leftover db-config volume
 
 If you are starting a **fresh** Postgres 17 deployment (not using the upgrade script) and the container fails to start, the most likely cause is a leftover `db-config` volume from a previous Postgres 15 installation. Start the containers without the `-d` option or check the logs for errors about `postgresql.conf` or other configuration mismatch.
 
-To fix, remove the old volume and let Postgres 17 initialize a clean configuration:
+To fix, remove the old volume and the data directory that the failed start left behind, and let Postgres 17 initialize a clean configuration:
 
 ```sh
 sh run.sh stop && \
-docker volume rm $(docker volume ls --filter "name=db-config" --format '{{.Name}}') && \
+docker volume rm supabase_db-config && \
+sudo rm -rf ./volumes/db/data && \
 sh run.sh start
 ```
 
+`supabase_db-config` is the name of the volume with the default Compose project name. If you changed the project name, find the volume with `docker volume ls`. The failed start leaves `./volumes/db/data` partly initialized. If you keep it, Postgres 17 starts without the Supabase roles.
+
 <Admonition type="caution">
 
-Removing the `db-config` volume destroys any custom Postgres configuration and the pgsodium root key. Only do this for fresh installations with no existing data or vault secrets.
+This removes the database files, any custom Postgres configuration, and the pgsodium root key. Only do this for fresh installations with no existing data or vault secrets.
 
 </Admonition>
 

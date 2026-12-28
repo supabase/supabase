@@ -13,23 +13,16 @@ import { toUrl } from '../utils/to-url.js'
  *
  * IMPORTANT: the bug only reproduces with *client-side* (SPA) navigation. A full `page.goto`
  * reload unloads GraphiQL's CSS chunk, which removes the offending injected rule — so these
- * tests navigate via the Next router to keep the chunk loaded, exactly like a real user.
+ * tests navigate client-side to keep the chunk loaded, exactly like a real user.
  */
 test.describe('Monaco / GraphiQL coexistence', () => {
   test.skip(env.IS_PLATFORM, 'Self-hosted mode only — GraphiQL + SQL editor on one local project')
 
-  // Client-side navigation (keeps already-loaded chunks/CSS in place). The Next
-  // build exposes `window.next.router`; the TanStack build has no equivalent
-  // global, but its router subscribes to popstate, so pushState + popstate
-  // emulates the same SPA navigation without unloading chunks.
+  // Client-side navigation (keeps already-loaded chunks/CSS in place). TanStack
+  // Router subscribes to popstate, so pushState + popstate triggers SPA
+  // navigation without unloading chunks.
   const routerPush = async (page: Page, path: string) => {
     await page.evaluate((p) => {
-      const router = (window as unknown as { next?: { router?: { push: (p: string) => void } } })
-        .next?.router
-      if (router) {
-        router.push(p)
-        return
-      }
       window.history.pushState({}, '', p)
       window.dispatchEvent(new PopStateEvent('popstate'))
     }, path)

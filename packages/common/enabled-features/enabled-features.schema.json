@@ -6,11 +6,6 @@
       "type": "string"
     },
 
-    "account:show_security_settings": {
-      "type": "boolean",
-      "description": "Show the account security settings page"
-    },
-
     "ai:opt_in_level_disabled": {
       "type": "boolean",
       "description": "Enable the AI opt in level 'disabled'"
@@ -118,6 +113,10 @@
     "dashboard_auth:sign_in_with_chatgpt": {
       "type": "boolean",
       "description": "Enable the sign in with ChatGPT provider"
+    },
+    "dashboard_auth:sign_in_with_claude": {
+      "type": "boolean",
+      "description": "Enable the sign in with Claude provider"
     },
     "dashboard_auth:sign_in_with_sso": {
       "type": "boolean",
@@ -345,10 +344,18 @@
       "type": "boolean",
       "description": "Show the orms tab in the connect modal"
     },
+    "project_connection:show_warehouse": {
+      "type": "boolean",
+      "description": "Show the warehouse tab in the connect modal"
+    },
 
     "project_creation:show_advanced_config": {
       "type": "boolean",
       "description": "Show the advanced configuration option in the project creation flow"
+    },
+    "project_creation:show_high_availability": {
+      "type": "boolean",
+      "description": "Show the high availability toggle in the project creation flow"
     },
 
     "project_homepage:show_instance_size": {
@@ -449,7 +456,6 @@
     }
   },
   "required": [
-    "account:show_security_settings",
     "ai:opt_in_level_disabled",
     "ai:opt_in_level_schema",
     "ai:opt_in_level_schema_and_log",
@@ -473,6 +479,7 @@
     "dashboard_auth:sign_up",
     "dashboard_auth:sign_in_with_github",
     "dashboard_auth:sign_in_with_chatgpt",
+    "dashboard_auth:sign_in_with_claude",
     "dashboard_auth:sign_in_with_sso",
     "dashboard_auth:sign_in_with_email",
     "dashboard_auth:show_tos",
@@ -531,6 +538,7 @@
     "project_connection:show_app_frameworks",
     "project_connection:show_mobile_frameworks",
     "project_connection:show_orms",
+    "project_connection:show_warehouse",
     "quickstarts:hide_nimbus",
     "reports:all",
     "sdk:auth",

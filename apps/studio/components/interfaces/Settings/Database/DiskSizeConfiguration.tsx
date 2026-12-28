@@ -1,10 +1,7 @@
-import { PermissionAction } from '@supabase/shared-types/out/constants'
-import { useParams } from 'common'
-import { ExternalLink, Info } from 'lucide-react'
-import Link from 'next/link'
-import { parseAsBoolean, useQueryState } from 'nuqs'
+import { Link } from '@tanstack/react-router'
+import { ExternalLinkIcon, InfoIcon } from 'lucide-react'
 import { toast } from 'sonner'
-import { Alert, AlertDescription, AlertTitle, Button, InfoIcon } from 'ui'
+import { Alert, AlertDescription, AlertTitle, Button, InfoIcon as StatusInfoIcon } from 'ui'
 import {
   PageSection,
   PageSectionContent,
@@ -20,8 +17,10 @@ import { DocsButton } from '@/components/ui/DocsButton'
 import Panel from '@/components/ui/Panel'
 import { useProjectDiskResizeMutation } from '@/data/config/project-disk-resize-mutation'
 import { useDatabaseSizeQuery } from '@/data/database/database-size-query'
+import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useCheckEntitlements } from '@/hooks/misc/useCheckEntitlements'
-import { useAsyncCheckPermissions } from '@/hooks/misc/useCheckPermissions'
+import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import {
@@ -36,8 +35,10 @@ export interface DiskSizeConfigurationProps {
   disabled?: boolean
 }
 
+const { useQueryState } = createQueryHooks('/project/$ref/database/settings')
+
 export const DiskSizeConfiguration = ({ disabled = false }: DiskSizeConfigurationProps) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const { data: project } = useSelectedProjectQuery()
   const { data: organization } = useSelectedOrganizationQuery()
 
@@ -45,19 +46,15 @@ export const DiskSizeConfiguration = ({ disabled = false }: DiskSizeConfiguratio
   const isHighAvailability = useIsHighAvailability()
   const { reportsAll } = useIsFeatureEnabled(['reports:all'])
 
-  const [showIncreaseDiskSizeModal, setShowIncreaseDiskSizeModal] = useQueryState(
-    'show_increase_disk_size_modal',
-    parseAsBoolean.withDefault(false)
-  )
+  const [increaseDiskSize, setIncreaseDiskSize] = useQueryState('show_increase_disk_size_modal')
+  const showIncreaseDiskSizeModal = increaseDiskSize === true
+  const setShowIncreaseDiskSizeModal = (value: boolean | ((prev: boolean) => boolean)) => {
+    const nextOpen = typeof value === 'function' ? value(showIncreaseDiskSizeModal) : value
+    void setIncreaseDiskSize(nextOpen ? true : undefined)
+  }
 
-  const { can: canUpdateDiskSizeConfig } = useAsyncCheckPermissions(
-    PermissionAction.UPDATE,
-    'projects',
-    {
-      resource: {
-        project_id: project?.id,
-      },
-    }
+  const { can: canUpdateDiskSizeConfig } = useAsyncCheckPermissionsV2(
+    FGA_PERMISSIONS.PROJECT.INFRA_DISK_CONFIG_WRITE
   )
 
   const { isPending: isUpdatingDiskSize } = useProjectDiskResizeMutation({
@@ -107,7 +104,6 @@ export const DiskSizeConfiguration = ({ disabled = false }: DiskSizeConfiguratio
                         </p>
                         {!isAwsNimbus && (
                           <ButtonTooltip
-                            variant="default"
                             className="w-min ml-auto"
                             disabled={!canUpdateDiskSizeConfig || isHighAvailability || disabled}
                             onClick={() => setShowIncreaseDiskSizeModal(true)}
@@ -142,13 +138,11 @@ export const DiskSizeConfiguration = ({ disabled = false }: DiskSizeConfiguratio
 
                           {reportsAll && (
                             <div className="col-span-2 mt-4">
-                              <Button
-                                asChild
-                                variant="default"
-                                iconRight={<ExternalLink size={14} />}
-                              >
+                              <Button asChild iconRight={<ExternalLinkIcon size={14} />}>
                                 <Link
-                                  href={`/project/${projectRef}/reports/database#database-size-report`}
+                                  to="/project/$ref/observability/database"
+                                  params={{ ref: projectRef }}
+                                  hash="database-size-report"
                                 >
                                   View detailed summary
                                 </Link>
@@ -159,20 +153,17 @@ export const DiskSizeConfiguration = ({ disabled = false }: DiskSizeConfiguratio
 
                         <div className="col-span-8">
                           <Alert>
-                            <Info size={16} />
+                            <InfoIcon size={16} />
                             <AlertTitle>Importing a lot of data?</AlertTitle>
                             <AlertDescription>
-                              <Markdown
-                                className="max-w-full"
-                                content={`
+                              <Markdown className="max-w-full">{`
 We auto-scale your disk as you need more storage, up to 4 modifications within a rolling 24-hour window.
 If you upload more than 1.5x the current size of your storage, your database will go
 into read-only mode. If you know how big your database is going to be, you can
 manually increase the size here.
 
 Read more about [disk management](${DOCS_URL}/guides/platform/database-size#disk-management) and how to [free up storage space](${DOCS_URL}/guides/platform/database-size#vacuum-operations).
-`}
-                              />
+`}</Markdown>
                             </AlertDescription>
                           </Alert>
                         </div>
@@ -184,7 +175,7 @@ Read more about [disk management](${DOCS_URL}/guides/platform/database-size#disk
             </div>
           ) : (
             <Alert>
-              <InfoIcon />
+              <StatusInfoIcon />
               <AlertTitle>
                 {hasAccessToDiskSizeConfig === false
                   ? 'Disk size configuration is not available for projects on the Free Plan'
@@ -202,11 +193,14 @@ Read more about [disk management](${DOCS_URL}/guides/platform/database-size#disk
                     disable your spend cap.
                   </p>
                 )}
-                <Button asChild variant="default" className="mt-3">
+                <Button asChild className="mt-3">
                   <Link
-                    href={`/org/${organization?.slug}/billing?panel=${
-                      hasAccessToDiskSizeConfig === false ? 'subscriptionPlan' : 'costControl'
-                    }`}
+                    to="/org/$slug/billing"
+                    params={{ slug: organization?.slug ?? '_' }}
+                    search={{
+                      panel:
+                        hasAccessToDiskSizeConfig === false ? 'subscriptionPlan' : 'costControl',
+                    }}
                     target="_blank"
                   >
                     {hasAccessToDiskSizeConfig === false

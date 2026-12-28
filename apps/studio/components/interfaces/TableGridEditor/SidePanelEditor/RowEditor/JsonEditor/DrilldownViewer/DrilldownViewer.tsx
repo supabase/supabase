@@ -3,17 +3,16 @@ import { useState } from 'react'
 
 import DrilldownBreadCrumbs from './DrilldownBreadCrumbs'
 import DrilldownPane from './DrilldownPane'
-import type { Dictionary } from '@/types'
 
 interface DrilldownViewerProps {
-  jsonData: Dictionary<any>
+  jsonData: Record<string, any>
 }
 
 export const DrilldownViewer = ({ jsonData = {} }: DrilldownViewerProps) => {
   const [activeKey, setActiveKey] = useState<string>()
   const [breadCrumbs, setBreadCrumbs] = useState<string[]>([])
-  const [jsonPane1, setJsonPane1] = useState<Dictionary<any>>(jsonData)
-  const [jsonPane2, setJsonPane2] = useState<Dictionary<any>>({})
+  const [jsonPane1, setJsonPane1] = useState<Record<string, any>>(jsonData)
+  const [jsonPane2, setJsonPane2] = useState<Record<string, any>>({})
 
   const selectKey = (key: string, pane: number) => {
     setActiveKey(key)
