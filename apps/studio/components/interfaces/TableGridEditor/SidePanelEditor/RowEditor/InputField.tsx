@@ -26,6 +26,11 @@ import { DATETIME_TYPES, JSON_TYPES, TEXT_TYPES } from '../SidePanelEditor.const
 import { DateTimeInput } from './DateTimeInput'
 import type { EditValue, LargeValueStatus, RowField } from './RowEditor.types'
 import { isValueTruncated } from './RowEditor.utils'
+import {
+  decodeEnumValue,
+  encodeEnumValue,
+  getEnumOptions,
+} from '@/components/grid/utils/enumSelect'
 
 const TRUNCATE_DESCRIPTION =
   'Note: Value is too large to be rendered in the dashboard. Please expand the editor to edit the value'
@@ -96,12 +101,6 @@ export const InputField = ({
         </FormItemLayout>
       )
     } else {
-      // Radix reserves the empty string for clearing the selection, but it's a valid enum label.
-      const prefix = 'enum:'
-      // Quote the whole list on collision so a label containing quotes stays distinct too.
-      const quoteLabels =
-        field.enums.includes('---') ||
-        (field.enums.includes('') && field.enums.includes('Empty string'))
       return (
         <FormItemLayout
           isReactForm={false}
@@ -112,10 +111,10 @@ export const InputField = ({
           className="[&>div:first-child>span]:text-foreground-lighter"
         >
           <Select
-            value={field.value == null ? '' : prefix + field.value}
+            value={field.value == null ? '' : encodeEnumValue(field.value)}
             onValueChange={(value) =>
               onUpdateField({
-                [field.name]: value.startsWith(prefix) ? value.slice(prefix.length) : null,
+                [field.name]: decodeEnumValue(value),
               })
             }
             disabled={!isEditable}
@@ -126,9 +125,9 @@ export const InputField = ({
             <SelectContent>
               <SelectGroup>
                 <SelectItem value="null">---</SelectItem>
-                {field.enums.map((value) => (
-                  <SelectItem key={value} value={prefix + value}>
-                    {quoteLabels ? JSON.stringify(value) : value === '' ? 'Empty string' : value}
+                {getEnumOptions(field.enums, '---').map(({ label, value }) => (
+                  <SelectItem key={value} value={value}>
+                    {label}
                   </SelectItem>
                 ))}
               </SelectGroup>

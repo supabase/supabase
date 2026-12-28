@@ -155,9 +155,7 @@ function getCellEditor(
       return columnDefinition.format.endsWith('z') ? TimeWithTimezoneEditor : TimeEditor
     }
     case 'enum': {
-      const options = columnDefinition.enum!.map((x) => {
-        return { label: x, value: x }
-      })
+      const options = columnDefinition.enum!
       return (p: any) => (
         <SelectEditor {...p} options={options} isNullable={columnDefinition.isNullable} />
       )
