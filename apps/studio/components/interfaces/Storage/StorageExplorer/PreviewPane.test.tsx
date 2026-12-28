@@ -117,8 +117,8 @@ const NONCURRENT_UNDER_UNVERSIONED_CURRENT = [
 const mockVersionListing = (objects: unknown[]) =>
   addAPIMock({
     method: 'post',
-    path: '/platform/storage/:ref/buckets/:id/objects/list',
-    response: () => Response.json(objects),
+    path: '/platform/storage/:ref/buckets/:id/objects/list-v2',
+    response: () => Response.json({ objects, folders: [], hasNext: false }),
   })
 
 const renderPane = (file: Partial<StorageItem> = {}) => {

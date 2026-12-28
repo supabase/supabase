@@ -1,14 +1,12 @@
 import { components } from '@/data/api'
 import { handleError, post } from '@/data/fetchers'
 
-export type StorageObject = components['schemas']['StorageObject_Output']
-
 type ListBucketObjectsV2Params = {
   projectRef: string
   bucketId?: string
   prefix: string
   cursor?: string
-  options?: Omit<components['schemas']['GetObjectsV2Body'], 'prefix' | 'cursor' | 'with_delimiter'>
+  options?: Omit<components['schemas']['GetObjectsV2Body'], 'prefix' | 'cursor'>
 }
 
 /**

@@ -1,11 +1,11 @@
 import { queryOptions } from '@tanstack/react-query'
 import { components } from 'api-types'
 
+import { listBucketObjectsV2 } from '../bucket-objects-list-mutation'
 import { storageKeys } from '../keys'
-import { handleError, post } from '@/data/fetchers'
 import { IS_PLATFORM } from '@/lib/constants'
 
-type StorageObject = components['schemas']['StorageObject_Output']
+type StorageObjectV2 = components['schemas']['StorageListResponseV2_Output']['objects'][number]
 
 /**
  * A `delete marker` can outlive the delete, so a live file's history can contain them.
@@ -43,7 +43,7 @@ export type ObjectVersionsVariables = {
 const MAX_VERSIONS = 1000
 
 /** Current first, then newest archived version. The oldest upload has no explicit flag. */
-export const toObjectVersions = (objects: readonly StorageObject[]): ObjectVersion[] => {
+export const toObjectVersions = (objects: readonly StorageObjectV2[]): ObjectVersion[] => {
   const versions = objects
     .filter((object) => !!object.version)
     .map((object) => ({
@@ -92,23 +92,24 @@ async function getObjectVersions(
   if (!bucketId) throw new Error('bucketId is required')
   if (!path) throw new Error('path is required')
 
-  const { data, error } = await post('/platform/storage/{ref}/buckets/{id}/objects/list', {
-    params: { path: { ref: projectRef, id: bucketId } },
-    body: {
-      path,
+  const data = await listBucketObjectsV2(
+    {
+      projectRef,
+      bucketId,
+      prefix: path,
       options: {
         limit: MAX_VERSIONS,
-        // Without `exactMatch` the path reads as a folder prefix, returning every sibling.
+        with_delimiter: false,
+        // Without `exactMatch` the path reads as a prefix, returning every sibling that shares it.
         exactMatch: true,
         noncurrentVersions: 'include',
         deleteMarkers: 'include',
       },
     },
-    signal,
-  })
+    signal
+  )
 
-  if (error) handleError(error)
-  return toObjectVersions(data ?? [])
+  return toObjectVersions(data.objects)
 }
 
 export const objectVersionsQueryOptions = ({

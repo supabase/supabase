@@ -90,7 +90,7 @@ type UploadProgress = {
 }
 
 const LIMIT = 200
-// v2's documented default; its confirmed hard limit is unknown, unlike v1's 10k
+// The list endpoint's documented default; its confirmed hard limit is unknown
 const LIST_ALL_PAGE_SIZE = 1000
 const DEFAULT_RETRY_SECONDS = 5
 const RATE_LIMIT_RETRY_SECONDS = 60
@@ -1263,18 +1263,14 @@ export function createStorageExplorerState({
       })
       // A delete marker can outlive the delete it recorded, so anything the archived listing
       // reports that is also live belongs to the live half, where replacing is what it says.
-      const takenLiveNames = new Set(existingFileNames.map((name) => name.toLowerCase()))
+      const liveFileNames = new Set(existingFileNames)
       const archivedFolderNames = (await archivedNamesRequest).filter(
-        (name) => !takenLiveNames.has(name.toLowerCase())
+        (name) => !liveFileNames.has(name)
       )
       const archivedNames = getUploadNameConflicts({
         fileNames: topLevelFileNames,
         existingNames: archivedFolderNames,
       })
-
-      const existingNameByLowercase = new Map(
-        [...replaceableNames, ...archivedFolderNames].map((name) => [name.toLowerCase(), name])
-      )
 
       const conflicts: UploadConflicts = {
         liveNames: canPromptOnConflict ? liveNames : [],
@@ -1342,10 +1338,7 @@ export function createStorageExplorerState({
         const isReplacingArchived = isReplacingExisting && archivedConflictNames.has(file.name)
 
         const getUploadName = () => {
-          if (isWithinFolder) return file.name
-          if (isReplacingExisting) {
-            return existingNameByLowercase.get(file.name.toLowerCase()) ?? file.name
-          }
+          if (isWithinFolder || isReplacingExisting) return file.name
           return sanitizeNameForDuplicateInColumn(state, {
             name: file.name,
             autofix,

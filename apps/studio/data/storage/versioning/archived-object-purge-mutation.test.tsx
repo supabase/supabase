@@ -29,12 +29,18 @@ const marker = (version = MARKER) =>
 
 /** Successive responses from the list endpoint, one per round the purge runs. */
 const mockListPages = (pages: ListRow[][]) => {
+  const requests: unknown[] = []
   let call = 0
   addAPIMock({
     method: 'post',
-    path: '/platform/storage/:ref/buckets/:id/objects/list',
-    response: () => Response.json(pages[Math.min(call++, pages.length - 1)]),
+    path: '/platform/storage/:ref/buckets/:id/objects/list-v2',
+    response: async ({ request }) => {
+      requests.push(await request.json())
+      const objects = pages[Math.min(call++, pages.length - 1)]
+      return Response.json({ objects, folders: [], hasNext: false })
+    },
   })
+  return requests
 }
 
 const purge = () =>
@@ -62,13 +68,21 @@ describe('useArchivedObjectPurgeMutation', () => {
   })
 
   it('keeps listing until the history is gone, since one page is capped at 1000 rows', async () => {
-    mockListPages([[marker(), row('v2'), row('v1')], [row('v1')], []])
+    const requests = mockListPages([[marker(), row('v2'), row('v1')], [row('v1')], []])
 
     await purge()
 
     await waitFor(() => expect(deleted).toHaveLength(2))
     expect(deleted[0]).toEqual([MARKER, 'v2', 'v1'])
     expect(deleted[1]).toEqual(['v1'])
+    // An inexact or live-only lookup would purge the wrong history, or only part of it.
+    expect(requests[0]).toMatchObject({
+      prefix: PATH,
+      with_delimiter: false,
+      exactMatch: true,
+      noncurrentVersions: 'include',
+      deleteMarkers: 'include',
+    })
   })
 
   it('refuses to delete anything once the file has been restored', async () => {

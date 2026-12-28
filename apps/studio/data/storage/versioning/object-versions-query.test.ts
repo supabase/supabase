@@ -6,10 +6,10 @@ type StorageObject = Parameters<typeof toObjectVersions>[0][number]
 
 const object = (overrides: Partial<StorageObject>): StorageObject => ({
   name: 'folder/photo.jpg',
-  id: null,
-  updated_at: null,
-  created_at: null,
-  last_accessed_at: null,
+  id: 'obj-1',
+  updated_at: '',
+  created_at: '',
+  last_accessed_at: '',
   metadata: { size: 100 },
   ...overrides,
 })
