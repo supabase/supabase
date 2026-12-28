@@ -219,6 +219,8 @@ describe('useStorageExplorerActions', () => {
     const result = await renderExplorer()
     act(() => state.addNewFolderPlaceholder(1))
     listings['docs/'].folders = ['docs/new/']
+    const otherSortKey = [...storageKeys.bucketObjects('test-ref', 'bucket-a'), 'other-sort']
+    getQueryClient().setQueryData(otherSortKey, 'cached')
 
     await act(async () => {
       await result.current.actions.addNewFolder({ folderName: 'new', columnIndex: 1 })
@@ -229,6 +231,7 @@ describe('useStorageExplorerActions', () => {
       'delete:docs/.emptyFolderPlaceholder',
     ])
     expect(rows('docs')?.filter((row) => row.name === 'new')).toHaveLength(1)
+    expect(getQueryClient().getQueryState(otherSortKey)?.isInvalidated).toBe(true)
     expect(state.openedFolders.map((folder) => folder.name)).toEqual(['docs', 'new'])
   })
 

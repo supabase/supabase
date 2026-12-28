@@ -161,6 +161,12 @@ export const useStorageExplorerActions = () => {
         })
       }
 
+      // Listings cached under other sort orders lack the folder. Stale ones refetch on remount.
+      await getQueryClient().invalidateQueries({
+        queryKey: storageKeys.bucketObjects(state.projectRef, state.bucketId),
+        refetchType: 'none',
+      })
+
       const columnPath = state.getColumnPathAt(columnIndex)
       const newFolder =
         columnPath === undefined
