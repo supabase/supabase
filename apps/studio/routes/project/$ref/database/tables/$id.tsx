@@ -10,6 +10,7 @@ import {
 } from 'ui-patterns/PageHeader'
 import { PageSection, PageSectionContent } from 'ui-patterns/PageSection'
 import { ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
+import { z } from 'zod'
 
 import { ColumnList } from '@/components/interfaces/Database/Tables/ColumnList'
 import { DeleteConfirmationDialogs } from '@/components/interfaces/TableGridEditor/DeleteConfirmationDialogs'
@@ -17,10 +18,12 @@ import { SidePanelEditor } from '@/components/interfaces/TableGridEditor/SidePan
 import { useTableEditorQuery } from '@/data/table-editor/table-editor-query'
 import { isTableLike } from '@/data/table-editor/table-editor-types'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
+import { searchBoolean } from '@/lib/search-params'
 import { useTableEditorStateSnapshot } from '@/state/table-editor'
 import { TableEditorTableStateContextProvider } from '@/state/table-editor-table'
 
 export const Route = createFileRoute('/project/$ref/database/tables/$id')({
+  validateSearch: z.object({ new: searchBoolean() }),
   component: DatabaseTables,
   staticData: {
     databaseLayoutTitle: 'Tables',

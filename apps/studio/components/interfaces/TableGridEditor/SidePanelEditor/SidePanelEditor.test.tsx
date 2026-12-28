@@ -10,7 +10,7 @@ import { z } from 'zod'
 
 import { SidePanelEditor } from './SidePanelEditor'
 import type { Schema } from '@/data/database/schemas-query'
-import { searchString } from '@/lib/search-params'
+import { searchBoolean, searchString } from '@/lib/search-params'
 import {
   createDatabaseSelectorState,
   DatabaseSelectorStateContext,
@@ -26,7 +26,7 @@ mockAnimationsApi()
 
 const EDITOR_SEARCH = z.object({
   schema: searchString(),
-  create: searchString(),
+  new: searchBoolean(),
 })
 
 const createEditorRouter = (initialUrl: string) => {
@@ -221,10 +221,13 @@ describe('SidePanelEditor new-table draft schema binding', () => {
     // and also changes `?schema=` explicitly to `public`.
     localStorage.setItem(LOCAL_STORAGE_KEYS.LAST_SELECTED_SCHEMA('default'), 'other_tab')
     await act(async () => {
-      await router.navigate({ href: '/project/default/editor', replace: true })
+      await router.navigate({ href: '/project/default/editor?new=true', replace: true })
     })
     await act(async () => {
-      await router.navigate({ href: '/project/default/editor?schema=public', replace: true })
+      await router.navigate({
+        href: '/project/default/editor?new=true&schema=public',
+        replace: true,
+      })
     })
 
     // Open draft header, Data API settings, and foreign-key UI must stay pinned to `billing`.
@@ -320,7 +323,10 @@ describe('SidePanelEditor new-table draft schema binding', () => {
 
     // Changing `?schema=` while the panel is open must not reset Data API privileges or API URL.
     await act(async () => {
-      await router.navigate({ href: '/project/default/editor?schema=public', replace: true })
+      await router.navigate({
+        href: '/project/default/editor?new=true&schema=public',
+        replace: true,
+      })
     })
 
     expect(screen.getByRole('dialog')).toHaveTextContent('Create a new table under billing')
@@ -342,5 +348,33 @@ describe('SidePanelEditor new-table draft schema binding', () => {
     })
 
     expect(await screen.findByRole('dialog')).toHaveTextContent('Create a new table under public')
+  })
+
+  it('keeps the new table panel and `?new=true` in step', async () => {
+    setupApiMocks({ dbSchema: 'public', executedQueries: [], executedQueryKeys: [] })
+
+    const router = createEditorRouter('/project/default/editor?new=true')
+    const tableEditor = createTableEditorState()
+
+    customRender(
+      <TableEditorStateContext.Provider value={tableEditor}>
+        <TabsStateContext.Provider value={createTabsState('default')}>
+          <SidePanelEditor />
+        </TabsStateContext.Provider>
+      </TableEditorStateContext.Provider>,
+      { router }
+    )
+
+    // Opened by the URL, and closing the panel removes the param
+    expect(await screen.findByRole('dialog')).toHaveTextContent('Create a new table')
+    act(() => tableEditor.closeSidePanel())
+    await waitFor(() => expect(router.state.location.href).toBe('/project/default/editor'))
+
+    // Opened from the UI adds the param, and removing the param closes the panel
+    act(() => tableEditor.onAddTable())
+    await waitFor(() => expect(router.state.location.href).toBe('/project/default/editor?new=true'))
+    await act(async () => router.history.push('/project/default/editor'))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(tableEditor.sidePanel).toBeUndefined()
   })
 })

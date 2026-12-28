@@ -19,12 +19,13 @@ import { AutoEnableRLSNotice } from '@/components/ui/AutoEnableRLSNotice'
 import { DocsButton } from '@/components/ui/DocsButton'
 import { useLocalStorageQuery } from '@/hooks/misc/useLocalStorage'
 import { DOCS_URL } from '@/lib/constants'
-import { searchInt, searchString } from '@/lib/search-params'
+import { searchBoolean, searchInt, searchString } from '@/lib/search-params'
 import { useTableEditorStateSnapshot } from '@/state/table-editor'
 
 const databaseTablesSearchSchema = z.object({
   search: searchString(),
   partitionsOf: searchInt(undefined, { min: 1 }),
+  new: searchBoolean(),
 })
 
 export const Route = createFileRoute('/project/$ref/database/tables/')({

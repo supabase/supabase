@@ -2,9 +2,10 @@ import * as Sentry from '@sentry/react'
 import type { PGTable } from '@supabase/pg-meta'
 import { useQueryClient } from '@tanstack/react-query'
 import { isEmpty, isUndefined, noop } from 'lodash'
-import { useContext, useEffect, useState } from 'react'
+import { useContext, useEffect, useEffectEvent, useState } from 'react'
 import { toast } from 'sonner'
 import { SonnerProgress, StatusIcon } from 'ui'
+import { subscribe } from 'valtio'
 
 import { ColumnEditor } from './ColumnEditor/ColumnEditor'
 import type { ForeignKey } from './ForeignKeySelector/ForeignKeySelector.types'
@@ -187,21 +188,38 @@ export interface SidePanelEditorProps {
 
 const { useQueryStates } = createQueryHooks()
 
-// Isolate the one-shot URL action so clearing it doesn't re-render the table form.
+const isNewTablePanelOpen = ({ sidePanel }: TableEditorState) =>
+  sidePanel?.type === 'table' && sidePanel.mode === 'new'
+
+// Keeps the new table panel and `?new=true` in step, in both directions.
+// Isolated so that URL changes don't re-render the table form.
 function CreateTableFromSearch() {
-  const [{ create, schema }, setSearch] = useQueryStates(['create', 'schema'])
+  const [{ new: isNew, schema }, setSearch] = useQueryStates(['new', 'schema'])
   const { selectedSchema } = useQuerySchemaState()
   const editor = useContext(TableEditorStateContext)
-  const { ui } = useTableEditorStateSnapshot()
 
-  useEffect(() => {
-    if (create !== 'table' || ui.open !== 'none') return
+  const openFromSearch = useEffectEvent(() => {
     editor.onAddTable()
-    void setSearch({
-      create: null,
-      schema: schema || (selectedSchema === 'public' ? null : selectedSchema),
+    if (!schema && selectedSchema !== 'public') void setSearch({ schema: selectedSchema })
+  })
+
+  // Panel opened or closed in the UI: update the URL
+  useEffect(() => {
+    let wasOpen = isNewTablePanelOpen(editor)
+    return subscribe(editor, () => {
+      const isOpen = isNewTablePanelOpen(editor)
+      if (isOpen === wasOpen) return
+      wasOpen = isOpen
+      void setSearch({ new: isOpen ? true : null })
     })
-  }, [create, schema, selectedSchema, setSearch, editor, ui.open])
+  }, [editor, setSearch])
+
+  // URL changed: open or close the panel
+  useEffect(() => {
+    const isOpen = isNewTablePanelOpen(editor)
+    if (isNew && !isOpen) openFromSearch()
+    if (!isNew && isOpen) editor.closeSidePanel()
+  }, [isNew, editor])
 
   return null
 }

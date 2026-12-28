@@ -72,7 +72,7 @@ export function useCreateCommands(options?: CommandOptions) {
         {
           id: 'create-db-table',
           name: 'Create Table',
-          route: `/project/${ref}/editor?create=table`,
+          route: `/project/${ref}/editor?new=true`,
           icon: () => <Table2Icon />,
         },
         {

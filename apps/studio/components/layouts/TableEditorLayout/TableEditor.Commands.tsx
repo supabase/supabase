@@ -17,7 +17,7 @@ export function useProjectLevelTableEditorCommands(options?: CommandOptions) {
       {
         id: 'create-table',
         name: 'Create new table',
-        route: `/project/${ref}/editor?create=table`,
+        route: `/project/${ref}/editor?new=true`,
         icon: () => <Table2Icon />,
       },
     ],

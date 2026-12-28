@@ -590,7 +590,7 @@ export const SchemaGraph = () => {
                     <Link
                       to="/project/$ref/editor"
                       params={{ ref: ref ?? '_' }}
-                      search={{ create: 'table' }}
+                      search={{ new: true }}
                     >
                       New table
                     </Link>
