@@ -48,6 +48,7 @@ export async function handler(req: Request) {
 
   try {
     if (!username) throw new Error('missing username param')
+    const usernamePath = encodeURIComponent(username)
 
     const supabaseAdminClient = createClient(
       // Supabase API URL - env var exported by default when deployed.
@@ -296,7 +297,7 @@ export async function handler(req: Request) {
     // Upload image to storage.
     const { error: storageError } = await supabaseAdminClient.storage
       .from('images')
-      .upload(`lwx/og/${ticketType}/${username}.png`, generatedTicketImage.body!, {
+      .upload(`lwx/og/${ticketType}/${usernamePath}.png`, generatedTicketImage.body!, {
         contentType: 'image/png',
         // cacheControl: `${60 * 60 * 24 * 7}`,
         cacheControl: `0`,
@@ -322,7 +323,7 @@ export async function handler(req: Request) {
 
     const NEW_TIMESTAMP = new Date()
 
-    return await fetch(`${STORAGE_URL}/og/${ticketType}/${username}.png?t=${NEW_TIMESTAMP}`)
+    return await fetch(`${STORAGE_URL}/og/${ticketType}/${usernamePath}.png?t=${NEW_TIMESTAMP}`)
   } catch (error) {
     return new Response(JSON.stringify({ error: error.message }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },

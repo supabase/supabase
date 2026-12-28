@@ -54,6 +54,7 @@ export async function handler(req: Request) {
 
   try {
     if (!username) throw new Error('missing username param')
+    const usernamePath = encodeURIComponent(username)
 
     const supabaseAdminClient = createClient(
       // Supabase API URL - env var exported by default when deployed.
@@ -120,7 +121,7 @@ export async function handler(req: Request) {
     const LOGO_RATIO = 436 / 449
     // Select one of 30 pre generated bg images base on ticket number
     const BG_NUMBER = `000${(ticketNumber % 30) + 1}`.slice(-3)
-    const profileImg = `https://github.com/${username}.png?size=100`
+    const profileImg = `https://github.com/${usernamePath}.png?size=100`
     const DISPLAY_NAME = name ?? username
 
     const BACKGROUND = {
@@ -395,7 +396,7 @@ export async function handler(req: Request) {
     // Upload image to storage.
     const { error: storageError } = await supabaseAdminClient.storage
       .from('images')
-      .upload(`lw11/og/${ticketType}/${username}.png`, generatedTicketImage.body!, {
+      .upload(`lw11/og/${ticketType}/${usernamePath}.png`, generatedTicketImage.body!, {
         contentType: 'image/png',
         // cacheControl: `${60 * 60 * 24 * 7}`,
         cacheControl: `0`,
@@ -407,7 +408,7 @@ export async function handler(req: Request) {
 
     const NEW_TIMESTAMP = new Date()
 
-    return await fetch(`${STORAGE_URL}/og/${ticketType}/${username}.png?t=${NEW_TIMESTAMP}`)
+    return await fetch(`${STORAGE_URL}/og/${ticketType}/${usernamePath}.png?t=${NEW_TIMESTAMP}`)
   } catch (error) {
     return new Response(JSON.stringify({ error: error.message }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },

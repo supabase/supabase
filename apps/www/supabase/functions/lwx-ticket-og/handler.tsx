@@ -20,11 +20,13 @@ export async function handler(req: Request) {
       username: string
       platinum?: boolean
     } = await req.json()
+    if (typeof username !== 'string' || !username) throw new Error('missing username param')
+    const usernamePath = encodeURIComponent(username)
 
     const timestamp = encodeURI(new Date().toISOString())
     const ticketImg = `${STORAGE_URL}/tickets/${
       platinum ? 'platinum' : 'regular'
-    }/${BUCKET_FOLDER_VERSION}/${username}.png?t=${timestamp}`
+    }/${BUCKET_FOLDER_VERSION}/${usernamePath}.png?t=${timestamp}`
 
     const ticketWidth = 1100
     const ticketHeight = ticketWidth / 2
@@ -84,7 +86,7 @@ export async function handler(req: Request) {
     const { error: storageError } = await supabaseAdminClient.storage
       .from('images')
       .upload(
-        `lwx/og/${platinum ? 'platinum' : 'regular'}/${BUCKET_FOLDER_VERSION}/${username}.png`,
+        `lwx/og/${platinum ? 'platinum' : 'regular'}/${BUCKET_FOLDER_VERSION}/${usernamePath}.png`,
         geneartedOGImage.body!,
         {
           contentType: 'image/png',
