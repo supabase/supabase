@@ -140,7 +140,7 @@ describe('fetchFoldersByPath', () => {
 
     // The user switches buckets while the listing is still in flight. Same `?path`, so
     // nothing about the requested location changes — only the bucket underneath it.
-    state.selectedBucket = makeBucket('bucket-b')
+    state.setSelectedBucket(makeBucket('bucket-b'))
 
     releaseListing?.()
     const { missingPaths } = await restore
@@ -200,14 +200,15 @@ describe('fetchFoldersByPath', () => {
       })
     }
 
-    it('reports a folder the parent listing does not contain, and scaffolds it', async () => {
+    it('reports a missing folder so the caller can restore the root', async () => {
       mockListings({ root: () => HttpResponse.json<StorageObjectsPage>(EMPTY_LISTING) })
 
       const state = createState(makeBucket('bucket-a'))
       const { missingPaths } = await state.fetchFoldersByPath({ paths: ['shared'] })
 
       expect(missingPaths).toEqual(['shared'])
-      expect(state.openedFolders.map((folder) => folder.name)).toEqual(['shared'])
+      expect(state.openedFolders).toEqual([])
+      expect(state.restoredBucketId).toBeUndefined()
     })
 
     it('does not report a folder when the parent listing has more items to load', async () => {
@@ -263,27 +264,67 @@ describe('fetchFoldersByPath', () => {
 })
 
 describe('refetchAllOpenedFolders', () => {
-  it('marks the archived list and every listing of the bucket stale, so a change shows without a refresh', async () => {
+  it('refreshes open columns from page one and invalidates the other listings in the bucket', async () => {
     const state = createState(makeBucket('bucket-a'))
     const otherBucket = createState(makeBucket('bucket-b'))
     state.openedFolders = [makeFolder('shared')]
-    seedColumn(state, '', FOLDER_LISTING)
+    const rootKey = getColumnQueryKey(state, '')
+    const queryClient = getQueryClient()
+    queryClient.setQueryData(rootKey, {
+      pages: [
+        { ...FOLDER_LISTING, hasNext: true, nextCursor: 'old' },
+        { ...EMPTY_LISTING, objects: [makeListedObject('old-page-two.png')] },
+      ],
+      pageParams: [undefined, 'old'],
+    })
     seedColumn(state, 'shared')
+    seedColumn(state, 'shared', EMPTY_LISTING, 'search')
     seedColumn(otherBucket, '')
 
-    const queryClient = getQueryClient()
+    const started = Promise.withResolvers<void>()
+    const finished = Promise.withResolvers<void>()
+    const cursors: Array<string | undefined> = []
+    addAPIMock({
+      method: 'post',
+      path: '/platform/storage/:ref/buckets/:id/objects/list-v2',
+      response: async ({ request }) => {
+        const { prefix, cursor } = (await request.json()) as { prefix: string; cursor?: string }
+        if (prefix !== '') return HttpResponse.json(EMPTY_LISTING)
+        cursors.push(cursor)
+        started.resolve()
+        await finished.promise
+        return HttpResponse.json({ ...FOLDER_LISTING, hasNext: true, nextCursor: 'new' })
+      },
+    })
+
     const archivedKey = storageKeys.archivedObjects('test-ref', 'bucket-a')
     queryClient.setQueryData(archivedKey, [])
 
-    await state.refetchAllOpenedFolders()
+    const refresh = state.refetchAllOpenedFolders()
+    await started.promise
+    try {
+      expect(state.getColumnItems('')?.map((item) => item.name)).toContain('old-page-two.png')
+    } finally {
+      finished.resolve()
+      await refresh
+    }
 
+    expect(cursors).toEqual([undefined])
+    expect(state.getColumnItems('')?.map((item) => item.name)).toEqual(['shared'])
+    expect(queryClient.getQueryData(rootKey)?.pages[0].nextCursor).toBe('new')
     expect(queryClient.getQueryState(archivedKey)?.isInvalidated).toBe(true)
-    expect(queryClient.getQueryState(getColumnQueryKey(state, ''))?.isInvalidated).toBe(true)
-    expect(queryClient.getQueryState(getColumnQueryKey(state, 'shared'))?.isInvalidated).toBe(true)
+    expect(
+      queryClient.getQueryState(getColumnQueryKey(state, 'shared', 'search'))?.isInvalidated
+    ).toBe(true)
     expect(queryClient.getQueryState(getColumnQueryKey(otherBucket, ''))?.isInvalidated).toBe(false)
   })
 
   it('drops overlay rows, since they were layered over the previous listings', async () => {
+    addAPIMock({
+      method: 'post',
+      path: '/platform/storage/:ref/buckets/:id/objects/list-v2',
+      response: EMPTY_LISTING,
+    })
     const state = createState(makeBucket('bucket-a'))
     seedColumn(state, '', { objects: [makeListedObject('a.png')] })
     state.addNewFolderPlaceholder(0)
@@ -304,6 +345,13 @@ describe('getColumnItems', () => {
 
     expect(state.getColumnItems('elsewhere')).toBeUndefined()
     expect(state.getColumnItems('shared')).toBeUndefined()
+  })
+
+  it('reads pending rows before the first listing has returned', () => {
+    const state = createState(makeBucket('bucket-a'))
+    state.addNewFolderPlaceholder(0)
+
+    expect(state.getColumnItems('')?.map((item) => item.name)).toEqual(['Untitled folder'])
   })
 
   it('formats every loaded page of the cached listing as one sorted list', () => {

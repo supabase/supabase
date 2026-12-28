@@ -126,6 +126,7 @@ describe('StorageExplorerNavigation', () => {
       expect(snapshot.fetchFoldersByPath).toHaveBeenCalledWith({
         paths: ['images', '2024'],
         searchString: '',
+        signal: expect.any(AbortSignal),
       })
     })
     expect(snapshot.fetchFoldersByPath).toHaveBeenCalledTimes(1)
@@ -141,6 +142,7 @@ describe('StorageExplorerNavigation', () => {
       expect(snapshot.fetchFoldersByPath).toHaveBeenCalledWith({
         paths: [],
         searchString: '',
+        signal: expect.any(AbortSignal),
       })
     })
   })
@@ -205,6 +207,7 @@ describe('StorageExplorerNavigation', () => {
       expect(snapshot.fetchFoldersByPath).toHaveBeenCalledWith({
         paths: [],
         searchString: '',
+        signal: expect.any(AbortSignal),
       })
     })
     // ...and corrects the URL to match, without a history entry
@@ -351,37 +354,31 @@ describe('StorageExplorerNavigation', () => {
   })
 
   it('applies a ?path change that lands mid-restore instead of overwriting it', async () => {
-    const releases: (() => void)[] = []
+    const firstRestore = Promise.withResolvers<{ missingPaths: string[] }>()
     const snapshot = createSnapshot({ restoredBucketId: null })
-    snapshot.fetchFoldersByPath.mockImplementation(async ({ paths }: { paths: string[] }) => {
-      await new Promise<void>((resolve) => releases.push(resolve))
-      // A restore always lands the store on the path it was started for
-      snapshot.openedFolders = paths.map(makeFolder)
-      snapshot.restoredBucketId = 'bucket-id'
-      return { missingPaths: [] }
-    })
+    snapshot.fetchFoldersByPath.mockReturnValueOnce(firstRestore.promise)
     mockUseStorageExplorerStateSnapshot.mockReturnValue(snapshot)
 
-    const { onUrlUpdate, rerender, setSearchParams } = renderWithProvider({
+    const { onUrlUpdate, setSearchParams } = renderWithProvider({
       searchParams: '?path=images/2024',
       hasMemory: true,
     })
     await waitFor(() => expect(snapshot.fetchFoldersByPath).toHaveBeenCalledTimes(1))
 
     // Back, while the first restore is still in flight
-    act(() => setSearchParams('?path=images'))
-    await act(async () => {
-      releases.shift()!()
-    })
-    act(() => rerender())
-
-    // Finishing the first restore must not write `images/2024` back over the newer URL
-    expect(onUrlUpdate).not.toHaveBeenCalled()
+    act(() => setSearchParams('?path=images&preview=a.png'))
     await waitFor(() => expect(snapshot.fetchFoldersByPath).toHaveBeenCalledTimes(2))
     expect(snapshot.fetchFoldersByPath).toHaveBeenLastCalledWith({
       paths: ['images'],
       searchString: '',
+      signal: expect.any(AbortSignal),
     })
+
+    await act(async () => {
+      firstRestore.resolve({ missingPaths: ['2024'] })
+    })
+    expect(snapshot.fetchFoldersByPath).toHaveBeenCalledTimes(2)
+    expect(onUrlUpdate).not.toHaveBeenCalled()
   })
 
   it('swaps the preview when ?preview names a same-named file in another folder', async () => {

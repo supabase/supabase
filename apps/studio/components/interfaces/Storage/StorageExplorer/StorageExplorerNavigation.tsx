@@ -59,7 +59,7 @@ export const StorageExplorerNavigationProvider = ({
   const previewedFileName = snap.selectedFilePreview?.name
   const previewedFileId = snap.selectedFilePreview?.id
   const lastColumnIndex = snap.openedFolders.length
-  const lastColumn = useStorageExplorerColumn(lastColumnIndex)
+  const lastColumn = useStorageExplorerColumn(lastColumnIndex, { enabled: false })
   const isLastColumnReady = !lastColumn.isPending && !lastColumn.isError
   /** `openedFolders` still belongs to another bucket (or nothing was restored yet). */
   const isRestorePending = snap.restoredBucketId !== snap.selectedBucket.id
@@ -68,28 +68,16 @@ export const StorageExplorerNavigationProvider = ({
   /** Marks a store move as deliberate navigation (push), not a mutation side effect (replace). */
   const navigationHistoryModeRef = useRef<'push' | null>(null)
   const previousPreviewRef = useRef(previewedFileName)
-  /** The `?path` a restore is in flight for; `openedFolders` only catches up when it resolves. */
-  const restoringPathRef = useRef<string | null>(null)
-  /** A `?path` change that landed mid-restore, so it isn't mistaken for a newer one. */
-  const hasSupersededRestoreRef = useRef(false)
-
-  const restoreFromUrl = useEffectEvent(async () => {
-    restoringPathRef.current = urlPath
-    hasSupersededRestoreRef.current = false
-    try {
-      const { missingPaths } = await snap.fetchFoldersByPath({
-        paths: urlFolderPaths,
-        searchString,
-      })
-      // Skip the fallback once a newer URL has superseded this pass; its own restore runs.
-      if (missingPaths.length > 0 && !hasSupersededRestoreRef.current) {
-        // Dead folder path: reset store and URL together, or the reconcile effect writes
-        // the dead path straight back.
-        await snap.fetchFoldersByPath({ paths: [], searchString })
-        setUrlLocation({ paths: [], preview: null }, { history: 'replace' })
-      }
-    } finally {
-      restoringPathRef.current = null
+  const restoreFromUrl = useEffectEvent(async (signal: AbortSignal) => {
+    const { missingPaths } = await snap.fetchFoldersByPath({
+      paths: urlFolderPaths,
+      searchString,
+      signal,
+    })
+    if (!signal.aborted && missingPaths.length > 0) {
+      // Keep the root restore and the URL correction tied to the same navigation.
+      await snap.fetchFoldersByPath({ paths: [], searchString, signal })
+      if (!signal.aborted) setUrlLocation({ paths: [], preview: null }, { history: 'replace' })
     }
   })
 
@@ -102,45 +90,27 @@ export const StorageExplorerNavigationProvider = ({
 
   useEffect(() => {
     if (!isBucketReady) return
-    if (restoringPathRef.current !== null) {
-      // Hold on to a URL change that landed mid-restore; the pass after it is where it applies.
-      if (urlPath !== restoringPathRef.current) hasSupersededRestoreRef.current = true
-      return
-    }
 
     const hasStoreChanged = storePath !== previousStorePathRef.current
     previousStorePathRef.current = storePath
 
-    // A superseded restore means the URL, not the store, is the side that moved last.
-    const hasUrlSupersededStore = hasSupersededRestoreRef.current
-    hasSupersededRestoreRef.current = false
-
-    // Nothing restored yet, or the store still holds the bucket we navigated away from —
-    // the provider is keyed per project, so a bucket switch does not remount it.
-    if (isRestorePending) {
-      restoreFromUrl()
-      return
+    if (!isRestorePending && storePath !== urlPath && hasStoreChanged) {
+      const history = navigationHistoryModeRef.current ?? 'replace'
+      navigationHistoryModeRef.current = null
+      reconcileUrlToStore(history)
+    } else if (isRestorePending || storePath !== urlPath) {
+      const restore = new AbortController()
+      void restoreFromUrl(restore.signal)
+      return () => restore.abort()
+    } else {
+      navigationHistoryModeRef.current = null
     }
-
-    if (storePath !== urlPath) {
-      if (hasStoreChanged && !hasUrlSupersededStore) {
-        const history = navigationHistoryModeRef.current ?? 'replace'
-        navigationHistoryModeRef.current = null
-        reconcileUrlToStore(history)
-        return
-      }
-      restoreFromUrl()
-      return
-    }
-
-    navigationHistoryModeRef.current = null
-  }, [isBucketReady, urlPath, storePath, isRestorePending])
+  }, [isBucketReady, urlPath, storePath, isRestorePending, snap.selectedBucket.id])
 
   // Restoring `?preview` needs the full item, which only exists once its column has loaded.
   useEffect(() => {
     // Mid-restore the last column is still the one being replaced, so a missing file there proves nothing.
-    if (!isBucketReady || !isLastColumnReady || isRestorePending) return
-    if (restoringPathRef.current !== null) return
+    if (!isBucketReady || !isLastColumnReady || isRestorePending || storePath !== urlPath) return
 
     const hasPreviewChangedInStore = previewedFileName !== previousPreviewRef.current
     previousPreviewRef.current = previewedFileName
@@ -168,6 +138,8 @@ export const StorageExplorerNavigationProvider = ({
     isBucketReady,
     isLastColumnReady,
     isRestorePending,
+    storePath,
+    urlPath,
     urlPreview,
     previewedFileName,
     previewedFileId,

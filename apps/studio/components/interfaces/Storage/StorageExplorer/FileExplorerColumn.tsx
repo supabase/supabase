@@ -37,10 +37,10 @@ import { FileExplorerRowContextMenuProvider } from './FileExplorerRowContextMenu
 import { useArchivedOverlaidItems } from './useArchivedOverlaidItems'
 import { useStorageExplorerColumn } from './useStorageExplorerColumn'
 import { useStoragePreference } from './useStoragePreference'
-import { AlertError } from '@/components/ui/AlertError'
 import { InfiniteListDefault, LoaderForIconMenuItems } from '@/components/ui/InfiniteList'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { BASE_PATH } from '@/lib/constants'
+import { getErrorMessage } from '@/lib/get-error-message'
 import { formatBytes } from '@/lib/helpers'
 import { useStorageExplorerStateSnapshot } from '@/state/storage-explorer'
 
@@ -109,15 +109,19 @@ export const FileExplorerColumn = ({
     path,
     items: columnRows,
     isPending,
-    isError,
+    isLoadingError,
+    isFetchNextPageError,
     error,
+    isFetching,
+    loadingFolderName,
     hasMoreItems,
     isLoadingMoreItems,
     fetchNextPage,
   } = useStorageExplorerColumn(index, { enabled: !isLoading })
-  const items = useArchivedOverlaidItems(path, columnRows)
-  const isColumnLoading = isLoading || isPending
-  const hasLoaded = !isColumnLoading && !isError
+  const overlaidItems = useArchivedOverlaidItems(path, columnRows)
+  const items = isLoading ? [] : overlaidItems
+  const isColumnLoading = isLoading || isPending || isLoadingError
+  const hasLoaded = !isColumnLoading
   const { view, setSortByOrder, setSortBy, setView } = useStoragePreference(snap.projectRef)
   const { can: canUpdateStorage } = useAsyncCheckPermissionsV2(
     FGA_PERMISSIONS.PROJECT.STORAGE_WRITE
@@ -134,13 +138,22 @@ export const FileExplorerColumn = ({
 
   const haveSelectedItems = selectedItems.length > 0
   const columnItemsId = items.map((item) => item.id)
-  const columnFiles = items.filter((item) => item.type === STORAGE_ROW_TYPES.FILE)
+  const columnFiles = items.filter(
+    (item) => item.type === STORAGE_ROW_TYPES.FILE && item.id && !item.archived
+  )
   const selectedItemsFromColumn = selectedItems.filter((item) => columnItemsId.includes(item.id))
   const selectedFilesFromColumn = selectedItemsFromColumn.filter(
     (item) => item.type === STORAGE_ROW_TYPES.FILE
   )
 
-  const columnItems = items.map((item, index) => ({ ...item, columnIndex: index }))
+  const columnItems = items.map((item) => ({
+    ...item,
+    columnIndex: index,
+    status:
+      item.type === STORAGE_ROW_TYPES.FOLDER && item.name === loadingFolderName
+        ? STORAGE_ROW_STATUS.LOADING
+        : item.status,
+  }))
   const columnItemsSize = sum(columnItems.map((item) => get(item, ['metadata', 'size'], 0)))
 
   const isEmpty = items.filter((item) => item.status !== STORAGE_ROW_STATUS.LOADING).length === 0
@@ -187,9 +200,7 @@ export const FileExplorerColumn = ({
   }
 
   const onSelectAllItems = () => {
-    const colFiles = columnRows
-      .filter((item) => item.type === STORAGE_ROW_TYPES.FILE)
-      .map((item) => ({ ...item, columnIndex: index }))
+    const colFiles = columnFiles.map((item) => ({ ...item, columnIndex: index }))
     const colFilesId = colFiles.map((item) => item.id).filter(Boolean)
     const selectedFromCol = selectedItems.filter((item) => item.id && colFilesId.includes(item.id))
 
@@ -201,6 +212,30 @@ export const FileExplorerColumn = ({
       snap.setSelectedItems(uniqBy(selectedItems.concat(colFiles), 'id'))
     }
   }
+
+  const requestNextPage = useCallback(() => {
+    if (!isFetching) void fetchNextPage({ cancelRefetch: false })
+  }, [fetchNextPage, isFetching])
+
+  // Restore and refresh already report their own failures if the column mounts with one.
+  const reportedError = useRef(error)
+  const folderName = path.split('/').at(-1) || snap.selectedBucket?.name
+  useEffect(() => {
+    if (!error || error === reportedError.current || isLoading) return
+    reportedError.current = error
+    const message = getErrorMessage(error, 'Unknown error')
+    if (isFetchNextPageError) {
+      const toastId = toast.error(`Failed to retrieve more folder contents: ${message}`, {
+        action: { label: 'Retry', onClick: requestNextPage },
+      })
+      return () => {
+        toast.dismiss(toastId)
+      }
+    }
+    if (isLoadingError) {
+      toast.error(`Failed to retrieve folder contents from "${folderName}": ${message}`)
+    }
+  }, [error, folderName, isFetchNextPageError, isLoading, isLoadingError, requestNextPage])
 
   return (
     <ContextMenu modal={false}>
@@ -300,14 +335,6 @@ export const FileExplorerColumn = ({
             </div>
           )}
 
-          {isError && (
-            <AlertError
-              className="m-2"
-              subject="Failed to retrieve folder contents"
-              error={error}
-            />
-          )}
-
           {/* Column Interface */}
           {columnItems.length > 0 && (
             <FileExplorerRowContextMenuProvider>
@@ -319,9 +346,9 @@ export const FileExplorerColumn = ({
                 getItemSize={(index) => (index !== 0 && index === columnItems.length ? 85 : 37)}
                 ItemComponent={FileExplorerRow}
                 LoaderComponent={LoaderForIconMenuItems}
-                hasNextPage={!isColumnLoading && hasMoreItems}
-                isLoadingNextPage={isLoadingMoreItems}
-                onLoadNextPage={() => fetchNextPage()}
+                hasNextPage={!isColumnLoading && hasMoreItems && !isFetchNextPageError}
+                isLoadingNextPage={isLoadingMoreItems || isFetching}
+                onLoadNextPage={requestNextPage}
               />
             </FileExplorerRowContextMenuProvider>
           )}

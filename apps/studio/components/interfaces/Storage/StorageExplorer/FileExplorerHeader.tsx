@@ -181,7 +181,10 @@ export const FileExplorerHeader = ({
   const canShowArchivedToggle = isStorageVersioningEnabled && hasVersioningHistory(selectedBucket)
 
   const isRefreshing =
-    useIsFetching({ queryKey: storageKeys.bucketObjects(projectRef, selectedBucket.id) }) > 0
+    useIsFetching({
+      queryKey: storageKeys.bucketObjects(projectRef, selectedBucket.id),
+      predicate: (query) => query.meta?.storageExplorerRefresh === true,
+    }) > 0
 
   const breadcrumbs = useMemo(
     () => getStorageColumns({ selectedBucket, openedFolders }).map((column) => column.name),

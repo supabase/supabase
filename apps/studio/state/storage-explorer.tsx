@@ -1,4 +1,5 @@
-import { compact, debounce, find, findIndex, has, uniq, uniqBy } from 'lodash'
+import { isCancelledError } from '@tanstack/react-query'
+import { compact, debounce, findIndex, has, uniq, uniqBy } from 'lodash'
 import { createContext, PropsWithChildren, useContext, useEffect, useState } from 'react'
 import { useLatest } from 'react-use'
 import { toast } from 'sonner'
@@ -26,6 +27,7 @@ import {
 } from '@/components/interfaces/Storage/StorageExplorer/columnQuery.utils'
 import {
   EMPTY_FOLDER_PLACEHOLDER_FILE_NAME,
+  formatFolderItemsV2,
   getPathAlongFoldersToIndex,
   sanitizeNameForDuplicateInColumn,
   validateFolderName,
@@ -58,6 +60,7 @@ import { moveStorageObject } from '@/data/storage/object-move-mutation'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { PROJECT_STATUS } from '@/lib/constants'
 import type { StudioError } from '@/lib/errors/studio-errors'
+import { getErrorMessage } from '@/lib/get-error-message'
 import { createProjectSupabaseClient } from '@/lib/project-supabase-client'
 
 const STORAGE_PROGRESS_INFO_TEXT = "Do not close the browser until it's completed"
@@ -75,6 +78,9 @@ export function createStorageExplorerState({
   resumableUploadUrl: string
   clientEndpoint: string
 }) {
+  let bucketScope = new AbortController()
+  let latestRefresh = 0
+
   const getSortOptions = () => {
     const { sortBy, sortByOrder } = getStoragePreference(projectRef)
     return { column: toListV2SortColumn(sortBy), order: sortByOrder }
@@ -123,6 +129,17 @@ export function createStorageExplorerState({
     }, 500),
     resumableUploadUrl,
     selectedBucket: bucket as Bucket,
+    setSelectedBucket: (bucket: Bucket) => {
+      if (state.selectedBucket.id !== bucket.id) {
+        bucketScope.abort()
+        bucketScope = new AbortController()
+        state.restoredBucketId = undefined
+        state.openedFolders = []
+        state.setSelectedFilePreview(undefined)
+        state.clearOverlay()
+      }
+      state.selectedBucket = bucket
+    },
 
     /** Browser-only rows (new-folder placeholder, files mid-upload), keyed by folder path. */
     pendingRows: {} as Record<string, PendingRow[]>,
@@ -134,7 +151,7 @@ export function createStorageExplorerState({
     },
     /**
      * A column's rows as rendered: the cached server listing with the overlay merged in.
-     * `undefined` when no such column is open or its listing has not loaded.
+     * The overlay can already contain rows while the server listing is loading.
      */
     getColumnItems: (path: string): StorageItem[] | undefined => {
       const columnIndex = state.getColumnIndexAt(path)
@@ -150,10 +167,11 @@ export function createStorageExplorerState({
           columnIndex === state.openedFolders.length ? state.debouncedSearchString : undefined,
       })
       const data = getQueryClient().getQueryData(queryKey)
-      if (!data) return undefined
+      const pendingRows = state.pendingRows[path]
+      if (!data && !pendingRows?.length) return undefined
 
       return mergeColumnRows(formatColumnPages(data, sortBy, path), {
-        pendingRows: state.pendingRows[path],
+        pendingRows,
         rowOverrides: state.rowOverrides[path],
       })
     },
@@ -318,18 +336,58 @@ export function createStorageExplorerState({
 
     refetchAllOpenedFolders: async () => {
       const { projectRef, selectedBucket } = state
-      // Every column of this bucket, whatever its path, sort or search, refetches if open
-      // and goes stale if not. The archived overlay is part of what the explorer shows, and
-      // an archive or a restore moves an object across that boundary, so both refresh together.
-      await Promise.all([
-        getQueryClient().invalidateQueries({
-          queryKey: storageKeys.bucketObjects(projectRef, selectedBucket?.id),
-        }),
-        getQueryClient().invalidateQueries({
-          queryKey: storageKeys.archivedObjects(projectRef, selectedBucket?.id),
+      if (!selectedBucket.id) return
+      const signal = bucketScope.signal
+      const refreshId = ++latestRefresh
+      const queryClient = getQueryClient()
+      const sortBy = getSortOptions()
+      const paths = state.openedFolders.map((folder) => folder.name)
+      const options = ['', ...paths].map((_, index) =>
+        getColumnQueryOptions({
+          projectRef,
+          bucketId: selectedBucket.id,
+          path: paths.slice(0, index).join('/'),
+          sortBy,
+          search: index === paths.length ? state.debouncedSearchString : undefined,
+        })
+      )
+      const isCurrent = () => !signal.aborted && refreshId === latestRefresh
+
+      // An in-flight next page belongs to the old listing. Cancel it before fetching
+      // page one so it cannot append before the refreshed cursor takes over.
+      await Promise.all(
+        options.map(({ queryKey }) => queryClient.cancelQueries({ queryKey, exact: true }))
+      )
+      if (!isCurrent()) return
+      await queryClient.invalidateQueries({
+        queryKey: storageKeys.bucketObjects(projectRef, selectedBucket.id),
+        refetchType: 'none',
+      })
+      if (!isCurrent()) return
+
+      const listings = Promise.allSettled(
+        options.map((queryOptions) =>
+          queryClient.fetchInfiniteQuery({
+            ...queryOptions,
+            pages: 1,
+            meta: { storageExplorerRefresh: true },
+          })
+        )
+      )
+      const [results] = await Promise.all([
+        listings,
+        queryClient.invalidateQueries({
+          queryKey: storageKeys.archivedObjects(projectRef, selectedBucket.id),
         }),
       ])
-      // The listings are fresh, so rows layered over the previous ones no longer apply.
+      if (!isCurrent()) return
+      for (const listing of results) {
+        if (listing.status === 'rejected' && !isCancelledError(listing.reason)) {
+          toast.error(
+            `Failed to fetch folders: ${getErrorMessage(listing.reason, 'Unknown error')}`
+          )
+        }
+      }
       state.clearOverlay()
     },
 
@@ -341,15 +399,16 @@ export function createStorageExplorerState({
     fetchFoldersByPath: async ({
       paths,
       searchString = '',
+      signal,
     }: {
       paths: string[]
       searchString?: string
+      signal?: AbortSignal
     }): Promise<{ missingPaths: string[] }> => {
-      if (state.selectedBucket.id === undefined) return { missingPaths: [] }
-
-      // The provider is keyed per project rather than per bucket, so a bucket switch
-      // mid-flight would otherwise commit these folders under the *new* bucket.
-      const bucketIdAtStart = state.selectedBucket.id
+      const { id: bucketId } = state.selectedBucket
+      const scopeSignal = bucketScope.signal
+      const isCurrent = () => !scopeSignal.aborted && !signal?.aborted
+      if (!bucketId || !isCurrent()) return { missingPaths: [] }
       const sortBy = getSortOptions()
       const queryClient = getQueryClient()
 
@@ -358,46 +417,45 @@ export function createStorageExplorerState({
           const prefix = paths.slice(0, idx).join('/')
           const options = getColumnQueryOptions({
             projectRef: state.projectRef,
-            bucketId: bucketIdAtStart,
+            bucketId,
             path: prefix,
             sortBy,
             search: idx === paths.length ? searchString : undefined,
           })
           try {
-            const data = await queryClient.fetchInfiniteQuery({ ...options, staleTime: 0 })
-            const hasMoreItems =
-              options.getNextPageParam(
-                data.pages[data.pages.length - 1],
-                data.pages,
-                data.pageParams[data.pageParams.length - 1],
-                data.pageParams
-              ) !== undefined
-            return {
-              items: formatColumnPages(data, sortBy, prefix),
-              hasMoreItems,
-              isComplete: true,
+            if (queryClient.getQueryState(options.queryKey)?.fetchMeta?.fetchMore) {
+              await queryClient.cancelQueries({ queryKey: options.queryKey, exact: true })
             }
-          } catch (error: any) {
-            toast.error(`Failed to fetch folders: ${error.message}`)
-            // Flagged so an empty listing isn't read as "the folder has nothing in it"
-            return { items: [], hasMoreItems: false, isComplete: false }
+            if (!isCurrent()) return undefined
+            const data = await queryClient.fetchInfiniteQuery({ ...options, pages: 1 })
+            const firstPage = data.pages[0]
+            return {
+              items: formatFolderItemsV2(firstPage, sortBy, prefix),
+              isExhaustive: !firstPage.hasNext,
+            }
+          } catch (error) {
+            if (isCurrent() && !isCancelledError(error)) {
+              toast.error(`Failed to fetch folders: ${getErrorMessage(error, 'Unknown error')}`)
+            }
+            return undefined
           }
         })
       )
 
-      if (state.selectedBucket.id !== bucketIdAtStart) return { missingPaths: [] }
+      if (!isCurrent()) return { missingPaths: [] }
 
       // Update openedFolders from the fresh listings
       const missingPaths: string[] = []
       const updatedOpenedFolders: StorageItem[] = paths.map((path, idx) => {
         const parentListing = listings[idx]
-        const folderInfo = find(parentListing.items, { name: path })
+        const folderInfo = parentListing?.items.find(
+          (item) => item.name === path && item.type === STORAGE_ROW_TYPES.FOLDER
+        )
         // Folder doesnt exist, FE just scaffolds a "fake" folder
         if (!folderInfo) {
           // Only report a missing segment when the parent listing proves it: a failed
           // request or a LIMIT cap can both drop a folder that exists.
-          const isParentListingExhaustive = parentListing.isComplete && !parentListing.hasMoreItems
-          if (isParentListingExhaustive) missingPaths.push(path)
+          if (parentListing?.isExhaustive) missingPaths.push(path)
           return {
             id: null,
             name: path,
@@ -412,9 +470,11 @@ export function createStorageExplorerState({
         }
         return folderInfo
       })
-      state.openedFolders = updatedOpenedFolders
-      state.restoredBucketId = bucketIdAtStart
-      state.clearOverlay()
+      if (missingPaths.length === 0) {
+        state.openedFolders = updatedOpenedFolders
+        state.restoredBucketId = bucketId
+        state.clearOverlay()
+      }
 
       return { missingPaths }
     },
@@ -620,6 +680,15 @@ export function createStorageExplorerState({
     openFolder: (columnIndex: number, folder: StorageItem) => {
       state.setSelectedFilePreview(undefined)
       state.clearSelectedItems(columnIndex + 1)
+      const { queryKey } = getColumnQueryOptions({
+        projectRef,
+        bucketId: state.selectedBucket.id,
+        path: getFolderPath({ name: folder.name, columnIndex }),
+        sortBy: getSortOptions(),
+        search: state.debouncedSearchString,
+      })
+      // A new visit starts at page one even if this folder was opened before.
+      void getQueryClient().resetQueries({ queryKey, exact: true })
       state.popOpenedFoldersAtIndex(columnIndex - 1)
       state.pushOpenedFolderAtIndex(folder, columnIndex)
     },
@@ -1087,12 +1156,7 @@ export const StorageExplorerStateContextProvider = ({ children }: PropsWithChild
   // uses the current public/private state instead of a stale one from initial load.
   useEffect(() => {
     if (bucket && state.projectRef === project?.ref) {
-      // `openedFolders` belong to the previous bucket; the next restore rebuilds them.
-      if (state.selectedBucket.id !== bucket.id) {
-        state.openedFolders = []
-        state.clearOverlay()
-      }
-      state.selectedBucket = bucket
+      state.setSelectedBucket(bucket)
     }
   }, [bucket, project?.ref, state.projectRef])
 

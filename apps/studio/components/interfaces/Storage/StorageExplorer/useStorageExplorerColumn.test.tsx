@@ -57,7 +57,9 @@ const page = (
   ...(next?.cursor ? { nextCursor: next.cursor } : {}),
 })
 
-const mockListV2 = (respond: (body: ListBody, bucketId: string) => StorageObjectsPage) => {
+const mockListV2 = (
+  respond: (body: ListBody, bucketId: string) => StorageObjectsPage | Promise<StorageObjectsPage>
+) => {
   const bodies: ListBody[] = []
   addAPIMock({
     method: 'post',
@@ -65,7 +67,7 @@ const mockListV2 = (respond: (body: ListBody, bucketId: string) => StorageObject
     response: async ({ request, params }) => {
       const body = (await request.json()) as ListBody
       bodies.push(body)
-      return HttpResponse.json<StorageObjectsPage>(respond(body, params.id as string))
+      return HttpResponse.json<StorageObjectsPage>(await respond(body, params.id as string))
     },
   })
   return bodies
@@ -168,6 +170,38 @@ describe('useStorageExplorerColumn', () => {
       await waitFor(() => expect(names(result.current.column.items)).toEqual(['a.txt', 'b.txt']))
       expect(result.current.column.hasMoreItems).toBe(false)
     })
+
+    it('keeps the first page after a failed request and continues with the same cursor on retry', async () => {
+      const cursors: ListBody['cursor'][] = []
+      let shouldFail = true
+      addAPIMock({
+        method: 'post',
+        path: '/platform/storage/:ref/buckets/:id/objects/list-v2',
+        response: async ({ request }) => {
+          const { cursor } = (await request.json()) as ListBody
+          cursors.push(cursor)
+          if (!cursor) return HttpResponse.json(page(['a.txt'], { cursor: 'p2' }))
+          if (shouldFail) return HttpResponse.json({ message: 'boom' }, { status: 500 })
+          return HttpResponse.json(page(['b.txt']))
+        },
+      })
+      const { result } = renderColumn()
+      await waitFor(() => expect(result.current.column.hasMoreItems).toBe(true))
+
+      await act(async () => {
+        await result.current.column.fetchNextPage()
+      })
+      await waitFor(() => expect(result.current.column.isFetchNextPageError).toBe(true))
+      expect(result.current.column.isLoadingError).toBe(false)
+      expect(names(result.current.column.items)).toEqual(['a.txt'])
+
+      shouldFail = false
+      await act(async () => {
+        await result.current.column.fetchNextPage()
+      })
+      await waitFor(() => expect(names(result.current.column.items)).toEqual(['a.txt', 'b.txt']))
+      expect(cursors).toEqual([undefined, 'p2', 'p2'])
+    })
   })
 
   describe('search', () => {
@@ -214,16 +248,26 @@ describe('useStorageExplorerColumn', () => {
     )
   })
 
-  it('shows no items from the previous bucket after switching buckets', async () => {
-    mockListV2((_, bucketId) => page([bucketId === 'bucket-a' ? 'from-a.txt' : 'from-b.txt']))
+  it('keeps the new bucket listing when the previous bucket responds late', async () => {
+    const oldBucketStarted = Promise.withResolvers<void>()
+    const oldBucketListing = Promise.withResolvers<StorageObjectsPage>()
+    mockListV2((_, bucketId) => {
+      if (bucketId !== 'bucket-a') return page(['from-b.txt'])
+      oldBucketStarted.resolve()
+      return oldBucketListing.promise
+    })
     const { result } = renderColumn(0)
-    await waitFor(() => expect(names(result.current.column.items)).toEqual(['from-a.txt']))
+    await oldBucketStarted.promise
 
     act(() => {
-      state.selectedBucket = makeBucket('bucket-b')
+      state.setSelectedBucket(makeBucket('bucket-b'))
     })
 
     await waitFor(() => expect(names(result.current.column.items)).toEqual(['from-b.txt']))
+    await act(async () => {
+      oldBucketListing.resolve(page(['from-a.txt']))
+    })
+    expect(names(result.current.column.items)).toEqual(['from-b.txt'])
   })
 
   it('merges pending rows and row overrides from the store over the server rows', async () => {
@@ -260,6 +304,8 @@ describe('useStorageExplorerColumn', () => {
     const { result } = renderColumn(0)
 
     await waitFor(() => expect(result.current.column.isError).toBe(true))
+    expect(result.current.column.isLoadingError).toBe(true)
+    expect(result.current.column.isFetchNextPageError).toBe(false)
     expect(result.current.column.items).toEqual([])
   })
 })

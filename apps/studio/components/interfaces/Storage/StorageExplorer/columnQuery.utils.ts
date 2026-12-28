@@ -15,26 +15,35 @@ export type ColumnSortBy = { column: ListV2SortColumn; order: STORAGE_SORT_BY_OR
  * The one place a column's listing query is described, so the column hook, the store's
  * imperative reads and the deep-link prefetch all land on the same cache entry.
  */
-export const getColumnQueryOptions = ({
-  projectRef,
-  bucketId,
-  path,
-  sortBy,
-  search,
-}: {
-  projectRef?: string
-  bucketId?: string
-  path: string
-  sortBy: ColumnSortBy
-  /** Only the deepest column is ever searched. */
-  search?: string
-}) =>
-  bucketObjectsInfiniteQueryOptions({
+export const getColumnQueryOptions = (
+  {
     projectRef,
     bucketId,
     path,
-    options: { sortBy, ...(search ? { search } : {}) },
-  })
+    sortBy,
+    search,
+  }: {
+    projectRef?: string
+    bucketId?: string
+    path: string
+    sortBy: ColumnSortBy
+    /** Only the deepest column is ever searched. */
+    search?: string
+  },
+  { enabled = true }: { enabled?: boolean } = {}
+) => ({
+  ...bucketObjectsInfiniteQueryOptions(
+    { projectRef, bucketId, path, options: { sortBy, ...(search ? { search } : {}) } },
+    { enabled }
+  ),
+  staleTime: 0,
+  retry: false,
+  retryOnMount: false,
+  // The URL restore already fetches the listing before mounting the columns.
+  refetchOnMount: false,
+  refetchOnWindowFocus: false,
+  refetchOnReconnect: false,
+})
 
 /** Every loaded page of a column as one list, sorted across page boundaries. */
 export const formatColumnPages = (

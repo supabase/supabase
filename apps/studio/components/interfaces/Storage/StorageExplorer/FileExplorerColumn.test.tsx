@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { toast } from 'sonner'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
@@ -10,7 +11,6 @@ import {
 } from '../Storage.constants'
 import type { StorageItem } from '../Storage.types'
 import { FileExplorerColumn } from './FileExplorerColumn'
-import { customRender } from '@/tests/lib/custom-render'
 
 const { mockSnapshot, mockColumn, mockArchivedContext } = vi.hoisted(() => ({
   mockSnapshot: { current: {} as Record<string, unknown> },
@@ -149,13 +149,20 @@ describe('FileExplorerColumn', () => {
       expect(screen.queryByRole('listitem')).not.toBeInTheDocument()
     })
 
-    it('shows the error instead of the upload prompt when the listing fails', () => {
-      setColumn({ isError: true, error: { message: 'bucket listing failed' } })
-      customRender(<FileExplorerColumn />)
+    it('keeps the loading state and shows a toast when the initial listing fails', () => {
+      const toastError = vi.spyOn(toast, 'error').mockImplementation(() => 'listing-error')
+      mockSnapshot.current.selectedBucket = { name: 'my-bucket' }
+      setColumn({ isPending: true })
+      const { rerender } = render(<FileExplorerColumn />)
 
-      expect(screen.getByText(/Failed to retrieve folder contents/)).toBeInTheDocument()
-      expect(screen.getByText(/bucket listing failed/)).toBeInTheDocument()
+      setColumn({ isLoadingError: true, error: { message: 'bucket listing failed' } })
+      rerender(<FileExplorerColumn />)
+
+      expect(toastError).toHaveBeenCalledWith(
+        'Failed to retrieve folder contents from "my-bucket": bucket listing failed'
+      )
       expect(screen.queryByText(EMPTY_STATE_TEXT)).not.toBeInTheDocument()
+      toastError.mockRestore()
     })
 
     it('shows the search empty state instead of the upload prompt when a search matches nothing', () => {
@@ -197,6 +204,20 @@ describe('FileExplorerColumn', () => {
   })
 
   describe('temp rows', () => {
+    it('shows the spinner on the folder whose column is loading', () => {
+      setColumn({
+        loadingFolderName: 'docs',
+        items: [
+          makeItem('docs', { type: STORAGE_ROW_TYPES.FOLDER }),
+          makeItem('other', { type: STORAGE_ROW_TYPES.FOLDER }),
+        ],
+      })
+      render(<FileExplorerColumn />)
+
+      expect(screen.getByText('docs')).toHaveAttribute('data-status', STORAGE_ROW_STATUS.LOADING)
+      expect(screen.getByText('other')).toHaveAttribute('data-status', STORAGE_ROW_STATUS.READY)
+    })
+
     it.each([STORAGE_ROW_STATUS.LOADING, STORAGE_ROW_STATUS.EDITING])(
       'renders a %s row among the loaded ones',
       (status) => {

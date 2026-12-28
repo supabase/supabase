@@ -1,4 +1,4 @@
-import { useInfiniteQuery } from '@tanstack/react-query'
+import { useInfiniteQuery, useIsFetching } from '@tanstack/react-query'
 import { useMemo } from 'react'
 
 import { mergeColumnRows } from './columnOverlay.utils'
@@ -22,17 +22,38 @@ export const useStorageExplorerColumn = (
   const isLastColumn = columnIndex === snap.openedFolders.length
   const sort = useMemo(() => ({ column: sortBy, order: sortByOrder }), [sortBy, sortByOrder])
 
-  const query = useInfiniteQuery({
-    ...getColumnQueryOptions({
-      projectRef: snap.projectRef,
-      bucketId: snap.selectedBucket.id,
-      path,
-      sortBy: sort,
-      // Only the folder you are standing in is searched, so it never vanishes from its parent.
-      search: isLastColumn ? snap.debouncedSearchString : undefined,
-    }),
-    enabled: enabled && !!snap.projectRef && !!snap.selectedBucket.id,
-  })
+  const query = useInfiniteQuery(
+    getColumnQueryOptions(
+      {
+        projectRef: snap.projectRef,
+        bucketId: snap.selectedBucket.id,
+        path,
+        sortBy: sort,
+        // Only the folder you are standing in is searched, so it never vanishes from its parent.
+        search: isLastColumn ? snap.debouncedSearchString : undefined,
+      },
+      { enabled }
+    )
+  )
+
+  const childFolder = snap.openedFolders[columnIndex]
+  const childQueryKey = childFolder
+    ? getColumnQueryOptions({
+        projectRef: snap.projectRef,
+        bucketId: snap.selectedBucket.id,
+        path: getPathAlongFoldersToIndex(snap, columnIndex + 1),
+        sortBy: sort,
+        search:
+          columnIndex + 1 === snap.openedFolders.length ? snap.debouncedSearchString : undefined,
+      }).queryKey
+    : undefined
+  const childIsLoading =
+    useIsFetching({
+      queryKey: childQueryKey,
+      exact: true,
+      predicate: (query) => enabled && !!childQueryKey && query.state.data === undefined,
+    }) > 0
+  const loadingFolderName = childIsLoading ? childFolder?.name : undefined
 
   const serverItems = useMemo(
     () => formatColumnPages(query.data, sort, path),
@@ -46,7 +67,17 @@ export const useStorageExplorerColumn = (
     [serverItems, pendingRows, rowOverrides]
   )
 
-  const { isPending, isError, error, hasNextPage, isFetchingNextPage, fetchNextPage } = query
+  const {
+    isPending,
+    isError,
+    isLoadingError,
+    isFetchNextPageError,
+    error,
+    isFetching,
+    hasNextPage,
+    isFetchingNextPage,
+    fetchNextPage,
+  } = query
 
   return useMemo(
     () => ({
@@ -54,11 +85,28 @@ export const useStorageExplorerColumn = (
       items,
       isPending,
       isError,
+      isLoadingError,
+      isFetchNextPageError,
       error,
+      isFetching,
+      loadingFolderName,
       hasMoreItems: hasNextPage,
       isLoadingMoreItems: isFetchingNextPage,
       fetchNextPage,
     }),
-    [path, items, isPending, isError, error, hasNextPage, isFetchingNextPage, fetchNextPage]
+    [
+      path,
+      items,
+      isPending,
+      isError,
+      isLoadingError,
+      isFetchNextPageError,
+      error,
+      isFetching,
+      loadingFolderName,
+      hasNextPage,
+      isFetchingNextPage,
+      fetchNextPage,
+    ]
   )
 }

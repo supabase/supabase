@@ -69,7 +69,7 @@ export const StorageExplorerContent = ({
     const columnPath = getColumnPathAt(columnIndex)
     const columnFiles = ((columnPath === undefined ? undefined : getColumnItems(columnPath)) ?? [])
       // An archived row has no live object, so the bulk actions have nothing to act on.
-      .filter((item) => item.type === STORAGE_ROW_TYPES.FILE && item.archived === undefined)
+      .filter((item) => item.type === STORAGE_ROW_TYPES.FILE && item.id && !item.archived)
       .map((item) => {
         return { ...item, columnIndex }
       })
