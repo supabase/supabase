@@ -23,7 +23,7 @@ For example, if your project's organization has these member accounts `person-a@
 
 **Significant rate limits that can change over time.**
 
-To maintain the health and reputation of the default SMTP sending service, the number of messages your project can send is limited and can change without notice. Currently this value is set to <SharedData data="config">auth.rate_limits.email.inbuilt_smtp_per_hour</SharedData> messages per hour.
+To protect the sending reputation of the default SMTP service, Supabase limits how many emails your project can send. The limit is <SharedData data="config">auth.rate_limits.email.inbuilt_smtp_per_hour</SharedData> emails per hour and can change without notice.
 
 This limit is the same on every plan, so upgrading your plan doesn't raise it. To send more messages, set up [custom SMTP](#how-to-set-up-a-custom-smtp-server) or the [Send Email hook](/docs/guides/auth/auth-hooks/send-email-hook). Both work on the Free Plan. Then [change the email rate limit](/docs/guides/auth/rate-limits/change).
 
@@ -86,7 +86,7 @@ curl -X PATCH "https://api.supabase.com/v1/projects/$PROJECT_REF/config/auth" \
   }'
 ```
 
-Once you save these settings, your project's Auth server will send messages to all addresses. When you enable custom SMTP in the Dashboard, the email rate limit changes to 30 messages per hour. When you enable custom SMTP with the Management API, the limit stays at <SharedData data="config">auth.rate_limits.email.inbuilt_smtp_per_hour</SharedData> messages per hour until you set `rate_limit_email_sent`. To change the limit, see [Change Auth rate limits](/docs/guides/auth/rate-limits/change).
+After you save these settings, your project's Auth server will send messages to all addresses. When you enable custom SMTP in the Dashboard, the email rate limit changes to <SharedData data="config">auth.rate_limits.email.custom_smtp_per_hour</SharedData> emails per hour. When you enable custom SMTP with the Management API, the limit stays at <SharedData data="config">auth.rate_limits.email.inbuilt_smtp_per_hour</SharedData> emails per hour until you set `rate_limit_email_sent`. To change the limit, see [Change Auth rate limits](/docs/guides/auth/rate-limits/change).
 
 ## Dealing with abuse: How to maintain the sending reputation of your SMTP server?
 
