@@ -18,12 +18,12 @@ import { SidePanelEditor } from '@/components/interfaces/TableGridEditor/SidePan
 import { useTableEditorQuery } from '@/data/table-editor/table-editor-query'
 import { isTableLike } from '@/data/table-editor/table-editor-types'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
-import { searchBoolean } from '@/lib/search-params'
+import { searchEnum } from '@/lib/search-params'
 import { useTableEditorStateSnapshot } from '@/state/table-editor'
 import { TableEditorTableStateContextProvider } from '@/state/table-editor-table'
 
 export const Route = createFileRoute('/project/$ref/database/tables/$id')({
-  validateSearch: z.object({ new: searchBoolean() }),
+  validateSearch: z.object({ create: searchEnum(['table', 'column']) }),
   component: DatabaseTables,
   staticData: {
     databaseLayoutTitle: 'Tables',

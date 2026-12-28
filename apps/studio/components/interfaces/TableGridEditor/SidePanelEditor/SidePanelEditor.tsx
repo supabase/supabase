@@ -188,38 +188,45 @@ export interface SidePanelEditorProps {
 
 const { useQueryStates } = createQueryHooks()
 
-const isNewTablePanelOpen = ({ sidePanel }: TableEditorState) =>
-  sidePanel?.type === 'table' && sidePanel.mode === 'new'
+// The `?create=` value that matches the open panel, if it's creating something
+const getOpenCreatePanel = ({ sidePanel }: TableEditorState) => {
+  if (sidePanel?.type === 'table' && sidePanel.mode === 'new') return 'table'
+  if (sidePanel?.type === 'column' && sidePanel.column === undefined) return 'column'
+  return undefined
+}
 
-// Keeps the new table panel and `?new=true` in step, in both directions.
-// Isolated so that URL changes don't re-render the table form.
-function CreateTableFromSearch() {
-  const [{ new: isNew, schema }, setSearch] = useQueryStates(['new', 'schema'])
+// Keeps the new table and new column panels in step with `?create=`, in both directions.
+// Isolated so that URL changes don't re-render the forms.
+function CreatePanelFromSearch({ hasSelectedTable }: { hasSelectedTable: boolean }) {
+  const [{ create, schema }, setSearch] = useQueryStates(['create', 'schema'])
   const { selectedSchema } = useQuerySchemaState()
   const editor = useContext(TableEditorStateContext)
 
-  const openFromSearch = useEffectEvent(() => {
+  const openTableFromSearch = useEffectEvent(() => {
     editor.onAddTable()
     if (!schema && selectedSchema !== 'public') void setSearch({ schema: selectedSchema })
   })
 
   // Panel opened or closed in the UI: update the URL
   useEffect(() => {
-    let wasOpen = isNewTablePanelOpen(editor)
+    let previous = getOpenCreatePanel(editor)
     return subscribe(editor, () => {
-      const isOpen = isNewTablePanelOpen(editor)
-      if (isOpen === wasOpen) return
-      wasOpen = isOpen
-      void setSearch({ new: isOpen ? true : null })
+      const next = getOpenCreatePanel(editor)
+      if (next === previous) return
+      previous = next
+      void setSearch({ create: next ?? null })
     })
   }, [editor, setSearch])
 
   // URL changed: open or close the panel
   useEffect(() => {
-    const isOpen = isNewTablePanelOpen(editor)
-    if (isNew && !isOpen) openFromSearch()
-    if (!isNew && isOpen) editor.closeSidePanel()
-  }, [isNew, editor])
+    const openPanel = getOpenCreatePanel(editor)
+    if (create === openPanel) return
+
+    if (create === 'table') openTableFromSearch()
+    else if (create === 'column' && hasSelectedTable) editor.onAddColumn()
+    else if (!create) editor.closeSidePanel()
+  }, [create, hasSelectedTable, editor])
 
   return null
 }
@@ -1001,7 +1008,7 @@ export const SidePanelEditor = ({
 
   return (
     <>
-      <CreateTableFromSearch />
+      <CreatePanelFromSearch hasSelectedTable={selectedTable !== undefined} />
       {!isUndefined(selectedTable) && (
         <RowEditor
           row={snap.sidePanel?.type === 'row' ? snap.sidePanel.row : undefined}

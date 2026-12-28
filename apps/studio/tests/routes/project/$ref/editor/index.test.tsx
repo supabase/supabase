@@ -169,10 +169,12 @@ describe('/project/$ref/editor index redirect', () => {
       },
     })
     localStorage.setItem(LOCAL_STORAGE_KEYS.LAST_SELECTED_SCHEMA('default'), 'billing')
-    const { router } = await renderEditorIndex('/project/default/editor?new=true#new')
+    const { router } = await renderEditorIndex('/project/default/editor?create=table#new')
 
     await waitFor(() =>
-      expect(router.state.location.href).toBe('/project/default/editor?new=true&schema=billing#new')
+      expect(router.state.location.href).toBe(
+        '/project/default/editor?create=table&schema=billing#new'
+      )
     )
     expect(await screen.findByRole('dialog')).toHaveTextContent('Create a new table under billing')
     expect(router.history.length).toBe(1)

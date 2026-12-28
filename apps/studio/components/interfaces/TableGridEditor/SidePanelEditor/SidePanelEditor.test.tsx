@@ -10,12 +10,15 @@ import { z } from 'zod'
 
 import { SidePanelEditor } from './SidePanelEditor'
 import type { Schema } from '@/data/database/schemas-query'
-import { searchBoolean, searchString } from '@/lib/search-params'
+import { ENTITY_TYPE } from '@/data/entity-types/entity-type-constants'
+import type { Table } from '@/data/table-editor/table-editor-types'
+import { searchString } from '@/lib/search-params'
 import {
   createDatabaseSelectorState,
   DatabaseSelectorStateContext,
 } from '@/state/database-selector'
 import { createTableEditorState, TableEditorStateContext } from '@/state/table-editor'
+import { TableEditorTableStateContextProvider } from '@/state/table-editor-table'
 import { createTabsState, TabsStateContext } from '@/state/tabs'
 import { createTestRouter, customRender } from '@/tests/lib/custom-render'
 import { addAPIMock, mswServer } from '@/tests/lib/msw'
@@ -26,7 +29,7 @@ mockAnimationsApi()
 
 const EDITOR_SEARCH = z.object({
   schema: searchString(),
-  new: searchBoolean(),
+  create: searchString(),
 })
 
 const createEditorRouter = (initialUrl: string) => {
@@ -221,11 +224,11 @@ describe('SidePanelEditor new-table draft schema binding', () => {
     // and also changes `?schema=` explicitly to `public`.
     localStorage.setItem(LOCAL_STORAGE_KEYS.LAST_SELECTED_SCHEMA('default'), 'other_tab')
     await act(async () => {
-      await router.navigate({ href: '/project/default/editor?new=true', replace: true })
+      await router.navigate({ href: '/project/default/editor?create=table', replace: true })
     })
     await act(async () => {
       await router.navigate({
-        href: '/project/default/editor?new=true&schema=public',
+        href: '/project/default/editor?create=table&schema=public',
         replace: true,
       })
     })
@@ -324,7 +327,7 @@ describe('SidePanelEditor new-table draft schema binding', () => {
     // Changing `?schema=` while the panel is open must not reset Data API privileges or API URL.
     await act(async () => {
       await router.navigate({
-        href: '/project/default/editor?new=true&schema=public',
+        href: '/project/default/editor?create=table&schema=public',
         replace: true,
       })
     })
@@ -350,10 +353,10 @@ describe('SidePanelEditor new-table draft schema binding', () => {
     expect(await screen.findByRole('dialog')).toHaveTextContent('Create a new table under public')
   })
 
-  it('keeps the new table panel and `?new=true` in step', async () => {
+  it('keeps the new table panel and `?create=` in step', async () => {
     setupApiMocks({ dbSchema: 'public', executedQueries: [], executedQueryKeys: [] })
 
-    const router = createEditorRouter('/project/default/editor?new=true')
+    const router = createEditorRouter('/project/default/editor?create=table')
     const tableEditor = createTableEditorState()
 
     customRender(
@@ -372,9 +375,44 @@ describe('SidePanelEditor new-table draft schema binding', () => {
 
     // Opened from the UI adds the param, and removing the param closes the panel
     act(() => tableEditor.onAddTable())
-    await waitFor(() => expect(router.state.location.href).toBe('/project/default/editor?new=true'))
+    await waitFor(() =>
+      expect(router.state.location.href).toBe('/project/default/editor?create=table')
+    )
     await act(async () => router.history.push('/project/default/editor'))
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     expect(tableEditor.sidePanel).toBeUndefined()
+  })
+
+  it('adds and removes `?create=column` along with the new column panel', async () => {
+    setupApiMocks({ dbSchema: 'public', executedQueries: [], executedQueryKeys: [] })
+
+    const router = createEditorRouter('/project/default/editor?create=column')
+    const tableEditor = createTableEditorState()
+    const table: Table = {
+      ...createMockRetrievedTable({ name: 'invoices', schema: 'public' }),
+      entity_type: ENTITY_TYPE.TABLE,
+      columns: [],
+      relationships: [],
+    }
+
+    customRender(
+      <TableEditorStateContext.Provider value={tableEditor}>
+        <TabsStateContext.Provider value={createTabsState('default')}>
+          <TableEditorTableStateContextProvider projectRef="default" table={table}>
+            <SidePanelEditor selectedTable={table} />
+          </TableEditorTableStateContextProvider>
+        </TabsStateContext.Provider>
+      </TableEditorStateContext.Provider>,
+      { router }
+    )
+
+    await waitFor(() => expect(tableEditor.sidePanel).toEqual({ type: 'column' }))
+    act(() => tableEditor.closeSidePanel())
+    await waitFor(() => expect(router.state.location.href).toBe('/project/default/editor'))
+
+    act(() => tableEditor.onAddColumn())
+    await waitFor(() =>
+      expect(router.state.location.href).toBe('/project/default/editor?create=column')
+    )
   })
 })
