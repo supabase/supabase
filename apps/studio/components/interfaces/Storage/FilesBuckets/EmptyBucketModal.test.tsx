@@ -74,8 +74,8 @@ describe(`EmptyBucketModal`, () => {
     // GET /platform/projects/:ref/settings
     // useAPIKeysQuery -> APIKey[]
     // GET /v1/projects/:ref/api-keys
-    // listBucketObjects -> ListBucketObjectsData
-    // POST /platform/storage/:ref/buckets/:id/objects/list
+    // listBucketObjectsV2 -> StorageListResponseV2
+    // POST /platform/storage/:ref/buckets/:id/objects/list-v2
   })
 
   it(`renders a confirmation dialog`, async () => {
