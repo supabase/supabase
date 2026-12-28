@@ -20,7 +20,7 @@ export const DeleteEventTrigger = ({
 
   return (
     <TextConfirmModal
-      variant="warning"
+      variant="destructive"
       visible={visible}
       onCancel={onCancel}
       onConfirm={onDelete}
@@ -31,8 +31,8 @@ export const DeleteEventTrigger = ({
       confirmString={name}
       text={
         <>
-          This will delete your event trigger called{' '}
-          <span className="text-bold text-foreground">{name}</span>.
+          This will delete your event trigger called <span className="text-foreground">{name}</span>
+          .
         </>
       }
       alert={{
