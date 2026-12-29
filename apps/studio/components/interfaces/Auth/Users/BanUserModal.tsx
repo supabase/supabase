@@ -81,7 +81,7 @@ export const BanUserModal = ({ visible, user, onClose }: BanUserModalProps) => {
 
   useEffect(() => {
     if (visible) form.reset(defaultValues)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
   }, [visible])
 
   return (

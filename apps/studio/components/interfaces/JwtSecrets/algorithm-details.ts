@@ -78,11 +78,3 @@ export const algorithmLabels = Object.keys(algorithmDetails).reduce(
   },
   {} as { [name: keyof typeof algorithmDetails]: string }
 )
-
-export const algorithmDescriptions = Object.keys(algorithmDetails).reduce(
-  (a, i) => {
-    a[i] = algorithmDetails[i].shortDescription
-    return a
-  },
-  {} as { [name: keyof typeof algorithmDetails]: string }
-)

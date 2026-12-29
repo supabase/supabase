@@ -1,5 +1,4 @@
 import { useParams } from 'common'
-import { parseAsString, useQueryState } from 'nuqs'
 import { useEffect } from 'react'
 import { toast } from 'sonner'
 import { ConfirmationModal } from 'ui-patterns/Dialogs/ConfirmationModal'
@@ -8,16 +7,19 @@ import { useS3VectorsWrapperInstance } from './useS3VectorsWrapperInstance'
 import { useFDWDropForeignTableMutation } from '@/data/fdw/fdw-drop-foreign-table-mutation'
 import { useVectorBucketIndexDeleteMutation } from '@/data/storage/vector-bucket-index-delete-mutation'
 import { useVectorBucketsIndexesQuery } from '@/data/storage/vector-buckets-indexes-query'
+import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
+
+const { useQueryState } = createQueryHooks('/project/$ref/storage/vectors/buckets/$bucketId')
 
 export const DeleteVectorTableModal = () => {
   const { ref: projectRef, bucketId } = useParams()
   const { data: project } = useSelectedProjectQuery()
 
-  const [selectedTableIdToDelete, setSelectedTableIdToDelete] = useQueryState(
-    'deleteTable',
-    parseAsString.withOptions({ history: 'push', clearOnDefault: true })
-  )
+  const [selectedTableIdToDeleteParam, setSelectedTableIdToDelete] = useQueryState('deleteTable', {
+    history: 'push',
+  })
+  const selectedTableIdToDelete = selectedTableIdToDeleteParam || null
 
   const { data, isSuccess: isSuccessIndexes } = useVectorBucketsIndexesQuery({
     projectRef,
@@ -49,7 +51,7 @@ export const DeleteVectorTableModal = () => {
           })
         }
         toast.success(`Table "${vars.indexName}" deleted successfully`)
-        setSelectedTableIdToDelete(null)
+        void setSelectedTableIdToDelete(null)
       } catch (error: any) {
         toast.success(
           `Table "${vars.indexName}" deleted successfully, but its corresponding foreign table failed to clean up: ${error.message}`
@@ -72,7 +74,7 @@ export const DeleteVectorTableModal = () => {
   useEffect(() => {
     if (!!selectedTableIdToDelete && isSuccessIndexes && !table && !isSuccessDelete) {
       toast(`Table ${selectedTableIdToDelete} cannot be found in your bucket`)
-      setSelectedTableIdToDelete(null)
+      void setSelectedTableIdToDelete(null)
     }
   }, [
     isSuccessIndexes,
@@ -89,7 +91,7 @@ export const DeleteVectorTableModal = () => {
       variant="destructive"
       title={`Confirm to delete table "${table?.indexName}"`}
       onConfirm={onConfirmDelete}
-      onCancel={() => setSelectedTableIdToDelete(null)}
+      onCancel={() => void setSelectedTableIdToDelete(null)}
     >
       {/* [Joshen] Can probably beef up more details here - what are potential side effects of deleting a table */}
       <p className="text-sm">This action cannot be undone.</p>

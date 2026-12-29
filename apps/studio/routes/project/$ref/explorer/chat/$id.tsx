@@ -1,5 +1,4 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { useParams } from 'common'
 import { useEffect, useEffectEvent } from 'react'
 
 import { ExplorerChatTab } from '@/components/interfaces/Explorer/ExplorerChatTab'
@@ -11,13 +10,13 @@ export const Route = createFileRoute('/project/$ref/explorer/chat/$id')({
 })
 
 function ChatPage() {
-  const { id } = useParams()
+  const { id } = Route.useParams()
   const tabs = useTabsStateSnapshot()
   const aiAssistant = useAiAssistantStateSnapshot()
-  const chat = id ? aiAssistant.chats[id] : undefined
+  const chat = aiAssistant.chats[id]
 
   const registerTab = useEffectEvent(() => {
-    if (!id || !chat) return
+    if (!chat) return
 
     const nextTabId = createTabId('chat', { id })
     tabs.addTab({

@@ -18,6 +18,7 @@ import { ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
 import { isInviteExpired } from '../Organization.utils'
 import { MemberActions } from './MemberActions'
 import { MEMBERS_GRID_CLASS } from './MembersList.constants'
+import { getMemberRoleIds } from './TeamSettings.utils'
 import { useTeamSettingsData } from './TeamSettingsDataContext'
 import { type RowComponentBaseProps } from '@/components/ui/InfiniteList'
 import { InlineLink } from '@/components/ui/InlineLink'
@@ -56,7 +57,7 @@ export const MemberRow = memo(function MemberRow({
   }, [roles])
 
   const roleRows = useMemo(() => {
-    return member.role_ids.map((id) => {
+    return getMemberRoleIds(member, roles).map((id) => {
       const role = roleById.get(id)
       const roleName = (role?.name ?? '').split('_')[0]
       const appliesToAllProjects = role?.projects.length === 0
@@ -64,7 +65,7 @@ export const MemberRow = memo(function MemberRow({
 
       return { id, roleName, appliesToAllProjects, projectsApplied }
     })
-  }, [member.role_ids, roleById])
+  }, [member, roles, roleById])
 
   const roleBreakdown = useMemo(
     () =>

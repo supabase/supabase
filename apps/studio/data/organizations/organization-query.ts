@@ -1,4 +1,4 @@
-import { QueryClient, useQuery } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { platformComponents as components } from 'api-types'
 import { z } from 'zod'
 
@@ -55,8 +55,4 @@ export const useOrganizationQuery = <TData = OrganizationsData>(
     ...options,
     staleTime: 30 * 60 * 1000,
   })
-}
-
-export function invalidateOrganizationsQuery(client: QueryClient) {
-  return client.invalidateQueries({ queryKey: organizationKeys.list() })
 }

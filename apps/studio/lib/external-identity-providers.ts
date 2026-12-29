@@ -1,20 +1,28 @@
 import { BASE_PATH } from './constants'
 
 export type ExternalIdentityProviderConfig = {
-  id: string
+  id: 'github' | 'chatgpt' | 'claude'
   authProvider: string
   displayName: string
-  iconPath: string
+  /** Only if icon is not available in packages/icons */
+  iconPath?: string
   scopes?: string
   showOnSignIn: boolean
   showOnSignUp: boolean
   showInAccountPreferences: boolean
 }
 
+export function matchesExternalIdentityProvider(
+  identityProvider: string,
+  provider: ExternalIdentityProviderConfig
+) {
+  return identityProvider === provider.authProvider || identityProvider === provider.id
+}
+
 export type IdentityProviderDisplay = {
   id: string
   displayName: string
-  iconPath: string
+  iconPath?: string
   /** The icon is a single-color mark that should be tinted to the theme's foreground color. */
   hasMonochromeIcon?: boolean
 }
@@ -44,7 +52,15 @@ export const CHATGPT_IDENTITY_PROVIDER: ExternalIdentityProviderConfig = {
   id: 'chatgpt',
   authProvider: 'custom:openai',
   displayName: 'ChatGPT',
-  iconPath: '/img/icons/openai-icon.svg',
+  showOnSignIn: true,
+  showOnSignUp: true,
+  showInAccountPreferences: true,
+}
+
+export const CLAUDE_IDENTITY_PROVIDER: ExternalIdentityProviderConfig = {
+  id: 'claude',
+  authProvider: 'custom:anthropic',
+  displayName: 'Claude',
   showOnSignIn: true,
   showOnSignUp: true,
   showInAccountPreferences: true,
@@ -55,6 +71,7 @@ export const CHATGPT_IDENTITY_PROVIDER: ExternalIdentityProviderConfig = {
 const IDENTITY_PROVIDERS: ExternalIdentityProviderConfig[] = [
   GITHUB_IDENTITY_PROVIDER,
   CHATGPT_IDENTITY_PROVIDER,
+  CLAUDE_IDENTITY_PROVIDER,
 ]
 
 export function normalizeIconPath(iconPath: string): string {
@@ -96,7 +113,7 @@ export function getProviderDisplay(provider: string): IdentityProviderDisplay {
     return {
       id: config.id,
       displayName: config.displayName,
-      iconPath: normalizeIconPath(config.iconPath),
+      iconPath: config.iconPath ? normalizeIconPath(config.iconPath) : undefined,
       hasMonochromeIcon: true,
     }
   }

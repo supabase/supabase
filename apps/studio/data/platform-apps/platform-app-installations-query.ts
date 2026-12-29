@@ -1,13 +1,9 @@
 import { useQuery } from '@tanstack/react-query'
-import type { components } from 'api-types'
 
 import { platformAppKeys } from './keys'
 import { get, handleError, unguarded } from '@/data/fetchers'
 import type { StudioError } from '@/lib/errors/studio-errors'
 import type { UseCustomQueryOptions } from '@/types'
-
-export type PlatformAppInstallation =
-  components['schemas']['ListPlatformAppInstallationsResponse_Output']['installations'][number]
 
 export async function getPlatformAppInstallations(
   { slug }: { slug?: string },

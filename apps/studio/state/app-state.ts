@@ -1,6 +1,6 @@
 import { LOCAL_STORAGE_KEYS as COMMON_LOCAL_STORAGE_KEYS, safeLocalStorage } from 'common'
 import { type ConnectSheetSource } from 'common/telemetry-constants'
-import { proxy, snapshot, useSnapshot } from 'valtio'
+import { proxy, useSnapshot } from 'valtio'
 
 const getInitialState = () => {
   return {
@@ -75,8 +75,6 @@ export const appState = proxy({
     appState.lastRouteBeforeVisitingAccountPage = value
   },
 })
-
-export const getAppStateSnapshot = () => snapshot(appState)
 
 export const useAppStateSnapshot = (options?: Parameters<typeof useSnapshot>[1]) =>
   useSnapshot(appState, options)

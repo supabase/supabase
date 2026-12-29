@@ -103,8 +103,22 @@ export const lw16Days: LW16Day[] = [
     id: 'day-5',
     label: 'Fri 11 Dec',
     launchAt: '2026-12-11T15:00:00Z',
-    shipped: false,
-    posts: [],
-    stickers: [],
+    shipped: true,
+    posts: [
+      {
+        title: 'Official Supabase SDKs for Flutter, Swift, Python, Kotlin, Go, and Terraform',
+        blog: '/blog/official-supabase-sdks',
+      },
+      {
+        title: 'Realtime Replay is now generally available',
+        blog: '/blog/realtime-replay-generally-available',
+      },
+    ],
+    stickers: [
+      { file: 'day-5-official-sdk.svg', width: 78, height: 29 },
+      { file: 'day-5-go.svg', width: 42, height: 54 },
+      { file: 'day-5-cassette.svg', width: 72, height: 43 },
+      { file: 'day-5-ga-seal.svg', width: 50, height: 44 },
+    ],
   },
 ]

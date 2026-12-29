@@ -26,9 +26,10 @@ import {
 } from 'ui-patterns/PageSection'
 
 import { ThemeColorSettings } from './ThemeColorSettings'
-import { DEFAULT_SIDEBAR_BEHAVIOR } from '@/components/interfaces/Sidebar'
+import { DEFAULT_SIDEBAR_BEHAVIOR, isSidebarBehavior } from '@/components/interfaces/Sidebar'
 import { useLocalStorageQuery } from '@/hooks/misc/useLocalStorage'
 import { BASE_PATH } from '@/lib/constants'
+import { useTrack } from '@/lib/telemetry/track'
 
 /**
  * Declared at module scope and memoized deliberately. While this lived inside
@@ -72,11 +73,18 @@ const SingleThemeSelection = memo(function SingleThemeSelection({
 export const ThemeSettings = () => {
   const [mounted, setMounted] = useState(false)
   const { theme, setTheme } = useTheme()
+  const track = useTrack()
 
   const [sidebarBehaviour, setSidebarBehaviour] = useLocalStorageQuery(
     LOCAL_STORAGE_KEYS.SIDEBAR_BEHAVIOR,
     DEFAULT_SIDEBAR_BEHAVIOR
   )
+  const handleSidebarBehaviorChange = (value: string) => {
+    if (!isSidebarBehavior(value) || value === sidebarBehaviour) return
+    setSidebarBehaviour(value)
+    track('sidebar_behavior_updated', { behavior: value, source: 'account_preferences' })
+  }
+
   /**
    * Avoid Hydration Mismatch
    * https://github.com/pacocoursey/next-themes?tab=readme-ov-file#avoid-hydration-mismatch
@@ -122,7 +130,7 @@ export const ThemeSettings = () => {
             >
               <Select
                 value={sidebarBehaviour}
-                onValueChange={setSidebarBehaviour}
+                onValueChange={handleSidebarBehaviorChange}
                 aria-label="Select an option"
               >
                 <SelectTrigger>

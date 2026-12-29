@@ -114,6 +114,10 @@
       "type": "boolean",
       "description": "Enable the sign in with ChatGPT provider"
     },
+    "dashboard_auth:sign_in_with_claude": {
+      "type": "boolean",
+      "description": "Enable the sign in with Claude provider"
+    },
     "dashboard_auth:sign_in_with_sso": {
       "type": "boolean",
       "description": "Enable the sign in with sso provider"
@@ -475,6 +479,7 @@
     "dashboard_auth:sign_up",
     "dashboard_auth:sign_in_with_github",
     "dashboard_auth:sign_in_with_chatgpt",
+    "dashboard_auth:sign_in_with_claude",
     "dashboard_auth:sign_in_with_sso",
     "dashboard_auth:sign_in_with_email",
     "dashboard_auth:show_tos",

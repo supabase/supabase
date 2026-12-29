@@ -6,17 +6,20 @@ import { usePageviewMetric } from './usePageviewMetric'
 import { sendFrontendMetric } from '@/lib/frontend-metrics'
 
 const mocks = vi.hoisted(() => ({
-  isEnabled: true,
+  environment: 'production' as 'production' | 'staging' | undefined,
   location: { pathname: '/project/abc', search: '', hash: '' },
 }))
 
 vi.mock('@/lib/constants', () => ({
-  get IS_STAGING_OR_PREVIEW() {
-    return mocks.isEnabled
+  get METRICS_ENVIRONMENT() {
+    return mocks.environment
   },
 }))
 
-vi.mock('@/lib/frontend-metrics', () => ({ sendFrontendMetric: vi.fn() }))
+vi.mock('@/lib/frontend-metrics', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/frontend-metrics')>()),
+  sendFrontendMetric: vi.fn(),
+}))
 
 vi.mock('@tanstack/react-router', () => ({
   useLocation: ({ select }: { select: (location: typeof mocks.location) => unknown }) =>
@@ -30,7 +33,7 @@ const setLocation = (pathname: string, search = '') => {
 describe('usePageviewMetric', () => {
   beforeEach(() => {
     vi.mocked(sendFrontendMetric).mockClear()
-    mocks.isEnabled = true
+    mocks.environment = 'production'
     setLocation('/project/abc')
   })
 
@@ -52,13 +55,30 @@ describe('usePageviewMetric', () => {
     expect(sendFrontendMetric).toHaveBeenCalledTimes(1)
   })
 
+  it.each([
+    ['/new/my-org', 'new_project'],
+    ['/integrations/vercel/my-org/deploy-button/new-project', 'new_project'],
+    ['/new', undefined],
+    ['/project/abc', undefined],
+  ])('tags a pageview on %s with flow %s', (pathname, flow) => {
+    setLocation(pathname)
+    renderHook(() => usePageviewMetric())
+    expect(sendFrontendMetric).toHaveBeenCalledWith('pageview', flow)
+  })
+
   it('sends once on mount under StrictMode', () => {
     renderHook(() => usePageviewMetric(), { wrapper: StrictMode })
     expect(sendFrontendMetric).toHaveBeenCalledTimes(1)
   })
 
-  it('sends nothing when the gate is off', () => {
-    mocks.isEnabled = false
+  it('sends in staging', () => {
+    mocks.environment = 'staging'
+    renderHook(() => usePageviewMetric())
+    expect(sendFrontendMetric).toHaveBeenCalledTimes(1)
+  })
+
+  it('sends nothing when metrics are disabled', () => {
+    mocks.environment = undefined
     const { rerender } = renderHook(() => usePageviewMetric())
 
     setLocation('/project/abc/database')

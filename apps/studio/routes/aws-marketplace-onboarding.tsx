@@ -1,14 +1,18 @@
 import { createFileRoute } from '@tanstack/react-router'
+import { z } from 'zod'
 
 import { AwsMarketplaceOnboardingScreen } from '@/components/interfaces/Organization/CloudMarketplace/AwsMarketplaceOnboarding'
 import { withAuth } from '@/hooks/misc/withAuth'
 import { buildStudioPageTitle } from '@/lib/page-title'
+import { searchString } from '@/lib/search-params'
+
+const AwsMarketplaceOnboardingSearchSchema = z.object({
+  buyer_id: searchString(),
+})
 
 export const Route = createFileRoute('/aws-marketplace-onboarding')({
   component: AwsMarketplaceOnboardingRoute,
-  validateSearch: (search: Record<string, unknown>) => ({
-    buyer_id: typeof search.buyer_id === 'string' ? search.buyer_id : undefined,
-  }),
+  validateSearch: AwsMarketplaceOnboardingSearchSchema,
 })
 
 function AwsMarketplaceOnboardingRoute() {

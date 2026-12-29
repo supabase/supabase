@@ -8,13 +8,11 @@ import type {
 } from '@/components/ui/ProductMenu/ProductMenu.types'
 import { useProjectAddonsQuery } from '@/data/subscriptions/project-addons-query'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
-import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { IS_PLATFORM } from '@/lib/constants'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 
 export const useGenerateDatabaseMenu = (): ProductMenuGroup[] => {
   const { ref } = useParams()
-  const { data: project } = useSelectedProjectQuery()
 
   const { databaseReplication: showPipelines, databaseRoles: showRoles } = useIsFeatureEnabled([
     'database:replication',
@@ -22,7 +20,7 @@ export const useGenerateDatabaseMenu = (): ProductMenuGroup[] => {
     'integrations:wrappers',
   ])
 
-  const { data: addons } = useProjectAddonsQuery({ projectRef: project?.ref })
+  const { data: addons } = useProjectAddonsQuery({ projectRef: ref })
 
   const pitrEnabled = addons?.selected_addons.some((addon) => addon.type === 'pitr') ?? false
   const columnLevelPrivileges = useIsColumnLevelPrivilegesEnabled()

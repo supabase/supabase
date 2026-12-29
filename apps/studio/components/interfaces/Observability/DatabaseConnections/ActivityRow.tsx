@@ -1,3 +1,4 @@
+import { getRouteApi } from '@tanstack/react-router'
 import {
   ChevronRightIcon,
   CircleXIcon,
@@ -5,7 +6,6 @@ import {
   MoreVerticalIcon,
   StopCircleIcon,
 } from 'lucide-react'
-import { parseAsString, useQueryState } from 'nuqs'
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import {
@@ -60,9 +60,13 @@ import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { formatSql } from '@/lib/formatSql'
 import { useTrack } from '@/lib/telemetry/track'
 
+const connectionsRouteApi = getRouteApi('/project/$ref/observability/connections')
+
 export const GroupedActivityRow = ({ activity }: { activity: DatabaseActivity }) => {
   const { data: project } = useSelectedProjectQuery()
-  const [view] = useQueryState('view', parseAsString.withDefault(''))
+  const view = connectionsRouteApi.useSearch({
+    select: (search) => search.view,
+  })
 
   const [expanded, setExpanded] = useState<boolean>(false)
 

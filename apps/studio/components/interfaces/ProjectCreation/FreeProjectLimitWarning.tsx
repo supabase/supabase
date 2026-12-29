@@ -9,7 +9,7 @@ import type { MemberWithFreeProjectLimit } from '@/data/organizations/free-proje
 import { useOrganizationMembersQuery } from '@/data/organizations/organization-members-query'
 
 interface FreeProjectLimitWarningProps {
-  membersExceededLimit: MemberWithFreeProjectLimit[]
+  membersExceededLimit: readonly MemberWithFreeProjectLimit[]
 }
 
 export const FreeProjectLimitWarning = ({ membersExceededLimit }: FreeProjectLimitWarningProps) => {
@@ -29,7 +29,10 @@ export const FreeProjectLimitWarning = ({ membersExceededLimit }: FreeProjectLim
               have across all organizations.
             </p>
 
-            <ExceedFreeProjectLimitMembers membersExceededLimit={membersExceededLimit} />
+            <ExceedFreeProjectLimitMembers
+              membersExceededLimit={membersExceededLimit}
+              source="freeProjectLimitWarningOrgLink"
+            />
 
             <FreeProjectLimitActions
               goal="create a free project in this organization"

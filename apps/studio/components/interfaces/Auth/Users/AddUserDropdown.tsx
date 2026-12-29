@@ -1,14 +1,16 @@
 import { ChevronDownIcon, MailIcon, UserPlusIcon } from 'lucide-react'
-import { parseAsBoolean, useQueryState } from 'nuqs'
 import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from 'ui'
 
 import CreateUserModal from './CreateUserModal'
 import InviteUserModal from './InviteUserModal'
 import { DropdownMenuItemTooltip } from '@/components/ui/DropdownMenuItemTooltip'
 import { ShortcutBadge } from '@/components/ui/ShortcutBadge'
+import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
+
+const { useQueryState } = createQueryHooks('/project/$ref/auth/users')
 
 export const AddUserDropdown = () => {
   const showSendInvitation = useIsFeatureEnabled('authentication:show_send_invitation')
@@ -21,14 +23,8 @@ export const AddUserDropdown = () => {
     FGA_PERMISSIONS.PROJECT.AUTH_USERS_WRITE
   )
 
-  const [inviteVisible, setInviteVisible] = useQueryState(
-    'invite',
-    parseAsBoolean.withDefault(false).withOptions({ history: 'push', clearOnDefault: true })
-  )
-  const [createVisible, setCreateVisible] = useQueryState(
-    'new',
-    parseAsBoolean.withDefault(false).withOptions({ history: 'push', clearOnDefault: true })
-  )
+  const [inviteVisible, setInviteVisible] = useQueryState('invite', { history: 'push' })
+  const [createVisible, setCreateVisible] = useQueryState('new', { history: 'push' })
 
   return (
     <>
@@ -44,7 +40,7 @@ export const AddUserDropdown = () => {
               className="gap-x-2"
               disabled={!canInviteUsers}
               onClick={() => {
-                if (canInviteUsers) setInviteVisible(true)
+                if (canInviteUsers) void setInviteVisible(true)
               }}
               tooltip={{
                 content: { side: 'left', text: 'You need additional permissions to invite users' },
@@ -65,7 +61,7 @@ export const AddUserDropdown = () => {
             className="gap-x-2 pointer-events-auto!"
             disabled={!canCreateUsers}
             onClick={() => {
-              if (canCreateUsers) setCreateVisible(true)
+              if (canCreateUsers) void setCreateVisible(true)
             }}
             tooltip={{
               content: { side: 'left', text: 'You need additional permissions to create users' },

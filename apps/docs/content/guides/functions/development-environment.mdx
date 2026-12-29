@@ -22,7 +22,7 @@ You can follow the [Deno guide](https://docs.deno.com/runtime/getting_started/se
 
 The benefit of installing Deno separately is that you can use the Deno LSP to improve your editor's autocompletion, type checking, and testing. You can also use Deno's built-in tools such as `deno fmt`, `deno lint`, and `deno test`.
 
-After installing, you should have Deno installed and available in your terminal. Verify with `deno --version`
+After installing, you should have Deno installed and available in your terminal. Verify with `deno --version`.
 
 ---
 
@@ -93,9 +93,17 @@ It's recommended to organize your functions according to the following structure
 ```
 
 - **Use "fat functions"**. Develop few, large functions by combining related functionality. This minimizes cold starts.
-- **Name functions with hyphens (`-`)**. This is the most URL-friendly approach
+- **Name functions with hyphens (`-`)**. This is the most URL-friendly approach.
 - **Store shared code in `_shared`**. Store any shared code in a folder prefixed with an underscore (`_`).
 - **Separate tests**. Use a separate folder for [Unit Tests](/docs/guides/functions/unit-test) that includes the name of the function followed by a `-test` suffix.
+
+### Import shared code
+
+A function imports shared code with a relative path from its own folder. For example, `function-one/index.ts` imports `../_shared/YOUR_FILE.ts`. Include the `.ts` extension in the path. Without it, `supabase functions serve` fails to load the function with a `Module not found` error.
+
+When the CLI serves or deploys a function, it includes each shared file that the function imports. You don't need a build or copy step.
+
+For an example of a function that imports a `_shared` file, see [CORS](/docs/guides/functions/cors#for-versions-before-2950).
 
 ---
 
@@ -121,7 +129,7 @@ To stop serving, press Ctrl+C in the terminal where the command runs. The comman
 
 ### `supabase functions deploy hello-world`
 
-Deploy the function when you’re ready
+Deploy the function when you’re ready.
 
 ---
 

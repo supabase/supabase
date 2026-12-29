@@ -1,16 +1,18 @@
-import { useLocation, useNavigate, useRouter } from '@tanstack/react-router'
-import { useAuth, useParams } from 'common'
+import { getRouteApi, useLocation, useNavigate, useRouter } from '@tanstack/react-router'
+import { useAuth } from 'common'
 import { ComponentType, useCallback, useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 
 import { SessionTimeoutModal } from '@/components/interfaces/SignIn/SessionTimeoutModal'
 import { usePermissionsQuery } from '@/data/permissions/permissions-query'
 import { useAuthenticatorAssuranceLevelQuery } from '@/data/profile/mfa-authenticator-assurance-level-query'
+import { useOptionalProjectRef } from '@/hooks/misc/routeParams'
 import { useSignOut } from '@/lib/auth'
 import { IS_PLATFORM } from '@/lib/constants'
 import { searchParamsToRecord } from '@/lib/router-search-params'
 
 const MAX_TIMEOUT = 10000 // 10 seconds
+const rootRouteApi = getRouteApi('__root__')
 
 export function withAuth<T>(
   WrappedComponent: ComponentType<T>,
@@ -34,7 +36,10 @@ export function withAuth<T>(
     const router = useRouter()
     const navigate = useNavigate()
     const currentPathname = useLocation({ select: (location) => location.pathname })
-    const { ref, organizationSlug } = useParams()
+    const ref = useOptionalProjectRef()
+    const organizationSlug = rootRouteApi.useSearch({
+      select: (s) => s.organizationSlug,
+    })
     const signOut = useSignOut()
     const { isLoading, session } = useAuth()
 

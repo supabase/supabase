@@ -4,6 +4,7 @@ import Editor, { useMonaco } from '@monaco-editor/react'
 import {
   formatCurl,
   formatHttp,
+  getParsingErrorHint,
   HttpRequest,
   ParsingError,
   processSql,
@@ -237,6 +238,10 @@ export default function SqlToRest({
 
       if (error instanceof ParsingError) {
         setParsingError(error)
+      } else if (error instanceof Error && error.name === 'ParseError') {
+        // Since 0.1.8, SQL syntax errors surface as @supabase/pg-parser's ParseError
+        // instead of ParsingError, so the hint has to be attached here.
+        setParsingError(new ParsingError(error.message, getParsingErrorHint(error.message)))
       } else if (error instanceof UnimplementedError) {
         setUnimplementedError(error)
       } else if (error instanceof UnsupportedError) {

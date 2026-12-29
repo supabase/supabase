@@ -20,6 +20,18 @@ export type CustomerStoryType = {
 export const data: CustomerStoryType[] = [
   {
     type: 'Customer Story',
+    title: 'How Dreambase shipped a mobile app in a weekend on Supabase and Expo',
+    description:
+      'Dreambase runs observability for Supabase projects on Supabase itself. Using Expo, its five-person team shipped a native iOS app over a weekend with no mobile engineer, and now pushes 20 test releases in two hours.',
+    organization: 'Dreambase',
+    imgUrl: 'images/customers/logos/on-light/dreambase.png',
+    logo: '/images/customers/logos/on-light/dreambase.png',
+    logo_inverse: '/images/customers/logos/on-dark/dreambase.png',
+    url: '/customers/dreambase',
+    ctaText: 'View story',
+  },
+  {
+    type: 'Customer Story',
     title: 'How Lingo.dev clears enterprise security reviews without a single database question',
     description:
       'Lingo.dev is the localization engineering platform behind retrieval augmented localization: translation APIs with a memory for glossary, brand voice, and quality. It has run on Supabase since day one.',

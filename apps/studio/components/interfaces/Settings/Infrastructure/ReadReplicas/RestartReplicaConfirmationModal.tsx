@@ -4,9 +4,10 @@ import { toast } from 'sonner'
 import ConfirmationModal from 'ui-patterns/Dialogs/ConfirmationModal'
 
 import { REPLICA_STATUS } from './ReadReplicas.constants'
-import { useProjectRestartMutation } from '@/data/projects/project-restart-mutation'
+import { useReplicaRestartMutation } from '@/data/projects/project-restart-mutation'
 import { replicaKeys } from '@/data/read-replicas/keys'
-import { Database } from '@/data/read-replicas/replicas-query'
+import type { Database, ReadReplicasData } from '@/data/read-replicas/replicas-query'
+import type { ReadReplicasStatusesData } from '@/data/read-replicas/replicas-status-query'
 import { formatDatabaseID } from '@/data/read-replicas/replicas.utils'
 
 interface RestartReplicaConfirmationModalProps {
@@ -24,32 +25,23 @@ export const RestartReplicaConfirmationModal = ({
   const queryClient = useQueryClient()
   const formattedId = formatDatabaseID(selectedReplica?.identifier ?? '')
 
-  const { mutate: restartProject, isPending: isRestartingProject } = useProjectRestartMutation({
+  const { mutate: restartProject, isPending: isRestartingProject } = useReplicaRestartMutation({
     onSuccess: () => {
       toast.success(`Restarting read replica (ID: ${formattedId})`)
 
       // [Joshen] Temporarily optimistic rendering until API supports immediate status update
-      queryClient.setQueriesData({ queryKey: replicaKeys.list(ref) }, (old: Database[]) => {
-        const updatedReplicas = old.map((x) => {
-          if (x.identifier === selectedReplica?.identifier) {
-            return { ...x, status: REPLICA_STATUS.RESTARTING }
-          } else {
-            return x
-          }
-        })
-        return updatedReplicas
-      })
+      const markRestarting = <T extends Pick<Database, 'identifier' | 'status'>>(database: T) =>
+        database.identifier === selectedReplica?.identifier
+          ? { ...database, status: REPLICA_STATUS.RESTARTING }
+          : database
 
-      queryClient.setQueriesData({ queryKey: replicaKeys.statuses(ref) }, (old: Database[]) => {
-        const updatedReplicas = old.map((x) => {
-          if (x.identifier === selectedReplica?.identifier) {
-            return { ...x, status: REPLICA_STATUS.RESTARTING }
-          } else {
-            return x
-          }
-        })
-        return updatedReplicas
-      })
+      queryClient.setQueriesData<ReadReplicasData>({ queryKey: replicaKeys.list(ref) }, (old) =>
+        old?.map(markRestarting)
+      )
+      queryClient.setQueriesData<ReadReplicasStatusesData>(
+        { queryKey: replicaKeys.statuses(ref) },
+        (old) => old?.map(markRestarting)
+      )
 
       onSuccess()
       onCancel()

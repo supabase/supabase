@@ -284,12 +284,17 @@ the page's other examples, unless they break another rule in this guide. When th
 has none, follow the closest examples in the docs. Show the general rule that the text
 teaches, not one reader's case.
 
+#### Show a file that the reader copies in full
+
+Show a file that the reader copies, such as a `_shared` module, in full, with a partial
+or `$CodeSample`. A `// ...` stub won't run.
+
 #### Keep code lines short so the reader doesn't scroll
 
 Split long shell commands with `\`.
 
-JavaScript and TypeScript in code blocks are formatted by Prettier, and your pull
-request is blocked from merging if the Prettier check fails. Run `pnpm format` from the
+The oxfmt formatter checks JavaScript and TypeScript in code blocks, and your pull
+request is blocked from merging if the check fails. Run `pnpm format` from the
 repository root, or set up automatic formatting in your editor.
 
 #### Prefer lowercase for SQL
@@ -377,6 +382,10 @@ const result = supabase.auth.signInWithPassword({
 ```
 ````
 
+When an import doesn't resolve from `apps/docs/package.json`, the block doesn't compile,
+and the page shows the setup lines and the `// ---cut---` line. Show the whole snippet
+instead. Don't use `// ---cut---` in other languages.
+
 #### Show the reader's project URL and keys with `ProjectConfigVariables`
 
 When a step needs the reader's project URL or API key, use `ProjectConfigVariables`. A
@@ -392,7 +401,8 @@ signed-in reader sees their own values:
 #### Use tabs for alternative instructions across platforms or languages
 
 The same task, done differently depending on the reader's stack. Don't use tabs for
-sequential content or to hide information the reader needs either way.
+sequential content or to hide information the reader needs either way. State a fact that
+applies to every tab once, outside the tabs.
 
 The optional `queryGroup` prop lets a reader link directly to a tab, such as
 `/docs/my-page?packagemanager=npm`.

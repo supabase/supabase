@@ -1,5 +1,5 @@
 // Ignore barrel file rule here since it's just exporting more constants
-// eslint-disable-next-line barrel-files/avoid-re-export-all
+// oxlint-disable-next-line supabase/no-re-export-all
 export * from './infrastructure'
 
 export const IS_PLATFORM = process.env.NEXT_PUBLIC_IS_PLATFORM === 'true'
@@ -27,15 +27,20 @@ export const IS_STAGING_OR_LOCAL =
   process.env.NEXT_PUBLIC_ENVIRONMENT === 'local'
 
 /**
- * True on hosted staging and Vercel preview deployments only. Never true for
- * production, local dev, self-hosted, or the Nimbus flavor.
+ * Environment label attached to frontend metrics. Undefined (metrics disabled)
+ * for local dev, self-hosted, and the Nimbus flavor.
  */
-export const IS_STAGING_OR_PREVIEW =
-  IS_PLATFORM &&
-  process.env.NEXT_PUBLIC_IS_NIMBUS === undefined &&
-  process.env.NEXT_PUBLIC_ENVIRONMENT !== 'prod' &&
-  (process.env.NEXT_PUBLIC_ENVIRONMENT === 'staging' ||
-    process.env.NEXT_PUBLIC_VERCEL_ENV === 'preview')
+export const METRICS_ENVIRONMENT: 'production' | 'staging' | undefined = (() => {
+  if (!IS_PLATFORM || process.env.NEXT_PUBLIC_IS_NIMBUS !== undefined) return undefined
+  if (process.env.NEXT_PUBLIC_ENVIRONMENT === 'prod') return 'production'
+  if (
+    process.env.NEXT_PUBLIC_ENVIRONMENT === 'staging' ||
+    process.env.NEXT_PUBLIC_VERCEL_ENV === 'preview'
+  ) {
+    return 'staging'
+  }
+  return undefined
+})()
 
 /**
  * Base URL for the internal Admin Studio tool (kept out of source since this
@@ -61,11 +66,6 @@ export const PG_META_URL = IS_PLATFORM
   : process.env.STUDIO_PG_META_URL
 export const BASE_PATH = (process.env.NEXT_PUBLIC_BASE_PATH ?? '').replace(/\/+$/, '')
 
-/**
- * @deprecated use DATETIME_FORMAT
- */
-export const DATE_FORMAT = 'YYYY-MM-DDTHH:mm:ssZ'
-
 // should be used for all dayjs formattings shown to the user. Includes timezone info.
 export const DATETIME_FORMAT = 'DD MMM YYYY, HH:mm:ss (ZZ)'
 
@@ -85,10 +85,9 @@ export const OPT_IN_TAGS = {
   AI_SQL: 'AI_SQL_GENERATOR_OPT_IN',
   AI_DATA: 'AI_DATA_GENERATOR_OPT_IN',
   AI_LOG: 'AI_LOG_GENERATOR_OPT_IN',
-}
+} as const
 
 export const GB = 1024 * 1024 * 1024
 export const MB = 1024 * 1024
-export const KB = 1024
 
 export const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i

@@ -256,7 +256,10 @@ export const ResumeProjectButton = ({
               Owners and administrators are limited in how many active Free Plan projects they can
               have across all organizations.
             </p>
-            <ExceedFreeProjectLimitMembers membersExceededLimit={membersExceededLimit ?? []} />
+            <ExceedFreeProjectLimitMembers
+              membersExceededLimit={membersExceededLimit ?? []}
+              source="freeProjectLimitResumeOrgLink"
+            />
             <FreeProjectLimitActions
               goal="resume this project"
               hasMultipleMembers={hasMultipleMembers}

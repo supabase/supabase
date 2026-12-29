@@ -13,12 +13,6 @@ export type SSLEnforcementUpdateVariables = {
   requestedConfig: { database: boolean }
 }
 
-export type SSLEnforcementUpdateResponse = {
-  appliedSuccessfully: boolean
-  currentConfig: { database: boolean }
-  error?: any
-}
-
 export async function updateSSLEnforcement({
   projectRef,
   requestedConfig,

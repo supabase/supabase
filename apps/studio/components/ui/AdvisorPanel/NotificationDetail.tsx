@@ -64,10 +64,9 @@ export const NotificationDetail = ({ notification, onUpdateStatus }: Notificatio
       {data.message !== undefined && (
         <>
           <h3 className="text-sm mb-2">Message</h3>
-          <Markdown
-            className="leading-6 text-sm text-foreground-light mb-6"
-            content={data.message}
-          />
+          <Markdown className="leading-6 text-sm text-foreground-light mb-6">
+            {data.message}
+          </Markdown>
         </>
       )}
 

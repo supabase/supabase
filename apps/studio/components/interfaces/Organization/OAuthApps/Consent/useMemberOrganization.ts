@@ -4,6 +4,13 @@ import { OAuthAppsAuthorizeRequestData } from '@/data/oauth-apps/oauth-apps-auth
 import { useOrganizationsQuery, type Organization } from '@/data/organizations/organizations-query'
 import { useProjectDetailQuery } from '@/data/projects/project-detail-query'
 
+export class NoOrganizationsError extends Error {
+  constructor() {
+    super('No organizations found')
+    this.name = 'NoOrganizationsError'
+  }
+}
+
 interface MemberOrganizationOptions {
   request?: OAuthAppsAuthorizeRequestData
   organizationSlug?: string
@@ -101,7 +108,7 @@ export const useMemberOrganization = ({
         isPending: false,
         isError: true,
         data: null,
-        error: new Error('No organizations found'),
+        error: new NoOrganizationsError(),
       }
     }
 

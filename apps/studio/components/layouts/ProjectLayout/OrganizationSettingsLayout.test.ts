@@ -1,25 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
 import {
-  generateOrganizationSettingsMenuItems,
   generateOrganizationSettingsSections,
   normalizeOrganizationSettingsPath,
 } from './OrganizationSettingsLayout'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
-
-describe('generateOrganizationSettingsMenuItems', () => {
-  it('includes webhooks entry for organization settings nav', () => {
-    const items = generateOrganizationSettingsMenuItems({
-      slug: 'my-org',
-      showSecuritySettings: true,
-      showSsoSettings: true,
-      showLegalDocuments: true,
-    })
-
-    expect(items.some((item) => item.label === 'Webhooks')).toBe(true)
-    expect(items.some((item) => item.href === '/org/my-org/webhooks')).toBe(true)
-  })
-})
 
 describe('OrganizationSettingsLayout helpers', () => {
   it('returns expected organization settings sections and links', () => {

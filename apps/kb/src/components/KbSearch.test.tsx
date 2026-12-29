@@ -3,7 +3,7 @@ import { consentState } from 'common/consent-state'
 import type { DocsSearchV2State } from 'common/hooks/useDocsSearchV2'
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 
 import { KbSearch, openKbSearch } from './KbSearch'
 
@@ -270,5 +270,31 @@ describe('KbSearch telemetry', () => {
     renderWithState(resultsState)
 
     expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('drops a hero open that a shortcut close overtook', () => {
+    const queued: Array<() => void> = []
+    Object.assign(document, {
+      startViewTransition: (update: () => void) => {
+        queued.push(update)
+        return { ready: Promise.resolve(), finished: Promise.resolve() }
+      },
+    })
+    const hero = document.createElement('button')
+    hero.setAttribute('data-hero-search', '')
+    hero.getBoundingClientRect = () => ({ top: 100, bottom: 148 }) as DOMRect
+    document.body.appendChild(hero)
+    onTestFinished(() => {
+      hero.remove()
+      Reflect.deleteProperty(document, 'startViewTransition')
+      document.documentElement.removeAttribute('data-hero-search-open')
+    })
+
+    renderWithState({ status: 'initial', key: 0 })
+    pressShortcut()
+    act(() => queued.forEach((update) => update()))
+
+    expect(document.querySelector('[role="dialog"]')).toBeNull()
+    expect(document.documentElement.hasAttribute('data-hero-search-open')).toBe(false)
   })
 })

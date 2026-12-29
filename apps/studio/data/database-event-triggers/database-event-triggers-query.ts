@@ -77,7 +77,6 @@ export async function getDatabaseEventTriggers(
   return result
 }
 
-export type DatabaseEventTriggersData = Awaited<ReturnType<typeof getDatabaseEventTriggers>>
 export type DatabaseEventTriggersError = StudioError
 
 function markSavedEventTriggerSafe(trigger: DatabaseEventTrigger): EventTrigger {

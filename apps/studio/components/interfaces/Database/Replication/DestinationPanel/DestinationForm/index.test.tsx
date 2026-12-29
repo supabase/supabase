@@ -108,6 +108,7 @@ const getPipelineData = (): PipelineResponse => ({
   destination_id: 7,
   destination_name: 'Analytics',
   replicator_id: 9,
+  lifecycle_state: 'ready',
   config: {
     publication_name: 'analytics',
     table_sync_copy: { type: 'include_tables', table_ids: pipelineTableIds },
@@ -555,10 +556,8 @@ describe('DestinationForm', () => {
           onClose={vi.fn()}
         />
       )
-      expect(screen.queryByRole('region', { name: 'Destination review' }) !== null).toBe(
-        shouldShowSection
-      )
-      expect(screen.queryByRole('region', { name: 'Data review' }) !== null).toBe(shouldShowSection)
+      expect(screen.queryByRole('region', { name: 'Destination review' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('region', { name: 'Data review' })).not.toBeInTheDocument()
       expect(screen.queryByRole('region', { name: 'Data' }) !== null).toBe(shouldShowSection)
       expect(screen.queryByRole('region', { name: 'Destination connection' }) !== null).toBe(
         shouldShowSection

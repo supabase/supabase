@@ -37,13 +37,12 @@ import { HighAvailabilityDisabledSectionNotice } from '@/components/ui/HighAvail
 import { useNetworkRestrictionsQuery } from '@/data/network-restrictions/network-restrictions-query'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useHighAvailability } from '@/hooks/misc/useHighAvailability'
-import { useIsAwsK8sCloudProvider, useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
+import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { DOCS_URL } from '@/lib/constants'
 
 const HA_DISABLED_TITLE = 'Network restrictions unavailable on High Availability projects'
 const HA_DISABLED_DESCRIPTION =
   "We're working to bring network restrictions to High Availability projects. Contact support if this is blocking your work."
-const AWS_K8S_DISABLED_TITLE = 'Network restrictions are not yet supported on this project'
 
 interface AccessButtonProps {
   disabled: boolean
@@ -88,7 +87,6 @@ export const NetworkRestrictions = () => {
   const { ref } = useParams()
   const { data: project } = useSelectedProjectQuery()
   const { isHighAvailability } = useHighAvailability()
-  const isAwsK8s = useIsAwsK8sCloudProvider()
   const [isAddingAddress, setIsAddingAddress] = useState<undefined | 'IPv4' | 'IPv6'>()
   const [isAllowingAll, setIsAllowingAll] = useState(false)
   const [isDisallowingAll, setIsDisallowingAll] = useState(false)
@@ -106,12 +104,10 @@ export const NetworkRestrictions = () => {
     FGA_PERMISSIONS.PROJECT.DATABASE_NETWORK_RESTRICTIONS_WRITE
   )
 
-  const isSectionDisabled = isHighAvailability || isAwsK8s || !canUpdateNetworkRestrictions
+  const isSectionDisabled = isHighAvailability || !canUpdateNetworkRestrictions
   const sectionDisabledReason = isHighAvailability
     ? HA_DISABLED_TITLE
-    : isAwsK8s
-      ? AWS_K8S_DISABLED_TITLE
-      : 'You need additional permissions to update network restrictions'
+    : 'You need additional permissions to update network restrictions'
 
   const hasAccessToRestrictions = data?.entitlement === 'allowed'
   const ipv4Restrictions = data?.config?.dbAllowedCidrs ?? []
@@ -129,7 +125,7 @@ export const NetworkRestrictions = () => {
   const pendingRequestedAt = data?.pending_requested_at
   const restrictionIssues = getRestrictionIssues(restrictedIps)
   const hasInvalidRestrictions = restrictionIssues.some((issue) => issue !== undefined)
-  const canShowRestrictions = !isHighAvailability && !isAwsK8s && !isLoading
+  const canShowRestrictions = !isHighAvailability && !isLoading
 
   // A change in review has to be applied or discarded before the list can be edited
   const getAddDisabledReason = () => {
@@ -204,12 +200,7 @@ export const NetworkRestrictions = () => {
               />
             </div>
           )}
-          {!isHighAvailability && isAwsK8s && (
-            <div className="mb-4">
-              <Admonition type="default" title={AWS_K8S_DISABLED_TITLE} />
-            </div>
-          )}
-          {!isHighAvailability && !isAwsK8s && isLoading && (
+          {!isHighAvailability && isLoading && (
             <Card>
               <CardContent>
                 <div className="space-y-2">

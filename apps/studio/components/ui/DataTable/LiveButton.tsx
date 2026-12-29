@@ -1,23 +1,26 @@
 import type { FetchPreviousPageOptions } from '@tanstack/react-query'
 import { CirclePauseIcon, CirclePlayIcon } from 'lucide-react'
-import { useQueryStates } from 'nuqs'
 import { useEffect } from 'react'
 import { Button } from 'ui'
 
 import { useDataTable } from './providers/DataTableProvider'
 import { ShortcutTooltip } from '@/components/ui/ShortcutTooltip'
+import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 import { useShortcut } from '@/state/shortcuts/useShortcut'
+
+const { useQueryStates } = createQueryHooks()
 
 const REFRESH_INTERVAL = 10_000
 
 interface LiveButtonProps {
-  searchParamsParser: any
   fetchPreviousPage?: (options?: FetchPreviousPageOptions | undefined) => Promise<unknown>
 }
 
-export function LiveButton({ fetchPreviousPage, searchParamsParser }: LiveButtonProps) {
-  const [{ live, date, sort }, setSearch] = useQueryStates(searchParamsParser)
+export function LiveButton({ fetchPreviousPage }: LiveButtonProps) {
+  const [{ live, date, sort }, setLiveMode] = useQueryStates(['live', 'date', 'sort'])
+  const hasDate = Boolean(date)
+  const hasSort = Boolean(sort)
   const { table } = useDataTable()
   useShortcut(SHORTCUT_IDS.DATA_TABLE_TOGGLE_LIVE, handleClick, { registerInCommandMenu: false })
 
@@ -43,17 +46,16 @@ export function LiveButton({ fetchPreviousPage, searchParamsParser }: LiveButton
   }, [live, fetchPreviousPage])
 
   useEffect(() => {
-    if ((date || sort) && live) {
-      setSearch((prev) => ({ ...prev, live: null }))
+    if ((hasDate || hasSort) && live) {
+      void setLiveMode({ live: false })
     }
-  }, [date, sort])
+  }, [hasDate, hasSort, live, setLiveMode])
 
   function handleClick() {
-    setSearch((prev) => ({
-      ...prev,
+    void setLiveMode((prev) => ({
       live: !prev.live,
-      date: null,
-      sort: null,
+      date: undefined,
+      sort: undefined,
     }))
     table.getColumn('date')?.setFilterValue(undefined)
     table.resetSorting()

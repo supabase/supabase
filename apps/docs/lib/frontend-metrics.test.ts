@@ -2,15 +2,21 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { reportGlobalCrashMetric, sendFrontendMetric } from './frontend-metrics'
 
-const mocks = vi.hoisted(() => ({ isEnabled: true }))
+const mocks = vi.hoisted(() => ({
+  environment: 'production' as 'production' | 'staging' | undefined,
+}))
 
 vi.mock('@/lib/constants', () => ({
-  get IS_PREVIEW() {
-    return mocks.isEnabled
+  get METRICS_ENVIRONMENT() {
+    return mocks.environment
   },
 }))
 
 describe('sendFrontendMetric', () => {
+  beforeEach(() => {
+    mocks.environment = 'production'
+  })
+
   afterEach(() => {
     vi.unstubAllGlobals()
   })
@@ -33,11 +39,21 @@ describe('sendFrontendMetric', () => {
         headers: { 'Content-Type': 'text/plain' },
       })
       expect(JSON.parse(init.body)).toEqual({
-        environment: 'staging',
+        environment: 'production',
         events: [{ metric_name: metricName, value: 1, metadata: { app: 'docs' } }],
       })
     }
   )
+
+  it('sends the staging environment label', () => {
+    mocks.environment = 'staging'
+    const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 204 }))
+    vi.stubGlobal('fetch', fetchMock)
+
+    sendFrontendMetric('pageview')
+
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body).environment).toBe('staging')
+  })
 
   it('does not throw or leave an unhandled rejection when the request fails', async () => {
     const unhandled = vi.fn()
@@ -67,7 +83,7 @@ describe('reportGlobalCrashMetric', () => {
   const fetchMock = vi.fn()
 
   beforeEach(() => {
-    mocks.isEnabled = true
+    mocks.environment = 'production'
     fetchMock.mockReset().mockResolvedValue(new Response(null, { status: 204 }))
     vi.stubGlobal('fetch', fetchMock)
   })
@@ -80,11 +96,12 @@ describe('reportGlobalCrashMetric', () => {
     reportGlobalCrashMetric(new Error('boom'))
 
     expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body).environment).toBe('production')
     expect(JSON.parse(fetchMock.mock.calls[0][1].body).events[0].metric_name).toBe('global_crash')
   })
 
-  it('sends nothing when the gate is off', () => {
-    mocks.isEnabled = false
+  it('sends nothing when metrics are disabled', () => {
+    mocks.environment = undefined
 
     reportGlobalCrashMetric(new Error('boom'))
 

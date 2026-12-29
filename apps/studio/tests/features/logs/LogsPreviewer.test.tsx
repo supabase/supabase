@@ -54,11 +54,7 @@ test('search loads with whatever is on the URL', async () => {
   customRender(
     <LogsPreviewer queryType="api" projectRef="default" tableName={LogsTableName.EDGE} />,
     {
-      nuqs: {
-        searchParams: {
-          s: 'test-search-box-value',
-        },
-      },
+      initialUrl: '/project/default/logs/edge-logs?s=test-search-box-value',
     }
   )
 
@@ -118,7 +114,9 @@ test('loads its/ite from the URL into the date picker and opens without crashing
 
   customRender(
     <LogsPreviewer queryType="api" projectRef="default" tableName={LogsTableName.EDGE} />,
-    { nuqs: { searchParams: { its: its.toISOString(), ite: ite.toISOString() } } }
+    {
+      initialUrl: `/project/default/logs/edge-logs?its=${encodeURIComponent(its.toISOString())}&ite=${encodeURIComponent(ite.toISOString())}`,
+    }
   )
 
   const label = `${its.format('DD MMM, HH:mm')} - ${ite.format('DD MMM, HH:mm')}`
