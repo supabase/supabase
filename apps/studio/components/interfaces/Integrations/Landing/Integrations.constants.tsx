@@ -1,9 +1,13 @@
 import { getEnableWebhooksSQL } from '@supabase/pg-meta'
 import type { Tables } from 'common/marketplace.types'
 import {
+  ActivityIcon,
   Clock5Icon,
   Code2Icon,
   LayersIcon,
+  RadioTowerIcon,
+  SearchIcon,
+  ShieldIcon,
   TimerIcon,
   VaultIcon,
   WarehouseIcon,
@@ -127,7 +131,7 @@ export type IntegrationDefinition = {
   oauthAppId?: string
 } & (
   | { type: 'wrapper'; meta: WrapperMeta }
-  | { type: 'postgres_extension' | 'custom' | 'oauth' | 'template' }
+  | { type: 'postgres_extension' | 'custom' | 'oauth' | 'template' | 'compute' }
 )
 
 const authorSupabase = {
@@ -509,6 +513,128 @@ const SUPABASE_INTEGRATIONS: Array<IntegrationDefinition> = [
   },
 ] as const
 
+const COMPUTE_INTEGRATIONS: Array<IntegrationDefinition> = [
+  {
+    id: 'grafana-alloy',
+    type: 'compute' as const,
+    source: 'Official' as const,
+    status: 'alpha' as const,
+    requiredExtensions: [],
+    name: 'Grafana Alloy',
+    icon: ({ className, ...props } = {}) => (
+      <ActivityIcon className={cn('inset-0 p-2 text-black w-full h-full', className)} {...props} />
+    ),
+    description:
+      'Ship metrics, logs, and traces from Supabase to your Grafana Cloud stack — deployed on your project compute.',
+    docsUrl: 'https://grafana.com/docs/alloy/latest/',
+    siteUrl: 'https://grafana.com/oss/alloy/',
+    author: authorSupabase,
+    navigation: [{ route: 'overview', label: 'Overview' }],
+    navigate: ({ pageId = 'overview' }) => {
+      if (pageId === 'overview') {
+        return dynamic(
+          () =>
+            import('@/components/interfaces/Integrations/Compute/ComputeIntegrationOverview').then(
+              (mod) => mod.ComputeIntegrationOverview
+            ),
+          { loading: Loading }
+        )
+      }
+      return null
+    },
+  },
+  {
+    id: 'sentry-relay',
+    type: 'compute' as const,
+    source: 'Official' as const,
+    status: 'alpha' as const,
+    requiredExtensions: [],
+    name: 'Sentry Relay',
+    icon: ({ className, ...props } = {}) => (
+      <ShieldIcon className={cn('inset-0 p-2 text-black w-full h-full', className)} {...props} />
+    ),
+    description:
+      'Route Sentry events through your own infrastructure, co-located with your Supabase database.',
+    docsUrl: 'https://docs.sentry.io/product/relay/',
+    siteUrl: 'https://github.com/getsentry/relay',
+    author: authorSupabase,
+    navigation: [{ route: 'overview', label: 'Overview' }],
+    navigate: ({ pageId = 'overview' }) => {
+      if (pageId === 'overview') {
+        return dynamic(
+          () =>
+            import('@/components/interfaces/Integrations/Compute/ComputeIntegrationOverview').then(
+              (mod) => mod.ComputeIntegrationOverview
+            ),
+          { loading: Loading }
+        )
+      }
+      return null
+    },
+  },
+  {
+    id: 'otel-collector',
+    type: 'compute' as const,
+    source: 'Official' as const,
+    status: 'alpha' as const,
+    requiredExtensions: [],
+    name: 'OpenTelemetry Collector',
+    icon: ({ className, ...props } = {}) => (
+      <RadioTowerIcon
+        className={cn('inset-0 p-2 text-black w-full h-full', className)}
+        {...props}
+      />
+    ),
+    description:
+      'Vendor-agnostic telemetry pipeline on Supabase Compute — receive, process, and export traces, metrics, and logs to any OTLP backend.',
+    docsUrl: 'https://opentelemetry.io/docs/collector/',
+    siteUrl: 'https://opentelemetry.io/',
+    author: authorSupabase,
+    navigation: [{ route: 'overview', label: 'Overview' }],
+    navigate: ({ pageId = 'overview' }) => {
+      if (pageId === 'overview') {
+        return dynamic(
+          () =>
+            import('@/components/interfaces/Integrations/Compute/ComputeIntegrationOverview').then(
+              (mod) => mod.ComputeIntegrationOverview
+            ),
+          { loading: Loading }
+        )
+      }
+      return null
+    },
+  },
+  {
+    id: 'jaeger',
+    type: 'compute' as const,
+    source: 'Official' as const,
+    status: 'alpha' as const,
+    requiredExtensions: [],
+    name: 'Jaeger',
+    icon: ({ className, ...props } = {}) => (
+      <SearchIcon className={cn('inset-0 p-2 text-black w-full h-full', className)} {...props} />
+    ),
+    description:
+      'Distributed tracing on Supabase Compute — run Jaeger all-in-one next to your database for end-to-end trace visibility.',
+    docsUrl: 'https://www.jaegertracing.io/docs/',
+    siteUrl: 'https://www.jaegertracing.io/',
+    author: authorSupabase,
+    navigation: [{ route: 'overview', label: 'Overview' }],
+    navigate: ({ pageId = 'overview' }) => {
+      if (pageId === 'overview') {
+        return dynamic(
+          () =>
+            import('@/components/interfaces/Integrations/Compute/ComputeIntegrationOverview').then(
+              (mod) => mod.ComputeIntegrationOverview
+            ),
+          { loading: Loading }
+        )
+      }
+      return null
+    },
+  },
+]
+
 const WRAPPER_INTEGRATIONS: Array<IntegrationDefinition> = WRAPPERS.map((w) => {
   return {
     id: w.name,
@@ -679,6 +805,10 @@ const INTEGRATIONS_WITH_CATEGORIES = [
       categories: categoryMap[integration.id] || [],
     }
   }),
+  ...COMPUTE_INTEGRATIONS.map((integration) => ({
+    ...integration,
+    categories: ['observability'],
+  })),
 ]
 
 export const INTEGRATIONS: Array<IntegrationDefinition> = INTEGRATIONS_WITH_CATEGORIES

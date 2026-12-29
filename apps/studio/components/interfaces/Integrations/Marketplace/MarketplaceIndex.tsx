@@ -58,6 +58,7 @@ export const MarketplaceIndex = () => {
       'postgres_extension',
       'template',
       'wrapper',
+      'compute',
     ]).withOptions({ clearOnDefault: true })
   )
   const [source, setSource] = useQueryState(
