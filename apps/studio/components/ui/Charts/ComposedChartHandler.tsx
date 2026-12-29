@@ -29,6 +29,7 @@ export interface ComposedChartHandlerProps {
   attributes: MultiAttribute[]
   thresholdZones?: ThresholdZone[]
   thresholdZoneAttribute?: string
+  optionalAttribute?: string
   startDate: string
   endDate: string
   interval?: string
@@ -112,6 +113,7 @@ const ComposedChartHandler = ({
   label,
   attributes,
   thresholdZoneAttribute,
+  optionalAttribute,
   startDate,
   endDate,
   interval,
@@ -153,7 +155,7 @@ const ComposedChartHandler = ({
     databaseIdentifier,
     Array.isArray(data) ? undefined : data,
     isVisible,
-    thresholdZoneAttribute
+    optionalAttribute ?? thresholdZoneAttribute
   )
 
   const combinedData = useMemo(() => {
@@ -162,7 +164,9 @@ const ComposedChartHandler = ({
     const isLoading = attributeQueries.some((query: any) => query.isLoading)
     if (isLoading) return undefined
 
-    const hasError = attributeQueries.some((query: any) => !query.data)
+    const hasError = attributeQueries.some(
+      (query: any, index) => !query.data && attributes[index].attribute !== optionalAttribute
+    )
     if (hasError) return undefined
 
     const timestamps = new Set<string>()
@@ -193,10 +197,13 @@ const ComposedChartHandler = ({
 
           if (attr.provider === 'reference-line') return
 
-          const queryData = attributeQueries[index]?.data?.data
+          const query = attributeQueries[index]
+          const isOptionalError = attr.attribute === optionalAttribute && query?.isError
+          const queryData = isOptionalError ? undefined : query?.data?.data
           const matchingPoint = queryData?.find((p: any) => p.period_start === timestamp)
-          if (attr.attribute === thresholdZoneAttribute && matchingPoint?.[attr.attribute] == null)
-            return
+          const shouldPreserveMissing =
+            attr.attribute === thresholdZoneAttribute || attr.attribute === optionalAttribute
+          if (shouldPreserveMissing && matchingPoint?.[attr.attribute] == null) return
           let value = matchingPoint?.[attr.attribute] ?? 0
 
           if (attr.manipulateValue && typeof attr.manipulateValue === 'function') {
@@ -222,7 +229,7 @@ const ComposedChartHandler = ({
       })
 
     return combined as DataPoint[]
-  }, [data, attributeQueries, attributes, thresholdZoneAttribute])
+  }, [data, attributeQueries, attributes, thresholdZoneAttribute, optionalAttribute])
 
   const loading =
     data !== undefined
@@ -315,6 +322,7 @@ const ComposedChartHandler = ({
         <ComposedChart
           attributes={attributes}
           thresholdZoneAttribute={thresholdZoneAttribute}
+          optionalAttribute={optionalAttribute}
           data={combinedData as DataPoint[]}
           format={format}
           // [Joshen] This is where it's messing up

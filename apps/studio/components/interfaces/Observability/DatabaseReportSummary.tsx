@@ -37,12 +37,14 @@ export function DatabaseReportSummary({
   data,
   isLoading,
   isError,
+  includeUndoLogSize = false,
 }: {
   data: InfraMonitoringResponse | undefined
   isLoading: boolean
   isError: boolean
+  includeUndoLogSize?: boolean
 }) {
-  const values = getDatabaseReportSummary(data)
+  const values = getDatabaseReportSummary(data, includeUndoLogSize)
   const metrics = ['cpu', 'memory', 'disk', 'connections'] as const
 
   const errors = data && 'errors' in data ? data.errors : undefined
@@ -59,10 +61,18 @@ export function DatabaseReportSummary({
       >
         {metrics.map((metric) => {
           const value = values[metric]
-          const { label, tooltip } = METRICS[metric]
+          const { label } = METRICS[metric]
+          const tooltip =
+            metric === 'disk' && includeUndoLogSize
+              ? 'Average space used by the system, write-ahead logs, database, and undo logs as a share of disk capacity.'
+              : METRICS[metric].tooltip
           const formattedValue = value !== undefined && formatMetricValue(metric, value)
+          const hasUndoError =
+            metric === 'disk' && includeUndoLogSize && !!errors?.orioledb_undo_size
           const hasError =
-            isError || SUMMARY_ATTRIBUTES[metric].some((attribute) => !!errors?.[attribute])
+            isError ||
+            hasUndoError ||
+            SUMMARY_ATTRIBUTES[metric].some((attribute) => !!errors?.[attribute])
           const canShowValue = !hasError && value !== undefined
 
           return (
