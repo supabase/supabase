@@ -1,17 +1,34 @@
+import { createRootRoute, createRoute } from '@tanstack/react-router'
 import { screen, within } from '@testing-library/react'
 import type { components } from 'api-types'
 import { HttpResponse } from 'msw'
-import { beforeEach, describe, expect, test, vi } from 'vitest'
+import { beforeEach, describe, expect, test } from 'vitest'
 
 import { ReplicationPipelineStatus } from './ReplicationPipelineStatus'
+import { Route as PipelinesLayoutRoute } from '@/routes/project/$ref/database/pipelines'
+import { Route as PipelineDetailRoute } from '@/routes/project/$ref/database/pipelines/$pipelineId'
 import { PipelineRequestStatusProvider } from '@/state/replication-pipeline-request-status'
-import { customRender } from '@/tests/lib/custom-render'
+import { createTestRouter, customRender } from '@/tests/lib/custom-render'
 import { addAPIMock } from '@/tests/lib/msw'
 
-vi.mock('common', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('common')>()),
-  useParams: () => ({ ref: 'default', pipelineId: '42' }),
-}))
+const createPipelineDetailRouter = (initialUrl = '/project/default/database/pipelines/42') => {
+  const rootRoute = createRootRoute()
+  const projectRoute = createRoute({ getParentRoute: () => rootRoute, path: 'project/$ref' })
+  const pipelinesRoute = createRoute({
+    getParentRoute: () => projectRoute,
+    path: 'database/pipelines',
+    validateSearch: PipelinesLayoutRoute.options.validateSearch,
+  })
+  const detailRoute = createRoute({
+    getParentRoute: () => pipelinesRoute,
+    path: '$pipelineId',
+    validateSearch: PipelineDetailRoute.options.validateSearch,
+  })
+  const routeTree = rootRoute.addChildren([
+    projectRoute.addChildren([pipelinesRoute.addChildren([detailRoute])]),
+  ])
+  return createTestRouter(initialUrl, routeTree)
+}
 
 type PipelineResponse = components['schemas']['PipelineResponse_Output']
 type PipelineStatusResponse = components['schemas']['PipelineStatusResponse_Output']
@@ -120,7 +137,8 @@ describe('ReplicationPipelineStatus', () => {
     customRender(
       <PipelineRequestStatusProvider>
         <ReplicationPipelineStatus />
-      </PipelineRequestStatusProvider>
+      </PipelineRequestStatusProvider>,
+      { router: createPipelineDetailRouter() }
     )
 
     expect(screen.getByRole('status')).toHaveTextContent('Loading pipeline details')
@@ -182,7 +200,8 @@ describe('ReplicationPipelineStatus', () => {
     customRender(
       <PipelineRequestStatusProvider>
         <ReplicationPipelineStatus />
-      </PipelineRequestStatusProvider>
+      </PipelineRequestStatusProvider>,
+      { router: createPipelineDetailRouter() }
     )
 
     expect(await screen.findByText('zebra')).toBeVisible()

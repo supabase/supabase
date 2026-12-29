@@ -2,16 +2,13 @@ import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import ts from 'typescript'
+import { parse as parseJsonc } from 'jsonc-parser'
 import { afterAll, describe, expect, it } from 'vitest'
 
 const wwwRoot = process.cwd()
 const repoRoot = path.resolve(wwwRoot, '../..')
 const packageJson = JSON.parse(fs.readFileSync(path.join(wwwRoot, 'package.json'), 'utf8'))
-const turboConfig = ts.parseConfigFileTextToJson(
-  'turbo.jsonc',
-  fs.readFileSync(path.join(wwwRoot, 'turbo.jsonc'), 'utf8')
-).config
+const turboConfig = parseJsonc(fs.readFileSync(path.join(wwwRoot, 'turbo.jsonc'), 'utf8'))
 const fixture = fs.mkdtempSync(path.join(os.tmpdir(), 'www-turbo-'))
 const app = path.join(fixture, 'apps/www')
 

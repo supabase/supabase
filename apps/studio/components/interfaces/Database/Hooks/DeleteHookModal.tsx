@@ -1,13 +1,15 @@
 import { useQuery } from '@tanstack/react-query'
-import { parseAsString, useQueryState } from 'nuqs'
 import { useEffect } from 'react'
 import { toast } from 'sonner'
 
 import { TextConfirmModal } from '@/components/ui/TextConfirmModalWrapper'
 import { useDatabaseTriggerDeleteMutation } from '@/data/database-triggers/database-trigger-delete-mutation'
 import { databaseHooksQueryOptions } from '@/data/database-triggers/database-triggers-query'
+import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { getWriteGrantToastMessage, useGrant } from '@/lib/grants'
+
+const { useQueryState } = createQueryHooks()
 
 export const DeleteHookModal = () => {
   const { data: project } = useSelectedProjectQuery()
@@ -31,10 +33,8 @@ export const DeleteHookModal = () => {
     })
   )
 
-  const [selectedHookIdToDelete, setSelectedHookIdToDelete] = useQueryState(
-    'delete',
-    parseAsString.withDefault('')
-  )
+  const [rawId, setHookToDelete] = useQueryState('delete')
+  const selectedHookIdToDelete = typeof rawId === 'string' ? rawId : ''
   const selectedHook = hooks.find((hook) => hook.id.toString() === selectedHookIdToDelete)
   const { name, schema } = selectedHook ?? {}
 
@@ -45,7 +45,7 @@ export const DeleteHookModal = () => {
   } = useDatabaseTriggerDeleteMutation({
     onSuccess: () => {
       toast.success(`Successfully deleted ${name}`)
-      setSelectedHookIdToDelete(null)
+      void setHookToDelete(null)
     },
   })
 
@@ -67,16 +67,16 @@ export const DeleteHookModal = () => {
   useEffect(() => {
     if (isSuccess && !!selectedHookIdToDelete && !selectedHook && !isSuccessDelete) {
       toast('Webhook not found')
-      setSelectedHookIdToDelete(null)
+      void setHookToDelete(null)
     }
-  }, [isSuccess, isSuccessDelete, selectedHook, selectedHookIdToDelete, setSelectedHookIdToDelete])
+  }, [isSuccess, isSuccessDelete, selectedHook, selectedHookIdToDelete, setHookToDelete])
 
   return (
     <TextConfirmModal
       variant="destructive"
       visible={!!selectedHook}
       size="small"
-      onCancel={() => setSelectedHookIdToDelete(null)}
+      onCancel={() => void setHookToDelete(null)}
       onConfirm={handleDelete}
       title="Delete database webhook"
       loading={isDeleting}

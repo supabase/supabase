@@ -699,7 +699,7 @@ describe('project creation wizard', () => {
       await user.click(screen.getByRole('button', { name: /member@example\.com/ }))
       expect(screen.getByRole('link', { name: 'Other Org' })).toHaveAttribute(
         'href',
-        '/org/other-org/billing'
+        '/org/other-org/billing?source=freeProjectLimitWarningOrgLink'
       )
       expect(screen.getByRole('link', { name: 'Active Project' })).toBeInTheDocument()
       expect(screen.queryByPlaceholderText('Project name')).not.toBeInTheDocument()

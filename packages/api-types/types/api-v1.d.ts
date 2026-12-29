@@ -5,6 +5,7 @@
 
 export type BranchDetailResponse_Output = {
   readonly ref: string
+  readonly region: string
   readonly postgres_version: string
   readonly postgres_engine: string
   readonly release_channel: string
@@ -54,6 +55,7 @@ export type BranchResponse_Output = {
   readonly name: string
   readonly project_ref: string
   readonly parent_project_ref: string
+  readonly region: string
   readonly is_default: boolean
   readonly git_branch?: string
   readonly pr_number?: number
@@ -2831,7 +2833,7 @@ export type V1AuthorizeUserQuery = {
   readonly client_id: string
   readonly code_challenge?: string
   readonly code_challenge_method?: 'plain' | 'sha256' | 'S256'
-  readonly idp_hint?: string
+  readonly idp_hint?: 'claude'
   readonly organization_slug?: string
   readonly project_ref?: string
   readonly redirect_uri: string
@@ -2840,7 +2842,7 @@ export type V1AuthorizeUserQuery = {
   readonly response_type: 'code' | 'token' | 'id_token token'
   readonly scope?: string
   readonly state?: string
-  readonly target_flow?: string
+  readonly target_flow?: 'chatgpt_siwc'
 }
 
 export type V1OauthAuthorizeProjectClaimQuery = {

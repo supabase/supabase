@@ -275,7 +275,7 @@
         },
         "signing_keys_path": {
           "type": "string",
-          "description": "Path to the JWT signing keys file."
+          "description": "Path to the JWT signing keys file. Supported algorithms are RS256, ES256, ES384, and ES512. Local Edge Functions cannot verify ES512 tokens yet, so functions with `verify_jwt` enabled reject them."
         },
         "enable_refresh_token_rotation": {
           "description": "If disabled, the refresh token will never expire.",
@@ -829,6 +829,38 @@
               },
               "additionalProperties": false
             },
+            "recovery_codes": {
+              "type": "object",
+              "properties": {
+                "enroll_enabled": {
+                  "description": "Allow/disallow MFA recovery code enrollment for users.",
+                  "default": false,
+                  "anyOf": [
+                    {
+                      "type": "boolean"
+                    },
+                    {
+                      "type": "string",
+                      "pattern": "^env\\((.*)\\)$"
+                    }
+                  ]
+                },
+                "verify_enabled": {
+                  "description": "Allow/disallow MFA recovery code verification for users.",
+                  "default": false,
+                  "anyOf": [
+                    {
+                      "type": "boolean"
+                    },
+                    {
+                      "type": "string",
+                      "pattern": "^env\\((.*)\\)$"
+                    }
+                  ]
+                }
+              },
+              "additionalProperties": false
+            },
             "max_enrolled_factors": {
               "description": "The maximum number of MFA factors a user can enroll in.",
               "default": 10,
@@ -850,11 +882,11 @@
           "properties": {
             "timebox": {
               "type": "string",
-              "description": "The timebox for the user session."
+              "description": "Maximum length of a user session, as a number with a unit (h, m or s; there is no day unit), for example \"168h\" or \"1h30m\". Use \"0s\" for no limit; negative values are rejected on push. Sent to the Management API as `sessions_timebox`, in hours."
             },
             "inactivity_timeout": {
               "type": "string",
-              "description": "The inactivity timeout for the user session."
+              "description": "How long a session can stay inactive before it expires, as a number with a unit (h, m or s; there is no day unit), for example \"8h\" or \"1h30m\". Use \"0s\" for no limit; negative values are rejected on push. Sent to the Management API as `sessions_inactivity_timeout`, in hours."
             }
           },
           "additionalProperties": false,
@@ -5421,7 +5453,7 @@
                       },
                       "signing_keys_path": {
                         "type": "string",
-                        "description": "Path to the JWT signing keys file."
+                        "description": "Path to the JWT signing keys file. Supported algorithms are RS256, ES256, ES384, and ES512. Local Edge Functions cannot verify ES512 tokens yet, so functions with `verify_jwt` enabled reject them."
                       },
                       "enable_refresh_token_rotation": {
                         "description": "If disabled, the refresh token will never expire.",
@@ -5975,6 +6007,38 @@
                             },
                             "additionalProperties": false
                           },
+                          "recovery_codes": {
+                            "type": "object",
+                            "properties": {
+                              "enroll_enabled": {
+                                "description": "Allow/disallow MFA recovery code enrollment for users.",
+                                "default": false,
+                                "anyOf": [
+                                  {
+                                    "type": "boolean"
+                                  },
+                                  {
+                                    "type": "string",
+                                    "pattern": "^env\\((.*)\\)$"
+                                  }
+                                ]
+                              },
+                              "verify_enabled": {
+                                "description": "Allow/disallow MFA recovery code verification for users.",
+                                "default": false,
+                                "anyOf": [
+                                  {
+                                    "type": "boolean"
+                                  },
+                                  {
+                                    "type": "string",
+                                    "pattern": "^env\\((.*)\\)$"
+                                  }
+                                ]
+                              }
+                            },
+                            "additionalProperties": false
+                          },
                           "max_enrolled_factors": {
                             "description": "The maximum number of MFA factors a user can enroll in.",
                             "default": 10,
@@ -5996,11 +6060,11 @@
                         "properties": {
                           "timebox": {
                             "type": "string",
-                            "description": "The timebox for the user session."
+                            "description": "Maximum length of a user session, as a number with a unit (h, m or s; there is no day unit), for example \"168h\" or \"1h30m\". Use \"0s\" for no limit; negative values are rejected on push. Sent to the Management API as `sessions_timebox`, in hours."
                           },
                           "inactivity_timeout": {
                             "type": "string",
-                            "description": "The inactivity timeout for the user session."
+                            "description": "How long a session can stay inactive before it expires, as a number with a unit (h, m or s; there is no day unit), for example \"8h\" or \"1h30m\". Use \"0s\" for no limit; negative values are rejected on push. Sent to the Management API as `sessions_inactivity_timeout`, in hours."
                           }
                         },
                         "additionalProperties": false,

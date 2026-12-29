@@ -6,6 +6,7 @@ import { NavigationMenuGuideListItems } from '~/components/Navigation/Navigation
 export interface ReferenceBetaNavItem {
   name: string
   url?: string
+  isDeprecated?: boolean
   items?: ReferenceBetaNavItem[]
 }
 

@@ -1,5 +1,4 @@
 import { Link } from '@tanstack/react-router'
-import { useParams } from 'common'
 import {
   ArrowUpCircleIcon,
   CircleStopIcon,
@@ -10,7 +9,6 @@ import {
   RotateCcwIcon,
   TrashIcon,
 } from 'lucide-react'
-import { parseAsInteger, parseAsString, useQueryState } from 'nuqs'
 import { toast } from 'sonner'
 import {
   Button,
@@ -38,11 +36,15 @@ import { Pipeline } from '@/data/replication/pipelines-query'
 import { useRestartPipelineMutation } from '@/data/replication/restart-pipeline-mutation'
 import { useStartPipelineMutation } from '@/data/replication/start-pipeline-mutation'
 import { useStopPipelineMutation } from '@/data/replication/stop-pipeline-mutation'
+import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import type { StudioError } from '@/lib/errors/studio-errors'
 import {
   PipelineStatusRequestStatus,
   usePipelineRequestStatus,
 } from '@/state/replication-pipeline-request-status'
+
+const { useSetQueryStates } = createQueryHooks('/project/$ref/database/pipelines/')
 
 interface RowMenuProps {
   destinationId: number
@@ -74,15 +76,9 @@ export const RowMenu = ({
   onDeleteClick,
   onUpdateClick,
 }: RowMenuProps) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
+  const setDestination = useSetQueryStates(['cluster_id', 'edit'], { history: 'push' })
   const statusName = getStatusName(pipelineStatus)
-
-  const [, setEdit] = useQueryState(
-    'edit',
-    parseAsInteger.withOptions({ history: 'push', clearOnDefault: true })
-  )
-  // Destination IDs are only unique within a cluster, so the edit panel needs the row's cluster.
-  const [, setEditClusterId] = useQueryState('cluster_id', parseAsString)
 
   const { mutateAsync: startPipeline } = useStartPipelineMutation({ onError: () => {} })
   const { mutateAsync: stopPipeline } = useStopPipelineMutation({ onError: () => {} })
@@ -201,7 +197,7 @@ export const RowMenu = ({
           <DropdownMenuItem className="gap-x-2" asChild disabled={!pipeline}>
             <Link
               to="/project/$ref/database/pipelines/$pipelineId"
-              params={{ ref: projectRef ?? '_', pipelineId: String(pipeline?.id ?? '') }}
+              params={{ ref: projectRef, pipelineId: String(pipeline?.id ?? '') }}
               search={clusterId ? { cluster_id: clusterId } : {}}
             >
               <EyeIcon size={14} />
@@ -265,8 +261,8 @@ export const RowMenu = ({
             <DropdownMenuItem
               className="gap-x-2"
               onClick={() => {
-                void setEditClusterId(clusterId ?? null)
-                void setEdit(destinationId)
+                // Destination IDs are only unique within a cluster, so update cluster_id and edit atomically.
+                void setDestination({ cluster_id: clusterId ?? null, edit: destinationId })
               }}
               disabled={isPipelineRequestPending}
             >
