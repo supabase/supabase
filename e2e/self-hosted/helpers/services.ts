@@ -27,6 +27,10 @@ export const need = {
   gateway(gateway: Gateway): Unmet {
     return config.gateway === gateway ? null : `the gateway is ${config.gateway}, not ${gateway}`
   },
+  /** A reverse proxy in front of the stack: Caddy or nginx. */
+  proxy(): Unmet {
+    return config.proxy !== null ? null : 'there is no reverse proxy in this config'
+  },
   pooler(pooler: Pooler): Unmet {
     return config.pooler === pooler ? null : `the pooler is ${config.pooler}, not ${pooler}`
   },

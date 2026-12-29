@@ -29,12 +29,13 @@ otherPort.port = String(Number(stack.port || (stack.protocol === 'https:' ? 443 
 const OTHER_SITE = 'https://other.example.com'
 
 // Without `Sec-Fetch-Site`, Studio compares `Origin` with the host that the
-// gateway says the browser asked for.
+// gateway, or Caddy or nginx in front of Studio, says the browser asked for.
 const PORT_NOT_FORWARDED =
-  'Kong forwards the hostname without its port, so Studio compares hostnames only'
+  'Kong forwards the hostname without its port, so Studio compares hostnames only. ' +
+  'Caddy and nginx send Studio the host with its port'
 const BLOCKED_WHERE_THE_PORT_IS_KNOWN: Answer = {
-  expect: { envoy: 403, kong: 405, why: PORT_NOT_FORWARDED },
-  bodyMatches: { envoy: GUARD, kong: HANDLER, why: PORT_NOT_FORWARDED },
+  expect: { envoy: 403, kong: 405, proxy: 403, why: PORT_NOT_FORWARDED },
+  bodyMatches: { envoy: GUARD, kong: HANDLER, proxy: GUARD, why: PORT_NOT_FORWARDED },
 }
 
 function row(title: string, method: string, headers: Record<string, string>, answer: Answer): Row {

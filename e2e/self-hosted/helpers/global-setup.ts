@@ -4,7 +4,11 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 // Any HTTP answer counts, whatever its status. Only a connection that cannot
 // be made means there is no stack to test.
-async function assertBaseUrlAnswers(baseUrl: string, redact: (text: string) => string) {
+async function assertBaseUrlAnswers(
+  baseUrl: string,
+  source: string,
+  redact: (text: string) => string
+) {
   let failure = ''
   for (let attempt = 0; attempt < 5; attempt += 1) {
     try {
@@ -17,22 +21,26 @@ async function assertBaseUrlAnswers(baseUrl: string, redact: (text: string) => s
     }
   }
   throw new Error(
-    `Nothing answers at ${baseUrl} (${failure}). The suite never starts a stack: ` +
+    `Nothing answers at ${baseUrl}, taken from ${source} (${failure}). ` +
+      (/certificate/i.test(failure)
+        ? `For a certificate from a private CA, set NODE_EXTRA_CA_CERTS to the CA's file. `
+        : '') +
+      `The suite never starts a stack: ` +
       `start one first, then point SELF_HOSTED_DIR at its docker/ directory, ` +
-      `or set SELF_HOSTED_BASE_URL if its address differs from SUPABASE_PUBLIC_URL in .env.`
+      `or set SELF_HOSTED_BASE_URL to the address it answers on.`
   )
 }
 
 async function inspectStack(project: TestProject): Promise<void> {
   // Imported here, not at the top: env.ts reads the stack's .env when it
   // loads, and a missing file should end the run with the message below.
-  const { assertCredentials, baseUrl, composeFiles, flags, redact, stackDir } =
+  const { assertCredentials, baseUrl, baseUrlSource, composeFiles, flags, redact, stackDir } =
     await import('./env.ts')
   const { config } = await import('./config.ts')
   const { configDifferences, detectDockerTier } = await import('./docker.ts')
 
   assertCredentials()
-  await assertBaseUrlAnswers(baseUrl, redact)
+  await assertBaseUrlAnswers(baseUrl, baseUrlSource, redact)
 
   const dockerTier = await detectDockerTier()
   if (flags.docker === '1' && !dockerTier.available) {

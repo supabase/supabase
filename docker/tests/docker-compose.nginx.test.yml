@@ -1,0 +1,13 @@
+# Test override: nginx signs its certificate with a local CA of its own, so the
+# proxy config can be tested without a public domain.
+# https://github.com/JonasAlfredsson/docker-nginx-certbot/blob/master/docs/advanced_usage.md#local-ca
+#
+# Usage:
+#   docker compose -f docker-compose.yml -f docker-compose.nginx.yml \
+#     -f ./tests/docker-compose.nginx.test.yml up -d
+#
+
+services:
+  nginx:
+    environment:
+      USE_LOCAL_CA: 1

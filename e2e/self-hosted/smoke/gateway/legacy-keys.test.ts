@@ -4,7 +4,14 @@ import { upgradeStatus } from '../../helpers/clients.ts'
 import { keys } from '../../helpers/env.ts'
 import { testHello } from '../../helpers/hello.ts'
 import { describeWhen, need } from '../../helpers/services.ts'
-import { BLOCKED, NOT_FOR_THIS_KEY, routeRows, testRows, type Row } from '../../helpers/tables.ts'
+import {
+  BLOCKED,
+  NOT_FOR_THIS_KEY,
+  notForwardedByProxy,
+  routeRows,
+  testRows,
+  type Row,
+} from '../../helpers/tables.ts'
 
 // Backward compatibility: the legacy JWT keys on the routes that
 // keys.test.ts has for the `sb_` keys, and HS256 tokens. The roles that
@@ -83,12 +90,12 @@ const ROWS: Row[] = [
   // pg-meta is for admin keys only.
   ...routeRows(
     { route: 'pg-meta', service: 'meta', path: '/pg/schemas' },
-    {
+    notForwardedByProxy({
       'legacy service_role': 200,
       'legacy service_role, apikey only': 200,
       'legacy anon': NOT_FOR_THIS_KEY,
       'legacy anon, apikey only': NOT_FOR_THIS_KEY,
-    }
+    })
   ),
 ]
 

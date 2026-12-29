@@ -1,4 +1,4 @@
-import { composeFiles } from './env.ts'
+import { composeFiles, proxy, type Proxy } from './env.ts'
 
 export type Gateway = 'envoy' | 'kong'
 export type Pooler = 'supavisor' | 'pgbouncer'
@@ -32,6 +32,8 @@ const OVERRIDES = {
   s3: { add: ['minio'] },
   caddy: { add: ['caddy'] },
   nginx: { add: ['nginx'] },
+  // tests/docker-compose.nginx.test.yml
+  'nginx.test': {},
   kong: {},
   envoy: {},
   pg15: {},
@@ -52,6 +54,8 @@ export interface StackConfig {
   /** Compose services that stay up in this config. */
   services: Service[]
   gateway: Gateway
+  /** The reverse proxy in front of the gateway and Studio. */
+  proxy: Proxy | null
   pooler: Pooler
   storageBackend: StorageBackend
 }
@@ -82,6 +86,7 @@ export function stackConfig(files: string[] = composeFiles()): StackConfig {
     unknownOverrides: overrides.filter((name) => !isKnown(name)),
     services: [...services],
     gateway: overrides.includes('kong') ? 'kong' : 'envoy',
+    proxy: proxy(files),
     pooler: overrides.includes('pgbouncer') ? 'pgbouncer' : 'supavisor',
     storageBackend: overrides.includes('rustfs')
       ? 'rustfs'

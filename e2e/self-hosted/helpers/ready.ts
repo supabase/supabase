@@ -1,5 +1,5 @@
 import { apiKeyHeaders, dashboardAuthHeaders, describeError, gatewayFetch } from './clients.ts'
-import { keys } from './env.ts'
+import { keys, proxy } from './env.ts'
 
 export interface WaitOptions {
   timeoutMs?: number
@@ -46,7 +46,10 @@ const UPSTREAMS: Upstream[] = [
   { name: 'realtime', path: '/realtime/v1/api/ping', headers: () => apiKeyHeaders(keys.secret) },
   { name: 'storage', path: '/storage/v1/status', headers: () => apiKeyHeaders(keys.secret) },
   { name: 'functions', path: '/functions/v1/hello', headers: () => apiKeyHeaders(keys.secret) },
-  { name: 'meta', path: '/pg/schemas', headers: () => apiKeyHeaders(keys.secret) },
+  // Caddy and nginx have no route to pg-meta: the path would reach Studio.
+  ...(proxy() === null
+    ? [{ name: 'meta', path: '/pg/schemas', headers: () => apiKeyHeaders(keys.secret) }]
+    : []),
   { name: 'studio', path: '/', headers: dashboardAuthHeaders },
 ]
 

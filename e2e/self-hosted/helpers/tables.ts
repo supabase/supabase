@@ -6,13 +6,17 @@ import { credentialHeaders, type Credential } from './credentials.ts'
 import { need, testWhen } from './services.ts'
 
 /**
- * A value in a table row: the same on both gateways, or one per gateway with
- * the reason they differ.
+ * A value in a table row: the same everywhere, or one per gateway with the
+ * reason they differ. `proxy` is the value behind Caddy or nginx, where it
+ * differs: a proxy sends some paths to Studio, not to the gateway.
  */
-export type PerGateway<T> = T | ({ why: string } & Record<Gateway, T>)
+export type PerGateway<T> = T | ({ why: string; proxy?: T } & Record<Gateway, T>)
 
 export function forGateway<T>(value: PerGateway<T>): T {
-  if (typeof value === 'object' && value !== null && 'why' in value) return value[config.gateway]
+  if (typeof value === 'object' && value !== null && 'why' in value) {
+    if (config.proxy !== null && value.proxy !== undefined) return value.proxy
+    return value[config.gateway]
+  }
   return value as T
 }
 
@@ -47,9 +51,53 @@ export const BLOCKED: Answer = {
   bodyMatches: { envoy: /^RBAC: access denied$/, kong: /Access is forbidden/, why: OWN_WORDS },
 }
 
+const TO_STUDIO = 'behind a proxy, the path goes to Studio and not to the gateway'
+
+// The proxy's own 401, which asks for the dashboard password. Caddy sends no
+// body with it, nginx a page of its own.
+const PROXY_PASSWORD = { expect: 401, bodyMatches: /^$|401 Authorization Required/ }
+
+/**
+ * Expectations for a route of the gateway that Caddy and nginx don't forward
+ * to it: behind a proxy, every request without the dashboard password gets the
+ * proxy's 401.
+ */
+export function notForwardedByProxy(
+  expectations: Partial<Record<Credential, number | Answer>>
+): Partial<Record<Credential, Answer>> {
+  const perGateway = <T>(value: PerGateway<T>) =>
+    typeof value === 'object' && value !== null && 'why' in value
+      ? value
+      : { envoy: value as T, kong: value as T }
+  return Object.fromEntries(
+    Object.entries(expectations).map(([as, expected]) => {
+      const answer = typeof expected === 'number' ? { expect: expected } : expected
+      const row: Answer = {
+        expect: {
+          ...perGateway(answer.expect),
+          proxy: PROXY_PASSWORD.expect,
+          why: TO_STUDIO,
+        },
+        bodyMatches: {
+          // A row without a pattern takes any body from a gateway.
+          ...perGateway(answer.bodyMatches ?? /(?:)/),
+          proxy: PROXY_PASSWORD.bodyMatches,
+          why: TO_STUDIO,
+        },
+      }
+      return [as, row]
+    })
+  )
+}
+
 /** The expected status as it appears in the name of a row. */
 export function statusLabel(expected: PerGateway<number>): string {
-  return typeof expected === 'number' ? String(expected) : 'a status per gateway'
+  if (typeof expected === 'number') return String(expected)
+  // Where the gateways agree, or a proxy decides, the run has one status to name.
+  const proxyDecides = config.proxy !== null && expected.proxy !== undefined
+  return proxyDecides || expected.envoy === expected.kong
+    ? String(forGateway(expected))
+    : 'a status per gateway'
 }
 
 /** One request to the gateway and what has to come back. */

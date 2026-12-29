@@ -18,12 +18,34 @@ function loadStackVars(dir: string): Record<string, string> {
   return parseDotenv(readFileSync(file, 'utf8'))
 }
 
-function resolveBaseUrl(vars: Record<string, string>): string {
-  const source = process.env.SELF_HOSTED_BASE_URL ? 'SELF_HOSTED_BASE_URL' : 'SUPABASE_PUBLIC_URL'
-  const value = process.env.SELF_HOSTED_BASE_URL || vars.SUPABASE_PUBLIC_URL
+/** A reverse proxy in front of the stack, added by its override file. */
+export type Proxy = 'caddy' | 'nginx'
+
+function proxyIn(files: string[]): Proxy | null {
+  for (const file of files) {
+    const name = /(?:^|\/)docker-compose\.(caddy|nginx)\.ya?ml$/.exec(file)?.[1]
+    if (name !== undefined) return name as Proxy
+  }
+  return null
+}
+
+// Behind a proxy the gateway has no port on the host, so the proxy's address
+// is the way in.
+function baseUrlFrom(vars: Record<string, string>): { source: string; value?: string } {
+  if (process.env.SELF_HOSTED_BASE_URL) {
+    return { source: 'SELF_HOSTED_BASE_URL', value: process.env.SELF_HOSTED_BASE_URL }
+  }
+  if (proxyIn(composeFiles()) !== null) {
+    const domain = vars.PROXY_DOMAIN?.trim()
+    return { source: 'PROXY_DOMAIN', value: domain ? `https://${domain}` : undefined }
+  }
+  return { source: 'SUPABASE_PUBLIC_URL', value: vars.SUPABASE_PUBLIC_URL }
+}
+
+function resolveBaseUrl(source: string, value: string | undefined): string {
   if (!value) {
     throw new Error(
-      `No base URL: SUPABASE_PUBLIC_URL is not set in ${join(stackDir, '.env')}. ` +
+      `No base URL: ${source} is not set in ${join(stackDir, '.env')}. ` +
         `Set it there, or set SELF_HOSTED_BASE_URL.`
     )
   }
@@ -47,8 +69,13 @@ export const resultsDir = process.env.SELF_HOSTED_RESULTS_DIR
 
 const vars = loadStackVars(stackDir)
 
+const chosen = baseUrlFrom(vars)
+
 /** Base URL of the stack, without a trailing slash. */
-export const baseUrl = resolveBaseUrl(vars)
+export const baseUrl = resolveBaseUrl(chosen.source, chosen.value)
+
+/** The variable that `baseUrl` came from. */
+export const baseUrlSource = chosen.source
 
 /**
  * The URL the stack itself is set up with, `SUPABASE_PUBLIC_URL`, without a
@@ -140,6 +167,11 @@ export const ports = {
 export function composeFiles(): string[] {
   const value = process.env.COMPOSE_FILE || stackVar('COMPOSE_FILE') || 'docker-compose.yml'
   return value.split(':').filter(Boolean)
+}
+
+/** The reverse proxy in front of the running config, or `null`. */
+export function proxy(files: string[] = composeFiles()): Proxy | null {
+  return proxyIn(files)
 }
 
 /** Switches of the suite itself. See the README for what each one enables. */

@@ -47,6 +47,10 @@ const COMBINED: Combination[] = [
     files: ['docker-compose.s3.yml', 'tests/docker-compose.s3.test.yml'],
     why: 'the usage line of the test override',
   },
+  {
+    files: ['docker-compose.nginx.yml', 'tests/docker-compose.nginx.test.yml'],
+    why: 'the usage line of the test override',
+  },
   { files: ['dev/docker-compose.dev.yml'], why: 'the dev mode named in the base file' },
 ]
 
