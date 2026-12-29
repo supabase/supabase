@@ -13,6 +13,7 @@ import {
   Button,
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogSection,
@@ -33,12 +34,7 @@ import { Admonition } from 'ui-patterns/Admonition'
 import { FormItemLayout } from 'ui-patterns/form/FormItemLayout/FormItemLayout'
 import { z } from 'zod'
 
-import {
-  COLLATION_WARNING_DESCRIPTION,
-  COLLATION_WARNING_TITLE,
-} from '../../Infrastructure/UpgradeWarnings'
-import { COLLATION_DOCS_URL } from '@/components/interfaces/Database/Collation/Collation.constants'
-import { useIsCollationUpgradeUxEnabled } from '@/components/interfaces/Database/Collation/useIsCollationUpgradeUxEnabled'
+import { ValidationWarningsAdmonition } from '../Infrastructure/UpgradeWarnings'
 import { PLAN_DETAILS } from '@/components/interfaces/DiskManagement/ui/DiskManagement.constants'
 import { Markdown } from '@/components/interfaces/Markdown'
 import { extractPostgresVersionDetails } from '@/components/interfaces/ProjectCreation/ProjectCreation.utils'
@@ -49,7 +45,6 @@ import {
   ProjectUpgradeTargetVersion,
   useProjectUpgradeEligibilityQuery,
 } from '@/data/config/project-upgrade-eligibility-query'
-import { isCollationLineageCrossed } from '@/data/config/project-upgrade-eligibility.utils'
 import { useSetProjectStatus } from '@/data/projects/project-detail-query'
 import { useProjectUpgradeMutation } from '@/data/projects/project-upgrade-mutation'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
@@ -67,7 +62,6 @@ export const ProjectUpgradeAlert = () => {
 
   const [showUpgradeModal, setShowUpgradeModal] = useState(false)
   const projectUpgradeDisabled = useFlag('disableProjectUpgrade')
-  const isCollationUxEnabled = useIsCollationUpgradeUxEnabled()
 
   const planId = org?.plan.id ?? 'free'
 
@@ -82,7 +76,6 @@ export const ProjectUpgradeAlert = () => {
 
   const durationEstimateHours = data?.duration_estimate_hours || 1
   const legacyAuthCustomRoles = data?.legacy_auth_custom_roles || []
-  const showCollationNotice = isCollationUxEnabled && isCollationLineageCrossed(data?.warnings)
 
   const { mutate: upgradeProject, isPending: isUpgrading } = useProjectUpgradeMutation({
     onSuccess: (res, variables) => {
@@ -132,16 +125,23 @@ export const ProjectUpgradeAlert = () => {
   }, [data, form])
 
   return (
-    <Alert title="Your project can be upgraded to the latest version of Postgres">
-      <AlertTitle>Your project can be upgraded to the latest version of Postgres</AlertTitle>
-      <AlertDescription>
-        <p>The latest version of Postgres ({latestPgVersion}) is available for your project.</p>
+    <Admonition
+      type="note"
+      layout="responsive"
+      title="A newer version of Postgres is available"
+      description={
+        <>
+          Postgres {latestPgVersion} is available for your project.{' '}
+          <InlineLink href={`${DOCS_URL}/guides/platform/upgrading#specific-upgrade-notes`}>
+            Learn more
+          </InlineLink>
+        </>
+      }
+      actions={
         <Dialog open={showUpgradeModal} onOpenChange={(open) => setShowUpgradeModal(open)}>
           <DialogTrigger asChild>
             <ButtonTooltip
-              size="tiny"
               variant="primary"
-              className="mt-2"
               disabled={projectUpgradeDisabled}
               tooltip={{
                 content: {
@@ -158,7 +158,10 @@ export const ProjectUpgradeAlert = () => {
           </DialogTrigger>
           <DialogContent size="small">
             <DialogHeader>
-              <DialogTitle>Confirm to upgrade Postgres version</DialogTitle>
+              <DialogTitle>Upgrade Postgres</DialogTitle>
+              <DialogDescription>
+                Review the target version and expected downtime before upgrading.
+              </DialogDescription>
             </DialogHeader>
             <DialogSectionSeparator />
             <Form {...form}>
@@ -179,18 +182,7 @@ export const ProjectUpgradeAlert = () => {
                       <Markdown className="text-foreground">{`Your current disk size of ${diskAttributes?.attributes.size_gb}GB will also be
                       [right-sized](${DOCS_URL}/guides/platform/upgrading#disk-sizing) with the upgrade.`}</Markdown>
                     )}
-                    {showCollationNotice && (
-                      <Admonition
-                        type="warning"
-                        title={COLLATION_WARNING_TITLE}
-                        description={
-                          <>
-                            {COLLATION_WARNING_DESCRIPTION}{' '}
-                            <InlineLink href={COLLATION_DOCS_URL}>Learn more</InlineLink>
-                          </>
-                        }
-                      />
-                    )}
+                    {data?.warnings && <ValidationWarningsAdmonition warnings={data.warnings} />}
                     {/* @ts-ignore */}
                     {(data?.potential_breaking_changes ?? []).length > 0 && (
                       <Alert variant="destructive" title="Breaking changes">
@@ -313,7 +305,7 @@ export const ProjectUpgradeAlert = () => {
             </Form>
           </DialogContent>
         </Dialog>
-      </AlertDescription>
-    </Alert>
+      }
+    />
   )
 }
