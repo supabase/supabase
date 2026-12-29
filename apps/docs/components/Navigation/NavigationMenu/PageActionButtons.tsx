@@ -20,6 +20,7 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
+  SplitButtonGroup,
   Tooltip,
   TooltipContent,
   TooltipTrigger,
@@ -292,18 +293,11 @@ const MarkdownActions = ({
   }
 
   return (
-    <div className="flex" onPointerEnter={loadMarkdown} onFocus={loadMarkdown}>
+    <SplitButtonGroup onPointerEnter={loadMarkdown} onFocus={loadMarkdown}>
       <Tooltip>
         <TooltipTrigger asChild>
           {primaryAction.href !== undefined ? (
-            <Button
-              asChild
-              icon={primaryIcon}
-              className={cn(
-                'group/btn h-7.5 min-w-7.5 rounded-r-none pl-2 pr-2.5',
-                'hover:z-10 focus-visible:z-10 focus-visible:rounded-r-sm'
-              )}
-            >
+            <Button asChild icon={primaryIcon} className="group/btn h-7.5 pl-2">
               <a
                 href={primaryAction.href}
                 {...getLinkTarget(primaryAction)}
@@ -320,10 +314,7 @@ const MarkdownActions = ({
               aria-describedby={undefined}
               onClick={handlePrimaryActionRun}
               icon={primaryIcon}
-              className={cn(
-                'group/btn h-7.5 min-w-7.5 rounded-r-none pl-2 pr-2.5',
-                'hover:z-10 focus-visible:z-10 focus-visible:rounded-r-sm'
-              )}
+              className="group/btn h-7.5 pl-2"
             >
               <ActionVerbLabel verb={primaryAction.verb} />
             </Button>
@@ -340,7 +331,7 @@ const MarkdownActions = ({
             icon={
               <ChevronDown className="transition-transform duration-150 group-aria-expanded:rotate-180" />
             }
-            className="group -ml-px h-7.5 min-w-7.5 shrink-0 rounded-l-none px-0 focus-visible:z-10 focus-visible:rounded-l-sm"
+            className="group h-7.5 min-w-7.5 shrink-0 pl-0 pr-px"
           />
         </DropdownMenuTrigger>
         <DropdownMenuContent
@@ -358,7 +349,7 @@ const MarkdownActions = ({
       <span className="sr-only" role="status">
         {isCopied ? 'Copied to clipboard' : ''}
       </span>
-    </div>
+    </SplitButtonGroup>
   )
 }
 
