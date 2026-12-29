@@ -8,16 +8,10 @@ import { useTrack } from '@/lib/telemetry/track'
 export interface EnterpriseCardProps {
   plan: PricingInformation
   isCurrentPlan: boolean
-  liftedSide?: 'left' | 'right'
   origin?: string
 }
 
-export const EnterpriseCard = ({
-  plan,
-  isCurrentPlan,
-  liftedSide,
-  origin,
-}: EnterpriseCardProps) => {
+export const EnterpriseCard = ({ plan, isCurrentPlan, origin }: EnterpriseCardProps) => {
   const { data: selectedOrganization } = useSelectedOrganizationQuery()
   const track = useTrack()
 
@@ -32,7 +26,6 @@ export const EnterpriseCard = ({
     <PlanColumn
       plan={plan}
       isCurrentPlan={isCurrentPlan}
-      liftedSide={liftedSide}
       price={
         <p className="text-foreground text-5xl font-mono" translate="no">
           <span className="text-4xl">{plan.priceMonthly}</span>
