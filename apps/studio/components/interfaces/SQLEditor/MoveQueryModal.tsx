@@ -42,6 +42,7 @@ import { useContentUpsertMutation } from '@/data/content/content-upsert-mutation
 import { useSQLSnippetFolderCreateMutation } from '@/data/content/sql-folder-create-mutation'
 import { Snippet } from '@/data/content/sql-folders-query'
 import type { SnippetWithContent } from '@/data/content/sql-folders-query'
+import { getErrorMessage } from '@/lib/get-error-message'
 import { navigateToUrl } from '@/lib/navigation'
 import { useTrack } from '@/lib/telemetry/track'
 import { useSnippetFolders, useSqlEditorV2StateSnapshot } from '@/state/sql-editor/sql-editor-state'
@@ -61,7 +62,7 @@ interface MoveQueryModalProps {
  * doesn't support drag drop into a folder kind of UX.
  */
 
-export const MoveQueryModal = ({ visible, snippets = [], onClose }: MoveQueryModalProps) => {
+export const MoveQueryModal = ({ visible, snippets: selection, onClose }: MoveQueryModalProps) => {
   const { ref } = useParams()
   const snapV2 = useSqlEditorV2StateSnapshot()
   const tabsSnap = useTabsStateSnapshot()
@@ -71,16 +72,17 @@ export const MoveQueryModal = ({ visible, snippets = [], onClose }: MoveQueryMod
   const [open, setOpen] = useState(false)
   const [selectedId, setSelectedId] = useState<string>()
 
-  const { mutateAsync: createFolder, isPending: isCreatingFolder } =
-    useSQLSnippetFolderCreateMutation({
-      onError: (error) => {
-        toast.error(`Failed to create new folder: ${error.message}`)
-      },
-    })
-  const { mutateAsync: moveSnippetAsync, isPending: isMovingSnippet } = useContentUpsertMutation({
-    onError: (error) => {
-      toast.error(`Failed to move query: ${error.message}`)
-    },
+  const [failedSnippets, setFailedSnippets] = useState<Snippet[]>()
+  const snippets = failedSnippets ?? selection ?? []
+
+  const {
+    mutateAsync: createFolder,
+    data: createdFolder,
+    reset: resetCreatedFolder,
+  } = useSQLSnippetFolderCreateMutation()
+  const { mutateAsync: moveSnippetAsync } = useContentUpsertMutation({
+    // Report one error after all moves settle, including failures loading the snippet contents.
+    onError: () => {},
   })
 
   const getFormSchema = () => {
@@ -107,7 +109,13 @@ export const MoveQueryModal = ({ visible, snippets = [], onClose }: MoveQueryMod
     defaultValues: { name: '' },
   })
 
-  const folders = useSnippetFolders(ref as string)
+  const { isSubmitting } = form.formState
+  const snippetFolders = useSnippetFolders(ref as string)
+  // The folder list may not have refreshed by the time a move fails.
+  const folders =
+    createdFolder && !snippetFolders.some((folder) => folder.id === createdFolder.id)
+      ? [...snippetFolders, createdFolder]
+      : snippetFolders
   const selectedFolder =
     selectedId === 'root'
       ? 'Root of the editor'
@@ -117,111 +125,123 @@ export const MoveQueryModal = ({ visible, snippets = [], onClose }: MoveQueryMod
   const isCurrentFolder =
     snippets.length === 1 &&
     ((!snippets[0].folder_id && selectedId === 'root') || snippets[0].folder_id === selectedId)
-  const isMovingToSameFolder =
-    snippets.length === 1 &&
-    ((!snippets[0].folder_id && selectedId === 'root') || snippets[0].folder_id === selectedId)
 
   const onConfirmMove = async (values: z.infer<typeof FormSchema>) => {
     if (!ref) return console.error('Project ref is required')
 
-    try {
-      let folderId = selectedId
+    let folderId = selectedId === 'root' ? null : selectedId
+    let destination = selectedId === 'root' ? 'the root of the editor' : selectedFolder
 
-      if (selectedId === 'new-folder' && 'name' in values) {
-        const { id } = await createFolder({
-          projectRef: ref,
-          name: values.name,
-        })
-        folderId = id
+    if (selectedId === 'new-folder' && 'name' in values) {
+      try {
+        const folder = await createFolder({ projectRef: ref, name: values.name })
+        folderId = folder.id
+        destination = folder.name
+        setSelectedId(folder.id)
+        form.resetField('name')
+      } catch {
+        // The mutation reports the error. Keep the name editable.
+        return
       }
-
-      // Computed before the moves run, so it reflects each snippet's original folder
-      const destinationFolderId = selectedId === 'root' ? null : folderId
-      const movedSnippetCount = snippets.filter(
-        (snippet) => (snippet.folder_id ?? null) !== destinationFolderId
-      ).length
-
-      await Promise.all(
-        snippets.map(async (snippet) => {
-          let snippetContent = (snippet as SnippetWithContent)?.content
-          if (snippetContent === undefined) {
-            // Move only ever operates on database SQL snippets
-            const { content } = await getSqlSnippetById({ projectRef: ref, id: snippet.id })
-            snippetContent = content
-          }
-
-          if (snippetContent === undefined) {
-            return toast.error('Failed to save snippet: Unable to retrieve snippet contents')
-          } else {
-            const movedSnippet = await moveSnippetAsync({
-              projectRef: ref,
-              payload: {
-                id: snippet.id,
-                type: 'sql',
-                name: snippet.name,
-                description: snippet.description ?? undefined,
-                visibility: snippet.visibility,
-                project_id: snippet.project_id,
-                owner_id: snippet.owner_id,
-                folder_id: selectedId === 'root' ? null : folderId,
-                content: snippetContent,
-              },
-            })
-            if (IS_PLATFORM) {
-              snapV2.updateSnippet({
-                id: snippet.id,
-                snippet: { ...snippet, folder_id: selectedId === 'root' ? null : folderId },
-                skipSave: true,
-              })
-            } else if (movedSnippet) {
-              // On selfhosted, we need to update the state with the moved snippet because the snippet depends on the
-              // folder_id the moved snippet has a different id than the original snippet.
-
-              // remove the old snippet from the state without saving to API
-              snapV2.removeSnippet(snippet.id, true)
-
-              snapV2.addSnippet({ projectRef: ref, snippet: movedSnippet })
-
-              // remove the tab for the old snippet if the snippet was open. Moving can also happen when the tab is not open.
-              const tabId = createTabId('sql', { id: snippet.id })
-              if (tabsSnap.hasTab(tabId)) {
-                tabsSnap.removeTab(tabId)
-                await navigateToUrl(navigate, `/project/${ref}/sql/${movedSnippet.id}`)
-              }
-            }
-          }
-        })
-      )
-
-      if (movedSnippetCount > 0) {
-        track(
-          'sql_editor_snippet_folder_updated',
-          { snippetCount: movedSnippetCount, toNewFolder: selectedId === 'new-folder' },
-          { project: ref }
-        )
-      }
-
-      toast.success(
-        `Successfully moved ${snippets.length === 1 ? `"${snippets[0].name}"` : `${snippets.length} snippets`} to ${selectedId === 'root' ? 'the root of the editor' : selectedFolder}`
-      )
-
-      onClose()
-    } catch (error) {
-      // error will be handled by the mutation's onError callback
-      console.error('Error moving snippets:', error)
     }
+
+    const results = await Promise.allSettled(
+      snippets.map(async (snippet) => {
+        const changedFolder = (snippet.folder_id ?? null) !== folderId
+        let snippetContent = (snippet as SnippetWithContent)?.content
+        if (snippetContent === undefined) {
+          // Move only ever operates on database SQL snippets
+          const { content } = await getSqlSnippetById({ projectRef: ref, id: snippet.id })
+          snippetContent = content
+        }
+
+        if (snippetContent === undefined) {
+          throw new Error('Unable to retrieve snippet contents')
+        }
+
+        const movedSnippet = await moveSnippetAsync({
+          projectRef: ref,
+          payload: {
+            id: snippet.id,
+            type: 'sql',
+            name: snippet.name,
+            description: snippet.description ?? undefined,
+            visibility: snippet.visibility,
+            project_id: snippet.project_id,
+            owner_id: snippet.owner_id,
+            folder_id: folderId,
+            content: snippetContent,
+          },
+        })
+        if (!movedSnippet) throw new Error('Unable to save snippet')
+
+        if (IS_PLATFORM) {
+          snapV2.updateSnippet({
+            id: snippet.id,
+            snippet: { ...snippet, folder_id: folderId },
+            skipSave: true,
+          })
+        } else {
+          // On selfhosted, we need to update the state with the moved snippet because the snippet depends on the
+          // folder_id the moved snippet has a different id than the original snippet.
+
+          // remove the old snippet from the state without saving to API
+          snapV2.removeSnippet(snippet.id, true)
+
+          snapV2.addSnippet({ projectRef: ref, snippet: movedSnippet })
+
+          // remove the tab for the old snippet if the snippet was open. Moving can also happen when the tab is not open.
+          const tabId = createTabId('sql', { id: snippet.id })
+          if (tabsSnap.hasTab(tabId)) {
+            tabsSnap.removeTab(tabId)
+            await navigateToUrl(navigate, `/project/${ref}/sql/${movedSnippet.id}`)
+          }
+        }
+        return changedFolder
+      })
+    )
+
+    const movedSnippetCount = results.filter(
+      (result) => result.status === 'fulfilled' && result.value
+    ).length
+    if (movedSnippetCount > 0) {
+      track(
+        'sql_editor_snippet_folder_updated',
+        {
+          snippetCount: movedSnippetCount,
+          toNewFolder: selectedId === 'new-folder' || folderId === createdFolder?.id,
+        },
+        { project: ref }
+      )
+    }
+
+    const failure = results.find((result) => result.status === 'rejected')
+    if (failure) {
+      const failed = snippets.filter((_, index) => results[index].status === 'rejected')
+      setFailedSnippets(failed)
+      toast.error(
+        snippets.length === 1
+          ? `Failed to move "${snippets[0].name}"`
+          : `Failed to move ${failed.length} of ${snippets.length} queries`,
+        { description: getErrorMessage(failure.reason) }
+      )
+      return
+    }
+
+    toast.success(
+      `Successfully moved ${snippets.length === 1 ? `"${snippets[0].name}"` : `${snippets.length} snippets`} to ${destination}`
+    )
+    onClose()
   }
 
   useEffect(() => {
-    if (visible && snippets !== undefined) {
-      if (snippets.length === 1) {
-        setSelectedId(snippets[0].folder_id ?? 'root')
-      } else {
-        setSelectedId('root')
-      }
+    if (visible) {
+      setSelectedId(selection?.length === 1 ? (selection[0].folder_id ?? 'root') : 'root')
+      setFailedSnippets(undefined)
+      resetCreatedFolder()
       form.reset({ name: '' })
     }
-  }, [visible, snippets])
+  }, [visible, selection, resetCreatedFolder, form])
 
   return (
     <Dialog open={visible} onOpenChange={() => onClose()}>
@@ -254,6 +274,7 @@ export const MoveQueryModal = ({ visible, snippets = [], onClose }: MoveQueryMod
                   <PopoverTrigger asChild>
                     <Button
                       block
+                      disabled={isSubmitting}
                       size="small"
                       className="pr-2 justify-between"
                       iconRight={
@@ -355,12 +376,7 @@ export const MoveQueryModal = ({ visible, snippets = [], onClose }: MoveQueryMod
                       <FormItem className="flex flex-col gap-y-2">
                         <FormLabel>Provide a name for your new folder</FormLabel>
                         <FormControl>
-                          <Input
-                            autoFocus
-                            {...field}
-                            autoComplete="off"
-                            disabled={isMovingSnippet || isCreatingFolder}
-                          />
+                          <Input autoFocus {...field} autoComplete="off" disabled={isSubmitting} />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -371,16 +387,16 @@ export const MoveQueryModal = ({ visible, snippets = [], onClose }: MoveQueryMod
             </DialogSection>
 
             <DialogFooter>
-              <Button disabled={isMovingSnippet || isCreatingFolder} onClick={() => onClose()}>
+              <Button disabled={isSubmitting} onClick={() => onClose()}>
                 Cancel
               </Button>
               <Button
                 variant="primary"
                 type="submit"
-                disabled={isMovingToSameFolder}
-                loading={isMovingSnippet || isCreatingFolder}
+                disabled={isCurrentFolder || isSubmitting}
+                loading={isSubmitting}
               >
-                Move file
+                {failedSnippets ? 'Retry move' : 'Move file'}
               </Button>
             </DialogFooter>
           </form>
