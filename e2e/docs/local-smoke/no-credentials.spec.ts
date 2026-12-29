@@ -18,7 +18,7 @@ test.describe('docs dev runs locally without credentials', () => {
     const response = await page.goto('/docs/guides/database/postgres/row-level-security')
     expect(response?.ok(), `expected 200, got ${response?.status()}`).toBeTruthy()
 
-    const yesButton = page.getByRole('button', { name: 'Yes', exact: true })
+    const yesButton = page.getByRole('button', { name: 'Yes, this page helped', exact: true })
     await expect(yesButton).toBeVisible()
     await yesButton.click()
 

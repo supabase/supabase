@@ -203,7 +203,7 @@ export const RateLimits = () => {
         SECURITY_SB_FORWARDED_FOR_ENABLED: authConfig.SECURITY_SB_FORWARDED_FOR_ENABLED,
       })
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
   }, [isSuccess])
 
   if (isError) {
@@ -388,8 +388,8 @@ export const RateLimits = () => {
                     render={({ field }) => (
                       <FormItemLayout
                         layout="flex-row-reverse"
-                        label="Rate limit for token refreshes"
-                        description="Number of sessions that can be refreshed in a 5 minute interval per IP address"
+                        label="Rate limit for sign-ins (PKCE flow, passwords, ID token) and token refreshes"
+                        description="Number of requests in a 5 minute interval per IP address"
                       >
                         <Tooltip>
                           <TooltipTrigger asChild>
@@ -534,8 +534,8 @@ export const RateLimits = () => {
                     render={({ field }) => (
                       <FormItemLayout
                         layout="flex-row-reverse"
-                        label="Rate limit for sign-ups and sign-ins"
-                        description="Number of sign-up and sign-in requests that can be made in a 5 minute interval per IP address (excludes anonymous users)"
+                        label="Rate limit for sign-ups (email/phone), sign-ins (OTP, magic link), recovery, resends and user updates"
+                        description="Number of requests that can be made in a 5 minute interval per IP address, applied separately to each endpoint (excludes anonymous users)"
                       >
                         <Tooltip>
                           <TooltipTrigger asChild>

@@ -1,5 +1,7 @@
 import { type CodeBlockLang } from 'ui-patterns/CodeBlock'
+import { MCP_CLIENT_DATA, MCP_CLIENT_GROUPS } from 'ui-patterns/McpUrlBuilder'
 
+import { CONNECT_MODES } from './Connect.types'
 import { DOCS_URL } from '@/lib/constants'
 
 export type DatabaseConnectionType =
@@ -36,29 +38,6 @@ export const DATABASE_CONNECTION_TYPES: {
   { id: 'python', label: 'Python', contentType: 'code', lang: 'python', fileTitle: '.env' },
   { id: 'sqlalchemy', label: 'SQLAlchemy', contentType: 'code', lang: 'python', fileTitle: '.env' },
 ]
-
-export const CONNECTION_PARAMETERS = {
-  host: {
-    key: 'host',
-    description: 'The hostname of your database',
-  },
-  port: {
-    key: 'port',
-    description: 'Port number for the connection',
-  },
-  database: {
-    key: 'database',
-    description: 'Default database name',
-  },
-  user: {
-    key: 'user',
-    description: 'Database user',
-  },
-  pool_mode: {
-    key: 'pool_mode',
-    description: 'Connection pooling behavior',
-  },
-} as const
 
 export type ConnectionType = {
   key: string
@@ -421,21 +400,56 @@ export const ORMS: ConnectionType[] = [
   },
 ]
 
-export const CONNECTION_TYPES = [
-  { key: 'direct', label: 'Connection String', obj: [] },
-  { key: 'frameworks', label: 'App Frameworks', obj: FRAMEWORKS },
-  { key: 'mobiles', label: 'Mobile Frameworks', obj: MOBILES },
-  { key: 'orms', label: 'ORMs', obj: ORMS },
-  { key: 'mcp', label: 'MCP', obj: [] },
-]
+export const CONNECT_TABS = [...CONNECT_MODES, 'frameworks', 'mobiles', 'orms'] as const
 
-export const PGBOUNCER_ENABLED_BUT_NO_IPV4_ADDON_TEXT =
-  'Purchase IPv4 add-on or use Shared Pooler if on a IPv4 network'
-export const IPV4_ADDON_TEXT = 'Connections are IPv4 proxied with IPv4 add-on'
+export const CONNECT_FRAMEWORK_KEYS = [
+  'nextjs',
+  'remix',
+  'react',
+  'nuxt',
+  'vuejs',
+  'sveltekit',
+  'solidjs',
+  'astro',
+  'refine',
+  'tanstack',
+  'flask',
+  'dotnet',
+  'exporeactnative',
+  'flutter',
+  'ionicreact',
+  'swift',
+  'androidkotlin',
+  'ionicangular',
+  'prisma',
+  'drizzle',
+] as const
+
+export const CONNECT_FRAMEWORK_VARIANT_KEYS = [
+  'app',
+  'pages',
+  'vite',
+  'create-react-app',
+  'aspnetcore',
+  'console',
+  'unity',
+] as const
+
+type McpClientKey = (typeof MCP_CLIENT_GROUPS)[number]['keys'][number]
+
+export const MCP_CLIENT_KEYS = Array.from(
+  new Set([
+    ...MCP_CLIENT_DATA.map((client) => client.key),
+    ...MCP_CLIENT_GROUPS.flatMap((group) => group.keys),
+  ])
+) as [McpClientKey, ...McpClientKey[]]
+
+export const WAREHOUSE_QUERY_ENGINES = ['flightsql', 'duckdb'] as const
 
 export const CONNECTION_SOURCE_LOAD_BALANCER = 'load-balancer'
 
-export type ConnectionStringMethod = 'direct' | 'transaction' | 'session'
+export const CONNECTION_STRING_METHODS = ['direct', 'transaction', 'session'] as const
+export type ConnectionStringMethod = (typeof CONNECTION_STRING_METHODS)[number]
 
 export const connectionStringMethodOptions: Record<
   ConnectionStringMethod,

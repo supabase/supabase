@@ -8,8 +8,7 @@ on:
     paths:
       - 'apps/docs/components/Navigation/NavigationMenu/NavigationMenu.constants.ts'
       - 'apps/docs/**/*.nav-check.test.ts'
-      - 'apps/docs/features/IaNav/option1.constants.ts'
-      - 'apps/docs/features/IaNav/option1/**'
+      - 'apps/docs/components/Navigation/NavigationMenu/menus/**'
       - '.github/workflows/docs-navigation-checks.yml'
 
 concurrency:

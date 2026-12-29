@@ -88,7 +88,6 @@ describe('findTrustedPartnerByRedirectUri', () => {
 describe('getRequesterLogo', () => {
   test('uses curated assets when redirect host is allowlisted', () => {
     const trusted = getRequesterLogo({
-      icon: null,
       name: 'Claude',
       redirectUri: 'https://claude.ai/api/mcp/auth_callback',
       useDarkVariant: false,
@@ -102,7 +101,6 @@ describe('getRequesterLogo', () => {
   test('uses curated assets for localhost when the name matches a trusted partner', () => {
     expect(
       getRequesterLogo({
-        icon: null,
         name: 'Claude',
         redirectUri: 'http://127.0.0.1:42813/callback',
         useDarkVariant: false,
@@ -116,7 +114,6 @@ describe('getRequesterLogo', () => {
   test('does not use curated assets from name alone on a remote host', () => {
     expect(
       getRequesterLogo({
-        icon: null,
         name: 'Claude',
         redirectUri: 'https://evil.com/callback',
         useDarkVariant: false,

@@ -1,19 +1,32 @@
 ---
 id: 'auth-anonymous-convert'
 title: 'Convert an anonymous user'
-description: 'Convert an anonymous user to a permanent user by linking an email, phone, or OAuth identity, and refresh the session so row-level security sees the change.'
+description: 'Convert an anonymous user to a permanent user by linking an email, phone, or OAuth identity, or copy their data into an account that the user already has.'
 ---
 
-Link an identity to an anonymous user to make them a permanent user and keep their data.
+Link an identity to an anonymous user to make them a permanent user and keep their data. If the user already has an account, sign them in to it and copy their data across instead.
+
+Choose the path that matches the user:
+
+- [Link an email or phone identity](#link-an-email--phone-identity) or [an OAuth identity](#link-an-oauth-identity) when the user is new.
+- [Link an anonymous user to an existing account](#link-an-anonymous-user-to-an-existing-account) when the email address already belongs to an account.
 
 ## Prerequisites
 
 To convert an anonymous user, you need:
 
 - A user signed in with [anonymous sign-ins](/docs/guides/auth/auth-anonymous).
-- [Manual linking enabled](/dashboard/project/_/auth/providers) in your Supabase project. Converting a user requires [linking an identity](/docs/guides/auth/auth-identity-linking#manual-linking-beta).
+- To link an OAuth identity, [manual linking enabled](/dashboard/project/_/auth/providers) in your Supabase project. For details, see [Manual linking](/docs/guides/auth/auth-identity-linking#manual-linking-beta). Linking an email or phone identity doesn't need it.
 
-## Link an email / phone identity
+## Link an email or phone identity [#link-an-email--phone-identity]
+
+Link an email address on the client that holds the anonymous user's session. When email confirmations are enabled, Supabase Auth sends the **Change email address** confirmation to the new address. The user stays anonymous until they click its link, and you can set a password only after that. When they're disabled, the user becomes permanent at once.
+
+<Admonition type="caution">
+
+Calling `signUp()` creates a second user, and the anonymous user's data stays with the first one. Convert the anonymous user with `updateUser()` instead.
+
+</Admonition>
 
 <Tabs
   scrollable
@@ -24,7 +37,157 @@ To convert an anonymous user, you need:
 >
 <TabPanel id="js" label="JavaScript">
 
-Use [`updateUser()`](/docs/reference/javascript/auth-updateuser) to link an email or phone identity to the anonymous user. The user must verify their email address or phone number before you can add a password.
+Follow these steps to link an email address with [`updateUser()`](/docs/reference/javascript/auth-updateuser):
+
+1. Call `updateUser()` with the user's email address. Replace `YOUR_EMAIL` with the address:
+
+   ```js
+   import { createClient } from '@supabase/supabase-js'
+
+   const supabase = createClient('https://your-project-id.supabase.co', 'sb_publishable_...')
+
+   // ---cut---
+   const { data, error } = await supabase.auth.updateUser({
+     email: 'YOUR_EMAIL',
+   })
+   ```
+
+2. If email confirmations are enabled, ask the user to click the link in the confirmation email.
+
+3. Set a password after the user confirms the address, or right away if email confirmations are disabled. Replace `YOUR_NEW_PASSWORD` with the password:
+
+   ```js
+   import { createClient } from '@supabase/supabase-js'
+
+   const supabase = createClient('https://your-project-id.supabase.co', 'sb_publishable_...')
+
+   // ---cut---
+   const { data, error } = await supabase.auth.updateUser({
+     password: 'YOUR_NEW_PASSWORD',
+   })
+   ```
+
+</TabPanel>
+<$Show if="sdk:dart">
+<TabPanel id="dart" label="Flutter">
+
+Follow these steps to link an email address with [`updateUser()`](/docs/reference/dart/auth-updateuser):
+
+1. Call `updateUser()` with the user's email address. Replace `YOUR_EMAIL` with the address:
+
+   ```dart
+   await supabase.auth.updateUser(UserAttributes(email: 'YOUR_EMAIL'));
+   ```
+
+2. If email confirmations are enabled, ask the user to click the link in the confirmation email.
+
+3. Set a password after the user confirms the address, or right away if email confirmations are disabled. Replace `YOUR_NEW_PASSWORD` with the password:
+
+   ```dart
+   await supabase.auth.updateUser(UserAttributes(password: 'YOUR_NEW_PASSWORD'));
+   ```
+
+</TabPanel>
+</$Show>
+<$Show if="sdk:swift">
+<TabPanel id="swift" label="Swift">
+
+Follow these steps to link an email address with [`update(user:)`](/docs/reference/swift/auth-updateuser):
+
+1. Call `update(user:)` with the user's email address. Replace `YOUR_EMAIL` with the address:
+
+   ```swift
+   try await supabase.auth.update(
+     user: UserAttributes(email: "YOUR_EMAIL")
+   )
+   ```
+
+2. If email confirmations are enabled, ask the user to click the link in the confirmation email.
+
+3. Set a password after the user confirms the address, or right away if email confirmations are disabled. Replace `YOUR_NEW_PASSWORD` with the password:
+
+   ```swift
+   try await supabase.auth.update(
+     user: UserAttributes(password: "YOUR_NEW_PASSWORD")
+   )
+   ```
+
+</TabPanel>
+</$Show>
+<$Show if="sdk:kotlin">
+<TabPanel id="kotlin" label="Kotlin">
+
+Follow these steps to link an email address with [`updateUser()`](/docs/reference/kotlin/auth-updateuser):
+
+1. Call `updateUser()` with the user's email address. Replace `YOUR_EMAIL` with the address:
+
+   ```kotlin
+   supabase.auth.updateUser {
+       email = "YOUR_EMAIL"
+   }
+   ```
+
+2. If email confirmations are enabled, ask the user to click the link in the confirmation email.
+
+3. Set a password after the user confirms the address, or right away if email confirmations are disabled. Replace `YOUR_NEW_PASSWORD` with the password:
+
+   ```kotlin
+   supabase.auth.updateUser {
+       password = "YOUR_NEW_PASSWORD"
+   }
+   ```
+
+</TabPanel>
+</$Show>
+<$Show if="sdk:python">
+<TabPanel id="python" label="Python">
+
+Follow these steps to link an email address with [`update_user()`](/docs/reference/python/auth-updateuser):
+
+1. Call `update_user()` with the user's email address. Replace `YOUR_EMAIL` with the address:
+
+   ```python
+   response = supabase.auth.update_user({
+     'email': 'YOUR_EMAIL',
+   })
+   ```
+
+2. If email confirmations are enabled, ask the user to click the link in the confirmation email.
+
+3. Set a password after the user confirms the address, or right away if email confirmations are disabled. Replace `YOUR_NEW_PASSWORD` with the password:
+
+   ```python
+   response = supabase.auth.update_user({
+     'password': 'YOUR_NEW_PASSWORD',
+   })
+   ```
+
+</TabPanel>
+</$Show>
+<$Show if="sdk:csharp">
+<TabPanel id="csharp" label="C#">
+
+Follow these steps to link an email address with [`Update()`](/docs/reference/csharp/auth-updateuser):
+
+1. Call `Update()` with the user's email address. Replace `YOUR_EMAIL` with the address:
+
+   ```c#
+   var updateEmail = await supabase.Auth.Update(new UserAttributes { Email = "YOUR_EMAIL" });
+   ```
+
+2. If email confirmations are enabled, ask the user to click the link in the confirmation email.
+
+3. Set a password after the user confirms the address, or right away if email confirmations are disabled. Replace `YOUR_NEW_PASSWORD` with the password:
+
+   ```c#
+   var updatePassword = await supabase.Auth.Update(new UserAttributes { Password = "YOUR_NEW_PASSWORD" });
+   ```
+
+</TabPanel>
+</$Show>
+</Tabs>
+
+If your email template includes `{{ .Token }}`, the email also carries a 6-digit code. The user can enter it instead of clicking the link. Verify it with `verifyOtp()` and the type `email_change`, replacing `YOUR_CODE` with the code. To edit the template, see [Email templates](/docs/guides/auth/auth-email-templates).
 
 ```js
 import { createClient } from '@supabase/supabase-js'
@@ -32,98 +195,44 @@ import { createClient } from '@supabase/supabase-js'
 const supabase = createClient('https://your-project-id.supabase.co', 'sb_publishable_...')
 
 // ---cut---
-const { data: updateEmailData, error: updateEmailError } = await supabase.auth.updateUser({
-  email: 'valid.email@supabase.io',
-})
-
-// verify the user's email by clicking on the email change link
-// or entering the 6-digit OTP sent to the email address
-
-// once the user has been verified, update the password
-const { data: updatePasswordData, error: updatePasswordError } = await supabase.auth.updateUser({
-  password: 'password',
+const { data, error } = await supabase.auth.verifyOtp({
+  email: 'YOUR_EMAIL',
+  token: 'YOUR_CODE',
+  type: 'email_change',
 })
 ```
 
-</TabPanel>
-<$Show if="sdk:dart">
-<TabPanel id="dart" label="Flutter">
+If the address already belongs to another user, `updateUser()` returns a `422` error with the code `email_exists`. Sign the user in to that account instead, as described in [Link an anonymous user to an existing account](#link-an-anonymous-user-to-an-existing-account).
 
-Use [`updateUser()`](/docs/reference/dart/auth-updateuser) to link an email or phone identity to the anonymous user.
+To link a phone number, pass `phone` instead of `email`. Replace `YOUR_PHONE` with the phone number:
 
-```dart
-await supabase.auth.updateUser(UserAttributes(email: 'valid.email@supabase.io'));
+```js
+import { createClient } from '@supabase/supabase-js'
+
+const supabase = createClient('https://your-project-id.supabase.co', 'sb_publishable_...')
+
+// ---cut---
+await supabase.auth.updateUser({ phone: 'YOUR_PHONE' })
 ```
 
-</TabPanel>
-</$Show>
-<$Show if="sdk:swift">
-<TabPanel id="swift" label="Swift">
+If SMS confirmations are enabled, the user gets a code by SMS. Verify it with `verifyOtp()` and the type `phone_change`, replacing `YOUR_CODE` with the code. If SMS confirmations are disabled, no code is sent and the phone number is already linked, so skip this step:
 
-Use [`update(user:)`](/docs/reference/swift/auth-updateuser) to link an email or phone identity to the anonymous user.
+```js
+import { createClient } from '@supabase/supabase-js'
 
-```swift
-try await supabase.auth.update(
-  user: UserAttributes(email: "valid.email@supabase.io")
-)
-```
+const supabase = createClient('https://your-project-id.supabase.co', 'sb_publishable_...')
 
-</TabPanel>
-</$Show>
-<$Show if="sdk:kotlin">
-<TabPanel id="kotlin" label="Kotlin">
-
-Use [`updateUser()`](/docs/reference/kotlin/auth-updateuser) to link an email or phone identity to the anonymous user.
-
-```kotlin
-supabase.auth.updateUser {
-    email = "valid.email@supabase.io"
-}
-```
-
-</TabPanel>
-</$Show>
-<$Show if="sdk:python">
-<TabPanel id="python" label="Python">
-
-Use [`update_user()`](/docs/reference/python/auth-updateuser) to link an email or phone identity to the anonymous user. The user must verify their email address or phone number before you can add a password.
-
-```python
-response = supabase.auth.update_user({
-  'email': 'valid.email@supabase.io',
-})
-
-# verify the user's email by clicking on the email change link
-# or entering the 6-digit OTP sent to the email address
-
-# once the user has been verified, update the password
-response = supabase.auth.update_user({
-  'password': 'password',
+// ---cut---
+const { data, error } = await supabase.auth.verifyOtp({
+  phone: 'YOUR_PHONE',
+  token: 'YOUR_CODE',
+  type: 'phone_change',
 })
 ```
-
-</TabPanel>
-</$Show>
-<$Show if="sdk:csharp">
-<TabPanel id="csharp" label="C#">
-
-Use [`Update()`](/docs/reference/csharp/auth-updateuser) to link an email or phone identity to the anonymous user. The user must verify their email address or phone number before you can add a password.
-
-```c#
-var updateEmail = await supabase.Auth.Update(new UserAttributes { Email = "valid.email@supabase.io" });
-
-// verify the user's email by clicking on the email change link
-// or entering the 6-digit OTP sent to the email address
-
-// once the user has been verified, update the password
-var updatePassword = await supabase.Auth.Update(new UserAttributes { Password = "password" });
-```
-
-</TabPanel>
-</$Show>
-</Tabs>
 
 ## Link an OAuth identity
+
+Link an OAuth identity with `linkIdentity()`. Linking an OAuth identity requires manual linking, as listed in [Prerequisites](#prerequisites). The user signs in with the provider and returns to your app with the identity linked to the same user ID.
 
 <Tabs
   scrollable
@@ -134,7 +243,7 @@ var updatePassword = await supabase.Auth.Update(new UserAttributes { Password = 
 >
 <TabPanel id="js" label="JavaScript">
 
-Use [`linkIdentity()`](/docs/reference/javascript/auth-linkidentity) to link an OAuth identity to the anonymous user.
+Call [`linkIdentity()`](/docs/reference/javascript/auth-linkidentity) with the provider:
 
 ```js
 import { createClient } from '@supabase/supabase-js'
@@ -149,7 +258,7 @@ const { data, error } = await supabase.auth.linkIdentity({ provider: 'google' })
 <$Show if="sdk:dart">
 <TabPanel id="dart" label="Flutter">
 
-Use [`linkIdentity()`](/docs/reference/dart/auth-linkidentity) to link an OAuth identity to the anonymous user.
+Call [`linkIdentity()`](/docs/reference/dart/auth-linkidentity) with the provider:
 
 ```dart
 await supabase.auth.linkIdentity(OAuthProvider.google);
@@ -160,7 +269,7 @@ await supabase.auth.linkIdentity(OAuthProvider.google);
 <$Show if="sdk:swift">
 <TabPanel id="swift" label="Swift">
 
-Use [`linkIdentity()`](/docs/reference/swift/auth-linkidentity) to link an OAuth identity to the anonymous user.
+Call [`linkIdentity()`](/docs/reference/swift/auth-linkidentity) with the provider:
 
 ```swift
 try await supabase.auth.linkIdentity(provider: .google)
@@ -171,7 +280,7 @@ try await supabase.auth.linkIdentity(provider: .google)
 <$Show if="sdk:kotlin">
 <TabPanel id="kotlin" label="Kotlin">
 
-Use [`linkIdentity()`](/docs/reference/kotlin/auth-linkidentity) to link an OAuth identity to the anonymous user.
+Call [`linkIdentity()`](/docs/reference/kotlin/auth-linkidentity) with the provider:
 
 ```kotlin
 supabase.auth.linkIdentity(Google)
@@ -182,7 +291,7 @@ supabase.auth.linkIdentity(Google)
 <$Show if="sdk:python">
 <TabPanel id="python" label="Python">
 
-Use [`link_identity()`](/docs/reference/python/auth-linkidentity) to link an OAuth identity to the anonymous user.
+Call [`link_identity()`](/docs/reference/python/auth-linkidentity) with the provider:
 
 ```python
 response = supabase.auth.link_identity({'provider': 'google'})
@@ -193,7 +302,7 @@ response = supabase.auth.link_identity({'provider': 'google'})
 <$Show if="sdk:csharp">
 <TabPanel id="csharp" label="C#">
 
-Use [`LinkIdentity()`](/docs/reference/csharp/auth-linkidentity) to link an OAuth identity to the anonymous user.
+Call [`LinkIdentity()`](/docs/reference/csharp/auth-linkidentity) with the provider:
 
 ```c#
 var state = await supabase.Auth.LinkIdentity(Provider.Google, new SignInOptions { FlowType = OAuthFlowType.PKCE });
@@ -206,7 +315,7 @@ var authorizeUrl = state.Uri;
 
 ## Refresh the session after linking
 
-Linking an identity makes the user permanent at once, but the access token the client holds still has `is_anonymous: true` until the session refreshes. RLS policies that check the claim keep treating the user as anonymous until then. Refresh the session after linking so the next request carries the updated claim:
+The user becomes permanent after they confirm their email address or phone number, or return from the OAuth provider. The access token the client holds still has `is_anonymous: true` until the session refreshes. Row Level Security (RLS) policies that check the claim keep treating the user as anonymous until then. Refresh the session after linking so the next request carries the updated claim:
 
 ```js
 import { createClient } from '@supabase/supabase-js'
@@ -219,73 +328,132 @@ const { data, error } = await supabase.auth.refreshSession()
 
 To write policies that don't depend on the token, see [Restrict anonymous user access](/docs/guides/auth/auth-anonymous/access-control).
 
-## Resolve identity conflicts
+## Link an anonymous user to an existing account
+
+When the email address belongs to an account, the user signs in to it. Copy the anonymous user's data into that account. Signing in replaces the anonymous session, so read the data first, then write it as the signed-in user.
+
+<Admonition type="danger">
+
+Moving rows by user ID exposes every anonymous user's data. Two common shortcuts let any signed-in user take another user's data. One is a `security definer` function that takes the anonymous user's ID. The other is a policy that opens anonymous users' rows to other users. Write only the signed-in user's own rows, as in the following steps.
+
+</Admonition>
+
+### Resolve identity conflicts
 
 Data conflicts can arise when an anonymous user becomes a permanent user. For example, an e-commerce app might let an anonymous user add items to a cart without signing up or signing in. When that user signs in to an existing account, decide how to resolve conflicts in the cart:
 
-1. Overwrite the items in the cart with those in the existing account
-2. Overwrite the items in the cart with those from the anonymous user
-3. Merge the items in the cart together
+- Keep the existing account's cart and discard the anonymous user's items.
+- Replace the existing account's cart with the anonymous user's items.
+- Merge the two carts.
 
-### Link an anonymous user to an existing account
+The following steps merge the carts by adding up the quantities of an item that's in both.
 
-To link an anonymous user to an existing account instead of creating a new permanent account, handle the conflicts yourself. A general approach:
+### Copy the anonymous user's data
 
-```js
-import { createClient } from '@supabase/supabase-js'
+The steps use a `cart_items` table with `user_id`, `product_id`, and `quantity` columns and a primary key on `user_id` and `product_id`. Its RLS policies let each user read and write only their own rows. Replace the table and columns with your own.
 
-const supabase = createClient('https://your-project-id.supabase.co', 'sb_publishable_...')
+Follow these steps to copy the cart into the existing account:
 
-// ---cut---
-// 1. Get the current session and verify the user is anonymous
-const { data: anonData, error: anonError } = await supabase.auth.getSession()
+1. Create a function that writes the cart into the signed-in user's own rows. It runs with the caller's permissions, so RLS still applies, and it takes the user ID from `auth.uid()` rather than from the request.
 
-if (!anonData.session?.user?.is_anonymous) {
-  throw new Error('User is not anonymous. This flow only applies to anonymous users.')
-}
+   Run the following SQL using the [SQL Editor](/dashboard/project/_/sql) in the Supabase Dashboard or with `psql` over a direct connection. To connect with `psql`, see [Direct connection](/docs/guides/database/connecting-to-postgres#direct-connection).
 
-// 2. Attempt to update the user with the existing email
-const { data: updateData, error: updateError } = await supabase.auth.updateUser({
-  email: 'valid.email@supabase.io',
-})
+   ```sql
+   create function public.merge_cart_items(items jsonb)
+   returns void
+   language sql
+   security invoker
+   set search_path = ''
+   as $$
+     insert into public.cart_items (user_id, product_id, quantity)
+     select (select auth.uid()), item.product_id, item.quantity
+     from jsonb_to_recordset(items) as item(product_id bigint, quantity int)
+     on conflict (user_id, product_id)
+     do update set quantity = public.cart_items.quantity + excluded.quantity;
+   $$;
 
-// 3. Handle the error (since the email belongs to an existing user)
-if (updateError) {
-  console.log('This email belongs to an existing user. Please sign in to that account.')
+   revoke execute on function public.merge_cart_items(jsonb) from public, anon;
+   ```
 
-  // 4. Sign in to the existing account
-  const {
-    data: { user: existingUser },
-    error: signInError,
-  } = await supabase.auth.signInWithPassword({
-    email: 'valid.email@supabase.io',
-    password: 'user_password',
-  })
+   These clauses apply only to products in both carts. To keep the existing account's quantity for those products, end the `insert` with `on conflict (user_id, product_id) do nothing`. To use the anonymous user's quantity, set `quantity = excluded.quantity`.
 
-  if (existingUser) {
-    // 5. Reassign entities tied to the anonymous user
-    // This step will vary based on your specific use case and data model
-    const { data: reassignData, error: reassignError } = await supabase
-      .from('your_table')
-      .update({ user_id: existingUser.id })
-      .eq('user_id', anonData.session.user.id)
+2. While the user is still anonymous, read their cart. If the read fails, or the cart is larger than one page of results, stop here, because signing in replaces the anonymous session. The API returns at most 1,000 rows by default and doesn't report an error when it truncates:
 
-    // 6. Implement your chosen conflict resolution strategy
-    // This could involve merging data, overwriting, or other custom logic
-    await resolveDataConflicts(anonData.session.user.id, existingUser.id)
-  }
-}
+   ```js
+   import { createClient } from '@supabase/supabase-js'
 
-// Helper function to resolve data conflicts (implement based on your strategy)
-async function resolveDataConflicts(anonymousUserId, existingUserId) {
-  // Implement your conflict resolution logic here
-  // This could involve ignoring the anonymous user's metadata, overwriting the existing user's metadata, or merging the data of both the anonymous and existing user.
-}
-```
+   const supabase = createClient('https://your-project-id.supabase.co', 'sb_publishable_...')
+
+   // ---cut---
+   const {
+     data: items,
+     count,
+     error,
+   } = await supabase.from('cart_items').select('product_id, quantity', { count: 'exact' })
+
+   if (error) throw error
+   if (count > items.length) throw new Error('The cart is larger than one page of results')
+   ```
+
+3. Sign in to the existing account. Replace `YOUR_EMAIL` and `YOUR_PASSWORD` with the account's credentials. If sign-in fails, stop here so nothing is written:
+
+   ```js
+   import { createClient } from '@supabase/supabase-js'
+
+   const supabase = createClient('https://your-project-id.supabase.co', 'sb_publishable_...')
+
+   // ---cut---
+   const { error } = await supabase.auth.signInWithPassword({
+     email: 'YOUR_EMAIL',
+     password: 'YOUR_PASSWORD',
+   })
+
+   if (error) throw error
+   ```
+
+4. Call the function with the cart that you read before signing in:
+
+   ```js
+   import { createClient } from '@supabase/supabase-js'
+
+   const supabase = createClient('https://your-project-id.supabase.co', 'sb_publishable_...')
+   const items = [{ product_id: 1, quantity: 2 }]
+
+   // ---cut---
+   const { error } = await supabase.rpc('merge_cart_items', { items })
+   ```
+
+The existing account's cart now holds the anonymous user's items, merged with its own. The anonymous user and their rows stay in your database until you delete them.
+
+## Verify
+
+To confirm that linking an identity converted the user, check the user after the session refreshes:
+
+1. Get the user from the refreshed session:
+
+   ```js
+   import { createClient } from '@supabase/supabase-js'
+
+   const supabase = createClient('https://your-project-id.supabase.co', 'sb_publishable_...')
+
+   // ---cut---
+   const {
+     data: { user },
+   } = await supabase.auth.getUser()
+   ```
+
+2. Check that `user.is_anonymous` is `false` and that `user.id` matches the anonymous user's ID.
 
 ## Next steps
 
 To keep going, use these pages:
 
 - [Restrict anonymous user access](/docs/guides/auth/auth-anonymous/access-control): write policies that treat a linked user as permanent.
-- [Identity linking](/docs/guides/auth/auth-identity-linking): manage the identities on a permanent user.
+- [Clean up anonymous users](/docs/guides/auth/auth-anonymous#clean-up-anonymous-users): delete anonymous users left behind after you copy their data to an existing account.
+
+## Related resources
+
+To read more about identities and the confirmation email, see these pages:
+
+- [Identity linking](/docs/guides/auth/auth-identity-linking): link and unlink the identities on a permanent user.
+- [Email templates](/docs/guides/auth/auth-email-templates): customize the change-email confirmation.

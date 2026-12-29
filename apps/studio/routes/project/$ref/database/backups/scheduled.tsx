@@ -1,5 +1,4 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { useParams } from 'common'
 import { DatabaseBackupIcon, InfoIcon } from 'lucide-react'
 import { Admonition } from 'ui-patterns/Admonition'
 import { PageContainer } from 'ui-patterns/PageContainer'
@@ -61,7 +60,7 @@ function DatabaseScheduledBackups() {
 }
 
 const ScheduledBackups = () => {
-  const { ref: projectRef } = useParams()
+  const { ref: projectRef } = Route.useParams()
 
   const {
     data: backups,

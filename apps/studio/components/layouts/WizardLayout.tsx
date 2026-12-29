@@ -2,7 +2,7 @@ import { PropsWithChildren } from 'react'
 
 import { withAuth } from '@/hooks/misc/withAuth'
 
-const WizardLayout = ({ children }: PropsWithChildren<{}>) => {
+export const WizardLayout = ({ children }: PropsWithChildren<{}>) => {
   return (
     <div className="flex w-full flex-col">
       <div className="overflow-auto">
@@ -15,5 +15,3 @@ const WizardLayout = ({ children }: PropsWithChildren<{}>) => {
 }
 
 export default withAuth(WizardLayout)
-
-export const WizardLayoutWithoutAuth = WizardLayout

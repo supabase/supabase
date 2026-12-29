@@ -14,10 +14,12 @@ type ProjectDetailResponse = components['schemas']['ProjectDetailResponse_Output
 export function mockProjectGrantContext({
   ref,
   slug = 'acme',
+  status = 'ACTIVE_HEALTHY',
   permissions = allPermissionsFor([slug]),
 }: {
   ref: string
   slug?: string
+  status?: ProjectDetailResponse['status']
   permissions?: PermissionsV2Response
 }) {
   const project: ProjectDetailResponse = {
@@ -37,7 +39,7 @@ export function mockProjectGrantContext({
     ref,
     region: 'us-east-1',
     restUrl: `https://${ref}.supabase.co`,
-    status: 'ACTIVE_HEALTHY',
+    status,
     subscription_id: 'subscription-1',
     updated_at: '2026-01-01T00:00:00.000Z',
   }

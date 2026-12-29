@@ -1,11 +1,9 @@
 // @vitest-environment jsdom
-import { QueryClient } from '@tanstack/react-query'
 import { waitFor } from '@testing-library/react'
 import { HttpResponse } from 'msw'
 import { beforeEach, describe, expect, expectTypeOf, test, vi } from 'vitest'
 
 import {
-  ensureGrant,
   getGrant,
   getWriteGrantToastMessage,
   getWriteGrantTooltip,
@@ -15,11 +13,10 @@ import {
   type GrantForVariants,
   type GrantResult,
 } from './grants'
-import { projectKeys } from '@/data/projects/keys'
 import type { ProjectDetailData } from '@/data/projects/project-detail-query'
 import { createMockOrganizationResponse } from '@/tests/helpers'
 import { customRenderHook } from '@/tests/lib/custom-render'
-import { addAPIMock, type APIErrorBody } from '@/tests/lib/msw'
+import { addAPIMock } from '@/tests/lib/msw'
 import { mockPermissions, mockPermissionsError } from '@/tests/lib/msw-permissions'
 import type { PermissionsV2Response } from '@/tests/lib/permissions-fixtures'
 import { createMockProfileContext } from '@/tests/lib/profile-helpers'
@@ -96,19 +93,6 @@ const BRANCH_PROJECT: ProjectDetailData = {
   status: 'ACTIVE_HEALTHY',
   subscription_id: 'subscription-1',
   updated_at: '2026-01-01T00:00:00.000Z',
-}
-
-function mockProjectDetail() {
-  addAPIMock({
-    method: 'get',
-    path: '/platform/projects/:ref',
-    response: ({ params }) =>
-      HttpResponse.json<ProjectDetailData>(
-        params.ref === BRANCH_PROJECT.ref
-          ? BRANCH_PROJECT
-          : { ...BRANCH_PROJECT, ref: String(params.ref), parent_project_ref: undefined }
-      ),
-  })
 }
 
 beforeEach(() => {
@@ -370,80 +354,6 @@ describe('useGrant', () => {
     const first = result.current
     rerender()
     expect(result.current).toBe(first)
-  })
-})
-
-describe('ensureGrant', () => {
-  const scope = { organizationSlug: ORG_SLUG, projectRef: 'proj' }
-
-  beforeEach(() => {
-    mockProjectDetail()
-  })
-
-  test('grants when permissions allow', async () => {
-    mockPermissions(permissionsFor({ permissions: ['branching_production_read'] }))
-
-    const result = await ensureGrant(new QueryClient(), BRANCHES, scope)
-
-    expect(result.status).toBe('granted')
-  })
-
-  test('denies when permissions are missing', async () => {
-    mockPermissions(permissionsFor())
-
-    expect(await ensureGrant(new QueryClient(), BRANCHES, scope)).toEqual({ status: 'denied' })
-  })
-
-  test('returns an error when permissions cannot be fetched', async () => {
-    mockPermissionsError({ message: 'Boom' })
-
-    const result = await ensureGrant(new QueryClient(), BRANCHES, scope)
-
-    expect(result).toMatchObject({ status: 'error', error: { message: 'Boom' } })
-  })
-
-  test('grants without fetching when self-hosted', async () => {
-    mocks.isPlatform = false
-
-    const result = await ensureGrant(new QueryClient(), BRANCHES, scope)
-
-    expect(result.status).toBe('granted')
-  })
-
-  test('fetches the project detail to resolve the parent ref', async () => {
-    mockPermissions(
-      permissionsFor({
-        role: 'member',
-        projects: [
-          { ref: 'parent-ref', role: 'developer', permissions: ['branching_production_read'] },
-        ],
-      })
-    )
-    const queryClient = new QueryClient()
-
-    const result = await ensureGrant(queryClient, BRANCHES, {
-      organizationSlug: ORG_SLUG,
-      projectRef: 'branch-ref',
-    })
-
-    expect(result.status).toBe('granted')
-    if (result.status === 'granted') expect(result.grant.projectRef).toBe('branch-ref')
-    expect(queryClient.getQueryData(projectKeys.detail('branch-ref'))).toMatchObject({
-      parent_project_ref: 'parent-ref',
-    })
-  })
-
-  test('returns an error when the project detail cannot be fetched', async () => {
-    mockPermissions(permissionsFor({ permissions: ['branching_production_read'] }))
-    addAPIMock({
-      method: 'get',
-      path: '/platform/projects/:ref',
-      response: () => HttpResponse.json<APIErrorBody>({ message: 'Boom' }, { status: 500 }),
-    })
-
-    const result = await ensureGrant(new QueryClient(), BRANCHES, scope)
-
-    expect(result).toMatchObject({ status: 'error', error: { message: 'Boom' } })
   })
 })
 

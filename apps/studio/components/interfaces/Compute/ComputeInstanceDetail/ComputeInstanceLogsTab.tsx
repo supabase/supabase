@@ -109,7 +109,6 @@ export const ComputeInstanceLogsTab = ({ instanceName, stream }: ComputeInstance
       {!isError && !isPending && (
         <div className="relative flex flex-1 flex-col grow overflow-auto">
           <LogTable
-            projectRef={projectRef ?? ''}
             columnRenderers={ComputeLogsColumnRender}
             data={logs ?? []}
             isLoading={isPending}

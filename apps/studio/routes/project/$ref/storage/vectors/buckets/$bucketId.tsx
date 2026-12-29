@@ -18,13 +18,23 @@ import {
   PageHeaderSummary,
   PageHeaderTitle,
 } from 'ui-patterns/PageHeader'
+import { z } from 'zod'
 
 import { BUCKET_TYPES } from '@/components/interfaces/Storage/Storage.constants'
 import { useSelectedVectorBucket } from '@/components/interfaces/Storage/VectorBuckets/useSelectedVectorBuckets'
 import { VectorBucketDetails } from '@/components/interfaces/Storage/VectorBuckets/VectorBucketDetails'
 import { DocsButton } from '@/components/ui/DocsButton'
+import { searchBoolean, searchString } from '@/lib/search-params'
+
+const vectorBucketDetailsSearchSchema = z.object({
+  delete: searchBoolean(),
+  newTable: searchBoolean(),
+  deleteTable: searchString(),
+  initForeignSchema: searchBoolean(),
+})
 
 export const Route = createFileRoute('/project/$ref/storage/vectors/buckets/$bucketId')({
+  validateSearch: vectorBucketDetailsSearchSchema,
   component: VectorsBucketPage,
   staticData: {
     storageLayoutTitle: 'Buckets',
@@ -44,7 +54,7 @@ function VectorsBucketPage() {
       toast.info(`Bucket "${bucketId}" does not exist in your project`)
       void navigate({ to: '/project/$ref/storage/vectors', params: { ref } })
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
   }, [isSuccess])
 
   return (

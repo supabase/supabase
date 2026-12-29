@@ -15,14 +15,16 @@
 # What it never touches: .env values you set, docker-compose.override.yml, and
 # the data directories (volumes/db/data, volumes/storage, etc.). New keys from
 # .env.example are appended to your .env; existing values are kept as-is.
+# Write .env assignments as KEY=value at the start of a line, as in
+# .env.example. The updater stops if it finds any other form.
 #
 # By default it updates to the latest self-hosted/v* release tag (or 'master'
-# until the first tag exists). Pass --to to pin a specific tag/branch.
+# until the first tag exists). Pass --to to pin a specific tag.
 #
 # Usage:
 #   sh update.sh                       # update to the latest release tag
 #   sh update.sh --dry-run             # show what would change, write nothing
-#   sh update.sh --to <tag>            # update to a specific tag/branch
+#   sh update.sh --to <tag>            # update to a specific tag
 #   sh update.sh --from <ref>          # base to merge from (if no .supabase-version)
 #   sh update.sh --yes                 # don't prompt, even on breaking changes
 #
@@ -65,6 +67,17 @@ cd "$(dirname "$0")"
 # .git/ is excluded here only - never listed in .gitignore.
 #
 # .env is never 3-way merged: append missing keys from .env.example only.
+#
+# Conflicts are handled without any saved state, on purpose:
+#   - A conflicted run does not advance the stamp and records nothing else. The
+#     markers in the files are the only state, so restoring a backup or
+#     abandoning an update cannot leave a stale record behind.
+#   - The cost: a plain re-run merges from the old base again, which recreates
+#     any conflict whose resolution kept a local edit. The way to finish is
+#     --from <target> --to <target>, which the script prints.
+#   - check_unresolved_conflicts matches only the labeled marker lines this
+#     script writes. A bare "=======" is a valid line in vendor files such as
+#     Markdown, so it is not treated as a leftover marker.
 
 # --- globals (set during main) -----------------------------------------------
 
@@ -77,6 +90,9 @@ TO_REF=""
 FROM_REF=""
 
 TARGET_REF=""
+TARGET_SHA=""
+FETCHED_SHA=""
+STAMP_REF=""
 BASE_REF=""
 BASE_VER=""
 TARGET_VER=""
@@ -152,6 +168,18 @@ env_has_key() {
     grep -qE "^[[:space:]]*#?[[:space:]]*$1=" "$2" 2>/dev/null
 }
 
+# Compose also reads "KEY = value", "KEY: value", "export KEY=value" and
+# indented keys. The self-hosted scripts match "^KEY=" only, so they would add
+# a second assignment for such a key, and Compose uses the last one.
+check_env_assignment_format() {
+    # -o prints the key only: values can contain secrets.
+    _bad=$(grep -noE '^[[:space:]]*(export[[:space:]]+)?[A-Za-z_][A-Za-z0-9_]*[[:space:]]*[=:]' .env | \
+        grep -vE '^[0-9]+:[A-Za-z_][A-Za-z0-9_]*=$') || return 0
+    warn "Unsupported .env assignment format (line:key):"
+    printf '%s\n' "$_bad" | sed 's/^/    /' >&2
+    die "Write each of these as KEY=value at the start of the line, then re-run the updater."
+}
+
 record() { printf '%s:%s\n' "$1" "$2" >> "$REPORT"; }
 
 count_status() { grep -cE "^$1:" "$REPORT" 2>/dev/null || true; }
@@ -163,11 +191,12 @@ list_status() {
 # --- upstream snapshots ------------------------------------------------------
 
 _sparse_init() {
-    git -C "$1" init -q
-    git -C "$1" remote add origin "$REPO_URL"
-    git -C "$1" config core.sparseCheckout true
-    git -C "$1" sparse-checkout init --cone >/dev/null 2>&1
-    git -C "$1" sparse-checkout set docker >/dev/null 2>&1
+    # 'git sparse-checkout init' is deprecated and may be removed from git.
+    git -C "$1" init -q && \
+        git -C "$1" remote add origin "$REPO_URL" && \
+        git -C "$1" config core.sparseCheckout true && \
+        git -C "$1" sparse-checkout init --cone >/dev/null 2>&1 && \
+        git -C "$1" sparse-checkout set docker >/dev/null 2>&1
 }
 
 # fetch_snapshot <ref> <dest_dir>
@@ -176,13 +205,15 @@ _sparse_init() {
 fetch_snapshot() {
     _ref="$1"
     _dest="$2"
-    _work=$(mktemp -d "$TMP_ROOT/fetch.XXXXXX")
-    if _sparse_init "$_work" \
-        && git -C "$_work" fetch --depth=1 --filter=blob:none -q origin "$_ref" 2>/dev/null \
-        && git -C "$_work" checkout -q FETCH_HEAD 2>/dev/null \
-        && [ -d "$_work/docker" ]; then
-        mkdir -p "$_dest"
-        cp -rf "$_work/docker/." "$_dest/"
+    _work=$(mktemp -d "$TMP_ROOT/fetch.XXXXXX") || return 1
+    # The caller tests our exit status, so set -e cannot stop a failed copy.
+    if _sparse_init "$_work" && \
+       git -C "$_work" fetch --depth=1 --filter=blob:none -q origin "$_ref" 2>/dev/null && \
+       git -C "$_work" checkout -q FETCH_HEAD 2>/dev/null && \
+       [ -d "$_work/docker" ] && \
+       FETCHED_SHA=$(git -C "$_work" rev-parse HEAD) && \
+       mkdir -p "$_dest" && \
+       cp -rf "$_work/docker/." "$_dest/"; then
         rm -rf "$_work"
     else
         rm -rf "$_work"
@@ -190,8 +221,11 @@ fetch_snapshot() {
     fi
 }
 
+# Highest self-hosted/v* tag on the remote, or empty when the remote has none.
+# Returns non-zero (printing nothing) when the remote can't be reached.
 latest_release_tag() {
-    git ls-remote --tags --refs "$REPO_URL" 2>/dev/null \
+    _refs=$(git ls-remote --tags --refs "$REPO_URL" 2>/dev/null) || return 1
+    printf '%s\n' "$_refs" \
         | sed 's#^.*refs/tags/##' \
         | grep -E '^self-hosted/v[0-9]' \
         | sort -V | tail -n1
@@ -234,7 +268,9 @@ resolve_target_ref() {
         TARGET_REF="$TO_REF"
         return
     fi
-    TARGET_REF=$(latest_release_tag)
+    if ! TARGET_REF=$(latest_release_tag); then
+        die "Could not reach $REPO_URL to look up release tags. Check your network and retry, or pass --to <tag>."
+    fi
     if [ -n "$TARGET_REF" ]; then
         log "Latest release tag: $TARGET_REF"
     else
@@ -283,6 +319,7 @@ fetch_snapshots() {
     log "Fetching target snapshot ($TARGET_REF)"
     fetch_snapshot "$TARGET_REF" "$TARGET_DIR" \
         || die "Could not fetch target snapshot '$TARGET_REF' from $REPO_URL"
+    TARGET_SHA="$FETCHED_SHA"
 
     if [ "$REPORT_ONLY" = "1" ]; then
         return
@@ -405,6 +442,32 @@ take_backup() {
 
 # --- vendor file merge -------------------------------------------------------
 
+# Conflict markers left by an earlier run (see the labels in merge_one_file)
+# must be resolved first: merging such a file again nests the markers, and
+# stamping over it records an update that is not finished.
+check_unresolved_conflicts() {
+    _unresolved=""
+    _ref=""
+    while IFS= read -r f; do
+        [ -f "$f" ] || continue
+        grep -qE '^(<<<<<<< yours \(|>>>>>>> new \()' "$f" 2>/dev/null || continue
+        is_excluded "$f" && continue
+        _unresolved="$_unresolved    $f
+"
+        [ -n "$_ref" ] || _ref=$(tr -d '\r' < "$f" | sed -n 's/^>>>>>>> new (\(.*\))$/\1/p' | head -n1)
+    done <<EOF
+$( { list_files "$BASE_DIR"; list_files "$TARGET_DIR"; } | sort -u )
+EOF
+    [ -n "$_unresolved" ] || return 0
+
+    warn "Conflict markers from an earlier update are still in:"
+    printf '%s' "$_unresolved" >&2
+    _ref="${_ref:-<release>}"
+    warn "Resolve them, then record that update with:"
+    warn "    sh $SELF_NAME --from $_ref --to $_ref"
+    die "Nothing was modified."
+}
+
 apply_file() {
     [ "$DRY_RUN" = "1" ] && return 0
     _dir=$(dirname "$1")
@@ -454,7 +517,7 @@ merge_one_file() {
     fi
 
     if git merge-file -p -q \
-        -L "yours ($f)" -L "base" -L "new ($TARGET_REF)" \
+        -L "yours ($f)" -L "base" -L "new ($STAMP_REF)" \
         "$u" "$base_for_merge" "$t" > "$merged" 2>/dev/null; then
         [ "$DRY_RUN" != "1" ] && cp -f "$merged" "$u"
         record "merged-clean" "$f"
@@ -605,7 +668,7 @@ write_stamp() {
     {
         echo "# Supabase self-hosted version stamp. Managed by setup.sh / update.sh."
         echo "# Do not commit or edit by hand. Records the ref this deployment was based on."
-        echo "ref=$TARGET_REF"
+        echo "ref=$STAMP_REF"
     } > "$STAMP_FILE"
 }
 
@@ -635,6 +698,7 @@ done
 command -v git >/dev/null 2>&1 || die "git is required but was not found on PATH."
 command -v jq >/dev/null 2>&1 || die "jq is required but was not found on PATH."
 
+check_env_assignment_format
 resolve_target_ref
 resolve_base_ref
 TARGET_VER=$(normalize_version "$TARGET_REF")
@@ -649,6 +713,10 @@ GATE_REPORT="$TMP_ROOT/gate_report"
 trap 'rm -rf "$TMP_ROOT"' EXIT INT TERM
 
 fetch_snapshots
+# Record a release tag by name and anything else by its commit. A ref that is
+# not a release tag can move, and the next update would merge from its new tip.
+STAMP_REF="$TARGET_REF"
+[ -n "$TARGET_VER" ] || STAMP_REF="$TARGET_SHA"
 load_ignore_file
 
 if [ "$REPORT_ONLY" = "1" ]; then
@@ -663,6 +731,7 @@ if [ "$REPORT_ONLY" = "1" ]; then
     exit 0
 fi
 
+check_unresolved_conflicts
 build_gate_report
 confirm_gate
 
@@ -682,7 +751,8 @@ if [ "$(count_status CONFLICT)" != "0" ] || [ "$(count_status merge-failed)" != 
     warn "Update applied WITH CONFLICTS. Resolve the files listed above (remove the"
     warn "<<<<<<< ======= >>>>>>> markers, or fix the files git could not merge)"
     warn "before starting the stack."
-    warn "The version stamp was NOT advanced; it will update on your next clean run."
+    warn "The version stamp was NOT advanced. After resolving, record this update with:"
+    warn "    sh $SELF_NAME --from $STAMP_REF --to $STAMP_REF"
     warn "Exiting with status 2."
     exit 2
 fi

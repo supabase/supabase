@@ -92,7 +92,7 @@ function SignInMfaPage() {
         setLoading(false)
         void navigate({ to: '/sign-in', search: true })
       })
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
   }, [])
 
   if (loading) {

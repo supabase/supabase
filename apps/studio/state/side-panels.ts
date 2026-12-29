@@ -1,6 +1,4 @@
-import { proxy, snapshot, useSnapshot } from 'valtio'
-
-export type SidePanelTypeProps = 'VERCEL_CONNECTIONS' | 'GITHUB_CONNECTIONS'
+import { proxy, useSnapshot } from 'valtio'
 
 export const sidePanelsState = proxy({
   /**
@@ -16,8 +14,6 @@ export const sidePanelsState = proxy({
     sidePanelsState.vercelConnectionsIntegrationId = id
   },
 })
-
-export const getSidePanelsState = () => snapshot(sidePanelsState)
 
 export const useSidePanelsStateSnapshot = (options?: Parameters<typeof useSnapshot>[1]) =>
   useSnapshot(sidePanelsState, options)

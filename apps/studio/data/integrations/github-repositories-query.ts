@@ -15,9 +15,6 @@ export async function getGitHubRepositories(signal?: AbortSignal) {
 }
 
 export type GitHubRepositoriesData = Awaited<ReturnType<typeof getGitHubRepositories>>
-export type ProjectGitHubRepositoryConnectionsData = Awaited<
-  ReturnType<typeof getGitHubRepositories>
->
 export type GitHubRepositoriesError = StudioError
 
 export const useGitHubRepositoriesQuery = <TData = GitHubRepositoriesData>({

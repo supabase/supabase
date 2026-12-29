@@ -13,7 +13,7 @@ const customRenderers: CustomSectionRenderers = {
   tweets: TweetsSection,
 }
 
-// eslint-disable-next-line
+// oxlint-disable-next-line
 export default function GoPageRenderer({ page }: { page: GoPage }) {
   const isLight = 'theme' in page && page.theme === 'light'
 

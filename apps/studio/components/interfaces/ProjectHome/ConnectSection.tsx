@@ -1,10 +1,10 @@
 import { useNavigate } from '@tanstack/react-router'
 import { ChevronRightIcon } from 'lucide-react'
-import { parseAsBoolean, parseAsString, useQueryState } from 'nuqs'
 import { Card, CardContent, cn } from 'ui'
 
 import { useAvailableConnectModes } from '../ConnectSheet/useAvailableConnectModes'
 import { CONNECT_ACTIONS } from './ConnectSection.config'
+import { useOpenConnectSheet } from '@/components/interfaces/ConnectSheet/useOpenConnectSheet'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { BASE_PATH, PROJECT_STATUS } from '@/lib/constants'
 import { navigateToUrl } from '@/lib/navigation'
@@ -16,8 +16,7 @@ export const ConnectSection = () => {
   const { data: selectedProject } = useSelectedProjectQuery()
   const { setConnectSheetSource } = useAppStateSnapshot()
   const track = useTrack()
-  const [, setShowConnect] = useQueryState('showConnect', parseAsBoolean.withDefault(false))
-  const [, setConnectTab] = useQueryState('connectTab', parseAsString)
+  const openConnectSheet = useOpenConnectSheet()
 
   const isActiveHealthy = selectedProject?.status === PROJECT_STATUS.ACTIVE_HEALTHY
 
@@ -30,9 +29,8 @@ export const ConnectSection = () => {
     track('home_connect_action_clicked', { mode: action.id })
 
     if (action.mode) {
-      setConnectTab(action.mode)
       setConnectSheetSource('connect_section')
-      setShowConnect(true)
+      openConnectSheet({ connectTab: action.mode })
       return
     }
 

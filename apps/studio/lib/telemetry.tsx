@@ -29,7 +29,7 @@ const getStudioPageEventSharedProperties = (event: TelemetryEvent, pathname?: st
 export function Telemetry() {
   // Although this is "technically" breaking the rules of hooks
   // IS_PLATFORM never changes within a session, so this won't cause any issues
-  // eslint-disable-next-line react-hooks/rules-of-hooks
+  // oxlint-disable-next-line react/rules-of-hooks
   const { hasAcceptedConsent } = IS_PLATFORM ? useConsentToast() : { hasAcceptedConsent: true }
 
   // Get org from selected organization query because it's not
@@ -90,6 +90,7 @@ export function Telemetry() {
       hasAcceptedConsent={hasAcceptedConsent}
       enabled={IS_PLATFORM}
       organizationSlug={organization?.slug}
+      projectRef={projectRef}
       sessionReplay={IS_SESSION_REPLAY_ENABLED ? SESSION_REPLAY_CONFIG : undefined}
       getEventSharedProperties={getStudioPageEventSharedProperties}
     />

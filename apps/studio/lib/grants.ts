@@ -1,15 +1,11 @@
-import type { QueryClient } from '@tanstack/react-query'
 import { fgaRequirements, type FgaGuardedEndpoint } from 'api-types'
 import { useIsLoggedIn } from 'common'
 import { useMemo } from 'react'
 
-import { classifyError } from '@/data/error-classification'
 import {
-  permissionsQueryOptionsV2,
   usePermissionsQueryV2,
   type PermissionsV2Data,
 } from '@/data/permissions/permissions-query-v2'
-import { prefetchProjectDetail } from '@/data/projects/project-detail-query'
 import { doPermissionsCheckV2, usePermissionScopeV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { IS_PLATFORM } from '@/lib/constants'
 import type { StudioError } from '@/lib/errors/studio-errors'
@@ -213,47 +209,4 @@ export function useGrant<E extends FgaGuardedEndpoint, const V extends VariantOf
     projectRef,
     permissionsProjectRef,
   ])
-}
-
-async function resolveGrantScope(
-  queryClient: QueryClient,
-  scope: GrantScope & { permissionsProjectRef?: string | null }
-): Promise<ResolvedGrantScope> {
-  const { permissionsProjectRef, projectRef } = scope
-  if (permissionsProjectRef !== undefined) return { ...scope, permissionsProjectRef }
-  if (!IS_PLATFORM || typeof projectRef !== 'string') {
-    return { ...scope, permissionsProjectRef: projectRef }
-  }
-
-  const project = await prefetchProjectDetail(queryClient, { ref: projectRef })
-  return { ...scope, permissionsProjectRef: project.parent_project_ref ?? projectRef }
-}
-
-/**
- * Imperative counterpart of `useGrant` for prefetching and callbacks. Reuses fresh cached
- * permissions and project details, fetching them otherwise. Pass `permissionsProjectRef` to skip
- * resolving a branch's parent project.
- */
-export async function ensureGrant<
-  E extends FgaGuardedEndpoint,
-  const V extends VariantOf<E> = never,
->(
-  queryClient: QueryClient,
-  endpoint: E,
-  scope: GrantScope & { permissionsProjectRef?: string | null },
-  opts?: { variant?: V }
-): Promise<
-  | { status: 'granted'; grant: Grant<E, V> }
-  | { status: 'denied' }
-  | { status: 'error'; error: StudioError }
-> {
-  try {
-    const [permissions, resolvedScope] = await Promise.all([
-      IS_PLATFORM ? queryClient.fetchQuery(permissionsQueryOptionsV2()) : undefined,
-      resolveGrantScope(queryClient, scope),
-    ])
-    return getGrant(permissions, endpoint, resolvedScope, opts)
-  } catch (error) {
-    return { status: 'error', error: classifyError(error) }
-  }
 }

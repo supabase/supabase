@@ -30,7 +30,7 @@ export const ReferencePageShell = ({ menuId, navigation, children }: ReferencePa
         </RightRailOnDesktop>
       }
     >
-      <LayoutMainContent className="layout-v2:pt-6">{children}</LayoutMainContent>
+      <LayoutMainContent className="pt-6">{children}</LayoutMainContent>
     </SidebarSkeleton>
   </ReferenceContentScrollHandler>
 )

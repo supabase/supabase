@@ -8,8 +8,8 @@ import {
   PageHeaderTitle,
 } from 'ui-patterns/PageHeader'
 
-import { SignInMethods } from '@/components/interfaces/Account/Preferences/SignInMethods'
 import { getPrimarySecurityAction } from '@/components/interfaces/Account/Security/Security.utils'
+import { SignInMethods } from '@/components/interfaces/Account/Security/SignInMethods'
 import { TOTPFactors } from '@/components/interfaces/Account/TOTPFactors'
 import { useAccountRecovery } from '@/hooks/misc/useAccountRecovery'
 

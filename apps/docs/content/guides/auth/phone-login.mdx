@@ -1,25 +1,28 @@
 ---
-title: 'Phone sign-in'
-description: 'Learn about signing in to your platform using SMS one-time passwords.'
+title: 'Enable phone sign-in'
+description: 'Enable phone sign-in for your Supabase project, send users a one-time password by SMS or WhatsApp, and verify it so they can sign in without a password.'
 ---
 
-Phone sign-in is a method of authentication that allows users to sign in to a website or application without using a password. The user authenticates through a one-time password (OTP) sent via a channel (SMS or WhatsApp).
+Let users sign in with a one-time password (OTP) sent to their phone, with no password to create or remember. Enable phone sign-in, send the code, and verify it to start a session.
+
+## Overview
 
 <Admonition type="note">
 
-At this time, `WhatsApp` is only supported as a channel for the Twilio and Twilio Verify Providers.
+WhatsApp is supported only as a channel for the Twilio and Twilio Verify providers.
 
 </Admonition>
 
 Users can also sign in with their phones using Native Mobile Login with the built-in identity provider. For Native Mobile Login with Android and iOS, see the [social sign-in guides](/docs/guides/auth/social-sign-in).
 
-Phone OTP sign-in can:
-
-- Improve the user experience by not requiring users to create and remember a password
-- Increase security by reducing the risk of password-related security breaches
-- Reduce support burden of dealing with password resets and other password-related flows
-
 <$Partial path="cost_warning.mdx" />
+
+## Prerequisites
+
+Before you enable phone sign-in, you need:
+
+- A Supabase project. For local development, set up the [Supabase CLI](/docs/guides/local-development/cli/getting-started).
+- An account with a supported SMS provider: MessageBird, Twilio, Vonage, or TextLocal (community-supported).
 
 ## Enabling phone sign-in
 
@@ -27,13 +30,13 @@ Enable phone authentication on the [Auth Providers page](/dashboard/project/_/au
 
 For self-hosted projects or local development, use the [configuration file](/docs/guides/local-development/cli/config#auth.sms.enable_signup). See the configuration variables namespaced under `auth.sms`.
 
-You also need to set up an SMS provider. Each provider has its own configuration. Supported providers include MessageBird, Twilio, Vonage, and TextLocal (community-supported).
+Each SMS provider has its own configuration:
 
 <AuthSmsProviderConfig />
 
 By default, a user can only request an OTP once every <SharedData data="config">auth.rate_limits.otp.period</SharedData> and they expire after <SharedData data="config">auth.rate_limits.otp.validity</SharedData>.
 
-To test phone sign-in without sending SMS, [add test phone numbers with fixed codes](/docs/guides/auth/testing-auth-flows#test-phone-sign-in-with-test-numbers).
+To test phone sign-in without sending SMS, [add test phone numbers with fixed codes](/docs/guides/auth/testing-auth-flows#test-phone-sign-in-with-test-numbers). Test numbers still need an enabled SMS provider, but placeholder credentials work.
 
 ## Signing in with phone OTP
 
@@ -246,74 +249,18 @@ The access token can be sent in the Authorization header as a Bearer token for a
 
 ## Updating a phone number
 
-To update a user's phone number, the user must be signed in. Call [`updateUser()`](/docs/reference/javascript/auth-updateuser) with their phone number:
+To change the phone number on a signed-in user's account, see [Update a phone number](/docs/guides/auth/phone-login/update-phone-number).
 
-<Tabs
-  scrollable
-  size="small"
-  type="underlined"
-  defaultActiveId="js"
-  queryGroup="language"
->
-<TabPanel id="js" label="JavaScript">
+## Next steps
 
-```js
-import { createClient } from '@supabase/supabase-js'
+To keep going, use these pages:
 
-const supabase = createClient('https://your-project-id.supabase.co', 'sb_publishable_...')
+- [Phone multi-factor authentication](/docs/guides/auth/auth-mfa/phone): add an SMS code as a second factor.
+- [Rate limits](/docs/guides/auth/rate-limits): see how often users can request a code.
 
-// ---cut---
-const { data, error } = await supabase.auth.updateUser({
-  phone: '123456789',
-})
-```
+## Related resources
 
-</TabPanel>
-<$Show if="sdk:swift">
-<TabPanel id="swift" label="Swift">
+To read more about this task, see these pages:
 
-```swift
-try await supabase.auth.updateUser(
-  user: UserAttributes(
-    phone: "123456789"
-  )
-)
-```
-
-</TabPanel>
-</$Show>
-<$Show if="sdk:kotlin">
-<TabPanel id="kotlin" label="Kotlin">
-
-```kotlin
-supabase.auth.updateUser {
-    phone = "123456789"
-}
-```
-
-</TabPanel>
-</$Show>
-<$Show if="sdk:python">
-<TabPanel id="python" label="Python">
-
-```python
-response = supabase.auth.update_user({
-  'phone': '123456789',
-})
-```
-
-</TabPanel>
-</$Show>
-<$Show if="sdk:csharp">
-<TabPanel id="csharp" label="C#">
-
-```c#
-var response = await supabase.Auth.Update(new UserAttributes { Phone = "123456789" });
-```
-
-</TabPanel>
-</$Show>
-</Tabs>
-
-The user receives an SMS with a 6-digit pin that you must [verify](#verifying-a-phone-otp) within 60 seconds.
-Use the `phone_change` type when calling `verifyOTP` to update a user’s phone number.
+- [Test auth flows](/docs/guides/auth/testing-auth-flows#test-phone-sign-in-with-test-numbers): sign in with a fixed code instead of sending an SMS.
+- [Send SMS hook](/docs/guides/auth/auth-hooks/send-sms-hook): send codes through a provider that Auth doesn't support natively.

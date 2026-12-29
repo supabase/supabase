@@ -22,15 +22,6 @@ export interface ComputeInstanceSnippets {
   python: string
 }
 
-export const EXAMPLE_COMPUTE_INSTANCE: Omit<ComputeInstanceSnippetInput, 'endpoint' | 'protocol'> =
-  {
-    name: 'my-instance',
-    runtime: 'node',
-    size: '2gb-1vcpu',
-    access: 'public',
-    instances: 1,
-  }
-
 const safeName = (name: string) => (name.trim().length > 0 ? name.trim() : 'my-instance')
 
 export function buildComputeInstanceSnippets(

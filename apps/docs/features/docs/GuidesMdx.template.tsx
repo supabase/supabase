@@ -1,6 +1,5 @@
 import Breadcrumbs from '~/components/Breadcrumbs'
 import { GuidePageLinks, GuidesSidebar } from '~/components/GuidesSidebar'
-import { LayoutSwitchButton } from '~/features/DocsLayout/LayoutSwitchButton'
 import { GuideTocMenu, TocAnchorsProvider } from '~/features/docs/GuidesMdx.client'
 import { MDXRemoteBase } from '~/features/docs/MdxBase'
 import type { WithRequired } from '~/features/helpers.types'
@@ -15,7 +14,7 @@ import { SerializeOptions } from '~/types/next-mdx-remote-serialize'
 import { Clock } from 'lucide-react'
 import { type ReactNode } from 'react'
 import ReactMarkdown from 'react-markdown'
-import { cn, IconGitHubSolid } from 'ui'
+import { cn } from 'ui'
 
 const EDIT_LINK_SYMBOL = Symbol('edit link')
 interface EditLink {
@@ -133,8 +132,7 @@ const GuideTemplate = ({
             'relative',
             'transition-all ease-out',
             'duration-100',
-            'col-span-12 md:col-span-8',
-            'layout-v2:md:col-span-12 layout-v2:w-full layout-v2:max-w-docs-content layout-v2:mx-auto'
+            'col-span-12 w-full max-w-docs-content mx-auto'
           )}
         >
           {techArticleJsonLd && (
@@ -152,7 +150,7 @@ const GuideTemplate = ({
           <div
             className={cn(
               'mb-12 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-sm',
-              'layout-v2:lg:hidden'
+              'lg:hidden'
             )}
           >
             <Breadcrumbs />
@@ -182,49 +180,16 @@ const GuideTemplate = ({
               <MDXRemoteBase source={content} options={mdxOptions} customPreprocess={(x) => x} />
             )}
             {children}
-
-            <footer className="mt-16 not-prose layout-v2:lg:hidden">
-              <a
-                href={editHref}
-                className={cn(
-                  'hidden md:flex layout-v2:hidden',
-                  'relative w-fit',
-                  'items-center gap-1.5',
-                  'text-sm text-tertiary-foreground hover:text-foreground',
-                  'transition-colors',
-                  'after:absolute after:-inset-y-3 after:inset-x-0'
-                )}
-                target="_blank"
-                rel="noreferrer noopener edit"
-              >
-                <IconGitHubSolid size={14} aria-hidden />
-                Edit this page
-              </a>
-              <div className="flex flex-col md:hidden layout-v2:md:flex">
-                <LayoutSwitchButton className="mb-3 pl-2.5 md:self-start" />
-                <GuidePageLinks editHref={editHref} className="border-t py-2 pl-3" />
-              </div>
-            </footer>
           </article>
+          <footer className="mt-16 lg:hidden">
+            <GuidePageLinks editHref={editHref} className="border-t py-2 pl-3" />
+          </footer>
         </div>
         <GuidesSidebar
           video={meta?.tocVideo}
           videoTitle={meta?.title ? mdToPlainText(meta.title) : undefined}
           hideToc={hideToc}
           editHref={editHref}
-          className={cn(
-            'hidden md:flex',
-            'md:col-span-3 md:col-start-10',
-            'self-start',
-            'sticky',
-            /**
-             * --header-height: height of nav
-             * 3rem: content padding
-             */
-            'top-[calc(var(--header-height)+3rem)]',
-            // 4rem accounts for 3rem of top padding + 1rem of extra breathing room
-            'max-h-[calc(100vh-var(--header-height)-4rem)]'
-          )}
         />
       </div>
     </TocAnchorsProvider>

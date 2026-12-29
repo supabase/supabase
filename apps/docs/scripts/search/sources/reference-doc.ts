@@ -168,8 +168,7 @@ export class OpenApiReferenceLoader extends ReferenceLoader<Partial<enrichedOper
 
 export class OpenApiReferenceSource extends ReferenceSource<Partial<enrichedOperation>> {
   formatSection(specOperation: enrichedOperation, _: ICommonItem) {
-    const { summary, description, operation, path, tags, parameters, responses, operationId } =
-      specOperation
+    const { summary, description, operation, path, tags, parameters, operationId } = specOperation
     return JSON.stringify({
       summary,
       description,
@@ -177,7 +176,6 @@ export class OpenApiReferenceSource extends ReferenceSource<Partial<enrichedOper
       path,
       tags,
       parameters,
-      responses,
       operationId,
     })
   }

@@ -99,5 +99,5 @@ export const config: VercelConfig = buildConfig()
 // Belt-and-braces: local @vercel/config CLI reads module.default, but the
 // docs claim Vercel's platform looks for a named `config` export. Export
 // both so whichever path runs wins.
-// eslint-disable-next-line no-restricted-exports
+// oxlint-disable-next-line no-restricted-exports
 export default config

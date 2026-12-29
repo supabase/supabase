@@ -8,7 +8,7 @@
   "scripts": {
     "preinstall": "npx only-allow pnpm",
     "clean": "rimraf .turbo tsconfig.tsbuildinfo",
-    "gen:types": "supabase gen types typescript --local >| ./database-types.ts",
+    "gen:types": "supabase gen types typescript >| ./database-types.ts",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },
@@ -31,7 +31,6 @@
     "@types/node": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
-    "@typescript/native": "catalog:",
     "@vitest/coverage-v8": "catalog:",
     "@vitest/ui": "catalog:",
     "lucide-react": "catalog:",

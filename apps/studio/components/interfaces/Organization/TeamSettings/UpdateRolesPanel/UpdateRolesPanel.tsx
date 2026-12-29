@@ -31,6 +31,7 @@ import { canManageRole, getAssignableRoleIds, getOrgRole } from '../TeamSettings
 import { UpdateRolesConfirmationModal } from './UpdateRolesConfirmationModal'
 import {
   formatMemberRoleToProjectRoleConfiguration,
+  getEmptyConfigurationNoAccessRoleId,
   hasRoleConfigurationChanges,
   ProjectRoleConfiguration,
 } from './UpdateRolesPanel.utils'
@@ -85,9 +86,11 @@ export const UpdateRolesPanel = ({ visible, member, onClose }: UpdateRolesPanelP
 
   const originalConfiguration =
     allRoles !== undefined ? formatMemberRoleToProjectRoleConfiguration(member, allRoles) : []
+  const noAccessRoleId = getEmptyConfigurationNoAccessRoleId(member, allRoles)
   const projectsRoleConfiguration = draft?.configuration ?? originalConfiguration
   const hasExternalChanges =
-    draft !== null && hasRoleConfigurationChanges(draft.baseline, originalConfiguration)
+    draft !== null &&
+    hasRoleConfigurationChanges(draft.baseline, originalConfiguration, noAccessRoleId)
   const originalConfigurationType =
     originalConfiguration.length === 1 &&
     !!orgScopedRoles.find((r) => r.id === originalConfiguration[0].roleId)
@@ -96,7 +99,7 @@ export const UpdateRolesPanel = ({ visible, member, onClose }: UpdateRolesPanelP
 
   const isApplyingRoleToAllProjects =
     projectsRoleConfiguration.length === 1 && projectsRoleConfiguration[0]?.ref === undefined
-  const canSaveRoles = projectsRoleConfiguration.length > 0
+  const canSaveRoles = projectsRoleConfiguration.length > 0 || noAccessRoleId !== undefined
 
   const lowerPermissionsRole = orgScopedRoles.find((r) => r.name === 'Developer')?.id
 
@@ -105,7 +108,8 @@ export const UpdateRolesPanel = ({ visible, member, onClose }: UpdateRolesPanelP
   ).length
   const hasNoChanges = !hasRoleConfigurationChanges(
     originalConfiguration,
-    projectsRoleConfiguration
+    projectsRoleConfiguration,
+    noAccessRoleId
   )
 
   const getRoleForProject = (project: ProjectRoleConfiguration) =>
@@ -128,7 +132,7 @@ export const UpdateRolesPanel = ({ visible, member, onClose }: UpdateRolesPanelP
   const updateDraft = (next: ProjectRoleConfiguration[]) => {
     setDraft((current) => {
       const baseline = current?.baseline ?? originalConfiguration
-      if (!hasRoleConfigurationChanges(baseline, next)) {
+      if (!hasRoleConfigurationChanges(baseline, next, noAccessRoleId)) {
         return null
       }
       return { baseline, configuration: next }
@@ -253,7 +257,17 @@ export const UpdateRolesPanel = ({ visible, member, onClose }: UpdateRolesPanelP
                 />
               )}
 
-              {projectsRoleConfiguration.length === 0 && (
+              {projectsRoleConfiguration.length === 0 && noAccessRoleId !== undefined && (
+                <Admonition className="shrink-0">
+                  <span className="text-sm">
+                    {hasNoChanges
+                      ? "This member has no access to the organization's projects."
+                      : "This member will have no access to the organization's projects."}
+                  </span>
+                </Admonition>
+              )}
+
+              {projectsRoleConfiguration.length === 0 && noAccessRoleId === undefined && (
                 <Alert>
                   <WarningIcon />
                   <AlertTitle>Team members need to be assigned at least one role</AlertTitle>

@@ -36,10 +36,6 @@ const SCHEMA = z.object({
   description: z.string().trim(),
 })
 
-export interface CreatePublishableAPIKeyDialogProps {
-  projectRef: string
-}
-
 export const CreatePublishableAPIKeyDialog = () => {
   const { ref: projectRef } = useParams()
   const formRef = useRef<HTMLFormElement>(null)

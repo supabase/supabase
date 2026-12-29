@@ -1,5 +1,4 @@
 import { useQuery } from '@tanstack/react-query'
-import type { components } from 'api-types'
 
 import { platformAppKeys } from './keys'
 import { get, handleError, unguarded } from '@/data/fetchers'
@@ -9,8 +8,6 @@ import type { UseCustomQueryOptions } from '@/types'
 export type PlatformAppsVariables = {
   slug?: string
 }
-
-export type PlatformApp = components['schemas']['ListPlatformAppsResponse_Output']['apps'][number]
 
 export async function getPlatformApps({ slug }: PlatformAppsVariables, signal?: AbortSignal) {
   if (!slug) throw new Error('slug is required')

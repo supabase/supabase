@@ -6,7 +6,7 @@ import { get, handleError } from '@/data/fetchers'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { PROJECT_STATUS } from '@/lib/constants'
 import type { StudioError } from '@/lib/errors/studio-errors'
-import { EMPTY_ARR } from '@/lib/void'
+import { arrayOrEmpty } from '@/lib/void'
 import type { UseCustomQueryOptions } from '@/types'
 
 type ProjectLintsVariables = {
@@ -26,7 +26,7 @@ export async function getProjectLints({ projectRef }: ProjectLintsVariables, sig
 
   if (error) handleError(error)
 
-  return Array.isArray(data) ? data : EMPTY_ARR
+  return arrayOrEmpty(data)
 }
 
 export type ProjectLintsData = Awaited<ReturnType<typeof getProjectLints>>

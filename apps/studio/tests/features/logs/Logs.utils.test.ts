@@ -4,7 +4,6 @@ import { describe, expect, test } from 'vitest'
 
 import {
   checkForILIKEClause,
-  checkForWildcard,
   checkForWithClause,
   fillTimeseries,
 } from '@/components/interfaces/Settings/Logs/Logs.utils'
@@ -316,23 +315,5 @@ describe('checkForILIKEClause', () => {
         'SELECT * FROM table WHERE column IN (SELECT * FROM subtable WHERE column ILIKE "%value%")'
       )
     ).toBe(true)
-  })
-})
-
-describe('checkForWildcard', () => {
-  test('basic queries', () => {
-    expect(checkForWildcard('SELECT * FROM table')).toBe(true)
-    expect(checkForWildcard('SELECT column FROM table')).toBe(false)
-  })
-
-  test('comments', () => {
-    expect(checkForWildcard('SELECT column FROM table -- *')).toBe(false)
-    expect(checkForWildcard('SELECT column FROM table /* * */')).toBe(false)
-    expect(checkForWildcard('-- *\nSELECT column FROM table')).toBe(false)
-    expect(checkForWildcard('/* * */\nSELECT column FROM table')).toBe(false)
-  })
-
-  test('count(*)', () => {
-    expect(checkForWildcard('SELECT count(*) FROM table')).toBe(false)
   })
 })

@@ -9,8 +9,8 @@ import { useStorageReport } from './storage-report-query'
 import type { components } from '@/data/api'
 import { organizationKeys } from '@/data/organizations/keys'
 import { projectKeys } from '@/data/projects/keys'
-import { useReportDateRange } from '@/hooks/misc/useReportDateRange'
-import { customRenderHook, CustomWrapper } from '@/tests/lib/custom-render'
+import { reportDateRangeSearchSchema, useReportDateRange } from '@/hooks/misc/useReportDateRange'
+import { createTestRouter, customRenderHook, CustomWrapper } from '@/tests/lib/custom-render'
 import { addAPIMock } from '@/tests/lib/msw'
 
 type LogsResponse = components['schemas']['AnalyticsResponse_Output']
@@ -47,6 +47,10 @@ describe('storage report date range', () => {
       entitlements: [],
     })
 
+    const initialUrl = `/project/default/observability/storage?${new URLSearchParams({ its: start, ite: end }).toString()}`
+    const router = createTestRouter(initialUrl, undefined, {
+      validateSearch: reportDateRangeSearchSchema,
+    })
     const { result } = customRenderHook(
       () => {
         const { selectedDateRange, handleDatePickerChange } = useReportDateRange()
@@ -58,10 +62,7 @@ describe('storage report date range', () => {
           <FeatureFlagContext.Provider
             value={{ configcat: { otelReports: useOtel }, posthog: {}, hasLoaded: true }}
           >
-            <CustomWrapper
-              queryClient={queryClient}
-              nuqs={{ hasMemory: true, searchParams: { its: start, ite: end } }}
-            >
+            <CustomWrapper queryClient={queryClient} router={router}>
               {children}
             </CustomWrapper>
           </FeatureFlagContext.Provider>

@@ -18,9 +18,6 @@ import { useOrganizationsQuery } from '@/data/organizations/organizations-query'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { IS_PLATFORM } from '@/lib/constants'
 
-export const ICON_SIZE = 20
-export const ICON_STROKE_WIDTH = 1.5
-
 export const MobileNavigationBar = ({
   hideMobileMenu,
   backToDashboardURL,

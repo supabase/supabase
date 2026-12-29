@@ -33,6 +33,7 @@ import { CLSPreview } from './CLSPreview'
 import { ExplorerPreview } from './ExplorerPreview'
 import { useFeaturePreviewContext, useFeaturePreviewModal } from './FeaturePreviewContext'
 import { JitDbAccessPreview } from './JitDbAccessPreview'
+import { LogVolumeControlPreview } from './LogVolumeControlPreview'
 import { PgDeltaDiffPreview } from './PgDeltaDiffPreview'
 import { PipelineCreationPreview } from './PipelineCreationPreview'
 import { PlatformWebhooksPreview } from './PlatformWebhooksPreview'
@@ -60,6 +61,7 @@ const FEATURE_PREVIEW_KEY_TO_CONTENT: {
   [LOCAL_STORAGE_KEYS.UI_PREVIEW_EXPLORER]: <ExplorerPreview />,
   [LOCAL_STORAGE_KEYS.UI_PREVIEW_STORAGE_VERSIONING]: <StorageVersioningPreview />,
   [LOCAL_STORAGE_KEYS.UI_PREVIEW_TRACES]: <TracesPreview />,
+  [LOCAL_STORAGE_KEYS.UI_PREVIEW_LOG_VOLUME_CONTROL]: <LogVolumeControlPreview />,
 }
 
 export const FeaturePreviewModal = () => {
@@ -258,9 +260,11 @@ export const FeaturePreviewModal = () => {
                     )}
                   </div>
                 </div>
-                <div className="overflow-y-scroll pt-3 pb-4">
-                  {FEATURE_PREVIEW_KEY_TO_CONTENT[selectedFeature?.key ?? '']}
-                </div>
+                <ScrollArea className="grow md:-mr-4">
+                  <div className="pt-3 pb-4 md:pr-4">
+                    {FEATURE_PREVIEW_KEY_TO_CONTENT[selectedFeature?.key ?? '']}
+                  </div>
+                </ScrollArea>
               </div>
             </div>
           ) : (

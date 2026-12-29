@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 
 import {
   applyView,
-  countActiveFilters,
   isViewModified,
   LOGS_VIEW_VERSION,
   serializeView,
@@ -210,7 +209,6 @@ describe('applyView', () => {
     const { params, dropped } = applyView(toView(draft), { filterableNames })
     expect(dropped).toEqual([])
     expect(params.filter).toEqual(filter)
-    expect(countActiveFilters(toView(draft))).toBe(3)
   })
 
   it('round-trips custom attributes and legacy dynamic filters', () => {
@@ -271,46 +269,5 @@ describe('isViewModified', () => {
     )
 
     expect(isViewModified(view, { ...baseSearch, show_connection_logs: true })).toBe(true)
-  })
-})
-
-describe('countActiveFilters', () => {
-  it('counts flat conditions', () => {
-    const view = toView(
-      serializeView({ name: 'My view', logSource: 'edge_logs', search: baseSearch })
-    )
-
-    expect(countActiveFilters(view)).toBe(2)
-  })
-
-  it('returns 0 for no filters', () => {
-    const view = toView(
-      serializeView({ name: 'Empty', logSource: 'edge_logs', search: { filter: [] } })
-    )
-
-    expect(countActiveFilters(view)).toBe(0)
-  })
-
-  it('recurses into nested groups', () => {
-    const view = toView({
-      name: 'Nested',
-      logSource: 'edge_logs',
-      filters: {
-        logicalOperator: 'AND',
-        conditions: [
-          { propertyName: 'level', operator: '=', value: 'error' },
-          {
-            logicalOperator: 'OR',
-            conditions: [
-              { propertyName: 'method', operator: '=', value: 'GET' },
-              { propertyName: 'method', operator: '=', value: 'POST' },
-            ],
-          },
-        ],
-      },
-      viewOptions: {},
-    })
-
-    expect(countActiveFilters(view)).toBe(3)
   })
 })
