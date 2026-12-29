@@ -1,4 +1,4 @@
-import { Copy } from 'lucide-react'
+import { Copy, X } from 'lucide-react'
 import React, {
   ComponentProps,
   ComponentPropsWithoutRef,
@@ -24,6 +24,8 @@ export interface Props extends Omit<ComponentProps<typeof BaseInput>, 'onCopy'> 
   onCopied?: () => void
   /** Called when the user clicks the Reveal button (only when `reveal` is set) */
   onReveal?: () => void
+  /** Reveals a "X" button which calls this callback if passed (typically to clear the input) */
+  onClear?: () => void
   icon?: any
   reveal?: boolean
   actions?: React.ReactNode
@@ -45,6 +47,7 @@ const Input = forwardRef<
       onCopy,
       onCopied,
       onReveal,
+      onClear,
       iconContainerClassName,
       containerClassName,
       size = 'small',
@@ -89,12 +92,22 @@ const Input = forwardRef<
           data-bwignore // Bitwarden
         />
         {icon && <InputGroupAddon align="inline-start">{icon}</InputGroupAddon>}
-        {copy || actions ? (
+        {copy || actions || onClear ? (
           <InputGroupAddon
             align="inline-end"
             // Override defaults
             className="pr-1 has-[>button]:mr-0 has-[>kbd]:mr-0"
           >
+            {props.value && onClear && (
+              <InputGroupButton
+                size="tiny"
+                variant="text"
+                aria-label="Clear input"
+                className="p-0 h-5 w-5"
+                icon={<X />}
+                onClick={onClear}
+              />
+            )}
             {copy && !(reveal && hidden) ? (
               <InputGroupButton
                 size="tiny"
