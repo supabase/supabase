@@ -2,6 +2,7 @@ import { randomUUID } from 'crypto'
 import { afterAll, expect, test } from 'vitest'
 
 import { getUsersCountSQL } from '../../../src/sql/studio/auth/get-users-count'
+import { getPaginatedUsersSQL } from '../../../src/sql/studio/auth/get-users-paginated'
 import { cleanupRoot, createDatabaseWithAuthSchema, createTestDatabase } from '../../db/utils'
 
 afterAll(async () => {
@@ -34,6 +35,48 @@ test('improved email search count includes verification and provider filters', (
   expect(sql).toContain(`email_confirmed_at IS NOT NULL or phone_confirmed_at IS NOT NULL`)
   expect(sql).toContain(`(raw_app_meta_data->>'providers')::jsonb ?| array['google']`)
 })
+
+test.each([
+  ['phone', '123', "phone >= '123'", "phone < '124'"],
+  ['name', 'Jo', "raw_user_meta_data->>'name' >= 'Jo'", "raw_user_meta_data->>'name' < 'Jp'"],
+  [
+    'id',
+    'E004F96C-273A-483C-BB73-6A3061643DB1',
+    "id = 'E004F96C-273A-483C-BB73-6A3061643DB1'",
+    null,
+  ],
+] as const)(
+  'improved %s count matches its listing and applies filters',
+  (column, keywords, lower, upper) => {
+    const sql = getUsersCountSQL({
+      column,
+      keywords,
+      improvedSearchEnabled: true,
+      filter: 'verified',
+      providers: ['google'],
+      forceExactCount: true,
+    })
+    const listing = getPaginatedUsersSQL({
+      column,
+      keywords,
+      improvedSearchEnabled: true,
+      verified: 'verified',
+      providers: ['google'],
+      sort: 'created_at',
+      order: 'desc',
+    }).toLowerCase()
+    expect(sql).toContain(lower)
+    expect(listing).toContain(lower.toLowerCase())
+    if (upper) {
+      expect(sql).toContain(upper)
+      expect(listing).toContain(upper.toLowerCase())
+    }
+    expect(listing).toContain('email_confirmed_at is not null or phone_confirmed_at is not null')
+    expect(listing).toContain("(raw_app_meta_data->>'providers')::jsonb ?| array['google']")
+    expect(sql).toContain('email_confirmed_at IS NOT NULL or phone_confirmed_at IS NOT NULL')
+    expect(sql).toContain("(raw_app_meta_data->>'providers')::jsonb ?| array['google']")
+  }
+)
 
 test('legacy email search count uses lower(email) and lowercased bounds', () => {
   const sql = getUsersCountSQL({

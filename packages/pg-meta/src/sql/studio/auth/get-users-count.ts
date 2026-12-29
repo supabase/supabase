@@ -30,15 +30,23 @@ export const getUsersCountSQL = ({
 
   const optimizedSearchMode = column && hasValidKeywords
   if (optimizedSearchMode) {
-    if (column === 'email' && improvedSearchEnabled) {
-      // The improved listing compares plain email against the raw keyword
-      // bounds, so the count uses the same predicate. Lowercasing here would
-      // count rows the listing cannot show.
+    if (improvedSearchEnabled && column === 'id') {
+      conditions.push(safeSql`id = ${literal(keywords)}`)
+    } else if (
+      improvedSearchEnabled &&
+      (column === 'email' || column === 'phone' || column === 'name')
+    ) {
       const range = stringRange(keywords)
       const lowerBound = literal(range[0])
       const upperBound = range[1] ? literal(range[1]) : null
+      const fields = {
+        email: safeSql`email`,
+        phone: safeSql`phone`,
+        name: safeSql`raw_user_meta_data->>'name'`,
+      }
+      const field = fields[column]
       conditions.push(
-        safeSql`email >= ${lowerBound}${upperBound ? safeSql` and email < ${upperBound}` : safeSql``}`
+        safeSql`${field} >= ${lowerBound}${upperBound ? safeSql` and ${field} < ${upperBound}` : safeSql``}`
       )
     } else if (column === 'email') {
       // The column is lowercased in the comparison, so the search bounds must
@@ -81,9 +89,9 @@ export const getUsersCountSQL = ({
     }
   }
 
-  // Improved email searches can combine the prefix with verification and provider filters.
+  // Improved searches can combine the selected column with verification and provider filters.
   // Legacy optimized searches deliberately ignore those filters, just like their listing.
-  if (!optimizedSearchMode || (column === 'email' && improvedSearchEnabled)) {
+  if (!optimizedSearchMode || improvedSearchEnabled) {
     if (filter === 'verified') {
       conditions.push(safeSql`email_confirmed_at IS NOT NULL or phone_confirmed_at IS NOT NULL`)
     } else if (filter === 'anonymous') {
