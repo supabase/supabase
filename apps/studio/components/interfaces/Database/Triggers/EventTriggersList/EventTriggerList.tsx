@@ -92,7 +92,7 @@ export const EventTriggerList = ({
                   variant="text"
                   onClick={() => onEditTrigger(trigger)}
                   title={trigger.name}
-                  className="text-link-table-cell text-left text-sm disabled:opacity-90 disabled:no-underline min-w-0 p-0 hover:bg-transparent font-medium max-w-48 title"
+                  className="text-link-table-cell text-left text-sm disabled:opacity-90 disabled:no-underline min-w-0 p-0 hover:bg-transparent font-medium max-w-48"
                 >
                   {trigger.name}
                 </Button>
@@ -156,30 +156,27 @@ export const EventTriggerList = ({
                     />
                   </DropdownMenuTrigger>
                   <DropdownMenuContent side="bottom" align="end" className="w-52">
-                    <DropdownMenuItem className="space-x-2" onClick={() => onEditTrigger(trigger)}>
+                    <DropdownMenuItem className="gap-x-2" onClick={() => onEditTrigger(trigger)}>
                       <Edit2Icon size={14} />
                       <p>Edit trigger</p>
                     </DropdownMenuItem>
                     <DropdownMenuItem
-                      className="space-x-2"
+                      className="gap-x-2"
                       onClick={() => onEditTriggerWithAssistant(trigger)}
                     >
                       <EditIcon size={14} />
                       <p>Edit with Assistant</p>
                     </DropdownMenuItem>
                     <DropdownMenuItem
-                      className="space-x-2"
+                      className="gap-x-2"
                       onClick={() => onDuplicateTrigger(trigger)}
                     >
                       <CopyIcon size={14} />
                       <p>Duplicate trigger</p>
                     </DropdownMenuItem>
                     <DropdownMenuSeparator />
-                    <DropdownMenuItem
-                      className="space-x-2"
-                      onClick={() => onDeleteTrigger(trigger)}
-                    >
-                      <TrashIcon stroke="red" size={14} />
+                    <DropdownMenuItem className="gap-x-2" onClick={() => onDeleteTrigger(trigger)}>
+                      <TrashIcon size={14} />
                       <p>Delete trigger</p>
                     </DropdownMenuItem>
                   </DropdownMenuContent>

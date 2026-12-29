@@ -48,7 +48,7 @@ interface CreateEnumeratedTypeSidePanelProps {
 
 const initialValues = { name: '', description: '', values: [{ value: '' }] }
 
-const CreateEnumeratedTypeSidePanel = ({
+export const CreateEnumeratedTypeSidePanel = ({
   visible,
   onClose,
   schema,
@@ -186,7 +186,7 @@ const CreateEnumeratedTypeSidePanel = ({
                 <AlertCircleIcon strokeWidth={1.5} />
                 <AlertTitle>After creation, values cannot be deleted or sorted</AlertTitle>
                 <AlertDescription>
-                  <p className="leading-normal! track">
+                  <p className="leading-normal!">
                     You will need to delete and recreate the enumerated type with the updated values
                     instead.
                   </p>
@@ -235,5 +235,3 @@ const CreateEnumeratedTypeSidePanel = ({
     </SidePanel>
   )
 }
-
-export default CreateEnumeratedTypeSidePanel

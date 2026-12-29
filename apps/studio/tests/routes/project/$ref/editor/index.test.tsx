@@ -172,7 +172,9 @@ describe('/project/$ref/editor index redirect', () => {
     const { router } = await renderEditorIndex('/project/default/editor?create=table#new')
 
     await waitFor(() =>
-      expect(router.state.location.href).toBe('/project/default/editor?schema=billing#new')
+      expect(router.state.location.href).toBe(
+        '/project/default/editor?create=table&schema=billing#new'
+      )
     )
     expect(await screen.findByRole('dialog')).toHaveTextContent('Create a new table under billing')
     expect(router.history.length).toBe(1)

@@ -122,7 +122,7 @@ export const TriggerList = ({ editTrigger, duplicateTrigger, deleteTrigger }: Tr
               disabled={isLocked || !canUpdateTriggers}
               onClick={() => editTrigger(x)}
               title={x.name}
-              className="text-link-table-cell text-left text-sm disabled:opacity-90 disabled:no-underline min-w-0 p-0 hover:bg-transparent font-medium max-w-48 title"
+              className="text-link-table-cell text-left text-sm disabled:opacity-90 disabled:no-underline min-w-0 p-0 hover:bg-transparent font-medium max-w-48"
             >
               {x.name}
             </Button>
@@ -199,17 +199,12 @@ export const TriggerList = ({ editTrigger, duplicateTrigger, deleteTrigger }: Tr
                       <TooltipContent side="bottom">More options</TooltipContent>
                     </Tooltip>
                     <DropdownMenuContent side="bottom" align="end" className="w-52">
-                      <DropdownMenuItem
-                        className="space-x-2"
-                        onClick={() => {
-                          editTrigger(x)
-                        }}
-                      >
+                      <DropdownMenuItem className="gap-x-2" onClick={() => editTrigger(x)}>
                         <Edit2Icon size={14} />
                         <p>Edit trigger</p>
                       </DropdownMenuItem>
                       <DropdownMenuItem
-                        className="space-x-2"
+                        className="gap-x-2"
                         onClick={() => {
                           const sql = generateTriggerCreateSQL(x)
                           openSidebar(SIDEBAR_KEYS.AI_ASSISTANT)
@@ -242,13 +237,13 @@ export const TriggerList = ({ editTrigger, duplicateTrigger, deleteTrigger }: Tr
                         <EditIcon size={14} />
                         <p>Edit with Assistant</p>
                       </DropdownMenuItem>
-                      <DropdownMenuItem className="space-x-2" onClick={() => duplicateTrigger(x)}>
+                      <DropdownMenuItem className="gap-x-2" onClick={() => duplicateTrigger(x)}>
                         <CopyIcon size={14} />
                         <p>Duplicate trigger</p>
                       </DropdownMenuItem>
                       <DropdownMenuSeparator />
-                      <DropdownMenuItem className="space-x-2" onClick={() => deleteTrigger(x)}>
-                        <TrashIcon stroke="red" size={14} />
+                      <DropdownMenuItem className="gap-x-2" onClick={() => deleteTrigger(x)}>
+                        <TrashIcon size={14} />
                         <p>Delete trigger</p>
                       </DropdownMenuItem>
                     </DropdownMenuContent>

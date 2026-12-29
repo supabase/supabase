@@ -9,7 +9,6 @@ import {
   UploadIcon,
   XIcon,
 } from 'lucide-react'
-import { parseAsStringLiteral, useQueryState } from 'nuqs'
 import { useRef, useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
 import {
@@ -47,9 +46,12 @@ import {
   type LifecyclePolicy,
   type ObjectVersion,
 } from '@/data/storage/versioning/object-versions-query'
+import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { formatBytes } from '@/lib/helpers'
 import { useStorageExplorerStateSnapshot } from '@/state/storage-explorer'
+
+const { useSetQueryState } = createQueryHooks('/project/$ref/storage/files/buckets/$bucketId')
 
 const PANEL_WIDTH = 450
 
@@ -269,13 +271,7 @@ export const PreviewPane = () => {
   const { can: canUpdateFiles } = useAsyncCheckPermissionsV2(FGA_PERMISSIONS.PROJECT.STORAGE_WRITE)
   const isStorageVersioningEnabled = useIsStorageVersioningEnabled()
 
-  const [, setBucketAction] = useQueryState(
-    'action',
-    parseAsStringLiteral(['edit', 'empty', 'delete', 'purgeCDNCache']).withOptions({
-      history: 'push',
-      clearOnDefault: true,
-    })
-  )
+  const setAction = useSetQueryState('action', { history: 'push' })
 
   const scrollContainerRef = useRef<HTMLDivElement>(null)
   const [previewedVersion, setPreviewedVersion] = useState<ObjectVersion>()
@@ -436,7 +432,7 @@ export const PreviewPane = () => {
                 previewedVersionId={previewedVersion?.versionId}
                 onPreview={handlePreviewVersion}
                 clearPreview={() => setPreviewedVersion(undefined)}
-                onEditBucket={() => setBucketAction('edit')}
+                onEditBucket={() => void setAction('edit')}
                 onCopyVersionUrl={(versionId, expiresIn) =>
                   onCopyUrl(filePath ?? file.name, expiresIn, versionId)
                 }
