@@ -206,9 +206,12 @@ export function ShieldGlow({ hovered }: Props) {
     }
 
     let cleanupResize: (() => void) | undefined
-    init().then((c) => {
-      cleanupResize = c
-    })
+    // The glow is decorative, and ogl throws during setup when the browser has no WebGL context
+    init()
+      .then((c) => {
+        cleanupResize = c
+      })
+      .catch(() => {})
 
     return () => {
       running = false

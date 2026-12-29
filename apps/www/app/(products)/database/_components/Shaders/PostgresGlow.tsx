@@ -209,9 +209,12 @@ export function PostgresGlow({ hovered }: Props) {
     }
 
     let cleanupResize: (() => void) | undefined
-    init(canvas).then((c) => {
-      cleanupResize = c
-    })
+    // The glow is decorative, and ogl throws during setup when the browser has no WebGL context
+    init(canvas)
+      .then((c) => {
+        cleanupResize = c
+      })
+      .catch(() => {})
 
     return () => {
       running = false
