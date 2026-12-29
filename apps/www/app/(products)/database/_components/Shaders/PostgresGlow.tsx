@@ -174,6 +174,9 @@ export function PostgresGlow({ hovered }: Props) {
         depthWrite: false,
       })
 
+      // ogl only warns when linking fails, and rendering an unlinked program throws on every frame
+      if (!gl.getProgramParameter(program.program, gl.LINK_STATUS)) return
+
       const mesh = new Mesh(gl, { geometry, program })
 
       const container = canvas.parentElement!
