@@ -366,6 +366,7 @@ async function renderWizard(
               configcat: { ...DEFAULT_FLAGS, ...options.flags },
               posthog: {},
               hasLoaded: true,
+              hasFlagsForSignedInUser: true,
               isConfigCatStale: options.isConfigCatStale,
             }}
           >
