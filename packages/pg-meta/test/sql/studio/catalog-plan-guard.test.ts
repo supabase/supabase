@@ -230,6 +230,42 @@ test('getTablesPaginatedSql: plan stays scoped for a schema page', async () => {
   })
 }, 60_000)
 
+// The `columns` CTE is read by a per-table subquery. Inlined, it re-runs the
+// whole column query for every table; materialized, it runs once per query.
+// https://github.com/supabase/supabase/issues/54801
+const findCteLoops = (node: unknown, name: string): number | undefined => {
+  if (Array.isArray(node)) {
+    for (const item of node) {
+      const loops = findCteLoops(item, name)
+      if (loops !== undefined) return loops
+    }
+  } else if (node !== null && typeof node === 'object') {
+    const obj = node as Record<string, unknown>
+    if (obj['Subplan Name'] === `CTE ${name}`) return obj['Actual Loops'] as number
+    for (const value of Object.values(obj)) {
+      const loops = findCteLoops(value, name)
+      if (loops !== undefined) return loops
+    }
+  }
+  return undefined
+}
+
+test('getTablesPaginatedSql: columns are introspected once per page, not once per table', async () => {
+  const result = await explainAnalyze(
+    db,
+    getTablesPaginatedSql({ schema: 'stress', limit: 100, afterOid: 0, includeColumns: true })
+  )
+  expect(findCteLoops(result.plan.Plan, 'columns')).toBe(1)
+}, 60_000)
+
+test('tables.list: columns are introspected once, not once per table', async () => {
+  const result = await explainAnalyze(
+    db,
+    tables.list({ includedSchemas: ['stress'], includeColumns: true, limit: 50 }).sql
+  )
+  expect(findCteLoops(result.plan.Plan, 'columns')).toBe(1)
+}, 120_000)
+
 // ── getTableColumnsSql (database/columns.ts) — per-table ─────────────────────
 test('getTableColumnsSql: plan stays scoped for a single table', async () => {
   const result = await explainAnalyze(db, getTableColumnsSql({ table: 't_1000', schema: 'stress' }))
