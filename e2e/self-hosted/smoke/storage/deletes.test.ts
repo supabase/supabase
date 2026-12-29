@@ -112,13 +112,6 @@ describeWhen(need.service('storage'), need.publicHost())('deletes', () => {
     async () => {
       const left = await filesOnDisk(bucket)
       expect(left.filter((file) => !isUploadMetadata(file)).length).toBe(0)
-
-      // The record of a resumable upload stays when its file is deleted. It
-      // is a few hundred bytes. Counted for the report, and not a failure.
-      const records = left.filter(isUploadMetadata).length
-      if (records > 0) {
-        console.log(`Records of resumable uploads that stay on the disk of Storage: ${records}`)
-      }
     }
   )
 })

@@ -11,7 +11,7 @@ import { credentialHeaders } from '../helpers/credentials.ts'
 import { compose, composeOrThrow, containerRestarts, stackContainers } from '../helpers/docker.ts'
 import { redact, stackVar } from '../helpers/env.ts'
 import { createFunction, routerVerifiesJwt, waitForFunction } from '../helpers/functions.ts'
-import { ANSWER_TIMEOUT_MS, WORKER_RETIREMENT } from '../helpers/hello.ts'
+import { ANSWER_TIMEOUT_MS, RETRY_UNANSWERED } from '../helpers/hello.ts'
 import { uniqueName } from '../helpers/names.ts'
 import { waitFor, waitForGateway } from '../helpers/ready.ts'
 import { describeWhen, hasService, need, testWhen, type Unmet } from '../helpers/services.ts'
@@ -260,12 +260,12 @@ describeWhen(need.service('functions'))('Edge Functions', () => {
   })
 
   describe('invoke', () => {
-    test('hello answers a client with the publishable key', WORKER_RETIREMENT, async () => {
+    test('hello answers a client with the publishable key', RETRY_UNANSWERED, async () => {
       const { data, error } = await publishableClient().functions.invoke('hello', {
         body: {},
         timeout: ANSWER_TIMEOUT_MS,
       })
-      // The words that mark a request without an answer, see WORKER_RETIREMENT.
+      // The words that mark a request without an answer, see RETRY_UNANSWERED.
       if (error instanceof FunctionsFetchError) throw new Error('POST hello got no response')
       expect(error === null ? null : redact(`${error.name}: ${error.message}`)).toBeNull()
       expect(data).toEqual(HELLO)

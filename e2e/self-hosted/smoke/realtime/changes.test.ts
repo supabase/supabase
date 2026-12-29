@@ -23,11 +23,9 @@ import { describeWhen, need, testWhen } from '../../helpers/services.ts'
 //   group first waits until a change of a probe row has arrived, and counts
 //   events only after that.
 // - When the tables changed, Realtime subscribes every client again and
-//   reports the database subscription once more. A client gets the changes
-//   that Realtime reads while the client is subscribed, so one that is read
-//   between the two is not for it. A failure of the first case therefore says
-//   how often the subscription was reported, and the soak lists every report
-//   with its time.
+//   reports the database subscription once more. Events are not counted
+//   across that moment, so a failure of the first case says how often the
+//   subscription was reported, and the soak lists every report with its time.
 
 // Until Realtime reports both database subscriptions and delivers a first
 // change. Right after a start or a recreate the subscribe can take a while.
