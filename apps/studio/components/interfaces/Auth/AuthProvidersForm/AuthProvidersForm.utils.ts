@@ -4,10 +4,20 @@
  * expression, not its end — e.g. `{{ printf "}}\n%s" .Code }}` — so quote
  * state is tracked while scanning, including backslash escapes inside
  * double-quoted and single-quoted strings (backtick strings are raw in Go
- * templates and have no escapes). Returns -1 when the expression is never
- * closed outside a quote.
+ * templates and have no escapes). A Go template comment (the slash-star
+ * form, including trim markers) is skipped whole before quote handling, so
+ * an apostrophe inside it — e.g. in "user's note" — cannot open quote state
+ * that never closes. Returns -1 when the expression is never closed outside
+ * a quote or comment.
  */
 const findExpressionEnd = (value: string, start: number): number => {
+  const commentOpen = /^-?\s*\/\*/.exec(value.slice(start))
+  if (commentOpen !== null) {
+    const commentClose = value.indexOf('*/', start + commentOpen[0].length)
+    if (commentClose === -1) return -1
+    const closing = /^\s*-?\}\}/.exec(value.slice(commentClose + 2))
+    return closing === null ? -1 : commentClose + 2 + closing[0].length - 2
+  }
   let quote: string | null = null
   for (let i = start; i < value.length; i++) {
     const char = value[i]

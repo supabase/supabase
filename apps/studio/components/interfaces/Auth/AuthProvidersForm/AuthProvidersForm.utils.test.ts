@@ -76,6 +76,22 @@ describe('unescapeNewlines', () => {
       '{{ printf "a\\"}}b\\n" .Code }}'
     )
   })
+
+  it('converts plain-text \\n escapes after a template comment containing an apostrophe', () => {
+    expect(unescapeNewlines("{{/* user's note */}}\\n@example.com #{{ .Code }}")).toEqual(
+      "{{/* user's note */}}\n@example.com #{{ .Code }}"
+    )
+  })
+
+  it('converts plain-text \\n escapes after a trim-marker template comment with an apostrophe', () => {
+    expect(unescapeNewlines("{{- /* user's note */ -}}\\nThanks")).toEqual(
+      "{{- /* user's note */ -}}\nThanks"
+    )
+  })
+
+  it('preserves }} and \\n escapes inside a template comment', () => {
+    expect(unescapeNewlines('{{/* }} \\n */}}\\nHi')).toEqual('{{/* }} \\n */}}\nHi')
+  })
 })
 
 describe('getNormalizedMultilineValues', () => {
