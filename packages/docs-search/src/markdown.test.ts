@@ -139,6 +139,13 @@ describe('nodeToText', () => {
 })
 
 describe('parsePage', () => {
+  it('keeps words apart across hard breaks in excerpts and section content', () => {
+    const page = parsePage('The billing cycle.\\\nAs an example, **Storage  \nbuckets**.')
+    const expected = 'The billing cycle.\nAs an example, Storage\nbuckets.'
+    expect(page.excerpt).toBe(expected)
+    expect(page.sections[0].content).toBe(expected)
+  })
+
   it('combines title, excerpt and sections', () => {
     const page = parsePage(USERS_MD)
     expect(page.title).toBe('Users')

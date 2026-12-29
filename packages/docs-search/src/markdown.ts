@@ -22,6 +22,13 @@ export function parseMarkdownAst(markdown: string): Root {
   return processor.parse(markdown)
 }
 
+// mdast-util-to-string drops hard breaks, including those nested inside formatting.
+function inlineText(node: Nodes): string {
+  if (node.type === 'break') return '\n'
+  if ('children' in node) return node.children.map(inlineText).join('')
+  return toString(node)
+}
+
 /**
  * Convert a node to plain text. Like mdast-util-to-string but keeps words apart
  * for block containers (list items on their own line, table cells separated by " | ").
@@ -29,14 +36,14 @@ export function parseMarkdownAst(markdown: string): Root {
 export function nodeToText(node: Nodes): string {
   switch (node.type) {
     case 'tableRow':
-      return node.children.map((cell) => toString(cell).trim()).join(' | ')
+      return node.children.map(nodeToText).join(' | ')
     case 'table':
     case 'list':
     case 'listItem':
     case 'blockquote':
       return (node.children as Nodes[]).map(nodeToText).filter(Boolean).join('\n')
     default:
-      return toString(node).trim()
+      return inlineText(node).trim()
   }
 }
 
