@@ -74,7 +74,7 @@ export async function GET(req: Request) {
       .maybeSingle()
 
     if (error) console.log('Failed to fetch user. Inner error:', error.message)
-    if (!user && error) throw new Error(error.message)
+    if (error) throw new Error(error.message)
     if (!user) return errorResponse('user not found', 404)
 
     const FONT_SANS = fetch(new URL(FONT_URLS['SANS'], import.meta.url)).then((res) =>
@@ -509,9 +509,6 @@ export async function GET(req: Request) {
     Sentry.captureException(error)
     await Sentry.flush(2000)
 
-    return new Response(JSON.stringify({ error: error.message }), {
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      status: 400,
-    })
+    return errorResponse(error.message, 400)
   }
 }
