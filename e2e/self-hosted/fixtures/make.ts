@@ -70,6 +70,9 @@ function convert(format: string, from: string, to: string): void {
   })
 }
 
+// The files are committed. To change them, edit this script and run it from
+// the root of the repository: `node e2e/self-hosted/fixtures/make.ts`. It
+// writes the PNG and SVG files itself and needs a converter for the others.
 // Both converters are checked before a file is touched, so a machine without
 // them leaves the directory as it is.
 for (const [tool, hint] of [

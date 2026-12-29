@@ -56,7 +56,11 @@ export function testWhen(...needs: Unmet[]): typeof test {
   return conditional(test, firstUnmet(needs))
 }
 
-/** `describe` for a group with requirements. See `testWhen`. */
+/**
+ * `describe` for a group with requirements. See `testWhen`. The body of a
+ * skipped group still runs when Vitest collects the file, so a lookup that
+ * can throw in a config the group skips in belongs inside a test or a hook.
+ */
 export function describeWhen(...needs: Unmet[]): typeof describe {
   return conditional(describe, firstUnmet(needs))
 }
