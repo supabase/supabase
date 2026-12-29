@@ -27,7 +27,7 @@ import * as z from 'zod'
 
 import { SuspensionNotice } from '../Settings/SuspensionNotice'
 import { AlertError } from '@/components/ui/AlertError'
-import { UpgradePlanButton } from '@/components/ui/UpgradePlanButton'
+import { UpgradeToPro } from '@/components/ui/UpgradeToPro'
 import { useDatabasePoliciesQuery } from '@/data/database-policies/database-policies-query'
 import { useMaxConnectionsQuery } from '@/data/database/max-connections-query'
 import { useRealtimeConfigurationUpdateMutation } from '@/data/realtime/realtime-config-mutation'
@@ -539,7 +539,16 @@ export const RealtimeSettings = () => {
                       )}
                     />
                   </CardContent>
-                  <CardContent className="space-y-2">
+                  {isFreePlan && (
+                    <UpgradeToPro
+                      fullWidth
+                      source="realtimeSettings"
+                      featureProposition="configure Realtime limits"
+                      primaryText="Configure more Realtime limits on the Pro Plan"
+                      secondaryText="Upgrade to change the settings below."
+                    />
+                  )}
+                  <CardContent>
                     <FormField
                       control={form.control}
                       name="max_events_per_second"
@@ -567,28 +576,8 @@ export const RealtimeSettings = () => {
                         </FormItemLayout>
                       )}
                     />
-                    {isFreePlan && (
-                      <Admonition showIcon={false} type="default">
-                        <div className="flex items-center gap-x-2">
-                          <div>
-                            <h5 className="text-foreground mb-1">
-                              Upgrade to the Pro plan to configure this value
-                            </h5>
-                            <p className="text-foreground-light">
-                              Realtime limits can be adjusted on the Pro plan and above
-                            </p>
-                          </div>
-                          <div className="grow flex items-center justify-end">
-                            <UpgradePlanButton
-                              source="realtimeSettings"
-                              featureProposition="configure the max events per second parameter of realtime settings"
-                            />
-                          </div>
-                        </div>
-                      </Admonition>
-                    )}
                   </CardContent>
-                  <CardContent className="space-y-2">
+                  <CardContent>
                     <FormField
                       control={form.control}
                       name="max_presence_events_per_second"
@@ -616,28 +605,8 @@ export const RealtimeSettings = () => {
                         </FormItemLayout>
                       )}
                     />
-                    {isFreePlan && (
-                      <Admonition showIcon={false} type="default">
-                        <div className="flex items-center gap-x-2">
-                          <div>
-                            <h5 className="text-foreground mb-1">
-                              Upgrade to the Pro plan to configure this value
-                            </h5>
-                            <p className="text-foreground-light">
-                              Realtime limits can be adjusted on the Pro plan and above
-                            </p>
-                          </div>
-                          <div className="grow flex items-center justify-end">
-                            <UpgradePlanButton
-                              source="realtimeSettings"
-                              featureProposition="configure the max presence events per second parameter of realtime settings"
-                            />
-                          </div>
-                        </div>
-                      </Admonition>
-                    )}
                   </CardContent>
-                  <CardContent className="space-y-2">
+                  <CardContent>
                     <FormField
                       control={form.control}
                       name="max_payload_size_in_kb"
@@ -665,26 +634,6 @@ export const RealtimeSettings = () => {
                         </FormItemLayout>
                       )}
                     />
-                    {isFreePlan && (
-                      <Admonition showIcon={false} type="default">
-                        <div className="flex items-center gap-x-2">
-                          <div>
-                            <h5 className="text-foreground mb-1">
-                              Upgrade to the Pro plan to configure this value
-                            </h5>
-                            <p className="text-foreground-light">
-                              Realtime limits can be adjusted on the Pro plan and above
-                            </p>
-                          </div>
-                          <div className="grow flex items-center justify-end">
-                            <UpgradePlanButton
-                              source="realtimeSettings"
-                              featureProposition="configure the max payload size parameter of realtime settings"
-                            />
-                          </div>
-                        </div>
-                      </Admonition>
-                    )}
                   </CardContent>
                 </>
               )}
