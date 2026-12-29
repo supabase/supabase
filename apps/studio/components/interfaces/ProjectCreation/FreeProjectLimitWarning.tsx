@@ -29,7 +29,10 @@ export const FreeProjectLimitWarning = ({ membersExceededLimit }: FreeProjectLim
               have across all organizations.
             </p>
 
-            <ExceedFreeProjectLimitMembers membersExceededLimit={membersExceededLimit} />
+            <ExceedFreeProjectLimitMembers
+              membersExceededLimit={membersExceededLimit}
+              source="freeProjectLimitWarningOrgLink"
+            />
 
             <FreeProjectLimitActions
               goal="create a free project in this organization"
