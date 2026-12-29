@@ -5,14 +5,14 @@ import { EditorBaseLayout } from '@/components/layouts/editors/EditorBaseLayout'
 import { TableEditorLayout } from '@/components/layouts/TableEditorLayout/TableEditorLayout'
 import { TableEditorMenu } from '@/components/layouts/TableEditorLayout/TableEditorMenu'
 import { SchemaFallbackProvider } from '@/hooks/misc/useSchemaQueryState'
-import { searchString } from '@/lib/search-params'
+import { searchEnum, searchString } from '@/lib/search-params'
 
 // Keep `schema` optional without `stripSearchParams({ schema: 'public' })` so explicit
 // `?schema=public` URLs remain intact and `/editor?schema=auth` stays distinguishable from
 // the localStorage/default fallback.
 const EditorSearchSchema = z.object({
   schema: searchString(),
-  create: searchString(),
+  create: searchEnum(['table', 'column']),
 })
 
 export const Route = createFileRoute('/project/$ref/editor')({

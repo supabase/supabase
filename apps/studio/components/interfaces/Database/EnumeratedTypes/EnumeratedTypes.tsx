@@ -1,4 +1,4 @@
-import { EditIcon, MoreVerticalIcon, SearchIcon, TrashIcon } from 'lucide-react'
+import { Edit2Icon, MoreVerticalIcon, SearchIcon, TrashIcon } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import {
@@ -7,6 +7,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
   Table,
   TableBody,
@@ -23,8 +24,8 @@ import ConfirmationModal from 'ui-patterns/Dialogs/ConfirmationModal'
 import { GenericSkeletonLoader } from 'ui-patterns/ShimmeringLoader'
 
 import { ProtectedSchemaWarning } from '../ProtectedSchemaWarning'
-import CreateEnumeratedTypeSidePanel from './CreateEnumeratedTypeSidePanel'
-import EditEnumeratedTypeSidePanel from './EditEnumeratedTypeSidePanel'
+import { CreateEnumeratedTypeSidePanel } from './CreateEnumeratedTypeSidePanel'
+import { EditEnumeratedTypeSidePanel } from './EditEnumeratedTypeSidePanel'
 import { AlertError } from '@/components/ui/AlertError'
 import { SchemaSelector } from '@/components/ui/SchemaSelector'
 import { Shortcut } from '@/components/ui/Shortcut'
@@ -243,14 +244,15 @@ export const EnumeratedTypes = () => {
                               </Tooltip>
                               <DropdownMenuContent side="bottom" align="end" className="w-32">
                                 <DropdownMenuItem
-                                  className="space-x-2"
+                                  className="gap-x-2"
                                   onClick={() => void setTypeQuery({ edit: type.id.toString() })}
                                 >
-                                  <EditIcon size={14} />
-                                  <p>Update type</p>
+                                  <Edit2Icon size={14} />
+                                  <p>Edit type</p>
                                 </DropdownMenuItem>
+                                <DropdownMenuSeparator />
                                 <DropdownMenuItem
-                                  className="space-x-2"
+                                  className="gap-x-2"
                                   onClick={() => void setTypeQuery({ delete: type.id.toString() })}
                                 >
                                   <TrashIcon size={14} />

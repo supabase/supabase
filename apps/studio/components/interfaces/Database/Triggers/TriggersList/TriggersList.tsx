@@ -380,7 +380,7 @@ execute function function_name();`
       />
 
       <TextConfirmModal
-        variant="warning"
+        variant="destructive"
         visible={!!triggerToDelete}
         onCancel={() => void setTriggerQuery({ delete: undefined })}
         onConfirm={() => onDeleteTrigger()}
@@ -392,8 +392,8 @@ execute function function_name();`
         text={
           <>
             This will delete your trigger called{' '}
-            <span className="text-bold text-foreground">{triggerToDelete?.name}</span> of schema{' '}
-            <span className="text-bold text-foreground">{triggerToDelete?.schema}</span>
+            <span className="text-foreground">{triggerToDelete?.name}</span> of schema{' '}
+            <span className="text-foreground">{triggerToDelete?.schema}</span>
           </>
         }
         alert={{

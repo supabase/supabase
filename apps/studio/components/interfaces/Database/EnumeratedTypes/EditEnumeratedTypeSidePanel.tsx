@@ -46,7 +46,7 @@ interface EditEnumeratedTypeSidePanelProps {
   onClose: () => void
 }
 
-const EditEnumeratedTypeSidePanel = ({
+export const EditEnumeratedTypeSidePanel = ({
   visible,
   selectedEnumeratedType,
   onClose,
@@ -273,5 +273,3 @@ const EditEnumeratedTypeSidePanel = ({
     </SidePanel>
   )
 }
-
-export default EditEnumeratedTypeSidePanel
