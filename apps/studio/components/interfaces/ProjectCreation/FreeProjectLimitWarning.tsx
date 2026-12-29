@@ -119,8 +119,9 @@ const UpgradeFirstWarning = ({ membersExceededLimit }: FreeProjectLimitWarningPr
           <div>
             <p className="font-medium text-foreground">Upgrade this organization to Pro</p>
             <p>
-              Pro starts at $25/month and covers one project on Micro compute. Every other active
-              project in this organization costs from $10/month.
+              Pro starts at <span translate="no">$25/month</span> and covers one project on Micro
+              compute. Every other active project in this organization costs from{' '}
+              <span translate="no">$10/month</span>.
             </p>
           </div>
           <UpgradePlanButton
@@ -162,8 +163,8 @@ const EqualChoicesWarning = ({ membersExceededLimit }: FreeProjectLimitWarningPr
               <div>
                 <p className="font-medium text-foreground">Upgrade to Pro</p>
                 <p>
-                  From $25/month. Covers one project on Micro compute. Other projects from $10/month
-                  each.
+                  From <span translate="no">$25/month</span>. Covers one project on Micro compute.
+                  Other projects from <span translate="no">$10/month</span> each.
                 </p>
               </div>
               <UpgradePlanButton
