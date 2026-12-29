@@ -13,33 +13,13 @@ import {
   outcome,
   scratchDir,
   staticNeed,
-  tail,
   unsetVariables,
 } from '../helpers/static.ts'
 import { testWhen } from '../helpers/when.ts'
 
-// The shell test of `update.sh`, and the two key generators. Nothing here
-// needs a stack. The generators run in a scratch directory, on a copy of
-// `.env.example`.
-
-// The script prints one line per check and ends with a count.
-const UPDATE_TEST = 'tests/test-update.sh'
-const RESULT = /Result: [1-9]\d* passed, 0 failed/
-
-describe('the shell test of update.sh', () => {
-  test(`sh ${UPDATE_TEST} passes`, { timeout: 180_000 }, async () => {
-    const result = await command('sh', [UPDATE_TEST], { timeoutMs: 170_000 })
-    if (result.code !== 0) {
-      const failed = result.stdout.split('\n').filter((line) => /FAIL|ERROR/.test(line))
-      throw new Error(
-        `sh ${UPDATE_TEST} ${outcome(result)}\n${failed.slice(0, 30).join('\n')}\n\n` +
-          `Its last lines:\n${tail(result, 15)}`
-      )
-    }
-    // A script that exits with 0 before its first check has tested nothing.
-    expect(RESULT.test(result.stdout), 'the script reports checks, all passed').toBe(true)
-  })
-})
+// The two key generators. Nothing here needs a stack: they run in a scratch
+// directory, on a copy of `.env.example`. The tests of `update.sh` are in
+// `static/update/`.
 
 // A generator prints the values it made as NAME=value lines.
 function printed(output: string): Record<string, string> {
