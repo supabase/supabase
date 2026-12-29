@@ -118,13 +118,14 @@ const Input = forwardRef<
               </InputGroupButton>
             ) : null}
             {actions && actions}
-            {props.value && onClear && (
+            {props.value != null && props.value !== '' && onClear && (
               <InputGroupButton
                 size="tiny"
                 variant="text"
                 aria-label="Clear input"
                 className="p-0 h-5 w-5"
                 icon={<X />}
+                disabled={props.disabled || props.readOnly}
                 onClick={onClear}
               />
             )}
