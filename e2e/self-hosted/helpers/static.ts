@@ -47,7 +47,11 @@ const PASSED_ON = [
   'DOCKER_TLS_VERIFY',
 ]
 
-function commandEnv(): Record<string, string> {
+/**
+ * The environment `command()` gives a command. A test that adds variables of
+ * its own builds on it and passes the result as `env`.
+ */
+export function commandEnv(): Record<string, string> {
   const env: Record<string, string> = {}
   for (const name of PASSED_ON) {
     const value = process.env[name]
