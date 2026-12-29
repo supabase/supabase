@@ -191,6 +191,8 @@ export const InvoicesSettings = () => {
                         status={x.status as InvoiceStatus}
                         paymentAttempted={x.payment_attempted}
                         paymentProcessing={x.payment_is_processing}
+                        amountDueCents={x.amount_due}
+                        amountRefundedCents={x.amount_refunded_cents}
                       />
                     </TableCell>
                     <TableCell className="text-right">

@@ -7614,6 +7614,145 @@
         "x-scalar-stability": "experimental"
       }
     },
+    "/v2/organizations/{slug}/billing/invoices": {
+      "get": {
+        "description": "Returns the invoices of an organization, newest first, optionally restricted to an invoice date range. Drafts are not listed.\n\nUse `page[offset]` and `page[limit]` to navigate pages.\n\nThis endpoint is currently in its **Alpha** stage.",
+        "operationId": "v2-list-organization-invoices",
+        "parameters": [
+          {
+            "name": "slug",
+            "required": true,
+            "in": "path",
+            "description": "Organization slug",
+            "schema": {
+              "pattern": "^[\\w-]+$",
+              "example": "tsrqponmlkjihgfedcba",
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "properties": {
+                "offset": {
+                  "description": "Offset for offset-based pagination.\n\nOffset should be dividable by `page[limit]` without a reminder (`offset % limit === 0`), otherwise it will cause weird behavior when used on a frontend.",
+                  "default": "0",
+                  "type": "string",
+                  "pattern": "^\\d+$"
+                },
+                "limit": {
+                  "description": "Up to how many records to return.",
+                  "default": "20",
+                  "type": "string",
+                  "pattern": "^\\d+$"
+                }
+              },
+              "type": "object"
+            },
+            "style": "deepObject"
+          },
+          {
+            "name": "start_at",
+            "required": false,
+            "in": "query",
+            "description": "Only invoices with an invoice date at or after this ISO 8601 timestamp with offset.",
+            "schema": {
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+              "example": "2026-01-01T00:00:00Z",
+              "type": "string"
+            }
+          },
+          {
+            "name": "end_at",
+            "required": false,
+            "in": "query",
+            "description": "Only invoices with an invoice date before this ISO 8601 timestamp with offset.",
+            "schema": {
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+              "example": "2027-01-01T00:00:00Z",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/V2ListOrganizationInvoicesResponse_Output"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden action",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Organization not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List the invoices of an organization",
+        "tags": ["Billing"],
+        "x-badges": [
+          {
+            "name": "OAuth scope: organizations:read",
+            "position": "after"
+          },
+          {
+            "name": "Alpha",
+            "position": "before"
+          }
+        ],
+        "x-endpoint-owners": ["billing"],
+        "x-fga-permissions": [["billing_read"]],
+        "x-oauth-scope": "organizations:read",
+        "x-scalar-stability": "experimental"
+      }
+    },
     "/v2/organizations/{slug}/usage/meters/{meter}": {
       "get": {
         "description": "Returns the usage of one meter over a window of at most 60 days, as a summary and as hourly, daily or weekly buckets, each split by variant and by the breakdown of the meter.\n\nThis endpoint is currently in its **Alpha** stage.",
@@ -34824,6 +34963,198 @@
           }
         },
         "required": ["data"]
+      },
+      "V2ListOrganizationInvoicesResponse_Output": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "description": "Resource type.",
+                  "enum": ["invoice"]
+                },
+                "id": {
+                  "type": "string",
+                  "description": "Invoice ID."
+                },
+                "attributes": {
+                  "type": "object",
+                  "properties": {
+                    "invoice_number": {
+                      "type": "string",
+                      "example": "D3A8F1B2-0001"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": ["open", "issued", "paid", "uncollectible", "void"]
+                    },
+                    "invoice_date": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                    },
+                    "due_date": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+                      "nullable": true
+                    },
+                    "subtotal": {
+                      "type": "string",
+                      "pattern": "^-?\\d+(\\.\\d+)?$",
+                      "description": "Amount before discounts and taxes. Decimal string in USD.",
+                      "example": "25.00"
+                    },
+                    "total": {
+                      "type": "string",
+                      "pattern": "^-?\\d+(\\.\\d+)?$",
+                      "description": "Amount after discounts and taxes. Decimal string in USD.",
+                      "example": "27.50"
+                    },
+                    "amount_due": {
+                      "type": "string",
+                      "pattern": "^-?\\d+(\\.\\d+)?$",
+                      "description": "Amount left to pay after credits and the customer balance. Decimal string in USD.",
+                      "example": "27.50"
+                    },
+                    "prepaid_credits_applied": {
+                      "type": "string",
+                      "pattern": "^-?\\d+(\\.\\d+)?$",
+                      "description": "Prepaid credits applied to the invoice. Decimal string in USD.",
+                      "example": "0.00"
+                    },
+                    "amount_refunded": {
+                      "type": "string",
+                      "pattern": "^-?\\d+(\\.\\d+)?$",
+                      "description": "Amount refunded. Decimal string in USD.",
+                      "example": "0.00"
+                    },
+                    "credit_notes_applied": {
+                      "type": "string",
+                      "pattern": "^-?\\d+(\\.\\d+)?$",
+                      "description": "Credit notes applied to the invoice. Decimal string in USD.",
+                      "example": "0.00"
+                    },
+                    "payment_attempted": {
+                      "type": "boolean",
+                      "description": "Whether a payment of the invoice was attempted, successfully or not."
+                    },
+                    "payment_is_processing": {
+                      "type": "boolean",
+                      "description": "Whether a payment of the invoice was started and has not completed or failed yet."
+                    },
+                    "payment_details": {
+                      "type": "object",
+                      "properties": {
+                        "type": {
+                          "type": "string",
+                          "enum": ["card"]
+                        },
+                        "card": {
+                          "type": "object",
+                          "properties": {
+                            "brand": {
+                              "type": "string",
+                              "example": "visa"
+                            },
+                            "exp_month": {
+                              "type": "number",
+                              "example": 12
+                            },
+                            "exp_year": {
+                              "type": "number",
+                              "example": 2028
+                            },
+                            "last4": {
+                              "type": "string",
+                              "example": "4242"
+                            },
+                            "funding": {
+                              "type": "string",
+                              "example": "credit"
+                            },
+                            "fingerprint": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "country": {
+                              "example": "US",
+                              "type": "string",
+                              "nullable": true
+                            }
+                          },
+                          "required": [
+                            "brand",
+                            "exp_month",
+                            "exp_year",
+                            "last4",
+                            "funding",
+                            "fingerprint",
+                            "country"
+                          ]
+                        }
+                      },
+                      "required": ["type", "card"],
+                      "description": "Card of the latest succeeded payment of the invoice, or null when it was not paid by card.",
+                      "nullable": true
+                    }
+                  },
+                  "required": [
+                    "invoice_number",
+                    "status",
+                    "invoice_date",
+                    "due_date",
+                    "subtotal",
+                    "total",
+                    "amount_due",
+                    "prepaid_credits_applied",
+                    "amount_refunded",
+                    "credit_notes_applied",
+                    "payment_attempted",
+                    "payment_is_processing",
+                    "payment_details"
+                  ]
+                }
+              },
+              "required": ["type", "id", "attributes"]
+            }
+          },
+          "links": {
+            "type": "object",
+            "properties": {
+              "first": {
+                "description": "URL path to the first page if available.",
+                "example": "/v2/organizations/my-org/billing/invoices?page[limit]=10&page[offset]=0",
+                "type": "string",
+                "nullable": true
+              },
+              "prev": {
+                "description": "URL path to the previous page.",
+                "example": "/v2/organizations/my-org/billing/invoices?page[limit]=10&page[offset]=0",
+                "type": "string",
+                "nullable": true
+              },
+              "next": {
+                "description": "URL path to the next page.",
+                "example": "/v2/organizations/my-org/billing/invoices?page[limit]=10&page[offset]=20",
+                "type": "string",
+                "nullable": true
+              },
+              "last": {
+                "description": "URL path to the last page if available.",
+                "example": "/v2/organizations/my-org/billing/invoices?page[limit]=10&page[offset]=30",
+                "type": "string",
+                "nullable": true
+              }
+            },
+            "required": ["prev", "next"]
+          }
+        },
+        "required": ["data", "links"]
       },
       "V2GetOrganizationUsageMeterResponse_Output": {
         "type": "object",

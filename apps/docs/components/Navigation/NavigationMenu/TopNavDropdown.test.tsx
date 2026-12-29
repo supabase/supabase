@@ -57,6 +57,7 @@ describe('DocsTopNavDropdown', () => {
     cleanup()
     localStorage.clear()
     vi.unstubAllGlobals()
+    vi.unstubAllEnvs()
   })
 
   it('shows the menu icon and no account items when signed out', async () => {
@@ -69,6 +70,26 @@ describe('DocsTopNavDropdown', () => {
     expect(screen.getByRole('menuitem', { name: 'GitHub' })).toBeTruthy()
     expect(screen.queryByRole('menuitem', { name: 'Account Preferences' })).toBeNull()
     expect(screen.queryByRole('menuitem', { name: 'Sign out' })).toBeNull()
+  })
+
+  it('lists the dev-only sign-in under its own heading when the dev auth page is on', async () => {
+    vi.stubEnv('NEXT_PUBLIC_DEV_AUTH_PAGE', 'true')
+    await renderMenu()
+    openMenu()
+
+    expect(screen.getByText('Dev-only')).toBeTruthy()
+    expect(screen.getByRole('menuitem', { name: 'Secret sign-in' }).getAttribute('href')).toContain(
+      '/dev-secret-auth'
+    )
+  })
+
+  it('hides the dev-only group when the dev auth page is off', async () => {
+    vi.stubEnv('NEXT_PUBLIC_DEV_AUTH_PAGE', 'false')
+    await renderMenu()
+    openMenu()
+
+    expect(screen.queryByText('Dev-only')).toBeNull()
+    expect(screen.queryByRole('menuitem', { name: 'Secret sign-in' })).toBeNull()
   })
 
   it('shows the avatar and account items when signed in', async () => {

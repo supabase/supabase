@@ -19692,6 +19692,9 @@
             },
             "ezbr_sha256": {
               "type": "string"
+            },
+            "source_sha256": {
+              "type": "string"
             }
           },
           "required": ["id", "slug", "name", "status", "version"]

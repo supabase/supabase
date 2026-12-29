@@ -4,6 +4,7 @@ import { waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 
 import { useRedirectLegacyReadReplicaDestination } from './useRedirectLegacyReadReplicaDestination'
+import { Route as PipelinesIndexRoute } from '@/routes/project/$ref/database/pipelines/index'
 import { renderRoute } from '@/tests/lib/route-render'
 
 const mockInfrastructureReadReplicas = vi.fn(() => true)
@@ -23,11 +24,12 @@ const renderPipelinesRoute = (search: string) =>
   renderRoute(
     createRoute({
       getParentRoute: () => createRootRoute(),
-      path: 'project/$ref/database/pipelines',
+      path: '/',
+      validateSearch: PipelinesIndexRoute.options.validateSearch,
       component: RedirectHarness,
     }),
     {
-      routeId: '/project/$ref/database/pipelines',
+      routeId: '/project/$ref/database/pipelines/',
       url: `/project/abc123/database/pipelines?${search}`,
     }
   )

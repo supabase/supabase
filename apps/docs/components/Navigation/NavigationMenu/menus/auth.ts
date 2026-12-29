@@ -48,14 +48,15 @@ export const auth: NavMenuConstant = {
         },
         { name: 'Server SDK reference', url: '/reference/server' },
         { name: 'Middleware SDK reference', url: '/reference/middleware' },
+        { name: 'ASP.NET Core APIs', url: '/guides/auth/aspnet-core' },
         {
           name: 'Server-side rendering',
           enabled: authFlowsEnabled,
           items: [
             { name: 'Overview', url: '/guides/auth/server-side' },
-            { name: 'Creating a client', url: '/guides/auth/server-side/creating-a-client' },
+            { name: 'Create a client', url: '/guides/auth/server-side/creating-a-client' },
             {
-              name: 'Migrating from Auth Helpers',
+              name: 'Migrate from Auth Helpers',
               url: '/guides/auth/server-side/migrating-to-ssr-from-auth-helpers',
             },
             { name: 'Advanced guide', url: '/guides/auth/server-side/advanced-guide' },

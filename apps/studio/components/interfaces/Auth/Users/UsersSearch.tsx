@@ -1,6 +1,6 @@
+import { getRouteApi } from '@tanstack/react-router'
 import { AuthUsersSearchSubmittedEvent } from 'common/telemetry-constants'
 import { SearchIcon, XIcon } from 'lucide-react'
-import { parseAsString, parseAsStringEnum, useQueryState } from 'nuqs'
 import { Dispatch, forwardRef, SetStateAction } from 'react'
 import {
   Button,
@@ -23,8 +23,12 @@ import {
   SpecificFilterColumn,
   UUIDV4_LEFT_PREFIX_REGEX,
 } from './Users.constants'
+import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
 import { onSearchInputEscape } from '@/lib/keyboard'
 import { useTrack } from '@/lib/telemetry/track'
+
+const authUsersRouteApi = getRouteApi('/project/$ref/auth/users')
+const { useSetQueryStates } = createQueryHooks(authUsersRouteApi.id)
 
 const getSearchPlaceholder = (column: SpecificFilterColumn): string => {
   switch (column) {
@@ -55,21 +59,8 @@ export const UsersSearch = forwardRef<HTMLInputElement, UsersSearchProps>(functi
   { search, setSearch, improvedSearchEnabled = false, telemetryProps, onSelectFilterColumn },
   ref
 ) {
-  const [, setSelectedId] = useQueryState(
-    'show',
-    parseAsString.withOptions({ history: 'push', clearOnDefault: true })
-  )
-  const [, setFilterKeywords] = useQueryState('keywords', { defaultValue: '' })
-  const [specificFilterColumn] = useQueryState<SpecificFilterColumn>(
-    'filter',
-    parseAsStringEnum<SpecificFilterColumn>([
-      'id',
-      'email',
-      'phone',
-      'name',
-      'freeform',
-    ]).withDefault('email')
-  )
+  const setSearchParams = useSetQueryStates(['keywords', 'show'])
+  const specificFilterColumn = authUsersRouteApi.useSearch({ select: (s) => s.filter })
 
   const track = useTrack()
 
@@ -85,8 +76,7 @@ export const UsersSearch = forwardRef<HTMLInputElement, UsersSearchProps>(functi
 
   const onSubmitSearch = () => {
     const s = search.trim().toLocaleLowerCase()
-    setFilterKeywords(s)
-    setSelectedId(null)
+    void setSearchParams({ keywords: s, show: null }, { history: 'push' })
     track('auth_users_search_submitted', {
       trigger: 'search_input',
       ...telemetryProps,
@@ -167,7 +157,7 @@ export const UsersSearch = forwardRef<HTMLInputElement, UsersSearchProps>(functi
           }
           onSearchInputEscape(search, () => {
             setSearch('')
-            setFilterKeywords('')
+            void setSearchParams({ keywords: null })
           })(e)
         }}
         actions={
@@ -179,7 +169,7 @@ export const UsersSearch = forwardRef<HTMLInputElement, UsersSearchProps>(functi
               icon={<XIcon className={cn(searchInvalid ? 'text-red-900' : '')} />}
               onClick={() => {
                 setSearch('')
-                setFilterKeywords('')
+                void setSearchParams({ keywords: null })
               }}
             />
           ) : null

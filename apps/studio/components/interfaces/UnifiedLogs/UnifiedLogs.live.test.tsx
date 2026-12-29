@@ -1,5 +1,4 @@
 import { QueryClient } from '@tanstack/react-query'
-import { createRootRoute, createRoute } from '@tanstack/react-router'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { platformComponents } from 'api-types'
 import { FeatureFlagContext } from 'common'
@@ -9,7 +8,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 
 import { UnifiedLogs } from './UnifiedLogs'
-import { createTestRouter, customRender } from '@/tests/lib/custom-render'
+import { unifiedLogsSearchSchema } from './UnifiedLogs.constants'
+import { customRender } from '@/tests/lib/custom-render'
 import { addAPIMock } from '@/tests/lib/msw'
 
 mockAnimationsApi()
@@ -119,10 +119,6 @@ describe('UnifiedLogs Live counts and arrival batches', () => {
         })
         assertion()
       }
-      const root = createRootRoute()
-      const route = createRoute({ getParentRoute: () => root, path: '/project/$ref/logs' })
-      const router = createTestRouter('/project/default/logs', root.addChildren([route]))
-      await router.load()
       const { unmount } = customRender(
         <FeatureFlagContext.Provider
           value={{
@@ -144,7 +140,12 @@ describe('UnifiedLogs Live counts and arrival batches', () => {
           <style>{'.opacity-60 { opacity: 0.6; }'}</style>
           <UnifiedLogs />
         </FeatureFlagContext.Provider>,
-        { router, queryClient, nuqs: { hasMemory: true } }
+        {
+          queryClient,
+          initialUrl: '/project/default/logs',
+          routeId: '/project/$ref/logs/',
+          searchValidator: unifiedLogsSearchSchema,
+        }
       )
       await screen.findByText('initial-log')
       const postgresFilter = screen.getByRole('checkbox', { name: /^Postgres/ })

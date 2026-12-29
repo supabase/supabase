@@ -5,13 +5,12 @@ import userEvent from '@testing-library/user-event'
 import type { platformComponents } from 'api-types'
 import { FeatureFlagContext, LOCAL_STORAGE_KEYS } from 'common'
 import { http, HttpResponse } from 'msw'
-import { useQueryStates } from 'nuqs'
 import { ResizablePanelGroup } from 'ui'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 
 import { ServiceFlowPanel } from '../ServiceFlowPanel'
-import { SEARCH_PARAMS_PARSER } from '../UnifiedLogs.constants'
+import { useUnifiedLogsSearchParams } from '../UnifiedLogs.hooks'
 import { ColumnSchema } from '../UnifiedLogs.schema'
 import type { UnifiedLogsScope } from '../UnifiedLogs.types'
 import { toQuerySearchParams } from '../UnifiedLogs.utils'
@@ -121,7 +120,7 @@ function PanelHarness({
   row?: ColumnSchema
   onSelectRow?: (id: string) => void
 }) {
-  const [searchParameters] = useQueryStates(SEARCH_PARAMS_PARSER)
+  const { search: searchParameters } = useUnifiedLogsSearchParams()
   const { columns } = generateDynamicColumns({ data: [row] })
   const table = useReactTable({
     data: onSelectRow ? [row, { ...row, id: 'next-log' }] : [row],

@@ -3,6 +3,7 @@ import { HttpResponse } from 'msw'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { FunctionsList } from './FunctionsList'
+import { Route as FunctionsRoute } from '@/routes/project/$ref/database/functions'
 import { customRender as render } from '@/tests/lib/custom-render'
 import { addAPIMock } from '@/tests/lib/msw'
 import { mockPermissionsError } from '@/tests/lib/msw-permissions'
@@ -26,6 +27,12 @@ const permissionsWithout = (...denied: string[]): PermissionsV2Response => ({
   ],
 })
 
+const functionsRouteOptions = {
+  initialUrl: '/project/default/database/functions',
+  routeId: '/project/$ref/database/functions',
+  searchValidator: FunctionsRoute.options.validateSearch,
+}
+
 const functionsRequests = vi.fn()
 
 describe('FunctionsList grants', () => {
@@ -47,7 +54,10 @@ describe('FunctionsList grants', () => {
   it('enables creating functions when the write grant is held', async () => {
     mockProjectGrantContext({ ref: 'default' })
 
-    render(<FunctionsList />, { profileContext: createMockProfileContext() })
+    render(<FunctionsList />, {
+      ...functionsRouteOptions,
+      profileContext: createMockProfileContext(),
+    })
 
     const buttons = await screen.findAllByRole('button', { name: 'New function' })
     for (const button of buttons) expect(button).toBeEnabled()
@@ -56,7 +66,10 @@ describe('FunctionsList grants', () => {
   it('disables creating functions when only the read grant is held', async () => {
     mockProjectGrantContext({ ref: 'default', permissions: permissionsWithout('database_write') })
 
-    render(<FunctionsList />, { profileContext: createMockProfileContext() })
+    render(<FunctionsList />, {
+      ...functionsRouteOptions,
+      profileContext: createMockProfileContext(),
+    })
 
     await waitFor(() => {
       const buttons = screen.getAllByRole('button', { name: 'New function' })
@@ -67,7 +80,10 @@ describe('FunctionsList grants', () => {
   it('shows a no-permission message without requesting functions when read is denied', async () => {
     mockProjectGrantContext({ ref: 'default', permissions: permissionsWithout('database_read') })
 
-    render(<FunctionsList />, { profileContext: createMockProfileContext() })
+    render(<FunctionsList />, {
+      ...functionsRouteOptions,
+      profileContext: createMockProfileContext(),
+    })
 
     await waitFor(() =>
       expect(
@@ -81,7 +97,10 @@ describe('FunctionsList grants', () => {
     mockProjectGrantContext({ ref: 'default' })
     mockPermissionsError()
 
-    render(<FunctionsList />, { profileContext: createMockProfileContext() })
+    render(<FunctionsList />, {
+      ...functionsRouteOptions,
+      profileContext: createMockProfileContext(),
+    })
 
     await waitFor(() =>
       expect(screen.getByText(/Failed to check database functions permissions/)).toBeVisible()

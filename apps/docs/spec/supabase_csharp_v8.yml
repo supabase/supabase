@@ -103,6 +103,7 @@ functions:
       - `AddSupabase()` sets `SupabaseOptions.HttpClient` and the three `StorageClientOptions` HTTP clients: `HttpRequestClient`, `HttpUploadClient`, and `HttpDownloadClient`. It replaces the values you set for those in `configureOptions`. Everything else you set stays, such as `Proxy`, `StorageClientOptions.Proxy`, the Storage timeouts, and the retry options.
       - `AddSupabase()` does not call `InitializeAsync()`. `AutoConnectRealtime` and restoring a persisted session only happen in `InitializeAsync()`, so call it yourself if you rely on either. `Subscribe()` on a Realtime channel connects the socket on its own.
       - If the service provider has an `ILoggerFactory` and you did not set `SupabaseOptions.LoggerFactory`, the client uses it.
+      - The registered client calls Supabase with the key you pass, or with the session of a user who signs in on it. In an API, to validate the access tokens of signed-in users and call Supabase as the user of each request, so RLS applies, see [Secure an ASP.NET Core API](/docs/guides/auth/aspnet-core).
       - To build the options from registered services, pass a `configure` delegate that takes the `IServiceProvider` and the options. It runs for each scope with that scope's services, so a service you resolve there lives as long as the scope. It also runs, in a scope of its own, when an HTTP handler is built, so keep it free of side effects.
     examples:
       - id: csharp-init-aspnetcore
@@ -1524,6 +1525,7 @@ functions:
       - A property is left out of a row when its `[Column]` sets `NullValueHandling = JsonIgnoreCondition.WhenWritingNull` and its value is `null`. Without that setting, a `null` value is always written.
       - To write the column's database default for a field a row leaves out, set `MissingFields = QueryOptions.MissingFieldType.ColumnDefault`. A value you set to `null` on a property that is always written stays `null`.
       - `InsertAsync()` writes a row from values that set only some columns, instead of a model. Implement `IPostgrestInsert<TModel>` (namespace `Supabase.Postgrest.WriteRowValues`): its `Values` dictionary is keyed by column names in the database. A column it leaves out takes its database default, and a column set to `null` is written as `NULL`. `QueryOptions.Upsert` is ignored.
+      - To get an insert record for each table instead of writing your own, [generate C# types](/docs/guides/api/rest/generating-csharp-types) for your database.
       - `InsertManyAsync()` inserts several such rows in one request. A column a row leaves out takes its database default, even when another row sets it. `QueryOptions.Upsert` and `QueryOptions.MissingFields` are ignored.
       - To write the database server's current time into a `date`, `time`, `timestamp` or `timestamptz` column, put `ServerTime.Now` (namespace `Supabase.Postgrest.WriteServerTime`) in the values. Declare the value as `ServerTimeOr<T>`, which takes either `ServerTime.Now` or a time from the client. It is sent as `"now"`, which Postgres reads as the time its transaction started, so every column and every row of one request gets the same time.
     examples:
@@ -1665,6 +1667,7 @@ functions:
     notes: |
       - `Update()` is typically called using a model as an argument or from a hydrated model.
       - `UpdateAsync()` updates the filtered rows with only the columns its values set, instead of a model. Implement `IPostgrestUpdate<TModel>` (namespace `Supabase.Postgrest.WriteRowValues`): its `Values` dictionary is keyed by column names in the database. A column it leaves out keeps its value, and a column set to `null` is written as `NULL`.
+      - To get an update record for each table instead of writing your own, [generate C# types](/docs/guides/api/rest/generating-csharp-types) for your database.
       - An `UpdateAsync()` whose values set no column changes nothing. With `ReturnType.Representation`, the response then has no rows whether or not the filter matched. Check that `Values` is not empty first when that matters.
       - To write the database server's current time into a date or time column, set it to `ServerTime.Now` through a `ServerTimeOr<T>` value. See [Insert](/docs/reference/csharp/insert).
     examples:
@@ -1871,6 +1874,8 @@ functions:
       - To filter, order or page the rows a function returns, call `supabase.Postgrest.CallFunction<TModel>()` instead. Chain filters and modifiers on it (`Select`, `Embed`, `Filter`, `Where`, `Match`, `Not`, `Or`, `And`, `Order`, `Limit`, `Offset`, `Range`), then send it with `Get()`, `Single()`, `SingleOrThrowAsync()` or `Count()`. The rows are read into `TModel`.
       - `CallFunction()` throws an `ArgumentException` when the function name is null, empty, whitespace, `.` or `..`.
       - When no function with that name takes these arguments, the call throws a `PostgrestException` with `Reason` set to `FailureHint.Reason.UndefinedFunction`.
+      - To call a function through a typed function call, [generate C# types](/docs/guides/api/rest/generating-csharp-types) for your database. Each method of the generated `DatabaseFunctions` class returns a typed function call. Functions of another schema are in a class named after the schema, such as `InventoryFunctions`. Pass a call that returns rows to `supabase.Postgrest.CallFunction()`, then chain filters and modifiers on it as with a function name. Pass a call that returns a value or a set of values to `CallFunctionAsync()`, and a call that returns `void` to `ExecuteFunctionAsync()`.
+      - A typed function call targets the function's schema, unless you call it on a client returned by `WithSchema()`. `CallFunctionAsync()` returns the default of the result type when the function returns no content.
     examples:
       - id: call-a-database-function
         name: Call a database function
@@ -1905,6 +1910,21 @@ functions:
             .Get();
 
           var cities = result.Models;
+          ```
+      - id: csharp-rpc-typed-function-call
+        name: Call a function through a generated typed call
+        description: |
+          `DatabaseFunctions` comes from the types that `supabase gen types --lang csharp` generates.
+        code: |
+          ```c#
+          var books = await supabase.Postgrest
+            .CallFunction(DatabaseFunctions.SearchBooks(query: "dune"))
+            .Limit(10)
+            .Get();
+
+          long? count = await supabase.Postgrest.CallFunctionAsync(DatabaseFunctions.CountBooks(authorId: 1));
+
+          await supabase.Postgrest.ExecuteFunctionAsync(DatabaseFunctions.RenameBook(bookId: 1, title: "Dune"));
           ```
 
   - id: db-schema
