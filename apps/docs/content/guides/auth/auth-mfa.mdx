@@ -167,7 +167,7 @@ export function UnenrollMFA() {
           </tr>
         ))}
       </tbody>
-      <input type="text" value={verifyCode} onChange={(e) => setFactorId(e.target.value.trim())} />
+      <input type="text" value={factorId} onChange={(e) => setFactorId(e.target.value.trim())} />
       <button onClick={() => supabase.auth.mfa.unenroll({ factorId })}>Unenroll</button>
     </>
   )
