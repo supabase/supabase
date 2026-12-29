@@ -6,11 +6,13 @@ import { Admonition } from 'ui-patterns/Admonition'
 
 import { ExceedFreeProjectLimitMembers } from '@/components/ui/ExceedFreeProjectLimitMembers'
 import { FreeProjectLimitActions } from '@/components/ui/FreeProjectLimitActions'
+import { InlineLink } from '@/components/ui/InlineLink'
 import Panel from '@/components/ui/Panel'
 import { UpgradePlanButton } from '@/components/ui/UpgradePlanButton'
 import type { MemberWithFreeProjectLimit } from '@/data/organizations/free-project-limit-check-query'
 import { useOrganizationMembersQuery } from '@/data/organizations/organization-members-query'
 import { usePHFlag } from '@/hooks/ui/useFlag'
+import { DOCS_URL } from '@/lib/constants'
 import { useTrack } from '@/lib/telemetry/track'
 
 const EXPERIMENT_ID = 'freeProjectLimitWarning'
@@ -91,6 +93,17 @@ const PreviousWarning = ({ membersExceededLimit }: FreeProjectLimitWarningProps)
   />
 )
 
+const TransferProjectOption = () => (
+  <p>
+    You can also{' '}
+    <InlineLink href={`${DOCS_URL}/guides/platform/project-transfer`}>
+      transfer a project
+    </InlineLink>{' '}
+    under this organization to a Free Plan organization and{' '}
+    <InlineLink href={`${DOCS_URL}/guides/platform/free-project-pausing`}>pause it</InlineLink>.
+  </p>
+)
+
 const UpgradeFirstWarning = ({ membersExceededLimit }: FreeProjectLimitWarningProps) => (
   <Admonition
     type="default"
@@ -123,6 +136,7 @@ const UpgradeFirstWarning = ({ membersExceededLimit }: FreeProjectLimitWarningPr
               Pause or delete active projects until each listed member is under their limit, then
               come back to create a new one.
             </p>
+            <TransferProjectOption />
           </div>
           <ExceedFreeProjectLimitMembers
             membersExceededLimit={membersExceededLimit}
@@ -163,6 +177,7 @@ const EqualChoicesWarning = ({ membersExceededLimit }: FreeProjectLimitWarningPr
             <CardContent>
               <p className="font-medium text-foreground">Stay on Free</p>
               <p>Pause or delete active projects until each listed member is under their limit.</p>
+              <TransferProjectOption />
             </CardContent>
           </Card>
         </div>
