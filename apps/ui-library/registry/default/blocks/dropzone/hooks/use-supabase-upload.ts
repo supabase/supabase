@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useDropzone, type FileError, type FileRejection } from 'react-dropzone'
 
 import { createClient } from '@/registry/default/clients/nextjs/lib/supabase/client'
@@ -67,16 +67,17 @@ const useSupabaseUpload = (options: UseSupabaseUploadOptions) => {
   const [files, setFiles] = useState<FileWithPreview[]>([])
   const [loading, setLoading] = useState<boolean>(false)
   const [errors, setErrors] = useState<{ name: string; message: string }[]>([])
+  const uploadId = useRef(0)
   const [completed, setCompleted] = useState<{
     bucketName: string
     path: string
-    files: WeakSet<File>
+    files: Map<string, File>
   }>()
   // A new File can replace an earlier selection at the same object path.
   const uploaded =
     completed?.bucketName === bucketName && completed.path === path ? completed.files : undefined
   const successes = useMemo(
-    () => files.filter((file) => uploaded?.has(file)).map((file) => file.name),
+    () => files.filter((file) => uploaded?.get(file.name) === file).map((file) => file.name),
     [files, uploaded]
   )
   const isSuccess = files.length > 0 && errors.length === 0 && successes.length === files.length
@@ -114,9 +115,10 @@ const useSupabaseUpload = (options: UseSupabaseUploadOptions) => {
   })
 
   const onUpload = useCallback(async () => {
+    const id = ++uploadId.current
     setLoading(true)
 
-    const filesToUpload = files.filter((file) => !uploaded?.has(file))
+    const filesToUpload = files.filter((file) => uploaded?.get(file.name) !== file)
 
     const responses = await Promise.all(
       filesToUpload.map(async (file) => {
@@ -130,12 +132,17 @@ const useSupabaseUpload = (options: UseSupabaseUploadOptions) => {
       })
     )
 
-    const successful = new WeakSet<File>(files)
+    // A newer upload or a change of destination invalidates the previous result.
+    if (id !== uploadId.current) return
+
+    // A retry may temporarily omit files that already succeeded in this batch.
+    const successful = new Map(uploaded)
     const responseErrors: { name: string; message: string }[] = []
     for (const { file, error } of responses) {
       if (error) {
-        successful.delete(file)
         responseErrors.push({ name: file.name, message: error.message })
+      } else {
+        successful.set(file.name, file)
       }
     }
     setErrors(responseErrors)
@@ -143,12 +150,15 @@ const useSupabaseUpload = (options: UseSupabaseUploadOptions) => {
     setLoading(false)
   }, [files, path, bucketName, uploaded, cacheControl, upsert])
 
+  const isEmpty = files.length === 0
   useEffect(() => {
-    if (files.length === 0) {
-      setErrors([])
-      setCompleted(undefined)
-    }
+    uploadId.current++
+    setLoading(false)
+    setErrors([])
+    setCompleted(undefined)
+  }, [bucketName, path, isEmpty])
 
+  useEffect(() => {
     // If the number of files doesn't exceed the maxFiles parameter, remove the error 'Too many files' from each file
     if (files.length <= maxFiles) {
       let changed = false

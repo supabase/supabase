@@ -7,10 +7,13 @@ import {
   type UseSupabaseUploadOptions,
 } from '@/registry/default/blocks/dropzone/hooks/use-supabase-upload'
 
-const upload = vi.hoisted(() => vi.fn())
+const { upload, from } = vi.hoisted(() => {
+  const upload = vi.fn()
+  return { upload, from: vi.fn((_bucket: string) => ({ upload })) }
+})
 
 vi.mock('@/registry/default/clients/nextjs/lib/supabase/client', () => ({
-  createClient: () => ({ storage: { from: () => ({ upload }) } }),
+  createClient: () => ({ storage: { from } }),
 }))
 
 let root: ReturnType<typeof createRoot>
@@ -28,6 +31,7 @@ function file(name: string, contents = 'image') {
 beforeEach(() => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   root = createRoot(document.createElement('div'))
+  from.mockClear()
   upload.mockReset().mockResolvedValue({ error: null })
 })
 
@@ -116,9 +120,58 @@ it('uploads the same file again when the folder or bucket changes', async () => 
   await act(async () => root.render(<Uploader bucketName="archive" path="second" />))
   expect(state.isSuccess).toBe(false)
   await act(async () => state.onUpload())
+  expect(from.mock.calls.map(([bucket]) => bucket)).toEqual(['images', 'images', 'archive'])
   expect(upload.mock.calls.map(([name]) => name)).toEqual([
     'first/a.png',
     'second/a.png',
     'second/a.png',
   ])
+})
+
+it('remembers a successful file temporarily removed during a failed retry', async () => {
+  const saved = file('a.png')
+  const failed = file('b.png')
+  await act(async () => root.render(<Uploader bucketName="images" maxFiles={2} />))
+  await act(async () => state.setFiles([saved, failed]))
+  upload
+    .mockResolvedValueOnce({ error: null })
+    .mockResolvedValueOnce({ error: { message: 'Transient' } })
+  await act(async () => state.onUpload())
+
+  await act(async () => state.setFiles([failed]))
+  upload.mockResolvedValueOnce({ error: { message: 'Still failing' } })
+  await act(async () => state.onUpload())
+  expect(state.errors).toEqual([{ name: failed.name, message: 'Still failing' }])
+
+  await act(async () => state.setFiles([saved, failed]))
+  upload.mockClear()
+  await act(async () => state.onUpload())
+  expect(upload.mock.calls.map(([name]) => name)).toEqual([failed.name])
+  expect(state.isSuccess).toBe(true)
+})
+
+it('ignores a late upload after a newer destination has succeeded', async () => {
+  let finish!: (result: { error: { message: string } }) => void
+  upload.mockReturnValueOnce(
+    new Promise((resolve) => {
+      finish = resolve
+    })
+  )
+  await act(async () => root.render(<Uploader bucketName="images" />))
+  await act(async () => state.setFiles([file('a.png')]))
+  let pending!: Promise<void>
+  await act(async () => {
+    pending = state.onUpload()
+  })
+
+  await act(async () => root.render(<Uploader bucketName="archive" />))
+  await act(async () => state.onUpload())
+  expect(state.isSuccess).toBe(true)
+  await act(async () => {
+    finish({ error: { message: 'Old failure' } })
+    await pending
+  })
+  expect(state.successes).toEqual(['a.png'])
+  expect(state.errors).toEqual([])
+  expect(state.isSuccess).toBe(true)
 })
