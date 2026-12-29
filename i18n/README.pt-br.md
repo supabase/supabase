@@ -7,71 +7,71 @@
 
 # Supabase
 
-[Supabase](https://supabase.com) é uma alternativa de código aberto ao Firebase. Estamos desenvolvendo os recursos do Firebase usando ferramentas de código aberto de nível empresarial.
+[Supabase](https://supabase.com) é a plataforma de desenvolvimento Postgres. Estamos construindo os recursos do Firebase usando ferramentas de código aberto de nível empresarial.
 
 - [x] Banco de dados Postgres hospedado. [Docs](https://supabase.com/docs/guides/database/overview)
 - [x] Autenticação e autorização. [Docs](https://supabase.com/docs/guides/auth)
 - [x] APIs geradas automaticamente.
-  - [x] REST. [Docs](https://supabase.com/docs/guides/api#rest-api-overview)
-  - [x] GraphQL. [Docs](https://supabase.com/docs/guides/api#graphql-api-overview)
-  - [x] Assinaturas em tempo real. [Docs](https://supabase.com/docs/guides/api#realtime-api-overview)
+  - [x] REST. [Docs](https://supabase.com/docs/guides/api)
+  - [x] GraphQL. [Docs](https://supabase.com/docs/guides/graphql)
+  - [x] Assinaturas em tempo real. [Docs](https://supabase.com/docs/guides/realtime)
 - [x] Funções.
   - [x] Funções de banco de dados. [Docs](https://supabase.com/docs/guides/database/functions)
-  - [x] Funções de borda [Docs](https://supabase.com/docs/guides/functions)
+  - [x] Edge Functions. [Docs](https://supabase.com/docs/guides/functions)
 - [x] Armazenamento de arquivos. [Docs](https://supabase.com/docs/guides/storage)
-- [x] AI + Vector/Toolkit de incorporações. [Docs](https://supabase.com/docs/guides/ai)
-- [x] Dashboard
+- [x] Kit de ferramentas de IA + vetores/embeddings. [Docs](https://supabase.com/docs/guides/ai)
+- [x] Dashboard.
 
-![Supabase Dashboard](https://raw.githubusercontent.com/supabase/supabase/master/apps/www/public/images/github/supabase-dashboard.png)
+![Dashboard do Supabase](https://raw.githubusercontent.com/supabase/supabase/master/apps/www/public/images/github/supabase-dashboard.png)
 
-Clique em Watch e selecione "releases" deste repositório para ser notificado sobre atualizações importantes.
+Acompanhe as "releases" deste repositório para ser notificado sobre atualizações importantes.
 
 <kbd><img src="https://raw.githubusercontent.com/supabase/supabase/d5f7f413ab356dc1a92075cb3cee4e40a957d5b1/web/static/watch-repo.gif" alt="Watch this repo"/></kbd>
 
 ## Documentação
 
-Para obter a documentação completa, visite [supabase.com/docs](https://supabase.com/docs)
+Para a documentação completa, visite [supabase.com/docs](https://supabase.com/docs)
 
 Para ver como contribuir, visite [Getting Started](../DEVELOPERS.md)
 
 ## Comunidade e suporte
 
-- [Fórum da comunidade](https://github.com/supabase/supabase/discussions). Ideal para: ajuda na criação, discussão sobre práticas recomendadas de banco de dados.
-- [GitHub Issues](https://github.com/supabase/supabase/issues). Melhor para: bugs e erros que você encontra usando o Supabase.
+- [Fórum da Comunidade](https://github.com/supabase/supabase/discussions). Ideal para: ajuda para construir, discussão sobre boas práticas de banco de dados.
+- [GitHub Issues](https://github.com/supabase/supabase/issues). Ideal para: bugs e erros que você encontrar usando o Supabase.
 - [Suporte por e-mail](https://supabase.com/docs/support#business-support). Ideal para: problemas com seu banco de dados ou infraestrutura.
-- [Discord](https://discord.supabase.com). Ideal para: compartilhar seus aplicativos e interagir com a comunidade.
+- [Discord](https://discord.supabase.com). Ideal para: compartilhar suas aplicações e interagir com a comunidade.
 
 ## Como funciona
 
-Supabase é uma combinação de ferramentas de código aberto. Estamos desenvolvendo os recursos do Firebase usando produtos de código aberto de nível empresarial. Se as ferramentas e as comunidades existirem, com uma licença aberta MIT, Apache 2 ou equivalente, usaremos e daremos suporte a essa ferramenta. Se a ferramenta não existir, nós mesmos a criaremos e abriremos o código-fonte. Supabase não é um mapeamento 1 para 1 do Firebase. Nosso objetivo é oferecer aos desenvolvedores uma experiência semelhante à do Firebase usando ferramentas de código aberto.
+O Supabase é uma combinação de ferramentas de código aberto. Estamos construindo os recursos do Firebase usando produtos de código aberto de nível empresarial. Se as ferramentas e as comunidades existirem, com uma licença aberta MIT, Apache 2 ou equivalente, usaremos e apoiaremos essa ferramenta. Se a ferramenta não existir, nós mesmos a construiremos e a tornaremos de código aberto. O Supabase não é um mapeamento 1 para 1 do Firebase. Nosso objetivo é oferecer aos desenvolvedores uma experiência de desenvolvimento semelhante à do Firebase usando ferramentas de código aberto.
 
 **Arquitetura**
 
-Supabase é uma [plataforma hospedada](https://supabase.com/dashboard). Você pode se registrar e começar a usar o Supabase sem instalar nada.
-Você também pode [auto-hospedar](https://supabase.com/docs/guides/self-hosting) e [desenvolver localmente](https://supabase.com/docs/guides/local-development).
+O Supabase é uma [plataforma hospedada](https://supabase.com/dashboard). Você pode se cadastrar e começar a usar o Supabase sem instalar nada.
+Você também pode [hospedar por conta própria](https://supabase.com/docs/guides/self-hosting) e [desenvolver localmente](https://supabase.com/docs/guides/local-development).
 
 ![Arquitetura](https://github.com/supabase/supabase/blob/master/apps/docs/public/img/supabase-architecture.svg)
 
-- o [PostgreSQL](https://www.postgresql.org/) é um sistema de banco de dados objeto-relacional com mais de 30 anos de desenvolvimento ativo que lhe rendeu uma forte reputação de confiabilidade, robustez de recursos e desempenho.
-- [Realtime](https://github.com/supabase/realtime) é um servidor Elixir que permite que você ouça inserções, atualizações e exclusões do PostgreSQL usando websockets. O Realtime pesquisa a funcionalidade de replicação integrada do PostgreSQL em busca de alterações no banco de dados, converte as alterações em JSON e, em seguida, transmite o JSON por meio de websockets para clientes autorizados.
-- [PostgREST](http://postgrest.org/) é um servidor da Web que transforma seu banco de dados PostgreSQL diretamente em uma API RESTful
-- [GoTrue](https://github.com/netlify/gotrue) é uma API baseada em SWT para gerenciar usuários e emitir tokens SWT.
-- [pg_graphql](http://github.com/supabase/pg_graphql/) é uma extensão do PostgreSQL que expõe uma API GraphQL
-- [Storage](https://github.com/supabase/storage) fornece uma interface RESTful para gerenciar arquivos armazenados no S3, usando o Postgres para gerenciar permissões.
-- [postgres-meta](https://github.com/supabase/postgres-meta) é uma API RESTful para gerenciar seu Postgres, permitindo que você busque tabelas, adicione funções e execute consultas, etc.
-- [Kong](https://github.com/Kong/kong) é um gateway de API nativo da nuvem.
+- [Postgres](https://www.postgresql.org/) é um sistema de banco de dados objeto-relacional com mais de 30 anos de desenvolvimento ativo, que conquistou uma forte reputação de confiabilidade, robustez de recursos e desempenho.
+- [Realtime](https://github.com/supabase/realtime) é um servidor Elixir que permite escutar inserções, atualizações e exclusões do PostgreSQL usando websockets. O Realtime consulta a funcionalidade de replicação integrada do Postgres em busca de alterações no banco de dados, converte as alterações em JSON e então transmite o JSON por websockets para clientes autorizados.
+- [PostgREST](http://postgrest.org/) é um servidor web que transforma seu banco de dados PostgreSQL diretamente em uma API RESTful.
+- [GoTrue](https://github.com/supabase/auth) é uma API de autenticação baseada em JWT que simplifica o cadastro de usuários, os logins e o gerenciamento de sessões nas suas aplicações.
+- [Storage](https://github.com/supabase/storage) é uma API RESTful para gerenciar arquivos no S3, com o Postgres cuidando das permissões.
+- [pg_graphql](http://github.com/supabase/pg_graphql/) é uma extensão do PostgreSQL que expõe uma API GraphQL.
+- [postgres-meta](https://github.com/supabase/postgres-meta) é uma API RESTful para gerenciar seu Postgres, permitindo buscar tabelas, adicionar roles, executar consultas etc.
+- [Envoy](https://github.com/envoyproxy/envoy) é um proxy de borda e de serviços nativo da nuvem e de alto desempenho.
 
-#### Bibliotecas de clientes
+#### Bibliotecas de cliente
 
-Nossa abordagem para bibliotecas de clientes é modular. Cada sub-biblioteca é uma implementação autônoma para um único sistema externo. Essa é uma das maneiras pelas quais oferecemos suporte às ferramentas existentes.
+Nossa abordagem para as bibliotecas de cliente é modular. Cada sub-biblioteca é uma implementação independente para um único sistema externo. Essa é uma das formas de apoiarmos as ferramentas existentes.
 
 <table style="table-layout:fixed; white-space: nowrap;">
   <tr>
     <th>Linguagem</th>
     <th>Cliente</th>
-    <th colspan="5">Feature-Clients (incluídos no cliente Supabase)</th>
+    <th colspan="5">Clientes de recursos (incluídos no cliente Supabase)</th>
   </tr>
-
+  <!-- notranslate -->
   <tr>
     <th></th>
     <th>Supabase</th>
@@ -92,9 +92,9 @@ Nossa abordagem para bibliotecas de clientes é modular. Cada sub-biblioteca é 
     <td><a href="https://github.com/supabase-community/storage-lang" target="_blank" rel="noopener noreferrer">storage-lang</a></td>
   </tr>
   END ROW -->
-
+  <!-- /notranslate -->
   <th colspan="7">⚡️ Oficial ⚡️</th>
-
+  <!-- notranslate -->
   <tr>
     <td>JavaScript (TypeScript)</td>
     <td><a href="https://github.com/supabase/supabase-js" target="_blank" rel="noopener noreferrer">supabase-js</a></td>
@@ -107,15 +107,30 @@ Nossa abordagem para bibliotecas de clientes é modular. Cada sub-biblioteca é 
     <tr>
     <td>Flutter</td>
     <td><a href="https://github.com/supabase/supabase-flutter" target="_blank" rel="noopener noreferrer">supabase-flutter</a></td>
-    <td><a href="https://github.com/supabase/postgrest-dart" target="_blank" rel="noopener noreferrer">postgrest-dart</a></td>
-    <td><a href="https://github.com/supabase/gotrue-dart" target="_blank" rel="noopener noreferrer">gotrue-dart</a></td>
-    <td><a href="https://github.com/supabase/realtime-dart" target="_blank" rel="noopener noreferrer">realtime-dart</a></td>
-    <td><a href="https://github.com/supabase/storage-dart" target="_blank" rel="noopener noreferrer">storage-dart</a></td>
-    <td><a href="https://github.com/supabase/functions-dart" target="_blank" rel="noopener noreferrer">functions-dart</a></td>
+    <td><a href="https://github.com/supabase/supabase-flutter/tree/main/packages/postgrest" target="_blank" rel="noopener noreferrer">postgrest</a></td>
+    <td><a href="https://github.com/supabase/supabase-flutter/tree/main/packages/supabase_auth" target="_blank" rel="noopener noreferrer">supabase_auth</a></td>
+    <td><a href="https://github.com/supabase/supabase-flutter/tree/main/packages/supabase_realtime" target="_blank" rel="noopener noreferrer">supabase_realtime</a></td>
+    <td><a href="https://github.com/supabase/supabase-flutter/tree/main/packages/supabase_storage" target="_blank" rel="noopener noreferrer">supabase_storage</a></td>
+    <td><a href="https://github.com/supabase/supabase-flutter/tree/main/packages/supabase_functions" target="_blank" rel="noopener noreferrer">supabase_functions</a></td>
   </tr>
-
-  <th colspan="7">💚 comunidade 💚</th>
-
+  <tr>
+    <td>Swift</td>
+    <td><a href="https://github.com/supabase/supabase-swift" target="_blank" rel="noopener noreferrer">supabase-swift</a></td>
+    <td><a href="https://github.com/supabase/supabase-swift/tree/main/Sources/PostgREST" target="_blank" rel="noopener noreferrer">postgrest-swift</a></td>
+    <td><a href="https://github.com/supabase/supabase-swift/tree/main/Sources/Auth" target="_blank" rel="noopener noreferrer">auth-swift</a></td>
+    <td><a href="https://github.com/supabase/supabase-swift/tree/main/Sources/Realtime" target="_blank" rel="noopener noreferrer">realtime-swift</a></td>
+    <td><a href="https://github.com/supabase/supabase-swift/tree/main/Sources/Storage" target="_blank" rel="noopener noreferrer">storage-swift</a></td>
+    <td><a href="https://github.com/supabase/supabase-swift/tree/main/Sources/Functions" target="_blank" rel="noopener noreferrer">functions-swift</a></td>
+  </tr>
+  <tr>
+    <td>Python</td>
+    <td><a href="https://github.com/supabase/supabase-py" target="_blank" rel="noopener noreferrer">supabase-py</a></td>
+    <td><a href="https://github.com/supabase/postgrest-py" target="_blank" rel="noopener noreferrer">postgrest-py</a></td>
+    <td><a href="https://github.com/supabase/gotrue-py" target="_blank" rel="noopener noreferrer">gotrue-py</a></td>
+    <td><a href="https://github.com/supabase/realtime-py" target="_blank" rel="noopener noreferrer">realtime-py</a></td>
+    <td><a href="https://github.com/supabase/storage-py" target="_blank" rel="noopener noreferrer">storage-py</a></td>
+    <td><a href="https://github.com/supabase/functions-py" target="_blank" rel="noopener noreferrer">functions-py</a></td>
+  </tr>
   <tr>
     <td>C#</td>
     <td><a href="https://github.com/supabase/supabase-csharp" target="_blank" rel="noopener noreferrer">supabase-csharp</a></td>
@@ -125,6 +140,18 @@ Nossa abordagem para bibliotecas de clientes é modular. Cada sub-biblioteca é 
     <td><a href="https://github.com/supabase-community/storage-csharp" target="_blank" rel="noopener noreferrer">storage-csharp</a></td>
     <td><a href="https://github.com/supabase-community/functions-csharp" target="_blank" rel="noopener noreferrer">functions-csharp</a></td>
   </tr>
+  <tr>
+    <td>Kotlin</td>
+    <td><a href="https://github.com/supabase/supabase-kt" target="_blank" rel="noopener noreferrer">supabase-kt</a></td>
+    <td><a href="https://github.com/supabase/supabase-kt/tree/master/Postgrest" target="_blank" rel="noopener noreferrer">postgrest-kt</a></td>
+    <td><a href="https://github.com/supabase/supabase-kt/tree/master/Auth" target="_blank" rel="noopener noreferrer">auth-kt</a></td>
+    <td><a href="https://github.com/supabase/supabase-kt/tree/master/Realtime" target="_blank" rel="noopener noreferrer">realtime-kt</a></td>
+    <td><a href="https://github.com/supabase/supabase-kt/tree/master/Storage" target="_blank" rel="noopener noreferrer">storage-kt</a></td>
+    <td><a href="https://github.com/supabase/supabase-kt/tree/master/Functions" target="_blank" rel="noopener noreferrer">functions-kt</a></td>
+  </tr>
+  <!-- /notranslate -->
+  <th colspan="7">💚 Comunidade 💚</th>
+  <!-- notranslate -->
   <tr>
     <td>Go</td>
     <td>-</td>
@@ -142,24 +169,6 @@ Nossa abordagem para bibliotecas de clientes é modular. Cada sub-biblioteca é 
     <td>-</td>
     <td><a href="https://github.com/supabase-community/storage-java" target="_blank" rel="noopener noreferrer">storage-java</a></td>
     <td>-</td>
-  </tr>
-  <tr>
-    <td>Kotlin</td>
-    <td><a href="https://github.com/supabase-community/supabase-kt" target="_blank" rel="noopener noreferrer">supabase-kt</a></td>
-    <td><a href="https://github.com/supabase-community/supabase-kt/tree/master/Postgrest" target="_blank" rel="noopener noreferrer">postgrest-kt</a></td>
-    <td><a href="https://github.com/supabase-community/supabase-kt/tree/master/GoTrue" target="_blank" rel="noopener noreferrer">gotrue-kt</a></td>
-    <td><a href="https://github.com/supabase-community/supabase-kt/tree/master/Realtime" target="_blank" rel="noopener noreferrer">realtime-kt</a></td>
-    <td><a href="https://github.com/supabase-community/supabase-kt/tree/master/Storage" target="_blank" rel="noopener noreferrer">storage-kt</a></td>
-    <td><a href="https://github.com/supabase-community/supabase-kt/tree/master/Functions" target="_blank" rel="noopener noreferrer">functions-kt</a></td>
-  </tr>
-  <tr>
-    <td>Python</td>
-    <td><a href="https://github.com/supabase/supabase-py" target="_blank" rel="noopener noreferrer">supabase-py</a></td>
-    <td><a href="https://github.com/supabase-community/postgrest-py" target="_blank" rel="noopener noreferrer">postgrest-py</a></td>
-    <td><a href="https://github.com/supabase-community/gotrue-py" target="_blank" rel="noopener noreferrer">gotrue-py</a></td>
-    <td><a href="https://github.com/supabase-community/realtime-py" target="_blank" rel="noopener noreferrer">realtime-py</a></td>
-    <td><a href="https://github.com/supabase-community/storage-py" target="_blank" rel="noopener noreferrer">storage-py</a></td>
-    <td><a href="https://github.com/supabase-community/functions-py" target="_blank" rel="noopener noreferrer">functions-py</a></td>
   </tr>
   <tr>
     <td>Ruby</td>
@@ -180,24 +189,15 @@ Nossa abordagem para bibliotecas de clientes é modular. Cada sub-biblioteca é 
     <td>-</td>
   </tr>
   <tr>
-    <td>Swift</td>
-    <td><a href="https://github.com/supabase/supabase-swift" target="_blank" rel="noopener noreferrer">supabase-swift</a></td>
-    <td><a href="https://github.com/supabase/supabase-swift/tree/main/Sources/PostgREST" target="_blank" rel="noopener noreferrer">postgrest-swift</a></td>
-    <td><a href="https://github.com/supabase/supabase-swift/tree/main/Sources/Auth" target="_blank" rel="noopener noreferrer">auth-swift</a></td>
-    <td><a href="https://github.com/supabase/supabase-swift/tree/main/Sources/Realtime" target="_blank" rel="noopener noreferrer">realtime-swift</a></td>
-    <td><a href="https://github.com/supabase/supabase-swift/tree/main/Sources/Storage" target="_blank" rel="noopener noreferrer">storage-swift</a></td>
-    <td><a href="https://github.com/supabase/supabase-swift/tree/main/Sources/Functions" target="_blank" rel="noopener noreferrer">functions-swift</a></td>
-  </tr>
-  <tr>
     <td>Godot Engine (GDScript)</td>
     <td><a href="https://github.com/supabase-community/godot-engine.supabase" target="_blank" rel="noopener noreferrer">supabase-gdscript</a></td>
-    <td><a href="https://github.com/supabase-community/postgrest-gdscript" target="_blank" rel="noopener noreferrer">postgrest-gdscript</a></td>
-    <td><a href="https://github.com/supabase-community/gotrue-gdscript" target="_blank" rel="noopener noreferrer">gotrue-gdscript</a></td>
-    <td><a href="https://github.com/supabase-community/realtime-gdscript" target="_blank" rel="noopener noreferrer">realtime-gdscript</a></td>
-    <td><a href="https://github.com/supabase-community/storage-gdscript" target="_blank" rel="noopener noreferrer">storage-gdscript</a></td>
-    <td><a href="https://github.com/supabase-community/functions-gdscript" target="_blank" rel="noopener noreferrer">functions-gdscript</a></td>
+    <td>-</td>
+    <td>-</td>
+    <td>-</td>
+    <td>-</td>
+    <td>-</td>
   </tr>
-
+  <!-- /notranslate -->
 </table>
 
 <!--- Remove this list if you're translating to another language, it's hard to keep updated across multiple files-->
@@ -205,7 +205,7 @@ Nossa abordagem para bibliotecas de clientes é modular. Cada sub-biblioteca é 
 
 ## Badges
 
-![Made with Supabase](../apps/www/public/badge-made-with-supabase.svg)
+![Made with Supabase](/apps/www/public/badge-made-with-supabase.svg)
 
 ```md
 [![Made with Supabase](https://supabase.com/badge-made-with-supabase.svg)](https://supabase.com)
@@ -222,7 +222,7 @@ Nossa abordagem para bibliotecas de clientes é modular. Cada sub-biblioteca é 
 </a>
 ```
 
-![Made with Supabase (dark)](../apps/www/public/badge-made-with-supabase-dark.svg)
+![Made with Supabase (dark)](/apps/www/public/badge-made-with-supabase-dark.svg)
 
 ```md
 [![Made with Supabase](https://supabase.com/badge-made-with-supabase-dark.svg)](https://supabase.com)
@@ -245,32 +245,40 @@ Nossa abordagem para bibliotecas de clientes é modular. Cada sub-biblioteca é 
 - [Albanês / Shqip](/i18n/README.sq.md)
 - [Bangla / বাংলা](/i18n/README.bn.md)
 - [Búlgaro / Български](/i18n/README.bg.md)
-- [Catalan / Català](/i18n/README.ca.md)
+- [Catalão / Català](/i18n/README.ca.md)
+- [Croata / Hrvatski](/i18n/README.hr.md)
+- [Tcheco / čeština](/i18n/README.cs.md)
 - [Dinamarquês / Dansk](/i18n/README.da.md)
 - [Holandês / Nederlands](/i18n/README.nl.md)
 - [Inglês](https://github.com/supabase/supabase)
+- [Estoniano / eesti keel](/i18n/README.et.md)
 - [Finlandês / Suomalainen](/i18n/README.fi.md)
 - [Francês / Français](/i18n/README.fr.md)
-- [German / Deutsch](/i18n/README.de.md)
-- [Grego / Ελληνικά](/i18n/README.gr.md)
+- [Alemão / Deutsch](/i18n/README.de.md)
+- [Grego / Ελληνικά](/i18n/README.el.md)
+- [Gujarati / ગુજરાતી](/i18n/README.gu.md)
 - [Hebraico / עברית](/i18n/README.he.md)
 - [Hindi / हिंदी](/i18n/README.hi.md)
 - [Húngaro / Magyar](/i18n/README.hu.md)
 - [Nepalês / नेपाली](/i18n/README.ne.md)
 - [Indonésio / Bahasa Indonesia](/i18n/README.id.md)
-- [Italiano / Italiano](/i18n/README.it.md)
+- [Italiano / Italian](/i18n/README.it.md)
 - [Japonês / 日本語](/i18n/README.jp.md)
 - [Coreano / 한국어](/i18n/README.ko.md)
+- [Lituano / lietuvių](/i18n/README.lt.md)
+- [Letão / latviski](/i18n/README.lv.md)
 - [Malaio / Bahasa Malaysia](/i18n/README.ms.md)
-- [Norueguês (Bokmål) / Norsk (Bokmål)](/i18n/README.nb-no.md)
+- [Norueguês (Bokmål) / Norsk (Bokmål)](/i18n/README.nb.md)
 - [Persa / فارسی](/i18n/README.fa.md)
 - [Polonês / Polski](/i18n/README.pl.md)
 - [Português / Português](/i18n/README.pt.md)
-- [Portuguese (Brazilian) / Português Brasileiro](/i18n/README.pt-br.md)
+- [Português (brasileiro) / Português Brasileiro](/i18n/README.pt-br.md)
 - [Romeno / Română](/i18n/README.ro.md)
 - [Russo / Pусский](/i18n/README.ru.md)
 - [Sérvio / Srpski](/i18n/README.sr.md)
-- [Sinhala / සිංහල](/i18n/README.si.md)
+- [Cingalês / සිංහල](/i18n/README.si.md)
+- [Eslovaco / slovenský](/i18n/README.sk.md)
+- [Esloveno / Slovenščina](/i18n/README.sl.md)
 - [Espanhol / Español](/i18n/README.es.md)
 - [Chinês simplificado / 简体中文](/i18n/README.zh-cn.md)
 - [Sueco / Svenska](/i18n/README.sv.md)
