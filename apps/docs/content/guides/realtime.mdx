@@ -27,14 +27,16 @@ Broadcast and Presence work on public channels with no setup, and private channe
 
 ## Voice and video calls
 
-Realtime doesn't stream audio or video. It sends messages and state between clients over WebSockets, through Supabase's Realtime servers. It has no media transport: it doesn't route WebRTC media, run STUN or TURN servers, or use UDP.
+Realtime doesn't stream audio or video. It sends messages and state between clients over WebSockets, through Supabase's Realtime servers. It doesn't route WebRTC media or use UDP.
 
-For a call, send the audio and video through a WebRTC media service, and use Realtime for the signaling around it:
+For a call, send the audio and video over WebRTC, either peer to peer or through a WebRTC media service. A peer-to-peer call also needs a STUN server, and a TURN server for networks that block a direct connection. Realtime doesn't run either. Use Realtime for the signaling around the call:
 
-- Broadcast carries call invites and accepts, and the WebRTC session descriptions and ICE candidates that peers exchange to connect.
+- Broadcast carries call invitations and acceptances. In a peer-to-peer call, it also carries the WebRTC session descriptions and ICE candidates that peers exchange to connect.
 - Presence tracks who is online and who is in a call.
 
-Broadcast and Presence messages each have a per-second limit on your plan and count toward your billed Realtime messages. Each Broadcast payload also has a size limit. For the numbers, see [Realtime limits](/docs/guides/realtime/limits#limits-by-plan) and [Realtime pricing](/docs/guides/realtime/pricing#messages).
+Session descriptions and ICE candidates can include each participant's IP address. Send each call's signaling on a private channel, with a Realtime Authorization policy that admits only the call's participants.
+
+Broadcast and Presence messages count toward your project's messages-per-second limit and your billed Realtime messages. Presence also has its own per-second limit, and each Broadcast payload has a size limit. For the numbers, see [Realtime limits](/docs/guides/realtime/limits#limits-by-plan) and [Realtime pricing](/docs/guides/realtime/pricing#messages).
 
 <ContentListings id="realtime-get-started" />
 
