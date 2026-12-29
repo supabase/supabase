@@ -2974,10 +2974,6 @@ functions:
             isOptional: true
             type: list[string]
             description: List of allowed grant types.
-          - name: response_types
-            isOptional: true
-            type: list[string]
-            description: List of allowed response types.
     examples:
       - id: update-oauth-client
         name: Update OAuth client
