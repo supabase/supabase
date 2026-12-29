@@ -753,7 +753,7 @@ export interface FreeTierGeneralRegionExperimentExposedEvent {
  *
  * @group Events
  * @source studio
- * @page new/{slug}
+ * @page new/{slug} and /integrations/vercel/{slug}/deploy-button/new-project
  */
 export interface FreeProjectLimitWarningExperimentExposedEvent {
   action: 'free_project_limit_warning_experiment_exposed'

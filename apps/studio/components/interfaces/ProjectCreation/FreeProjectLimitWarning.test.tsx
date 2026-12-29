@@ -1,5 +1,5 @@
-import { screen } from '@testing-library/react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { act, screen } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { FreeProjectLimitWarning } from './FreeProjectLimitWarning'
 import { customRender } from '@/tests/lib/custom-render'
@@ -13,7 +13,9 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('@/lib/telemetry/track', () => ({ useTrack: () => mocks.track }))
 
-vi.mock('@/hooks/ui/useFlag', () => ({ usePHFlag: () => mocks.flagValue }))
+vi.mock('@/hooks/ui/useFlag', () => ({
+  usePHFlag: (name: string) => (name === 'freeProjectLimitWarning' ? mocks.flagValue : undefined),
+}))
 
 vi.mock(import('common'), async (importOriginal) => {
   const actual = await importOriginal()
@@ -59,6 +61,10 @@ describe('FreeProjectLimitWarning', () => {
     mocks.track.mockClear()
   })
 
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
   it.each([
     { variant: 'control', text: CONTROL_TITLE },
     {
@@ -67,7 +73,7 @@ describe('FreeProjectLimitWarning', () => {
     },
     { variant: 'upgrade_first', text: 'Or stay on the Free Plan' },
     { variant: 'equal_choices', text: 'Choose how to continue:' },
-  ])('shows the $variant warning and tracks one exposure', ({ variant, text }) => {
+  ])('shows the $variant warning and tracks its exposure', ({ variant, text }) => {
     mocks.flagValue = variant
 
     const { rerender } = renderWarning()
@@ -94,13 +100,36 @@ describe('FreeProjectLimitWarning', () => {
     }
   )
 
-  it('renders nothing until flags are loaded for the signed-in user', () => {
+  it('waits for the flags of the signed-in user before showing the variant', () => {
     mocks.flagValue = 'upgrade_first'
     mocks.hasFlagsForSignedInUser = false
 
-    const { container } = renderWarning()
+    const { container, rerender } = renderWarning()
 
     expect(container).toBeEmptyDOMElement()
+    expect(mocks.track).not.toHaveBeenCalled()
+
+    mocks.hasFlagsForSignedInUser = true
+    rerender(<FreeProjectLimitWarning membersExceededLimit={MEMBERS} />)
+
+    expect(screen.getByText('Or stay on the Free Plan')).toBeInTheDocument()
+    expect(mocks.track).toHaveBeenCalledTimes(1)
+  })
+
+  it('falls back to the control warning for good when flags stall', () => {
+    vi.useFakeTimers()
+    mocks.flagValue = 'upgrade_first'
+    mocks.hasFlagsForSignedInUser = false
+
+    const { rerender } = renderWarning()
+    act(() => vi.advanceTimersByTime(3000))
+
+    expect(screen.getByText(CONTROL_TITLE)).toBeInTheDocument()
+
+    mocks.hasFlagsForSignedInUser = true
+    rerender(<FreeProjectLimitWarning membersExceededLimit={MEMBERS} />)
+
+    expect(screen.getByText(CONTROL_TITLE)).toBeInTheDocument()
     expect(mocks.track).not.toHaveBeenCalled()
   })
 
@@ -115,7 +144,7 @@ describe('FreeProjectLimitWarning', () => {
     expect(mocks.track).toHaveBeenCalledTimes(1)
   })
 
-  it('shows the variant without an exposure until analytics consent is given', () => {
+  it('tracks the exposure once analytics consent is given, and only once', () => {
     mocks.flagValue = 'equal_choices'
     mocks.hasAcceptedAnalytics = false
 
@@ -124,8 +153,10 @@ describe('FreeProjectLimitWarning', () => {
     expect(screen.getByText('Choose how to continue:')).toBeInTheDocument()
     expect(mocks.track).not.toHaveBeenCalled()
 
-    mocks.hasAcceptedAnalytics = true
-    rerender(<FreeProjectLimitWarning membersExceededLimit={MEMBERS} />)
+    for (const hasAccepted of [true, false, true]) {
+      mocks.hasAcceptedAnalytics = hasAccepted
+      rerender(<FreeProjectLimitWarning membersExceededLimit={MEMBERS} />)
+    }
 
     expect(mocks.track).toHaveBeenCalledTimes(1)
   })

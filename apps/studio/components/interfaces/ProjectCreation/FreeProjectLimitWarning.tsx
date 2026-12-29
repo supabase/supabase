@@ -14,6 +14,7 @@ import { usePHFlag } from '@/hooks/ui/useFlag'
 import { useTrack } from '@/lib/telemetry/track'
 
 const EXPERIMENT_ID = 'freeProjectLimitWarning'
+const FLAGS_TIMEOUT_MS = 3000
 
 type Variant = FreeProjectLimitWarningExperimentExposedEvent['properties']['variant']
 
@@ -119,8 +120,8 @@ const UpgradeFirstWarning = ({ membersExceededLimit }: FreeProjectLimitWarningPr
           <div>
             <p className="font-medium text-foreground">Or stay on the Free Plan</p>
             <p>
-              Each listed member needs to pause or delete active projects until they are under their
-              limit.
+              Pause or delete active projects until each listed member is under their limit, then
+              come back to create a new one.
             </p>
           </div>
           <ExceedFreeProjectLimitMembers
@@ -159,21 +160,17 @@ const EqualChoicesWarning = ({ membersExceededLimit }: FreeProjectLimitWarningPr
           </Card>
 
           <Card>
-            <CardContent className="space-y-3">
-              <div>
-                <p className="font-medium text-foreground">Stay on Free</p>
-                <p>
-                  Each listed member needs to pause or delete active projects until they are under
-                  their limit.
-                </p>
-              </div>
-              <ExceedFreeProjectLimitMembers
-                membersExceededLimit={membersExceededLimit}
-                source="freeProjectLimitWarningOrgLink"
-              />
+            <CardContent>
+              <p className="font-medium text-foreground">Stay on Free</p>
+              <p>Pause or delete active projects until each listed member is under their limit.</p>
             </CardContent>
           </Card>
         </div>
+
+        <ExceedFreeProjectLimitMembers
+          membersExceededLimit={membersExceededLimit}
+          source="freeProjectLimitWarningOrgLink"
+        />
       </div>
     }
   />
@@ -200,6 +197,13 @@ export const FreeProjectLimitWarning = ({ membersExceededLimit }: FreeProjectLim
   if (assignment === null && hasFlagsForSignedInUser) {
     setAssignment(isVariant(flagValue) ? flagValue : 'not_enrolled')
   }
+
+  // This warning is the only explanation for the blocked form, so stalled flags must not hide it.
+  useEffect(() => {
+    if (assignment !== null) return
+    const timeout = setTimeout(() => setAssignment('not_enrolled'), FLAGS_TIMEOUT_MS)
+    return () => clearTimeout(timeout)
+  }, [assignment])
 
   const hasTrackedExposure = useRef(false)
   useEffect(() => {
