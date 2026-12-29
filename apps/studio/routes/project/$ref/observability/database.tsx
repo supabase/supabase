@@ -25,7 +25,6 @@ import {
 import { DatabaseReportSummary } from '@/components/interfaces/Observability/DatabaseReportSummary'
 import { DATABASE_REPORT_SUMMARY_ATTRIBUTES } from '@/components/interfaces/Observability/DatabaseReportSummary.utils'
 import { OBSERVABILITY_DOCS_HREFS } from '@/components/interfaces/Observability/Observability.constants'
-import { OrioleDbUndoLogSize } from '@/components/interfaces/Observability/OrioleDbUndoLogSize'
 import { ReportHeader } from '@/components/interfaces/Reports/ReportHeader'
 import { ReportPadding } from '@/components/interfaces/Reports/ReportPadding'
 import { REPORT_DATERANGE_HELPER_LABELS } from '@/components/interfaces/Reports/Reports.constants'
@@ -50,7 +49,6 @@ import { analyticsKeys } from '@/data/analytics/keys'
 import { useDiskAttributesQuery } from '@/data/config/disk-attributes-query'
 import { useProjectDiskResizeMutation } from '@/data/config/project-disk-resize-mutation'
 import { useDatabaseSizeQuery } from '@/data/database/database-size-query'
-import { databaseKeys } from '@/data/database/keys'
 import { useMaxConnectionsQuery } from '@/data/database/max-connections-query'
 import { usePgbouncerConfigQuery } from '@/data/database/pgbouncer-config-query'
 import { getReportAttributesV2 } from '@/data/reports/database-charts'
@@ -63,7 +61,6 @@ import { useRefreshHandler, useReportDateRange } from '@/hooks/misc/useReportDat
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import {
   useIsHighAvailability,
-  useOrioleDbReleaseStage,
   useSelectedProjectQuery,
 } from '@/hooks/misc/useSelectedProject'
 import { DOCS_URL, IS_PLATFORM } from '@/lib/constants'
@@ -103,7 +100,6 @@ const DatabaseUsage = () => {
   const { db, chart } = Route.useSearch()
   const { data: project } = useSelectedProjectQuery()
   const { data: org } = useSelectedOrganizationQuery()
-  const orioleStage = useOrioleDbReleaseStage()
   const isHighAvailability = useIsHighAvailability()
 
   const {
@@ -215,7 +211,6 @@ const DatabaseUsage = () => {
 
       setIsRefreshing(true)
       refresh()
-      queryClient.invalidateQueries({ queryKey: databaseKeys.orioleDbUndoSize(ref) })
       const { period_start, period_end, interval } = selectedDateRange
 
       void queryClient.invalidateQueries({
@@ -427,14 +422,6 @@ const DatabaseUsage = () => {
                     </span>
                   </div>
 
-                  {project &&
-                    orioleStage === 'beta' &&
-                    (!state.selectedDatabaseId || state.selectedDatabaseId === project.ref) && (
-                      <OrioleDbUndoLogSize
-                        projectRef={project.ref}
-                        connectionString={project.connectionString}
-                      />
-                    )}
                   <div className="ml-auto">
                     {/*
                       [Joshen] TODO: Check if this check is still relevant
