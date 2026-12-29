@@ -119,7 +119,7 @@ const UpgradeFirstWarning = ({ membersExceededLimit }: FreeProjectLimitWarningPr
           <div>
             <p className="font-medium text-foreground">Or stay on the Free Plan</p>
             <p>
-              Each member below needs to pause or delete active projects until they are under their
+              Each listed member needs to pause or delete active projects until they are under their
               limit.
             </p>
           </div>
@@ -163,7 +163,7 @@ const EqualChoicesWarning = ({ membersExceededLimit }: FreeProjectLimitWarningPr
               <div>
                 <p className="font-medium text-foreground">Stay on Free</p>
                 <p>
-                  Each member below needs to pause or delete active projects until they are under
+                  Each listed member needs to pause or delete active projects until they are under
                   their limit.
                 </p>
               </div>
