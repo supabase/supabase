@@ -93,8 +93,13 @@ export function OrgAuditLogDrains() {
   })
 
   const { mutate: testLogDrain } = useTestAuditLogDrainMutation({
-    onSuccess: () => {
-      toast.success('Audit log drain connection test succeeded')
+    onSuccess: (result) => {
+      if (result['connected?']) {
+        toast.success('Audit log drain connection test succeeded')
+        return
+      }
+      const reason = result.reason ? `: ${result.reason}` : ''
+      toast.error(`Audit log drain connection test failed${reason}`)
     },
   })
 

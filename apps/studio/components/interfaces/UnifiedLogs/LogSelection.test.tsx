@@ -2,7 +2,6 @@ import { QueryClient } from '@tanstack/react-query'
 import { getCoreRowModel, useReactTable } from '@tanstack/react-table'
 import { fireEvent, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { useQueryStates } from 'nuqs'
 import { ResizablePanelGroup } from 'ui'
 import { describe, expect, it, vi } from 'vitest'
 
@@ -13,7 +12,7 @@ import {
   LogPanelNavigation,
 } from './ServiceFlow/components/ServiceFlowPanelControls'
 import { ServiceFlowPanel } from './ServiceFlowPanel'
-import { SEARCH_PARAMS_PARSER } from './UnifiedLogs.constants'
+import { useUnifiedLogsSearchParams } from './UnifiedLogs.hooks'
 import { ColumnSchema } from './UnifiedLogs.schema'
 import { toQuerySearchParams } from './UnifiedLogs.utils'
 import { DataTableInfinite } from '@/components/ui/DataTable/DataTableInfinite'
@@ -45,7 +44,7 @@ function SelectionHarness({
   scope?: string
   showPanel?: boolean
 }) {
-  const [search] = useQueryStates(SEARCH_PARAMS_PARSER)
+  const { search } = useUnifiedLogsSearchParams()
   const searchParameters = toQuerySearchParams(search)
   const { selection, selectRow, clearSelection } = useTableRowSelection({ scope })
   const table = useReactTable({

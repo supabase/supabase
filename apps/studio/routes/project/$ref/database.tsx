@@ -1,8 +1,15 @@
 import { createFileRoute, Outlet, useMatches } from '@tanstack/react-router'
+import { z } from 'zod'
 
 import { DatabaseLayout } from '@/components/layouts/DatabaseLayout/DatabaseLayout'
+import { searchString } from '@/lib/search-params'
+
+const DatabaseSearchSchema = z.object({
+  schema: searchString(),
+})
 
 export const Route = createFileRoute('/project/$ref/database')({
+  validateSearch: DatabaseSearchSchema,
   component: DatabaseShell,
 })
 
@@ -31,7 +38,9 @@ function DatabaseShell() {
     },
   })
 
-  if (shouldSkipLayout) return <Outlet />
+  if (shouldSkipLayout) {
+    return <Outlet />
+  }
 
   return (
     <DatabaseLayout title={title}>

@@ -15,7 +15,7 @@ export const NO_SCHEMA_ACCESS_MESSAGE = "You don't have access to any schemas."
 /**
  * A request-scoped context message, sent as an assistant turn ahead of the
  * conversation. Deliberately NOT part of the system prompt: the system prompt is
- * static so Bedrock can cache it, and anything derived from the current project,
+ * static so the provider can cache it, and anything derived from the current project,
  * chat, or open editor tab would break that cache.
  */
 export type AssistantContextMessage = { role: 'assistant'; content: string }
@@ -57,7 +57,7 @@ export function buildAssistantContextMessages({
   includesLogsSnippets?: boolean
   /** The organization's current opt-in level, so the model doesn't ask for access it already has. */
   aiOptInLevel?: AiOptInLevel
-  /** Injected so tests can pin the clock. Lives here, not the system prompt, so Bedrock can cache the system prompt. */
+  /** Injected so tests can pin the clock. Lives here, not the system prompt, so the provider can cache the system prompt. */
   now?: Date
 }): AssistantContextMessage[] {
   const messages: AssistantContextMessage[] = []

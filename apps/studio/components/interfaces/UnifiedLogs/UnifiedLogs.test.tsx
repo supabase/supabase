@@ -1,4 +1,5 @@
 import { QueryClient } from '@tanstack/react-query'
+import type { AnyRouter } from '@tanstack/react-router'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { platformComponents as components } from 'api-types'
@@ -9,7 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 
 import { UnifiedLogs } from './UnifiedLogs'
-import { SEARCH_PARAMS_PARSER } from './UnifiedLogs.constants'
+import { parseUnifiedLogsFilterParam, unifiedLogsSearchSchema } from './UnifiedLogs.constants'
 import { createUnifiedLogsSearch, serializeUnifiedLogsSearchParams } from './UnifiedLogs.utils'
 import {
   EDGE_FUNCTION_LOGS_VIEW,
@@ -19,9 +20,20 @@ import { retrieveUnifiedLogs } from '@/data/logs/get-unified-logs'
 import { getUnifiedLogs } from '@/data/logs/unified-logs-infinite-query'
 import type { UnifiedLogsQueryRow } from '@/data/logs/unified-logs.utils'
 import * as openLogsHooks from '@/hooks/analytics/useOpenLogsQuery'
+import { navigateToUrl } from '@/lib/navigation'
 import { SqlEditorSaveCoordinatorProvider } from '@/state/sql-editor/sql-editor-save-coordinator'
-import { customRender, CustomWrapper } from '@/tests/lib/custom-render'
+import { customRender } from '@/tests/lib/custom-render'
 import { addAPIMock, mswServer, type APIErrorBody } from '@/tests/lib/msw'
+
+const getSearchParams = (router: AnyRouter) => new URLSearchParams(router.state.location.searchStr)
+
+const trackUrlUpdates = (router: AnyRouter) => {
+  const onUrlUpdate = vi.fn<(searchParams: URLSearchParams) => void>()
+  router.subscribe('onResolved', () => {
+    onUrlUpdate(new URLSearchParams(router.state.location.searchStr))
+  })
+  return onUrlUpdate
+}
 
 type AnalyticsResponse = components['schemas']['AnalyticsResponse_Output']
 type ProjectResponse = components['schemas']['ProjectDetailResponse_Output']
@@ -144,7 +156,6 @@ describe('UnifiedLogs', () => {
             ]
           : []
       const queries: string[] = []
-      const onUrlUpdate = vi.fn()
       const date = [new Date('2026-11-26T10:00:00Z'), new Date('2026-11-26T11:00:00Z')]
       addAPIMock({
         method: 'post',
@@ -155,7 +166,7 @@ describe('UnifiedLogs', () => {
         },
       })
 
-      customRender(
+      const { router } = customRender(
         <FeatureFlagContext.Provider
           value={{
             configcat: { otelUnifiedLogs: true },
@@ -167,14 +178,10 @@ describe('UnifiedLogs', () => {
           <UnifiedLogs hasFilterSideBar={false} />
         </FeatureFlagContext.Provider>,
         {
-          nuqs: {
-            hasMemory: true,
-            onUrlUpdate,
-            searchParams: serializeUnifiedLogsSearchParams('', {
-              date,
-              filter: isCreating ? [] : [...pendingSourceFilters, 'pathname:ilike:health'],
-            }),
-          },
+          initialUrl: serializeUnifiedLogsSearchParams('/project/default/logs', {
+            date,
+            filter: isCreating ? [] : [...pendingSourceFilters, 'pathname:ilike:health'],
+          }),
         }
       )
 
@@ -192,11 +199,12 @@ describe('UnifiedLogs', () => {
       if (!isCreating) await user.click(screen.getByRole('option', { name: /Not iLike/ }))
 
       await waitFor(() => {
-        const update = onUrlUpdate.mock.lastCall?.[0]
-        expect(SEARCH_PARAMS_PARSER.filter.parse(update?.searchParams.get('filter') ?? '')).toEqual(
-          [...pendingSourceFilters, 'pathname:notilike:jaeger']
-        )
-        expect(update?.searchParams.get('date')).toBe(`${date[0].getTime()}-${date[1].getTime()}`)
+        const params = getSearchParams(router)
+        expect(parseUnifiedLogsFilterParam(params.get('filter') ?? undefined)).toEqual([
+          ...pendingSourceFilters,
+          'pathname:notilike:jaeger',
+        ])
+        expect(params.get('date')).toBe(`${date[0].getTime()}-${date[1].getTime()}`)
         const listQuery = queries.filter((query) => query.includes('row list')).at(-1)
         expect(listQuery).toContain("NOT ILIKE '%jaeger%'")
       })
@@ -243,12 +251,10 @@ describe('UnifiedLogs', () => {
           <UnifiedLogs />
         </FeatureFlagContext.Provider>,
         {
-          nuqs: {
-            hasMemory: true,
-            searchParams: useOtel
-              ? '?user=test-user&filter=log_type:neq:edge'
-              : '?filter=log_type:neq:postgres',
-          },
+          searchValidator: unifiedLogsSearchSchema,
+          initialUrl: useOtel
+            ? '/project/default/logs?user=test-user&filter=log_type:neq:edge'
+            : '/project/default/logs?filter=log_type:neq:postgres',
         }
       )
       await screen.findByText('Auth event')
@@ -291,18 +297,14 @@ describe('UnifiedLogs', () => {
   )
 
   it('repairs an incompatible explicit user log type through an eligible sidebar choice', async () => {
-    const onUrlUpdate = vi.fn()
     addAPIMock({
       method: 'post',
       path: '/platform/projects/:ref/analytics/endpoints/logs.all.otel',
       response: () => HttpResponse.json<AnalyticsResponse>({ result: [] }),
     })
-    customRender(<UnifiedLogs />, {
-      nuqs: {
-        hasMemory: true,
-        onUrlUpdate,
-        searchParams: '?user=test-user&filter=log_type:eq:postgres',
-      },
+    const { router } = customRender(<UnifiedLogs />, {
+      searchValidator: unifiedLogsSearchSchema,
+      initialUrl: '/project/default/logs?user=test-user&filter=log_type:eq:postgres',
     })
     const postgres = await screen.findByRole('checkbox', { name: /^Postgres\b/ })
     expect(postgres).toBeDisabled()
@@ -310,9 +312,9 @@ describe('UnifiedLogs', () => {
     const auth = screen.getByRole('checkbox', { name: /^Auth/ })
     fireEvent.click(auth)
     await waitFor(() => {
-      const params = onUrlUpdate.mock.lastCall?.[0].searchParams
-      expect(params?.get('filter')).toBe('log_type:eq:auth')
-      expect(params?.get('user')).toBe('test-user')
+      const params = getSearchParams(router)
+      expect(params.get('filter')).toBe('log_type:eq:auth')
+      expect(params.get('user')).toBe('test-user')
     })
     expect(auth).toBeChecked()
   })
@@ -322,7 +324,6 @@ describe('UnifiedLogs', () => {
     const hook = vi
       .spyOn(openLogsHooks, 'useOpenLogsQuery')
       .mockReturnValue({ openLogsQuery, destination: 'SQL editor', disabledReason: undefined })
-    const onUrlUpdate = vi.fn()
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
     addAPIMock({
       method: 'post',
@@ -330,7 +331,7 @@ describe('UnifiedLogs', () => {
       response: () => HttpResponse.json<AnalyticsResponse>({ result: [] }),
     })
     try {
-      customRender(
+      const { router } = customRender(
         <FeatureFlagContext.Provider
           value={{
             configcat: { otelUnifiedLogs: true, sqlEditorLogsSource: true, otelLegacyLogs: true },
@@ -340,8 +341,14 @@ describe('UnifiedLogs', () => {
         >
           <UnifiedLogs />
         </FeatureFlagContext.Provider>,
-        { nuqs: { hasMemory: true, onUrlUpdate }, queryClient }
+        {
+          queryClient,
+          initialUrl: '/project/default/logs',
+          routeId: '/project/$ref/logs/',
+          searchValidator: unifiedLogsSearchSchema,
+        }
       )
+      const onUrlUpdate = trackUrlUpdates(router)
       await screen.findByText('No results found')
       await waitFor(() => expect(queryClient.isFetching()).toBe(0))
       fireEvent.click(screen.getByRole('button', { name: 'Method' }))
@@ -360,7 +367,6 @@ describe('UnifiedLogs', () => {
 
   it('refreshes pathname options for a sidebar filter change before the URL updates', async () => {
     let pathnameOption: string | null = null
-    const onUrlUpdate = vi.fn()
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
 
     addAPIMock({
@@ -372,17 +378,18 @@ describe('UnifiedLogs', () => {
         }),
     })
 
-    customRender(
+    const { router } = customRender(
       <FeatureFlagContext.Provider
         value={{ configcat: { otelUnifiedLogs: false }, posthog: {}, hasLoaded: true }}
       >
         <UnifiedLogs />
       </FeatureFlagContext.Provider>,
       {
-        nuqs: { hasMemory: true, onUrlUpdate },
+        initialUrl: '/project/default/logs',
         queryClient,
       }
     )
+    const onUrlUpdate = trackUrlUpdates(router)
 
     expect(await screen.findByText('No results found', {}, { timeout: 5_000 })).toBeInTheDocument()
     await waitFor(() => expect(queryClient.isFetching()).toBe(0), { timeout: 5_000 })
@@ -468,10 +475,7 @@ describe('UnifiedLogs', () => {
           <UnifiedLogs hasFilterSideBar={false} />
         </FeatureFlagContext.Provider>,
         {
-          nuqs: {
-            hasMemory: true,
-            searchParams: `?filter=log_type:eq:pipelines,pipeline_id:eq:${pipelineId}&id=application-log`,
-          },
+          initialUrl: `/project/default/logs?filter=log_type:eq:pipelines,pipeline_id:eq:${pipelineId}&id=application-log`,
         }
       )
       expect((await screen.findAllByText('Table copy failed'))[0]).toBeVisible()
@@ -511,7 +515,7 @@ describe('UnifiedLogs', () => {
       >
         <UnifiedLogs />
       </FeatureFlagContext.Provider>,
-      { nuqs: { hasMemory: true, searchParams: '?filter=log_type:eq:pipelines' } }
+      { initialUrl: '/project/default/logs?filter=log_type:eq:pipelines' }
     )
 
     expect(await screen.findByText('No results found', {}, { timeout: 5_000 })).toBeInTheDocument()
@@ -534,7 +538,7 @@ describe('UnifiedLogs', () => {
     })
     customRender(
       <UnifiedLogs scope={FUNCTION_SCOPE} hasFilterSideBar={false} {...EDGE_FUNCTION_LOGS_VIEW} />,
-      { nuqs: { hasMemory: true } }
+      { initialUrl: '/project/default/functions/send-email/logs' }
     )
 
     expect(await screen.findByText('No results found')).toBeInTheDocument()
@@ -560,7 +564,6 @@ describe('UnifiedLogs', () => {
 
   it('removes unavailable builtins from function URLs while preserving attributes and resource scope', async () => {
     const queries: string[] = []
-    const onUrlUpdate = vi.fn()
     const filters = [
       'status:eq:500',
       'level:eq:error',
@@ -578,24 +581,23 @@ describe('UnifiedLogs', () => {
         return HttpResponse.json<AnalyticsResponse>({ result: [] })
       },
     })
-    customRender(
+    const { router } = customRender(
       <FeatureFlagContext.Provider
         value={{ configcat: { otelUnifiedLogs: true }, posthog: {}, hasLoaded: true }}
       >
         <UnifiedLogs scope={FUNCTION_SCOPE} hasFilterSideBar={false} {...EDGE_FUNCTION_LOGS_VIEW} />
       </FeatureFlagContext.Provider>,
       {
-        nuqs: {
-          hasMemory: true,
-          onUrlUpdate,
-          searchParams: serializeUnifiedLogsSearchParams('', { filter: filters, date }),
-        },
+        initialUrl: serializeUnifiedLogsSearchParams('/project/default/functions/send-email/logs', {
+          filter: filters,
+          date,
+        }),
       }
     )
     await waitFor(() => {
-      const update = onUrlUpdate.mock.lastCall?.[0]
-      expect(update?.searchParams.get('filter')).toBe(filters.slice(1).join(','))
-      expect(update?.searchParams.get('date')).toBe(`${date[0].getTime()}-${date[1].getTime()}`)
+      const params = getSearchParams(router)
+      expect(params.get('filter')).toBe(filters.slice(1).join(','))
+      expect(params.get('date')).toBe(`${date[0].getTime()}-${date[1].getTime()}`)
     })
     await waitFor(() => {
       const rowQuery = queries.filter((sql) => sql.includes('row list')).at(-1)
@@ -609,7 +611,6 @@ describe('UnifiedLogs', () => {
 
   it('applies an OR filter group from the URL to every query and keeps it in the URL', async () => {
     const queries: string[] = []
-    const onUrlUpdate = vi.fn()
     const group = 'group:or:status:neq:200,pathname:neq:%2Fhealth'
     addAPIMock({
       method: 'post',
@@ -620,18 +621,16 @@ describe('UnifiedLogs', () => {
       },
     })
 
-    customRender(
+    const { router } = customRender(
       <FeatureFlagContext.Provider
         value={{ configcat: { otelUnifiedLogs: true }, posthog: {}, hasLoaded: true }}
       >
         <UnifiedLogs />
       </FeatureFlagContext.Provider>,
       {
-        nuqs: {
-          hasMemory: true,
-          onUrlUpdate,
-          searchParams: serializeUnifiedLogsSearchParams('', { filter: ['level:eq:error', group] }),
-        },
+        initialUrl: serializeUnifiedLogsSearchParams('/project/default/logs', {
+          filter: ['level:eq:error', group],
+        }),
       }
     )
 
@@ -646,11 +645,9 @@ describe('UnifiedLogs', () => {
       }
     })
     await waitFor(() => {
-      const update = onUrlUpdate.mock.lastCall?.[0]
-      expect(SEARCH_PARAMS_PARSER.filter.parse(update?.searchParams.get('filter') ?? '')).toEqual([
-        'level:eq:error',
-        group,
-      ])
+      expect(
+        parseUnifiedLogsFilterParam(getSearchParams(router).get('filter') ?? undefined)
+      ).toEqual(['level:eq:error', group])
     })
   }, 15_000)
 
@@ -669,7 +666,7 @@ describe('UnifiedLogs', () => {
       >
         <UnifiedLogs hasFilterSideBar={false} />
       </FeatureFlagContext.Provider>,
-      { nuqs: { hasMemory: true }, queryClient }
+      { initialUrl: '/project/default/logs', queryClient }
     )
 
     expect(await screen.findByText('No results found', {}, { timeout: 5_000 })).toBeInTheDocument()
@@ -682,7 +679,6 @@ describe('UnifiedLogs', () => {
 
   it('lets a filter group be toggled to AND and back to OR', async () => {
     const user = userEvent.setup()
-    const onUrlUpdate = vi.fn()
     const group = 'group:or:status:neq:200,pathname:neq:%2Fhealth'
     addAPIMock({
       method: 'post',
@@ -690,25 +686,19 @@ describe('UnifiedLogs', () => {
       response: () => HttpResponse.json<AnalyticsResponse>({ result: [] }),
     })
 
-    customRender(
+    const { router } = customRender(
       <FeatureFlagContext.Provider
         value={{ configcat: { otelUnifiedLogs: true }, posthog: {}, hasLoaded: true }}
       >
         <UnifiedLogs />
       </FeatureFlagContext.Provider>,
       {
-        nuqs: {
-          hasMemory: true,
-          onUrlUpdate,
-          searchParams: serializeUnifiedLogsSearchParams('', { filter: [group] }),
-        },
+        initialUrl: serializeUnifiedLogsSearchParams('/project/default/logs', { filter: [group] }),
       }
     )
 
     const lastFilterParam = () =>
-      SEARCH_PARAMS_PARSER.filter.parse(
-        onUrlUpdate.mock.lastCall?.[0].searchParams.get('filter') ?? ''
-      )
+      parseUnifiedLogsFilterParam(getSearchParams(router).get('filter') ?? undefined)
 
     await user.click(await screen.findByText('OR', {}, { timeout: 5_000 }))
     // Applied as two ANDed filters, but the group stays on screen so it can be toggled back.
@@ -728,27 +718,22 @@ describe('UnifiedLogs', () => {
 
   it('stops filtering when the last condition is removed from a group', async () => {
     const user = userEvent.setup()
-    const onUrlUpdate = vi.fn()
     addAPIMock({
       method: 'post',
       path: '/platform/projects/:ref/analytics/endpoints/logs.all.otel',
       response: () => HttpResponse.json<AnalyticsResponse>({ result: [] }),
     })
 
-    customRender(
+    const { router } = customRender(
       <FeatureFlagContext.Provider
         value={{ configcat: { otelUnifiedLogs: true }, posthog: {}, hasLoaded: true }}
       >
         <UnifiedLogs />
       </FeatureFlagContext.Provider>,
       {
-        nuqs: {
-          hasMemory: true,
-          onUrlUpdate,
-          searchParams: serializeUnifiedLogsSearchParams('', {
-            filter: ['group:or:status:neq:200', 'method:eq:GET'],
-          }),
-        },
+        initialUrl: serializeUnifiedLogsSearchParams('/project/default/logs', {
+          filter: ['group:or:status:neq:200', 'method:eq:GET'],
+        }),
       }
     )
 
@@ -760,16 +745,13 @@ describe('UnifiedLogs', () => {
     await waitFor(
       () =>
         expect(
-          SEARCH_PARAMS_PARSER.filter.parse(
-            onUrlUpdate.mock.lastCall?.[0].searchParams.get('filter') ?? ''
-          )
+          parseUnifiedLogsFilterParam(getSearchParams(router).get('filter') ?? undefined)
         ).toEqual(['method:eq:GET']),
       { timeout: 5_000 }
     )
   }, 20_000)
 
   it('drops filter groups that use unavailable builtins from function URLs', async () => {
-    const onUrlUpdate = vi.fn()
     const unavailable = 'group:or:status:neq:200,level:eq:error'
     const available = 'group:or:level:eq:error,attribute.status:eq:runtime-status'
     addAPIMock({
@@ -778,27 +760,23 @@ describe('UnifiedLogs', () => {
       response: () => HttpResponse.json<AnalyticsResponse>({ result: [] }),
     })
 
-    customRender(
+    const { router } = customRender(
       <FeatureFlagContext.Provider
         value={{ configcat: { otelUnifiedLogs: true }, posthog: {}, hasLoaded: true }}
       >
         <UnifiedLogs scope={FUNCTION_SCOPE} hasFilterSideBar={false} {...EDGE_FUNCTION_LOGS_VIEW} />
       </FeatureFlagContext.Provider>,
       {
-        nuqs: {
-          hasMemory: true,
-          onUrlUpdate,
-          searchParams: serializeUnifiedLogsSearchParams('', {
-            filter: [unavailable, available],
-          }),
-        },
+        initialUrl: serializeUnifiedLogsSearchParams('/project/default/functions/send-email/logs', {
+          filter: [unavailable, available],
+        }),
       }
     )
 
     await waitFor(
       () => {
-        const filter = onUrlUpdate.mock.lastCall?.[0].searchParams.get('filter') ?? ''
-        expect(SEARCH_PARAMS_PARSER.filter.parse(filter)).toEqual([available])
+        const filter = getSearchParams(router).get('filter') ?? undefined
+        expect(parseUnifiedLogsFilterParam(filter)).toEqual([available])
       },
       { timeout: 5_000 }
     )
@@ -807,7 +785,6 @@ describe('UnifiedLogs', () => {
   it('discovers attributes after opening the picker and applies manual keys across requests', async () => {
     const user = userEvent.setup()
     const queries: string[] = []
-    const onUrlUpdate = vi.fn()
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
     addAPIMock({
       method: 'post',
@@ -820,7 +797,7 @@ describe('UnifiedLogs', () => {
         })
       },
     })
-    customRender(
+    const { router } = customRender(
       <FeatureFlagContext.Provider
         value={{ configcat: { otelUnifiedLogs: true }, posthog: {}, hasLoaded: true }}
       >
@@ -828,9 +805,10 @@ describe('UnifiedLogs', () => {
       </FeatureFlagContext.Provider>,
       {
         queryClient,
-        nuqs: { hasMemory: true, onUrlUpdate },
+        initialUrl: '/project/default/logs',
       }
     )
+    const onUrlUpdate = trackUrlUpdates(router)
     expect(await screen.findByText('No results found')).toBeInTheDocument()
     await waitFor(() => expect(queryClient.isFetching()).toBe(0))
     expect(queries.some((sql) => sql.includes('arrayJoin(mapKeys'))).toBe(false)
@@ -903,7 +881,7 @@ describe('UnifiedLogs', () => {
     })
     customRender(<UnifiedLogs hasFilterSideBar={false} />, {
       queryClient,
-      nuqs: { hasMemory: true },
+      initialUrl: '/project/default/logs',
     })
     try {
       expect(await screen.findByText('No results found')).toBeInTheDocument()
@@ -928,7 +906,6 @@ describe('UnifiedLogs', () => {
 
   it('keeps restored attribute exclusions when changing builtin filters', async () => {
     const queries: string[] = []
-    const onUrlUpdate = vi.fn()
     addAPIMock({
       method: 'post',
       path: '/platform/projects/:ref/analytics/endpoints/logs.all.otel',
@@ -947,11 +924,7 @@ describe('UnifiedLogs', () => {
       </FeatureFlagContext.Provider>,
       {
         queryClient,
-        nuqs: {
-          hasMemory: true,
-          onUrlUpdate,
-          searchParams: '?filter=attribute.status:neq:failure,request_id:eq:req-1',
-        },
+        initialUrl: '/project/default/logs?filter=attribute.status:neq:failure,request_id:eq:req-1',
       }
     )
     expect(await screen.findByText('No results found')).toBeInTheDocument()
@@ -969,9 +942,9 @@ describe('UnifiedLogs', () => {
         )
       ).toBe(true)
     )
-    const lastUpdate = onUrlUpdate.mock.lastCall?.[0]
-    expect(lastUpdate.searchParams.get('filter')).toContain('attribute.status:neq:failure')
-    expect(lastUpdate.searchParams.get('filter')).toContain('request_id:eq:req-1')
+    const filterParam = getSearchParams(view.router).get('filter')
+    expect(filterParam).toContain('attribute.status:neq:failure')
+    expect(filterParam).toContain('request_id:eq:req-1')
     view.unmount()
   })
 
@@ -1023,7 +996,7 @@ describe('UnifiedLogs', () => {
     })
     customRender(<UnifiedLogs hasFilterSideBar={false} />, {
       queryClient,
-      nuqs: { hasMemory: true, searchParams },
+      initialUrl: `/project/default/logs${searchParams}`,
     })
     expect(await screen.findByText('No results found')).toBeInTheDocument()
     await waitFor(() => expect(queryClient.isFetching()).toBe(0))
@@ -1036,43 +1009,39 @@ describe('UnifiedLogs', () => {
   it('restores pending source filters when navigating before a local edit is synchronized', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true })
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
-    const onUrlUpdate = vi.fn()
-    let location = '?filter=log_type:eq:multigres,pathname:ilike:jaeger'
     addAPIMock({
       method: 'post',
       path: '/platform/projects/:ref/analytics/endpoints/logs.all.otel',
       response: () => HttpResponse.json<AnalyticsResponse>({ result: [] }),
     })
-    const view = customRender(<UnifiedLogs hasFilterSideBar={false} />, {
-      wrapper: ({ children }) => (
-        <CustomWrapper nuqs={{ hasMemory: true, searchParams: location, onUrlUpdate }}>
-          <FeatureFlagContext.Provider
-            value={{ configcat: { otelUnifiedLogs: true }, posthog: {}, hasLoaded: false }}
-          >
-            {children}
-          </FeatureFlagContext.Provider>
-        </CustomWrapper>
-      ),
-    })
+    const { router } = customRender(
+      <FeatureFlagContext.Provider
+        value={{ configcat: { otelUnifiedLogs: true }, posthog: {}, hasLoaded: false }}
+      >
+        <UnifiedLogs hasFilterSideBar={false} />
+      </FeatureFlagContext.Provider>,
+      {
+        initialUrl: '/project/default/logs?filter=log_type:eq:multigres,pathname:ilike:jaeger',
+      }
+    )
+    const onUrlUpdate = trackUrlUpdates(router)
     await screen.findByText('No results found')
     await user.click(screen.getByLabelText('Operator for Pathname'))
     await user.click(screen.getByRole('option', { name: /Not iLike/ }))
     onUrlUpdate.mockClear()
-    location = '?filter=pathname:ilike:jaeger'
-    view.rerender(<UnifiedLogs hasFilterSideBar={false} />)
+    await act(async () => {
+      await navigateToUrl(router.navigate, '/project/default/logs?filter=pathname:ilike:jaeger')
+    })
     await waitFor(() => expect(screen.getByLabelText('Operator for Pathname')).toHaveValue('~~*'))
     expect(screen.queryByLabelText('Value for Log Type')).not.toBeInTheDocument()
     await act(() => vi.advanceTimersByTimeAsync(300))
     expect(
-      onUrlUpdate.mock.calls.every(
-        ([update]) => !update.searchParams.get('filter')?.includes('multigres')
-      )
+      onUrlUpdate.mock.calls.every(([params]) => !params.get('filter')?.includes('multigres'))
     ).toBe(true)
   })
 
   it('restores attribute and date filters when navigating between URLs without remounting', async () => {
     const requests: { sql: string; iso_timestamp_start: string; iso_timestamp_end: string }[] = []
-    const onUrlUpdate = vi.fn()
     addAPIMock({
       method: 'post',
       path: '/platform/projects/:ref/analytics/endpoints/logs.all.otel',
@@ -1091,24 +1060,19 @@ describe('UnifiedLogs', () => {
     })
     const firstUrl = '?filter=attribute.trace_id:eq:first&date=1778230800000-1778234400000'
     const secondUrl = '?filter=attribute.trace_id:neq:second&date=1778317200000-1778320800000'
-    let location = firstUrl
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-    const view = customRender(<UnifiedLogs hasFilterSideBar={false} />, {
-      wrapper: ({ children }) => (
-        <CustomWrapper
-          queryClient={queryClient}
-          nuqs={{ hasMemory: true, searchParams: location, onUrlUpdate }}
-        >
-          {children}
-        </CustomWrapper>
-      ),
+    const { router } = customRender(<UnifiedLogs hasFilterSideBar={false} />, {
+      queryClient,
+      initialUrl: `/project/default/logs${firstUrl}`,
     })
+    const onUrlUpdate = trackUrlUpdates(router)
     expect(await screen.findByText('No results found')).toBeInTheDocument()
     expect(screen.getByTestId('filter-value-attribute.trace_id')).toHaveValue('first')
     await waitFor(() => expect(queryClient.isFetching()).toBe(0))
     onUrlUpdate.mockClear()
-    location = secondUrl
-    view.rerender(<UnifiedLogs hasFilterSideBar={false} />)
+    await act(async () => {
+      await navigateToUrl(router.navigate, `/project/default/logs${secondUrl}`)
+    })
     await waitFor(() =>
       expect(screen.getByTestId('filter-value-attribute.trace_id')).toHaveValue('second')
     )
@@ -1122,17 +1086,18 @@ describe('UnifiedLogs', () => {
         )
       ).toBe(true)
     )
-    location = firstUrl
-    view.rerender(<UnifiedLogs hasFilterSideBar={false} />)
+    await act(async () => {
+      await navigateToUrl(router.navigate, `/project/default/logs${firstUrl}`)
+    })
     await waitFor(() =>
       expect(screen.getByTestId('filter-value-attribute.trace_id')).toHaveValue('first')
     )
     expect(screen.getByTestId<HTMLInputElement>('filter-value-date').value).toContain('08 May')
     expect(
       onUrlUpdate.mock.calls.every(
-        ([event]) =>
-          !event.searchParams.get('filter')?.includes('second') ||
-          event.searchParams.get('date') === '1778317200000-1778320800000'
+        ([params]) =>
+          !params.get('filter')?.includes('second') ||
+          params.get('date') === '1778317200000-1778320800000'
       )
     ).toBe(true)
   })
@@ -1175,7 +1140,12 @@ describe('UnifiedLogs', () => {
           hasFilterSideBar={false}
           {...EDGE_FUNCTION_LOGS_VIEW}
         />,
-        { queryClient, nuqs: { hasMemory: true, searchParams: sorted ? '?sort=date.asc' : '' } }
+        {
+          queryClient,
+          initialUrl: sorted ? '/project/default/logs?sort=date.asc' : '/project/default/logs',
+          routeId: '/project/$ref/logs/',
+          searchValidator: unifiedLogsSearchSchema,
+        }
       )
       await screen.findByText('Invocation 49')
       const table = screen.getByRole('table')
@@ -1395,7 +1365,11 @@ describe('UnifiedLogs', () => {
             }
           />
         </FeatureFlagContext.Provider>,
-        { nuqs: { hasMemory: true, searchParams: '?id=function-log' } }
+        {
+          initialUrl: isFunction
+            ? '/project/default/functions/send-email/logs?id=function-log'
+            : '/project/default/logs?id=function-log',
+        }
       )
     const waitForDock = async ({ container }: ReturnType<typeof renderLogs>) => {
       const view = within(container)

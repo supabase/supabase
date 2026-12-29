@@ -1,5 +1,16 @@
 # Docker image version updates in docker-compose.yml
 
+## 2026-12-21
+- supabase/studio:2026.12.21-sha-0ceff90 (prev supabase/studio:2026.11.30-sha-2135b29)
+- supabase/gotrue:v2.200.0 (prev supabase/gotrue:v2.199.0)
+- supabase/realtime:v2.190.20 (prev supabase/realtime:v2.177.1)
+- supabase/storage-api:v1.112.8 (prev supabase/storage-api:v1.98.7)
+- supabase/postgres-meta:v1.1.1 (prev supabase/postgres-meta:v0.100.1)
+- supabase/edge-runtime:v1.82.0 (prev supabase/edge-runtime:v1.79.2)
+- supabase/supavisor:2.10.6 (prev supabase/supavisor:2.10.2)
+- jonasal/nginx-certbot:6.2.0-nginx1.31.11 (prev jonasal/nginx-certbot:6.2.0-nginx1.31.10)
+- edoburu/pgbouncer:v1.26.2-p0 (prev edoburu/pgbouncer:v1.26.1-p0)
+
 ## 2026-11-30
 - supabase/studio:2026.11.30-sha-2135b29 (prev supabase/studio:2026.11.23-sha-4a73166)
 - supabase/gotrue:v2.199.0 (prev supabase/gotrue:v2.198.0)

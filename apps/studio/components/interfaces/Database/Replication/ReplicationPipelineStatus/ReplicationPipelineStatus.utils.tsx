@@ -1,7 +1,11 @@
 import dayjs from 'dayjs'
 import duration from 'dayjs/plugin/duration'
 
-import { getPipelineDisplayState, normalizePipelineStatusName } from '../Pipeline.utils'
+import {
+  getPipelineDisplayState,
+  normalizePipelineStatusName,
+  type PipelineLifecycleState,
+} from '../Pipeline.utils'
 import {
   RetryPolicy,
   SlotLagMetrics,
@@ -46,12 +50,14 @@ export const getStatusConfig = (
 export const getDisabledStateConfig = ({
   requestStatus,
   statusName,
+  lifecycleState,
 }: {
   requestStatus: PipelineStatusRequestStatus
   statusName?: ReplicationPipelineStatusData['status']['name']
+  lifecycleState?: PipelineLifecycleState
 }) => {
   const normalizedStatusName = normalizePipelineStatusName(statusName)
-  const displayState = getPipelineDisplayState(requestStatus, normalizedStatusName)
+  const displayState = getPipelineDisplayState(requestStatus, normalizedStatusName, lifecycleState)
   const { title, message } = displayState
 
   return { title, message }

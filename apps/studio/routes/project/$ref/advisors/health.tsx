@@ -3,6 +3,12 @@ import { useFlag, useParams } from 'common'
 import { useMemo, useState } from 'react'
 import { LoadingLine } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
+import {
+  PageHeader,
+  PageHeaderMeta,
+  PageHeaderSummary,
+  PageHeaderTitle,
+} from 'ui-patterns/PageHeader'
 
 import { IssuesCategoryRedirect } from '@/components/interfaces/Issues/IssuesCategoryRedirect'
 import { LINTER_LEVELS } from '@/components/interfaces/Linter/Linter.constants'
@@ -12,7 +18,6 @@ import { LinterFilters } from '@/components/interfaces/Linter/LinterFilters'
 import { LintPageTabs } from '@/components/interfaces/Linter/LintPageTabs'
 import { useAdvisorPageShortcuts } from '@/components/interfaces/Linter/useAdvisorPageShortcuts'
 import { LegacyAdvisorsLayout } from '@/components/layouts/AdvisorsLayout/LegacyAdvisorsLayout'
-import { FormHeader } from '@/components/ui/Forms/FormHeader'
 import { useProjectHealthLintsQuery } from '@/data/lint/health-lints-query'
 import { Lint } from '@/data/lint/lint-query'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
@@ -89,7 +94,13 @@ const ProjectHealthLintsContent = () => {
 
   return (
     <div className="h-full flex flex-col">
-      <FormHeader className="py-4 px-6 -mb-px!" title="Health Advisor" />
+      <PageHeader size="full" className="py-4 -mb-px! [&>div]:px-6 [&>div]:xl:px-6">
+        <PageHeaderMeta>
+          <PageHeaderSummary>
+            <PageHeaderTitle>Health Advisor</PageHeaderTitle>
+          </PageHeaderSummary>
+        </PageHeaderMeta>
+      </PageHeader>
       <LintPageTabs
         activeLints={activeLints}
         isLoading={isLoading}

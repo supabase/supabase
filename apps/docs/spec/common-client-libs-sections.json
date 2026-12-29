@@ -889,6 +889,20 @@
             "type": "function"
           },
           {
+            "id": "mfa-challenge-webauthn",
+            "title": "Create a WebAuthn challenge",
+            "slug": "auth-mfa-challengewebauthnfactor",
+            "product": "auth",
+            "type": "function"
+          },
+          {
+            "id": "mfa-verify-webauthn",
+            "title": "Verify a WebAuthn challenge",
+            "slug": "auth-mfa-verifywebauthnfactor",
+            "product": "auth",
+            "type": "function"
+          },
+          {
             "id": "mfa-unenroll",
             "title": "Unenroll a factor",
             "slug": "auth-mfa-unenroll",
