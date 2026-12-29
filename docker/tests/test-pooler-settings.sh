@@ -8,7 +8,7 @@
 # Usage (from the docker/ directory of a running local stack):
 #   sh tests/test-pooler-settings.sh
 #
-# Skipped when Supavisor isn't running, for example with the PgBouncer override.
+# Skipped when PgBouncer replaces Supavisor.
 #
 
 set -eu
@@ -18,11 +18,17 @@ if [ ! -f .env ] || [ ! -d volumes/pooler ]; then
     exit 1
 fi
 
-# Compose reports an error if an override removes the service.
-container_id=$(docker compose ps -q supavisor 2>/dev/null || true)
-if [ -z "$container_id" ]; then
-    echo "SKIP: the supavisor service is not running."
+# Assigned first, so that a failed lookup stops the test.
+running_services=$(docker compose ps --services --status running)
+if echo "$running_services" | grep -qx pgbouncer; then
+    echo "SKIP: PgBouncer replaces Supavisor in this setup."
     exit 0
+fi
+
+container_id=$(docker compose ps -q supavisor)
+if [ -z "$container_id" ]; then
+    echo "Error: the supavisor service is not running."
+    exit 1
 fi
 
 pass=0
@@ -54,7 +60,7 @@ test_user="settings_test_$$"
 # The SQL comes from stdin, since psql doesn't replace variables in -c.
 psql_exec() {
     docker exec -i supabase-db psql -U supabase_admin -d _supabase -v ON_ERROR_STOP=1 -qtA -F ' ' \
-        -v tenant="$tenant_id" -v test_user="$test_user" "$@"
+        -v tenant="$tenant_id" -v test_user="$test_user"
 }
 
 # The pool size is saved twice: for the tenant and for its manager user.
@@ -67,13 +73,30 @@ where t.external_id = :'tenant';
 EOF
 }
 
-# save_settings <host> <port> <database> <max clients> <pool size> <manager pool size>
-save_settings() {
-    psql_exec -v host="$1" -v port="$2" -v db="$3" -v clients="$4" -v pool="$5" -v manager_pool="$6" <<'EOF'
+# Prints the SQL that restores the current settings. Postgres quotes the values.
+restore_settings_sql() {
+    psql_exec <<'EOF'
+select format(
+    'update _supavisor.tenants
+    set db_host = %L, db_port = %L, db_database = %L, default_max_clients = %L, default_pool_size = %L
+    where external_id = %L;
+    update _supavisor.users set pool_size = %L
+    where tenant_external_id = %L and is_manager;',
+    t.db_host, t.db_port, t.db_database, t.default_max_clients, t.default_pool_size, t.external_id,
+    u.pool_size, t.external_id
+)
+from _supavisor.tenants t
+join _supavisor.users u on u.tenant_external_id = t.external_id and u.is_manager
+where t.external_id = :'tenant';
+EOF
+}
+
+save_outdated_settings() {
+    psql_exec <<'EOF'
 update _supavisor.tenants
-set db_host = :'host', db_port = :port, db_database = :'db', default_max_clients = :clients, default_pool_size = :pool
+set db_host = 'outdated-host', db_port = 1, db_database = 'outdated_db', default_max_clients = 1, default_pool_size = 1
 where external_id = :'tenant';
-update _supavisor.users set pool_size = :manager_pool
+update _supavisor.users set pool_size = 1
 where tenant_external_id = :'tenant' and is_manager;
 EOF
 }
@@ -116,16 +139,23 @@ wait_for() {
     echo "$output"
 }
 
-original_settings=$(saved_settings)
-if [ -z "$original_settings" ]; then
+restore_sql=$(restore_settings_sql)
+if [ -z "$restore_sql" ]; then
     echo "Error: the pooler has no saved settings for tenant '$tenant_id'."
     exit 1
 fi
 
 cleanup() {
-    # shellcheck disable=SC2086
-    save_settings $original_settings || true
-    delete_test_user || true
+    status=$?
+    if ! printf '%s\n' "$restore_sql" | psql_exec; then
+        echo "Error: the original pooler settings were not restored."
+        status=1
+    fi
+    if ! delete_test_user; then
+        echo "Error: the test user '$test_user' was not deleted."
+        status=1
+    fi
+    exit "$status"
 }
 trap cleanup EXIT
 trap 'exit 130' INT
@@ -135,7 +165,7 @@ trap 'exit 129' HUP
 echo ""
 echo "--- Pooler settings ---"
 
-save_settings outdated-host 1 outdated_db 1 1 1
+save_outdated_settings
 add_test_user
 docker restart "$container_id" >/dev/null
 
