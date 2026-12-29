@@ -1,6 +1,6 @@
 import { afterAll, expect, test } from 'vitest'
 
-import { getTableDefinitionSql } from '../../../src'
+import { getEntityDefinitionsSql, getTableDefinitionSql } from '../../../src'
 import { cleanupRoot, createTestDatabase } from '../../db/utils'
 
 afterAll(async () => {
@@ -61,6 +61,42 @@ test('getTableDefinitionSql: quotes the parent schema for an inherited table', a
     // the generated DDL must itself be valid, executable SQL
     await db.executeQuery(`drop table "chi""ld1"."chi""ld_tbl";`)
     await db.executeQuery(definition)
+  } finally {
+    await db.cleanup()
+  }
+})
+
+test('getEntityDefinitionsSql: handles views and foreign tables whose names need quoting', async () => {
+  const db = await createTestDatabase()
+  try {
+    await db.executeQuery(`
+      create schema "Sales";
+      create table "Sales"."Orders" (id bigint primary key, total int);
+      create view "Sales"."BigOrders" as select id from "Sales"."Orders" where total > 100;
+      create materialized view "Sales"."order totals" as select sum(total) as total from "Sales"."Orders";
+      create foreign data wrapper dummy;
+      create server dummy_server foreign data wrapper dummy;
+      create foreign table "Sales"."Imports" (id int) server dummy_server;
+    `)
+
+    const [{ data }] = await db.executeQuery<{ data: { definitions: { sql: string }[] } }[]>(
+      getEntityDefinitionsSql({ schemas: ['Sales'] })
+    )
+    const definitions = data.definitions.map(({ sql }) => sql)
+    const view = definitions.find((sql) => sql.startsWith('create view'))
+    const materializedView = definitions.find((sql) => sql.startsWith('create materialized view'))
+
+    expect(definitions).toHaveLength(4)
+    expect(view).toContain('"Sales"."BigOrders"')
+    expect(materializedView).toContain('"Sales"."order totals"')
+    expect(definitions).toContain('create foreign table "Sales"."Imports" ( ... )')
+
+    // the generated DDL must itself be valid, executable SQL
+    await db.executeQuery(`
+      drop view "Sales"."BigOrders";
+      drop materialized view "Sales"."order totals";
+    `)
+    await db.executeQuery(`${view} ${materializedView}`)
   } finally {
     await db.cleanup()
   }
