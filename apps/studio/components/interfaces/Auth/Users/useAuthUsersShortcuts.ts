@@ -29,6 +29,7 @@ interface GridCellKeyDownArgs {
 
 interface UseAuthUsersShortcutsResult {
   onCellKeyDown: (args: GridCellKeyDownArgs, event: CellKeyboardEvent) => void
+  resetFilters: () => void
   showDeleteModal: boolean
   setShowDeleteModal: Dispatch<SetStateAction<boolean>>
 }
@@ -84,10 +85,12 @@ export function useAuthUsersShortcuts({
     { label: 'Search users' }
   )
 
-  useShortcut(SHORTCUT_IDS.LIST_PAGE_RESET_FILTERS, () => {
+  const resetFilters = () => {
     setSearch('')
     void setFilters(null)
-  })
+  }
+
+  useShortcut(SHORTCUT_IDS.LIST_PAGE_RESET_FILTERS, resetFilters)
 
   useShortcut(SHORTCUT_IDS.AUTH_USERS_REFRESH, onRefresh)
 
@@ -154,5 +157,5 @@ export function useAuthUsersShortcuts({
     gridRef.current?.scrollToCell({ idx: 0, rowIdx: args.rowIdx })
   }
 
-  return { onCellKeyDown, showDeleteModal, setShowDeleteModal }
+  return { onCellKeyDown, resetFilters, showDeleteModal, setShowDeleteModal }
 }
