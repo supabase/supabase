@@ -43,6 +43,7 @@ import {
   validateFields,
 } from './ColumnEditor.utils'
 import ColumnForeignKey from './ColumnForeignKey'
+import { ColumnRenameUsage } from './ColumnRenameUsage'
 import ColumnType from './ColumnType'
 import { HeaderTitle } from './HeaderTitle'
 import {
@@ -64,7 +65,7 @@ import { useEnumeratedTypesQuery } from '@/data/enumerated-types/enumerated-type
 import type { RetrieveTableResult } from '@/data/tables/table-retrieve-query'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { useProtectedSchemas } from '@/hooks/useProtectedSchemas'
-import { DOCS_URL } from '@/lib/constants'
+import { DOCS_URL, IS_PLATFORM } from '@/lib/constants'
 import type { SafePostgresColumn } from '@/lib/postgres-types'
 import type { DeepReadonly } from '@/lib/type-helpers'
 
@@ -157,6 +158,9 @@ export const ColumnEditor = ({
   }, [visible])
 
   if (!columnFields) return null
+
+  const nextName = columnFields.name.trim()
+  const isRenaming = column && nextName !== '' && nextName !== column.name.trim()
 
   const onUpdateField = (changes: Partial<ColumnField>) => {
     const isTextBasedColumn = TEXT_TYPES.includes(columnFields.format)
@@ -276,6 +280,13 @@ export const ColumnEditor = ({
                 />
                 {errors.name && <p className="mt-2 text-destructive">{errors.name}</p>}
               </FormItemLayout>
+              {IS_PLATFORM && ref && isRenaming && (
+                <ColumnRenameUsage
+                  projectRef={ref}
+                  table={selectedTable.name}
+                  column={column.name}
+                />
+              )}
               <FormItemLayout
                 isReactForm={false}
                 id="description"
