@@ -695,6 +695,9 @@ test('retyping a column to a parameterized type preserves the column', () => {
   expect(sql.replace(/\s+/g, ' ').trim()).toBe(
     'alter foreign table public.orders alter column name type character varying(100);'
   )
+  expect(buildSql('"MyEnum"').replace(/\s+/g, ' ').trim()).toBe(
+    'alter foreign table public.orders alter column name type "MyEnum";'
+  )
   expect(() => buildSql('text NOT NULL')).toThrow('Not a valid type name')
 })
 
