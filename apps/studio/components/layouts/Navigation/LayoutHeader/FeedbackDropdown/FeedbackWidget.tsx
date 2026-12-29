@@ -194,13 +194,13 @@ export const FeedbackWidget = ({ onClose, onSwitchToIssueOptions }: FeedbackWidg
   useEffect(() => {
     if (storedFeedback) setFeedback(storedFeedback)
     if (screenshot) setScreenshot(screenshot)
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- hydrate once when localStorage is ready only
+    // oxlint-disable-next-line react/exhaustive-deps -- hydrate once when localStorage is ready only
   }, [isSuccess])
 
   // Persist debounced input to localStorage; only re-run when debounced value changes.
   useEffect(() => {
     if (debouncedFeedback.length > 0) setStoredFeedback(debouncedFeedback)
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- setStoredFeedback is stable; only sync on debounced value
+    // oxlint-disable-next-line react/exhaustive-deps -- setStoredFeedback is stable; only sync on debounced value
   }, [debouncedFeedback])
 
   return isFeedbackSent ? (

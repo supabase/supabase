@@ -17,6 +17,9 @@ import { applyStudioErrorPolicy } from '@/lib/errors/sentry-event-policy'
 import { sanitizeArrayOfObjects, sanitizeUrlHashParams } from '@/lib/sanitize'
 import { studioTracesSampler } from '@/lib/sentry-traces-sampler'
 
+// Matches the strict parser for `errorCode` in the support form URL.
+const ERROR_CODE_PATTERN = /^[a-z0-9_]{1,64}$/
+
 type Integration = Parameters<typeof Sentry.addIntegration>[0]
 
 // This is a workaround to ignore hCaptcha related errors.
@@ -125,31 +128,6 @@ export function tagBrowserTranslationError(event: Sentry.Event, pageTranslated?:
   }
 }
 
-/**
- * Request targets that get `sentry-trace` / `baggage` headers, so a slow dashboard request can be
- * tied to its backend trace.
- *
- * Setting this option replaces the SDK default, so same-origin relative requests are kept
- * explicitly. The platform API is added as an anchored origin match, and only when it is a
- * cross-origin absolute URL (on self-hosted it is the relative `/api`, already covered). Never add
- * third-party hosts here: the headers would leak to them.
- */
-export function getTracePropagationTargets(
-  apiUrl = process.env.NEXT_PUBLIC_API_URL,
-  isPlatform = IS_PLATFORM
-): RegExp[] {
-  const targets = [/^\/(?!\/)/]
-  if (!isPlatform || !apiUrl) return targets
-
-  try {
-    const { origin } = new URL(apiUrl)
-    targets.push(new RegExp(`^${origin.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?:[/?#]|$)`))
-  } catch {
-    // Malformed env var: fall back to same-origin only rather than failing Sentry init
-  }
-  return targets
-}
-
 export function buildSentryClientOptions({
   extraIntegrations = [],
   release,
@@ -166,9 +144,6 @@ export function buildSentryClientOptions({
     // Enable performance monitoring. Temporarily samples perf-relevant routes higher (FE-3828);
     // see lib/sentry-traces-sampler.ts for the rates and how to revert to the flat 0.02.
     tracesSampler: studioTracesSampler,
-
-    // Attach `sentry-trace` / `baggage` to platform API requests (FE-3827)
-    tracePropagationTargets: getTracePropagationTargets(),
 
     // Leave the error `sampleRate` unset (1.0). Error sampling is per tag and fault in `ERROR_ROUTING` and
     // applied in `beforeSend`; a global rate would multiply with it and also drop `alwaysCapture`.
@@ -197,6 +172,26 @@ export function buildSentryClientOptions({
 
       MIRRORED_BREADCRUMBS.pushBack(cleanedBreadcrumb)
       return cleanedBreadcrumb
+    },
+    beforeSendMetric(metric) {
+      if (!IS_PLATFORM || !hasConsented()) return null
+
+      // Attributes can carry free text (e.g. a prefilled support subject), so scrub PII/secrets
+      // the same way as breadcrumbs.
+      if (metric.attributes) {
+        const { error_code: errorCode, ...rest } = metric.attributes
+        const [attributes] = sanitizeArrayOfObjects([rest])
+        return {
+          ...metric,
+          attributes: {
+            ...(attributes as typeof metric.attributes),
+            ...(typeof errorCode === 'string' && ERROR_CODE_PATTERN.test(errorCode)
+              ? { error_code: errorCode }
+              : {}),
+          },
+        }
+      }
+      return metric
     },
     beforeSend(rawEvent, hint) {
       const event = applyStudioErrorPolicy(rawEvent, hint.originalException)

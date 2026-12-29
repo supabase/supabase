@@ -1,5 +1,4 @@
 import { MutationCache, onlineManager, QueryCache, QueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
 
 import { IS_PLATFORM } from '@/lib/constants'
 import { reportQueryError } from '@/lib/errors/report-studio-error'
@@ -113,10 +112,4 @@ export function getQueryClient() {
   if (!queryClient) queryClient = _queryClient
 
   return queryClient
-}
-
-export function useRootQueryClient() {
-  const [_queryClient] = useState(() => getQueryClient())
-
-  return _queryClient
 }

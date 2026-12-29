@@ -6,6 +6,7 @@ import { createContext, PropsWithChildren, useContext, useEffect, useMemo } from
 import { toast } from 'sonner'
 
 import { useSignOut } from './auth'
+import { getProviderDisplay } from './external-identity-providers'
 import { getGitHubProfileImgUrl } from './github'
 import { organizationKeys } from '@/data/organizations/keys'
 import { permissionKeys } from '@/data/permissions/keys'
@@ -35,6 +36,13 @@ export const ProfileContext = createContext<ProfileContextType>({
   isSuccess: false,
 })
 
+const getSignUpMethod = (provider: string | undefined) => {
+  if (!provider) return 'unknown'
+  // SSO providers are `sso:<provider id>`; the id identifies a customer's identity provider.
+  if (provider.startsWith('sso:')) return 'sso'
+  return getProviderDisplay(provider).id
+}
+
 export const ProfileProvider = ({ children }: PropsWithChildren<{}>) => {
   const user = useUser()
   const queryClient = useQueryClient()
@@ -45,7 +53,10 @@ export const ProfileProvider = ({ children }: PropsWithChildren<{}>) => {
   const track = useTrack()
   const { mutate: createProfile, isPending: isCreatingProfile } = useProfileCreateMutation({
     onSuccess: () => {
-      track('sign_up', { category: 'conversion' })
+      track('sign_up', {
+        category: 'conversion',
+        method: getSignUpMethod(user?.app_metadata.provider),
+      })
 
       if (user) {
         // Send an event to GTM, will do nothing if GTM is not enabled
@@ -150,7 +161,7 @@ export function useProfileNameAndPicture(): {
 
   return {
     username: profile?.username,
-    primaryEmail: profile?.primary_email,
+    primaryEmail: profile?.primary_email ?? '',
     avatarUrl,
     isLoading: isLoadingProfile || isLoadingIdentities,
   }

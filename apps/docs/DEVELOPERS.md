@@ -35,6 +35,10 @@ This creates Markdown files for all routes under the `public/markdown/guides` di
 
 For production this setup runs as a turbo dependency of `build` (see `turbo.jsonc`) to allow Vercel to bundle these files with middleware and functions.
 
+## Legacy search embeddings
+
+The GraphQL Content API (`searchDocs`) still reads the `page` and `page_section` tables (plus `_nimbus` variants), not the Search V2 table. The [Generate Embeddings for Search](../../.github/workflows/search.yml) workflow keeps them current, running `pnpm run embeddings` on `master` and nightly. It writes to production and calls OpenAI, so don't run it locally against production credentials. Don't remove it until the API moves to Search V2.
+
 ## Accessibility checks
 
 Docs pages are scanned for WCAG 2.1 A/AA issues with axe-core, as part of the

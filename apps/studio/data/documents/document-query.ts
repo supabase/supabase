@@ -1,9 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
-
-import { documentKeys } from './keys'
 import { get, handleError } from '@/data/fetchers'
-import type { StudioError } from '@/lib/errors/studio-errors'
-import type { UseCustomQueryOptions } from '@/types'
 
 export type DocType =
   | 'standard-security-questionnaire'
@@ -57,17 +52,3 @@ export async function getDocument({ orgSlug, docType }: DocumentVariables, signa
     return data as { fileUrl: string }
   }
 }
-
-export type DocumentData = Awaited<ReturnType<typeof getDocument>>
-export type DocumentError = StudioError
-
-export const useDocumentQuery = <TData = DocumentData>(
-  { orgSlug, docType }: DocumentVariables,
-  { enabled = true, ...options }: UseCustomQueryOptions<DocumentData, DocumentError, TData> = {}
-) =>
-  useQuery<DocumentData, DocumentError, TData>({
-    queryKey: documentKeys.resource(orgSlug, docType),
-    queryFn: ({ signal }) => getDocument({ orgSlug, docType }, signal),
-    enabled: enabled && typeof orgSlug !== 'undefined' && typeof docType !== 'undefined',
-    ...options,
-  })

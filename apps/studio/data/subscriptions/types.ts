@@ -28,5 +28,3 @@ export interface ProjectAddonVariantMeta {
 
 export type ProjectSelectedAddon =
   components['schemas']['ProjectAddonsResponse_Output']['selected_addons'][0]
-export type ProjectAvailableAddon =
-  components['schemas']['ProjectAddonsResponse_Output']['available_addons'][0]

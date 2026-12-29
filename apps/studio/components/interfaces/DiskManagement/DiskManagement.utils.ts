@@ -1,8 +1,4 @@
-import {
-  COMPUTE_BASELINE_IOPS,
-  COMPUTE_MAX_IOPS,
-  computeInstanceAddonVariantIdSchema,
-} from 'shared-data'
+import { COMPUTE_MAX_IOPS, computeInstanceAddonVariantIdSchema } from 'shared-data'
 
 import {
   ComputeInstanceAddonVariantId,
@@ -171,7 +167,7 @@ export type ComputeAddonVariant = {
 
 type AvailableAddon = {
   type: string
-  variants: Array<{
+  variants: ReadonlyArray<{
     identifier: string
     name: string
     price_description: string
@@ -208,7 +204,7 @@ const isProjectAddonVariantMeta = (meta: unknown): meta is ProjectAddonVariantMe
 }
 
 export function getAvailableComputeOptions(
-  availableAddons: AvailableAddon[],
+  availableAddons: readonly AvailableAddon[],
   projectCloudProvider?: string
 ) {
   const computeAddon = availableAddons.find((addon) => addon.type === 'compute_instance')
@@ -303,12 +299,6 @@ export const calculateIopsRequiredForThroughput = (throughput: number) => {
   return Math.max(125, Math.ceil(throughput / 0.256))
 }
 
-export const calculateBaselineIopsForComputeSize = (computeSize: string): number => {
-  const parsed = computeInstanceAddonVariantIdSchema.safeParse(computeSize)
-  if (!parsed.success) return 0
-  return COMPUTE_BASELINE_IOPS[parsed.data] ?? 0
-}
-
 export const calculateMaxIopsForComputeSize = (computeSize: string): number => {
   const parsed = computeInstanceAddonVariantIdSchema.safeParse(computeSize)
   if (!parsed.success) return 0
@@ -339,29 +329,6 @@ export const calculateComputeSizeRequiredForIops = (
   const fallbackSize = computeSizes[computeSizes.length - 1]?.size
   if (!fallbackSize) return undefined
   return fallbackSize
-}
-
-export const calculateDiskSizeRequiredForIops = (provisionedIOPS: number): number | undefined => {
-  if (!provisionedIOPS) {
-    console.error('IOPS is required')
-    return undefined
-  }
-
-  if (isNaN(provisionedIOPS) || provisionedIOPS < 0) {
-    console.error('IOPS must be a non-negative number')
-    return undefined
-  }
-
-  if (provisionedIOPS > 256000) {
-    console.error('Maximum allowed IOPS is 256000')
-    return undefined
-  }
-
-  return Math.max(1, Math.ceil(provisionedIOPS / 1000))
-}
-
-export const formatComputeName = (compute: string) => {
-  return compute.toUpperCase().replace('CI_', '')
 }
 
 const infraToAddonVariant: Record<InfraInstanceSize, ComputeInstanceAddonVariantId> = {

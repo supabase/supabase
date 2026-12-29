@@ -224,13 +224,10 @@ export const QueueTab = () => {
                     </>
                   ) : (
                     <>
-                      <Markdown
-                        className="[&>p]:leading-normal! text-xs [&>p]:m-0! flex flex-col gap-y-2"
-                        content={`
+                      <Markdown className="[&>p]:leading-normal! text-xs [&>p]:m-0! flex flex-col gap-y-2">{`
 RLS for queues is only relevant if exposure through PostgREST has been enabled, in which you can restrict and control who can manage this queue using Row Level Security.
 
-You may opt to manage your queues via any Supabase client libraries or PostgREST endpoints by enabling this in the [queues settings](/project/${project?.ref}/integrations/queues/settings).`}
-                      />
+You may opt to manage your queues via any Supabase client libraries or PostgREST endpoints by enabling this in the [queues settings](/project/${project?.ref}/integrations/queues/settings).`}</Markdown>
                       <Button
                         className="w-min"
                         onClick={() => setRlsConfirmModalOpen(!rlsConfirmModalOpen)}

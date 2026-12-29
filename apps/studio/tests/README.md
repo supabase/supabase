@@ -12,7 +12,7 @@ criteria, and MSW gotchas.
   - `*.test.ts` runs in `node` (fast — use for pure logic).
   - `*.test.tsx` runs in `jsdom` (use for components, `renderHook`, or DOM APIs).
   - `*.platform.test.tsx` runs with `NEXT_PUBLIC_IS_PLATFORM=true`.
-- **Skip low-value tests:** Do not add tests for TypeScript/ESLint/Knip
+- **Skip low-value tests:** Do not add tests for TypeScript/Oxlint/Knip
   guarantees, static copy, constants, thin wrappers, or standard `data/**`
   React Query hooks and `keys.ts` factories.
 

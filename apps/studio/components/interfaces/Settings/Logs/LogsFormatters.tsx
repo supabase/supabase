@@ -4,54 +4,13 @@
  * for http response codes
  */
 
-import dayjs from 'dayjs'
 import { AlertCircleIcon, InfoIcon } from 'lucide-react'
 import React from 'react'
 import { cn } from 'ui'
 
-import { isUnixMicro, unixMicroToIsoTimestamp } from './Logs.utils'
-import CopyButton from '@/components/ui/CopyButton'
-
 export const RowLayout: React.FC<React.PropsWithChildren> = ({ children }) => (
   <div className="flex h-full w-full items-center gap-4">{children}</div>
 )
-// renders a timestamp (either unix microsecond or iso timestamp)
-export const SelectionDetailedTimestampRow = ({ value }: { value: string | number }) => (
-  <SelectionDetailedRow
-    label="Timestamp"
-    value={isUnixMicro(value) ? unixMicroToIsoTimestamp(value) : String(value)}
-  />
-)
-export const SelectionDetailedRow = ({
-  label,
-  value,
-  valueRender,
-}: {
-  label: string
-  value: string
-  valueRender?: React.ReactNode
-}) => {
-  return (
-    <div className="group flex items-center gap-2 flex-wrap">
-      <span className="text-foreground-lighter text-sm col-span-3 whitespace-pre-wrap">
-        {label}
-      </span>
-      <span
-        title={value}
-        className="truncate font-mono text-foreground text-sm whitespace-pre-wrap break-all"
-      >
-        {valueRender ?? value}
-      </span>
-      <CopyButton
-        iconOnly
-        text={value}
-        className="group-hover:opacity-100 opacity-0 p-0 h-6 w-6"
-        variant="text"
-        title="Copy to clipboard"
-      />
-    </div>
-  )
-}
 
 // used for column renderers
 export const TextFormatter: React.FC<{ className?: string; value: string }> = ({
@@ -208,11 +167,6 @@ export const SeverityFormatter = ({
       )
       break
   }
-}
-
-export const timestampLocalFormatter = (value: string | number) => {
-  const timestamp = isUnixMicro(value) ? unixMicroToIsoTimestamp(value) : value
-  return dayjs(timestamp).format('DD MMM  HH:mm:ss')
 }
 
 /*

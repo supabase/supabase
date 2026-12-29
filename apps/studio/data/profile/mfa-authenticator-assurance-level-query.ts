@@ -3,11 +3,8 @@ import { useQuery, type QueryKey } from '@tanstack/react-query'
 import { useUser } from 'common'
 
 import { profileKeys } from './keys'
-import type { Profile } from './types'
 import { auth } from '@/lib/gotrue'
 import { UseCustomQueryOptions } from '@/types'
-
-export type ProfileResponse = Profile
 
 export async function getMfaAuthenticatorAssuranceLevel() {
   const { error, data } = await auth.mfa.getAuthenticatorAssuranceLevel()

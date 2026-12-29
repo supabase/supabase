@@ -112,13 +112,6 @@ export const LOGS_FILTER_OPERATOR_LABELS: Record<LogsFilterOperator, string> = {
   '!~~*': 'Filter: does not contain',
 }
 
-export const LOGS_FILTER_OPERATOR_VERBS: Record<LogsFilterOperator, string> = {
-  '=': 'equals',
-  '<>': 'does not equal',
-  '~~*': 'contains',
-  '!~~*': 'does not contain',
-}
-
 export const addLogsColumnFilter = (
   columnFilters: { id: string; value: unknown }[],
   { field, operator, value }: LogsFilterInput
@@ -285,10 +278,16 @@ export const columnFiltersToLogsFilters = (
   return filters
 }
 
+export interface FilterSearchUpdate {
+  filter: string[] | null
+  date?: Date[] | null
+  [key: string]: unknown
+}
+
 export const buildFilterSearchUpdate = (
   columnFilters: { id: string; value: unknown }[],
   filterFields: { value: string; type: string }[]
-): Record<string, unknown> => {
+): FilterSearchUpdate => {
   const timerangeNames = new Set(
     filterFields.filter((field) => field.type === 'timerange').map((field) => field.value)
   )
@@ -302,7 +301,7 @@ export const buildFilterSearchUpdate = (
       )
     ),
   ]
-  const update: Record<string, unknown> = {
+  const update: FilterSearchUpdate = {
     filter: filterEntries.length > 0 ? filterEntries : null,
   }
   for (const field of filterFields) {

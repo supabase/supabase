@@ -154,7 +154,7 @@ In a serverless function:
 3. Turn off prepared statements, which the shared pooler doesn't support in [transaction mode](#pooler-transaction-mode).
 4. Set SSL to `require`, so the driver refuses to connect without encryption.
 
-```ts lib/db.ts
+```ts name=lib/db.ts
 import postgres from 'postgres'
 
 export const sql = postgres(process.env.DATABASE_URL, {

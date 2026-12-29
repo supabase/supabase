@@ -9,8 +9,10 @@ import {
   PageHeaderTitle,
 } from 'ui-patterns/PageHeader'
 import { PageSection, PageSectionContent } from 'ui-patterns/PageSection'
+import { z } from 'zod'
 
 import { DiskManagementPanelForm } from '@/components/interfaces/DiskManagement/DiskManagementPanelForm'
+import { useIsDiskConfigurationSupported } from '@/components/interfaces/DiskManagement/useIsDiskConfigurationSupported'
 import { BannedIPs } from '@/components/interfaces/Settings/Database/BannedIPs'
 import { ConnectionLogging } from '@/components/interfaces/Settings/Database/ConnectionLogging'
 import { ConnectionPooling } from '@/components/interfaces/Settings/Database/ConnectionPooling/ConnectionPooling'
@@ -22,10 +24,19 @@ import { PoolingModesModal } from '@/components/interfaces/Settings/Database/Poo
 import { SettingsDatabaseEmptyStateLocal } from '@/components/interfaces/Settings/Database/SettingsDatabaseEmptyStateLocal'
 import { SSLConfiguration } from '@/components/interfaces/Settings/Database/SSLConfiguration'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
-import { useIsAwsCloudProvider, useIsAwsK8sCloudProvider } from '@/hooks/misc/useSelectedProject'
+import { useIsAwsK8sCloudProvider } from '@/hooks/misc/useSelectedProject'
 import { IS_PLATFORM } from '@/lib/constants'
+import { searchBoolean, searchString } from '@/lib/search-params'
+
+const databaseSettingsSearchSchema = z.object({
+  show_increase_disk_size_modal: searchBoolean(),
+  jit_new: searchBoolean(),
+  jit_edit: searchString(),
+  jit_view: searchBoolean(),
+})
 
 export const Route = createFileRoute('/project/$ref/database/settings')({
+  validateSearch: databaseSettingsSearchSchema,
   component: DatabaseSettings,
   staticData: {
     databaseLayoutTitle: 'Settings',
@@ -33,9 +44,9 @@ export const Route = createFileRoute('/project/$ref/database/settings')({
 })
 
 function DatabaseSettings() {
-  const isAws = useIsAwsCloudProvider()
   const isAwsK8s = useIsAwsK8sCloudProvider()
-  const showNewDiskManagementUI = isAws || isAwsK8s
+  const isDiskConfigSupported = useIsDiskConfigurationSupported()
+  const showNewDiskManagementUI = isDiskConfigSupported || isAwsK8s
   const { databaseNetworkRestrictions } = useIsFeatureEnabled(['database:network_restrictions'])
   const databaseLogsConfigurationEnabled = useFlag('databaseLogsConfiguration')
 

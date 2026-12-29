@@ -1,4 +1,4 @@
-import { IS_PREVIEW } from '@/lib/constants'
+import { METRICS_ENVIRONMENT } from '@/lib/constants'
 
 const METRICS_ENDPOINT = 'https://misc-functions.vercel.app/api/metrics'
 
@@ -9,6 +9,7 @@ type FrontendMetricName = 'pageview' | 'global_crash'
  * CORS-simple (no preflight). Failures are intentionally swallowed.
  */
 export function sendFrontendMetric(metricName: FrontendMetricName): void {
+  if (METRICS_ENVIRONMENT === undefined) return
   try {
     fetch(METRICS_ENDPOINT, {
       method: 'POST',
@@ -16,7 +17,7 @@ export function sendFrontendMetric(metricName: FrontendMetricName): void {
       credentials: 'omit',
       headers: { 'Content-Type': 'text/plain' },
       body: JSON.stringify({
-        environment: 'staging',
+        environment: METRICS_ENVIRONMENT,
         events: [{ metric_name: metricName, value: 1, metadata: { app: 'docs' } }],
       }),
     }).catch(() => {})
@@ -32,7 +33,7 @@ const countedErrors = new WeakSet<object>()
  * that reach a crash screen.
  */
 export function reportGlobalCrashMetric(error: unknown) {
-  if (!IS_PREVIEW) return
+  if (METRICS_ENVIRONMENT === undefined) return
   try {
     if (typeof error === 'object' && error !== null) {
       if (countedErrors.has(error)) return

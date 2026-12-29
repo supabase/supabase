@@ -11,6 +11,8 @@ import remotePatterns from './lib/remotePatterns.js'
 
 const require = createRequire(import.meta.url)
 
+const RAW_QUERY = /^\?raw$/
+
 const withBundleAnalyzer = configureBundleAnalyzer({
   enabled: process.env.ANALYZE === 'true',
 })
@@ -40,9 +42,38 @@ const nextConfig = {
     // @ts-ignore
     remotePatterns,
   },
-  webpack: (config) => {
+  webpack: (config, { isServer, webpack }) => {
+    if (!isServer) {
+      // @supabase/pg-parser's Emscripten loader (used by the SQL to REST translator) imports
+      // node: builtins in a branch that only runs under Node. Webpack can't read the node:
+      // scheme in a browser build, so strip it and stub the builtins.
+      config.plugins.push(
+        new webpack.NormalModuleReplacementPlugin(/^node:/, (resource) => {
+          resource.request = resource.request.replace(/^node:/, '')
+        })
+      )
+      config.resolve.fallback = {
+        ...config.resolve.fallback,
+        crypto: false,
+        fs: false,
+        module: false,
+        path: false,
+        url: false,
+      }
+    }
     config.module.rules.push({
       test: /\.include$/,
+      type: 'asset/source',
+    })
+    // `import markup from './logo.svg?raw'` gives the file's markup as a string, like the .include rule.
+    // next's image loader takes svg too, so it skips this query. The test is a function because next
+    // stops loading svg as images when a rule has a regexp that matches `.svg`, which would affect every svg import.
+    config.module.rules
+      .find((rule) => rule?.loader === 'next-image-loader')
+      ?.resourceQuery?.not?.push(RAW_QUERY)
+    config.module.rules.push({
+      test: (file) => file.endsWith('.svg'),
+      resourceQuery: RAW_QUERY,
       type: 'asset/source',
     })
     config.module.rules.push({
@@ -57,6 +88,7 @@ const nextConfig = {
   turbopack: {
     rules: {
       '*.include': { type: 'raw' },
+      '*.svg': { condition: { query: '?raw' }, type: 'raw' },
       // next-plugin-yaml only patches webpack, so use its loader here to parse yaml the same way
       '*.{yml,yaml}': {
         loaders: [
@@ -84,7 +116,7 @@ const nextConfig = {
     '/reference-beta/**/*': ['./content/reference-beta/**/*'],
     '/reference/**/*': ['./features/docs/generated/**/*', './docs/ref/**/*'],
   },
-  serverExternalPackages: ['libpg-query', 'oxfmt', 'twoslash'],
+  serverExternalPackages: ['oxfmt', 'twoslash'],
   async headers() {
     return [
       {

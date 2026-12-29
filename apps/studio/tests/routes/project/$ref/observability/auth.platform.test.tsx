@@ -9,6 +9,7 @@ import { expect, test } from 'vitest'
 import type { components } from '@/data/api'
 import { organizationKeys } from '@/data/organizations/keys'
 import { projectKeys } from '@/data/projects/keys'
+import { reportDateRangeSearchSchema } from '@/hooks/misc/useReportDateRange'
 import { Route } from '@/routes/project/$ref/observability/auth'
 import { CustomWrapper } from '@/tests/lib/custom-render'
 import { addAPIMock } from '@/tests/lib/msw'
@@ -42,19 +43,21 @@ test('refresh reloads Auth charts and shared API metrics for a custom URL range'
     entitlements: [],
   })
 
+  const search = new URLSearchParams({ its: start, ite: end }).toString()
+
   await renderRoute(Route, {
     routeId: '/project/$ref/observability/auth',
-    url: '/project/default/observability/auth',
+    url: `/project/default/observability/auth?${search}`,
+    parentSearch: {
+      '/project/$ref/observability': { validateSearch: reportDateRangeSearchSchema },
+    },
     queryClient,
     renderOptions: {
       wrapper: ({ children }) => (
         <FeatureFlagContext.Provider
           value={{ configcat: { otelReports: false }, posthog: {}, hasLoaded: true }}
         >
-          <CustomWrapper
-            queryClient={queryClient}
-            nuqs={{ hasMemory: true, searchParams: { its: start, ite: end } }}
-          >
+          <CustomWrapper queryClient={queryClient} renderRouter={false}>
             {children}
           </CustomWrapper>
         </FeatureFlagContext.Provider>

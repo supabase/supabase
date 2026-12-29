@@ -1,6 +1,7 @@
 import dayjs from 'dayjs'
 import { cn } from 'ui'
 
+import { isUserBanned } from './Users.utils'
 import { LogFieldRow } from '@/components/interfaces/UnifiedLogs/components/LogFieldRow'
 import type { User } from '@/data/auth/users-infinite-query'
 
@@ -9,7 +10,7 @@ const DATE_FORMAT = 'DD MMM, YYYY HH:mm'
 const formatDate = (value?: string | null) => (value ? dayjs(value).format(DATE_FORMAT) : '')
 
 function getUserFields(user: User): { label: string; value: string }[] {
-  const isBanned = !!user.banned_until && dayjs(user.banned_until).isAfter(dayjs())
+  const isBanned = isUserBanned(user)
   return [
     { label: 'User ID', value: user.id ?? '' },
     { label: 'Email', value: user.email ?? '' },

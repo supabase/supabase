@@ -5,7 +5,6 @@ import {
   getReportView,
   getSetupPrompt,
   hasAnyValues,
-  toChartPoints,
 } from './WarehouseMetricsReport.utils'
 import type { WarehouseMetric } from '@/data/warehouse/warehouse-metrics-api-types'
 
@@ -86,25 +85,9 @@ describe('getSetupPrompt', () => {
   )
 })
 
-describe('toChartPoints / hasAnyValues', () => {
-  it('drops non-finite values but keeps the timestamp row', () => {
-    const metric = makeMetric([
-      [
-        { timestamp: 60, value: 1.5 },
-        { timestamp: 120, value: null },
-        { timestamp: 180, value: Number.NaN },
-      ],
-    ])
-    expect(toChartPoints(metric)).toEqual([
-      { timestamp: '1970-01-01T00:01:00.000Z', value: 1.5 },
-      { timestamp: '1970-01-01T00:02:00.000Z' },
-      { timestamp: '1970-01-01T00:03:00.000Z' },
-    ])
-  })
-
-  it('only charts a single series, but counts values across all series', () => {
+describe('hasAnyValues', () => {
+  it('counts values across all series', () => {
     const metric = makeMetric([[{ timestamp: 60, value: 1 }], [{ timestamp: 60, value: 2 }]])
-    expect(toChartPoints(metric)).toEqual([])
     expect(hasAnyValues(metric)).toBe(true)
   })
 

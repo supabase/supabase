@@ -1,12 +1,11 @@
 import * as Sentry from '@sentry/react'
 import type { PGTable } from '@supabase/pg-meta'
 import { useQueryClient } from '@tanstack/react-query'
-import { useParams } from 'common'
 import { isEmpty, isUndefined, noop } from 'lodash'
-import { parseAsNativeArrayOf, parseAsString, useQueryStates } from 'nuqs'
-import { useState } from 'react'
+import { useContext, useEffect, useEffectEvent, useState } from 'react'
 import { toast } from 'sonner'
 import { SonnerProgress, StatusIcon } from 'ui'
+import { subscribe } from 'valtio'
 
 import { ColumnEditor } from './ColumnEditor/ColumnEditor'
 import type { ForeignKey } from './ForeignKeySelector/ForeignKeySelector.types'
@@ -55,6 +54,8 @@ import { tableKeys } from '@/data/tables/keys'
 import { invalidateTableMetadata } from '@/data/tables/table-metadata-invalidation'
 import { RetrieveTableResult } from '@/data/tables/table-retrieve-query'
 import { getTables } from '@/data/tables/tables-query'
+import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
+import { useQuerySchemaState } from '@/hooks/misc/useSchemaQueryState'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { useConfirmOnClose } from '@/hooks/ui/useConfirmOnClose'
 import { useVisibleKey } from '@/hooks/ui/useVisibleKey'
@@ -64,8 +65,14 @@ import type { SafePostgresTable } from '@/lib/postgres-types'
 import { useTrack } from '@/lib/telemetry/track'
 import type { DeepReadonly, Prettify } from '@/lib/type-helpers'
 import { useGetImpersonatedRoleState } from '@/state/role-impersonation-state'
-import { useTableEditorStateSnapshot, type TableEditorState } from '@/state/table-editor'
+import {
+  TableEditorStateContext,
+  useTableEditorStateSnapshot,
+  type TableEditorState,
+} from '@/state/table-editor'
 import { createTabId, useTabsStateSnapshot } from '@/state/tabs'
+
+const { useSetQueryStates } = createQueryHooks('/project/$ref/editor/$id')
 
 export type SaveTableParams =
   | SaveTableParamsNew
@@ -130,14 +137,17 @@ type SaveTableConfiguration = Prettify<{
 
 const DUMMY_TABLE_API_ACCESS_PARAMS: TableApiAccessParams = {
   type: 'new',
+  schemaName: '',
 }
 
 const createTableApiAccessHandlerParams = ({
   snap,
   targetTable,
+  newTableSchema,
 }: {
   snap: DeepReadonly<TableEditorState>
   targetTable?: Pick<PGTable, 'schema' | 'name'>
+  newTableSchema: string
 }): TableApiAccessParams | undefined => {
   const tableSidePanel = snap.sidePanel?.type === 'table' ? snap.sidePanel : undefined
   if (!tableSidePanel) return undefined
@@ -145,6 +155,7 @@ const createTableApiAccessHandlerParams = ({
   if (tableSidePanel.mode === 'new') {
     return {
       type: 'new',
+      schemaName: newTableSchema,
     }
   }
 
@@ -175,22 +186,69 @@ export interface SidePanelEditorProps {
   onTableCreated?: (table: RetrieveTableResult) => void
 }
 
+const { useQueryStates } = createQueryHooks()
+
+// The `?create=` value that matches the open panel, if it's creating something
+const getOpenCreatePanel = ({ sidePanel }: TableEditorState) => {
+  if (sidePanel?.type === 'table' && sidePanel.mode === 'new') return 'table'
+  if (sidePanel?.type === 'column' && sidePanel.column === undefined) return 'column'
+  return undefined
+}
+
+// Keeps the new table and new column panels in step with `?create=`, in both directions.
+// Isolated so that URL changes don't re-render the forms.
+function CreatePanelFromSearch({
+  hasSelectedTable,
+  onClose,
+}: {
+  hasSelectedTable: boolean
+  onClose: () => void
+}) {
+  const [{ create, schema }, setSearch] = useQueryStates(['create', 'schema'])
+  const { selectedSchema } = useQuerySchemaState()
+  const editor = useContext(TableEditorStateContext)
+
+  const openTableFromSearch = useEffectEvent(() => {
+    editor.onAddTable()
+    if (!schema && selectedSchema !== 'public') void setSearch({ schema: selectedSchema })
+  })
+
+  const closeFromSearch = useEffectEvent(onClose)
+
+  // Panel opened or closed in the UI: update the URL. Each adds a history entry, so that Back
+  // undoes it, as with the database functions and triggers panels
+  useEffect(() => {
+    let previous = getOpenCreatePanel(editor)
+    return subscribe(editor, () => {
+      const next = getOpenCreatePanel(editor)
+      if (next === previous) return
+      previous = next
+      void setSearch({ create: next ?? null }, { history: 'push' })
+    })
+  }, [editor, setSearch])
+
+  // URL changed: open or close the panel
+  useEffect(() => {
+    const openPanel = getOpenCreatePanel(editor)
+    if (create === openPanel) return
+
+    if (create === 'table') openTableFromSearch()
+    else if (create === 'column' && hasSelectedTable) editor.onAddColumn()
+    else if (!create) closeFromSearch()
+  }, [create, hasSelectedTable, editor])
+
+  return null
+}
+
 export const SidePanelEditor = ({
   editable = true,
   selectedTable,
   includeColumns = false,
   onTableCreated = noop,
 }: SidePanelEditorProps) => {
-  const { ref } = useParams()
   const snap = useTableEditorStateSnapshot()
   const tabsSnap = useTabsStateSnapshot()
-  const [, setFilterAndSortParams] = useQueryStates(
-    {
-      filter: parseAsNativeArrayOf(parseAsString),
-      sort: parseAsNativeArrayOf(parseAsString),
-    },
-    { history: 'replace' }
-  )
+  const setColumnRules = useSetQueryStates(['filter', 'sort'])
 
   const track = useTrack()
   const queryClient = useQueryClient()
@@ -202,9 +260,28 @@ export const SidePanelEditor = ({
   const [isEdited, setIsEdited] = useState<boolean>(false)
   const csvImportKey = useVisibleKey(snap.sidePanel?.type === 'csv-import')
 
+  const { selectedSchema } = useQuerySchemaState()
+
   // Edit and duplicate act on the table named in the state, which isn't necessarily the one open
   // in the grid (`selectedTable`)
   const tableSidePanel = snap.sidePanel?.type === 'table' ? snap.sidePanel : undefined
+  const isNewTablePanel = tableSidePanel?.mode === 'new'
+  const [wasNewTablePanel, setWasNewTablePanel] = useState(isNewTablePanel)
+  const [draftSchema, setDraftSchema] = useState<string | undefined>(() =>
+    isNewTablePanel ? selectedSchema : undefined
+  )
+  // Latch the destination schema when a new-table draft opens so URL schema changes
+  // (e.g., browser Back) cannot retarget an open draft. Keep the latched value on close
+  // so the header does not flicker during the exit animation.
+  const nextDraftSchema = isNewTablePanel && !wasNewTablePanel ? selectedSchema : draftSchema
+  if (isNewTablePanel !== wasNewTablePanel) {
+    setWasNewTablePanel(isNewTablePanel)
+    if (isNewTablePanel) {
+      setDraftSchema(selectedSchema)
+    }
+  }
+  const effectiveNewTableSchema = nextDraftSchema ?? selectedSchema
+
   const targetTableId = tableSidePanel?.mode === 'new' ? undefined : tableSidePanel?.tableId
   const { data: targetEntity } = useTableEditorQuery({
     projectRef: project?.ref,
@@ -223,6 +300,7 @@ export const SidePanelEditor = ({
   const tableApiAccessParams = createTableApiAccessHandlerParams({
     snap,
     targetTable,
+    newTableSchema: effectiveNewTableSchema,
   })
   const apiAccessToggleHandler = useTableApiAccessHandlerWithHistory(
     // Dummy params used to appease TypeScript, actually gated by enabled flag
@@ -232,12 +310,14 @@ export const SidePanelEditor = ({
     }
   )
 
+  const closePanel = () => {
+    setIsEdited(false)
+    snap.closeSidePanel()
+  }
+
   const { confirmOnClose, modalProps } = useConfirmOnClose({
     checkIsDirty: () => isEdited,
-    onClose: () => {
-      setIsEdited(false)
-      snap.closeSidePanel()
-    },
+    onClose: closePanel,
   })
 
   const enumArrayColumns = (selectedTable?.columns ?? [])
@@ -481,9 +561,9 @@ export const SidePanelEditor = ({
       return column === oldColumnName ? rule.replace(column, newColumnName) : rule
     }
 
-    setFilterAndSortParams((prev) => ({
-      filter: prev.filter?.map(renameColumnRule) ?? null,
-      sort: prev.sort?.map(renameColumnRule) ?? null,
+    void setColumnRules((prev) => ({
+      filter: Array.isArray(prev.filter) ? prev.filter.map(renameColumnRule) : prev.filter,
+      sort: Array.isArray(prev.sort) ? prev.sort.map(renameColumnRule) : prev.sort,
     }))
   }
 
@@ -837,7 +917,7 @@ export const SidePanelEditor = ({
             `Table ${table.name} has been updated but there were some errors. Please check these errors separately.`
           )
         } else {
-          if (ref && payload.name) {
+          if (payload.name) {
             // [Joshen] Only table entities can be updated via the dashboard
             const tabId = createTabId(ENTITY_TYPE.TABLE, { id: targetTable.id })
             tabsSnap.updateTab(tabId, { label: payload.name })
@@ -939,6 +1019,7 @@ export const SidePanelEditor = ({
 
   return (
     <>
+      <CreatePanelFromSearch hasSelectedTable={selectedTable !== undefined} onClose={closePanel} />
       {!isUndefined(selectedTable) && (
         <RowEditor
           row={snap.sidePanel?.type === 'row' ? snap.sidePanel.row : undefined}
@@ -964,6 +1045,7 @@ export const SidePanelEditor = ({
       <TableEditor
         table={targetTable}
         isDuplicating={isDuplicating}
+        newTableSchema={effectiveNewTableSchema}
         templateData={
           tableSidePanel?.mode === 'new' && tableSidePanel.templateData
             ? {

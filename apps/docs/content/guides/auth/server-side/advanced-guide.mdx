@@ -26,7 +26,7 @@ To maintain the session, these tokens must be stored in a storage medium securel
 
 When the session changes, a client created with `createServerClient` from `@supabase/ssr` writes it through your `setAll` cookie handler. This happens when the client signs a user in, exchanges a code, refreshes the session, or updates the user. The session includes the access token and refresh token. The cookie is named `sb-<project_ref>-auth-token` by default, and a large session is split into numbered cookies such as `sb-<project_ref>-auth-token.0`. Your app must send those cookies, and the cache headers that `setAll` receives, on the response. When the client signs the user out, it clears the cookies through `setAll` in the same way.
 
-On a later request, create a new server client for that request. It reads the session back from the request's cookies through your `getAll` cookie handler. A sign-in on one server route carries over to every route that receives the cookie. You don't need to call `setSession` or pass the refresh token around yourself. For the `getAll` and `setAll` setup in each framework, see [Creating a Supabase client for SSR](/docs/guides/auth/server-side/creating-a-client).
+On a later request, create a new server client for that request. It reads the session back from the request's cookies through your `getAll` cookie handler. A sign-in on one server route carries over to every route that receives the cookie. You don't need to call `setSession` or pass the refresh token around yourself. For the `getAll` and `setAll` setup in each framework, see [Create a Supabase client for SSR](/docs/guides/auth/server-side/creating-a-client).
 
 ## Frequently asked questions
 
@@ -72,11 +72,11 @@ Do not enable ISR on any route where authentication is handled or where a sessio
 
 #### CDN and reverse proxy caching
 
-When `@supabase/ssr` refreshes a session token server-side, it writes the updated JWT to the HTTP response via a `Set-Cookie` header. If your CDN (e.g. Vercel Edge, Cloudflare) caches that response and serves it to a different user, that user's browser will store the cached token and be signed in as the wrong person.
+When `@supabase/ssr` refreshes a session token server-side, it writes the updated JWT to the HTTP response in a `Set-Cookie` header. If a CDN caches that response, it might serve the response to a different user. That user's browser then stores the cached token and is signed in as the wrong person.
 
-As of `@supabase/ssr` v0.10.0, the library automatically passes the necessary cache headers (`Cache-Control`, `Expires`, `Pragma`) to your `setAll` callback as a second argument whenever a token refresh occurs. If your `setAll` implementation applies those headers to the response (as shown in the examples in [Creating a Supabase client for SSR](/docs/guides/auth/server-side/creating-a-client)), no additional manual configuration is needed for most CDNs.
+In `@supabase/ssr` v0.10.0 or later, the library passes cache headers to your `setAll` callback as a second argument whenever it refreshes a token. The headers are `Cache-Control`, `Expires`, and `Pragma`. If your `setAll` implementation applies those headers to the response, most CDNs work without extra configuration. For examples, see [Create a Supabase client for SSR](/docs/guides/auth/server-side/creating-a-client).
 
-If you are on an older version or need to set headers manually, add `Cache-Control: private, no-store` to responses from any route that handles authentication:
+If you use a version earlier than v0.10.0 or need to set headers manually, add `Cache-Control: private, no-store` to responses from any route that handles authentication:
 
 #### Next.js proxy
 

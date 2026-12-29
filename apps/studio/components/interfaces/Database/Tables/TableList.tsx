@@ -1,7 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useDebounce, useIntersectionObserver } from '@uidotdev/usehooks'
-import { useParams } from 'common'
 import { TableEditor } from 'icons'
 import { noop } from 'lodash'
 import {
@@ -17,7 +16,6 @@ import {
   TrashIcon,
   XIcon,
 } from 'lucide-react'
-import { parseAsInteger, parseAsString, useQueryState } from 'nuqs'
 import { useEffect, useRef, useState } from 'react'
 import {
   Button,
@@ -61,6 +59,8 @@ import { ENTITY_TYPE } from '@/data/entity-types/entity-type-constants'
 import { useEntityTypesQuery } from '@/data/entity-types/entity-types-infinite-query'
 import { partitionInfoQueryOptions } from '@/data/entity-types/partition-info-query'
 import { usePrefetchEditorTablePage } from '@/data/prefetchers/project.$ref.editor.$id'
+import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useQuerySchemaState } from '@/hooks/misc/useSchemaQueryState'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
@@ -87,6 +87,8 @@ interface TableListProps {
   onDuplicateTable: (table: { id: number }) => void
 }
 
+const { useQueryStates } = createQueryHooks('/project/$ref/database/tables/')
+
 export const TableList = ({
   onDuplicateTable,
   onAddTable = noop,
@@ -94,16 +96,20 @@ export const TableList = ({
   onDeleteTable = noop,
 }: TableListProps) => {
   const navigate = useNavigate()
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const { data: project } = useSelectedProjectQuery()
 
   const prefetchEditorTablePage = usePrefetchEditorTablePage()
 
   const { selectedSchema, setSelectedSchema } = useQuerySchemaState()
 
-  const [filterString, setFilterString] = useQueryState('search', parseAsString.withDefault(''))
-  const [partitionsOf, setPartitionsOf] = useQueryState('partitionsOf', parseAsInteger)
-
+  const [{ search: filterString = '', partitionsOf }, setTableFilters] = useQueryStates([
+    'search',
+    'partitionsOf',
+  ])
+  const setFilterString = (value: string) => {
+    void setTableFilters({ search: value || undefined })
+  }
   const debouncedFilterString = useDebounce(filterString, 300)
   const [visibleTypes, setVisibleTypes] = useState<string[]>(Object.values(ENTITY_TYPE))
   const [schemaSelectorOpen, setSchemaSelectorOpen] = useState(false)
@@ -113,18 +119,17 @@ export const TableList = ({
     FGA_PERMISSIONS.PROJECT.DATABASE_WRITE
   )
 
-  const isViewingPartitions = partitionsOf !== null
+  const isViewingPartitions = partitionsOf !== undefined
 
   const handleViewPartitions = (id: number) => {
-    setFilterString('')
-    setPartitionsOf(id)
+    void setTableFilters({ search: undefined, partitionsOf: id })
   }
 
   const { data: parentInfo } = useQuery(
     partitionInfoQueryOptions({
       projectRef: project?.ref,
       connectionString: project?.connectionString,
-      id: partitionsOf ?? undefined,
+      id: partitionsOf,
     })
   )
 
@@ -148,7 +153,7 @@ export const TableList = ({
       // top-level list by schema
       schemas: isViewingPartitions ? undefined : [selectedSchema],
       excludePartitions: !isViewingPartitions,
-      parentId: partitionsOf ?? undefined,
+      parentId: partitionsOf,
       search: debouncedFilterString,
       sort: 'alphabetical',
       // The entity type filter is hidden in the partition view, so don't let it apply there
@@ -248,8 +253,10 @@ export const TableList = ({
             icon={<ChevronLeftIcon />}
             aria-label="Back"
             onClick={() => {
-              setFilterString('')
-              setPartitionsOf(parentInfo?.parent_id ?? null)
+              void setTableFilters({
+                search: undefined,
+                partitionsOf: parentInfo?.parent_id ?? undefined,
+              })
             }}
           />
         )}
@@ -527,7 +534,7 @@ export const TableList = ({
                             >
                               <Link
                                 to="/project/$ref/database/tables/$id"
-                                params={{ ref: ref ?? '_', id: String(x.id) }}
+                                params={{ ref, id: String(x.id) }}
                                 aria-label={`View columns of ${x.name}`}
                               />
                             </ButtonTooltip>

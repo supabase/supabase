@@ -1,5 +1,5 @@
 import { QueryClient } from '@tanstack/react-query'
-import { act, fireEvent, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { platformComponents } from 'api-types'
 import { FeatureFlagContext } from 'common'
 import { mockAnimationsApi, mockResizeObserver } from 'jsdom-testing-mocks'
@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 
 import { UnifiedLogs } from './UnifiedLogs'
+import { unifiedLogsSearchSchema } from './UnifiedLogs.constants'
 import { customRender } from '@/tests/lib/custom-render'
 import { addAPIMock } from '@/tests/lib/msw'
 
@@ -34,6 +35,16 @@ const createRow = (id: string) => ({
 })
 
 afterEach(() => vi.useRealTimers())
+
+const getLogSequence = (table: HTMLElement) =>
+  within(table)
+    .getAllByRole('row')
+    .flatMap((row) => {
+      const content = within(row)
+      if (content.queryByText('Refresh', { exact: true })) return ['refresh']
+      const message = content.queryByText(/^(initial-log|.*arrival)$/)
+      return message ? [message.textContent] : []
+    })
 
 describe('UnifiedLogs Live counts and arrival batches', () => {
   it.each([false, true])(
@@ -129,34 +140,37 @@ describe('UnifiedLogs Live counts and arrival batches', () => {
           <style>{'.opacity-60 { opacity: 0.6; }'}</style>
           <UnifiedLogs />
         </FeatureFlagContext.Provider>,
-        { queryClient, nuqs: { hasMemory: true } }
+        {
+          queryClient,
+          initialUrl: '/project/default/logs',
+          routeId: '/project/$ref/logs/',
+          searchValidator: unifiedLogsSearchSchema,
+        }
       )
-      await waitFor(() =>
-        expect(screen.getByRole('checkbox', { name: /^Postgres/ })).toHaveAccessibleName(/\b1\b/)
-      )
-      expect(screen.getByText('initial-log')).toBeInTheDocument()
+      await screen.findByText('initial-log')
+      const postgresFilter = screen.getByRole('checkbox', { name: /^Postgres/ })
+      const refreshButton = screen.getByRole('button', { name: 'Refresh logs' })
+      const liveButton = screen.getByRole('button', { name: 'Live' })
+      const table = screen.getByRole<HTMLTableElement>('table')
+      await waitFor(() => expect(postgresFilter).toHaveAccessibleName(/\b1\b/))
 
-      await waitFor(() =>
-        expect(screen.getByRole('button', { name: 'Refresh logs' })).toBeEnabled()
-      )
+      await waitFor(() => expect(refreshButton).toBeEnabled())
       let completeRefresh = () => {}
       pendingRefresh = new Promise<void>((resolve) => {
         completeRefresh = resolve
       })
-      fireEvent.click(screen.getByRole('button', { name: 'Refresh logs' }))
-      await waitFor(() => expect(screen.getByRole('button', { name: 'Load more' })).toBeDisabled())
+      fireEvent.click(refreshButton)
+      expect(await screen.findByRole('button', { name: 'Load more' })).toBeDisabled()
       expect(screen.getByText('initial-log')).toBeVisible()
       let tableOpacity = 1
-      let element: HTMLElement | null = screen.getByRole('table')
+      let element: HTMLElement | null = table
       while (element) {
         tableOpacity *= Number(getComputedStyle(element).opacity || '1')
         element = element.parentElement
       }
       expect(tableOpacity).toBe(1)
       completeRefresh()
-      await waitFor(() =>
-        expect(screen.getByRole('button', { name: 'Refresh logs' })).toBeEnabled()
-      )
+      await waitFor(() => expect(refreshButton).toBeEnabled())
       pendingRefresh = undefined
 
       vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
@@ -164,35 +178,72 @@ describe('UnifiedLogs Live counts and arrival batches', () => {
         ...createRow('late-arrival'),
         timestamp: rows[0].timestamp - 30_000_000,
       })
-      fireEvent.click(screen.getByRole('button', { name: 'Live' }))
+      fireEvent.click(liveButton)
       await waitForLiveUpdate(() => {
-        expect(screen.getByRole('checkbox', { name: /^Postgres/ })).toHaveAccessibleName(/\b3\b/)
+        expect(postgresFilter).toHaveAccessibleName(/\b3\b/)
         expect(screen.getByText('first-arrival')).toBeInTheDocument()
         expect(screen.getByText(/No more data to load/)).toHaveTextContent('3 of 3 rows')
       })
+      expect(getLogSequence(table)).toEqual([
+        'first-arrival',
+        'late-arrival',
+        'refresh',
+        'initial-log',
+      ])
+      const separator = screen.getByText('Refresh', { exact: true })
+      expect(separator.closest('tr')).toHaveTextContent(
+        /\d{2} \w{3} \d{2} \d{2}:\d{2}:\d{2}Refresh/
+      )
+      expect(separator.closest('tr')).not.toHaveAttribute('tabindex')
+      fireEvent.click(separator)
+      expect(within(table).queryAllByRole('row', { selected: true })).toEqual([])
       await act(async () => {})
 
       rows.push(createRow('second-arrival'))
       await act(async () => vi.advanceTimersByTimeAsync(10_000))
       await waitForLiveUpdate(() => {
-        expect(screen.getByRole('checkbox', { name: /^Postgres/ })).toHaveAccessibleName(/\b4\b/)
+        expect(postgresFilter).toHaveAccessibleName(/\b4\b/)
         expect(screen.getByText('second-arrival')).toBeInTheDocument()
         expect(screen.getByText(/No more data to load/)).toHaveTextContent('4 of 4 rows')
       })
+      expect(getLogSequence(table)).toEqual([
+        'second-arrival',
+        'refresh',
+        'first-arrival',
+        'late-arrival',
+        'refresh',
+        'initial-log',
+      ])
       expect(screen.getAllByText('initial-log')).toHaveLength(1)
       expect(screen.getAllByText('first-arrival')).toHaveLength(1)
       expect(requests).toHaveLength(10)
 
       await act(async () => vi.advanceTimersByTimeAsync(10_000))
       await waitForLiveUpdate(() => expect(requests).toHaveLength(12))
+      expect(screen.getAllByText('Refresh', { exact: true })).toHaveLength(2)
 
-      fireEvent.click(screen.getByRole('button', { name: 'Live' }))
+      fireEvent.click(liveButton)
       const requestsAfterPause = requests.length
       rows.push(createRow('paused-arrival'))
       await act(async () => vi.advanceTimersByTimeAsync(30_000))
       expect(requests).toHaveLength(requestsAfterPause)
       expect(screen.queryByText('paused-arrival')).not.toBeInTheDocument()
-      expect(screen.getByRole('checkbox', { name: /^Postgres/ })).toHaveAccessibleName(/\b4\b/)
+      expect(postgresFilter).toHaveAccessibleName(/\b4\b/)
+      expect(screen.getAllByText('Refresh', { exact: true })).toHaveLength(2)
+
+      const sameTimestamp = Date.now()
+      const clock = vi.spyOn(Date, 'now').mockReturnValue(sameTimestamp)
+      fireEvent.click(refreshButton)
+      await waitForLiveUpdate(() => expect(screen.getByText('paused-arrival')).toBeVisible())
+      const refreshStatus = screen.getByRole('status', { name: 'Refresh updates' })
+      const firstAnnouncement = refreshStatus.textContent
+      expect(refreshStatus).toHaveTextContent('added 1 new log')
+      rows.push(createRow('manual-arrival'))
+      fireEvent.click(refreshButton)
+      await waitForLiveUpdate(() => expect(screen.getByText('manual-arrival')).toBeVisible())
+      expect(refreshStatus).toHaveTextContent('added 1 new log')
+      expect(refreshStatus.textContent).not.toBe(firstAnnouncement)
+      clock.mockRestore()
       unmount()
     },
     20_000

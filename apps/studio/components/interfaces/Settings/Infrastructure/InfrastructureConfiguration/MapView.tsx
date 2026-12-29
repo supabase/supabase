@@ -1,9 +1,7 @@
 import { Link } from '@tanstack/react-router'
-import { useParams } from 'common'
 import dayjs from 'dayjs'
 import { partition, uniqBy } from 'lodash'
 import { MoreVerticalIcon } from 'lucide-react'
-import { parseAsBoolean, useQueryState } from 'nuqs'
 import { useCallback, useEffect, useState } from 'react'
 import {
   ComposableMap,
@@ -27,11 +25,13 @@ import { TimestampInfo } from 'ui-patterns/TimestampInfo'
 
 import { AVAILABLE_REPLICA_REGIONS } from './InstanceConfiguration.constants'
 import GeographyData from './MapData.json'
+import { useOpenConnectSheet } from '@/components/interfaces/ConnectSheet/useOpenConnectSheet'
 import { getReadReplicaPath } from '@/components/interfaces/Settings/Infrastructure/Infrastructure.utils'
 import { REPLICA_STATUS } from '@/components/interfaces/Settings/Infrastructure/ReadReplicas/ReadReplicas.constants'
 import { RegionFlag } from '@/components/ui/RegionFlag'
 import { useReadReplicasQuery } from '@/data/read-replicas/replicas-query'
 import { formatDatabaseID } from '@/data/read-replicas/replicas.utils'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { getComputeSizeLabel } from '@/lib/compute-labels'
@@ -41,7 +41,7 @@ const MAP_WIDTH = 800
 const MAP_HEIGHT = 600
 
 const MapView = () => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const dbSelectorState = useDatabaseSelectorStateSnapshot()
   const { projectHomepageShowInstanceSize } = useIsFeatureEnabled([
     'project_homepage:show_instance_size',
@@ -58,7 +58,7 @@ const MapView = () => {
     y: number
     region: { key: string; country?: string; name?: string; region?: string }
   }>()
-  const [, setShowConnect] = useQueryState('showConnect', parseAsBoolean.withDefault(false))
+  const openConnectSheet = useOpenConnectSheet()
 
   const { data } = useReadReplicasQuery({ projectRef: ref })
   const databases = data ?? []
@@ -318,7 +318,7 @@ const MapView = () => {
                               className="gap-x-2"
                               disabled={database.status !== REPLICA_STATUS.ACTIVE_HEALTHY}
                               onClick={() => {
-                                setShowConnect(true)
+                                openConnectSheet()
                                 dbSelectorState.setSelectedDatabaseId(database.identifier)
                               }}
                             >

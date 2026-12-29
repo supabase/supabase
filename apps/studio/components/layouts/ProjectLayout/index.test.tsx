@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { MobileSheetProvider, useMobileSheet } from '../Navigation/NavigationBar/MobileSheetContext'
 import { ProjectLayout } from './index'
-import type { MobileMenuContentProps } from './LayoutHeader/MobileMenuContent'
+import type { MobileMenuContentProps } from './LayoutHeader/MobileMenuContent/MobileMenuContent'
 import { STUDIO_PAGE_TITLE_SEPARATOR } from '@/lib/page-title'
 import { createTestRouter } from '@/tests/lib/custom-render'
 
@@ -189,6 +189,11 @@ vi.mock('@/hooks/misc/withAuth', () => ({
 
 vi.mock('@/hooks/ui/useFlag', () => ({
   usePHFlag: () => undefined,
+}))
+
+// Covered by its own MSW test; this suite renders without a QueryClient or telemetry
+vi.mock('@/hooks/use-collation-check-toast', () => ({
+  useCollationCheckToast: () => {},
 }))
 
 vi.mock('@/state/app-state', () => ({

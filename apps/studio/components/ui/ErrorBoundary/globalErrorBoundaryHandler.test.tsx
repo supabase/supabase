@@ -3,15 +3,24 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { errorBoundaryHandler, reportGlobalCrashMetric } from './globalErrorBoundaryHandler'
 import { sendFrontendMetric } from '@/lib/frontend-metrics'
 
-const mocks = vi.hoisted(() => ({ isEnabled: true }))
+const mocks = vi.hoisted(() => ({
+  environment: 'production' as 'production' | 'staging' | undefined,
+  basePath: '',
+}))
 
 vi.mock('@/lib/constants', () => ({
-  get IS_STAGING_OR_PREVIEW() {
-    return mocks.isEnabled
+  get METRICS_ENVIRONMENT() {
+    return mocks.environment
+  },
+  get BASE_PATH() {
+    return mocks.basePath
   },
 }))
 
-vi.mock('@/lib/frontend-metrics', () => ({ sendFrontendMetric: vi.fn() }))
+vi.mock('@/lib/frontend-metrics', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/frontend-metrics')>()),
+  sendFrontendMetric: vi.fn(),
+}))
 
 vi.mock('@sentry/react', () => ({
   withScope: (callback: (scope: { setTag: () => void }) => void) => callback({ setTag: vi.fn() }),
@@ -25,7 +34,8 @@ describe('errorBoundaryHandler', () => {
   const originalLocation = window.location
 
   beforeEach(() => {
-    mocks.isEnabled = true
+    mocks.environment = 'production'
+    mocks.basePath = ''
     window.sessionStorage.clear()
     vi.mocked(sendFrontendMetric).mockReset()
     reload.mockClear()
@@ -45,11 +55,31 @@ describe('errorBoundaryHandler', () => {
     errorBoundaryHandler(new Error('boom'), info)
 
     expect(sendFrontendMetric).toHaveBeenCalledTimes(1)
-    expect(sendFrontendMetric).toHaveBeenCalledWith('global_crash')
+    expect(sendFrontendMetric).toHaveBeenCalledWith('global_crash', undefined)
   })
 
-  it('sends nothing when the gate is off', () => {
-    mocks.isEnabled = false
+  it('tags a crash on the new-project page with its flow under the base path', () => {
+    mocks.basePath = '/dashboard'
+    Object.defineProperty(window, 'location', {
+      configurable: true,
+      value: { ...originalLocation, pathname: '/dashboard/new/my-org', reload },
+    })
+
+    errorBoundaryHandler(new Error('boom'), info)
+
+    expect(sendFrontendMetric).toHaveBeenCalledWith('global_crash', 'new_project')
+  })
+
+  it('sends a global_crash metric in staging', () => {
+    mocks.environment = 'staging'
+
+    errorBoundaryHandler(new Error('boom'), info)
+
+    expect(sendFrontendMetric).toHaveBeenCalledWith('global_crash', undefined)
+  })
+
+  it('sends nothing when metrics are disabled', () => {
+    mocks.environment = undefined
 
     errorBoundaryHandler(new Error('boom'), info)
 
@@ -74,7 +104,7 @@ describe('errorBoundaryHandler', () => {
 
 describe('reportGlobalCrashMetric', () => {
   beforeEach(() => {
-    mocks.isEnabled = true
+    mocks.environment = 'production'
     vi.mocked(sendFrontendMetric).mockReset()
   })
 

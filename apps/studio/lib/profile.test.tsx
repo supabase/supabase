@@ -3,7 +3,7 @@ import { HttpResponse } from 'msw'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ProfileProvider, useProfile } from './profile'
-import type { ProfileResponse } from '@/data/profile/profile-create-mutation'
+import type { Profile } from '@/data/profile/types'
 import { customRender } from '@/tests/lib/custom-render'
 import { addAPIMock, type APIErrorBody } from '@/tests/lib/msw'
 import { createMockProfile } from '@/tests/lib/profile-helpers'
@@ -22,7 +22,7 @@ vi.mock('@sentry/react', () => ({ captureMessage: vi.fn(), captureException: vi.
 vi.mock('@/lib/telemetry/track', () => ({ useTrack: () => vi.fn() }))
 
 const profileResponse = (username?: string) =>
-  HttpResponse.json<ProfileResponse>(createMockProfile({ username }))
+  HttpResponse.json<Profile>(createMockProfile({ username }))
 const errorResponse = (message: string, status: number) =>
   HttpResponse.json<APIErrorBody>({ message }, { status })
 

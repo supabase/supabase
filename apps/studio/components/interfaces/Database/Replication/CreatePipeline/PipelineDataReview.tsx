@@ -27,7 +27,7 @@ export const PipelineDataReview = ({
   control: Control<DestinationPanelSchemaType>
   publication?: ReplicationPublicationData
   onEdit?: () => void
-  validationFailures?: ValidationFailure[]
+  validationFailures?: readonly ValidationFailure[]
 }) => {
   const [publicationName, mode, ids, workers, copies, slot, batch, options] = useWatch({
     control,

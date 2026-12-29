@@ -1,5 +1,4 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { useParams } from 'common'
 import { PageContainer } from 'ui-patterns/PageContainer'
 import {
   PageHeader,
@@ -23,7 +22,7 @@ export const Route = createFileRoute('/project/$ref/database/backups/restore-to-
 })
 
 function RestoreToNewProjectPage() {
-  const { ref } = useParams()
+  const { ref } = Route.useParams()
   const { databaseRestoreToNewProject } = useIsFeatureEnabled(['database:restore_to_new_project'])
 
   if (!databaseRestoreToNewProject) {

@@ -18,7 +18,6 @@ const KEEPALIVE_ACTIONS = new Set<TelemetryEvent['action']>([
   'kb_search_closed',
   'agent_setup_clicked',
   'view_as_markdown_clicked',
-  'docs_layout_updated',
   'homepage_framework_quickstart_clicked',
   'see_documentation_button_clicked',
 ])
@@ -29,6 +28,13 @@ export function setTelemetryFeatureFlags(flags: Record<string, unknown>) {
   featureFlagProperties = Object.fromEntries(
     Object.entries(flags).map(([key, value]) => [`$feature/${key}`, value])
   )
+}
+
+function withoutUnknownGroups(groups: NonNullable<EventBody['groups']>): Pick<EventBody, 'groups'> {
+  if (groups.project !== 'Unknown') return { groups }
+  if (groups.organization === 'Unknown') return {}
+  const { project: _, ...rest } = groups
+  return { groups: rest }
 }
 
 // no auth imports here: apps without a dashboard session (kb) send events through this
@@ -52,16 +58,8 @@ export function buildTelemetryEventRequest(
       ...('properties' in event ? event.properties : {}),
       ...(platform && { platform }),
     },
-    groups: 'groups' in event ? { ...event.groups } : {},
-  }
-
-  if (event.action.startsWith('explorer_')) body.page_title = 'Explorer'
-
-  if (body.groups?.project === 'Unknown') {
-    delete body.groups.project
-    if (body.groups?.organization === 'Unknown') {
-      delete body.groups
-    }
+    ...(event.action.startsWith('explorer_') && { page_title: 'Explorer' }),
+    ...withoutUnknownGroups('groups' in event ? { ...event.groups } : {}),
   }
 
   return {

@@ -6,6 +6,16 @@ icon: reference-javascript
 description: Authenticate requests in server-side JavaScript environments.
 code_lang: ts
 category_order: [Middleware, Primitives]
+type_links:
+  Request:
+    href: https://developer.mozilla.org/en-US/docs/Web/API/Request
+    summary: An HTTP request from the Fetch API.
+  Response:
+    href: https://developer.mozilla.org/en-US/docs/Web/API/Response
+    summary: An HTTP response from the Fetch API.
+  URL:
+    href: https://developer.mozilla.org/en-US/docs/Web/API/URL
+    summary: A parsed URL, with a property for each part.
 ---
 
 `@supabase/server` is a framework-agnostic library for authenticating requests in server-side JavaScript environments. It verifies JWTs, resolves Supabase API keys, and creates pre-configured Supabase clients — exposing everything through a single `SupabaseContext` that is identical regardless of which adapter or primitive produced it.
@@ -73,7 +83,7 @@ Add a bare import once, at the top of your entry module — no separate `deno ad
 
 Deno 2.9 and later apply a minimum dependency age to npm packages. To use a release published the same day, pass `--minimum-dependency-age 0` to `deno check`.
 
-```ts index.ts
+```ts name=index.ts
 import 'pg'
 
 import { withPostgresClient } from '@supabase/server/middleware/postgres'
@@ -122,7 +132,7 @@ export default {
 }
 ```
 
-```toml supabase/config.toml
+```toml name=supabase/config.toml
 [functions.my-function]
 verify_jwt = false
 ```

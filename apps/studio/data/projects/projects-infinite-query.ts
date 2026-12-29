@@ -16,9 +16,6 @@ interface GetProjectsInfiniteVariables {
   page?: number
 }
 
-export type ProjectInfiniteResponse = components['schemas']['ListProjectsPaginatedResponse_Output']
-export type ProjectInfoInfinite = ProjectInfiniteResponse['projects'][number]
-
 async function getProjects(
   {
     limit = DEFAULT_LIMIT,

@@ -125,7 +125,7 @@ export const PolicyTemplates = ({
                     </div>
                   }
                 >
-                  <Markdown content={template.description} className="[&>p]:m-0 space-y-2" />
+                  <Markdown className="[&>p]:m-0 space-y-2">{template.description}</Markdown>
                 </CardButton>
               </HoverCardTrigger>
               <HoverCardContent

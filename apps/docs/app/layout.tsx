@@ -3,10 +3,9 @@ import '../styles/globals.css'
 import '../styles/prism-okaidia.css'
 
 import { GlobalProviders } from '~/features/app.providers'
-import { IaNavRouteProvider } from '~/features/IaNav'
-import { IA_NAV_CACHE_SCRIPT } from '~/features/IaNav/constants'
 import { DOCS_CONTENT_CONTAINER_ID } from '~/features/ui/helpers.constants'
 import { TopNavSkeleton } from '~/layouts/MainSkeleton'
+import { PageCrumbsProvider } from '~/layouts/PageCrumbs'
 import { BASE_PATH, IS_PRODUCTION } from '~/lib/constants'
 import { getCustomContent } from '~/lib/custom-content/getCustomContent'
 import { TelemetryTagManager } from 'common'
@@ -67,7 +66,6 @@ const RootLayout = ({ children }: { children: React.ReactNode }) => {
       suppressHydrationWarning
     >
       <head>
-        <script dangerouslySetInnerHTML={{ __html: IA_NAV_CACHE_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: SIGNED_IN_HINT_SCRIPT }} />
       </head>
       <body>
@@ -81,9 +79,9 @@ const RootLayout = ({ children }: { children: React.ReactNode }) => {
         <TelemetryTagManager />
         <GlobalProviders>
           <PageviewMetric />
-          <IaNavRouteProvider>
+          <PageCrumbsProvider>
             <TopNavSkeleton>{children}</TopNavSkeleton>
-          </IaNavRouteProvider>
+          </PageCrumbsProvider>
         </GlobalProviders>
       </body>
     </html>

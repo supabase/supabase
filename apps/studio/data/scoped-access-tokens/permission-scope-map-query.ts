@@ -83,26 +83,6 @@ const isSatisfied = (groups: ScopeGroupAlternatives, granted: Set<string>) =>
   groups.some((group) => group.every((scope) => granted.has(scope)))
 
 /**
- * Given the set of granted scope ids, returns the Management API endpoints the token can call.
- * An endpoint is enabled when ALL scopes of at least ONE of its alternative groups are granted,
- * matching the `x-fga-permissions` contract described on `ScopeGroupAlternatives`.
- */
-export const getEnabledEndpoints = ({
-  grantedScopes,
-  permissionScopeMap,
-}: {
-  grantedScopes: Iterable<string>
-  permissionScopeMap: PermissionScopeMap | undefined
-}): EnabledEndpoint[] => {
-  if (permissionScopeMap == null) return []
-
-  const granted = new Set(grantedScopes)
-  return Object.entries(permissionScopeMap.endpoints)
-    .filter(([, groups]) => isSatisfied(groups, granted))
-    .map(([raw]) => splitEndpoint(raw))
-}
-
-/**
  * Given the set of granted scope ids, returns the MCP tools the token can call: those with at least
  * one fully-granted scope group. Ungated tools — recorded as one empty group (`[[]]`), see
  * ScopeGroupAlternatives — are vacuously satisfied and so reported for every token. A tool with no

@@ -23,18 +23,6 @@ export function hasAnyValues(metric?: WarehouseMetric) {
   )
 }
 
-// Only a single series is charted; multiple series are treated as unavailable.
-export function toChartPoints(metric?: WarehouseMetric): Record<string, string | number>[] {
-  if (metric?.series.length !== 1) return []
-  return metric.series[0].points.map((point) => {
-    const row: Record<string, string | number> = {
-      timestamp: new Date(point.timestamp * 1000).toISOString(),
-    }
-    if (isValidValue(point.value)) row.value = point.value
-    return row
-  })
-}
-
 export function getSetupPrompt({
   setupStatus,
   hasLiveTables,

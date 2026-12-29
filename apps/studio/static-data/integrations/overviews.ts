@@ -46,6 +46,7 @@ const INTEGRATION_OVERVIEWS = {
   webhooks: () => import('@/static-data/integrations/webhooks/overview.md'),
 } satisfies Record<string, () => Promise<{ default: string }>>
 
+/** @internal */
 export const INTEGRATION_OVERVIEW_IDS = Object.keys(
   INTEGRATION_OVERVIEWS
 ) as (keyof typeof INTEGRATION_OVERVIEWS)[]

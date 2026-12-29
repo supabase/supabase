@@ -1,3 +1,4 @@
+import { escapeRegExp } from 'lodash'
 import { toast } from 'sonner'
 import { copyToClipboard } from 'ui'
 
@@ -69,7 +70,7 @@ export function parseStoragePath(value: string | null | undefined): string[] {
   return value.split('/').filter((segment) => segment.length > 0)
 }
 
-/** Joins folder segments into `?path`; empty at the root so nuqs' `clearOnDefault` strips it. */
+/** Joins folder segments into `?path`; empty at the root so the URL param is omitted. */
 export function serializeStoragePath(paths: string[]): string {
   return paths.filter((segment) => segment.length > 0).join('/')
 }
@@ -135,10 +136,18 @@ export function sanitizeNameForDuplicateInColumn(
       const fileName = fileNameSegments.slice(0, fileNameSegments.length - 1).join('.')
       const fileExt = fileNameSegments[fileNameSegments.length - 1]
 
-      const dupeNameRegex = new RegExp(`${fileName} \\([-0-9]+\\)${fileExt ? '.' + fileExt : ''}$`)
-      const namesWithSuffix = takenNames.filter((takenName) => takenName.match(dupeNameRegex))
+      const dupeNameRegex = new RegExp(
+        `^${escapeRegExp(fileName)} \\((?<number>\\d+)\\)${fileExt ? '\\.' + escapeRegExp(fileExt) : ''}$`,
+        // The clash check above ignores case, so the suffix scan has to as well.
+        'i'
+      )
+      const namesWithSuffix = takenNames
+        .map((takenName) => takenName.match(dupeNameRegex))
+        .filter((match) => match)
+        .map((match) => Number(match?.groups?.number ?? 0))
+      const maxSuffix = namesWithSuffix.length > 0 ? Math.max(...namesWithSuffix) : 0
 
-      const updatedFileName = fileName + ` (${namesWithSuffix.length + 1})`
+      const updatedFileName = fileName + ` (${maxSuffix + 1})`
       return fileExt ? `${updatedFileName}.${fileExt}` : updatedFileName
     } else {
       toast.error(
@@ -272,7 +281,10 @@ export const calculateTotalRemainingTime = (progresses: UploadProgress[]) => {
   return totalRemainingTime
 }
 
-export const formatFolderItems = (items: StorageObject[] = [], prefix?: string): StorageItem[] => {
+export const formatFolderItems = (
+  items: readonly StorageObject[] = [],
+  prefix?: string
+): StorageItem[] => {
   const formattedItems =
     (items ?? [])
       ?.filter((item) => item.name !== EMPTY_FOLDER_PLACEHOLDER_FILE_NAME)
@@ -383,7 +395,7 @@ export const describeUploadFailure = ({
 }: {
   status?: number
   fallback: string
-  allowedMimeTypes?: string[] | null
+  allowedMimeTypes?: readonly string[] | null
 }) => {
   if (status === 415) {
     const allowed = allowedMimeTypes?.length

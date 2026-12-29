@@ -17,6 +17,7 @@ import { useProfile } from '@/lib/profile'
 import { EMPTY_ARR } from '@/lib/void'
 
 const RETURN_TO_SELECTED_ORG_PARAM = 'selected_org'
+const PRESELECTED_ORG_PARAM = 'organization'
 
 const RedeemCreditsInterstitial = ({
   title,
@@ -39,6 +40,12 @@ export const RedeemCreditsScreen = () => {
       return typeof value === 'string' ? value : null
     },
   })
+  const presetOrgSlug = useLocation({
+    select: (location) => {
+      const value = (location.search as Record<string, unknown>)[PRESELECTED_ORG_PARAM]
+      return typeof value === 'string' ? value : null
+    },
+  })
   const currentRoute = useLocation({ select: (location) => location.href })
   const { profile, isLoading: isLoadingProfile } = useProfile()
   const { hasLoaded } = useContext(FeatureFlagContext)
@@ -46,6 +53,7 @@ export const RedeemCreditsScreen = () => {
   const [selectedOrgSlug, setSelectedOrgSlug] = useState<string | null>(null)
   const [redemptionModalOrgSlug, setRedemptionModalOrgSlug] = useState<string | null>(null)
   const appliedReturnSelectedOrgRef = useRef<string | null>(null)
+  const appliedPresetOrgRef = useRef<string | null>(null)
 
   const {
     data: organizationOptions = EMPTY_ARR,
@@ -71,6 +79,22 @@ export const RedeemCreditsScreen = () => {
       appliedReturnSelectedOrgRef.current = returnSelectedOrgSlug
     }
   }, [organizationOptions, returnSelectedOrgSlug])
+
+  // Deep link: skip the org picker and go straight to redemption for an accessible org
+  useEffect(() => {
+    if (!presetOrgSlug) return
+    if (appliedPresetOrgRef.current === presetOrgSlug) return
+
+    const hasPresetOrganization = organizationOptions.some(
+      (organization) => organization.slug === presetOrgSlug
+    )
+
+    if (hasPresetOrganization) {
+      setSelectedOrgSlug(presetOrgSlug)
+      setRedemptionModalOrgSlug(presetOrgSlug)
+      appliedPresetOrgRef.current = presetOrgSlug
+    }
+  }, [organizationOptions, presetOrgSlug])
 
   if (isLoading) {
     return (

@@ -1,13 +1,6 @@
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
-import {
-  formatDate,
-  formatDateTime,
-  formatFromNow,
-  formatTime,
-  resolveTimezone,
-  toTimezone,
-} from '@/lib/datetime'
+import { formatDate, formatDateTime, resolveTimezone } from '@/lib/datetime'
 
 // Fixed reference points so the assertions don't depend on the host machine's
 // timezone or current wall-clock time.
@@ -66,13 +59,9 @@ describe('DST transitions in Europe/Berlin', () => {
   })
 })
 
-describe('formatDate / formatTime', () => {
-  it('formatDate uses the date-only default', () => {
+describe('formatDate', () => {
+  it('uses the date-only default', () => {
     expect(formatDate(SUMMER_UTC, { tz: 'UTC' })).toBe('15 Jun 2025')
-  })
-
-  it('formatTime uses the time-only default', () => {
-    expect(formatTime(SUMMER_UTC, { tz: 'UTC' })).toBe('12:34:56')
   })
 })
 
@@ -91,32 +80,5 @@ describe('resolveTimezone', () => {
     // Should not throw, should resolve to something we can format with.
     const tz = resolveTimezone('Not/A/Real_Zone')
     expect(() => formatDateTime(SUMMER_UTC, { tz })).not.toThrow()
-  })
-})
-
-describe('toTimezone', () => {
-  it('returns a Dayjs pinned to the given timezone for chained calls', () => {
-    const d = toTimezone(SUMMER_UTC, 'Asia/Tokyo')
-    expect(d.format('HH:mm')).toBe('21:34')
-    expect(d.hour()).toBe(21)
-  })
-})
-
-describe('formatFromNow', () => {
-  beforeAll(() => {
-    vi.useFakeTimers()
-    vi.setSystemTime(new Date('2025-06-15T13:34:56Z'))
-  })
-
-  afterAll(() => {
-    vi.useRealTimers()
-  })
-
-  it('renders ISO inputs as a relative duration', () => {
-    expect(formatFromNow(SUMMER_UTC)).toBe('an hour ago')
-  })
-
-  it('accepts unix microsecond inputs', () => {
-    expect(formatFromNow(SUMMER_UNIX_MICRO)).toBe('an hour ago')
   })
 })

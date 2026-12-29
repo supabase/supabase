@@ -361,7 +361,7 @@ export const IntegrationConnectionHeader = forwardRef<HTMLDivElement, Integratio
         )}
       >
         {props.title && <h5 className="text-foreground">{props.title}</h5>}
-        <Markdown content={markdown} className="[&>p]:my-0" />
+        <Markdown className="[&>p]:my-0">{markdown}</Markdown>
       </div>
     )
   }
