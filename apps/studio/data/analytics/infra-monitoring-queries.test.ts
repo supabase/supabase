@@ -480,3 +480,27 @@ describe('useInfraMonitoringQueries partial failures', () => {
     })
   })
 })
+
+describe('optional undo history', () => {
+  it('retains missing readings as gaps while keeping genuine zero bytes', () => {
+    const response: InfraMonitoringMultiResponse = {
+      series: {
+        orioledb_undo_size: { totalAverage: 0, total: 0, yAxisLimit: 100, format: 'bytes' },
+      },
+      data: [
+        { period_start: '2026-12-08T07:00:00Z', values: {} },
+        { period_start: '2026-12-08T07:01:00Z', values: { orioledb_undo_size: '0' } },
+      ],
+    }
+    const mapped = mapResponseToAnalyticsData(
+      response,
+      ['orioledb_undo_size'],
+      undefined,
+      'orioledb_undo_size'
+    )
+    expect(mapped.orioledb_undo_size.data[0].orioledb_undo_size).toBeUndefined()
+    expect(mapped.orioledb_undo_size.data[1].orioledb_undo_size).toBe(0)
+    const aggregated = aggregate1MinTo2Min(mapped.orioledb_undo_size.data, 'orioledb_undo_size')
+    expect(aggregated[0].orioledb_undo_size).toBeUndefined()
+  })
+})
