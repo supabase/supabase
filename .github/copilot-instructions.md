@@ -13,7 +13,7 @@ Only comment when you are **>85% confident** the issue is a real bug, security v
 Our CI pipeline already validates the following. **Never comment on these topics:**
 
 - **Formatting or whitespace** — `oxfmt` runs on every PR for `{apps,packages,blocks,i18n}`
-- **Linting issues** — ESLint and lint ratchets run on every PR
+- **Linting issues** — Oxlint and lint ratchets run on every PR
 - **Type errors** — TypeScript strict-mode typecheck runs on every PR
 - **Typos or spelling** — Automated typo detection runs on every PR
 - **Missing tests for trivial changes** — Handled by topic-specific test instructions

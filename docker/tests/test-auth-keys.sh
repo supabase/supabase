@@ -542,6 +542,11 @@ if docker exec supabase-db psql -U postgres -v ON_ERROR_STOP=1 -q -c \
         "$(role_via -H "apikey: $ANON_KEY" -H "Authorization: Bearer $ANON_KEY")"
     check "Legacy SERVICE_ROLE_KEY (apikey + Bearer) runs as service_role" "service_role" \
         "$(role_via -H "apikey: $SERVICE_ROLE_KEY" -H "Authorization: Bearer $SERVICE_ROLE_KEY")"
+    # Auth schemes are case-insensitive (RFC 9110, section 11.1). Auth and PostgREST accept any case.
+    if [ -n "$access_token" ]; then
+        check "User JWT with lower-case bearer runs as authenticated" "authenticated" \
+            "$(role_via -H "apikey: $ANON_KEY" -H "Authorization: bearer $access_token")"
+    fi
     # sb_ keys aren't JWTs: the gateway translates them, with no Authorization needed.
     if [ -n "$SUPABASE_PUBLISHABLE_KEY" ]; then
         check "PUBLISHABLE_KEY runs as anon" "anon" \

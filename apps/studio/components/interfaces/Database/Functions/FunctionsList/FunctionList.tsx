@@ -125,7 +125,7 @@ export const FunctionList = ({
             <TableCell className="truncate">
               <Button
                 variant="text"
-                className="text-link-table-cell text-sm disabled:opacity-100 disabled:no-underline p-0 hover:bg-transparent title"
+                className="text-link-table-cell text-sm disabled:opacity-100 disabled:no-underline p-0 hover:bg-transparent"
                 disabled={isLocked || !canUpdateFunctions}
                 onClick={() => editFunction(x)}
                 title={x.name}
@@ -189,7 +189,7 @@ export const FunctionList = ({
                         {isApiDocumentAvailable && (
                           <>
                             <DropdownMenuItem
-                              className="space-x-2"
+                              className="gap-x-2"
                               onClick={() =>
                                 void navigateToUrl(
                                   navigate,
@@ -203,12 +203,12 @@ export const FunctionList = ({
                             <DropdownMenuSeparator />
                           </>
                         )}
-                        <DropdownMenuItem className="space-x-2" onClick={() => editFunction(x)}>
+                        <DropdownMenuItem className="gap-x-2" onClick={() => editFunction(x)}>
                           <Edit2Icon size={14} />
                           <p>Edit function</p>
                         </DropdownMenuItem>
                         <DropdownMenuItem
-                          className="space-x-2"
+                          className="gap-x-2"
                           onClick={() => {
                             openSidebar(SIDEBAR_KEYS.AI_ASSISTANT)
                             aiSnap.newChat({
@@ -240,16 +240,13 @@ export const FunctionList = ({
                           <EditIcon size={14} />
                           <p>Edit function with Assistant</p>
                         </DropdownMenuItem>
-                        <DropdownMenuItem
-                          className="space-x-2"
-                          onClick={() => duplicateFunction(x)}
-                        >
+                        <DropdownMenuItem className="gap-x-2" onClick={() => duplicateFunction(x)}>
                           <CopyIcon size={14} />
                           <p>Duplicate function</p>
                         </DropdownMenuItem>
                         <DropdownMenuSeparator />
-                        <DropdownMenuItem className="space-x-2" onClick={() => deleteFunction(x)}>
-                          <TrashIcon size={14} className="text-destructive" />
+                        <DropdownMenuItem className="gap-x-2" onClick={() => deleteFunction(x)}>
+                          <TrashIcon size={14} />
                           <p>Delete function</p>
                         </DropdownMenuItem>
                       </DropdownMenuContent>

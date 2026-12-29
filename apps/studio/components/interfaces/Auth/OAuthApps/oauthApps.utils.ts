@@ -1,5 +1,24 @@
 import type { OAuthClient } from '@supabase/supabase-js'
 
+export const OAUTH_APPS_SORT_VALUES = [
+  'name:asc',
+  'name:desc',
+  'client_type:asc',
+  'client_type:desc',
+  'registration_type:asc',
+  'registration_type:desc',
+  'created_at:asc',
+  'created_at:desc',
+] as const
+
+export type OAuthAppsSort = (typeof OAUTH_APPS_SORT_VALUES)[number]
+export type OAuthAppsSortColumn = OAuthAppsSort extends `${infer Column}:${string}`
+  ? Column
+  : unknown
+export type OAuthAppsSortOrder = OAuthAppsSort extends `${string}:${infer Order}` ? Order : unknown
+
+export const DEFAULT_OAUTH_APPS_SORT: OAuthAppsSort = 'name:asc'
+
 export const OAUTH_APP_REGISTRATION_TYPE_OPTIONS = [
   { name: 'Manual', value: 'manual' },
   { name: 'Dynamic', value: 'dynamic' },

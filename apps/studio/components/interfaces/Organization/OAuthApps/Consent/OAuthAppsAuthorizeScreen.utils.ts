@@ -9,7 +9,7 @@ import { OrgProject } from '@/data/projects/org-projects-infinite-query'
 
 const DATABASE_TOKEN_ACCESS = 'database_token_access'
 
-export function groupScopesByLevel(scopes: string[]) {
+export function groupScopesByLevel(scopes: readonly string[]) {
   const read = new Set<string>()
   const write = new Set<string>()
   const readWrite = new Set<string>()
@@ -77,8 +77,8 @@ export const getDiffBetweenScopes = ({
   scopes,
   previousScopes,
 }: {
-  scopes: string[]
-  previousScopes: string[]
+  scopes: readonly string[]
+  previousScopes: readonly string[]
 }) => {
   const unchanged: ScopeGroup = { 'read-write': [], write: [], read: [] }
   const changed: DiffScopeGroup = { 'read-write': [], write: [], read: [], removed: [] }
@@ -121,7 +121,7 @@ export const getDiffBetweenScopes = ({
   return { unchanged, changed }
 }
 
-export const getPermissionsWithLevel = (scopes: string[]) => {
+export const getPermissionsWithLevel = (scopes: readonly string[]) => {
   const scopesWithLevel: Partial<Record<ScopePermission, ScopeGroupLevel>> = {}
 
   for (const scope of scopes) {
@@ -166,7 +166,7 @@ type OAuthScopeValidationProjectFailure = Extract<
 
 export function getFailedProjects(
   failure: OAuthScopeValidationResult | null | undefined
-): OAuthScopeValidationProjectFailure[] {
+): readonly OAuthScopeValidationProjectFailure[] {
   if (!failure) return []
   return failure.scope_target === 'projects' ? failure.failures : []
 }
@@ -175,8 +175,8 @@ export function getPreselectedProjectRefs({
   projectRefs,
   liveProjects,
 }: {
-  projectRefs: string[] | undefined
-  liveProjects: Pick<OrgProject, 'ref'>[]
+  projectRefs: readonly string[] | undefined
+  liveProjects: readonly Pick<OrgProject, 'ref'>[]
 }): string[] {
   const liveRefs = new Set(liveProjects.map((project) => project.ref))
   const candidates = projectRefs?.length ? projectRefs : []
@@ -194,8 +194,8 @@ export function getInitialProjectRefs({
   projectRef,
 }: {
   isProjectScopingModeEnabled: boolean
-  approvedProjectRefs: string[] | undefined
-  existingGrantProjectRefs: string[] | null | undefined
+  approvedProjectRefs: readonly string[] | undefined
+  existingGrantProjectRefs: readonly string[] | null | undefined
   projectRef: string | undefined
 }): string[] {
   if (!isProjectScopingModeEnabled) return []
@@ -226,14 +226,14 @@ export function getInitialProjectSelection({
   initialProjects,
   maxSelected,
 }: {
-  existingGrant: { project_refs: string[] | null } | null
+  existingGrant: { project_refs: readonly string[] | null } | null
   approvedOrganizationSlug: string | undefined
-  approvedProjectRefs: string[] | undefined
+  approvedProjectRefs: readonly string[] | undefined
   projectRef: string | undefined
   databaseAccess: unknown
   isProjectScopingModeEnabled: boolean
   hasInitialRefs: boolean
-  initialProjects: Pick<OrgProject, 'ref' | 'status'>[] | undefined
+  initialProjects: readonly Pick<OrgProject, 'ref' | 'status'>[] | undefined
   maxSelected: number
 }): InitialProjectSelection {
   const hasAllProjectsGrant = existingGrant !== null && !existingGrant?.project_refs?.length
@@ -251,7 +251,7 @@ export function getInitialProjectSelection({
     return { type: 'all-projects' }
   }
 
-  let projectRefs = projectRef !== undefined ? [projectRef] : []
+  let projectRefs: readonly string[] = projectRef !== undefined ? [projectRef] : []
   if (existingGrant?.project_refs) projectRefs = existingGrant.project_refs
   if (approvedProjectRefs) projectRefs = approvedProjectRefs
 

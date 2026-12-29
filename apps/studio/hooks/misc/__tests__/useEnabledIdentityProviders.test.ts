@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { renderHook } from '@testing-library/react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { useEnabledIdentityProviders } from '../useEnabledIdentityProviders'
 import {
@@ -10,14 +10,9 @@ import {
 } from '@/lib/external-identity-providers'
 
 const mockIsFeatureEnabled = vi.hoisted(() => vi.fn())
-const mockUseLocalStorageQuery = vi.hoisted(() => vi.fn())
 
 vi.mock('../useIsFeatureEnabled', () => ({
   useIsFeatureEnabled: mockIsFeatureEnabled,
-}))
-
-vi.mock('../useLocalStorage', () => ({
-  useLocalStorageQuery: mockUseLocalStorageQuery,
 }))
 
 function mockFeatures({
@@ -37,39 +32,20 @@ function mockFeatures({
 }
 
 describe('useEnabledIdentityProviders', () => {
-  beforeEach(() => {
-    mockUseLocalStorageQuery.mockReturnValue([false, vi.fn()])
-  })
-
   it.each([
-    [{ github: true, chatgpt: true }, [GITHUB_IDENTITY_PROVIDER, CHATGPT_IDENTITY_PROVIDER]],
-    [{ github: true, chatgpt: false }, [GITHUB_IDENTITY_PROVIDER]],
-    [{ github: false, chatgpt: true }, [CHATGPT_IDENTITY_PROVIDER]],
-    [{ github: false, chatgpt: false }, []],
+    [
+      { github: true, chatgpt: true, claude: true },
+      [GITHUB_IDENTITY_PROVIDER, CHATGPT_IDENTITY_PROVIDER, CLAUDE_IDENTITY_PROVIDER],
+    ],
+    [{ github: true, chatgpt: false, claude: false }, [GITHUB_IDENTITY_PROVIDER]],
+    [{ github: false, chatgpt: true, claude: false }, [CHATGPT_IDENTITY_PROVIDER]],
+    [{ github: false, chatgpt: false, claude: true }, [CLAUDE_IDENTITY_PROVIDER]],
+    [{ github: false, chatgpt: false, claude: false }, []],
   ])('returns only the providers whose flags are enabled: %o', (flags, expected) => {
-    mockFeatures({ ...flags, claude: false })
+    mockFeatures(flags)
 
     const { result } = renderHook(() => useEnabledIdentityProviders())
 
     expect(result.current).toEqual(expected)
-  })
-
-  describe('claude', () => {
-    it.each([
-      { claude: true, optedIn: true, shown: true },
-      { claude: true, optedIn: false, shown: false },
-      { claude: false, optedIn: true, shown: false },
-      { claude: false, optedIn: false, shown: false },
-    ])(
-      'requires both the feature flag and the localStorage opt-in: %o',
-      ({ claude, optedIn, shown }) => {
-        mockFeatures({ chatgpt: false, claude })
-        mockUseLocalStorageQuery.mockReturnValue([optedIn, vi.fn()])
-
-        const { result } = renderHook(() => useEnabledIdentityProviders())
-
-        expect(result.current).toEqual(shown ? [CLAUDE_IDENTITY_PROVIDER] : [])
-      }
-    )
   })
 })

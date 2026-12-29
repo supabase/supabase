@@ -155,10 +155,9 @@ export const sqlEditorState = proxy({
     name: string
     description?: string
   }) => {
-    let snippet = sqlEditorState.snippets[id]?.snippet
-    if (snippet) {
-      snippet.name = name
-      snippet.description = description
+    const storeSnippet = sqlEditorState.snippets[id]
+    if (storeSnippet) {
+      storeSnippet.snippet = { ...storeSnippet.snippet, name, description }
     }
   },
 
@@ -230,8 +229,7 @@ export const sqlEditorState = proxy({
     const originalFolderName = storeFolder.folder.name.slice()
 
     storeFolder.status = hasChanges ? folderStatusOnSaveStart(storeFolder.status) : 'idle'
-    storeFolder.folder.id = id
-    storeFolder.folder.name = name
+    storeFolder.folder = { ...storeFolder.folder, id, name }
 
     if (hasChanges) {
       // Remember this folder's own pre-rename name so a failed save can roll back.
@@ -259,14 +257,14 @@ export const sqlEditorState = proxy({
   addFavorite: (id: string) => {
     const storeSnippet = sqlEditorState.snippets[id]
     if (storeSnippet) {
-      storeSnippet.snippet.favorite = true
+      storeSnippet.snippet = { ...storeSnippet.snippet, favorite: true }
     }
   },
 
   removeFavorite: (id: string) => {
     const storeSnippet = sqlEditorState.snippets[id]
     if (storeSnippet) {
-      storeSnippet.snippet.favorite = false
+      storeSnippet.snippet = { ...storeSnippet.snippet, favorite: false }
     }
   },
 })

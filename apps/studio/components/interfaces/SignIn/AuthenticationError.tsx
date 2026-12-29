@@ -69,5 +69,10 @@ export const AuthenticationError = () => {
     )
   }
 
-  return <AlertError error={authError} subject="Error while signing in" />
+  // Redirect errors carry the GoTrue code in `details`, not on the error itself
+  const errorCode = isAuthImplicitGrantRedirectError(authError)
+    ? authError.details?.code
+    : authError.code
+
+  return <AlertError error={authError} errorCode={errorCode} subject="Error while signing in" />
 }

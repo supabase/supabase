@@ -5,6 +5,8 @@ Supabase is 100% remote.
 Aaron Brooks
 Aaron Byrne
 Aaron Johnson
+Adam Curtis
+Adam FitzGerald
 Adam Howard
 Adam Mohammed
 Adam Mokan
@@ -59,6 +61,7 @@ Bobbie Soedirgo
 Brad Deam
 Brad Gyger
 Brendan Stephens
+Brent Gracey
 Brent Graveland
 Brent Newson
 Brent Schroeter
@@ -87,6 +90,7 @@ Chris Martin
 Chris Opland
 Chris Stockton
 Christian Funkhouser
+Christian Gonzalez
 Christian Melchior
 Claudiu Dragalina-Paraipan
 Clayton Kast
@@ -94,6 +98,9 @@ Colin Goodheart-Smithe
 Colum Ferry
 Connor Davis
 Craig Cannon
+Craig Williams
+Dan Mckean
+Daisy Chaffee
 Dane Harrigan
 Daniel Bergqvist
 Daniel Chapman
@@ -129,6 +136,7 @@ Eduardo Gurgel
 Eleftheria Trivyzaki
 Eliot Daigneault-Mestre
 Eliot Whalan
+Emily Chang
 Emmett Folger
 Erfi Anugrah
 Eric Kharitonashvili
@@ -214,6 +222,7 @@ John Jarvis
 John Kerry
 John Murret
 John Pena
+John Stokvis
 Jon M
 Jonathan Eng
 Jonathan Smock
@@ -324,6 +333,7 @@ Pedro Rodrigues
 Peter Lyn
 Peter Soderberg
 Phil Tardif-Nadon
+Philip Bjorkman
 Pierre Ducroquet
 Pierre Frances
 Ping-Min Lin
@@ -363,6 +373,7 @@ Samir Ketema
 Sana Cordeaux
 Santos Flores de Leon
 Sara Read
+Sarah Bugalho
 Sarah Croft
 Sasi Kanumuri
 Satya Rohith Gannamanedi
@@ -377,6 +388,7 @@ Shane Adams
 Shardul Borhade
 Shaun Newman
 Shreekar Shetty
+Silas Sao
 Simon Tomlinson
 Sreyas Udayavarman
 Stephanie Jackson (stejacks)
@@ -410,6 +422,7 @@ Tom McAtee
 Tomás Pozo
 Tomás Torgal
 Tomohiro Mitani
+Topher Fox
 Tyler Fontaine
 Tyler Hillery
 Tyler Shukert
@@ -418,13 +431,13 @@ Utkarash Singh
 Victor Farazdagi
 Warda Bibi
 Warwick Mitchell
-Wen Bo Xie
 Wendie Cheung
 Yann Bolliger
 Yann Braga
 Yara Lacerda
 Yorvi Arias
 Yuliya Marinova
+Yvan Sraka
 Zach Marinov
 Zoë Braddock
 Zsolt Pazmandy

@@ -12,6 +12,13 @@ export type ExternalIdentityProviderConfig = {
   showInAccountPreferences: boolean
 }
 
+export function matchesExternalIdentityProvider(
+  identityProvider: string,
+  provider: ExternalIdentityProviderConfig
+) {
+  return identityProvider === provider.authProvider || identityProvider === provider.id
+}
+
 export type IdentityProviderDisplay = {
   id: string
   displayName: string

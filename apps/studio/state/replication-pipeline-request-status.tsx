@@ -8,6 +8,7 @@ export enum PipelineStatusRequestStatus {
   None = 'None',
   StartRequested = 'StartRequested',
   StopRequested = 'StopRequested',
+  DeleteRequested = 'DeleteRequested',
 }
 
 const requestKey = (pipelineId: string, clusterId?: string) =>

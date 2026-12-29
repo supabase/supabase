@@ -8,6 +8,7 @@ interface ReferenceBetaPageTemplateProps extends PropsWithChildren {
   /** Plain-text page title, shown in the mobile header once scrolled past. */
   title: string
   header: ReactNode
+  backdrop?: ReactNode
 }
 
 /**
@@ -18,18 +19,19 @@ interface ReferenceBetaPageTemplateProps extends PropsWithChildren {
 export function ReferenceBetaPageTemplate({
   title,
   header,
+  backdrop,
   children,
 }: ReferenceBetaPageTemplateProps) {
   return (
     <TocAnchorsProvider>
+      {backdrop}
       <div className="grid grid-cols-12 relative gap-4">
         <div
           className={cn(
             'relative',
             'transition-all ease-out',
             'duration-100',
-            'col-span-12 md:col-span-8',
-            'layout-v2:md:col-span-12 layout-v2:w-full layout-v2:max-w-docs-content layout-v2:mx-auto'
+            'col-span-12 w-full max-w-docs-content mx-auto'
           )}
         >
           <article
@@ -43,16 +45,7 @@ export function ReferenceBetaPageTemplate({
             {children}
           </article>
         </div>
-        <GuidesSidebar
-          className={cn(
-            'hidden md:flex',
-            'md:col-span-3 md:col-start-10',
-            'self-start',
-            'sticky',
-            'top-[calc(var(--header-height)+3rem)]',
-            'max-h-[calc(100vh-var(--header-height)-4rem)]'
-          )}
-        />
+        <GuidesSidebar />
       </div>
     </TocAnchorsProvider>
   )

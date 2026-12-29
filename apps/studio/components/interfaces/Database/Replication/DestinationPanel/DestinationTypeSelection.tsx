@@ -1,4 +1,3 @@
-import { parseAsInteger, parseAsStringEnum, useQueryState } from 'nuqs'
 import {
   Select,
   SelectContent,
@@ -21,6 +20,9 @@ import {
 } from '../useIsPipelinesEnabled'
 import { DestinationType } from './DestinationPanel.types'
 import { usePipelineCreationPreview } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
+import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
+
+const { useQueryStates } = createQueryHooks()
 
 interface DestinationTypeOption {
   value: DestinationType
@@ -47,23 +49,15 @@ export const DestinationTypeSelection = ({ clusterId }: DestinationTypeSelection
   const isSnowflakeEnabled = useIsPipelinesSnowflakeEnabled()
   const isClickHouseEnabled = useIsPipelinesClickHouseEnabled()
 
-  const [urlDestinationType, setDestinationType] = useQueryState(
+  const [{ destinationType: type, edit: editId }, setDestination] = useQueryStates([
     'destinationType',
-    parseAsStringEnum<DestinationType>([
-      'BigQuery',
-      'DuckLake',
-      'Snowflake',
-      'ClickHouse',
-    ]).withOptions({
-      history: 'push',
-      clearOnDefault: true,
-    })
-  )
-
-  const [edit] = useQueryState(
     'edit',
-    parseAsInteger.withOptions({ history: 'push', clearOnDefault: true })
-  )
+  ])
+  const urlDestinationType = type && type !== 'Read Replica' ? type : null
+  const edit = typeof editId === 'number' ? editId : null
+  const setDestinationType = (value: DestinationType) => {
+    void setDestination({ destinationType: value }, { history: 'push' })
+  }
   const editMode = edit !== null
 
   const { type: existingDestinationType } = useDestinationInformation({ id: edit, clusterId })

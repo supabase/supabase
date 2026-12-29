@@ -336,7 +336,7 @@ export const FileExplorerAndEditor = ({
     })
 
     if (!selectedFileId && files.length > 0) setSelectedFileId(files[0].id)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
   }, [files])
 
   const renderNode = useCallback(

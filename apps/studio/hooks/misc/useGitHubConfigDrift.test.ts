@@ -40,6 +40,7 @@ function branch(overrides: Partial<Branch>): Branch {
     parent_project_ref: 'parent-ref',
     persistent: false,
     project_ref: 'project-ref',
+    region: 'us-east-1',
     status: 'MIGRATIONS_PASSED',
     with_data: false,
     ...overrides,

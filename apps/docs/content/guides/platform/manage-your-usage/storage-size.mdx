@@ -14,6 +14,8 @@ For example, storing 10 GB of data for 5 hours results in 50 GB-Hrs (10 GB × 5 
 
 Because usage is measured in GB-Hrs, your Storage size for quota and billing is effectively the average across the billing period, not the live size. For example, storing 20 GB for the first half of the month and 0 GB for the second half averages to 10 GB. This means reducing storage late in the cycle lowers the average only gradually, so it may not immediately clear a restriction until the next billing cycle begins.
 
+While your organization is restricted for Storage size, you can still list and delete objects and buckets through the Storage API and S3 protocol. Uploads and downloads return a [402 status code](/kb/troubleshooting/http-status-codes#402-service-restriction) until the restriction lifts.
+
 ### Usage on your invoice
 
 Usage is shown as "Storage Size GB-Hrs" on your invoice.

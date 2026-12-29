@@ -12,7 +12,9 @@ export type ConnectSheetQueryParams = {
   warehouseQueryEngine: string | null
 }
 
-export type ConnectSheetUrlUpdates = Partial<Record<keyof ConnectSheetQueryParams, string | null>>
+export type ConnectSheetUrlUpdates = Partial<
+  Record<keyof ConnectSheetQueryParams, string | undefined>
+>
 
 export type ConnectSheetFieldUpdate = { fieldId: string; value: string }
 
@@ -23,14 +25,14 @@ export type ConnectSheetHydration = {
 }
 
 export const CLEARED_CONNECT_SHEET_QUERY_PARAMS = {
-  connectTab: null,
-  framework: null,
-  using: null,
-  method: null,
-  type: null,
-  mcpClient: null,
-  warehouseQueryEngine: null,
-}
+  connectTab: undefined,
+  framework: undefined,
+  using: undefined,
+  method: undefined,
+  type: undefined,
+  mcpClient: undefined,
+  warehouseQueryEngine: undefined,
+} as const
 
 function isConnectMode(value: string): value is ConnectMode {
   return CONNECT_MODES.some((mode) => mode === value)

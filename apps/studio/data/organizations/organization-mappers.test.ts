@@ -30,6 +30,7 @@ const baseOrganizationSlugResponse = {
   billing_email: 'billing@example.com',
   billing_partner: null,
   has_oriole_project: false,
+  organization_contacts: { security: null, abuse: null },
   id: 1,
   integration_source: null,
   is_trusted_partner: false,

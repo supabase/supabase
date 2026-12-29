@@ -176,6 +176,8 @@ export default {
 These errors occur when the request contains a missing, malformed, or unsupported JWT token. Fixing them requires ensuring your requests include a valid authorization header, or disabling JWT verification for public endpoints.
 For further information, see [Authorization headers](/docs/guides/functions/auth-headers) and [Securing Edge Functions](/docs/guides/functions/auth).
 
+The `withSupabase` wrapper in your function returns its own codes, such as `INVALID_JWT` and `MISSING_CREDENTIALS`. It sends them in the response body and in the `x-supabase-server-error` header, not in `sb-error-code`. To see when `auth: 'user'` returns `INVALID_JWT`, see [Authenticated user calls](/docs/guides/functions/auth#authenticated-user-calls).
+
 ### UNAUTHORIZED_NO_AUTH_HEADER
 
 **Cause:** The Edge Function has JWT verification enabled, but the request is missing the `Authorization` or `apikey` header.

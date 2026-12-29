@@ -17,7 +17,9 @@ function SkillsInstallContent({ state }: StepContentProps) {
       value={skillsCommand}
       hideLineNumbers
       language="bash"
-      onCopyCallback={() => trackCopy('Install command')}
+      onCopyCallback={() =>
+        trackCopy(state.mode === 'server' ? 'Skills install command' : 'Install command')
+      }
     >
       {skillsCommand}
     </CodeBlock>

@@ -55,7 +55,8 @@ describe('HelpOptionsList', () => {
         projectRef="project-1"
         supportLinkQueryParams={{ projectRef: 'project-1' }}
         onSupportClick={() => false}
-      />
+      />,
+      { initialUrl: '/' }
     )
 
     await userEvent.click(screen.getByRole('button', { name: /contact support/i }))

@@ -18,11 +18,12 @@ flowchart TB
     GQL["codegen:graphql"]
     EX["codegen:examples<br/>copy ../../examples → apps/docs/examples"]
     CR["codegen:references<br/>legacy + new (ensure, dart)<br/>→ features/docs/generated/**, content/reference/**"]
-    MD["build:markdown<br/>build:guides-markdown (after build:federated-content)<br/>+ build:reference-markdown"]
+    MD["build:markdown<br/>build:guides-markdown (after build:federated-content, codegen:examples)<br/>+ build:reference-markdown"]
     GZ["build:gz-archive"]
     SM["build:sitemap"]
     RD["redirects:generate"]
     CR --> MD --> GZ
+    EX --> MD
     WP --> DOC["docs#build — next build"]
     GQL --> DOC
     EX --> DOC
@@ -60,8 +61,9 @@ built before `docs`.
 - **`dev`** depends on `codegen:graphql`, `codegen:examples` and
   `codegen:references`. `typecheck` depends on `codegen:graphql`, `test` on
   `codegen:examples`, `test:smoke` / `embeddings` on `codegen:references`,
-  `sync` on `codegen:graphql`, and `ingest:search_v2` on
-  `build:guides-markdown` and `codegen:references`.
+  `sync` on `codegen:graphql`, `ingest:search_v2` on
+  `build:guides-markdown` and `codegen:references`, and
+  `build:guides-markdown` on `build:federated-content` and `codegen:examples`.
 - `codegen:references` has no script of its own: it groups
   `codegen:references:legacy` and `codegen:references:new`, and the latter
   depends on `codegen:references:new:ensure` and `codegen:references:dart`.

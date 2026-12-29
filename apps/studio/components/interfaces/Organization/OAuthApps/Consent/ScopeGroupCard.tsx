@@ -4,7 +4,7 @@ import { groupScopesByLevel } from './OAuthAppsAuthorizeScreen.utils'
 import { ScopeGroupCardItem } from './ScopeGroupCardItem'
 
 export interface ScopeGroupCardProps {
-  scopes: string[]
+  scopes: readonly string[]
 }
 
 export const ScopeGroupCard = ({ scopes }: ScopeGroupCardProps) => {

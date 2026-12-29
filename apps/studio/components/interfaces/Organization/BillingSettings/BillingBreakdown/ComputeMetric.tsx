@@ -43,7 +43,7 @@ export const ComputeMetric = ({
   const sortedProjectAllocations = useMemo(() => {
     if (!usageMeta || !usageMeta.project_allocations) return []
 
-    return usageMeta.project_allocations.sort((a, b) => b.usage - a.usage)
+    return [...usageMeta.project_allocations].sort((a, b) => b.usage - a.usage)
   }, [usageMeta])
 
   return (

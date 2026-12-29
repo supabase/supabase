@@ -1,7 +1,7 @@
 import { useFlag } from 'common'
 import { PropsWithChildren } from 'react'
 
-import { OrganizationResourceBanner } from '../Organization/HeaderBanner'
+import { OrganizationResourceBanner } from '../Organization/OrganizationResourceBanner'
 import { ClockSkewBanner } from '@/components/layouts/AppLayout/ClockSkewBanner'
 import { NoticeBanner } from '@/components/layouts/AppLayout/NoticeBanner'
 import { StatusBanner } from '@/components/layouts/AppLayout/StatusBanner'

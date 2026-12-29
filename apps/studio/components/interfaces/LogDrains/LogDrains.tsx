@@ -37,8 +37,13 @@ export function LogDrains({
   })
 
   const { mutate: testLogDrain } = useTestLogDrainMutation({
-    onSuccess: () => {
-      toast.success('Log drain connection test succeeded')
+    onSuccess: (result) => {
+      if (result['connected?']) {
+        toast.success('Log drain connection test succeeded')
+        return
+      }
+      const reason = result.reason ? `: ${result.reason}` : ''
+      toast.error(`Log drain connection test failed${reason}`)
     },
   })
 

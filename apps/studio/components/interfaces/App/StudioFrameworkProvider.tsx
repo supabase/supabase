@@ -21,19 +21,27 @@ import { forwardRef, useMemo, type ForwardedRef, type ReactNode } from 'react'
 import { applyBasePath, isAbsoluteUrl, splitInternalUrl, toRoutePattern } from '@/lib/internal-url'
 import { navigateToUrl } from '@/lib/navigation'
 
+function stringifyParamValue(value: unknown): string {
+  return typeof value === 'object' && value !== null ? JSON.stringify(value) : String(value)
+}
+
 function normalizeParams(
   search: Record<string, unknown> | undefined,
   params: Record<string, unknown> | undefined
 ): Record<string, string | string[] | undefined> {
-  const merged = { ...search, ...params }
+  // Overwriting a key preserves its insertion order. Insert path keys last so a
+  // search alias like "function-slug" cannot win when common.useParams camel-cases it.
+  const searchOnly = { ...search }
+  for (const key of Object.keys(params ?? {})) delete searchOnly[key]
+  const merged = { ...searchOnly, ...params }
   const normalized: Record<string, string | string[] | undefined> = {}
   for (const [key, value] of Object.entries(merged)) {
     if (typeof value === 'string') {
       normalized[key] = value
     } else if (Array.isArray(value)) {
-      normalized[key] = value.map(String)
+      normalized[key] = value.map(stringifyParamValue)
     } else if (value !== undefined && value !== null) {
-      normalized[key] = String(value)
+      normalized[key] = stringifyParamValue(value)
     }
   }
   return normalized

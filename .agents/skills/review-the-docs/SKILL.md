@@ -352,6 +352,21 @@ claim on an untouched line is in scope only when the change disagrees with it.
 
    Prefer ran to traced for a claim about behavior.
 
+   Hosted projects can run a different version of a Supabase service, such as Auth or
+   PostgREST, than a local or self-hosted stack. A `test-the-docs` run shows the
+   versions that its Supabase CLI pins, and `docker/docker-compose.yml` shows
+   self-hosting. Neither shows hosted projects.
+
+   Check hosted coverage for each claim about how a Supabase API service behaves, such as
+   Auth, PostgREST, Storage, or Realtime. Skip claims about Postgres itself, such as SQL
+   or RLS, on every path. Skip pages and sections about self-hosting or local
+   development. A claim in scope needs a hosted source. A hosted source is a
+   hosted project's result that a person reports, or a trace at the version that a
+   hosted project runs. Take that version from a hosted project, such as its **Service
+   versions** settings, not from the latest release. Without a hosted source, mark the
+   claim unverified, in place of ran or traced. Cite your run or trace, and say that
+   hosted projects aren't covered.
+
 4. A wrong claim is a blocker. First check whether the reader needs it, per step 2 of
    the [Content review](#content-review). Often the fix is to cut it. An unverified
    claim is a note to the author.

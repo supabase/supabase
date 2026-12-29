@@ -66,7 +66,7 @@ export async function getProjectHealthLints(
 
   if (error) handleError(error)
 
-  const lints: Lint[] = data?.data.attributes.lints ?? EMPTY_ARR
+  const lints: readonly Lint[] = data?.data.attributes.lints ?? EMPTY_ARR
   return lints.filter((lint) => !RESULT_ONLY_LINT_NAMES.has(lint.name))
 }
 

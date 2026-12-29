@@ -67,10 +67,11 @@
       "passThroughEnv": ["GH_TOKEN", "GITHUB_TOKEN"],
     },
     "build:guides-markdown": {
-      "dependsOn": ["build:federated-content"],
+      // $CodeSample reads the examples/ copy that codegen:examples makes
+      "dependsOn": ["build:federated-content", "codegen:examples"],
       "inputs": [
         "$TURBO_DEFAULT$",
-        "$TURBO_ROOT$/examples/prompts/**",
+        "$TURBO_ROOT$/packages/common/markdown-affordance.ts",
         { "mode": "jit", "globs": ["content/guides/**", "features/docs/generated/**"] },
       ],
       "env": [
@@ -175,7 +176,12 @@
       "dependsOn": ["codegen:references"],
       "cache": false,
       "passThroughEnv": [
+        "DOCS_GITHUB_APP_ID",
+        "DOCS_GITHUB_APP_INSTALLATION_ID",
+        "DOCS_GITHUB_APP_PRIVATE_KEY",
         "ENABLED_FEATURES_OVERRIDE_DISABLE_ALL",
+        "GH_TOKEN",
+        "GITHUB_TOKEN",
         "NEXT_PUBLIC_MISC_ANON_KEY",
         "NEXT_PUBLIC_MISC_URL",
         "NEXT_PUBLIC_SUPABASE_URL",

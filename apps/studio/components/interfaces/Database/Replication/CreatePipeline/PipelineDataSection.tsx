@@ -33,7 +33,7 @@ export const PipelineDataSection = ({
         />
         <TableCopySelection
           form={form}
-          editMode={false}
+          isEditing={false}
           clusterId={clusterId}
           showLoadError={showLoadError}
         />

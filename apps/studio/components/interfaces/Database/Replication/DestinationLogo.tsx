@@ -2,7 +2,7 @@ import { useTheme } from 'next-themes'
 import { cn, StatusIcon } from 'ui'
 
 import { DestinationIcon } from './DestinationIcon'
-import type { ReplicationDestinationType } from './ReplicationDiagram/Nodes.utils'
+import type { ReplicationDestinationType } from './Replication.utils'
 import { BRAND_ICONS, resolveThemedIconSrc, type ThemedIconSrc } from '@/lib/brand-icons'
 import { resolveThemeOverrideMode } from '@/lib/theme-overrides'
 

@@ -5,7 +5,7 @@ import type { ProjectSelectedAddon } from '@/data/subscriptions/types'
 import { findTimezoneByIana, TIMEZONES_BY_IANA } from '@/lib/constants/timezones'
 import { guessLocalTimezone } from '@/lib/dayjs'
 
-export const getPITRRetentionDuration = (addons: ProjectSelectedAddon[]) => {
+export const getPITRRetentionDuration = (addons: readonly ProjectSelectedAddon[]) => {
   const pitrAddon = addons.find((addon) => addon.type === 'pitr')
   if (!pitrAddon) return 0
 
