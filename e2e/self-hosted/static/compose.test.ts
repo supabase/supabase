@@ -40,14 +40,6 @@ const COMBINED: Combination[] = [
     why: 'the nginx override is written for either gateway',
   },
   {
-    files: ['docker-compose.rustfs.yml', 'tests/docker-compose.rustfs.test.yml'],
-    why: 'the usage line of the test override',
-  },
-  {
-    files: ['docker-compose.s3.yml', 'tests/docker-compose.s3.test.yml'],
-    why: 'the usage line of the test override',
-  },
-  {
     files: ['docker-compose.nginx.yml', 'tests/docker-compose.nginx.test.yml'],
     why: 'the usage line of the test override',
   },

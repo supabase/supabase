@@ -30,6 +30,7 @@ If you depend on any of these overrides, plan to migrate before they are removed
 ### Utils and tests
 - ⚠️ Changed: `tests/test-self-hosted.sh` is now a short check for your own server. It uses the new API keys, needs no URL argument and removes what it creates - PR [#PR_NUMBER](https://github.com/supabase/supabase/pull/PR_NUMBER)
 - Removed `tests/test-auth-keys.sh`, `tests/test-functions-codes.sh`, `tests/test-functions-cors.sh`, `tests/test-response-sandbox.sh`, `tests/test-s3.sh` and `tests/test-upgrades-manifest.sh`. Their checks moved to `e2e/self-hosted` - PR [#PR_NUMBER](https://github.com/supabase/supabase/pull/PR_NUMBER)
+- Removed `tests/test-s3-backend.sh`, `tests/docker-compose.rustfs.test.yml` and `tests/docker-compose.s3.test.yml` - PR [#PR_NUMBER](https://github.com/supabase/supabase/pull/PR_NUMBER)
 
 ---
 
