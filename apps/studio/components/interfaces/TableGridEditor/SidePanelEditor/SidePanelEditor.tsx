@@ -2,9 +2,10 @@ import * as Sentry from '@sentry/react'
 import type { PGTable } from '@supabase/pg-meta'
 import { useQueryClient } from '@tanstack/react-query'
 import { isEmpty, isUndefined, noop } from 'lodash'
-import { useContext, useEffect, useState } from 'react'
+import { useContext, useEffect, useEffectEvent, useState } from 'react'
 import { toast } from 'sonner'
 import { SonnerProgress, StatusIcon } from 'ui'
+import { subscribe } from 'valtio'
 
 import { ColumnEditor } from './ColumnEditor/ColumnEditor'
 import type { ForeignKey } from './ForeignKeySelector/ForeignKeySelector.types'
@@ -187,21 +188,54 @@ export interface SidePanelEditorProps {
 
 const { useQueryStates } = createQueryHooks()
 
-// Isolate the one-shot URL action so clearing it doesn't re-render the table form.
-function CreateTableFromSearch() {
+// The `?create=` value that matches the open panel, if it's creating something
+const getOpenCreatePanel = ({ sidePanel }: TableEditorState) => {
+  if (sidePanel?.type === 'table' && sidePanel.mode === 'new') return 'table'
+  if (sidePanel?.type === 'column' && sidePanel.column === undefined) return 'column'
+  return undefined
+}
+
+// Keeps the new table and new column panels in step with `?create=`, in both directions.
+// Isolated so that URL changes don't re-render the forms.
+function CreatePanelFromSearch({
+  hasSelectedTable,
+  onClose,
+}: {
+  hasSelectedTable: boolean
+  onClose: () => void
+}) {
   const [{ create, schema }, setSearch] = useQueryStates(['create', 'schema'])
   const { selectedSchema } = useQuerySchemaState()
   const editor = useContext(TableEditorStateContext)
-  const { ui } = useTableEditorStateSnapshot()
 
-  useEffect(() => {
-    if (create !== 'table' || ui.open !== 'none') return
+  const openTableFromSearch = useEffectEvent(() => {
     editor.onAddTable()
-    void setSearch({
-      create: null,
-      schema: schema || (selectedSchema === 'public' ? null : selectedSchema),
+    if (!schema && selectedSchema !== 'public') void setSearch({ schema: selectedSchema })
+  })
+
+  const closeFromSearch = useEffectEvent(onClose)
+
+  // Panel opened or closed in the UI: update the URL. Each adds a history entry, so that Back
+  // undoes it, as with the database functions and triggers panels
+  useEffect(() => {
+    let previous = getOpenCreatePanel(editor)
+    return subscribe(editor, () => {
+      const next = getOpenCreatePanel(editor)
+      if (next === previous) return
+      previous = next
+      void setSearch({ create: next ?? null }, { history: 'push' })
     })
-  }, [create, schema, selectedSchema, setSearch, editor, ui.open])
+  }, [editor, setSearch])
+
+  // URL changed: open or close the panel
+  useEffect(() => {
+    const openPanel = getOpenCreatePanel(editor)
+    if (create === openPanel) return
+
+    if (create === 'table') openTableFromSearch()
+    else if (create === 'column' && hasSelectedTable) editor.onAddColumn()
+    else if (!create) closeFromSearch()
+  }, [create, hasSelectedTable, editor])
 
   return null
 }
@@ -276,12 +310,14 @@ export const SidePanelEditor = ({
     }
   )
 
+  const closePanel = () => {
+    setIsEdited(false)
+    snap.closeSidePanel()
+  }
+
   const { confirmOnClose, modalProps } = useConfirmOnClose({
     checkIsDirty: () => isEdited,
-    onClose: () => {
-      setIsEdited(false)
-      snap.closeSidePanel()
-    },
+    onClose: closePanel,
   })
 
   const enumArrayColumns = (selectedTable?.columns ?? [])
@@ -983,7 +1019,7 @@ export const SidePanelEditor = ({
 
   return (
     <>
-      <CreateTableFromSearch />
+      <CreatePanelFromSearch hasSelectedTable={selectedTable !== undefined} onClose={closePanel} />
       {!isUndefined(selectedTable) && (
         <RowEditor
           row={snap.sidePanel?.type === 'row' ? snap.sidePanel.row : undefined}

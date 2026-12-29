@@ -521,7 +521,7 @@ export default defineConfig(({ command, mode }) => {
       // `lodash` is CJS; its named-export interop fails in Node ESM unless bundled.
       // `tslib`'s Node ESM entry (`modules/index.js`) destructures from a
       // default-imported CJS wrapper (`tslib.js`). When consumers like
-      // `@ai-sdk/amazon-bedrock` / `configcat-common` `import … from "tslib"`
+      // `configcat-common` `import … from "tslib"`
       // and that ESM-wrapper gets picked, Rolldown botches the flattened UMD
       // body — "__extends is not a function" at SSR module evaluation time.
       // Inlining `tslib` lets the bundler reach the pure ESM entry directly.

@@ -1507,6 +1507,7 @@ export type V2BranchResponse_Output = {
       readonly name: string
       readonly project_ref: string
       readonly parent_project_ref: string
+      readonly region: string
       readonly is_default: boolean
       readonly persistent: boolean
       readonly with_data: boolean

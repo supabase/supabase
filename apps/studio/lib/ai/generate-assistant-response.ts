@@ -90,7 +90,7 @@ export async function generateAssistantResponse({
           : await getSchemas()
         : NO_SCHEMA_ACCESS_MESSAGE
 
-    // Important: do not use per-request dynamic content in the system prompt or Bedrock will
+    // Important: do not use per-request dynamic content in the system prompt or the provider will
     // not cache it. The tools section varies with the tool set. That costs no extra cache
     // misses: providers cache tools before the system prompt, so a change to the tool set
     // already invalidates the cached system prompt.
