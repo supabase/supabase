@@ -113,7 +113,8 @@ smoke/gateway/   what the API gateway lets through, as tables
 smoke/storage/   Storage: the REST API, resumable uploads, the S3 protocol, deletes, image transformations
 smoke/realtime/  Realtime over the WebSocket: Postgres Changes, private channels
 upgrade/         data written before an update and read after it (the `upgrade` Vitest project)
-scripts/         setup-proxy.sh: put Caddy or nginx in front of a test stack
+scripts/         setup-proxy.sh: put Caddy or nginx in front of a test stack;
+                 test-upgrade.sh: update the previous release and check the result
 fixtures/        image files for the image transformation cases, and the script that makes them
 static/          tests of the files in docker/, without a stack (the `static` Vitest project)
 ```
@@ -269,6 +270,25 @@ pnpm test:self-hosted:upgrade upgrade/cleanup   # deletes the data and the saved
 ```
 
 `upgrade/cleanup` is also a test: data from before the update has to be deletable, with no row left and, on the file backend, no file left. The saved state holds a signed URL and two passwords, so don't keep it in logs or artifacts. The signed URL is valid for a day, so verify within that time. A second seed stops while the state of the first is there.
+
+#### The whole flow
+
+[`scripts/test-upgrade.sh`](scripts/test-upgrade.sh) runs an update from the previous release to `docker/` of your checkout, with a stack of its own:
+
+```sh
+pnpm install
+sh e2e/self-hosted/scripts/test-upgrade.sh
+```
+
+It takes about three minutes with the images at hand. No other self-hosted stack may exist on the host.
+
+1. Start a stack from the `docker/` of the newest `self-hosted/v*` tag, run the smoke suite on it and write the Storage dataset.
+2. Run that stack's own `update.sh` against a scratch git repository that serves the new `docker/`, then `sh run.sh pull` and `sh run.sh recreate`, as a user does. A conflict or a failed `update.sh` ends the run.
+3. Wait for the gateway with `smoke/health`, then run `upgrade/verify`, the smoke suite, `tests/test-container-logs.sh`, the user check and `upgrade/cleanup`.
+
+The smoke run before the update is for comparison only. It uses the tests of your checkout, which can expect behavior that the previous release doesn't have, so it fails nothing. The only edits to the stack's compose files are the ones that the key scripts make, as on a real install: a change that conflicts with those lines fails the run. The script also adds an override file of its own, `docker-compose.upgrade-test.yml`, which lowers a file limit of Supavisor for hosts such as CI runners.
+
+`--to <dir>` updates to another `docker/` directory, `--from <ref>` starts from another release, `--to-tag <tag>` sets the version that `update.sh` sees, `--config <name>` adds an override such as `logs`, `--slow` includes the slow cases and `--keep` leaves the stack and its data for a closer look. The reverse-proxy overrides are not supported.
 
 ### Images: read the header, never compare the bytes
 

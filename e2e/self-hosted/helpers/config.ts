@@ -34,6 +34,8 @@ const OVERRIDES = {
   nginx: { add: ['nginx'] },
   // tests/docker-compose.nginx.test.yml
   'nginx.test': {},
+  // Written into its scratch stack by scripts/test-upgrade.sh
+  'upgrade-test': {},
   kong: {},
   envoy: {},
   pg15: {},
