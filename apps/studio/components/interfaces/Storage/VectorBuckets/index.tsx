@@ -1,8 +1,6 @@
 import { useNavigate } from '@tanstack/react-router'
-import { useParams } from 'common'
 import { VectorBucket as VectorBucketIcon } from 'icons'
 import { ChevronRightIcon, SearchIcon } from 'lucide-react'
-import { parseAsBoolean, useQueryState } from 'nuqs'
 import { useState } from 'react'
 import { Card, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from 'ui'
 import { Input } from 'ui-patterns/DataInputs/Input'
@@ -18,6 +16,8 @@ import { VectorBucketsErrorState } from './VectorBucketsErrorState'
 import { AlphaNotice } from '@/components/ui/AlphaNotice'
 import { TableRowNoResults } from '@/components/ui/TableRowNoResults'
 import { useVectorBucketsQuery } from '@/data/storage/vector-buckets-query'
+import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { createNavigationHandler } from '@/lib/navigation'
 
 /**
@@ -25,15 +25,14 @@ import { createNavigationHandler } from '@/lib/navigation'
  * for the files buckets for consistency. Not pressing, just an optimization area.
  */
 
+const { useQueryState } = createQueryHooks('/project/$ref/storage/vectors/')
+
 export const VectorsBuckets = () => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const navigate = useNavigate()
 
   const [filterString, setFilterString] = useState('')
-  const [visible, setVisible] = useQueryState(
-    'new',
-    parseAsBoolean.withDefault(false).withOptions({ history: 'push', clearOnDefault: true })
-  )
+  const [visible = false, setVisible] = useQueryState('new', { history: 'push' })
 
   const {
     data,
@@ -68,7 +67,10 @@ export const VectorsBuckets = () => {
             {isSuccessBuckets && (
               <>
                 {bucketsList.length === 0 ? (
-                  <EmptyBucketState bucketType="vectors" onCreateBucket={() => setVisible(true)} />
+                  <EmptyBucketState
+                    bucketType="vectors"
+                    onCreateBucket={() => void setVisible(true)}
+                  />
                 ) : (
                   <div className="flex flex-col gap-y-4">
                     <div className="py-0">
@@ -84,7 +86,7 @@ export const VectorsBuckets = () => {
                         icon={<SearchIcon />}
                       />
 
-                      <CreateBucketButton onClick={() => setVisible(true)} />
+                      <CreateBucketButton onClick={() => void setVisible(true)} />
                     </div>
 
                     {isLoadingBuckets ? (
@@ -172,7 +174,10 @@ export const VectorsBuckets = () => {
           </PageSectionContent>
         </PageSection>
       </PageContainer>
-      <CreateVectorBucketDialog visible={visible} setVisible={setVisible} />
+      <CreateVectorBucketDialog
+        visible={visible}
+        setVisible={(nextVisible) => void setVisible(nextVisible || undefined)}
+      />
     </>
   )
 }
