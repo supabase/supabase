@@ -80,8 +80,9 @@ const PreviousWarning = ({ membersExceededLimit }: FreeProjectLimitWarningProps)
           ))}
         </ul>
         <p className="text-sm leading-normal">
-          These members will need to either delete, pause, or upgrade one or more of these projects
-          before you're able to create a free project within this organization.
+          These members will need to delete or pause one or more of these projects, or upgrade the
+          organizations they belong to, before you're able to create a free project within this
+          organization.
         </p>
 
         <UpgradePlanButton
