@@ -32,11 +32,23 @@ export const EnterpriseCard = ({ plan, isCurrentPlan, origin }: EnterpriseCardPr
         </p>
       }
       cta={
-        <Button block size="large" asChild onClick={handleContactClick}>
-          <a href={plan.href} target="_blank" rel="noreferrer">
-            {plan.cta}
-          </a>
-        </Button>
+        isCurrentPlan ? (
+          <Button
+            block
+            size="large"
+            variant="outline"
+            disabled
+            className="text-foreground-light opacity-100"
+          >
+            Current plan
+          </Button>
+        ) : (
+          <Button block size="large" asChild onClick={handleContactClick}>
+            <a href={plan.href} target="_blank" rel="noreferrer">
+              {plan.cta}
+            </a>
+          </Button>
+        )
       }
     />
   )
