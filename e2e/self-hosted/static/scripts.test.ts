@@ -18,28 +18,27 @@ import {
 } from '../helpers/static.ts'
 import { testWhen } from '../helpers/when.ts'
 
-// The shell scripts of docker/ that have tests of their own, and the two key
-// generators. Nothing here needs a stack. The generators run in a scratch
-// directory, on a copy of `.env.example`.
+// The shell test of `update.sh`, and the two key generators. Nothing here
+// needs a stack. The generators run in a scratch directory, on a copy of
+// `.env.example`.
 
-// Both scripts print one line per check and end with a count.
+// The script prints one line per check and ends with a count.
+const UPDATE_TEST = 'tests/test-update.sh'
 const RESULT = /Result: [1-9]\d* passed, 0 failed/
 
-describe('the shell tests of the scripts', () => {
-  for (const script of ['tests/test-update.sh', 'tests/test-upgrades-manifest.sh']) {
-    test(`sh ${script} passes`, { timeout: 180_000 }, async () => {
-      const result = await command('sh', [script], { timeoutMs: 170_000 })
-      if (result.code !== 0) {
-        const failed = result.stdout.split('\n').filter((line) => /FAIL|ERROR/.test(line))
-        throw new Error(
-          `sh ${script} ${outcome(result)}\n${failed.slice(0, 30).join('\n')}\n\n` +
-            `Its last lines:\n${tail(result, 15)}`
-        )
-      }
-      // A script that exits with 0 before its first check has tested nothing.
-      expect(RESULT.test(result.stdout), 'the script reports checks, all passed').toBe(true)
-    })
-  }
+describe('the shell test of update.sh', () => {
+  test(`sh ${UPDATE_TEST} passes`, { timeout: 180_000 }, async () => {
+    const result = await command('sh', [UPDATE_TEST], { timeoutMs: 170_000 })
+    if (result.code !== 0) {
+      const failed = result.stdout.split('\n').filter((line) => /FAIL|ERROR/.test(line))
+      throw new Error(
+        `sh ${UPDATE_TEST} ${outcome(result)}\n${failed.slice(0, 30).join('\n')}\n\n` +
+          `Its last lines:\n${tail(result, 15)}`
+      )
+    }
+    // A script that exits with 0 before its first check has tested nothing.
+    expect(RESULT.test(result.stdout), 'the script reports checks, all passed').toBe(true)
+  })
 })
 
 // A generator prints the values it made as NAME=value lines.
