@@ -24,6 +24,13 @@ const FONT_URLS = {
 const LW_TABLE = 'tickets'
 const LW_MATERIALIZED_VIEW = 'tickets_view'
 
+function errorResponse(message: string, status: number) {
+  return new Response(JSON.stringify({ error: message }), {
+    headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    status,
+  })
+}
+
 export async function GET(req: Request) {
   const url = new URL(req.url)
 
@@ -32,7 +39,7 @@ export async function GET(req: Request) {
   const userAgent = req.headers.get('user-agent')
 
   try {
-    if (!username) throw new Error('missing username param')
+    if (!username) return errorResponse('missing username param', 400)
 
     const supabaseAdminClient = createClient(
       process.env.NEXT_PUBLIC_SUPABASE_URL as string,
@@ -67,7 +74,8 @@ export async function GET(req: Request) {
       .maybeSingle()
 
     if (error) console.log('Failed to fetch user. Inner error:', error.message)
-    if (!user) throw new Error(error?.message ?? 'user not found')
+    if (!user && error) throw new Error(error.message)
+    if (!user) return errorResponse('user not found', 404)
 
     const FONT_SANS = fetch(new URL(FONT_URLS['SANS'], import.meta.url)).then((res) =>
       res.arrayBuffer()
