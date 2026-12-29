@@ -2,7 +2,7 @@ import { inject } from 'vitest'
 
 import { config, type Gateway, type Pooler, type Service, type StorageBackend } from './config.ts'
 import type { DockerTier } from './docker.ts'
-import { baseUrl, flags, publicUrl } from './env.ts'
+import { baseUrl, flags, publicUrl, stateDir } from './env.ts'
 import type { Unmet } from './when.ts'
 
 export { config } from './config.ts'
@@ -49,6 +49,10 @@ export const need = {
     return host === new URL(baseUrl).host
       ? null
       : 'S3 requests have to be sent to the host of SUPABASE_PUBLIC_URL, and the base URL is another'
+  },
+  /** A directory that keeps state between the runs of the upgrade tests. */
+  stateDir(): Unmet {
+    return stateDir !== undefined ? null : 'set SELF_HOSTED_STATE_DIR to run it'
   },
   /** Docker and the stack's files on this host: container state, logs, `psql`. */
   docker(): Unmet {

@@ -1,12 +1,17 @@
 import { defineConfig } from 'vitest/config'
 import { BaseSequencer, type TestSpecification } from 'vitest/node'
 
-// Every smoke file talks to the same stack, so the order is fixed and the same
-// on every run: the health group first, then the other files by path.
+// Every file that talks to a stack talks to the same one, so the order is fixed
+// and the same on every run: the health group first, then the other files by
+// path. The upgrade files run in the order of their steps.
+const RANKED = ['/smoke/health.test.ts', '/upgrade/seed.test.ts', '/upgrade/verify.test.ts']
+
 class StackSequencer extends BaseSequencer {
   override async sort(files: TestSpecification[]): Promise<TestSpecification[]> {
-    const rank = (file: TestSpecification) =>
-      file.moduleId.endsWith('/smoke/health.test.ts') ? 0 : 1
+    const rank = (file: TestSpecification) => {
+      const index = RANKED.findIndex((path) => file.moduleId.endsWith(path))
+      return index === -1 ? RANKED.length : index
+    }
     return [...files].sort(
       (a, b) => rank(a) - rank(b) || a.moduleId.localeCompare(b.moduleId, 'en')
     )
@@ -26,6 +31,18 @@ export default defineConfig({
         test: {
           name: 'smoke',
           include: ['smoke/**/*.test.ts'],
+          globalSetup: ['helpers/global-setup.ts'],
+          setupFiles: ['helpers/setup.ts'],
+          testTimeout: 30_000,
+          hookTimeout: 60_000,
+        },
+      },
+      {
+        // Data that is written before an update of the stack and read after it,
+        // by separate runs. One file per step.
+        test: {
+          name: 'upgrade',
+          include: ['upgrade/**/*.test.ts'],
           globalSetup: ['helpers/global-setup.ts'],
           setupFiles: ['helpers/setup.ts'],
           testTimeout: 30_000,

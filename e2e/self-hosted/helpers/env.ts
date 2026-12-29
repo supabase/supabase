@@ -67,6 +67,11 @@ export const resultsDir = process.env.SELF_HOSTED_RESULTS_DIR
   ? resolve(callerDir, process.env.SELF_HOSTED_RESULTS_DIR)
   : undefined
 
+/** Where the upgrade tests keep what they wrote, for a later run that reads it back. */
+export const stateDir = process.env.SELF_HOSTED_STATE_DIR
+  ? resolve(callerDir, process.env.SELF_HOSTED_STATE_DIR)
+  : undefined
+
 const vars = loadStackVars(stackDir)
 
 const chosen = baseUrlFrom(vars)

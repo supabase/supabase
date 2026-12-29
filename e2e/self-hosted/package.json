@@ -6,6 +6,7 @@
   "scripts": {
     "test:self-hosted": "vitest run --project smoke",
     "test:static": "vitest run --project static",
+    "test:upgrade": "vitest run --project upgrade",
     "typecheck": "tsc --noEmit",
     "lint": "oxlint ."
   },

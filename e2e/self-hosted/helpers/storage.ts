@@ -4,6 +4,7 @@ import { S3Client, S3ServiceException } from '@aws-sdk/client-s3'
 import type { SupabaseClient } from '@supabase/supabase-js'
 
 import { apiKeyHeaders, gatewayFetch, secretClient, type GatewayResponse } from './clients.ts'
+import { composeOrThrow } from './docker.ts'
 import { baseUrl, keys, redact, s3Protocol } from './env.ts'
 import { onCleanup, uniqueName } from './names.ts'
 import { waitFor } from './ready.ts'
@@ -109,6 +110,20 @@ export async function removeBucket(name: string): Promise<void> {
     { timeoutMs: 10_000, intervalMs: 500 }
   )
 }
+
+/**
+ * Docker tier, file backend: the files of a bucket in the data directory of the
+ * Storage container. Storage keeps one directory per bucket there.
+ */
+export async function filesOnDisk(bucket: string): Promise<string[]> {
+  const find = 'find "${FILE_STORAGE_BACKEND_PATH:-/var/lib/storage}" -type f -path "*/$1/*"'
+  const output = await composeOrThrow(['exec', '-T', 'storage', 'sh', '-c', find, 'sh', bucket])
+  return output.split('\n').filter(Boolean)
+}
+
+// On the file backend a resumable upload keeps a small record of itself next
+// to the file: its length and its metadata, as JSON.
+export const isUploadMetadata = (file: string) => file.endsWith('.json')
 
 /** Registers the removal of a bucket and what is in it for the end of the test file. */
 export function removeBucketOnCleanup(name: string): void {

@@ -2,12 +2,14 @@ import { PutObjectCommand } from '@aws-sdk/client-s3'
 import { beforeAll, expect, test } from 'vitest'
 
 import { secretClient } from '../../helpers/clients.ts'
-import { composeOrThrow, psql } from '../../helpers/docker.ts'
+import { psql } from '../../helpers/docker.ts'
 import { redact } from '../../helpers/env.ts'
 import { waitFor } from '../../helpers/ready.ts'
 import { describeWhen, need, testWhen } from '../../helpers/services.ts'
 import {
   createBucket,
+  filesOnDisk,
+  isUploadMetadata,
   refusal,
   s3Client,
   textBytes as text,
@@ -19,18 +21,6 @@ import {
 // The cases build on each other and run in the order they are written in.
 
 const message = (error: { message: string } | null) => (error ? redact(error.message) : null)
-
-// Files of a bucket in the Storage container's data directory. Storage keeps
-// one directory per bucket there, named after it.
-async function filesOnDisk(bucket: string): Promise<string[]> {
-  const find = 'find "${FILE_STORAGE_BACKEND_PATH:-/var/lib/storage}" -type f -path "*/$1/*"'
-  const output = await composeOrThrow(['exec', '-T', 'storage', 'sh', '-c', find, 'sh', bucket])
-  return output.split('\n').filter(Boolean)
-}
-
-// On the file backend a resumable upload keeps a small record of itself next
-// to the file: its length and its metadata, as JSON.
-const isUploadMetadata = (file: string) => file.endsWith('.json')
 
 // One of the files is sent through the S3 protocol.
 describeWhen(need.service('storage'), need.publicHost())('deletes', () => {

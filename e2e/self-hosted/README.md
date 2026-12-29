@@ -34,6 +34,8 @@ pnpm test:self-hosted smoke/health          # one file
 pnpm test:self-hosted -t 'Studio dashboard' # tests by name
 ```
 
+The upgrade tests write data before an update of a stack and read it after. They have a command of their own: see "Upgrade tests: seed, verify, clean up".
+
 To test a stack that lives in another directory, set `SELF_HOSTED_DIR`:
 
 ```sh
@@ -75,6 +77,7 @@ Everything the suite knows about the stack comes from the stack's `.env` and fro
 | `SELF_HOSTED_DISRUPTIVE`                                                                                                    | `1` enables tests that restart a container or end a service                                                                                                                                                                                                              | off                                       |
 | `SELF_HOSTED_SLOW`                                                                                                          | `1` enables slow cases (over about 30 seconds)                                                                                                                                                                                                                           | off                                       |
 | `SELF_HOSTED_RESULTS_DIR`                                                                                                   | A directory for result files. The image transformation group writes `render.tsv` into it: see "Results of a run". A relative path is resolved against the directory you run `pnpm` from.                                                                                 | unset: nothing is written                 |
+| `SELF_HOSTED_STATE_DIR`                                                                                                     | Upgrade tests only. The directory that keeps what `upgrade/seed` wrote until `upgrade/cleanup`                                                                                                                                                                           | unset: the upgrade tests are skipped      |
 | `SELF_HOSTED_REALTIME_SOAK_MINUTES`                                                                                         | Runs the Realtime soak for this many minutes after the Postgres Changes check: see "The Realtime soak". Never set in CI                                                                                                                                                  | unset: the soak is skipped                |
 | `SELF_HOSTED_ENVOY_TAG`, `SELF_HOSTED_KONG_TAG`, `SELF_HOSTED_NGINX_TAG`, `SELF_HOSTED_CADDY_TAG`, `SELF_HOSTED_VECTOR_TAG` | Static tests only. The tag of the image that checks the config, in place of the one a compose file pins: see "Config validators"                                                                                                                                         | the tag in the compose file               |
 
@@ -109,6 +112,7 @@ smoke/           tests against a live stack (the `smoke` Vitest project)
 smoke/gateway/   what the API gateway lets through, as tables
 smoke/storage/   Storage: the REST API, resumable uploads, the S3 protocol, deletes, image transformations
 smoke/realtime/  Realtime over the WebSocket: Postgres Changes, private channels
+upgrade/         data written before an update and read after it (the `upgrade` Vitest project)
 scripts/         setup-proxy.sh: put Caddy or nginx in front of a test stack
 fixtures/        image files for the image transformation cases, and the script that makes them
 static/          tests of the files in docker/, without a stack (the `static` Vitest project)
@@ -134,6 +138,7 @@ static/          tests of the files in docker/, without a stack (the `static` Vi
 | `helpers/storage-dataset.ts`           | A set of Storage data that is written once and read back later: `seedStorage()`, `STORAGE_CHECKS` with `testStorageChecks()`, `removeStorage()`. See "Data that outlives a run"                                                                                                                                                                |
 | `helpers/images.ts`                    | `imageInfo()` reads the format, the size and the color model of an image from its header, `dimensions()` gives the size as text, `IMAGE_TYPES` the media type of each format                                                                                                                                                                   |
 | `helpers/results.ts`                   | `writeResults()` writes what a group saw as a table into `SELF_HOSTED_RESULTS_DIR`. See "Results of a run"                                                                                                                                                                                                                                     |
+| `helpers/upgrade-state.ts`             | Upgrade tests only: creates, loads and removes the saved state in `SELF_HOSTED_STATE_DIR`                                                                                                                                                                                                                                                      |
 | `helpers/realtime.ts`                  | `join()` subscribes a channel and returns the first status it reports, with what the server said when it refused. `disconnectOnCleanup()` closes a client's channels and socket when the file ends                                                                                                                                             |
 | `helpers/global-setup.ts`              | Smoke tests only. Runs once per run: checks that the base URL answers, detects the Docker tier. Read-only                                                                                                                                                                                                                                      |
 | `helpers/setup.ts`                     | Smoke tests only. Runs in every test file: executes the cleanup registry when the file ends                                                                                                                                                                                                                                                    |
@@ -251,6 +256,19 @@ Some data has to be written at one time and read back at another: before and aft
 The smoke tests call the seed and then the checks in one run. The seed registers the removal for the end of the test file, also when it fails halfway. With `seedStorage({ keep: true })` the data stays, for a later process that runs the checks and then calls the removal itself.
 
 A new thing to check about that data is a new entry in the list.
+
+### Upgrade tests: seed, verify, clean up
+
+The `upgrade` project runs the dataset in three steps, each a run of its own, with the update of the stack in between:
+
+```sh
+export SELF_HOSTED_STATE_DIR=/tmp/upgrade-state
+pnpm test:self-hosted:upgrade upgrade/seed      # before the update
+pnpm test:self-hosted:upgrade upgrade/verify    # after it, any number of times
+pnpm test:self-hosted:upgrade upgrade/cleanup   # deletes the data and the saved state
+```
+
+`upgrade/cleanup` is also a test: data from before the update has to be deletable, with no row left and, on the file backend, no file left. The saved state holds a signed URL and two passwords, so don't keep it in logs or artifacts. The signed URL is valid for a day, so verify within that time. A second seed stops while the state of the first is there.
 
 ### Images: read the header, never compare the bytes
 
