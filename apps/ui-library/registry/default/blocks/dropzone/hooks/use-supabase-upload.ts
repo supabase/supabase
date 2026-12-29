@@ -56,7 +56,7 @@ type UseSupabaseUploadReturn = ReturnType<typeof useSupabaseUpload>
 const useSupabaseUpload = (options: UseSupabaseUploadOptions) => {
   const {
     bucketName,
-    path,
+    path = '',
     allowedMimeTypes = [],
     maxFileSize = Number.POSITIVE_INFINITY,
     maxFiles = 1,
@@ -67,17 +67,19 @@ const useSupabaseUpload = (options: UseSupabaseUploadOptions) => {
   const [files, setFiles] = useState<FileWithPreview[]>([])
   const [loading, setLoading] = useState<boolean>(false)
   const [errors, setErrors] = useState<{ name: string; message: string }[]>([])
-  const [successes, setSuccesses] = useState<string[]>([])
-
-  const isSuccess = useMemo(() => {
-    if (errors.length === 0 && successes.length === 0) {
-      return false
-    }
-    if (errors.length === 0 && successes.length === files.length) {
-      return true
-    }
-    return false
-  }, [errors.length, successes.length, files.length])
+  const [completed, setCompleted] = useState<{
+    bucketName: string
+    path: string
+    files: WeakSet<File>
+  }>()
+  // A new File can replace an earlier selection at the same object path.
+  const uploaded =
+    completed?.bucketName === bucketName && completed.path === path ? completed.files : undefined
+  const successes = useMemo(
+    () => files.filter((file) => uploaded?.has(file)).map((file) => file.name),
+    [files, uploaded]
+  )
+  const isSuccess = files.length > 0 && errors.length === 0 && successes.length === files.length
 
   const onDrop = useCallback(
     (acceptedFiles: File[], fileRejections: FileRejection[]) => {
@@ -114,9 +116,7 @@ const useSupabaseUpload = (options: UseSupabaseUploadOptions) => {
   const onUpload = useCallback(async () => {
     setLoading(true)
 
-    // Failed files are also missing from successes. Select each pending file only once.
-    const filesToUpload =
-      errors.length > 0 ? files.filter((file) => !successes.includes(file.name)) : files
+    const filesToUpload = files.filter((file) => !uploaded?.has(file))
 
     const responses = await Promise.all(
       filesToUpload.map(async (file) => {
@@ -126,30 +126,27 @@ const useSupabaseUpload = (options: UseSupabaseUploadOptions) => {
             cacheControl: cacheControl.toString(),
             upsert,
           })
-        if (error) {
-          return { name: file.name, message: error.message }
-        } else {
-          return { name: file.name, message: undefined }
-        }
+        return { file, error }
       })
     )
 
-    const responseErrors = responses.filter((x) => x.message !== undefined)
-    // if there were errors previously, this function tried to upload the files again so we should clear/overwrite the existing errors.
+    const successful = new WeakSet<File>(files)
+    const responseErrors: { name: string; message: string }[] = []
+    for (const { file, error } of responses) {
+      if (error) {
+        successful.delete(file)
+        responseErrors.push({ name: file.name, message: error.message })
+      }
+    }
     setErrors(responseErrors)
-
-    const responseSuccesses = responses.filter((x) => x.message === undefined)
-    const newSuccesses = Array.from(
-      new Set([...successes, ...responseSuccesses.map((x) => x.name)])
-    )
-    setSuccesses(newSuccesses)
-
+    setCompleted({ bucketName, path, files: successful })
     setLoading(false)
-  }, [files, path, bucketName, errors, successes])
+  }, [files, path, bucketName, uploaded, cacheControl, upsert])
 
   useEffect(() => {
     if (files.length === 0) {
       setErrors([])
+      setCompleted(undefined)
     }
 
     // If the number of files doesn't exceed the maxFiles parameter, remove the error 'Too many files' from each file
