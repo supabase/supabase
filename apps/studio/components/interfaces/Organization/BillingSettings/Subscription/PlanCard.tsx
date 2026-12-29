@@ -40,7 +40,13 @@ export function PlanCard({
   onTrackCtaClick,
 }: PlanCardProps) {
   const ctaButton = isCurrentPlan ? (
-    <Button block size="large" disabled>
+    <Button
+      block
+      size="large"
+      variant="outline"
+      disabled
+      className="text-foreground-light opacity-100"
+    >
       Current plan
     </Button>
   ) : !canUpdateSubscription &&

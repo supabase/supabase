@@ -42,7 +42,7 @@ export const PlanColumn = ({ plan, price, cta, isCurrentPlan, className }: PlanC
         <div className="flex items-center justify-between gap-2 pb-2">
           <h3 className="text-foreground text-2xl font-medium font-mono">{plan.name}</h3>
           {isCurrentPlan ? (
-            <span className="control-surface-shadows inline-flex h-6 items-center rounded-md px-2.5 shadow-(--button-shadow-default) whitespace-nowrap text-xs leading-4 font-medium text-foreground-light">
+            <span className="inline-flex h-6 items-center rounded-md bg-surface-300 px-2.5 whitespace-nowrap text-xs leading-4 font-medium text-foreground-light">
               Current plan
             </span>
           ) : null}
