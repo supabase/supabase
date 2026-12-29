@@ -164,9 +164,11 @@ const ComposedChartHandler = ({
     const isLoading = attributeQueries.some((query: any) => query.isLoading)
     if (isLoading) return undefined
 
-    const hasError = attributeQueries.some(
-      (query: any, index) => !query.data && attributes[index].attribute !== optionalAttribute
-    )
+    const hasError = attributeQueries.some((query, index) => {
+      const isOptionalAttribute =
+        optionalAttribute !== undefined && attributes[index].attribute === optionalAttribute
+      return !query.data && !isOptionalAttribute
+    })
     if (hasError) return undefined
 
     const timestamps = new Set<string>()
