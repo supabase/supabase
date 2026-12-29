@@ -25,6 +25,24 @@ params = %{
   }]
 }
 
-if !Supavisor.Tenants.get_tenant_by_external_id(params["external_id"]) do
-  {:ok, _} = Supavisor.Tenants.create_tenant(params)
+case Supavisor.Tenants.get_tenant_by_external_id(params["external_id"]) do
+  nil ->
+    {:ok, _} = Supavisor.Tenants.create_tenant(params)
+
+  tenant ->
+    # Only apply the settings from .env, and never pass "users" to update_tenant:
+    # it deletes every user of the tenant that isn't in the list.
+    for user <- tenant.users, user.is_manager do
+      {:ok, _} =
+        Supavisor.Tenants.update_user(user, %{
+          # update_user clears the alias if it isn't passed
+          "db_user_alias" => user.db_user_alias,
+          "pool_size" => params["default_pool_size"]
+        })
+    end
+
+    env_settings =
+      Map.take(params, ~w(db_host db_port db_database default_max_clients default_pool_size))
+
+    {:ok, _} = Supavisor.Tenants.update_tenant(tenant, env_settings)
 end
