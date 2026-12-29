@@ -183,6 +183,11 @@ export const ProviderForm = ({ config, provider, isActive }: ProviderFormProps) 
     shouldUnregister: false,
   })
 
+  // Read isDirty unconditionally so the subscription exists before the
+  // normalization below marks fields dirty; the Save condition can
+  // short-circuit on the permission guard before ever reading it.
+  const { isDirty } = form.formState
+
   // Stored multiline values (e.g. the SMS template) can contain literal `\n`
   // escape sequences; show them as real newlines in the textarea, but keep the
   // stored value as the baseline so the field is marked dirty and the
@@ -316,7 +321,7 @@ export const ProviderForm = ({ config, provider, isActive }: ProviderFormProps) 
                   form={formId}
                   type="submit"
                   loading={isUpdatingConfig}
-                  disabled={isUpdatingConfig || !canUpdateConfig || !form.formState.isDirty}
+                  disabled={isUpdatingConfig || !canUpdateConfig || !isDirty}
                   tooltip={{
                     content: {
                       side: 'bottom',
