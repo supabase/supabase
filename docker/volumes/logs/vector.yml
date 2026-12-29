@@ -101,7 +101,7 @@ transforms:
     inputs:
       - router.rest
     source: |-
-      parsed, err = parse_regex(.event_message, r'^(?P<time>.*): (?P<msg>.*)$')
+      parsed, err = parse_regex(.event_message, r'^(?P<time>.*?): (?P<msg>.*)$')
       if err == null {
           .event_message = parsed.msg
           .timestamp = parse_timestamp!(value: parsed.time,format: "%d/%b/%Y:%H:%M:%S %z")
