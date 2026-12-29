@@ -331,6 +331,67 @@ withTestDatabase(
   }
 )
 
+withTestDatabase(
+  'change type of a column whose default cannot be cast to the new type',
+  async ({ executeQuery }) => {
+    await executeQuery(`
+      CREATE TYPE status AS ENUM ('active', 'archived');
+      CREATE TABLE t (a text DEFAULT 'active', b text DEFAULT '1', c int4 DEFAULT 0);
+      INSERT INTO t DEFAULT VALUES;
+    `)
+
+    const retrieveColumn = async (name: string) => {
+      const { sql, zod } = pgMeta.columns.retrieve({ schema: 'public', table: 't', name })
+      return zod.parse((await executeQuery(sql))[0])!
+    }
+
+    // Picking another type in the Studio column editor also resets the default to NULL.
+    const { sql: resetSql } = pgMeta.columns.update(await retrieveColumn('a'), {
+      type: { name: 'status' },
+      default_value_format: 'expression',
+      default_value: null,
+    })
+    await executeQuery(resetSql)
+
+    const { sql: replaceSql } = pgMeta.columns.update(await retrieveColumn('b'), {
+      type: { name: 'int4' },
+      default_value: 2,
+    })
+    await executeQuery(replaceSql)
+
+    const { sql: dropSql } = pgMeta.columns.update(await retrieveColumn('c'), {
+      type: { name: 'bool' },
+      drop_default: true,
+    })
+    await executeQuery(dropSql)
+
+    expect(await retrieveColumn('a')).toMatchObject({ format: 'status', default_value: null })
+    expect(await retrieveColumn('b')).toMatchObject({ format: 'int4', default_value: '2' })
+    expect(await retrieveColumn('c')).toMatchObject({ format: 'bool', default_value: null })
+    expect(await executeQuery('SELECT * FROM t')).toEqual([{ a: 'active', b: 1, c: false }])
+  }
+)
+
+withTestDatabase(
+  'change type of a column without touching its default',
+  async ({ executeQuery }) => {
+    await executeQuery('CREATE TABLE t (c int4 DEFAULT 7)')
+
+    const { sql: retrieveSql, zod: retrieveZod } = pgMeta.columns.retrieve({
+      schema: 'public',
+      table: 't',
+      name: 'c',
+    })
+    const column = retrieveZod.parse((await executeQuery(retrieveSql))[0])
+
+    const { sql: updateSql } = pgMeta.columns.update(column!, { type: { name: 'int8' } })
+    await executeQuery(updateSql)
+
+    const updated = retrieveZod.parse((await executeQuery(retrieveSql))[0])
+    expect(updated).toMatchObject({ format: 'int8', default_value: '7' })
+  }
+)
+
 withTestDatabase('enum column with quoted name', async ({ executeQuery }) => {
   await executeQuery('CREATE TYPE "T" AS ENUM (\'v\'); CREATE TABLE t ( c "T" );')
 
