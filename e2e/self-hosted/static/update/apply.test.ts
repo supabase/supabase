@@ -193,6 +193,17 @@ describe('an update without a conflict', () => {
       expect(deployment.read(file)).toBe(merged)
     }
   )
+
+  // `kong.yml` was edited by the user only, so there was nothing to merge
+  // into it. `hello/index.ts` was changed by both.
+  test('only a file that both sides changed is listed as merged', () => {
+    const after = run.output.split('Files merged cleanly (review recommended):\n')[1] ?? ''
+    const listed = after
+      .split('\n\n')[0]
+      .split('\n')
+      .map((line) => line.trim())
+    expect(listed).toEqual(['volumes/functions/hello/index.ts'])
+  })
 })
 
 describe('--dry-run', () => {

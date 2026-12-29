@@ -1,5 +1,13 @@
 import { randomBytes } from 'node:crypto'
-import { existsSync, mkdtempSync, readdirSync, rmSync } from 'node:fs'
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll } from 'vitest'
@@ -153,6 +161,24 @@ export function scratchDir(): () => string {
     if (dir !== undefined) rmSync(dir, { recursive: true, force: true })
   })
   return () => (dir ??= mkdtempSync(join(tmpdir(), 'sh-static-')))
+}
+
+/**
+ * Writes a shell script that stands in for a command. A test puts the
+ * directory first in the PATH of the script it runs, so the script under
+ * test calls the stand-in, which can record the call or fail on purpose.
+ */
+export function standIn(dir: string, name: string, script: string): void {
+  mkdirSync(dir, { recursive: true })
+  writeFileSync(join(dir, name), script)
+  chmodSync(join(dir, name), 0o755)
+}
+
+/** Where the fixed environment finds a command, for a stand-in that passes a call on. */
+export async function commandPath(name: string): Promise<string> {
+  const found = await command('sh', ['-c', 'command -v "$1"', 'sh', name])
+  if (found.code !== 0) throw new Error(`The ${name} command is not available`)
+  return found.stdout.trim()
 }
 
 export interface Mount {

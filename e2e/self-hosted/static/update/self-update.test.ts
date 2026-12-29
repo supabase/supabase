@@ -4,9 +4,14 @@ import { beforeAll, describe, expect, test } from 'vitest'
 
 import { dockerDir, scratchDir } from '../../helpers/static.ts'
 import {
+  COMPOSE_TARGET,
   createUpstream,
   type Deployment,
   layDown,
+  scenarios,
+  standardDeployment,
+  standardUpstream,
+  TARGET,
   type UpdateRun,
 } from '../../helpers/update-fixture.ts'
 
@@ -58,5 +63,72 @@ describe('a release with another update.sh', () => {
 
   test('the summary names update.sh.dist', () => {
     expect(run.output).toContain('update.sh.dist')
+  })
+})
+
+// The same in the middle of other work: an update that merges files, with
+// and without a conflict, and the run that records a resolved one.
+
+const MOVE = 'mv update.sh.dist update.sh'
+
+// The running script as it is now, and the copy of the release's one.
+function scripts(deployment: Deployment) {
+  return {
+    running: deployment.read('update.sh') === scriptUnderTest(),
+    staged: deployment.exists('update.sh.dist') ? deployment.read('update.sh.dist') : null,
+  }
+}
+
+const scenario = scenarios(
+  () => standardUpstream(join(dir(), 'releases'), { target: { 'update.sh': OTHER_SCRIPT } }),
+  {
+    async clean(upstream) {
+      const deployment = await standardDeployment(join(dir(), 'clean'), upstream)
+      const run = await deployment.update(['--to', TARGET, '--yes'])
+      return { run, ...scripts(deployment) }
+    },
+    async conflict(upstream) {
+      const deployment = await standardDeployment(join(dir(), 'conflict'), upstream, {
+        conflict: true,
+      })
+      const update = await deployment.update(['--to', TARGET, '--yes'])
+      const afterUpdate = scripts(deployment)
+      deployment.write('docker-compose.yml', COMPOSE_TARGET)
+      const record = await deployment.update(['--from', TARGET, '--to', TARGET, '--yes'])
+      return { update, afterUpdate, record, afterRecord: scripts(deployment) }
+    },
+  }
+)
+
+describe('an update to a release with another update.sh', () => {
+  let clean: Awaited<ReturnType<typeof scenario.clean>>
+  let conflict: Awaited<ReturnType<typeof scenario.conflict>>
+
+  beforeAll(async () => {
+    clean = await scenario.clean()
+    conflict = await scenario.conflict()
+  })
+
+  test('without a conflict: the script is put next to the running one, and the output names the command that swaps them', () => {
+    expect(clean.run.code).toBe(0)
+    expect({ running: clean.running, staged: clean.staged }).toEqual({
+      running: true,
+      staged: OTHER_SCRIPT,
+    })
+    expect(clean.run.output).toContain(MOVE)
+  })
+
+  test('with a conflict: the same', () => {
+    expect(conflict.update.code).toBe(2)
+    expect(conflict.afterUpdate).toEqual({ running: true, staged: OTHER_SCRIPT })
+    expect(conflict.update.output).toContain(MOVE)
+  })
+
+  // The run that records the update is made by the script that ran the
+  // update, so it has to be the old one still.
+  test('the run that records the resolved update: the same', () => {
+    expect(conflict.record.code).toBe(0)
+    expect(conflict.afterRecord).toEqual({ running: true, staged: OTHER_SCRIPT })
+    expect(conflict.record.output).toContain(MOVE)
   })
 })
