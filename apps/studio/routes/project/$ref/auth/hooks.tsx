@@ -10,14 +10,21 @@ import {
 } from 'ui-patterns/PageHeader'
 import { PageSection, PageSectionContent } from 'ui-patterns/PageSection'
 import { GenericSkeletonLoader } from 'ui-patterns/ShimmeringLoader'
+import { z } from 'zod'
 
 import { HooksListing } from '@/components/interfaces/Auth/Hooks/HooksListing'
 import { DocsButton } from '@/components/ui/DocsButton'
 import { NoPermission } from '@/components/ui/NoPermission'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { DOCS_URL } from '@/lib/constants'
+import { searchString } from '@/lib/search-params'
+
+const authHooksSearchSchema = z.object({
+  hook: searchString(),
+})
 
 export const Route = createFileRoute('/project/$ref/auth/hooks')({
+  validateSearch: authHooksSearchSchema,
   component: HooksPage,
   staticData: {
     authLayoutTitle: 'Auth Hooks',
