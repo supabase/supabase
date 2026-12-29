@@ -1,6 +1,8 @@
 import { QuerySearchParamsType } from '@/components/interfaces/UnifiedLogs/UnifiedLogs.types'
 
 export const logsKeys = {
+  columnRestUsage: (projectRef: string, table: string, column: string) =>
+    ['projects', projectRef, 'column-rest-usage', table, column] as const,
   otelLogKeys: (projectRef: string | undefined, source: string | undefined) =>
     ['projects', projectRef, 'otel-log-keys', source] as const,
   unifiedLogsInfinite: (
