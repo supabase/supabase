@@ -2,7 +2,7 @@ import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { mockIntersectionObserver } from 'jsdom-testing-mocks'
 import { toast } from 'sonner'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 
 import { InvoicesSettings } from './InvoicesSettings'
 import type { InvoicesData } from '@/data/invoices/invoices-query'
@@ -110,6 +110,34 @@ describe('InvoicesSettings', () => {
     render(<InvoicesSettings />)
 
     expect(screen.getByTestId('partner-managed-resource')).toBeInTheDocument()
+  })
+
+  it('keeps the download button clickable when the listed invoice has no PDF', async () => {
+    const openSpy = vi.spyOn(window, 'open').mockReturnValue(null)
+    onTestFinished(() => openSpy.mockRestore())
+    mockInvoicesCountQuery.mockReturnValue({ data: 1, isError: false })
+    mockInvoicesQuery.mockReturnValue({
+      data: [createMockInvoiceWithoutPdf()],
+      error: null,
+      isPending: false,
+      isError: false,
+    })
+    addAPIMock({
+      method: 'get',
+      path: '/platform/organizations/:slug/billing/invoices/:invoice_id',
+      response: createMockInvoice({ invoice_pdf: 'https://example.com/on-demand.pdf' }),
+    })
+
+    render(<InvoicesSettings />)
+    const downloadButton = screen.getByRole('button', {
+      name: 'Download invoice PDF for ABCD-0001',
+    })
+    expect(downloadButton).not.toBeAriaDisabled()
+    await userEvent.click(downloadButton)
+
+    await waitFor(() =>
+      expect(openSpy).toHaveBeenCalledWith('https://example.com/on-demand.pdf', '_blank')
+    )
   })
 
   it('shows an error when the fetched invoice has no PDF', async () => {
