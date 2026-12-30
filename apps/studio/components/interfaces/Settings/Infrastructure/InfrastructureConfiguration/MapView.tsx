@@ -26,7 +26,10 @@ import { TimestampInfo } from 'ui-patterns/TimestampInfo'
 import { AVAILABLE_REPLICA_REGIONS } from './InstanceConfiguration.constants'
 import GeographyData from './MapData.json'
 import { useOpenConnectSheet } from '@/components/interfaces/ConnectSheet/useOpenConnectSheet'
-import { getReadReplicaPath } from '@/components/interfaces/Settings/Infrastructure/Infrastructure.utils'
+import {
+  compareDatabases,
+  getReadReplicaPath,
+} from '@/components/interfaces/Settings/Infrastructure/Infrastructure.utils'
 import { REPLICA_STATUS } from '@/components/interfaces/Settings/Infrastructure/ReadReplicas/ReadReplicas.constants'
 import { RegionFlag } from '@/components/ui/RegionFlag'
 import { useReadReplicasQuery } from '@/data/read-replicas/replicas-query'
@@ -79,8 +82,7 @@ const MapView = () => {
   )
   const databasesInSelectedRegion = databases
     .filter((database) => database.region.includes(selectedRegionKey))
-    .sort((a, b) => (a.inserted_at > b.inserted_at ? 1 : 0))
-    .sort((database) => (database.identifier === ref ? -1 : 0))
+    .sort(compareDatabases(ref))
 
   useEffect(() => {
     setTimeout(() => setMount(true), 100)
