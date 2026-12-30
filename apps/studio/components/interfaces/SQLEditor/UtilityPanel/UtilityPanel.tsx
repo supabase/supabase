@@ -163,7 +163,7 @@ export const UtilityPanel = ({
             </Tooltip>
           )}
 
-          {result?.rows && (
+          {result?.rows && !isExecuting && (
             <DownloadResultsButton
               variant="text"
               results={result.rows as any[]}

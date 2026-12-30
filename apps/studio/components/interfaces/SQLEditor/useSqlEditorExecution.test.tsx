@@ -102,6 +102,42 @@ describe('useSqlEditorExecution', () => {
     expect(queries.some((q) => /select 1/i.test(q))).toBe(true)
   })
 
+  it('keeps a running query and its result with the snippet that started it', async () => {
+    const response = Promise.withResolvers<void>()
+    addAPIMock({
+      method: 'post',
+      path: '/platform/pg-meta/:ref/query',
+      response: async () => {
+        await response.promise
+        return HttpResponse.json<{ name: string }[]>([{ name: 'Bob' }])
+      },
+    })
+    const otherId = 'other-snippet'
+    sqlEditorSessionState.addResult(otherId, [{ name: 'Daria' }])
+    const { result, rerender, setAiTitle } = renderExecution()
+    const switchTo = (id: string) =>
+      rerender({ id, hasSelection: false, isDiffOpen: false, setAiTitle })
+    await waitFor(() => expect(result.current.isReady).toBe(true))
+
+    await act(async () => {
+      await result.current.execution.executeQuery(sql("select 'Bob' as name"))
+    })
+    await waitFor(() => expect(result.current.execution.isExecuting).toBe(true))
+    switchTo(otherId)
+    expect(result.current.execution.isExecuting).toBe(true)
+    const otherSnippetRunning = result.current.execution.isExecutingCurrentSnippet
+    switchTo(SNIPPET_ID)
+    const originalSnippetRunning = result.current.execution.isExecutingCurrentSnippet
+
+    switchTo(otherId)
+    response.resolve()
+    await waitFor(() => expect(result.current.execution.isExecuting).toBe(false))
+    expect(sqlEditorSessionState.results[otherId][0].rows).toEqual([{ name: 'Daria' }])
+    expect(sqlEditorSessionState.results[SNIPPET_ID][0].rows).toEqual([{ name: 'Bob' }])
+    expect(otherSnippetRunning).toBe(false)
+    expect(originalSnippetRunning).toBe(true)
+  })
+
   it('appends the auto-limit to a bare SELECT and records it on the result', async () => {
     const queries = captureExecutedQueries([])
 

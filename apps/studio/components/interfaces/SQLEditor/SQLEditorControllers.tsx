@@ -76,6 +76,7 @@ type RunContextValue = {
   executeQuery: SqlEditorExecution['executeQuery']
   readEditorSql: () => UntrustedSqlFragment | undefined
   isExecuting: boolean
+  isExecutingCurrentSnippet: boolean
   potentialIssues: SqlEditorExecution['potentialIssues']
   resetPotentialIssues: () => void
   prettifyQuery: () => Promise<boolean>
@@ -170,6 +171,7 @@ export const SQLEditorControllersProvider = ({ children }: PropsWithChildren) =>
   const {
     executeQuery,
     isExecuting: isExecutingDb,
+    isExecutingCurrentSnippet: isExecutingCurrentDbSnippet,
     potentialIssues,
     resetPotentialIssues,
   } = useSqlEditorExecution({
@@ -179,12 +181,18 @@ export const SQLEditorControllersProvider = ({ children }: PropsWithChildren) =>
     setAiTitle,
   })
 
-  const { executeLogsQuery, isExecuting: isExecutingLogs } = useLogsSqlExecution({
+  const {
+    executeLogsQuery,
+    isExecuting: isExecutingLogs,
+    isExecutingCurrentSnippet: isExecutingCurrentLogsSnippet,
+  } = useLogsSqlExecution({
     id,
     hasSelection,
   })
 
+  // Run stays locked across tabs, but each results panel belongs to its own snippet.
   const isExecuting = isExecutingDb || isExecutingLogs
+  const isExecutingCurrentSnippet = isExecutingCurrentDbSnippet || isExecutingCurrentLogsSnippet
 
   const ai = useSqlEditorAi({ id, editorMountCount, diff, prompt, sqlSource: runSource._tag })
   const { acceptAiHandler, discardAiHandler } = ai
@@ -229,6 +237,7 @@ export const SQLEditorControllersProvider = ({ children }: PropsWithChildren) =>
       executeQuery,
       readEditorSql,
       isExecuting,
+      isExecutingCurrentSnippet,
       potentialIssues,
       resetPotentialIssues,
       prettifyQuery,
@@ -240,6 +249,7 @@ export const SQLEditorControllersProvider = ({ children }: PropsWithChildren) =>
       executeQuery,
       readEditorSql,
       isExecuting,
+      isExecutingCurrentSnippet,
       potentialIssues,
       resetPotentialIssues,
       prettifyQuery,

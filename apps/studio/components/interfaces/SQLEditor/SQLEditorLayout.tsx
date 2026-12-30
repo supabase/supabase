@@ -110,7 +110,7 @@ const SQLEditorToolbar = () => {
 const SQLEditorResultsPanel = () => {
   const { id, isLoading } = useSqlEditorSnippet()
   const { diff, ai } = useSqlEditorAssistant()
-  const { isExecuting } = useSqlEditorRun()
+  const { isExecutingCurrentSnippet } = useSqlEditorRun()
   const { activeUtilityTab, setActiveUtilityTab } = useSqlEditorUi()
 
   return isLoading ? (
@@ -120,7 +120,7 @@ const SQLEditorResultsPanel = () => {
   ) : (
     <UtilityPanel
       id={id}
-      isExecuting={isExecuting}
+      isExecuting={isExecutingCurrentSnippet}
       isDisabled={diff.isDiffOpen}
       onDebug={ai.onDebug}
       buildDebugPrompt={ai.buildDebugPrompt}
