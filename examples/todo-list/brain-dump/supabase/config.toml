@@ -1,0 +1,5 @@
+[compute.brain-dump]
+runtime = "node"
+size = "2gb"
+exposure = "public"
+secrets_scope = ["SUPABASE_URL", "SUPABASE_ANON_KEY"]
