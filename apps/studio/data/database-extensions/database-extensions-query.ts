@@ -4,6 +4,7 @@ import { components } from 'api-types'
 
 import { databaseExtensionsKeys } from './keys'
 import { unguarded } from '@/data/fetchers'
+import { SCHEMA_DATA_STALE_TIME } from '@/data/schema-data-stale-time'
 import { executeSql } from '@/data/sql/execute-sql-mutation'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { PROJECT_STATUS } from '@/lib/constants'
@@ -57,6 +58,7 @@ export const useDatabaseExtensionsQuery = <TData = DatabaseExtensionsData>(
     queryKey: databaseExtensionsKeys.list(projectRef),
     queryFn: ({ signal }) => getDatabaseExtensions({ projectRef, connectionString }, signal),
     enabled: enabled && typeof projectRef !== 'undefined' && isActive,
+    staleTime: SCHEMA_DATA_STALE_TIME,
     ...options,
   })
 }

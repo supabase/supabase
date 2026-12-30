@@ -5,6 +5,7 @@ import { executeSql } from '../sql/execute-sql-mutation'
 import { enumeratedTypesKeys } from './keys'
 import type { components } from '@/data/api'
 import { unguarded } from '@/data/fetchers'
+import { SCHEMA_DATA_STALE_TIME } from '@/data/schema-data-stale-time'
 import type { StudioError } from '@/lib/errors/studio-errors'
 import type { UseCustomQueryOptions } from '@/types'
 
@@ -53,5 +54,6 @@ export const useEnumeratedTypesQuery = <TData = EnumeratedTypesData>(
     queryKey: enumeratedTypesKeys.list(projectRef, schemas),
     queryFn: ({ signal }) => getEnumeratedTypes({ projectRef, connectionString, schemas }, signal),
     enabled: enabled && typeof projectRef !== 'undefined',
+    staleTime: SCHEMA_DATA_STALE_TIME,
     ...options,
   })

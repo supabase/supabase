@@ -4,6 +4,7 @@ import { InfiniteData, QueryClient, useInfiniteQuery } from '@tanstack/react-que
 import { ENTITY_TYPE } from './entity-type-constants'
 import { entityTypeKeys } from './keys'
 import { unguarded } from '@/data/fetchers'
+import { SCHEMA_DATA_STALE_TIME } from '@/data/schema-data-stale-time'
 import { executeSql } from '@/data/sql/execute-sql-mutation'
 import type { StudioError } from '@/lib/errors/studio-errors'
 import type { UseCustomInfiniteQueryOptions } from '@/types'
@@ -146,6 +147,7 @@ export const useEntityTypesQuery = <TData = EntityTypesData>(
         signal
       ),
     enabled: enabled && typeof projectRef !== 'undefined',
+    staleTime: SCHEMA_DATA_STALE_TIME,
     initialPageParam: undefined,
     getNextPageParam(lastPage, pages) {
       const page = pages.length

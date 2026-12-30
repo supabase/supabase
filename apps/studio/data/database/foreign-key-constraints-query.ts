@@ -5,6 +5,7 @@ import { IS_PLATFORM } from 'common'
 import { databaseKeys } from './keys'
 import { unguarded } from '@/data/fetchers'
 import { useConnectionStringForReadOps } from '@/data/read-replicas/replicas-query'
+import { SCHEMA_DATA_STALE_TIME } from '@/data/schema-data-stale-time'
 import { executeSql } from '@/data/sql/execute-sql-mutation'
 import type { StudioError } from '@/lib/errors/studio-errors'
 import { UseCustomQueryOptions } from '@/types'
@@ -105,6 +106,7 @@ export const useForeignKeyConstraintsQuery = <TData = ForeignKeyConstraintsData>
       typeof schema !== 'undefined' &&
       (!IS_PLATFORM || typeof connectionString !== 'undefined') &&
       schema.length > 0,
+    staleTime: SCHEMA_DATA_STALE_TIME,
     ...options,
   })
 }

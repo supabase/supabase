@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 
 import { databaseKeys } from './keys'
 import { unguarded } from '@/data/fetchers'
+import { SCHEMA_DATA_STALE_TIME } from '@/data/schema-data-stale-time'
 import { executeSql } from '@/data/sql/execute-sql-mutation'
 import type { StudioError } from '@/lib/errors/studio-errors'
 import { UseCustomQueryOptions } from '@/types'
@@ -59,5 +60,6 @@ export const useTableColumnsQuery = <TData = TableColumnsData>(
     queryFn: ({ signal }) =>
       getTableColumns({ projectRef, connectionString, schema, table }, signal),
     enabled: enabled && typeof projectRef !== 'undefined',
+    staleTime: SCHEMA_DATA_STALE_TIME,
     ...options,
   })
