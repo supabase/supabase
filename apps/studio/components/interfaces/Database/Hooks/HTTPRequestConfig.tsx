@@ -131,14 +131,14 @@ export const HTTPRequestConfig = ({ form }: HTTPRequestConfigProps) => {
             layout="horizontal"
             className="gap-1"
           >
-            <FormControl>
-              <div className="relative">
+            <div className="relative">
+              <FormControl>
                 <Input {...field} type="number" className="pr-10" />
-                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-foreground-light text-sm">
-                  ms
-                </span>
-              </div>
-            </FormControl>
+              </FormControl>
+              <span className="absolute right-3 top-1/2 -translate-y-1/2 text-foreground-light text-sm">
+                ms
+              </span>
+            </div>
           </FormItemLayout>
         )}
       />

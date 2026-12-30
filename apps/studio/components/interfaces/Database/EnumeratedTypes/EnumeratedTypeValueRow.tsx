@@ -65,6 +65,9 @@ export const EnumeratedTypeValueRow = <TFieldValues extends FieldValues>({
                 icon={<XIcon />}
                 className="px-1 shrink-0"
                 onClick={() => onRemoveValue()}
+                aria-label="Remove value"
+                // Tooltip repeats the label; screen readers would read it twice
+                aria-describedby={undefined}
                 tooltip={{ content: { side: 'bottom', text: 'Remove value' } }}
               />
             </div>
