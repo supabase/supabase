@@ -20,8 +20,8 @@ export function convertPoolSize({
   if (fromUnit === toUnit) return currentValue
 
   if (toUnit === 'percent') {
-    return Math.ceil((Math.min(maxConnectionLimit, currentValue) / maxConnectionLimit) * 100)
+    return Math.ceil((Math.min(maxConnectionLimit, currentValue) * 100) / maxConnectionLimit)
   }
 
-  return Math.floor(maxConnectionLimit * (Math.min(100, currentValue) / 100))
+  return Math.floor((maxConnectionLimit * Math.min(100, currentValue)) / 100)
 }
