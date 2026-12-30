@@ -40,14 +40,22 @@ describe('SpreadsheetImport.utils: inferColumnType', () => {
     const type2 = inferColumnType('isRetired', mockData2)
     expect(type2).toBe('bool')
   })
-  test('should infer boolean type for a supposed boolean column if one of the rows has a null value', () => {
+  test('should infer boolean type for a supposed boolean column if one of the rows has a null or empty cell', () => {
     const mockData3 = [
       { name: 'bob', height: '161.72', isRetired: 'false' },
       { name: 'bob', height: '161.72', isRetired: 'true' },
       { name: 'bob', height: '161.72', isRetired: null },
+      { name: 'bob', height: '161.72', isRetired: '' },
     ]
     const type3 = inferColumnType('isRetired', mockData3)
     expect(type3).toBe('bool')
+  })
+  test('should default column type to text when the first cell is an empty string', () => {
+    const mockData = [
+      { name: 'bob', age: '' },
+      { name: 'jane', age: '42' },
+    ]
+    expect(inferColumnType('age', mockData)).toBe('text')
   })
   test('should infer objects as jsonb types correctly', () => {
     const mockData = [{ name: 'bob', metadata: '{}' }]
@@ -79,26 +87,29 @@ interface SampleRow {
 describe('SpreadsheetImport.utils: parseSpreadsheetText', () => {
   test('should keep empty cells as empty strings if no headers given', async () => {
     const csv = `name,age\nJohn,25\nJane,`
-    const { rows } = await parseSpreadsheetText({ text: csv, emptyStringAsNullHeaders: [] })
+    const { rows, emptyStringAsNullHeaders } = await parseSpreadsheetText({
+      text: csv,
+      emptyStringAsNullHeaders: [],
+    })
     expect((rows[1] as SampleRow).age).toBe('')
+    expect(emptyStringAsNullHeaders).toEqual([])
   })
 
-  test('should convert empty cells to null when treatEmptyAsNull is true', async () => {
-    const csv = `name,age\nJohn,25\nJane,`
-    const { rows } = await parseSpreadsheetText({ text: csv, emptyStringAsNullHeaders: undefined })
-    expect((rows[1] as SampleRow).age).toBeNull()
-  })
-
-  test('should handle multiple empty cells across columns when treatEmptyAsNull is true', async () => {
+  test('should preserve empty strings in rows and resolve all headers when emptyStringAsNullHeaders is undefined', async () => {
     const csv = `name,age,city\nJohn,,\nJane,30,`
-    const { rows } = await parseSpreadsheetText({ text: csv, emptyStringAsNullHeaders: undefined })
-    expect((rows[0] as SampleRow).age).toBeNull()
-    expect((rows[0] as SampleRow).city).toBeNull()
+    const { rows, previewRows, emptyStringAsNullHeaders } = await parseSpreadsheetText({
+      text: csv,
+      emptyStringAsNullHeaders: undefined,
+    })
+    expect(emptyStringAsNullHeaders).toEqual(['name', 'age', 'city'])
+    expect((rows[0] as SampleRow).age).toBe('')
+    expect((rows[0] as SampleRow).city).toBe('')
     expect((rows[1] as SampleRow).age).toBe('30')
-    expect((rows[1] as SampleRow).city).toBeNull()
+    expect((rows[1] as SampleRow).city).toBe('')
+    expect((previewRows[0] as SampleRow).age).toBe('')
   })
 
-  test('should return correct headers regardless of treatEmptyAsNull', async () => {
+  test('should return correct headers regardless of emptyStringAsNullHeaders', async () => {
     const csv = `name,age\nJohn,25`
     const { headers } = await parseSpreadsheetText({
       text: csv,
