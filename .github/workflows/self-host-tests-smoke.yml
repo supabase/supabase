@@ -17,7 +17,7 @@ permissions:
   contents: read
 
 jobs:
-  build:
+  smoke:
     runs-on: blacksmith-4vcpu-ubuntu-2404
     timeout-minutes: 20
     strategy:
