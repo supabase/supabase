@@ -27,7 +27,7 @@ function list({
   zod: typeof pgExtensionArrayZod
 } {
   let sql = EXTENSIONS_SQL
-  if (limit) {
+  if (limit !== undefined) {
     sql = safeSql`${sql} LIMIT ${literal(limit)}`
   }
   if (offset) {

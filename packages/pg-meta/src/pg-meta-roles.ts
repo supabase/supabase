@@ -57,7 +57,7 @@ where
     // ```
     sql = safeSql`${sql} and not pg_catalog.starts_with(name, 'pg_')`
   }
-  if (limit) {
+  if (limit !== undefined) {
     sql = safeSql`${sql} limit ${literal(limit)}`
   }
   if (offset) {

@@ -72,7 +72,7 @@ with table_privileges as (${base})
 select *
 from table_privileges
 `
-  if (limit) {
+  if (limit !== undefined) {
     sql = safeSql`${sql} limit ${literal(limit)}`
   }
   if (offset) {

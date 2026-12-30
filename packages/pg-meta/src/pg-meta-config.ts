@@ -38,7 +38,7 @@ function list({
   zod: typeof pgConfigArrayZod
 } {
   let sql = CONFIG_SQL
-  if (limit) {
+  if (limit !== undefined) {
     sql = safeSql`${sql} LIMIT ${literal(limit)}`
   }
   if (offset) {

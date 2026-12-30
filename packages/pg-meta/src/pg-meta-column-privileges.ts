@@ -84,7 +84,7 @@ function list({
   if (columnIds?.length) {
     sql = safeSql`${sql} where column_id in (${joinSqlFragments(columnIds.map(literal), ',')})`
   }
-  if (limit) {
+  if (limit !== undefined) {
     sql = safeSql`${sql} limit ${literal(limit)}`
   }
   if (offset) {

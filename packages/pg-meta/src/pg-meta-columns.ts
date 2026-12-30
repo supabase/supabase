@@ -76,7 +76,7 @@ where
   if (tableId !== undefined) {
     sql = safeSql`${sql} and table_id = ${literal(tableId)} `
   }
-  if (limit) {
+  if (limit !== undefined) {
     sql = safeSql`${sql} limit ${literal(limit)}`
   }
   if (offset) {

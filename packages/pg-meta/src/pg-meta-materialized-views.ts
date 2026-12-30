@@ -57,7 +57,7 @@ export function list<T extends boolean | undefined = true>(
   if (filter) {
     sql = safeSql`${sql} where schema ${filter}`
   }
-  if (limit) {
+  if (limit !== undefined) {
     sql = safeSql`${sql} limit ${literal(limit)}`
   }
   if (offset) {
