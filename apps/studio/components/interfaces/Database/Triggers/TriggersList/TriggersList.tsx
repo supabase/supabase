@@ -3,17 +3,8 @@ import { useQuery } from '@tanstack/react-query'
 import { DatabaseZapIcon, SearchIcon } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
-import {
-  Card,
-  InputGroup,
-  InputGroupAddon,
-  InputGroupInput,
-  Table,
-  TableBody,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from 'ui'
+import { Card, Table, TableBody, TableHead, TableHeader, TableRow } from 'ui'
+import { Input } from 'ui-patterns/DataInputs/Input'
 import { EmptyStatePresentational } from 'ui-patterns/EmptyStatePresentational'
 import { GenericSkeletonLoader } from 'ui-patterns/ShimmeringLoader'
 
@@ -281,19 +272,17 @@ execute function function_name();`
                 onOpenChange={setSchemaSelectorOpen}
               />
             </Shortcut>
-            <InputGroup className="w-full lg:w-52">
-              <InputGroupInput
-                ref={searchInputRef}
-                size="tiny"
-                placeholder="Search for a trigger"
-                value={filterString}
-                onChange={(e) => setFilterString(e.target.value)}
-                onKeyDown={onSearchInputEscape(filterString, setFilterString)}
-              />
-              <InputGroupAddon>
-                <SearchIcon />
-              </InputGroupAddon>
-            </InputGroup>
+            <Input
+              className="w-full lg:w-52"
+              ref={searchInputRef}
+              size="tiny"
+              placeholder="Search for a trigger"
+              value={filterString}
+              icon={<SearchIcon />}
+              onChange={(e) => setFilterString(e.target.value)}
+              onClear={() => setFilterString('')}
+              onKeyDown={onSearchInputEscape(filterString, setFilterString)}
+            />
             <ReportsSelectFilter
               label="Table"
               options={tables.map((type) => ({ label: type, value: type }))}

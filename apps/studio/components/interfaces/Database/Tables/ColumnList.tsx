@@ -148,10 +148,11 @@ export const ColumnList = ({
         <div className="w-full lg:w-52">
           <Input
             size="tiny"
-            placeholder="Filter columns"
+            placeholder="Search for a column"
+            icon={<SearchIcon />}
             value={filterString}
             onChange={(e) => setFilterString(e.target.value)}
-            icon={<SearchIcon />}
+            onClear={() => setFilterString('')}
           />
         </div>
         {!isSchemaLocked && isTableEntity && (

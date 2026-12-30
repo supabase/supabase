@@ -116,10 +116,11 @@ export const PublicationsList = () => {
             ref={searchInputRef}
             size="tiny"
             icon={<SearchIcon />}
-            className="w-48"
+            className="w-full lg:w-52"
             placeholder="Search for a publication"
             value={filterString}
             onChange={(e) => setFilterString(e.target.value)}
+            onClear={() => setFilterString('')}
             onKeyDown={onSearchInputEscape(filterString, setFilterString)}
           />
         </div>

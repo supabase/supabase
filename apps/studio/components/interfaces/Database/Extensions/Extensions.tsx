@@ -2,18 +2,8 @@ import { getRouteApi } from '@tanstack/react-router'
 import { isNull, partition } from 'lodash'
 import { AlertCircleIcon, SearchIcon } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import {
-  Card,
-  InputGroup,
-  InputGroupAddon,
-  InputGroupInput,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from 'ui'
+import { Card, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from 'ui'
+import { Input } from 'ui-patterns/DataInputs/Input'
 import { GenericSkeletonLoader } from 'ui-patterns/ShimmeringLoader'
 
 import { ExtensionRow } from './ExtensionRow'
@@ -79,20 +69,17 @@ export const Extensions = () => {
 
   return (
     <>
-      <div className="mb-4">
-        <InputGroup className="w-52">
-          <InputGroupInput
-            ref={searchInputRef}
-            size="tiny"
-            placeholder="Search for an extension"
-            value={filterString}
-            onChange={(e) => setFilterString(e.target.value)}
-            onKeyDown={onSearchInputEscape(filterString, setFilterString)}
-          />
-          <InputGroupAddon>
-            <SearchIcon />
-          </InputGroupAddon>
-        </InputGroup>
+      <div className="w-full lg:w-56 mb-4">
+        <Input
+          ref={searchInputRef}
+          size="tiny"
+          icon={<SearchIcon />}
+          placeholder="Search for an extension"
+          value={filterString}
+          onChange={(e) => setFilterString(e.target.value)}
+          onClear={() => setFilterString('')}
+          onKeyDown={onSearchInputEscape(filterString, setFilterString)}
+        />
       </div>
 
       {isPermissionsLoaded && !canUpdateExtensions && (

@@ -94,8 +94,9 @@ export const Migrations = () => {
                   size="tiny"
                   placeholder="Search for a migration"
                   value={search}
-                  containerClassName="w-full w-52"
+                  containerClassName="w-full lg:w-52"
                   onChange={(e) => setSearch(e.target.value)}
+                  onClear={() => setSearch('')}
                   icon={<SearchIcon />}
                 />
                 <Card>

@@ -2,18 +2,8 @@ import { useQuery } from '@tanstack/react-query'
 import { DatabaseZapIcon, PlusIcon, SearchIcon } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
-import {
-  Button,
-  Card,
-  InputGroup,
-  InputGroupAddon,
-  InputGroupInput,
-  Table,
-  TableBody,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from 'ui'
+import { Button, Card, Table, TableBody, TableHead, TableHeader, TableRow } from 'ui'
+import { Input } from 'ui-patterns/DataInputs/Input'
 import { EmptyStatePresentational } from 'ui-patterns/EmptyStatePresentational'
 import { GenericSkeletonLoader } from 'ui-patterns/ShimmeringLoader'
 
@@ -210,19 +200,17 @@ export const EventTriggersList = () => {
     <div className="space-y-4">
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2 flex-wrap">
         <div className="flex flex-col lg:flex-row lg:items-center gap-2 flex-wrap">
-          <InputGroup className="w-full lg:w-52">
-            <InputGroupInput
-              ref={searchInputRef}
-              size="tiny"
-              placeholder="Search for a trigger"
-              value={filterString}
-              onChange={(e) => setFilterString(e.target.value)}
-              onKeyDown={onSearchInputEscape(filterString, setFilterString)}
-            />
-            <InputGroupAddon>
-              <SearchIcon />
-            </InputGroupAddon>
-          </InputGroup>
+          <Input
+            className="w-full lg:w-52"
+            ref={searchInputRef}
+            size="tiny"
+            placeholder="Search for a trigger"
+            value={filterString}
+            icon={<SearchIcon />}
+            onChange={(e) => setFilterString(e.target.value)}
+            onClear={() => setFilterString('')}
+            onKeyDown={onSearchInputEscape(filterString, setFilterString)}
+          />
           <ReportsSelectFilter
             label="Owner"
             options={ownerOptions.map((owner) => ({

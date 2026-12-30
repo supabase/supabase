@@ -171,11 +171,12 @@ export const Indexes = () => {
               ref={searchInputRef}
               size="tiny"
               value={search}
-              className="w-full lg:w-52"
-              onChange={(e) => setSearch(e.target.value)}
-              onKeyDown={onSearchInputEscape(search, setSearch)}
-              placeholder="Search for an index"
               icon={<SearchIcon />}
+              className="w-full lg:w-52"
+              placeholder="Search for an index"
+              onChange={(e) => setSearch(e.target.value)}
+              onClear={() => setSearch('')}
+              onKeyDown={onSearchInputEscape(search, setSearch)}
             />
 
             {!isSchemaLocked && (

@@ -1,5 +1,5 @@
 import { partition, sortBy } from 'lodash'
-import { PlusIcon, SearchIcon, XIcon } from 'lucide-react'
+import { PlusIcon, SearchIcon } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import { toast } from 'sonner'
 import { Badge, Button, cn, Tooltip, TooltipContent, TooltipTrigger } from 'ui'
@@ -132,20 +132,8 @@ export const RolesList = () => {
             icon={<SearchIcon />}
             value={filterString}
             onChange={(event) => setFilterString(event.target.value)}
+            onClear={() => setFilterString('')}
             onKeyDown={onSearchInputEscape(filterString, setFilterString)}
-            actions={
-              filterString && (
-                <Button
-                  size="tiny"
-                  variant="text"
-                  aria-label="Clear filter"
-                  onClick={() => setFilterString('')}
-                  className="p-0 h-5 w-5"
-                >
-                  <XIcon size={12} strokeWidth={2} />
-                </Button>
-              )
-            }
           />
           <div className="flex items-center border border-strong rounded-full w-min h-[26px]">
             <button

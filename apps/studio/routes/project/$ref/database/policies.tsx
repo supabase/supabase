@@ -324,7 +324,7 @@ function DatabasePoliciesPage() {
               <Input
                 ref={searchInputRef}
                 size="tiny"
-                placeholder="Filter tables and policies"
+                placeholder="Search for a table or policy"
                 className="block w-full lg:w-52"
                 value={searchString || ''}
                 icon={<SearchIcon size={14} />}

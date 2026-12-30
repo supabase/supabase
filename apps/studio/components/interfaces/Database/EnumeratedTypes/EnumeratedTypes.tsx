@@ -154,11 +154,12 @@ export const EnumeratedTypes = () => {
             ref={searchInputRef}
             size="tiny"
             value={search}
+            icon={<SearchIcon />}
             className="w-full lg:w-52"
             onChange={(e) => setSearch(e.target.value)}
             onKeyDown={onSearchInputEscape(search, setSearch)}
             placeholder="Search for a type"
-            icon={<SearchIcon />}
+            onClear={() => setSearch('')}
           />
         </div>
 

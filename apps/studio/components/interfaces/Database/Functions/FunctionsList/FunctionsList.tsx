@@ -290,6 +290,7 @@ export const FunctionsList = () => {
               value={filterString}
               className="w-full lg:w-52"
               onChange={(e) => setFilterString(e.target.value)}
+              onClear={() => setFilterString('')}
               onKeyDown={onSearchInputEscape(filterString, setFilterString)}
             />
             <ReportsSelectFilter

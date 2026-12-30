@@ -263,12 +263,13 @@ export const TableList = ({
         <Input
           ref={searchInputRef}
           size="tiny"
+          icon={<SearchIcon />}
           containerClassName="grow lg:grow-0 w-52"
           placeholder="Search for a table"
           value={filterString}
+          onClear={() => setFilterString('')}
           onChange={(e) => setFilterString(e.target.value)}
           onKeyDown={onSearchInputEscape(filterString, setFilterString)}
-          icon={<SearchIcon />}
         />
 
         {!isViewingPartitions && (
