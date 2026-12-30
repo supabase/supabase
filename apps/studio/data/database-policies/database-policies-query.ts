@@ -5,6 +5,7 @@ import { executeSql } from '../sql/execute-sql-mutation'
 import { databasePoliciesKeys } from './keys'
 import type { Policy } from '@/components/interfaces/Database/Policies/PolicyTableRow/PolicyTableRow.utils'
 import { unguarded } from '@/data/fetchers'
+import { SCHEMA_DATA_STALE_TIME } from '@/data/schema-data-stale-time'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { PROJECT_STATUS } from '@/lib/constants'
 import type { StudioError } from '@/lib/errors/studio-errors'
@@ -62,6 +63,7 @@ export const useDatabasePoliciesQuery = <TData = Policy[]>(
         data.map(markSavedPolicySafe)
       ),
     enabled: enabled && typeof projectRef !== 'undefined' && isActive,
+    staleTime: SCHEMA_DATA_STALE_TIME,
     ...options,
   })
 }

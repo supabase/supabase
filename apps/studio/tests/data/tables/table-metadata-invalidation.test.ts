@@ -1,6 +1,7 @@
 import type { QueryClient } from '@tanstack/react-query'
 import { describe, expect, test, vi } from 'vitest'
 
+import { databasePoliciesKeys } from '@/data/database-policies/keys'
 import { databaseKeys } from '@/data/database/keys'
 import { entityTypeKeys } from '@/data/entity-types/keys'
 import { lintKeys } from '@/data/lint/keys'
@@ -37,6 +38,7 @@ describe('invalidateTableMetadata', () => {
         tableKeys.names('project-ref'),
         entityTypeKeys.list('project-ref'),
         databaseKeys.tableColumnsPrefix('project-ref'),
+        databasePoliciesKeys.list('project-ref'),
         tableEditorKeys.tableEditor('project-ref', 1),
         databaseKeys.tableDefinition('project-ref', 1),
         databaseKeys.tableConstraints('project-ref', 1),
