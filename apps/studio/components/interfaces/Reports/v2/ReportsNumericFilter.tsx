@@ -1,5 +1,5 @@
 import { ChevronDownIcon } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import {
   Button,
   cn,
@@ -43,7 +43,7 @@ interface ReportsNumericFilterProps {
   placeholder?: string
   min?: number
   max?: number
-  step?: number
+  step?: number | 'any'
   isLoading?: boolean
   className?: string
 }
@@ -61,6 +61,7 @@ export const ReportsNumericFilter = ({
   isLoading = false,
   className,
 }: ReportsNumericFilterProps) => {
+  const formId = useId()
   const [open, setOpen] = useState(false)
   const [tempValue, setTempValue] = useState<NumericFilter | null>(value)
 
@@ -133,6 +134,7 @@ export const ReportsNumericFilter = ({
       </PopoverTrigger>
       <PopoverContent align="start" className="p-0 w-72">
         <form
+          id={formId}
           onSubmit={(e) => {
             e.preventDefault()
             handleApply()
@@ -165,7 +167,7 @@ export const ReportsNumericFilter = ({
               autoFocus
               type="number"
               placeholder={placeholder}
-              value={tempValue?.value || ''}
+              value={tempValue?.value ?? ''}
               onChange={(e) => handleValueChange(e.target.value)}
               min={min}
               max={max}
@@ -187,13 +189,7 @@ export const ReportsNumericFilter = ({
           <Button size="tiny" variant="outline" onClick={handleClearAll}>
             Clear
           </Button>
-          <Button
-            loading={isLoading}
-            size="tiny"
-            variant="primary"
-            onClick={handleApply}
-            type="button"
-          >
+          <Button loading={isLoading} size="tiny" variant="primary" form={formId} type="submit">
             Apply
           </Button>
         </div>

@@ -235,6 +235,7 @@ const EdgeFunctionsUsage = () => {
                 placeholder="Enter time in ms"
                 min={0}
                 max={99999}
+                step="any"
                 defaultOperator=">="
                 isLoading={isRefreshing}
               />

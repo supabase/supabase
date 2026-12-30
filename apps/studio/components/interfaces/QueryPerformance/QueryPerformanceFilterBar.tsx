@@ -165,6 +165,7 @@ export const QueryPerformanceFilterBar = ({
               defaultOperator=">"
               placeholder="e.g. 1000"
               min={0}
+              step="any"
               className="w-auto"
             />
           )}
