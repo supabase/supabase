@@ -19,6 +19,7 @@ permissions:
 jobs:
   build:
     runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
@@ -99,3 +100,38 @@ jobs:
           # Tests that restart a container run in one config only
           SELF_HOSTED_DISRUPTIVE: ${{ matrix.config == 'default' && '1' || '0' }}
         run: pnpm test:self-hosted
+
+  static:
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            docker/
+            e2e/self-hosted
+            packages/oxlint-config-supabase
+            patches
+
+      - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
+        name: Install pnpm
+        with:
+          run_install: false
+
+      - name: Use Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: '.nvmrc'
+          cache: 'pnpm'
+
+      - name: Install deps
+        run: pnpm install --frozen-lockfile
+
+      # No stack: the tests check the files of docker/, and validate the
+      # gateway, proxy and Vector config with the images of the compose files.
+      - name: Run the static tests
+        env:
+          SELF_HOSTED_DOCKER: '1'
+        run: pnpm test:self-hosted:static
