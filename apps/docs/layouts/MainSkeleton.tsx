@@ -100,7 +100,7 @@ const NavContainer = memo(function NavContainer({
       aria-labelledby="main-nav-title"
       data-docs-sidebar
       className={cn(
-        'fixed lg:relative z-40 lg:z-auto',
+        'fixed lg:relative z-40 lg:z-auto bg-background',
         'inset-x-0 top-(--header-height) overflow-hidden',
         'h-[calc(100dvh-var(--header-height))]',
         !mobileMenuOpen && 'max-lg:hidden',
