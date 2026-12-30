@@ -201,21 +201,21 @@ export const EdgeFunctionDetails = () => {
                         name="verify_jwt"
                         render={({ field }) => (
                           <FormItemLayout
-                            label="Verify JWT with legacy secret"
+                            label="Verify JWT"
                             layout="flex-row-reverse"
                             description={
                               <>
                                 <p className="mb-2">
-                                  Requires a JWT signed{' '}
-                                  <em className="text-foreground not-italic">
-                                    only by the legacy secret
-                                  </em>{' '}
-                                  in the <code className="break-keep!">Authorization</code> header.
-                                  The <code>anon</code> key satisfies this.
+                                  Rejects requests without a valid JWT in the{' '}
+                                  <code className="break-keep!">Authorization</code> header or a
+                                  valid publishable or secret key. The <code>anon</code> key and
+                                  publishable keys pass this check, so it doesn't identify the
+                                  caller.
                                 </p>
                                 <p>
-                                  Recommended: OFF with JWT and custom auth logic in your function
-                                  code.
+                                  Keep it on for functions your users call, and verify the caller in
+                                  your function code. Turn it off for webhooks and calls with a
+                                  secret key.
                                 </p>
                               </>
                             }

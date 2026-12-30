@@ -173,19 +173,29 @@ export default {
 
 ## Authentication Errors
 
-These errors occur when the request contains a missing, malformed, or unsupported JWT token. Fixing them requires ensuring your requests include a valid authorization header, or disabling JWT verification for public endpoints.
+These errors occur when the `verify_jwt` check finds no valid credential for the project: a missing, malformed, or unsupported JWT, or an unknown API key. Fixing them requires sending a valid credential, or disabling JWT verification for public endpoints.
 For further information, see [Authorization headers](/docs/guides/functions/auth-headers) and [Securing Edge Functions](/docs/guides/functions/auth).
 
 The `withSupabase` wrapper in your function returns its own codes, such as `INVALID_JWT` and `MISSING_CREDENTIALS`. It sends them in the response body and in the `x-supabase-server-error` header, not in `sb-error-code`. To see when `auth: 'user'` returns `INVALID_JWT`, see [Authenticated user calls](/docs/guides/functions/auth#authenticated-user-calls).
 
 ### UNAUTHORIZED_NO_AUTH_HEADER
 
-**Cause:** The Edge Function has JWT verification enabled, but the request is missing the `Authorization` or `apikey` header.
+**Cause:** The Edge Function has JWT verification enabled, but the request has no `Authorization` header and no publishable or secret key on the `apikey` header. A request that sends the legacy `anon` key only on `apikey` gets this error too, because the check reads JWTs only from `Authorization`.
 
 **Solution:**
 
 - Ensure you are passing a valid JWT token in the `Authorization` header
-- Check that you are sending an API key in the `apikey` header
+- Check that you are sending a publishable or secret key in the `apikey` header
+- If you call the function with the legacy `anon` key, send it in the `Authorization: Bearer` header
+- For webhooks or public endpoints, consider disabling JWT verification
+
+### UNAUTHORIZED_INVALID_API_KEY
+
+**Cause:** The Edge Function has JWT verification enabled, but the request sends an `sb_` API key that isn't a valid key for the project.
+
+**Solution:**
+
+- Copy the key again from [**Settings > API keys**](/dashboard/project/_/settings/api-keys), and check that it belongs to the project that hosts the function
 - For webhooks or public endpoints, consider disabling JWT verification
 
 ### UNAUTHORIZED_ASYMMETRIC_JWT
