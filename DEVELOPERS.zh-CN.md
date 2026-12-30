@@ -151,9 +151,9 @@ pnpm dev:www
 
 该命令会初始化 `docker-compose.yml` 文件中指定的容器。根据你的计算机和网络连接情况，可能需要几分钟才能完成。
 
-`docker compose up` 进程完成后，你应该就有一个在 Docker 容器中运行的本地 Supabase 实例了。你可以通过 `http://localhost:8082` 访问它。
+容器启动完成后，你应该就有一个在 Docker 容器中运行的本地 Supabase 实例了。你可以通过 `http://localhost:8000` 访问它。如果你使用开发模式（`docker compose -f docker-compose.yml -f ./dev/docker-compose.dev.yml up -d`），Studio 会通过 `http://localhost:8082` 访问。
 
-请记得在使用本地 Supabase 实例期间保持 Docker 应用处于打开状态。
+请记得在使用本地 Supabase 实例期间保持 Docker 应用和 `docker compose up` 命令处于运行状态。
 
 ## 创建 Pull Request
 
