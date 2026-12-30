@@ -148,7 +148,7 @@ export const ProjectList = ({ organization: organization_, rewriteHref }: Projec
             <TableRow>
               <TableHead
                 className={cn(noResults && 'text-foreground-muted')}
-                aria-sort={getProjectListAriaSort(sort)}
+                aria-sort={getProjectListAriaSort(sort, 'name')}
               >
                 <TableHeadSort
                   column="name"
@@ -169,7 +169,7 @@ export const ProjectList = ({ organization: organization_, rewriteHref }: Projec
               <TableHead className={cn(noResults && 'text-foreground-muted')}>Region</TableHead>
               <TableHead
                 className={cn(noResults && 'text-foreground-muted')}
-                aria-sort={getProjectListAriaSort(sort)}
+                aria-sort={getProjectListAriaSort(sort, 'created')}
               >
                 <TableHeadSort
                   column="created"
