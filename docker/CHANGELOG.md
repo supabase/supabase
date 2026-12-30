@@ -24,6 +24,9 @@ If you depend on any of these overrides, plan to migrate before they are removed
 
 ## Unreleased
 
+### Postgres
+- ⚠️ Changed: with the logs override, Postgres writes warnings and errors to its log, not only fatal errors, so they show up in the Postgres logs in Studio (requires `docker-compose.logs.yml` update) - PR [#56152](https://github.com/supabase/supabase/pull/56152)
+
 ### Documentation
 - Added the check script to the [Docker guide](https://supabase.com/docs/guides/self-hosting/docker) and the [updating guide](https://supabase.com/docs/guides/self-hosting/updating), to run after an install or an update - PR [#56152](https://github.com/supabase/supabase/pull/56152)
 

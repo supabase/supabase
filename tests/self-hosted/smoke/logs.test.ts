@@ -4,12 +4,12 @@ import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 
 import { apiKeyHeaders, dashboardAuthHeaders, gatewayFetch, parseJson } from '../helpers/clients.ts'
-import { compose } from '../helpers/docker.ts'
+import { compose, psql } from '../helpers/docker.ts'
 import { keys, redact, stackDir } from '../helpers/env.ts'
 import { createFunction } from '../helpers/functions.ts'
 import { uniqueName } from '../helpers/names.ts'
 import { waitFor } from '../helpers/ready.ts'
-import { describeWhen, need, testWhen } from '../helpers/services.ts'
+import { describeWhen, hasService, need, testWhen, type Unmet } from '../helpers/services.ts'
 
 // The request Studio's Logs pages send. Every query here goes this way and not
 // to the analytics service itself: Studio adds the project to the query, and
@@ -142,6 +142,29 @@ function challenge(response: { headers: Headers }): string | null {
   return response.headers.get('www-authenticate')?.split(' ')[0] ?? null
 }
 
+// What Postgres writes to its log is set on its command line. The base file
+// keeps out everything below a fatal error, and docker-compose.logs.yml lets
+// warnings and errors in. The running server is asked once, before the tests
+// are registered, because a stack can be started with another level.
+const WRITES_WARNINGS = [
+  'debug5',
+  'debug4',
+  'debug3',
+  'debug2',
+  'debug1',
+  'info',
+  'notice',
+  'warning',
+]
+const postgresLogLevel =
+  hasService('analytics') && need.docker() === null
+    ? await psql('show log_min_messages;').catch(() => 'unknown')
+    : 'unknown'
+const needPostgresWarnings = (): Unmet =>
+  WRITES_WARNINGS.includes(postgresLogLevel)
+    ? null
+    : `Postgres writes no warning to its log: log_min_messages is ${postgresLogLevel}`
+
 describeWhen(need.service('analytics'))('logs', () => {
   // How many rows a table has is not part of any case: postgres_logs, for
   // one, has none on a new stack. The counts are printed for whoever reads
@@ -234,6 +257,22 @@ describeWhen(need.service('analytics'))('logs', () => {
       )
       expect(rows[0]).toEqual({ path: '/token', status: 400, error_code: 'invalid_credentials' })
     })
+
+    testWhen(need.docker(), needPostgresWarnings())(
+      'a warning of Postgres arrives in postgres_logs',
+      ARRIVAL_TEST,
+      async () => {
+        const message = uniqueName('warning')
+        await psql(`do $$ begin raise warning '${message}'; end $$;`)
+
+        // The wait is the assertion: it throws when no such row arrives.
+        await waitForLogs(
+          'the warning in postgres_logs',
+          `select event_message from postgres_logs where regexp_contains(event_message, '${message}')`,
+          anyRows
+        )
+      }
+    )
 
     test(
       'a request for a function that does not exist arrives in function_edge_logs',
