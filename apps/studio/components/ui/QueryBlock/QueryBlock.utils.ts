@@ -4,15 +4,24 @@ export const checkHasNonPositiveValues = (
 ): boolean => data.some((row) => (row[key] as number) <= 0)
 
 export const formatYAxisTick = (value: number): string => {
-  if (Math.abs(value) >= 1_000_000) {
+  const magnitude = Math.abs(value)
+  if (magnitude >= 1_000_000) {
     const n = value / 1_000_000
     return `${Number.isInteger(n) ? n : n.toFixed(1)}M`
   }
-  if (Math.abs(value) >= 1_000) {
+  if (magnitude >= 1_000) {
     const n = value / 1_000
     return `${Number.isInteger(n) ? n : n.toFixed(1)}K`
   }
-  if (value !== 0 && Math.abs(value) < 1) {
+  if (magnitude > 0 && magnitude < 0.01) {
+    // Two fixed decimal places can turn an entire axis into zeroes.
+    const rounded = Number(value.toPrecision(2))
+    if (Math.abs(rounded) < 0.0001) {
+      return rounded.toExponential()
+    }
+    return rounded.toString()
+  }
+  if (magnitude < 1) {
     return parseFloat(value.toFixed(2)).toString()
   }
   if (!Number.isInteger(value)) {

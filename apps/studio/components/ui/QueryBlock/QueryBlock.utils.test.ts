@@ -48,6 +48,27 @@ describe('formatYAxisTick', () => {
     expect(formatYAxisTick(-0.123)).toBe('-0.12')
   })
 
+  it('keeps nonzero ticks distinct from zero on a small linear scale', () => {
+    expect([0, 0.001, 0.002, 0.003, 0.004].map(formatYAxisTick)).toEqual([
+      '0',
+      '0.001',
+      '0.002',
+      '0.003',
+      '0.004',
+    ])
+  })
+
+  it('keeps the sign and rounds small ticks to two significant digits', () => {
+    expect(formatYAxisTick(-0.00256)).toBe('-0.0026')
+    expect(formatYAxisTick(0.00999)).toBe('0.01')
+    expect(formatYAxisTick(0.01)).toBe('0.01')
+  })
+
+  it('keeps very small labels short with scientific notation', () => {
+    expect(formatYAxisTick(0.00001234)).toBe('1.2e-5')
+    expect(formatYAxisTick(1e-16)).toBe('1e-16')
+  })
+
   it('rounds non-integer values between 1 and 1000 to 1 decimal place', () => {
     expect(formatYAxisTick(1.25)).toBe('1.3')
     expect(formatYAxisTick(99.9)).toBe('99.9')
@@ -71,6 +92,10 @@ describe('computeYAxisWidth', () => {
   it('returns minimum 36 for small values', () => {
     expect(computeYAxisWidth([row(5)], 'val')).toBe(36)
     expect(computeYAxisWidth([], 'val')).toBe(36)
+  })
+
+  it('reserves space for the fractional digits of small ticks', () => {
+    expect(computeYAxisWidth([row(0.0025)], 'val')).toBe(56)
   })
 
   it('widens for large values', () => {

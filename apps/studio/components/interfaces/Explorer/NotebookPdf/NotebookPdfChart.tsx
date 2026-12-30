@@ -1,6 +1,7 @@
 import { Line, Path, Rect, Svg, Text, View } from '@react-pdf/renderer'
 import type { ReactElement } from 'react'
 
+import { buildLinearTicks } from './NotebookPdfChart.utils'
 import { pdfColors, pdfStyles } from './theme'
 import {
   formatLogTick,
@@ -117,7 +118,7 @@ export function NotebookPdfChart({ chart, rows }: NotebookPdfChartProps): ReactE
 
   const yTicks = isLogScale
     ? buildLogTicks(domainMin, domainMax)
-    : Array.from({ length: 5 }, (_, index) => domainMin + ((domainMax - domainMin) * index) / 4)
+    : buildLinearTicks(domainMin, domainMax)
 
   const xLabelStep = Math.max(1, Math.ceil(categoryCount / MAX_X_LABELS))
   const zeroY = mapValueToY(0)
