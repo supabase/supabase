@@ -2,12 +2,11 @@ import { fireEvent, waitFor } from '@testing-library/react'
 import { afterEach, expect, test, vi } from 'vitest'
 
 import BarChart from './BarChart'
-import StackedBarChart from './StackedBarChart'
 import { customRender } from '@/tests/lib/custom-render'
 
 afterEach(() => vi.restoreAllMocks())
 
-test.each(['requests', 'cache'])('shows %s tooltip without a sync group', async (chart) => {
+test('shows a tooltip without a sync group', async () => {
   vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(
     new DOMRect(0, 0, 640, 160)
   )
@@ -18,13 +17,7 @@ test.each(['requests', 'cache'])('shows %s tooltip without a sync group', async 
     type: 'hit',
   }))
   const props = { data, xAxisKey: 'timestamp', yAxisKey: 'count' }
-  const { container } = customRender(
-    chart === 'requests' ? (
-      <BarChart {...props} />
-    ) : (
-      <StackedBarChart {...props} stackKey="type" variant="percentages" />
-    )
-  )
+  const { container } = customRender(<BarChart {...props} />)
   const plot = container.querySelector('.recharts-wrapper')!
   fireEvent.mouseEnter(plot, { clientX: 120, clientY: 75 })
   fireEvent.mouseMove(plot, { clientX: 120, clientY: 75 })

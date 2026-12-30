@@ -416,6 +416,7 @@ export const CustomLabel = ({
       <button
         key={name}
         type="button"
+        aria-pressed={onToggleAttribute ? !isHidden : undefined}
         tabIndex={0}
         className={cn(
           'flex items-center gap-1 w-fit text-foreground rounded-lg hover:bg-background-overlay-hover',

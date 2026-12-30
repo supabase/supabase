@@ -3,7 +3,7 @@ import { useMemo, type FC, type ReactElement, type RefObject } from 'react'
 import { ResponsiveContainer } from 'recharts'
 
 import { DateTimeFormats } from './Charts.constants'
-import type { CommonChartProps, StackedChartProps } from './Charts.types'
+import type { CommonChartProps } from './Charts.types'
 
 /**
  * Auto formats a number to a default precision if it is a float
@@ -279,67 +279,4 @@ export const useChartSize = (
     Container,
     minHeight,
   }
-}
-
-/**
- * Transforms data points into a stacked data structure that can be consumed by recharts
- */
-export const useStacked = ({
-  data,
-  xAxisKey,
-  yAxisKey,
-  stackKey,
-  variant = 'values',
-}: Pick<StackedChartProps<any>, 'xAxisKey' | 'yAxisKey' | 'stackKey'> & {
-  variant?: 'values' | 'percentages'
-} & Pick<CommonChartProps<Record<string, number>>, 'data'>) => {
-  const stackedData = useMemo(() => {
-    if (!data) return []
-    const mapping = data.reduce(
-      (acc, datum) => {
-        const x = datum[xAxisKey]
-        const y = datum[yAxisKey]
-        const s = datum[stackKey]
-        if (!acc[x]) {
-          acc[x] = {}
-        }
-
-        acc[x][s] = y
-        return acc
-      },
-      {} as Record<string, Record<string, number>>
-    )
-
-    const flattened = Object.entries(mapping).map(([x, sMap]) => ({
-      ...sMap,
-      [xAxisKey]: Number.isNaN(Number(x)) ? x : Number(x),
-    }))
-    return flattened
-  }, [JSON.stringify(data)])
-  const dataKeys = useMemo(() => {
-    return Object.keys(stackedData[0] || {})
-      .filter((k) => k !== xAxisKey && k !== yAxisKey)
-      .sort()
-  }, [JSON.stringify(stackedData[0] || {})])
-
-  const percentagesStackedData = useMemo(() => {
-    if (variant !== 'percentages') return
-
-    return stackedData.map((stack) => {
-      const entries = Object.entries(stack) as Array<[string, number]>
-      let map
-      const sum = entries
-        .filter(([key, _value]) => dataKeys.includes(key))
-        .reduce((acc, [_key, value]) => acc + value, 0)
-      map = entries.reduce((acc, [key, value]) => {
-        if (!dataKeys.includes(key)) {
-          return { ...acc, [key]: value }
-        }
-        return { ...acc, [key]: value !== 0 ? value / sum : 0 }
-      }, {} as any)
-      return map
-    })
-  }, [JSON.stringify(stackedData)])
-
-  return { dataKeys, stackedData, percentagesStackedData }
 }

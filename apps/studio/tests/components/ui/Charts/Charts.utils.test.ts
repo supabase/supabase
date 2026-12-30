@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-import { renderHook } from '@testing-library/react'
 import { describe, expect, it, test } from 'vitest'
 
 import {
@@ -9,7 +8,6 @@ import {
   millisecondFormatter,
   numberFormatter,
   precisionFormatter,
-  useStacked,
 } from '@/components/ui/Charts/Charts.utils'
 
 test('isFloat', () => {
@@ -165,36 +163,5 @@ describe('millisecondFormatter', () => {
   it('falls back to 0ms for non-finite values', () => {
     expect(millisecondFormatter(NaN)).toBe('0ms')
     expect(millisecondFormatter(Infinity)).toBe('0ms')
-  })
-})
-
-test('useStacked', () => {
-  const { result } = renderHook(() =>
-    useStacked({
-      data: [
-        { label: 'a', x: 1, y: 2 },
-        { label: 'b', x: 1, y: 3 },
-      ] as unknown as Array<Record<string, number>>,
-      xAxisKey: 'x',
-      yAxisKey: 'y',
-      stackKey: 'label',
-      variant: 'percentages',
-    })
-  )
-  expect(result.current).toMatchObject({
-    stackedData: [
-      {
-        a: 2,
-        b: 3,
-        x: 1,
-      },
-    ],
-    percentagesStackedData: [
-      {
-        a: 2 / 5,
-        b: 3 / 5,
-        x: 1,
-      },
-    ],
   })
 })
