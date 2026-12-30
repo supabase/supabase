@@ -56,6 +56,8 @@ interface RenderCase {
   privateBucket?: boolean
   /** Use the route for signed-in clients, with the secret key. */
   authenticated?: boolean
+  /** The case is for the file backend only (`true`), or for an S3 backend only (`false`). */
+  fileBackend?: boolean
   expected: Expected
   /** What a response header has to look like. */
   headers?: Record<string, RegExp>
@@ -224,6 +226,13 @@ const CASES: Record<string, RenderCase[]> = {
     {
       object: 'avatar@2x.png',
       query: 'width=50',
+      fileBackend: false,
+      expected: image('png', '50x38'),
+    },
+    {
+      object: 'avatar@2x.png',
+      query: 'width=50',
+      fileBackend: true,
       expected: { either: [image('png', '50x38'), refused(404)] },
     },
   ],
@@ -258,10 +267,14 @@ const AUTO_WEBP: Unmet = /^(1|t|true)$/i.test(stackVar('IMGPROXY_AUTO_WEBP') ?? 
   ? null
   : "IMGPROXY_AUTO_WEBP is not on in the stack's .env"
 
+const FILE_BACKEND = need.storageBackend('file')
+const S3_BACKEND = FILE_BACKEND === null ? 'the Storage backend is file, not an S3 store' : null
+
 function requirements(row: RenderCase): Unmet[] {
   const formatFollowsAccept =
     row.browser === true && 'format' in row.expected && row.expected.format === 'webp'
-  return formatFollowsAccept ? [AUTO_WEBP] : []
+  const backend = row.fileBackend === undefined ? null : row.fileBackend ? FILE_BACKEND : S3_BACKEND
+  return [formatFollowsAccept ? AUTO_WEBP : null, backend]
 }
 
 interface StorageError {
