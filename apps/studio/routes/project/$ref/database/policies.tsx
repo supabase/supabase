@@ -2,10 +2,9 @@ import type { PGTable } from '@supabase/pg-meta'
 import { ident, safeSql } from '@supabase/pg-meta'
 import { createFileRoute } from '@tanstack/react-router'
 import { LOCAL_STORAGE_KEYS } from 'common'
-import { SearchIcon, XIcon } from 'lucide-react'
+import { SearchIcon } from 'lucide-react'
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
-import { Button } from 'ui'
 import { Input } from 'ui-patterns/DataInputs/Input'
 import { PageContainer } from 'ui-patterns/PageContainer'
 import {
@@ -327,26 +326,14 @@ function DatabasePoliciesPage() {
                 size="tiny"
                 placeholder="Filter tables and policies"
                 className="block w-full lg:w-52"
-                containerClassName="[&>div>svg]:-mt-0.5"
                 value={searchString || ''}
+                icon={<SearchIcon size={14} />}
                 onChange={(e) => {
                   const str = e.target.value
                   setSearchString(str)
                 }}
                 onKeyDown={onSearchInputEscape(searchString || '', setSearchString)}
-                icon={<SearchIcon size={14} />}
-                actions={
-                  searchString ? (
-                    <Button
-                      size="tiny"
-                      variant="text"
-                      aria-label="Clear filter"
-                      className="p-0 h-5 w-5"
-                      icon={<XIcon />}
-                      onClick={() => setSearchString('')}
-                    />
-                  ) : null
-                }
+                onClear={() => setSearchString('')}
               />
             </div>
 
