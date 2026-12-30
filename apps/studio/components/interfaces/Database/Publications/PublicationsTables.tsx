@@ -41,7 +41,11 @@ export const PublicationsTables = () => {
     { label: 'Search publications' }
   )
 
-  const { data: publications = [] } = useDatabasePublicationsQuery({
+  const {
+    data: publications = [],
+    isPending: isLoadingPublications,
+    error: publicationsError,
+  } = useDatabasePublicationsQuery({
     projectRef: project?.ref,
     connectionString: project?.connectionString,
   })
@@ -49,15 +53,17 @@ export const PublicationsTables = () => {
 
   const {
     data: tablesData = [],
-    isPending: isLoading,
-    isSuccess,
-    isError,
-    error,
+    isPending: isLoadingTables,
+    error: tablesError,
   } = useTablesQuery({
     projectRef: project?.ref,
     connectionString: project?.connectionString,
     schema: selectedSchema,
   })
+
+  const error = publicationsError ?? tablesError
+  const isLoading = !error && (isLoadingPublications || isLoadingTables || isLoadingPermissions)
+  const isReady = !isLoading && !error
 
   const tables = useMemo(() => {
     return tablesData.filter((table) =>
@@ -105,7 +111,7 @@ export const PublicationsTables = () => {
       )}
 
       <Card>
-        <Table>
+        <Table aria-busy={isLoading}>
           <TableHeader>
             <TableRow>
               <TableHead>Name</TableHead>
@@ -118,20 +124,28 @@ export const PublicationsTables = () => {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {(isLoading || isLoadingPermissions) &&
+            {isLoading &&
               Array.from({ length: 2 }).map((_, i) => (
                 <PublicationTablesSkeleton key={i} index={i} />
               ))}
 
-            {isError && (
+            {error && (
               <TableRow>
                 <TableCell colSpan={3}>
-                  <AlertError error={error} subject="Failed to retrieve tables" />
+                  <AlertError
+                    projectRef={project?.ref}
+                    error={error}
+                    subject={
+                      publicationsError
+                        ? 'Failed to retrieve publications'
+                        : 'Failed to retrieve tables'
+                    }
+                  />
                 </TableCell>
               </TableRow>
             )}
 
-            {!isLoading && !isLoadingPermissions && tables.length === 0 && (
+            {isReady && selectedPublication && tables.length === 0 && (
               <TableRow>
                 <TableCell colSpan={3}>
                   <NoSearchResults
@@ -143,26 +157,27 @@ export const PublicationsTables = () => {
               </TableRow>
             )}
 
-            {isSuccess ? (
-              !!selectedPublication ? (
-                tables.map((table) => (
-                  <PublicationsTableItem
-                    key={table.id}
-                    table={table}
-                    selectedPublication={selectedPublication}
-                  />
-                ))
-              ) : (
-                <TableRow>
-                  <TableCell colSpan={3}>
-                    <p>The selected publication with ID {id} cannot be found</p>
-                    <p className="text-foreground-light">
-                      Head back to the list of publications to select one from there
-                    </p>
-                  </TableCell>
-                </TableRow>
-              )
-            ) : null}
+            {isReady &&
+              selectedPublication &&
+              tables.map((table) => (
+                <PublicationsTableItem
+                  key={table.id}
+                  table={table}
+                  selectedPublication={selectedPublication}
+                  canUpdatePublications={canUpdatePublications}
+                />
+              ))}
+
+            {isReady && !selectedPublication && (
+              <TableRow>
+                <TableCell colSpan={3}>
+                  <p>The selected publication with ID {id} cannot be found</p>
+                  <p className="text-foreground-light">
+                    Head back to the list of publications to select one from there
+                  </p>
+                </TableCell>
+              </TableRow>
+            )}
           </TableBody>
         </Table>
       </Card>

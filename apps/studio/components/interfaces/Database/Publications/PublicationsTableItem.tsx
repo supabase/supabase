@@ -4,18 +4,19 @@ import { toast } from 'sonner'
 import { Badge, Switch, TableCell, TableRow, Tooltip, TooltipContent, TooltipTrigger } from 'ui'
 
 import { useDatabasePublicationUpdateMutation } from '@/data/database-publications/database-publications-update-mutation'
-import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { useProtectedSchemas } from '@/hooks/useProtectedSchemas'
 
 interface PublicationsTableItemProps {
   table: PGTable
   selectedPublication: PGPublication
+  canUpdatePublications: boolean
 }
 
 export const PublicationsTableItem = ({
   table,
   selectedPublication,
+  canUpdatePublications,
 }: PublicationsTableItemProps) => {
   const { data: project } = useSelectedProjectQuery()
   const { data: protectedSchemas } = useProtectedSchemas()
@@ -25,10 +26,6 @@ export const PublicationsTableItem = ({
 
   const [checked, setChecked] = useState(
     selectedPublication.tables?.find((x) => x.id == table.id) != undefined
-  )
-
-  const { can: canUpdatePublications } = useAsyncCheckPermissionsV2(
-    FGA_PERMISSIONS.PROJECT.DATABASE_WRITE
   )
 
   const { mutate: updatePublications, isPending } = useDatabasePublicationUpdateMutation()
