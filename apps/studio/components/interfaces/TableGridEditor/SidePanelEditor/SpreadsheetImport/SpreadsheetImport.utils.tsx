@@ -51,8 +51,17 @@ export function parseSpreadsheetText({
         const rows = results.data
         const errors = results.errors.map((error) => ({ ...error, data: results.data[error.row] }))
 
+        const resolvedEmptyStringAsNullHeaders = resolveEmptyStringAsNullHeaders(
+          emptyStringAsNullHeaders,
+          headers
+        )
+
         headers.forEach((header) => {
-          const type = inferColumnType(header, rows)
+          const type = inferColumnType(
+            header,
+            rows,
+            resolvedEmptyStringAsNullHeaders.includes(header)
+          )
           if (!has(columnTypeMap, header)) {
             columnTypeMap[header] = type
           } else if (columnTypeMap[header] !== type) {
@@ -64,10 +73,7 @@ export function parseSpreadsheetText({
         // `column.is_nullable` consistently with file uploads; preview handles NULL rendering.
         resolve({
           headers,
-          emptyStringAsNullHeaders: resolveEmptyStringAsNullHeaders(
-            emptyStringAsNullHeaders,
-            headers
-          ),
+          emptyStringAsNullHeaders: resolvedEmptyStringAsNullHeaders,
           rows,
           previewRows: rows.slice(0, 20),
           columnTypeMap,
@@ -115,9 +121,17 @@ export const parseSpreadsheet = (
       chunkSize: CHUNK_SIZE,
       chunk: (results) => {
         headers = results.meta.fields ?? []
+        const resolvedEmptyStringAsNullHeaders = resolveEmptyStringAsNullHeaders(
+          emptyStringAsNullHeaders,
+          headers
+        )
 
         headers.forEach((header) => {
-          const type = inferColumnType(header, results.data)
+          const type = inferColumnType(
+            header,
+            results.data,
+            resolvedEmptyStringAsNullHeaders.includes(header)
+          )
           if (!has(columnTypeMap, header)) {
             columnTypeMap[header] = type
           } else if (columnTypeMap[header] !== type) {
@@ -162,7 +176,11 @@ export const parseSpreadsheet = (
 
 export type InferredColumnType = 'int8' | 'float8' | 'bool' | 'jsonb' | 'timestamptz' | 'text'
 
-export const inferColumnType = (column: string, rows: unknown[]): InferredColumnType => {
+export const inferColumnType = (
+  column: string,
+  rows: unknown[],
+  treatEmptyStringAsNull = false
+): InferredColumnType => {
   // General strategy is to check the first row first, before checking across all the rows
   // to ensure uniformity in data type. Thinking we do this as an optimization instead of
   // checking all the rows up front.
@@ -186,7 +204,12 @@ export const inferColumnType = (column: string, rows: unknown[]): InferredColumn
   // Infer numerical data type (defaults to either int8 or float8)
   const columnAsNumber = Number(columnData)
   if (!Number.isNaN(columnAsNumber)) {
-    const columnNumberCheck = rows.map((row) => (isObject(row) ? Number(row[column]) : NaN))
+    const columnNumberCheck = rows.map((row) => {
+      if (!isObject(row)) return NaN
+      const value = row[column]
+      if (value === '' && !treatEmptyStringAsNull) return NaN
+      return Number(value)
+    })
     if (columnNumberCheck.includes(NaN)) {
       return 'text'
     } else {
@@ -199,7 +222,7 @@ export const inferColumnType = (column: string, rows: unknown[]): InferredColumn
   const firstCellLowerCase = columnData.toString().toLowerCase()
   if (firstCellLowerCase === 'true' || firstCellLowerCase === 'false') {
     const isAllBoolean = columnDataAcrossRows.every((item) => {
-      if (isEmptyCellValue(item)) {
+      if (item === null || item === undefined || (treatEmptyStringAsNull && item === '')) {
         return true
       }
       const cellLowerCase = item.toString().toLowerCase()

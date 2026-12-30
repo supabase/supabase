@@ -40,15 +40,23 @@ describe('SpreadsheetImport.utils: inferColumnType', () => {
     const type2 = inferColumnType('isRetired', mockData2)
     expect(type2).toBe('bool')
   })
-  test('should infer boolean type for a supposed boolean column if one of the rows has a null or empty cell', () => {
+  test('should infer boolean type for a supposed boolean column when empty cells convert to null, and text when preserved', () => {
     const mockData3 = [
       { name: 'bob', height: '161.72', isRetired: 'false' },
       { name: 'bob', height: '161.72', isRetired: 'true' },
       { name: 'bob', height: '161.72', isRetired: null },
       { name: 'bob', height: '161.72', isRetired: '' },
     ]
-    const type3 = inferColumnType('isRetired', mockData3)
-    expect(type3).toBe('bool')
+    expect(inferColumnType('isRetired', mockData3, true)).toBe('bool')
+    expect(inferColumnType('isRetired', mockData3, false)).toBe('text')
+  })
+  test('should infer numeric columns as text when empty strings are preserved instead of converted to null', () => {
+    const mockData = [
+      { name: 'bob', age: '42' },
+      { name: 'jane', age: '' },
+    ]
+    expect(inferColumnType('age', mockData, true)).toBe('int8')
+    expect(inferColumnType('age', mockData, false)).toBe('text')
   })
   test('should default column type to text when the first cell is an empty string', () => {
     const mockData = [
@@ -107,6 +115,17 @@ describe('SpreadsheetImport.utils: parseSpreadsheetText', () => {
     expect((rows[1] as SampleRow).age).toBe('30')
     expect((rows[1] as SampleRow).city).toBe('')
     expect((previewRows[0] as SampleRow).age).toBe('')
+  })
+
+  test('infers compatible column types from emptyStringAsNullHeaders while keeping rows raw', async () => {
+    const csv = `id,active\n1,true\n2,`
+    const asNull = await parseSpreadsheetText({ text: csv, emptyStringAsNullHeaders: undefined })
+    expect(asNull.columnTypeMap).toEqual({ id: 'int8', active: 'bool' })
+    expect(asNull.rows[1]).toEqual({ id: '2', active: '' })
+
+    const preserved = await parseSpreadsheetText({ text: csv, emptyStringAsNullHeaders: [] })
+    expect(preserved.columnTypeMap).toEqual({ id: 'int8', active: 'text' })
+    expect(preserved.rows[1]).toEqual({ id: '2', active: '' })
   })
 
   test('should return correct headers regardless of emptyStringAsNullHeaders', async () => {
