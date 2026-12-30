@@ -5,7 +5,7 @@ import {
   type WriteSqlFragment,
 } from '@supabase/pg-meta'
 import { DEFAULT_PLATFORM_APPLICATION_NAME } from '@supabase/pg-meta/src/constants'
-import { useMutation, useQueryClient, type QueryKey } from '@tanstack/react-query'
+import { useMutation, useQueryClient, type QueryKey, type QueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 
 import {
@@ -272,6 +272,27 @@ export async function executeSql<T = any>(
 
 type ExecuteSqlData = Awaited<ReturnType<typeof executeSql<any[]>>>
 
+/** Refetches the project's cached data if the SQL looks like it changed the database's structure. */
+export async function invalidateProjectQueriesAfterSql(
+  queryClient: QueryClient,
+  projectRef: string,
+  sql: string
+) {
+  const sqlLower = sql.toLowerCase()
+  const isMutationSQL =
+    sqlLower.includes('create ') || sqlLower.includes('alter ') || sqlLower.includes('drop ')
+  if (!isMutationSQL) return
+
+  const databaseRelatedKeys = queryClient
+    .getQueryCache()
+    .findAll({ queryKey: ['projects', projectRef] })
+    .map((x) => x.queryKey)
+    .filter((x) => !INVALIDATION_KEYS_IGNORE.some((a) => x.includes(a)))
+  await Promise.all(
+    databaseRelatedKeys.map((key) => queryClient.invalidateQueries({ queryKey: key }))
+  )
+}
+
 export const useExecuteSqlMutation = ({
   onSuccess,
   onError,
@@ -310,18 +331,8 @@ export const useExecuteSqlMutation = ({
       }
 
       // [Joshen] Default to false for now, only used for SQL editor to dynamically invalidate
-      const sqlLower = sql.toLowerCase()
-      const isMutationSQL =
-        sqlLower.includes('create ') || sqlLower.includes('alter ') || sqlLower.includes('drop ')
-      if (contextualInvalidation && projectRef && isMutationSQL) {
-        const databaseRelatedKeys = queryClient
-          .getQueryCache()
-          .findAll({ queryKey: ['projects', projectRef] })
-          .map((x) => x.queryKey)
-          .filter((x) => !INVALIDATION_KEYS_IGNORE.some((a) => x.includes(a)))
-        await Promise.all(
-          databaseRelatedKeys.map((key) => queryClient.invalidateQueries({ queryKey: key }))
-        )
+      if (contextualInvalidation && projectRef) {
+        await invalidateProjectQueriesAfterSql(queryClient, projectRef, sql)
       }
       await onSuccess?.(data, variables, context)
     },
