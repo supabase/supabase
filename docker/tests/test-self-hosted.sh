@@ -254,6 +254,19 @@ fi
 
 section "REST"
 expect "Read the API description" 200 "$(as_admin "$url/rest/v1/")" rest
+# Apps query tables on another route than the API description. Which tables a
+# stack has is not known here, so this asks for one that is not there, and the
+# answer has to be PostgREST's own, for that name. PostgREST before version 13
+# passes on the database's code for it.
+status=$(as_client "$url/rest/v1/$name?select=*")
+if [ "$status" = "404" ] && jq -e --arg name "$name" \
+    '(.code == "PGRST205" or .code == "42P01") and (.message | contains($name))' \
+    "$tmp/body" >/dev/null 2>&1; then
+    passed "Ask for a table that is not there"
+else
+    failed "Ask for a table that is not there" "HTTP $status, or not PostgREST's answer" \
+        "sh run.sh logs api-gw rest"
+fi
 expect "A request without a key is refused" 401 "$(request "$url/rest/v1/")" api-gw
 
 section "Storage"
