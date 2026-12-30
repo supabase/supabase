@@ -42,10 +42,10 @@ export function filterOAuthApps({
   registrationTypes = [],
   clientTypes = [],
 }: FilterOAuthAppsParams): OAuthClient[] {
+  const searchLower = searchString?.trim().toLowerCase()
+
   return apps.filter((app) => {
-    // Filter by search string
-    if (searchString) {
-      const searchLower = searchString.toLowerCase()
+    if (searchLower) {
       const matchesName = app.client_name?.toLowerCase().includes(searchLower) ?? false
       const matchesClientId = app.client_id?.toLowerCase().includes(searchLower) ?? false
       if (!matchesName && !matchesClientId) {
