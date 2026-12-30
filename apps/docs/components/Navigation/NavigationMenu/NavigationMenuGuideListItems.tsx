@@ -3,6 +3,7 @@ import {
   NavSectionContent,
   NavSectionList,
 } from '~/components/Navigation/NavSection'
+import { scrollIntoViewRef } from '~/components/Navigation/NavigationMenu/DocsSidebarNav.utils'
 import { listsPage } from '~/components/Navigation/NavigationMenu/navTree'
 import { useTheme } from 'next-themes'
 import Image from 'next/legacy/image'
@@ -42,10 +43,6 @@ function groupLinks(item: NavAccordionItem): Array<{ name: string; url: string }
       ...(child.url && child.name ? [{ name: child.name, url: child.url }] : []),
       ...groupLinks(child),
     ])
-}
-
-const scrollIntoViewRef = (node: HTMLElement | null) => {
-  node?.scrollIntoView({ block: 'nearest', behavior: 'instant' })
 }
 
 const LinkContainer = ({ url, isCurrent, className, children }: LinkContainerProps) => {

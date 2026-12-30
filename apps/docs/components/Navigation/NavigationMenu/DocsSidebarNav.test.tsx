@@ -19,7 +19,13 @@ vi.mock('next/navigation', () => ({
   usePathname: () => navigation.pathname,
 }))
 
-const LevelDepth = () => <p>{`depth ${useDocsSidebarNav().stack.length}`}</p>
+const LevelPath = () => {
+  const labels = useDocsSidebarNav().stack.map((level) => {
+    if (level.kind === 'sections') return 'Home'
+    return level.kind === 'section' ? level.section.label : level.item.label
+  })
+  return <p>{labels.join(' > ')}</p>
+}
 
 const sidebar = (
   menuId = getListedMenuId({ pathname: navigation.pathname, navItems: NavItems })
@@ -27,7 +33,7 @@ const sidebar = (
   <DocsSidebarNavProvider menuId={menuId}>
     <DocsSidebarNavTop />
     <DocsSidebarNav>page tree</DocsSidebarNav>
-    <LevelDepth />
+    <LevelPath />
   </DocsSidebarNavProvider>
 )
 
@@ -40,6 +46,7 @@ describe('DocsSidebarNav', () => {
   })
 
   beforeEach(() => {
+    Element.prototype.scrollIntoView ??= () => {}
     navigation.pathname = '/guides/database/overview'
   })
 
@@ -48,7 +55,7 @@ describe('DocsSidebarNav', () => {
 
     renderSidebar(MenuId.Contributing)
 
-    expect(screen.getByText('depth 1')).toBeTruthy()
+    expect(screen.getByText('Home')).toBeTruthy()
     expect(screen.queryByRole('navigation', { name: 'Sidebar levels' })).toBeNull()
   })
 
@@ -57,12 +64,14 @@ describe('DocsSidebarNav', () => {
     vi.useFakeTimers()
 
     renderSidebar(MenuId.Contributing)
-    fireEvent.pointerMove(screen.getByRole('button', { name: 'Products' }), {
+    fireEvent.pointerMove(screen.getByRole('button', { name: 'Develop and deploy' }), {
       pointerType: 'mouse',
     })
     act(() => vi.advanceTimersByTime(1000))
 
-    expect(screen.getByRole('link', { name: 'Auth' }).getAttribute('href')).toBe('/guides/auth')
+    expect(screen.getByRole('link', { name: 'AI tools' }).getAttribute('href')).toBe(
+      '/guides/ai-tools'
+    )
   })
 
   it('opens no product card on keyboard focus', () => {
@@ -70,10 +79,10 @@ describe('DocsSidebarNav', () => {
     vi.useFakeTimers()
 
     renderSidebar(MenuId.Contributing)
-    act(() => screen.getByRole('button', { name: 'Products' }).focus())
+    act(() => screen.getByRole('button', { name: 'Develop and deploy' }).focus())
     act(() => vi.advanceTimersByTime(1000))
 
-    expect(screen.queryByRole('link', { name: 'Auth' })).toBeNull()
+    expect(screen.queryByRole('link', { name: 'AI tools' })).toBeNull()
   })
 
   it('announces no menu on a section row, because a click opens the level of the section', () => {
@@ -81,19 +90,21 @@ describe('DocsSidebarNav', () => {
 
     renderSidebar(MenuId.Contributing)
 
-    expect(screen.getByRole('button', { name: 'Products' }).hasAttribute('aria-expanded')).toBe(
-      false
-    )
+    expect(
+      screen.getByRole('button', { name: 'Develop and deploy' }).hasAttribute('aria-expanded')
+    ).toBe(false)
   })
 
-  it('lists Reference with the other sections and opens it with a way back', () => {
+  it.each([
+    ['Products', 'Auth'],
+    ['Reference', 'JavaScript'],
+  ])('shows the links of %s on landing under a label that is not a control', (section, link) => {
     navigation.pathname = '/'
 
     renderSidebar(MenuId.Contributing)
-    fireEvent.click(screen.getByRole('button', { name: 'Reference' }))
 
-    expect(screen.getByRole('button', { name: 'Reference, back to Home' })).toBeTruthy()
-    expect(screen.getByRole('link', { name: 'JavaScript' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: link })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: section })).toBeNull()
   })
 
   it('opens the levels of the page, with an overview link its tree leaves out', () => {
@@ -101,9 +112,7 @@ describe('DocsSidebarNav', () => {
 
     renderSidebar()
 
-    expect(
-      screen.getByRole('button', { name: 'Local development and CLI, back to Develop and deploy' })
-    ).toBeTruthy()
+    expect(screen.getByText('Home > Develop and deploy > Local development and CLI')).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Overview' }).getAttribute('href')).toBe(
       '/guides/local-development'
     )
@@ -134,43 +143,39 @@ describe('DocsSidebarNav', () => {
 
     renderSidebar()
 
-    expect(
-      screen.getByRole('button', { name: 'Backups and upgrades, back to Run and manage' })
-    ).toBeTruthy()
+    expect(screen.getByText('Home > Run and manage > Backups and upgrades')).toBeTruthy()
   })
 
   it.each([
-    ['/guides/realtime/broadcast', 'Realtime, back to Products'],
-    ['/guides/graphql/views', 'REST and GraphQL APIs, back to Products'],
-    ['/guides/observability/cli-logs', 'Logs and monitoring, back to Run and manage'],
-    ['/guides/observability/log-drains', 'Logs and monitoring, back to Run and manage'],
-    ['/guides/iac/terraform', 'Infrastructure as code, back to Develop and deploy'],
-  ])('opens the product whose tree holds %s', (pathname, backButtonName) => {
+    ['/guides/realtime/broadcast', 'Home > Realtime'],
+    ['/guides/graphql/views', 'Home > REST and GraphQL APIs'],
+    ['/guides/observability/cli-logs', 'Home > Run and manage > Logs and monitoring'],
+    ['/guides/observability/log-drains', 'Home > Run and manage > Logs and monitoring'],
+    ['/guides/iac/terraform', 'Home > Develop and deploy > Infrastructure as code'],
+  ])('opens the product whose tree holds %s', (pathname, levelPath) => {
     navigation.pathname = pathname
 
     renderSidebar()
 
-    expect(screen.getByRole('button', { name: backButtonName })).toBeTruthy()
+    expect(screen.getByText(levelPath)).toBeTruthy()
   })
 
   it.each([
-    ['/guides/database/replication/read-replicas', 'Database, back to Products'],
-    ['/guides/api/rest/generating-types', 'Local development and CLI, back to Develop and deploy'],
-  ])('opens %s in the section whose tree lists it', (pathname, backButtonName) => {
+    ['/guides/database/replication/read-replicas', 'Home > Database'],
+    ['/guides/api/rest/generating-types', 'Home > Develop and deploy > Local development and CLI'],
+  ])('opens %s in the section whose tree lists it', (pathname, levelPath) => {
     navigation.pathname = pathname
 
     renderSidebar()
 
-    expect(screen.getByRole('button', { name: backButtonName })).toBeTruthy()
+    expect(screen.getByText(levelPath)).toBeTruthy()
   })
 
   it('marks only the product of the page as current when products share a path', () => {
     navigation.pathname = '/guides/platform/backups'
 
     renderSidebar()
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Backups and upgrades, back to Run and manage' })
-    )
+    fireEvent.click(screen.getByRole('button', { name: 'Back to Run and manage' }))
 
     const currentLinks = screen
       .getAllByRole('link')
@@ -180,11 +185,11 @@ describe('DocsSidebarNav', () => {
 
   it('keeps the level when a modified click opens a product in another tab', () => {
     renderSidebar()
-    fireEvent.click(screen.getByRole('button', { name: 'Database, back to Products' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Back to Products' }))
 
     fireEvent.click(screen.getByRole('link', { name: 'Auth' }), { metaKey: true })
 
-    expect(screen.getByRole('button', { name: 'Products, back to Home' })).toBeTruthy()
+    expect(screen.getByText('Home')).toBeTruthy()
   })
 
   it('links the resources home when the tree lists only the glossary', () => {
@@ -202,17 +207,17 @@ describe('DocsSidebarNav', () => {
 
     renderSidebar()
 
-    expect(screen.getByRole('button', { name: 'Resources, back to Home' })).toBeTruthy()
+    expect(screen.getByText('Home > Resources')).toBeTruthy()
   })
 
   it('opens the levels of the new page after browsing away from the last one', () => {
     const { rerender } = renderSidebar()
-    fireEvent.click(screen.getByRole('button', { name: 'Database, back to Products' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Back to Products' }))
 
     navigation.pathname = '/guides/auth'
     rerender(sidebar())
 
-    expect(screen.getByRole('button', { name: 'Auth, back to Products' })).toBeTruthy()
+    expect(screen.getByText('Home > Auth')).toBeTruthy()
   })
 
   it('adds no overview link when the tree already lists the home page', () => {
@@ -223,31 +228,46 @@ describe('DocsSidebarNav', () => {
     expect(screen.queryByRole('link', { name: 'Overview' })).toBeNull()
   })
 
-  it('goes back one level and names the level it goes to', () => {
+  it('names the level that the back link goes to', () => {
+    navigation.pathname = '/guides/local-development'
+
     renderSidebar()
+    fireEvent.click(screen.getByRole('button', { name: 'Back to Develop and deploy' }))
 
-    fireEvent.click(screen.getByRole('button', { name: 'Database, back to Products' }))
-
-    expect(screen.getByText('depth 2')).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Products, back to Home' })).toBeTruthy()
+    expect(screen.getByText('Home > Develop and deploy')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Back to Home' })).toBeTruthy()
   })
 
-  it('keeps keyboard focus in the sidebar when the focused back button goes away', () => {
+  it('goes back to the section of a product that a hover card opened', () => {
+    navigation.pathname = '/'
+    vi.useFakeTimers()
+
+    renderSidebar(MenuId.Contributing)
+    fireEvent.pointerMove(screen.getByRole('button', { name: 'Run and manage' }), {
+      pointerType: 'mouse',
+    })
+    act(() => vi.advanceTimersByTime(1000))
+    fireEvent.click(screen.getByRole('link', { name: 'Backups and upgrades' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Back to Run and manage' }))
+
+    expect(screen.getByText('Home > Run and manage')).toBeTruthy()
+  })
+
+  it('moves keyboard focus to the current row when the focused back button goes away', () => {
     renderSidebar()
-    fireEvent.click(screen.getByRole('button', { name: 'Database, back to Products' }))
-    const backButton = screen.getByRole('button', { name: 'Products, back to Home' })
+    const backButton = screen.getByRole('button', { name: 'Back to Products' })
 
     backButton.focus()
     fireEvent.click(backButton)
 
     expect(backButton.isConnected).toBe(false)
-    expect(document.activeElement).not.toBe(document.body)
+    expect(document.activeElement).toBe(screen.getByRole('link', { name: 'Database' }))
   })
 
   it('links a product row to its overview and opens its pages', () => {
     renderSidebar()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Database, back to Products' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Back to Products' }))
     const authRow = screen.getByRole('link', { name: 'Auth' })
     fireEvent.click(authRow)
 
@@ -255,14 +275,14 @@ describe('DocsSidebarNav', () => {
     expect(screen.getByRole('link', { name: 'Password-based' })).toBeTruthy()
   })
 
-  it('opens reference pages on the reference list with a way back to the sections', () => {
-    navigation.pathname = '/reference/javascript'
+  it.each(['/reference', '/reference/javascript'])('keeps %s on the root list', (pathname) => {
+    navigation.pathname = pathname
 
     renderSidebar()
 
-    expect(screen.getByText('depth 2')).toBeTruthy()
+    expect(screen.getByText('Home')).toBeTruthy()
     expect(screen.getByRole('link', { name: 'JavaScript' })).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Reference, back to Home' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Database' })).toBeTruthy()
   })
 
   it.each([
@@ -282,12 +302,13 @@ describe('DocsSidebarNav', () => {
     }
   )
 
-  it('opens a reference with its nav in the sidebar as a level under the reference list', () => {
+  it('opens a reference with its nav in the sidebar as a level under the root list', () => {
     navigation.pathname = '/reference/api/introduction'
 
     renderSidebar(MenuId.RefApi)
 
-    expect(screen.getByRole('button', { name: 'Management API, back to Reference' })).toBeTruthy()
+    expect(screen.getByText('Home > Management API')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Back to Reference' })).toBeTruthy()
     expect(screen.getByText('page tree')).toBeTruthy()
     expect(screen.queryByRole('link', { name: 'JavaScript' })).toBeNull()
   })

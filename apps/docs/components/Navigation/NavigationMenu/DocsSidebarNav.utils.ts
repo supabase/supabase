@@ -5,3 +5,7 @@ export const isActiveHref = (href: string | undefined, pathname: string): boolea
 }
 
 export const isReferencePath = (pathname: string): boolean => isActiveHref('/reference', pathname)
+
+export const scrollIntoViewRef = (node: HTMLElement | null): void => {
+  node?.scrollIntoView({ block: 'nearest', behavior: 'instant' })
+}

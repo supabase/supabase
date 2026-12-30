@@ -16,7 +16,6 @@ export interface DocsSidebarNavState {
   additionalNavItems: Record<string, Partial<NavMenuSection>[]> | undefined
   onLevelOpen: (level: SidebarLevel) => void
   onLevelJump: (index: number) => void
-  onSectionSelect: (href: string) => void
   levelChangeRef: RefCallback<HTMLElement>
 }
 
