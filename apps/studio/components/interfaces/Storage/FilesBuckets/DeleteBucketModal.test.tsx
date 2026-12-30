@@ -2,6 +2,7 @@ import { faker } from '@faker-js/faker'
 import { createRootRoute, createRoute } from '@tanstack/react-router'
 import { fireEvent, screen, waitFor } from '@testing-library/dom'
 import userEvent from '@testing-library/user-event'
+import { http, HttpResponse } from 'msw'
 import { useState } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -9,7 +10,7 @@ import { DeleteBucketModal } from './DeleteBucketModal'
 import { ProjectContextProvider } from '@/components/layouts/ProjectLayout/ProjectContext'
 import { Bucket } from '@/data/storage/buckets-query'
 import { createTestRouter, customRender } from '@/tests/lib/custom-render'
-import { addAPIMock } from '@/tests/lib/msw'
+import { addAPIMock, mswServer } from '@/tests/lib/msw'
 
 // Use the real `useParams` (backed by the TanStack test router) instead of the global stub, so the
 // modal sees the `bucketId` of the current URL.
@@ -162,5 +163,52 @@ describe(`DeleteBucketModal`, () => {
       expect(router.state.location.href).toStrictEqual(`/project/default/storage/files`)
     )
     expect(onClose).not.toHaveBeenCalled()
+  })
+
+  it(`keeps a policy that was extended to another bucket after it was cached`, async () => {
+    const policy = {
+      action: `PERMISSIVE`,
+      command: `SELECT`,
+      schema: `storage`,
+      table: `objects`,
+      table_id: 1,
+      roles: [`public`],
+      definition: `(bucket_id = 'test'::text)`,
+      check: null,
+    }
+    let extendedDefinition = policy.definition
+    let policyReads = 0
+    const drops: string[] = []
+
+    mswServer.use(
+      http.post(`*/platform/pg-meta/:ref/query`, async ({ request }) => {
+        const { query } = (await request.json()) as { query: string }
+        if (/drop policy/i.test(query)) {
+          drops.push(query)
+          return HttpResponse.json([])
+        }
+        policyReads++
+        return HttpResponse.json([
+          { ...policy, id: 1, name: `shared read`, definition: extendedDefinition },
+          { ...policy, id: 2, name: `own read` },
+        ])
+      })
+    )
+
+    customRender(<Page onClose={vi.fn()} />, {
+      router: createStorageRouter(`/project/default/storage/files`),
+    })
+
+    await userEvent.click(screen.getByRole(`button`, { name: `Open` }))
+    await screen.findByRole(`dialog`)
+    await waitFor(() => expect(policyReads).toBe(1))
+    extendedDefinition = `(bucket_id = ANY (ARRAY['test'::text, 'other'::text]))`
+
+    await userEvent.type(screen.getByPlaceholderText(`Type bucket name`), bucket.id)
+    fireEvent.click(screen.getByRole(`button`, { name: `Delete bucket` }))
+
+    await waitFor(() => expect(drops).not.toHaveLength(0))
+    expect(drops).toHaveLength(1)
+    expect(drops[0]).toContain(`own read`)
   })
 })
