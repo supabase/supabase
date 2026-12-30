@@ -15,6 +15,7 @@ import {
 import { Input } from 'ui-patterns/DataInputs/Input'
 import { ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
 
+import { onSearchInputEscape } from '@/lib/keyboard'
 import { EMPTY_ARR } from '@/lib/void'
 
 interface FilterPopoverProps<T, ValueType extends keyof T = keyof T> {
@@ -87,6 +88,7 @@ export const FilterPopover = <T extends Record<string, any>, ValueType extends k
   groups,
   renderLabel,
 }: FilterPopoverProps<T, ValueType>) => {
+  const searchRef = useRef<HTMLInputElement>(null)
   const [open, setOpen] = useState(false)
   const [selectedOptions, setSelectedOptions] = useState<Array<T[ValueType]>>([])
 
@@ -218,6 +220,9 @@ export const FilterPopover = <T extends Record<string, any>, ValueType extends k
       <PopoverContent
         className={cn('p-0', search !== undefined ? 'w-64' : 'w-44', className)}
         align="start"
+        onEscapeKeyDown={(event) => {
+          if (event.target === searchRef.current) event.preventDefault()
+        }}
       >
         <div className="border-b border-overlay bg-surface-200 rounded-t pb-1 px-3">
           <span className="text-xs text-foreground-light">
@@ -226,8 +231,10 @@ export const FilterPopover = <T extends Record<string, any>, ValueType extends k
         </div>
         {search !== undefined && (
           <Input
+            ref={searchRef}
             size="tiny"
             value={search}
+            onKeyDown={onSearchInputEscape(search, setSearch)}
             onChange={(e) => {
               if (!!setSearch) setSearch(e.target.value)
             }}

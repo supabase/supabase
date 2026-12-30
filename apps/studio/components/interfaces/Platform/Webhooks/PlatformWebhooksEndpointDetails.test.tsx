@@ -301,6 +301,33 @@ describe('PlatformWebhooksEndpointDetails', () => {
     expect(screen.queryByRole('checkbox', { name: 'v1.project.paused' })).not.toBeInTheDocument()
   })
 
+  it('clears the event search on Escape without discarding pending selections', async () => {
+    const user = userEvent.setup()
+    const onFiltersChange = vi.fn()
+    renderComponent({ onFiltersChange })
+
+    await user.click(screen.getByRole('button', { name: 'Event' }))
+    await user.click(screen.getByRole('checkbox', { name: 'v1.project.paused' }))
+    const search = screen.getByPlaceholderText('Search events')
+    await user.click(search)
+    await user.paste('restart')
+    expect(screen.queryByRole('checkbox', { name: 'v1.project.paused' })).not.toBeInTheDocument()
+
+    await user.keyboard('{Escape}')
+
+    expect(search).toHaveFocus()
+    expect(search).toHaveValue('')
+
+    await user.keyboard('{Escape}')
+    expect(search).not.toHaveFocus()
+    expect(screen.getByRole('checkbox', { name: 'v1.project.paused' })).toBeChecked()
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    expect(onFiltersChange).toHaveBeenCalledWith({
+      ...DEFAULT_DELIVERY_FILTERS,
+      eventType: ['v1.project.paused'],
+    })
+  })
+
   it('shows which page the deliveries are from', () => {
     renderComponent({ pageNumber: 3, hasPreviousPage: true })
 
