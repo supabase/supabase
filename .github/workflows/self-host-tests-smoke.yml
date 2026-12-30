@@ -23,7 +23,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        config: [default, logs, kong, rustfs, kong-rustfs, pgbouncer]
+        config: [default, logs, kong, rustfs, kong-rustfs, pgbouncer, caddy, nginx]
 
     env:
       # The tests that need Docker fail when they can't run, and are not skipped
@@ -63,7 +63,15 @@ jobs:
           sh utils/generate-keys.sh --update-env >/dev/null
           sh utils/add-new-auth-keys.sh --update-env >/dev/null
 
+      - name: Lower Supavisor's limit of open files
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd docker
+          yq -i '.services.supavisor.environment.RLIMIT_NOFILE=1024' docker-compose.yml
+
       - name: Start self-hosted Supabase
+        if: matrix.config != 'caddy' && matrix.config != 'nginx'
         shell: bash
         env:
           CONFIG: ${{ matrix.config }}
@@ -72,12 +80,20 @@ jobs:
         run: |
           set -euo pipefail
           cd docker
-          yq -i '.services.supavisor.environment.RLIMIT_NOFILE=1024' docker-compose.yml
           if [ "$CONFIG" != default ]; then
             IFS=- read -r -a overrides <<<"$CONFIG"
             sh run.sh config add "${overrides[@]}"
           fi
           docker compose up --quiet-pull --wait --wait-timeout 180
+
+      - name: Start self-hosted Supabase behind a reverse proxy
+        if: matrix.config == 'caddy' || matrix.config == 'nginx'
+        env:
+          PROXY: ${{ matrix.config }}
+        # Starts the stack with the proxy at https://localhost, and adds the
+        # proxy's CA to the environment of the later steps as
+        # NODE_EXTRA_CA_CERTS.
+        run: sh e2e/self-hosted/scripts/setup-proxy.sh "$PROXY"
 
       - name: Run container log tests
         shell: bash
@@ -90,6 +106,9 @@ jobs:
         shell: bash
         # The script that users run on their own server. It runs before the
         # suite, which restarts a container in the default config.
+        env:
+          # Behind a proxy, curl needs the proxy's CA. Empty in other configs.
+          CURL_CA_BUNDLE: ${{ env.NODE_EXTRA_CA_CERTS }}
         run: |
           set -euo pipefail
           cd docker
