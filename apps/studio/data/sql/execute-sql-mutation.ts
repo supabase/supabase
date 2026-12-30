@@ -272,16 +272,16 @@ export async function executeSql<T = any>(
 
 type ExecuteSqlData = Awaited<ReturnType<typeof executeSql<any[]>>>
 
+// Comments are included because they show as table, column and function descriptions
+const SCHEMA_CHANGE_SQL = /\b(create|alter|drop|comment\s+on)\b/i
+
 /** Refetches the project's cached data if the SQL looks like it changed the database's structure. */
 export async function invalidateProjectQueriesAfterSql(
   queryClient: QueryClient,
   projectRef: string,
   sql: string
 ) {
-  const sqlLower = sql.toLowerCase()
-  const isMutationSQL =
-    sqlLower.includes('create ') || sqlLower.includes('alter ') || sqlLower.includes('drop ')
-  if (!isMutationSQL) return
+  if (!SCHEMA_CHANGE_SQL.test(sql)) return
 
   const databaseRelatedKeys = queryClient
     .getQueryCache()
