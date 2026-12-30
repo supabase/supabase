@@ -35,10 +35,7 @@ export const FreeMicroUpgradeSuggestion = ({
       title="Your project is eligible for a free compute upgrade"
     >
       Your plan includes an upgrade from Nano to Micro compute at no additional costs, which doubles
-      the memory.{' '}
-      <InlineLink href={`${getInfrastructurePath(projectRef)}?upgrade=micro`}>
-        Upgrade to Micro
-      </InlineLink>
+      the memory. <InlineLink href={getInfrastructurePath(projectRef)}>Upgrade to Micro</InlineLink>
       .
     </Admonition>
   )
