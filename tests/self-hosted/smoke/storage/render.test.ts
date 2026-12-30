@@ -33,13 +33,9 @@ interface Served {
   size?: string
 }
 
-/**
- * A refusal by Storage. A number is the status Storage decides on itself.
- * `'4xx'` is for a source that imgproxy can't read, where the exact status
- * is Storage's reading of imgproxy's answer.
- */
+/** A refusal by Storage: the status that Storage puts into the body of its answer. */
 interface Refused {
-  refused: 400 | 404 | '4xx'
+  refused: 400 | 404
 }
 
 /** Either answer is right. Which one a stack gives is in the results file. */
@@ -66,7 +62,7 @@ interface RenderCase {
 }
 
 const image = (format: ImageFormat, size?: string): Served => ({ format, size })
-const refused = (status: 400 | 404 | '4xx'): Refused => ({ refused: status })
+const refused = (status: 400 | 404): Refused => ({ refused: status })
 
 // `Accept` as one of the names in a `Vary` header, not as the start of another name.
 const VARIES_BY_ACCEPT = { vary: /(^|,)\s*accept\s*(,|$)/i }
@@ -210,21 +206,25 @@ const CASES: Record<string, RenderCase[]> = {
   'what Storage refuses': [
     { object: 'missing.jpg', query: 'width=100', expected: refused(404) },
     { object: JPEG, query: 'width=100&resize=crop', expected: refused(400) },
-    // The file is not an image, which is for the client to mend: a 4xx.
-    { object: 'broken.jpg', query: 'width=100', expected: refused('4xx') },
-    // 20 megapixels, above the limit for a source in the compose file
+    // imgproxy can't render the next two sources, and Storage answers for it
+    // with its own 400. Another status means that imgproxy refused for
+    // another reason. broken.jpg is not an image. 20mp.png has 20 megapixels,
+    // above the limit for a source in the compose file
     // (IMGPROXY_MAX_SRC_RESOLUTION).
-    { object: '20mp.png', query: 'width=100', expected: refused('4xx') },
+    { object: 'broken.jpg', query: 'width=100', expected: refused(400) },
+    { object: '20mp.png', query: 'width=100', expected: refused(400) },
   ],
 
-  // On the file backend, Storage before 1.112.13 refuses the request and later
-  // versions serve it (https://github.com/supabase/storage/issues/1641). An S3
-  // backend serves it with any version.
+  // imgproxy takes what follows an @ in the name of a local source for an
+  // output format. On the file backend, Storage before 1.112.13 passes the
+  // name on as it is and answers with its 404, and later versions serve the
+  // image (https://github.com/supabase/storage/issues/1641). An S3 backend
+  // serves it with any version.
   'a name with an @': [
     {
       object: 'avatar@2x.png',
       query: 'width=50',
-      expected: { either: [image('png', '50x38'), refused('4xx')] },
+      expected: { either: [image('png', '50x38'), refused(404)] },
     },
   ],
 
@@ -316,15 +316,8 @@ function expectImage(response: GatewayResponse, { format, size }: Served): void 
 // Storage answers a refusal with HTTP 400 and puts its own status into the
 // body. An answer of the gateway has no such body.
 function expectRefused(response: GatewayResponse, { refused: status }: Refused): void {
-  const own = storageError(response).statusCode
-  if (status === '4xx') {
-    expect(response.status).toBeGreaterThanOrEqual(400)
-    expect(response.status).toBeLessThan(500)
-    expect(own).toMatch(/^4\d\d$/)
-  } else {
-    expect(response.status).toBe(400)
-    expect(own).toBe(String(status))
-  }
+  expect(response.status).toBe(400)
+  expect(storageError(response).statusCode).toBe(String(status))
 }
 
 describeWhen(need.service('storage'), need.service('imgproxy'))('image transformations', () => {
