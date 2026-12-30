@@ -255,7 +255,7 @@ export const CreateOrUpdateCustomProviderSheet = ({
           <div className="flex flex-row gap-3 items-center">
             <SheetClose
               className={cn(
-                'text-muted hover:text hover:opacity-100 focus-ring',
+                'text-muted hover:opacity-100 focus-ring',
                 'disabled:pointer-events-none data-[state=open]:bg-secondary'
               )}
             >
@@ -263,7 +263,7 @@ export const CreateOrUpdateCustomProviderSheet = ({
               <span className="sr-only">Close</span>
             </SheetClose>
             <SheetTitle className="truncate">
-              {isEditMode ? 'Update Custom Auth Provider' : 'Create Custom Auth Provider'}
+              {isEditMode ? 'Update custom auth provider' : 'Create custom auth provider'}
             </SheetTitle>
           </div>
         </SheetHeader>
@@ -337,7 +337,7 @@ export const CreateOrUpdateCustomProviderSheet = ({
             </SheetSection>
             <Separator />
             <SheetSection className="grow px-5 space-y-4">
-              <FormSectionLabel>OAuth Endpoints</FormSectionLabel>
+              <p className="text-sm">OAuth Endpoints</p>
               <FormField
                 control={form.control}
                 name="issuer"
