@@ -21,6 +21,7 @@ import { TimestampInfo } from 'ui-patterns/TimestampInfo'
 
 import { MigrationsEmptyState } from './MigrationsEmptyState'
 import { AlertError } from '@/components/ui/AlertError'
+import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { CodeEditor } from '@/components/ui/CodeEditor/CodeEditor'
 import { InlineLink } from '@/components/ui/InlineLink'
 import { TableRowNoResults } from '@/components/ui/TableRowNoResults'
@@ -116,6 +117,7 @@ export const Migrations = () => {
                           const versionDayjs = parseMigrationVersion(migration.version)
                           const label = formatMigrationVersionLabel(migration.version)
                           const insertedAt = versionDayjs ? versionDayjs.toISOString() : undefined
+                          const hasStatements = !!migration.statements?.length
 
                           return (
                             <TableRow key={migration.version}>
@@ -155,9 +157,20 @@ export const Migrations = () => {
                                 </Tooltip>
                               </TableCell>
                               <TableCell align="right">
-                                <Button onClick={() => setSelectedMigration(migration)}>
+                                <ButtonTooltip
+                                  disabled={!hasStatements}
+                                  onClick={() => setSelectedMigration(migration)}
+                                  tooltip={{
+                                    content: {
+                                      side: 'bottom',
+                                      text: hasStatements
+                                        ? undefined
+                                        : 'No SQL was recorded for this migration.',
+                                    },
+                                  }}
+                                >
                                   View migration SQL
-                                </Button>
+                                </ButtonTooltip>
                               </TableCell>
                             </TableRow>
                           )
@@ -196,8 +209,9 @@ export const Migrations = () => {
               id={selectedMigration?.version ?? ''}
               language="pgsql"
               value={
-                selectedMigration?.statements?.join(';\n') +
-                (selectedMigration?.statements?.length ? ';' : '')
+                selectedMigration?.statements?.length
+                  ? selectedMigration.statements.join(';\n') + ';'
+                  : ''
               }
             />
           </div>
