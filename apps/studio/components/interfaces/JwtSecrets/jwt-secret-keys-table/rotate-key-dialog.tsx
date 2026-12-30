@@ -16,6 +16,7 @@ import {
 
 import { algorithmLabels } from '../algorithm-details'
 import { statusColors } from '../jwt.constants'
+import { SdkVersionConfirmation } from './sdk-version-confirmation'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { useJWTSigningKeyUpdateMutation } from '@/data/jwt-signing-keys/jwt-signing-key-update-mutation'
 import { JWTSigningKey } from '@/data/jwt-signing-keys/jwt-signing-keys-query'
@@ -34,6 +35,10 @@ export function RotateKeyDialog({
 }) {
   const [isStandbyUnderstood, setStandbyUnderstood] = useState(false)
   const [isPreviouslyUsedUnderstood, setPreviouslyUsedUnderstood] = useState(false)
+  const [isSdkSupportConfirmed, setSdkSupportConfirmed] = useState(false)
+
+  const requiresSdkConfirmation =
+    standbyKey.algorithm === 'ES384' || standbyKey.algorithm === 'ES512'
 
   const updateGrant = useGrant('PATCH /v1/projects/{ref}/config/auth/signing-keys/{id}', {
     projectRef,
@@ -196,6 +201,14 @@ export function RotateKeyDialog({
             }}
           />
         </Label>
+
+        {requiresSdkConfirmation && (
+          <SdkVersionConfirmation
+            algorithm={standbyKey.algorithm}
+            isConfirmed={isSdkSupportConfirmed}
+            onConfirmedChange={setSdkSupportConfirmed}
+          />
+        )}
       </DialogSection>
       <DialogFooter>
         <ButtonTooltip
@@ -212,7 +225,12 @@ export function RotateKeyDialog({
               status: 'in_use',
             })
           }}
-          disabled={!updateGrant.grant || !isPreviouslyUsedUnderstood || !isStandbyUnderstood}
+          disabled={
+            !updateGrant.grant ||
+            !isPreviouslyUsedUnderstood ||
+            !isStandbyUnderstood ||
+            (requiresSdkConfirmation && !isSdkSupportConfirmed)
+          }
           loading={isPendingMutation}
           tooltip={{
             content: {

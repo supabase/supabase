@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import type { components } from 'api-types'
 import { toast } from 'sonner'
 
 import { JWTAlgorithm } from './jwt-signing-keys-query'
@@ -29,7 +30,8 @@ export async function createJWTSigningKey(payload: JWTSigningKeyCreateVariables)
       path: { ref: payload.projectRef },
     },
     body: {
-      algorithm: payload.algorithm,
+      // ES384 and ES512 are missing from the generated request type
+      algorithm: payload.algorithm as components['schemas']['CreateSigningKeyBody']['algorithm'],
       status: payload.status,
       ...(payload.private_jwk ? { private_jwk: payload.private_jwk } : null),
     },

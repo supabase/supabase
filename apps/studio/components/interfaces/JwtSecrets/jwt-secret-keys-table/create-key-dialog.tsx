@@ -28,6 +28,11 @@ import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 
 const RSA_JWK_REQUIRED_PROPERTIES = ['kty', 'n', 'e', 'p', 'q', 'd', 'dq', 'dp', 'qi']
 const EC_JWK_REQUIRED_PROPERTIES = ['kty', 'crv', 'x', 'y', 'd']
+const EC_CURVES: Partial<Record<JWTAlgorithm, string>> = {
+  ES256: 'P-256',
+  ES384: 'P-384',
+  ES512: 'P-521',
+}
 
 export const CreateKeyDialog = ({
   projectRef,
@@ -87,13 +92,13 @@ export const CreateKeyDialog = ({
           return `Incomplete RSA private key, required properties are: ${RSA_JWK_REQUIRED_PROPERTIES.join(', ')}`
         }
       }
-    } else if (newKeyAlgorithm === 'ES256') {
+    } else if (EC_CURVES[newKeyAlgorithm]) {
       if (jwk.kty !== 'EC') {
         return 'Private key must be of EC type'
       }
 
-      if (jwk.crv !== 'P-256') {
-        return 'EC private keys must use P-256 curve'
+      if (jwk.crv !== EC_CURVES[newKeyAlgorithm]) {
+        return `${newKeyAlgorithm} private keys must use the ${EC_CURVES[newKeyAlgorithm]} curve`
       }
 
       for (let prop of EC_JWK_REQUIRED_PROPERTIES) {
@@ -190,6 +195,8 @@ export const CreateKeyDialog = ({
                   Recommended
                 </Badge>
               </SelectItem>
+              <SelectItem value="ES384">ES384 (ECC)</SelectItem>
+              <SelectItem value="ES512">ES512 (ECC)</SelectItem>
               <SelectItem value="RS256">RS256 (RSA)</SelectItem>
               <SelectItem value="HS256">HS256 (Shared Secret)</SelectItem>
             </SelectContent>

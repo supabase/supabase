@@ -260,7 +260,7 @@ If editing or adding code, state your assumptions, ensure any code examples are 
 
         try {
           const { payload } = await jwtVerify(token, JWKS, {
-            algorithms: ['ES256', 'RS256', 'EdDSA'],
+            algorithms: ['ES256', 'ES384', 'ES512', 'RS256', 'EdDSA'],
             issuer: \`\${SUPABASE_URL}/auth/v1\`,
           });
         } catch {
