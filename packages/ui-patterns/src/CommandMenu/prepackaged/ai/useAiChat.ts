@@ -43,6 +43,21 @@ export function parseSourcesFromContent(content: string): {
   return { cleanedContent, sources }
 }
 
+/**
+ * Reads the code from an error response body, `{ error, data: { code } }`. sse.js puts the
+ * body of a failed request in the error event's `data`.
+ */
+function getErrorCode(err: unknown): string | undefined {
+  const body = (err as { data?: unknown } | undefined)?.data
+  if (typeof body !== 'string') return undefined
+  try {
+    const code = JSON.parse(body)?.data?.code
+    return typeof code === 'string' ? code : undefined
+  } catch {
+    return undefined
+  }
+}
+
 const messageReducer = (state: Message[], messageAction: MessageAction) => {
   let current = [...state]
   const { type } = messageAction
@@ -175,6 +190,10 @@ const useAiChat = ({
         setIsLoading?.(false)
         setIsResponding(false)
         setHasError(true)
+        const errorCode = getErrorCode(err)
+        if (errorCode) {
+          dispatchMessage({ type: 'update', index: currentMessageIndex, message: { errorCode } })
+        }
         // the next question starts a new pair, so its answer does not stream into this failed one
         setCurrentMessageIndex((index) => index + 2)
         onAnswerError?.({ durationMs: Math.round(performance.now() - startTime) })
