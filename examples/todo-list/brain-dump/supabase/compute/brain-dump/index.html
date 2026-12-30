@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <base href="/compute/v1/brain-dump/" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f6f7fb" />
+    <title>Brain Dump — a little room to think</title>
+    <link rel="stylesheet" href="./style.css" />
+    <script type="module" src="./app.js"></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="./" aria-label="Brain Dump home">
+        <svg class="brain" viewBox="0 0 52 52" fill="none" aria-hidden="true">
+          <path
+            d="M26 10c-5-7-15-2-14 5-9 0-11 12-5 16-4 9 7 16 13 11 2 4 6 3 6-1V10Zm0 0c5-7 15-2 14 5 9 0 11 12 5 16 4 9-7 16-13 11-2 4-6 3-6-1V10Z"
+            fill="#dbe5ff"
+            stroke="#315be8"
+            stroke-width="2.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+          <path
+            d="M12 15c-1 5 2 7 6 7m-11 9c3-4 6-4 9-2m24-14c1 5-2 7-6 7m11 9c-3-4-6-4-9-2M16 36c1-5 4-6 7-5m13 5c-1-5-4-6-7-5"
+            stroke="#315be8"
+            stroke-width="2.5"
+            stroke-linecap="round"
+          />
+          <path
+            d="m17 47 3-4m14 4-3-4"
+            stroke="#315be8"
+            stroke-width="2.5"
+            stroke-linecap="round"
+          />
+        </svg>
+        <span>brain dump<span class="brand-dot">.</span></span>
+      </a>
+      <div class="account">
+        <span id="mode-label" class="mode-label">Local demo</span
+        ><button id="account-button" class="button button-small button-outline" type="button">
+          Sign in <span aria-hidden="true">↗</span>
+        </button>
+      </div>
+    </header>
+    <main>
+      <section class="intro" aria-labelledby="page-title">
+        <time id="today-label" class="eyebrow"></time>
+        <h1 id="page-title">What’s on your mind?</h1>
+        <svg class="plane" viewBox="0 0 170 130" fill="none" aria-hidden="true">
+          <path
+            d="M5 107c45 13 63-28 41-31-22-3-11 37 32 17 20-9 29-24 34-40"
+            stroke="#6382ed"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-dasharray="5 6"
+          />
+          <path
+            d="m91 29 60-13-24 54-10-25-26-16Z"
+            fill="#e0e8ff"
+            stroke="#315be8"
+            stroke-width="2.5"
+            stroke-linejoin="round"
+          />
+          <path
+            d="m117 45 34-29-43 22m9 7-8 12-1-19"
+            stroke="#315be8"
+            stroke-width="2.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+          <path
+            d="m80 14-4-8m83 34 8 2m-30 43 2 7"
+            stroke="#96acf4"
+            stroke-width="2"
+            stroke-linecap="round"
+          />
+        </svg>
+      </section>
+      <div id="notice" class="notice" role="status" hidden></div>
+      <form id="composer" class="composer">
+        <label class="sr-only" for="thoughts">Things you want to get done</label>
+        <textarea
+          id="thoughts"
+          rows="3"
+          maxlength="3000"
+          placeholder="Email Maya the proposal&#10;Book a table for Friday&#10;Go for a walk"
+          required
+        ></textarea>
+        <div class="composer-bottom">
+          <div class="composer-options">
+            <label class="compact-field"
+              ><span class="sr-only">Due date</span
+              ><input id="due-date" type="date" aria-label="Due date"
+            /></label>
+            <label class="compact-field priority-control"
+              ><svg class="field-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M5 21V4m0 1c5-5 9 5 14 0v10c-5 5-9-5-14 0" /></svg
+              ><select id="priority" aria-label="Task priority">
+                <option value="medium">Medium priority</option>
+                <option value="low">Low priority</option>
+                <option value="high">High priority</option>
+              </select></label
+            >
+          </div>
+          <button id="add-button" class="button button-primary" type="submit">
+            <span aria-hidden="true">+</span> Add task
+          </button>
+        </div>
+        <div class="ai-option">
+          <label
+            ><input id="use-ai" type="checkbox" /><span class="ai-star" aria-hidden="true">✧</span>
+            Help me break it down</label
+          ><span id="ai-caption">Optional AI · review before adding</span>
+        </div>
+      </form>
+      <p class="composer-hint">
+        <span aria-hidden="true">↵</span> One task per line. <kbd id="shortcut-label">⌘</kbd
+        ><kbd>Enter</kbd> to add.
+      </p>
+      <section class="tasks-section" aria-labelledby="tasks-heading">
+        <div class="tasks-title">
+          <h2 id="tasks-heading">My tasks<span id="task-count" class="count">0</span></h2>
+          <span id="progress-label" class="progress-label"></span>
+        </div>
+        <div class="task-toolbar">
+          <div class="filters" role="group" aria-label="Filter tasks">
+            <button type="button" class="filter active" data-filter="all" aria-pressed="true">
+              All <span id="all-count">0</span></button
+            ><button type="button" class="filter" data-filter="active" aria-pressed="false">
+              To do <span id="active-count">0</span></button
+            ><button type="button" class="filter" data-filter="completed" aria-pressed="false">
+              Done <span id="done-count">0</span>
+            </button>
+          </div>
+          <label class="sort"
+            ><span class="sr-only">Sort tasks</span
+            ><select id="sort">
+              <option value="newest">Newest first</option>
+              <option value="priority">Priority first</option>
+              <option value="due">Due date</option></select
+            ><span aria-hidden="true">↓</span></label
+          >
+        </div>
+        <div id="task-list" class="task-list" aria-live="polite"></div>
+        <div id="empty-state" class="empty-state" hidden>
+          <span class="empty-icon" aria-hidden="true">✓</span>
+          <h3 id="empty-title">A fresh little start.</h3>
+          <p id="empty-description">Drop your first thought above. Your brain will thank you.</p>
+        </div>
+        <p id="storage-note" class="storage-note"></p>
+      </section>
+    </main>
+    <footer>
+      <span class="footer-mark" aria-hidden="true">✳</span> A little room to think.<span
+        class="powered"
+        >Built with <span class="supabase-bolt" aria-hidden="true">ϟ</span> Supabase</span
+      >
+    </footer>
+    <dialog id="auth-dialog">
+      <form id="auth-form" class="dialog-content">
+        <button type="button" class="icon-button close-dialog" aria-label="Close sign in">×</button
+        ><span class="dialog-eyebrow">A PLACE FOR YOUR THOUGHTS</span>
+        <h2 id="auth-title">Take your headspace with you.</h2>
+        <p id="auth-description">
+          Sign in to sync your tasks across devices. Local demo tasks stay in this browser.
+        </p>
+        <div id="auth-fields">
+          <label
+            >Email<input
+              id="email"
+              type="email"
+              autocomplete="email"
+              required
+              placeholder="you@example.com" /></label
+          ><label
+            >Password<input
+              id="password"
+              type="password"
+              autocomplete="current-password"
+              minlength="6"
+              required
+              placeholder="At least 6 characters"
+          /></label>
+        </div>
+        <p id="auth-error" class="form-error" role="alert" hidden></p>
+        <button id="signin-button" class="button button-primary full-width" type="submit">
+          Sign in</button
+        ><button id="signup-button" class="button button-outline full-width" type="button">
+          Create an account
+        </button>
+        <div class="dialog-divider"><span>or keep it simple</span></div>
+        <button id="guest-button" class="button button-outline full-width" type="button">
+          Continue as a guest
+        </button>
+        <p class="small-print">
+          Guest tasks are saved in the cloud, but access can be lost when you clear browser data or
+          sign out. Create an account to keep access.
+        </p>
+        <button id="signout-button" class="button button-outline full-width" type="button" hidden>
+          Sign out
+        </button>
+      </form>
+    </dialog>
+    <dialog id="edit-dialog">
+      <form id="edit-form" class="dialog-content">
+        <button type="button" class="icon-button close-dialog" aria-label="Close task editor">
+          ×</button
+        ><span class="dialog-eyebrow">MAKE IT YOURS</span>
+        <h2>Edit task</h2>
+        <label>Task<textarea id="edit-title" rows="3" maxlength="200" required></textarea></label>
+        <div class="edit-options">
+          <label>Due date<input id="edit-date" type="date" /></label
+          ><label
+            >Priority<select id="edit-priority">
+              <option value="low">Low</option>
+              <option value="medium">Medium</option>
+              <option value="high">High</option>
+            </select></label
+          >
+        </div>
+        <p id="edit-error" class="form-error" role="alert" hidden></p>
+        <button class="button button-primary full-width" type="submit">Save changes</button>
+      </form>
+    </dialog>
+    <dialog id="preview-dialog">
+      <form id="preview-form" class="dialog-content preview-content">
+        <button type="button" class="icon-button close-dialog" aria-label="Close AI preview">
+          ×</button
+        ><span class="dialog-eyebrow">A SMALL PLAN, A LIGHTER MIND</span>
+        <h2>A starting point for you.</h2>
+        <p>Edit the suggestions below before adding them to your list.</p>
+        <div id="preview-list"></div>
+        <p id="preview-error" class="form-error" role="alert" hidden></p>
+        <button class="button button-primary full-width" type="submit">Add these tasks</button>
+      </form>
+    </dialog>
+  </body>
+</html>
