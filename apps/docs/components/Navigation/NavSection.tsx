@@ -1,13 +1,5 @@
-import { ChevronDown } from 'lucide-react'
 import type { HTMLAttributes } from 'react'
 import { cn } from 'ui'
-
-export const NavSectionCaret = ({ className }: { className?: string }) => (
-  <ChevronDown
-    width={16}
-    className={cn('data-open-parent:rotate-0 data-closed-parent:-rotate-90 transition', className)}
-  />
-)
 
 export const NavSectionList = ({ className, ...props }: HTMLAttributes<HTMLUListElement>) => (
   <ul className={cn('leading-5 border-l border-muted pl-3', className)} {...props} />

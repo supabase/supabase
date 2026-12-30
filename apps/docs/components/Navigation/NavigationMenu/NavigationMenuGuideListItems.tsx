@@ -1,8 +1,4 @@
-import {
-  NavSectionCaret,
-  NavSectionContent,
-  NavSectionList,
-} from '~/components/Navigation/NavSection'
+import { NavSectionContent, NavSectionList } from '~/components/Navigation/NavSection'
 import { scrollIntoViewRef } from '~/components/Navigation/NavigationMenu/DocsSidebarNav.utils'
 import { listsPage } from '~/components/Navigation/NavigationMenu/navTree'
 import { useTheme } from 'next-themes'
@@ -110,20 +106,15 @@ const ContentAccordionLink = React.memo(function ContentAccordionLink(props: any
                 activeItem ? 'text-foreground' : 'text-foreground-light hover:text-foreground',
               ].join(' ')}
             >
-              <span className="flex items-center justify-between w-full">
-                <div className="flex items-center gap-2">
-                  {props.subItem.icon && (
-                    <Image
-                      alt=""
-                      src={`${props.subItem.icon}${props.subItem.hasLightIcon && !resolvedTheme?.includes('dark') ? '-light' : ''}.svg`}
-                      width={15}
-                      height={15}
-                    />
-                  )}
-                  {props.subItem.name}
-                </div>
-                <NavSectionCaret className="h-lh self-start" />
-              </span>
+              {props.subItem.icon && (
+                <Image
+                  alt=""
+                  src={`${props.subItem.icon}${props.subItem.hasLightIcon && !resolvedTheme?.includes('dark') ? '-light' : ''}.svg`}
+                  width={15}
+                  height={15}
+                />
+              )}
+              {props.subItem.name}
             </Accordion.Trigger>
             <Accordion.Content asChild>
               <NavSectionContent>
