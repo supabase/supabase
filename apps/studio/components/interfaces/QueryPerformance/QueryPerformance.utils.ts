@@ -10,7 +10,8 @@ export const formatDuration = (milliseconds: number, precision: number = 2) => {
   const duration = dayjs.duration(milliseconds, 'milliseconds')
 
   const days = Math.floor(duration.asDays())
-  const hours = duration.hours()
+  // duration.hours() removes calendar months, but the grid displays total elapsed days.
+  const hours = Math.floor(duration.asHours()) % 24
   const minutes = duration.minutes()
   const seconds = duration.seconds()
   const totalSeconds = duration.asSeconds()
