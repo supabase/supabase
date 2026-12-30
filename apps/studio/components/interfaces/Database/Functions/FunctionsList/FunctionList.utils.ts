@@ -45,6 +45,7 @@ export const getFilteredFunctions = ({
         { name: 'definition', weight: 1.0 },
       ],
       threshold: 0.4,
+      ignoreLocation: true,
     })
     return fuse.search(filterString).map(({ item }) => item)
   }

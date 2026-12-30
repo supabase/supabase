@@ -75,6 +75,13 @@ describe('FunctionList.utils: getFilteredFunctions', () => {
         definition: 'whatever',
       },
       {
+        name: 'count_invoices',
+        return_type: 'int',
+        security_definer: true,
+        schema: 'public',
+        definition: "select count(*) from public.invoices where environment = 'test'",
+      },
+      {
         name: 'func2',
         return_type: 'int',
         security_definer: true,
@@ -90,7 +97,7 @@ describe('FunctionList.utils: getFilteredFunctions', () => {
       schema: 'public',
       securityFilter: [],
     })
-    expect(filtered).toEqual([functions[1], functions[0]])
+    expect(filtered).toEqual([functions[1], functions[0], functions[2]])
   })
 
   it('filters functions by return type when returnTypeFilter is not empty', () => {
