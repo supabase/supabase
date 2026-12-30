@@ -6,7 +6,7 @@ A Vitest suite for the self-hosted stack in [`docker/`](../../docker). It has th
 - **static** checks the files of `docker/` themselves (compose files, `.env.example`, `update.sh`, the gateway and proxy config) and needs no stack.
 - **upgrade** writes data before an update of a stack and reads it back after.
 
-The suite never starts, stops or reconfigures a stack. You start one and point the suite at it, so the same tests run against a CI stack, a stack on your machine or a remote server.
+The tests never start, stop or reconfigure a stack. You start one and point the suite at it, so the same tests run against a CI stack, a stack on your machine or a remote server. The two scripts in [`scripts/`](scripts) do set a stack up: `test-upgrade.sh` starts one of its own, and `setup-proxy.sh` changes a test stack.
 
 The code is the reference for what is tested and how: test names say what a file covers, and helpers are documented where they are defined. This file holds how to run the suite and the rules that the code can't state.
 
@@ -50,7 +50,7 @@ They take about 30 seconds. They need Docker and the tools that the scripts in `
 sh tests/self-hosted/scripts/test-upgrade.sh
 ```
 
-[`scripts/test-upgrade.sh`](scripts/test-upgrade.sh) starts the previous release in a stack of its own, updates it with that release's `update.sh` to the `docker/` of your checkout, and checks the result with the suite. It takes about three minutes with the images at hand. Its header lists the options.
+[`scripts/test-upgrade.sh`](scripts/test-upgrade.sh) starts the previous release in a stack of its own, updates it with that release's `update.sh` to the `docker/` of your checkout, and checks the result with the suite and the user check. Stop any other self-hosted stack on the host first: container names and host ports are fixed, and the script refuses to start next to one. It takes about three minutes with the images at hand. Its header lists the options.
 
 To run the steps yourself, around an update of a stack you started:
 
@@ -67,7 +67,7 @@ The saved state holds a signed URL, valid for a day, and two made-up passwords. 
 
 ```sh
 sh tests/self-hosted/scripts/setup-proxy.sh caddy   # or nginx
-export NODE_EXTRA_CA_CERTS=...                    # the line the script prints
+export NODE_EXTRA_CA_CERTS=...                      # the line the script prints
 pnpm test:self-hosted:smoke
 (cd docker && CURL_CA_BUNDLE="$NODE_EXTRA_CA_CERTS" sh tests/test-self-hosted.sh)
 ```
@@ -76,7 +76,7 @@ pnpm test:self-hosted:smoke
 
 ## Configuration
 
-Everything the suite knows about a stack comes from the stack's `.env` and from these variables. A relative path is resolved against the directory you run `pnpm` from.
+Everything the suite knows about a stack comes from the stack's `.env` and from these variables. A relative path is resolved against the root of the checkout, also when you call `pnpm` from a directory below it.
 
 | Variable                            | Meaning                                                                                                                                                           | Default                                                                    |
 | ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
@@ -91,10 +91,11 @@ Everything the suite knows about a stack comes from the stack's `.env` and from 
 | `SELF_HOSTED_REALTIME_SOAK_MINUTES` | After the Postgres Changes check, keep writing a row a second for this many minutes, and fail when one doesn't arrive                                             | unset: no soak                                                             |
 | `SELF_HOSTED_<NAME>_TAG`            | Static tests. Check a config with another tag of its image, for example before a bump. `<NAME>` is `ENVOY`, `KONG`, `NGINX`, `CADDY` or `VECTOR`                  | the tag in the compose file                                                |
 
-The smoke tests need three things from the stack's `.env`:
+The smoke and upgrade tests need four things from the stack's `.env`:
 
-- **`COMPOSE_FILE` lists the files the stack was started with.** `sh run.sh config add <name>` maintains that list. The suite derives the running config from it: the services, the gateway, the pooler and the Storage backend. With the Docker tier on, the run stops when the containers don't match the list, for example after `docker compose -f ...`.
+- **`COMPOSE_FILE` lists the files the stack was started with.** `sh run.sh config add <name>` maintains that list. The suite derives the running config from it: the services, the gateway, the pooler and the Storage backend. With the Docker tier on, the run stops when the containers don't match the list, for example after `docker compose -f ...`. A `COMPOSE_FILE` in the environment wins over the one in `.env`, as it does for Docker Compose.
 - **Both key sets**: `SUPABASE_PUBLISHABLE_KEY` and `SUPABASE_SECRET_KEY` (from `utils/add-new-auth-keys.sh`), and the legacy `ANON_KEY` and `SERVICE_ROLE_KEY`.
+- **The dashboard credentials**: `DASHBOARD_USERNAME` and `DASHBOARD_PASSWORD`.
 - **What an S3 client needs**: `S3_PROTOCOL_ACCESS_KEY_ID`, `S3_PROTOCOL_ACCESS_KEY_SECRET` and `REGION`.
 
 ## Tiers and flags

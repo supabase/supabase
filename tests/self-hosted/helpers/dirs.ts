@@ -7,9 +7,11 @@ import { fileURLToPath } from 'node:url'
 const packageDir = fileURLToPath(new URL('..', import.meta.url))
 
 /**
- * The directory `pnpm` was called from. pnpm runs a script from the package
- * directory and keeps the caller's in INIT_CWD. Relative paths in the suite's
- * variables are resolved against it.
+ * The directory that relative paths in the suite's variables are resolved
+ * against. pnpm runs a script from the package directory and keeps the
+ * directory it was started in as INIT_CWD. The scripts of the root
+ * `package.json` start a second pnpm from the root of the checkout, so with
+ * them it is that root, wherever the first one was called.
  */
 export const callerDir = process.env.INIT_CWD ?? process.cwd()
 
