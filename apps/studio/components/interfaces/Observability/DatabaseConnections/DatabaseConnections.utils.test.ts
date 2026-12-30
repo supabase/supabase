@@ -239,6 +239,18 @@ describe('getConnectionMetrics', () => {
       expect(queryBlockingTheMostQueries?.count).toBe(3)
     })
 
+    it('excludes the blocker itself when a waiting chain forms a cycle', () => {
+      const activities = [
+        activity({ pid: 1, blocked_by: [3] }),
+        activity({ pid: 2, blocked_by: [1] }),
+        activity({ pid: 3, blocked_by: [2] }),
+      ]
+
+      const { queryBlockingTheMostQueries, warnTopBlocker } = getConnectionMetrics(activities)
+      expect(queryBlockingTheMostQueries?.count).toBe(2)
+      expect(warnTopBlocker).toBe(false)
+    })
+
     it('does not warn when the top blocker is under the threshold (3)', () => {
       const activities = [
         activity({ pid: 1, blocked_by: [] }),

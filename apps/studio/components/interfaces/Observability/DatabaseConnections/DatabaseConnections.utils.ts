@@ -91,7 +91,7 @@ const countTransitivelyBlocked = (pid: number, activities: DatabaseActivity[]): 
     const directWaiters = activities.filter((x) => x.blocked_by.includes(currentPid))
 
     for (const waiter of directWaiters) {
-      if (counted.has(waiter.pid)) continue
+      if (waiter.pid === pid || counted.has(waiter.pid)) continue
       counted.add(waiter.pid)
       queue.push(waiter.pid)
     }
