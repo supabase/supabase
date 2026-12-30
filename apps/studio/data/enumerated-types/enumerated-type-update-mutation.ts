@@ -61,6 +61,8 @@ export const useEnumeratedTypeUpdateMutation = ({
         [
           enumeratedTypesKeys.list(projectRef),
           databaseKeys.tableColumnsPrefix(projectRef),
+          databaseKeys.databaseFunctions(projectRef),
+          databaseKeys.tableDefinitionPrefix(projectRef),
           tableEditorKeys.tableEditor(projectRef),
           tableKeys.list(projectRef, undefined),
         ].map((queryKey) => queryClient.invalidateQueries({ queryKey }))
