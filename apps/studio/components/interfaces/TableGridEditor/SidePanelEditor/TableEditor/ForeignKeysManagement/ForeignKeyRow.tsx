@@ -69,13 +69,12 @@ export const ForeignKeyRow = ({
               className="py-0.5 px-1.5 font-mono"
               icon={
                 <SVG
-                  className="table-icon"
                   src={`${BASE_PATH}/img/icons/table-icon.svg`}
                   style={{ width: `16px`, height: `16px`, strokeWidth: '1px' }}
-                  preProcessor={(code: any) =>
+                  preProcessor={(code) =>
                     code.replace(/svg/, 'svg class="m-auto text-color-inherit"')
                   }
-                  loader={<span className="block w-4 h-4 bg-[#133929] rounded-xs" />}
+                  loader={<span className="block w-4 h-4 bg-secondary rounded-xs" />}
                   cacheRequests={true}
                 />
               }
