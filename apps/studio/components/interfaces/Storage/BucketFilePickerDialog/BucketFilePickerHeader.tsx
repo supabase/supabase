@@ -196,7 +196,8 @@ export const BucketFilePickerHeader = () => {
   /** Methods for breadcrumbs */
 
   const selectBreadcrumb = (columnIndex: number) => {
-    popColumnAtIndex(columnIndex)
+    popColumnAtIndex(columnIndex + 1)
+    setSelectedFilePreview(undefined)
   }
 
   const refreshData = async () => {
