@@ -23,6 +23,7 @@ vi.mock('@/components/interfaces/Explorer/hooks', () => ({
 }))
 
 vi.mock('@/components/layouts/Navigation/NavigationBar/NavigationBar.utils', () => ({
+  applyQuarantine: (routes: unknown[]) => routes,
   generateProductRoutes: () => [{ key: 'database', label: 'Database' }],
   generateSettingsRoutes: () => [],
   useGenerateOtherRoutes: () => [],

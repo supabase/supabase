@@ -27,6 +27,13 @@ const PATTERN_SAMPLES: Record<string, { matches: string[]; nonMatches: string[] 
     ],
     nonMatches: ['Max client connections reached', 'max clients reached in transaction mode', ''],
   },
+  ProjectQuarantinedError: {
+    matches: [
+      'Project is quarantined',
+      'Project is quarantined. Release the quarantine before running this operation.',
+    ],
+    nonMatches: ['ERROR: P0001: Project is quarantined', 'Project is paused', ''],
+  },
 }
 
 describe('ERROR_PATTERNS registry', () => {

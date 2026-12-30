@@ -1,3 +1,4 @@
+import { useQuery } from '@tanstack/react-query'
 import { useLocation } from '@tanstack/react-router'
 import { useFlag, useParams } from 'common'
 import { Home } from 'icons'
@@ -12,6 +13,7 @@ import { TopLevelRouteItem } from './TopLevelRouteItem'
 import { routeHasSubmenu, useMobileMenuNavigation } from './useMobileMenuNavigation'
 import { ICON_SIZE, ICON_STROKE_WIDTH } from '@/components/interfaces/Sidebar'
 import {
+  applyQuarantine,
   generateProductRoutes,
   generateSettingsRoutes,
   useGenerateOtherRoutes,
@@ -19,6 +21,7 @@ import {
 } from '@/components/layouts/Navigation/NavigationBar/NavigationBar.utils'
 import { ProductMenuBarHeader } from '@/components/layouts/Navigation/ProductMenuBar'
 import type { Route } from '@/components/ui/ui.types'
+import { projectQuarantineQueryOptions } from '@/data/projects/project-quarantine-query'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { getPathSegment } from '@/lib/pathname.utils'
@@ -41,6 +44,9 @@ export function MobileMenuContent({
   const pathname = useLocation({ select: (location) => location.pathname })
   const { ref } = useParams()
   const { data: project } = useSelectedProjectQuery()
+  const { data: isQuarantined = false } = useQuery(
+    projectQuarantineQueryOptions({ projectRef: ref })
+  )
   const isIssuesInboxEnabled = useFlag('issuesInbox')
   const sectionKey = getPathSegment(pathname, 3)
   const activeRoute = sectionKey === 'advisors' && isIssuesInboxEnabled ? 'issues' : sectionKey
@@ -163,7 +169,7 @@ export function MobileMenuContent({
           <nav className="flex flex-col gap-2 p-1" aria-label="Project menu">
             <SidebarMenu>
               <SidebarGroup className="gap-0.5">
-                {[homeRoute, ...toolRoutes].map((route) =>
+                {[homeRoute, ...applyQuarantine(toolRoutes, isQuarantined)].map((route) =>
                   renderRoute(
                     route,
                     activeRoute === route.key || (route.key === 'HOME' && activeRoute === undefined)
@@ -172,15 +178,21 @@ export function MobileMenuContent({
               </SidebarGroup>
               <Separator className="mx-2 w-auto bg-sidebar-border" />
               <SidebarGroup className="gap-0.5">
-                {productRoutes.map((route) => renderRoute(route, activeRoute === route.key))}
+                {applyQuarantine(productRoutes, isQuarantined).map((route) =>
+                  renderRoute(route, activeRoute === route.key)
+                )}
               </SidebarGroup>
               <Separator className="mx-2 w-auto bg-sidebar-border" />
               <SidebarGroup className="gap-0.5">
-                {otherRoutes.map((route) => renderRoute(route, activeRoute === route.key))}
+                {applyQuarantine(otherRoutes, isQuarantined).map((route) =>
+                  renderRoute(route, activeRoute === route.key)
+                )}
               </SidebarGroup>
               <Separator className="mx-2 w-auto bg-sidebar-border" />
               <SidebarGroup className="gap-0.5">
-                {settingsRoutes.map((route) => renderRoute(route, activeRoute === route.key))}
+                {applyQuarantine(settingsRoutes, isQuarantined).map((route) =>
+                  renderRoute(route, activeRoute === route.key)
+                )}
               </SidebarGroup>
             </SidebarMenu>
           </nav>

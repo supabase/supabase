@@ -1,3 +1,4 @@
+import { useQuery } from '@tanstack/react-query'
 import { getRouteApi, useLocation, useNavigate } from '@tanstack/react-router'
 import { LOCAL_STORAGE_KEYS, useFlag, useIsMFAEnabled, useMountEffect, useParams } from 'common'
 import { Home } from 'icons'
@@ -38,6 +39,7 @@ import {
 import { Shortcut } from '../ui/Shortcut'
 import { Route } from '../ui/ui.types'
 import {
+  applyQuarantine,
   generateProductRoutes,
   generateSettingsRoutes,
   useGenerateOtherRoutes,
@@ -46,6 +48,7 @@ import {
 import { ORG_SETTINGS_ROUTES } from '@/components/layouts/OrganizationLayout/OrganizationLayout.utils'
 import { DynamicLink } from '@/components/ui/DynamicLink'
 import { ProjectIndexPageLink } from '@/data/prefetchers/project.$ref'
+import { projectQuarantineQueryOptions } from '@/data/projects/project-quarantine-query'
 import { useHideSidebar } from '@/hooks/misc/useHideSidebar'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { useLints } from '@/hooks/misc/useLints'
@@ -279,6 +282,9 @@ const ProjectLinks = () => {
   const track = useTrack()
   const { ref } = useParams()
   const { data: project } = useSelectedProjectQuery()
+  const { data: isQuarantined = false } = useQuery(
+    projectQuarantineQueryOptions({ projectRef: ref })
+  )
   const { securityLints, errorLints } = useLints()
 
   const activeRoute = pathname.replace(/\/$/, '').split('/')[3]
@@ -326,7 +332,7 @@ const ProjectLinks = () => {
               shortcutId: SHORTCUT_IDS.NAV_HOME,
             }}
           />
-          {toolRoutes.map((route, i) => (
+          {applyQuarantine(toolRoutes, isQuarantined).map((route, i) => (
             <SideBarNavLink
               key={`tools-routes-${i}`}
               route={route}
@@ -343,7 +349,7 @@ const ProjectLinks = () => {
       <Separator className="w-[calc(100%-1rem)] mx-auto" />
       <SidebarGroup className="gap-0.5">
         <SidebarMenu>
-          {productRoutes.map((route, i) => (
+          {applyQuarantine(productRoutes, isQuarantined).map((route, i) => (
             <SideBarNavLink
               key={`product-routes-${i}`}
               route={route}
@@ -355,7 +361,7 @@ const ProjectLinks = () => {
       <Separator className="w-[calc(100%-1rem)] mx-auto" />
       <SidebarGroup className="gap-0.5">
         <SidebarMenu>
-          {otherRoutes.map((route) => {
+          {applyQuarantine(otherRoutes, isQuarantined).map((route) => {
             if (route.key === 'issues' || route.key === 'advisors') {
               return (
                 <SideBarNavLink
@@ -388,7 +394,7 @@ const ProjectLinks = () => {
       {/* Settings routes to be added in with project/org nav */}
       <SidebarGroup className="gap-0.5">
         <SidebarMenu>
-          {settingsRoutes.map((route, i) => (
+          {applyQuarantine(settingsRoutes, isQuarantined).map((route, i) => (
             <SideBarNavLink
               key={`settings-routes-${i}`}
               route={route}

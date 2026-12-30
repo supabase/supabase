@@ -4,7 +4,9 @@ import { HttpResponse } from 'msw'
 import { describe, expect, test, vi } from 'vitest'
 
 import { useBannedIPsQuery, type IPData } from './banned-ips-query'
+import { BannedIPKeys } from './keys'
 import { useAdvisorSignals } from '@/components/ui/AdvisorPanel/useAdvisorSignals'
+import { projectKeys } from '@/data/projects/keys'
 import { useProjectDetailQuery, type ProjectDetail } from '@/data/projects/project-detail-query'
 import { customRenderHook } from '@/tests/lib/custom-render'
 import { addAPIMock, type APIErrorBody } from '@/tests/lib/msw'
@@ -83,6 +85,26 @@ describe('useBannedIPsQuery', () => {
     } finally {
       consoleError.mockRestore()
     }
+  })
+
+  test('stops retrieving bans once the project is quarantined', async () => {
+    addAPIMock({
+      method: 'get',
+      path: '/platform/projects/:ref',
+      response: () => HttpResponse.json<ProjectDetail>(PROJECT),
+    })
+    const requests = mockBannedIPs()
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    const { result } = customRenderHook(() => useBannedIPsQuery({ projectRef: 'default' }), {
+      queryClient,
+    })
+    await waitFor(() => expect(result.current.isSuccess).toBe(true))
+
+    act(() => queryClient.setQueryData(projectKeys.quarantine('default'), true))
+    await waitFor(() => expect(result.current.isEnabled).toBe(false))
+    await act(() => queryClient.invalidateQueries({ queryKey: BannedIPKeys.list('default') }))
+
+    expect(requests).toHaveLength(1)
   })
 
   test('shares banned IPs with Advisor on a supported project', async () => {

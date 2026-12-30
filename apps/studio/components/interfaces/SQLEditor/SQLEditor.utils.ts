@@ -646,6 +646,7 @@ const QUERY_ERROR_TYPES: Record<StudioErrorTag, QueryErrorType> = {
   StudioSqlError: 'sql_error',
   DbConnectionTimeout: 'connection_timeout',
   SupavisorSessionPool: 'session_pool_limit',
+  ProjectQuarantined: 'api_error',
   NetworkUnreachable: 'network_unreachable',
   RequestAborted: 'request_aborted',
   PlatformError: 'platform_error',

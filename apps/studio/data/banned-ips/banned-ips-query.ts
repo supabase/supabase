@@ -4,6 +4,7 @@ import { IS_PLATFORM } from 'common'
 import { BannedIPKeys } from './keys'
 import { handleError, post, unguarded } from '@/data/fetchers'
 import { useProjectDetailQuery } from '@/data/projects/project-detail-query'
+import { projectQuarantineQueryOptions } from '@/data/projects/project-quarantine-query'
 import { PROVIDERS } from '@/lib/constants'
 import type { StudioError } from '@/lib/errors/studio-errors'
 import type { UseCustomQueryOptions } from '@/types'
@@ -34,8 +35,13 @@ export const useBannedIPsQuery = <TData = IPData>(
     { ref: projectRef },
     { enabled: enabled && IS_PLATFORM }
   )
+  // The bans are read from the project's instance, which can't be reached during a quarantine
+  const { data: isQuarantined = false } = useQuery(projectQuarantineQueryOptions({ projectRef }))
   const isSupported =
-    !!project && !project.high_availability && project.cloud_provider !== PROVIDERS.AWS_K8S.id
+    !!project &&
+    !isQuarantined &&
+    !project.high_availability &&
+    project.cloud_provider !== PROVIDERS.AWS_K8S.id
 
   return useQuery<IPData, IPError, TData>({
     queryKey: BannedIPKeys.list(projectRef),
