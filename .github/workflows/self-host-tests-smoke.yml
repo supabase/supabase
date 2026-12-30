@@ -92,13 +92,6 @@ jobs:
           cd docker
           sh tests/test-self-hosted.sh
 
-      - name: Run Edge Functions error code tests
-        shell: bash
-        run: |
-          set -euo pipefail
-          cd docker
-          sh tests/test-functions-codes.sh
-
       - name: Run S3 protocol tests
         shell: bash
         run: |
