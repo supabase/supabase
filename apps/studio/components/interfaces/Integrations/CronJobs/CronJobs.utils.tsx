@@ -351,11 +351,16 @@ export function getScheduleMessage(scheduleString: string) {
 
 export const formatScheduleString = (value: string) => {
   try {
-    if (secondsPattern.test(value)) {
-      return value
-    } else {
-      return CronToString(value)
-    }
+    if (secondsPattern.test(value)) return value
+    if (!value.includes('$')) return CronToString(value)
+
+    // pg_cron's last-day marker is valid only in the day-of-month field.
+    const fields = value.trim().split(/\s+/)
+    if (fields.length !== 5 || fields[2] !== '$') return ''
+
+    fields[2] = 'L'
+    const expression = fields.join(' ')
+    return expression.includes('$') ? '' : CronToString(expression)
   } catch (error) {
     return ''
   }
