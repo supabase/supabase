@@ -1,23 +1,28 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { renderHook, waitFor } from '@testing-library/react'
-import { http, HttpResponse } from 'msw'
+import { HttpResponse } from 'msw'
 import type { PropsWithChildren } from 'react'
 import { describe, expect, it } from 'vitest'
 
 import { tableEditorKeys } from './keys'
 import { useTableEditorQuery } from './table-editor-query'
-import { mswServer } from '@/tests/lib/msw'
+import { addAPIMock } from '@/tests/lib/msw'
 
 describe('useTableEditorQuery', () => {
   it('refetches on mount only when the cached table was invalidated', async () => {
-    mswServer.use(
-      http.post('*/platform/pg-meta/:ref/query', () =>
-        HttpResponse.json([{ entity: { id: 1, name: 'fresh' } }])
-      )
-    )
+    addAPIMock({
+      method: 'post',
+      path: '/platform/pg-meta/:ref/query',
+      response: () =>
+        HttpResponse.json<{ entity: { id: number; name: string } }[]>([
+          { entity: { id: 1, name: 'fresh' } },
+        ]),
+    })
     const queryClient = new QueryClient()
     const queryKey = tableEditorKeys.tableEditor('default', 1)
-    queryClient.setQueryData(queryKey, { id: 1, name: 'cached' })
+    // Older than the hook's stale time, so that only invalidation should cause a refetch
+    const updatedAt = Date.now() - 6 * 60 * 1000
+    queryClient.setQueryData(queryKey, { id: 1, name: 'cached' }, { updatedAt })
     const wrapper = ({ children }: PropsWithChildren) => (
       <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
     )
