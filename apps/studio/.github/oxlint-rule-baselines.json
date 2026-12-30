@@ -1140,7 +1140,6 @@
       "components/ui/EdgeFunctionBlock/EdgeFunctionBlock.tsx": 1,
       "components/ui/EditorPanel/EditorPanel.tsx": 1,
       "components/ui/FileExplorerAndEditor/index.tsx": 2,
-      "components/ui/Forms/FormSection.tsx": 2,
       "components/ui/QueryBlock/QueryBlock.tsx": 3,
       "components/ui/ShimmerLine.tsx": 1,
       "components/ui/Shimmers.tsx": 3,
