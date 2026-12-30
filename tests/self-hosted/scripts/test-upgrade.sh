@@ -5,7 +5,7 @@
 # result with the suite and the user check.
 #
 # Usage:
-#   sh e2e/self-hosted/scripts/test-upgrade.sh [options]
+#   sh tests/self-hosted/scripts/test-upgrade.sh [options]
 #
 #   --from <ref>      release to start from (default: the newest self-hosted/v* tag)
 #   --to <dir>        docker/ directory to update to (default: docker/ of this checkout)
@@ -60,7 +60,7 @@ for tool in docker git jq openssl pnpm; do
     command -v "$tool" >/dev/null || die "$tool is not on PATH"
 done
 docker info >/dev/null 2>&1 || die "Docker does not answer"
-[ -d "$root/e2e/self-hosted/node_modules" ] || die "run pnpm install in $root first"
+[ -d "$root/tests/self-hosted/node_modules" ] || die "run pnpm install in $root first"
 
 # The suite and Docker Compose must only ever see the stack made here.
 unset COMPOSE_FILE COMPOSE_PROJECT_NAME SUPABASE_REPO_URL \

@@ -2,8 +2,8 @@
 # proxy config can be tested without a public domain.
 # https://github.com/JonasAlfredsson/docker-nginx-certbot/blob/master/docs/advanced_usage.md#local-ca
 #
-# Used by e2e/self-hosted/scripts/setup-proxy.sh, which adds it to COMPOSE_FILE
-# for the nginx runs of the e2e suite and copies the CA out of the container.
+# Used by tests/self-hosted/scripts/setup-proxy.sh, which adds it to COMPOSE_FILE
+# for the nginx runs of the test suite and copies the CA out of the container.
 #
 # Usage:
 #   docker compose -f docker-compose.yml -f docker-compose.nginx.yml \

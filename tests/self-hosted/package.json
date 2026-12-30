@@ -1,5 +1,5 @@
 {
-  "name": "e2e-self-hosted",
+  "name": "self-hosted-tests",
   "version": "1.0.0",
   "private": true,
   "type": "module",

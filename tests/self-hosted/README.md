@@ -47,7 +47,7 @@ They take about 30 seconds. They need Docker and the tools that the scripts in `
 ### Upgrade tests
 
 ```sh
-sh e2e/self-hosted/scripts/test-upgrade.sh
+sh tests/self-hosted/scripts/test-upgrade.sh
 ```
 
 [`scripts/test-upgrade.sh`](scripts/test-upgrade.sh) starts the previous release in a stack of its own, updates it with that release's `update.sh` to the `docker/` of your checkout, and checks the result with the suite. It takes about three minutes with the images at hand. Its header lists the options.
@@ -66,7 +66,7 @@ The saved state holds a signed URL, valid for a day, and two made-up passwords. 
 ### Behind Caddy or nginx
 
 ```sh
-sh e2e/self-hosted/scripts/setup-proxy.sh caddy   # or nginx
+sh tests/self-hosted/scripts/setup-proxy.sh caddy   # or nginx
 export NODE_EXTRA_CA_CERTS=...                    # the line the script prints
 pnpm test:self-hosted
 (cd docker && CURL_CA_BUNDLE="$NODE_EXTRA_CA_CERTS" sh tests/test-self-hosted.sh)
@@ -203,4 +203,4 @@ Whoever changes the stack updates the tests in the same pull request:
 3. Create only prefixed objects, and register their removal.
 4. Check that it fails for the right reason on a stack where the behavior is broken.
 5. Run `pnpm test:self-hosted` against the `default` config and against every config the test has a requirement for. For a static test, run `pnpm test:self-hosted:static`.
-6. Check the package: `pnpm --filter e2e-self-hosted run typecheck`, `pnpm --filter e2e-self-hosted run lint` and `pnpm exec oxfmt --check e2e/self-hosted`.
+6. Check the package: `pnpm --filter self-hosted-tests run typecheck`, `pnpm --filter self-hosted-tests run lint` and `pnpm exec oxfmt --check tests/self-hosted`.

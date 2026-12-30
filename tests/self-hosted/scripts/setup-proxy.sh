@@ -5,7 +5,7 @@
 # stack's .env, so it is for test stacks only. Needs ports 80 and 443.
 #
 # Usage:
-#   sh e2e/self-hosted/scripts/setup-proxy.sh <caddy|nginx> [ca file]
+#   sh tests/self-hosted/scripts/setup-proxy.sh <caddy|nginx> [ca file]
 #
 # The stack is docker/ of this checkout, or SELF_HOSTED_DIR. It needs a .env
 # with keys, and may be running or not. A proxy that the stack already has is

@@ -41,6 +41,7 @@
 /apps/www/lib/addenda-utils.ts @supabase/frontend
 
 /docker/ @supabase/cli @supabase/self-hosted
+/tests/self-hosted/ @supabase/cli @supabase/self-hosted
 
 /apps/studio/csp.ts                                                 @supabase/security
 /apps/studio/components/interfaces/Billing/Payment                  @supabase/security

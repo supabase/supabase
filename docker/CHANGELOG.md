@@ -29,9 +29,9 @@ If you depend on any of these overrides, plan to migrate before they are removed
 
 ### Utils and tests
 - ⚠️ Changed: `tests/test-self-hosted.sh` is now a short check for your own server. It uses the new API keys, needs no URL argument and removes what it creates - PR [#PR_NUMBER](https://github.com/supabase/supabase/pull/PR_NUMBER)
-- Added a test suite in `e2e/self-hosted`: smoke tests against a running stack, static tests of the files in `docker/`, and a test of an update from the previous release - PR [#PR_NUMBER](https://github.com/supabase/supabase/pull/PR_NUMBER)
+- Added a test suite in `tests/self-hosted`, at the root of the repository: smoke tests against a running stack, static tests of the files in `docker/`, and a test of an update from the previous release - PR [#PR_NUMBER](https://github.com/supabase/supabase/pull/PR_NUMBER)
 - Added `tests/docker-compose.nginx.test.yml`, a test override for a local certificate with nginx - PR [#PR_NUMBER](https://github.com/supabase/supabase/pull/PR_NUMBER)
-- Removed `tests/test-auth-keys.sh`, `tests/test-functions-codes.sh`, `tests/test-functions-cors.sh`, `tests/test-response-sandbox.sh`, `tests/test-s3.sh`, `tests/test-update.sh` and `tests/test-upgrades-manifest.sh`. Their checks moved to `e2e/self-hosted` - PR [#PR_NUMBER](https://github.com/supabase/supabase/pull/PR_NUMBER)
+- Removed `tests/test-auth-keys.sh`, `tests/test-functions-codes.sh`, `tests/test-functions-cors.sh`, `tests/test-response-sandbox.sh`, `tests/test-s3.sh`, `tests/test-update.sh` and `tests/test-upgrades-manifest.sh`. Their checks moved to the test suite in `tests/self-hosted`, at the root of the repository - PR [#PR_NUMBER](https://github.com/supabase/supabase/pull/PR_NUMBER)
 - Removed `tests/test-s3-backend.sh`, `tests/docker-compose.rustfs.test.yml` and `tests/docker-compose.s3.test.yml` - PR [#PR_NUMBER](https://github.com/supabase/supabase/pull/PR_NUMBER)
 - Fixed `update.sh` refusing to record a resolved update after a file it could not merge, and listing files that upstream did not change as merged - PR [#PR_NUMBER](https://github.com/supabase/supabase/pull/PR_NUMBER)
 

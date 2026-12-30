@@ -12,7 +12,7 @@ on:
       - 'docker/.env.example'
       - 'docker/utils/**'
       - 'docker/tests/**'
-      - 'e2e/self-hosted/**'
+      - 'tests/self-hosted/**'
       - '.github/workflows/self-host-tests-upgrade.yml'
   workflow_dispatch:
 
@@ -35,7 +35,7 @@ jobs:
           persist-credentials: false
           sparse-checkout: |
             docker/
-            e2e/self-hosted
+            tests/self-hosted
             packages/oxlint-config-supabase
             patches
 
@@ -57,4 +57,4 @@ jobs:
       # data, updates it with that release's update.sh to docker/ of this
       # checkout, and checks the result with the suite and the user check.
       - name: Test an update of the previous release
-        run: sh e2e/self-hosted/scripts/test-upgrade.sh
+        run: sh tests/self-hosted/scripts/test-upgrade.sh

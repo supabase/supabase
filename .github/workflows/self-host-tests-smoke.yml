@@ -5,7 +5,7 @@ on:
     branches: ['master']
     paths:
       - 'docker/**/*'
-      - 'e2e/self-hosted/**'
+      - 'tests/self-hosted/**'
       - '.github/workflows/self-host-tests-smoke.yml'
 
 # Cancel old builds on new commit for same workflow + branch/PR
@@ -35,7 +35,7 @@ jobs:
           persist-credentials: false
           sparse-checkout: |
             docker/
-            e2e/self-hosted
+            tests/self-hosted
             packages/oxlint-config-supabase
             patches
 
@@ -93,7 +93,7 @@ jobs:
         # Starts the stack with the proxy at https://localhost, and adds the
         # proxy's CA to the environment of the later steps as
         # NODE_EXTRA_CA_CERTS.
-        run: sh e2e/self-hosted/scripts/setup-proxy.sh "$PROXY"
+        run: sh tests/self-hosted/scripts/setup-proxy.sh "$PROXY"
 
       - name: Run container log tests
         shell: bash
@@ -114,7 +114,7 @@ jobs:
           cd docker
           sh tests/test-self-hosted.sh
 
-      - name: Run the e2e suite
+      - name: Run the test suite
         env:
           # Tests that restart a container run in one config only
           SELF_HOSTED_DISRUPTIVE: ${{ matrix.config == 'default' && '1' || '0' }}
@@ -130,7 +130,7 @@ jobs:
           persist-credentials: false
           sparse-checkout: |
             docker/
-            e2e/self-hosted
+            tests/self-hosted
             packages/oxlint-config-supabase
             patches
 
