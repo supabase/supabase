@@ -933,7 +933,7 @@ importers:
         version: 4.2.4
       tar:
         specifier: ^8.0.2
-        version: 8.1.7
+        version: 8.2.2
       tsconfig:
         specifier: workspace:*
         version: link:../../packages/tsconfig
@@ -17632,8 +17632,8 @@ packages:
   tar-stream@3.1.7:
     resolution: {integrity: sha512-qJj60CXt7IU1Ffyc3NJMjh6EkuCFej46zUqJ4J7pqYlThyd9bO0XBTmcOIhSzZJVWfsLks0+nle/j538YAW9RQ==}
 
-  tar@8.1.7:
-    resolution: {integrity: sha512-3UV/00hTZUoslA2syKZQlFlQwxNwy40Qcy3YCKBV3dOCkhbseSsF3GtTRXoFAoJXFtfm7QrBM0nkfj0CQED+AQ==}
+  tar@8.2.2:
+    resolution: {integrity: sha512-SD0n5qq4mQyn/g6I2TpxzUPzMiCquZOH2E6dRmJ/E9PfV6XFz9Al2lKnGjFIBEVG69k8xnkBCmw+RmD1y7M90w==}
     engines: {node: '>=22'}
 
   termi-link@1.1.0:
@@ -22104,7 +22104,7 @@ snapshots:
       node-fetch: 2.7.0(encoding@0.1.13)
       nopt: 8.1.0
       semver: 7.8.6
-      tar: 8.1.7
+      tar: 8.2.2
     transitivePeerDependencies:
       - encoding
       - supports-color
@@ -35704,7 +35704,7 @@ snapshots:
       fast-fifo: 1.3.2
       streamx: 2.22.0
 
-  tar@8.1.7: {}
+  tar@8.2.2: {}
 
   termi-link@1.1.0: {}
 
