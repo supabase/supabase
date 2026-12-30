@@ -424,6 +424,6 @@ Upgrading your project can change the collation version. When it does, the **Ser
   height={838}
 />
 
-After the upgrade, Supabase rebuilds the affected indexes concurrently. When every rebuild succeeds, Supabase also refreshes the collation version. Supabase doesn't fix the indexes automatically if your database is too large, and doesn't refresh the version if any rebuild fails.
+When you upgrade a project under 20GB after December 22, 2026, Supabase tries to rebuild the affected indexes concurrently. If every rebuild succeeds, Supabase also refreshes the collation version.
 
 In either case, the "collation version mismatch" warning stays in your logs. [Contact support](/dashboard/support/new) to finish the fix. Don't refresh the collation version yourself until every affected index is rebuilt.
