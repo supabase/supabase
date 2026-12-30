@@ -205,7 +205,7 @@ Nossa abordagem para as bibliotecas de cliente Ã© modular. Cada sub-biblioteca Ã
 
 ## Badges
 
-![Made with Supabase](/apps/www/public/badge-made-with-supabase.svg)
+![Made with Supabase](../apps/www/public/badge-made-with-supabase.svg)
 
 ```md
 [![Made with Supabase](https://supabase.com/badge-made-with-supabase.svg)](https://supabase.com)
@@ -222,7 +222,7 @@ Nossa abordagem para as bibliotecas de cliente Ã© modular. Cada sub-biblioteca Ã
 </a>
 ```
 
-![Made with Supabase (dark)](/apps/www/public/badge-made-with-supabase-dark.svg)
+![Made with Supabase (dark)](../apps/www/public/badge-made-with-supabase-dark.svg)
 
 ```md
 [![Made with Supabase](https://supabase.com/badge-made-with-supabase-dark.svg)](https://supabase.com)
