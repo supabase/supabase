@@ -748,6 +748,23 @@ export interface FreeTierGeneralRegionExperimentExposedEvent {
 }
 
 /**
+ * User enrolled in the freeProjectLimitWarning experiment saw the warning that blocks project
+ * creation when members of a Free Plan organization have reached their free project limit.
+ *
+ * @group Events
+ * @source studio
+ * @page new/{slug} and /integrations/vercel/{slug}/deploy-button/new-project
+ */
+export interface FreeProjectLimitWarningExperimentExposedEvent {
+  action: 'free_project_limit_warning_experiment_exposed'
+  properties: {
+    /** The experiment variant the user is enrolled in */
+    variant: 'control' | 'previous' | 'upgrade_first' | 'equal_choices'
+  }
+  groups: Omit<TelemetryGroups, 'project'>
+}
+
+/**
  * User clicked the "Upgrade to Pro" link in the region selector's footer.
  *
  * @group Events
@@ -6524,6 +6541,7 @@ export type TelemetryEvent =
   | OnboardingSurveySubmitFailedEvent
   | ProjectCreationFormExposedEvent
   | FreeTierGeneralRegionExperimentExposedEvent
+  | FreeProjectLimitWarningExperimentExposedEvent
   | FreeTierGeneralRegionUpgradeClickedEvent
   | FreeTierGeneralRegionDocsLinkClickedEvent
   | ProjectCreationSpecificRegionLinkClickedEvent

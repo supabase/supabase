@@ -1,5 +1,5 @@
 import { noop } from 'lodash'
-import { EditIcon, MoreVerticalIcon, TrashIcon } from 'lucide-react'
+import { EditIcon, Edit2Icon, MoreVerticalIcon, TrashIcon } from 'lucide-react'
 import {
   Button,
   DropdownMenu,
@@ -134,11 +134,11 @@ export const PolicyRow = ({
             </Tooltip>
             <DropdownMenuContent side="bottom" align="end" className="w-52">
               <DropdownMenuItem className="gap-x-2" onClick={() => onSelectEditPolicy(policy)}>
-                <EditIcon size={14} />
+                <Edit2Icon size={14} />
                 <p>Edit policy</p>
               </DropdownMenuItem>
               <DropdownMenuItem
-                className="space-x-2"
+                className="gap-x-2"
                 onClick={() => {
                   const sql = generatePolicyUpdateSQL(policy)
                   openSidebar(SIDEBAR_KEYS.AI_ASSISTANT)

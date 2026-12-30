@@ -28,7 +28,7 @@ import { isEdgeFunctionUrl } from '@/lib/api/edgeFunctions'
 import { getWriteGrantToastMessage, getWriteGrantTooltip, useGrant } from '@/lib/grants'
 import { uuidv4 } from '@/lib/helpers'
 
-const { useQueryStates } = createQueryHooks()
+const { useQueryStates } = createQueryHooks('/project/$ref/integrations/$id/$pageId/')
 
 export type HTTPArgument = { id: string; name: string; value: string }
 
@@ -116,10 +116,8 @@ export const EditHookPanel = () => {
     })
   )
 
-  const [query, setHook] = useQueryStates(['new', 'edit'])
-  const create: unknown = query.new
-  const showCreateHookForm = create === true || create === 'true'
-  const selectedHookIdToEdit = typeof query.edit === 'string' ? query.edit : ''
+  const [{ new: showCreateHookForm = false, edit: selectedHookIdToEdit = '' }, setHook] =
+    useQueryStates(['new', 'edit'])
   const selectedHook = hooks.find((hook) => hook.id.toString() === selectedHookIdToEdit)
 
   // Webhook IDs aren't stable across edits because the update mutation drops and recreates the

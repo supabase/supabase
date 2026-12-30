@@ -88,7 +88,7 @@ describe('RoleRow', () => {
       customRender(<RoleRow role={createRole(1, name)} onSelectDelete={onSelectDelete} />)
 
       await userEvent.click(screen.getByRole('button', { name: `${name} actions` }))
-      const deleteItem = await screen.findByRole('menuitem', { name: 'Delete' })
+      const deleteItem = await screen.findByRole('menuitem', { name: 'Delete role' })
       expect(deleteItem).toBeAriaDisabled()
       fireEvent.click(deleteItem)
       expect(onSelectDelete).not.toHaveBeenCalled()
@@ -99,7 +99,7 @@ describe('RoleRow', () => {
     customRender(<RoleRow role={createRole(1, 'postgres')} onSelectDelete={vi.fn()} />)
 
     await userEvent.click(screen.getByRole('button', { name: 'postgres actions' }))
-    await userEvent.hover(await screen.findByRole('menuitem', { name: 'Delete' }))
+    await userEvent.hover(await screen.findByRole('menuitem', { name: 'Delete role' }))
     expect(
       await screen.findByRole('tooltip', {
         name: 'The postgres role is a system role and cannot be deleted',
@@ -122,7 +122,7 @@ describe('RoleRow', () => {
     customRender(<RoleRow role={createRole(4, 'custom_role')} onSelectDelete={onSelectDelete} />)
 
     await userEvent.click(screen.getByRole('button', { name: 'custom_role actions' }))
-    const deleteItem = await screen.findByRole('menuitem', { name: 'Delete' })
+    const deleteItem = await screen.findByRole('menuitem', { name: 'Delete role' })
     expect(deleteItem).not.toBeAriaDisabled()
     await userEvent.click(deleteItem)
     expect(onSelectDelete).toHaveBeenCalledWith('4')
@@ -165,7 +165,7 @@ describe('RolesList', () => {
     })
 
     await userEvent.click(await screen.findByRole('button', { name: 'custom_role actions' }))
-    await userEvent.click(await screen.findByRole('menuitem', { name: 'Delete' }))
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Delete role' }))
     expect(await screen.findByRole('dialog')).toHaveTextContent(
       'Confirm to delete role "custom_role"'
     )
