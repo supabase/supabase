@@ -99,6 +99,34 @@ test('shows capacity limits and labelled rejection reasons without dropping zero
   ).toEqual([{ timestamp: new Date(160000).toISOString(), value0: 1, value1: 0 }])
 })
 
+test.each([
+  ['stale', 'No recent data'],
+  ['insufficient_data', 'Not enough data yet'],
+  ['no_data', 'No data in the selected period'],
+  ['unavailable', 'Metrics are temporarily unavailable'],
+] as const)('explains %s when all rejection reasons lack readings', (availability, message) => {
+  const base = metric('admission_rejection_rate')
+  const rejection: WarehouseMetric = {
+    ...base,
+    availability,
+    series: ['overloaded', 'disabled'].map((reason) => ({
+      ...base.series[0],
+      labels: { reason },
+      points: [{ timestamp: 160, value: null }],
+    })),
+  }
+
+  customRender(
+    <WarehouseMetricChart
+      metric={rejection}
+      title="Rejected requests"
+      description="By reason"
+      unit="/s"
+    />
+  )
+  expect(screen.getByRole('region', { name: 'Rejected requests' })).toHaveTextContent(message)
+})
+
 test('keeps capacity errors recoverable', async () => {
   addAPIMock({
     method: 'get',

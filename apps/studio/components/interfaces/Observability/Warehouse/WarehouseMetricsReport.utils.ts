@@ -84,8 +84,8 @@ export function getReportStatus(view: ReportView, emptyMessage: string) {
   }
 }
 
-export function getEmptyMessage(metric?: WarehouseMetric) {
-  if (!metric || metric.series.length > 1) return 'Metrics are temporarily unavailable'
+export function getEmptyMessage(metric?: Readonly<WarehouseMetric>) {
+  if (!metric) return 'Metrics are temporarily unavailable'
   switch (metric.availability) {
     case 'stale':
       return 'No recent data'
