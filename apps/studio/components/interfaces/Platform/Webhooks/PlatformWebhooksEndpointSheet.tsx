@@ -270,11 +270,11 @@ export const PlatformWebhooksEndpointSheet = ({
     <Sheet open={visible} onOpenChange={handleOpenChange}>
       <SheetContent showClose={false} size="default" className="flex flex-col gap-0">
         <SheetHeader>
-          <SheetTitle>{mode === 'create' ? 'Create endpoint' : 'Edit endpoint'}</SheetTitle>
-          <SheetDescription className="sr-only">
+          <SheetTitle>{mode === 'create' ? 'Add endpoint' : 'Edit endpoint'}</SheetTitle>
+          <SheetDescription>
             {mode === 'create'
-              ? 'Create a webhook endpoint by setting a URL and event subscriptions.'
-              : 'Edit this webhook endpoint URL and event subscriptions.'}
+              ? 'Enter the URL that will receive webhook requests, then choose which events to send.'
+              : 'Update the destination URL or the events it receives.'}
           </SheetDescription>
         </SheetHeader>
         <Separator />
@@ -365,7 +365,7 @@ export const PlatformWebhooksEndpointSheet = ({
                             <div className="space-y-0.5">
                               <p className="text-sm text-foreground">Enable endpoint</p>
                               <p className="text-sm text-foreground-lighter">
-                                Disabled endpoints won’t receive deliveries
+                                Turning this off stops deliveries to this URL.
                               </p>
                             </div>
                             <FormControl>
@@ -398,21 +398,20 @@ export const PlatformWebhooksEndpointSheet = ({
                         label="Event types"
                         description={
                           scope === 'organization' ? (
-                            <>
-                              Project events are triggered when any project in this organization
-                              matches the event type. Add a{' '}
-                              <InlineLink href="/project/_/settings/webhooks">
-                                project endpoint
-                              </InlineLink>{' '}
-                              to listen to events on an individual project only.
-                            </>
+                            'Project event types apply to every project in this organization. To receive events from one project, add an endpoint in that project’s Webhooks settings.'
                           ) : (
                             <>
-                              Project events are triggered for this project only. Add an{' '}
-                              <InlineLink href={`/org/${orgSlug ?? '_'}/webhooks`}>
-                                organization endpoint
-                              </InlineLink>{' '}
-                              to listen to events from any project in your organization.
+                              This endpoint only receives events from this project.
+                              {orgSlug && (
+                                <>
+                                  {' '}
+                                  To receive events across the organization, add an endpoint in{' '}
+                                  <InlineLink href={`/org/${orgSlug}/webhooks`}>
+                                    Organization Webhooks
+                                  </InlineLink>
+                                  .
+                                </>
+                              )}
                             </>
                           )
                         }
@@ -603,11 +602,11 @@ export const PlatformWebhooksEndpointSheet = ({
           <Button onClick={confirmOnClose}>Cancel</Button>
           <Shortcut
             id={SHORTCUT_IDS.ACTION_BAR_SAVE}
-            label={mode === 'create' ? 'Create endpoint' : 'Save changes'}
+            label={mode === 'create' ? 'Add endpoint' : 'Save changes'}
             onTrigger={() => form.handleSubmit(onSubmit)()}
           >
             <Button variant="primary" form="platform-webhook-endpoint-form" type="submit">
-              {mode === 'create' ? 'Create endpoint' : 'Save changes'}
+              {mode === 'create' ? 'Add endpoint' : 'Save changes'}
             </Button>
           </Shortcut>
         </SheetFooter>

@@ -38,7 +38,7 @@ export const useWebhookEndpointDeleteMutation = ({
     },
     async onError(data, variables, context) {
       if (onError === undefined) {
-        toast.error(`Failed to delete webhook endpoint: ${data.message}`)
+        toast.error(`Failed to remove endpoint: ${data.message}`)
       } else {
         onError(data, variables, context)
       }

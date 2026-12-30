@@ -442,7 +442,7 @@ describe('PlatformWebhooksEndpointDetails', () => {
     const user = userEvent.setup()
 
     renderComponent()
-    await user.hover(screen.getAllByText('failure')[0])
+    await user.hover(screen.getAllByText('Failure')[0])
 
     expect(
       await screen.findAllByText(/Failed deliveries are usually retried automatically/)
@@ -554,12 +554,11 @@ describe('PlatformWebhooksEndpointDetails', () => {
     expect(screen.queryByText('Test')).not.toBeInTheDocument()
   })
 
-  it('renders a zero response code instead of the placeholder', () => {
+  it('shows no response when the response code is zero', () => {
     renderComponent({
       deliveries: [{ ...allDeliveries[0], id: 'org-delivery-zero', responseCode: 0 }],
     })
 
-    expect(screen.getByText('0')).toBeInTheDocument()
-    expect(screen.queryByText('–')).not.toBeInTheDocument()
+    expect(screen.getByRole('cell', { name: 'No response' })).toBeInTheDocument()
   })
 })

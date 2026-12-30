@@ -35,7 +35,6 @@ import {
 import { Admonition } from 'ui-patterns/Admonition'
 import { Input } from 'ui-patterns/DataInputs/Input'
 import { PageContainer } from 'ui-patterns/PageContainer'
-import { PageSection, PageSectionContent } from 'ui-patterns/PageSection'
 
 import { DELIVERIES_PAGE_SIZE, PLATFORM_WEBHOOK_EVENT_TYPES } from './PlatformWebhooks.constants'
 import type { WebhookEndpoint, WebhookScope } from './PlatformWebhooks.types'
@@ -43,7 +42,6 @@ import {
   filterWebhookEndpoints,
   generateSigningSecret,
   getTestWebhookEventType,
-  getWebhookEndpointDisplayName,
 } from './PlatformWebhooks.utils'
 import { PlatformWebhooksDeliveryDetailsSheet } from './PlatformWebhooksDeliveryDetailsSheet'
 import {
@@ -170,8 +168,8 @@ export const PlatformWebhooksPage = ({ scope, endpointId }: PlatformWebhooksPage
   const scopeLabel = scope === 'organization' ? 'Organization Webhooks' : 'Project Webhooks'
   const scopeDescription =
     scope === 'organization'
-      ? 'Organization-level webhook endpoints and deliveries'
-      : 'Webhook endpoints specific to this project'
+      ? 'Send events from this organization and its projects to your endpoints.'
+      : 'Send events from this project to your endpoints.'
   const fallbackHref =
     scope === 'organization' ? `/org/${slug}/general` : `/project/${ref}/settings/general`
 
@@ -262,22 +260,17 @@ export const PlatformWebhooksPage = ({ scope, endpointId }: PlatformWebhooksPage
   )
 
   const isEndpointView = !!selectedEndpoint
-  const selectedEndpointDisplayName = selectedEndpoint
-    ? getWebhookEndpointDisplayName(selectedEndpoint)
-    : ''
-  const headerTitle = isEndpointView ? selectedEndpointDisplayName : scopeLabel
+  const endpointHostname =
+    selectedEndpoint && URL.canParse(selectedEndpoint.url)
+      ? new URL(selectedEndpoint.url).hostname
+      : ''
+  const headerTitle = isEndpointView ? endpointHostname || 'Endpoint' : scopeLabel
   const headerDescription = isEndpointView ? '' : scopeDescription
 
   const endpointPendingDelete = useMemo(
     () => endpoints.find((endpoint) => endpoint.id === endpointIdPendingDelete) ?? null,
     [endpoints, endpointIdPendingDelete]
   )
-  const endpointPendingDeleteDisplayName = endpointPendingDelete
-    ? getWebhookEndpointDisplayName(endpointPendingDelete)
-    : ''
-  const deleteEndpointDescription = endpointPendingDelete
-    ? `Deleting “${endpointPendingDeleteDisplayName}” stops all deliveries to the URL below. This can’t be undone.`
-    : 'This action cannot be undone.'
 
   const shouldRedirect = shouldRedirectFromWebhooks({
     areFlagsReady: isFeaturePreviewInitialized,
@@ -374,7 +367,7 @@ export const PlatformWebhooksPage = ({ scope, endpointId }: PlatformWebhooksPage
       navigateToUrl(navigate, webhooksHref)
     }
     setEndpointIdPendingDelete(null)
-    toast.success('Endpoint deleted')
+    toast.success('Endpoint removed')
   }
 
   const handleUpsertEndpoint = async (values: EndpointFormValues) => {
@@ -398,7 +391,7 @@ export const PlatformWebhooksPage = ({ scope, endpointId }: PlatformWebhooksPage
       setSigningSecretReveal({ signingSecret: input.signingSecret })
       setPanel(null)
       setEditEnabledOverride(null)
-      toast.success('Endpoint created')
+      toast.success('Endpoint added')
       return
     }
 
@@ -584,7 +577,7 @@ export const PlatformWebhooksPage = ({ scope, endpointId }: PlatformWebhooksPage
                     onClick={() => setEndpointIdPendingDelete(selectedEndpoint.id)}
                   >
                     <Trash2Icon size={14} className="text-foreground-lighter" />
-                    <span>Delete endpoint</span>
+                    <span>Remove endpoint</span>
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
@@ -596,54 +589,51 @@ export const PlatformWebhooksPage = ({ scope, endpointId }: PlatformWebhooksPage
       />
 
       <PageContainer size="default">
-        <PageSection>
-          <PageSectionContent>
-            {!selectedEndpoint ? (
-              <PlatformWebhooksEndpointList
-                filteredEndpoints={filteredEndpoints}
-                search={search}
-                webhooksHref={webhooksHref}
-                onCreateEndpoint={() => setPanel('create')}
-                onDeleteEndpoint={(id) => setEndpointIdPendingDelete(id)}
-                onSearchChange={setSearch}
-                onViewEndpoint={(id) => {
-                  navigateToUrl(navigate, `${webhooksHref}/${encodeURIComponent(id)}`)
-                  setPanel(null)
-                }}
-              />
-            ) : (
-              <PlatformWebhooksEndpointDetails
-                // A failed refresh keeps the loaded rows, so only report errors when there are none
-                deliveriesError={fetchedDeliveries?.length ? null : deliveriesError}
-                orgSlug={scope === 'organization' ? slug : undefined}
-                projectRef={scope === 'project' ? ref : undefined}
-                deliveries={deliveries}
-                eventTypeOptions={eventTypeOptions}
-                filters={deliveryFilters}
-                onFiltersChange={handleDeliveryFiltersChange}
-                hasNextPage={hasNextPage}
-                hasPreviousPage={hasPreviousPage}
-                pageNumber={pageCursors.length + 1}
-                // The rows are kept when a refresh fails, so tell the user they may be out of date
-                hasRefreshError={!!deliveriesError && !!fetchedDeliveries?.length}
-                isLive={isLive}
-                isLoadingDeliveries={isLoadingDeliveries}
-                isRefetchingDeliveries={isFetchingDeliveries}
-                onLiveChange={setIsLive}
-                onRefetchDeliveries={refetchDeliveries}
-                selectedEndpoint={selectedEndpoint}
-                onCopyUrl={() => handleCopy(selectedEndpoint.url, 'endpoint URL')}
-                onNextPage={handleNextPage}
-                onPreviousPage={handlePreviousPage}
-                onOpenDelivery={(id) => {
-                  setDeliveryDetailsTab('event')
-                  setDeliveryId(id)
-                }}
-                onRetryDelivery={handleRetryDelivery}
-              />
-            )}
-          </PageSectionContent>
-        </PageSection>
+        {!selectedEndpoint ? (
+          <PlatformWebhooksEndpointList
+            filteredEndpoints={filteredEndpoints}
+            hasEndpoints={endpoints.length > 0}
+            search={search}
+            webhooksHref={webhooksHref}
+            onCreateEndpoint={() => setPanel('create')}
+            onDeleteEndpoint={(id) => setEndpointIdPendingDelete(id)}
+            onSearchChange={setSearch}
+            onViewEndpoint={(id) => {
+              navigateToUrl(navigate, `${webhooksHref}/${encodeURIComponent(id)}`)
+              setPanel(null)
+            }}
+          />
+        ) : (
+          <PlatformWebhooksEndpointDetails
+            // A failed refresh keeps the loaded rows, so only report errors when there are none
+            deliveriesError={fetchedDeliveries?.length ? null : deliveriesError}
+            orgSlug={scope === 'organization' ? slug : undefined}
+            projectRef={scope === 'project' ? ref : undefined}
+            deliveries={deliveries}
+            eventTypeOptions={eventTypeOptions}
+            filters={deliveryFilters}
+            onFiltersChange={handleDeliveryFiltersChange}
+            hasNextPage={hasNextPage}
+            hasPreviousPage={hasPreviousPage}
+            pageNumber={pageCursors.length + 1}
+            // The rows are kept when a refresh fails, so tell the user they may be out of date
+            hasRefreshError={!!deliveriesError && !!fetchedDeliveries?.length}
+            isLive={isLive}
+            isLoadingDeliveries={isLoadingDeliveries}
+            isRefetchingDeliveries={isFetchingDeliveries}
+            onLiveChange={setIsLive}
+            onRefetchDeliveries={refetchDeliveries}
+            selectedEndpoint={selectedEndpoint}
+            onCopyUrl={() => handleCopy(selectedEndpoint.url, 'endpoint URL')}
+            onNextPage={handleNextPage}
+            onPreviousPage={handlePreviousPage}
+            onOpenDelivery={(id) => {
+              setDeliveryDetailsTab('event')
+              setDeliveryId(id)
+            }}
+            onRetryDelivery={handleRetryDelivery}
+          />
+        )}
       </PageContainer>
 
       <PlatformWebhooksDeliveryDetailsSheet
@@ -679,8 +669,10 @@ export const PlatformWebhooksPage = ({ scope, endpointId }: PlatformWebhooksPage
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete endpoint</AlertDialogTitle>
-            <AlertDialogDescription>{deleteEndpointDescription}</AlertDialogDescription>
+            <AlertDialogTitle>Remove endpoint</AlertDialogTitle>
+            <AlertDialogDescription>
+              Removing this endpoint stops webhook deliveries to this URL. This can’t be undone.
+            </AlertDialogDescription>
           </AlertDialogHeader>
           {endpointPendingDelete && (
             <pre className="mx-5 -mt-1 mb-5 overflow-auto whitespace-nowrap rounded-md border border-muted bg-surface-200 px-4 py-3 font-mono text-xs tracking-tight text-foreground">
@@ -690,7 +682,7 @@ export const PlatformWebhooksPage = ({ scope, endpointId }: PlatformWebhooksPage
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction variant="danger" onClick={handleDeleteEndpoint}>
-              Delete endpoint
+              Remove endpoint
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
