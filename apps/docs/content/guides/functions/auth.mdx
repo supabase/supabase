@@ -38,7 +38,7 @@ If your project signs user JWTs with the legacy JWT secret (HS256), `auth: 'user
 
 </Admonition>
 
-The default is `verify_jwt = true`, so the platform validates the JWT before your handler runs. Leave it on for user-facing functions. Turning it off to clear a 401 during development removes the platform's check, leaving `withSupabase` as the only thing that verifies the caller.
+The default is `verify_jwt = true`, so the platform checks for a valid JWT, publishable key, or secret key before your handler runs. Leave it on for user-facing functions. Turning it off to clear a 401 during development removes the platform's check, leaving `withSupabase` as the only thing that verifies the caller.
 
 ```ts
 import { withSupabase } from 'npm:@supabase/server@1'
@@ -68,27 +68,20 @@ A handler that queries a shared table through `ctx.supabaseAdmin` without filter
 
 ### Service-to-service calls
 
-Cron jobs, workers, `pg_net`, and other Edge Functions make calls with a secret key on the `apikey` header rather than a user JWT. To accept the key:
+Cron jobs, workers, `pg_net`, and other Edge Functions make calls with a secret key on the `apikey` header rather than a user JWT. To accept the key, use `auth: 'secret'`. The wrapper validates the key against the secret key named `default` in your [project's API keys](/dashboard/project/_/settings/api-keys), and gives your handler `ctx.supabaseAdmin` for privileged work:
 
-1. In your config file (`supabase/config.toml` or `supabase/config.jsonc`), disable the [`verify_jwt` check](/docs/guides/functions/auth-headers) for the function:
+```ts
+import { withSupabase } from 'npm:@supabase/server@1'
 
-   ```toml name=supabase/config.toml
-   [functions.your-function]
-   verify_jwt = false
-   ```
+export default {
+  fetch: withSupabase({ auth: 'secret' }, async (_req, ctx) => {
+    // your business logic. ctx.supabaseAdmin bypasses RLS
+    return Response.json({ ok: true })
+  }),
+}
+```
 
-1. In the function, use `auth: 'secret'`. The wrapper validates the key against the secret key named `default` in your [project's API keys](/dashboard/project/_/settings/api-keys), and gives your handler `ctx.supabaseAdmin` for privileged work:
-
-   ```ts
-   import { withSupabase } from 'npm:@supabase/server@1'
-
-   export default {
-     fetch: withSupabase({ auth: 'secret' }, async (_req, ctx) => {
-       // your business logic. ctx.supabaseAdmin bypasses RLS
-       return Response.json({ ok: true })
-     }),
-   }
-   ```
+The [`verify_jwt` check](/docs/guides/functions/auth-headers#the-verify_jwt-platform-check) also accepts a valid secret key, so leave it on.
 
 To call a function from Postgres with the secret key, see [Call an Edge Function](/docs/guides/database/webhooks#call-an-edge-function) for Database Webhooks and [Scheduling Edge Functions](/docs/guides/functions/schedule-functions) for `pg_cron`.
 

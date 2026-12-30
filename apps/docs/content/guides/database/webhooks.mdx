@@ -43,7 +43,7 @@ We currently support HTTP webhooks. These can be sent as `POST` or `GET` request
 
 ## Call an Edge Function
 
-A webhook can call an [Edge Function](/docs/guides/functions) on each table event, and the function receives the [payload](#payload) as its request body. Call the function with your project's secret key, and accept it in the function with `auth: 'secret'` and `verify_jwt = false`. For more information, see [Service-to-service calls](/docs/guides/functions/auth#service-to-service-calls).
+A webhook can call an [Edge Function](/docs/guides/functions) on each table event, and the function receives the [payload](#payload) as its request body. Call the function with your project's secret key, and accept it in the function with `auth: 'secret'`. For more information, see [Service-to-service calls](/docs/guides/functions/auth#service-to-service-calls).
 
 ### From the Supabase Dashboard
 

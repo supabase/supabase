@@ -15,7 +15,7 @@ describe('buildEdgeFunctionHeaderAddActions', () => {
 
     expect(authAction.label).toBe('Add secret key')
     expect(authAction.description).toBe(
-      'Requires JWT verification to be disabled and authorization handled by the function'
+      'For functions that accept a secret key and authorize the request themselves'
     )
     expect(authAction.createRows()).toEqual([{ name: 'apikey', value: 'sb_secret_123' }])
   })

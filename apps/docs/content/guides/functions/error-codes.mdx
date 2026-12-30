@@ -180,23 +180,22 @@ The `withSupabase` wrapper in your function returns its own codes, such as `INVA
 
 ### UNAUTHORIZED_NO_AUTH_HEADER
 
-**Cause:** The Edge Function has JWT verification enabled, but the request has no `Authorization` header and no publishable or secret key on the `apikey` header. A request that sends the legacy `anon` key only on `apikey` gets this error too, because the check reads JWTs only from `Authorization`.
+**Cause:** The Edge Function has JWT verification enabled, but the request has no `Authorization` header and no publishable or secret key on the `apikey` header. A legacy `anon` or `service_role` key sent only on `apikey` also returns this error.
 
 **Solution:**
 
 - Ensure you are passing a valid JWT token in the `Authorization` header
 - Check that you are sending a publishable or secret key in the `apikey` header
-- If you call the function with the legacy `anon` key, send it in the `Authorization: Bearer` header
+- If you call the function with the legacy `anon` or `service_role` key, send it in the `Authorization: Bearer` header
 - For webhooks or public endpoints, consider disabling JWT verification
 
 ### UNAUTHORIZED_INVALID_API_KEY
 
 **Cause:** The Edge Function has JWT verification enabled, but the request sends an `sb_` API key that isn't a valid key for the project.
 
-**Solution:**
+**Solution:** Try each of the following:
 
-- Copy the key again from [**Settings > API keys**](/dashboard/project/_/settings/api-keys), and check that it belongs to the project that hosts the function
-- For webhooks or public endpoints, consider disabling JWT verification
+- Copy the key again from [**Settings > API Keys**](/dashboard/project/_/settings/api-keys) in the project that hosts the function
 
 ### UNAUTHORIZED_ASYMMETRIC_JWT
 

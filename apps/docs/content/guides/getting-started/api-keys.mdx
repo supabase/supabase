@@ -259,13 +259,6 @@ export default {
 }
 ```
 
-Set `verify_jwt = false` for a function called with a secret key rather than a user's token.
-
-```toml name=supabase/config.toml
-[functions.roster]
-verify_jwt = false
-```
-
 If you build the client yourself instead of using the SDK, read the key from `SUPABASE_SECRET_KEYS`. The runtime injects it as a JSON dictionary keyed by key name, so pick the one you want.
 
 ```ts name=supabase/functions/roster/index.ts

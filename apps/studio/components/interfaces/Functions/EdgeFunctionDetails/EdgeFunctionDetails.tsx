@@ -214,8 +214,8 @@ export const EdgeFunctionDetails = () => {
                                 </p>
                                 <p>
                                   Keep it on for functions your users call, and verify the caller in
-                                  your function code. Turn it off for webhooks and calls with a
-                                  secret key.
+                                  your function code. Turn it off for external webhooks and other
+                                  public endpoints.
                                 </p>
                               </>
                             }

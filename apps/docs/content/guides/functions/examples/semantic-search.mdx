@@ -43,7 +43,6 @@ import { withSupabase } from 'npm:@supabase/server@^1'
 const model = new Supabase.ai.Session('gte-small')
 
 // Triggered by a Database Webhook, which authenticates with a secret key.
-// Deploy with `verify_jwt = false`.
 export default {
   fetch: withSupabase({ auth: 'secret' }, async (req, ctx) => {
     const payload: WebhookPayload = await req.json()

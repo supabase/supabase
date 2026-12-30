@@ -780,9 +780,9 @@ function SettingsPage() {
                 </div>
                 <div className="flex items-center justify-between gap-4">
                   <div>
-                    <p className="text-sm font-medium">Verify JWT with legacy secret</p>
+                    <p className="text-sm font-medium">Verify JWT</p>
                     <p className="text-sm text-foreground-light">
-                      Require a JWT signed by the legacy secret in the Authorization header.
+                      Reject requests without a valid JWT, publishable key, or secret key.
                     </p>
                   </div>
                   <Badge variant="default">Enabled</Badge>

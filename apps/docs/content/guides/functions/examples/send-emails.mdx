@@ -63,7 +63,7 @@ Run function locally:
 
 ```bash
 supabase start
-supabase functions serve --no-verify-jwt --env-file .env
+supabase functions serve --env-file .env
 ```
 
 The function accepts a signed-in user's JWT or a secret key, so it can be triggered from your app (via `supabase.functions.invoke`) or from a database function. Test it locally with a secret key:
@@ -76,7 +76,7 @@ curl -i --request POST 'http://localhost:54321/functions/v1/resend' \
 Deploy function to Supabase:
 
 ```bash
-supabase functions deploy resend --no-verify-jwt
+supabase functions deploy resend
 ```
 
 <Admonition type="caution">

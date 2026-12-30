@@ -135,7 +135,7 @@ Remember to pass in the `.env.local` file using the `--env-file` parameter so th
 
 <Admonition type="note">
 
-For demo purposes we set `--no-verify-jwt` to make it easy to test the Edge Function without passing in a JWT token. In a real application you will need to pass the JWT as a `Bearer` token in the `Authorization` header.
+The demo sets `--no-verify-jwt` so you can test the Edge Function without a credential. In a real application, leave JWT verification on and verify the caller in the function, as [Securing Edge Functions](/docs/guides/functions/auth) shows.
 
 </Admonition>
 

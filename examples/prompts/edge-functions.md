@@ -53,11 +53,11 @@ You're an expert in writing TypeScript and Deno JavaScript runtime. Generate **h
    | Caller                                               | `auth`          | `verify_jwt`           | Client                             |
    | ---------------------------------------------------- | --------------- | ---------------------- | ---------------------------------- |
    | Signed-in user (JWT on `Authorization`)              | `'user'`        | `true` (default, omit) | `ctx.supabase` (RLS-scoped)        |
-   | Cron, worker, `pg_net`, or another function          | `'secret'`      | `false`                | `ctx.supabaseAdmin` (bypasses RLS) |
-   | Public client                                        | `'publishable'` | `false`                | `ctx.supabase`                     |
+   | Cron, worker, `pg_net`, or another function          | `'secret'`      | `true` (default, omit) | `ctx.supabaseAdmin` (bypasses RLS) |
+   | Public client                                        | `'publishable'` | `true` (default, omit) | `ctx.supabase`                     |
    | Public endpoint or external webhook (verify in code) | `'none'`        | `false`                | `ctx.supabaseAdmin` if needed      |
 
-   For any mode other than `'user'`, set `verify_jwt = false` for that function in `supabase/config.toml`:
+   The `verify_jwt` check accepts a valid user JWT, publishable key, or secret key, so leave it on for those modes. For `auth: 'none'`, set `verify_jwt = false` for that function in `supabase/config.toml`:
 
    ```toml
    [functions.my-function]
