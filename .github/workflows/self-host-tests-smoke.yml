@@ -5,6 +5,8 @@ on:
     branches: ['master']
     paths:
       - 'docker/**/*'
+      - 'e2e/self-hosted/**'
+      - '.github/workflows/self-host-tests-smoke.yml'
 
 # Cancel old builds on new commit for same workflow + branch/PR
 concurrency:
@@ -22,16 +24,33 @@ jobs:
       matrix:
         config: [default, logs, kong, rustfs, kong-rustfs, pgbouncer]
 
+    env:
+      # The tests that need Docker fail when they can't run, and are not skipped
+      SELF_HOSTED_DOCKER: '1'
+
     steps:
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
         with:
           persist-credentials: false
           sparse-checkout: |
             docker/
+            e2e/self-hosted
+            packages/oxlint-config-supabase
+            patches
 
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+      - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
+        name: Install pnpm
         with:
-          node-version: '22'
+          run_install: false
+
+      - name: Use Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: '.nvmrc'
+          cache: 'pnpm'
+
+      - name: Install deps
+        run: pnpm install --frozen-lockfile
 
       - name: Generate keys
         shell: bash
@@ -39,29 +58,25 @@ jobs:
           set -euo pipefail
           cd docker
           cp .env.example .env
-          sh utils/generate-keys.sh --update-env
-          sh utils/add-new-auth-keys.sh --update-env
+          # Both scripts print the keys they generate
+          sh utils/generate-keys.sh --update-env >/dev/null
+          sh utils/add-new-auth-keys.sh --update-env >/dev/null
 
       - name: Start self-hosted Supabase
         shell: bash
-        # Ensure all services can be started and healthy with default config
+        env:
+          CONFIG: ${{ matrix.config }}
+        # The suite reads the config from COMPOSE_FILE in .env, which
+        # 'config add' maintains. kong-rustfs adds kong and rustfs.
         run: |
           set -euo pipefail
           cd docker
           yq -i '.services.supavisor.environment.RLIMIT_NOFILE=1024' docker-compose.yml
-          if [ "${{ matrix.config }}" = "logs" ]; then
-            docker compose -f docker-compose.yml -f docker-compose.logs.yml up --quiet-pull --wait --wait-timeout 180
-          elif [ "${{ matrix.config }}" = "kong" ]; then
-            docker compose -f docker-compose.yml -f docker-compose.kong.yml up --quiet-pull --wait --wait-timeout 180
-          elif [ "${{ matrix.config }}" = "rustfs" ]; then
-            docker compose -f docker-compose.yml -f docker-compose.rustfs.yml up --quiet-pull --wait --wait-timeout 180
-          elif [ "${{ matrix.config }}" = "kong-rustfs" ]; then
-            docker compose -f docker-compose.yml -f docker-compose.kong.yml -f docker-compose.rustfs.yml up --quiet-pull --wait --wait-timeout 180
-          elif [ "${{ matrix.config }}" = "pgbouncer" ]; then
-            docker compose -f docker-compose.yml -f docker-compose.pgbouncer.yml up --quiet-pull --wait --wait-timeout 180
-          else
-            docker compose up --quiet-pull --wait --wait-timeout 180
+          if [ "$CONFIG" != default ]; then
+            IFS=- read -r -a overrides <<<"$CONFIG"
+            sh run.sh config add "${overrides[@]}"
           fi
+          docker compose up --quiet-pull --wait --wait-timeout 180
 
       - name: Run container log tests
         shell: bash
@@ -111,3 +126,9 @@ jobs:
           set -euo pipefail
           cd docker
           sh tests/test-s3.sh
+
+      - name: Run the e2e suite
+        env:
+          # Tests that restart a container run in one config only
+          SELF_HOSTED_DISRUPTIVE: ${{ matrix.config == 'default' && '1' || '0' }}
+        run: pnpm test:self-hosted
