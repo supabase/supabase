@@ -185,9 +185,10 @@ if uses_override pgbouncer; then pooler=pgbouncer; fi
 if command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; then
     has_docker=1
     config=$(docker compose config --format json 2>/dev/null)
-    project=$(echo "$config" | jq -r '.name // empty')
+    # printf, not echo: the echo of sh changes a backslash in the JSON
+    project=$(printf '%s\n' "$config" | jq -r '.name // empty')
     # One-shot services, such as a bucket setup job, are not expected to stay up
-    services=$(echo "$config" |
+    services=$(printf '%s\n' "$config" |
         jq -r '.services | to_entries[] | select((.value.restart // "no") != "no") | .key')
     has_container() {
         [ -n "$(docker ps -aq --filter "label=com.docker.compose.project=$project" \
@@ -202,7 +203,7 @@ if command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; then
     healthy=$(docker ps --filter "label=com.docker.compose.project=$project" --filter status=running \
         --format '{{.Label "com.docker.compose.service"}} {{.Status}}' |
         grep -v -e unhealthy -e 'health: starting' | cut -d ' ' -f 1)
-    if [ -z "$config" ]; then
+    if [ -z "$config" ] || [ -z "$services" ]; then
         failed "Containers" "the compose configuration can't be read" "sh run.sh config"
     else
         down=""
