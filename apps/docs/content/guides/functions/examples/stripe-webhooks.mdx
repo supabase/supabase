@@ -53,6 +53,8 @@ This example awards points and assumes a `profiles` table with `id` and `points`
 
    revoke execute on function award_points from public, anon, authenticated;
    grant execute on function award_points to service_role;
+   grant insert on processed_events, point_awards to service_role;
+   grant select, update on profiles to service_role;
    ```
 
 2. In your function, change the handler from `async (req)` to `async (req, ctx)`.
