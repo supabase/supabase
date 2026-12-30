@@ -18,6 +18,36 @@ afterEach(() => {
 })
 
 describe('PITRForm', () => {
+  test('explains why Continue is disabled for a time after the latest backup', async () => {
+    const user = userEvent.setup()
+    customRender(
+      <PITRForm
+        earliestAvailableBackupUnix={dayjs('2026-10-23T00:00:00Z').unix()}
+        latestAvailableBackupUnix={dayjs('2026-10-26T09:15:30Z').unix()}
+        onSubmit={vi.fn()}
+      />
+    )
+
+    const minutes = screen.getByRole('textbox', { name: 'Minutes' })
+    await user.clear(minutes)
+    await user.type(minutes, '16')
+    await user.tab()
+
+    const button = screen.getByRole('button', { name: 'Continue' })
+    expect(button).toHaveAttribute('aria-disabled', 'true')
+    await user.hover(button)
+    expect(
+      await screen.findByRole('tooltip', { name: /selected date is out of range/i })
+    ).toBeVisible()
+
+    await user.unhover(button)
+    await user.clear(minutes)
+    await user.type(minutes, '15')
+    await user.tab()
+    expect(button).not.toHaveAttribute('aria-disabled', 'true')
+    expect(button).toBeEnabled()
+  })
+
   test('clamps retained time to the earliest available backup on a selected boundary day', async () => {
     const user = userEvent.setup()
     const onSubmit = vi.fn()
