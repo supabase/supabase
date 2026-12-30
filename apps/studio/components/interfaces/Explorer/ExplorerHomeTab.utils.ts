@@ -15,7 +15,8 @@ const CREATE_STATEMENT_REGEX =
 const SHOW_STATEMENT_REGEX = /^\s*show\s+(all|[a-zA-Z_][a-zA-Z0-9_.]*)\s*;?\s*$/i
 const SET_STATEMENT_REGEX =
   /^\s*set\s+(session\s+|local\s+)?(time\s+zone\b|[a-zA-Z_][a-zA-Z0-9_.]*\s*(=|to)\s*\S)/i
-const WITH_STATEMENT_REGEX = /^\s*with\s+(recursive\s+)?[a-zA-Z_][a-zA-Z0-9_]*\s+as\s*\(/i
+const WITH_STATEMENT_REGEX =
+  /^\s*with\s+(recursive\s+)?[a-zA-Z_][a-zA-Z0-9_]*(?:\s*\([^()]+\)\s*|\s+)as(?:\s+(?:not\s+)?materialized)?\s*\(/i
 
 const isSqlLikeSegment = (segment: string): boolean =>
   UNAMBIGUOUS_SQL_STATEMENT_REGEX.test(segment) ||

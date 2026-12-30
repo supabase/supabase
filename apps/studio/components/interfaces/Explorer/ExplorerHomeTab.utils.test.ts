@@ -10,6 +10,10 @@ describe('isSqlStatement', () => {
     'update profiles set name = null',
     'delete from profiles where id = 1',
     'with recent as (select 1) select * from recent',
+    'WITH totals (city, amount) AS (VALUES (1, 2)) SELECT * FROM totals',
+    'WITH t (x) AS MATERIALIZED (SELECT 1) SELECT * FROM t',
+    'with totals(city, amount) as not materialized (values (1, 2)) select * from totals',
+    'with recursive numbers(n) as (values (1) union all select n + 1 from numbers where n < 3) select * from numbers',
     '  \n  select 1',
     '-- get everyone\nselect * from profiles',
     'create table users (id serial primary key)',
@@ -35,6 +39,8 @@ describe('isSqlStatement', () => {
     'Show me my tables',
     'Set up RLS on my users table',
     'With my current schema, what tables should I add?',
+    'With totals (city, amount) as materialized values, how can I group these rows?',
+    'With totals (city, amount) as context, how do I group these rows?',
     'select * from colors;\n\nhelp me figure out what is wrong with this',
   ])('returns false for %s', (message) => {
     expect(isSqlStatement(message)).toBe(false)
