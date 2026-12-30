@@ -21,6 +21,7 @@ import {
 import { FormItemLayout } from 'ui-patterns/form/FormItemLayout/FormItemLayout'
 import * as z from 'zod'
 
+import { API_KEY_NAME_SCHEMA } from './APIKeys.utils'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { Shortcut } from '@/components/ui/Shortcut'
 import { useAPIKeyCreateMutation } from '@/data/api-keys/api-key-create-mutation'
@@ -34,7 +35,7 @@ const { useQueryState } = createQueryHooks('/project/$ref/settings/api-keys/')
 
 const FORM_ID = 'create-publishable-api-key'
 const SCHEMA = z.object({
-  name: z.string(),
+  name: API_KEY_NAME_SCHEMA,
   description: z.string().trim(),
 })
 

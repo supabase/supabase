@@ -80,6 +80,25 @@ describe('API key create dialogs', () => {
     expect(screen.getByRole('button', { name: 'Create Publishable API key' })).toBeInTheDocument()
   })
 
+  it('shows an inline error when a publishable key name breaks the naming rules', async () => {
+    const user = userEvent.setup()
+
+    render(<CreatePublishableAPIKeyDialog />, {
+      profileContext,
+      initialUrl: `${API_KEYS_URL}?new=publishable`,
+      ...API_KEYS_ROUTE_OPTS,
+    })
+
+    const submit = screen.getByRole('button', { name: 'Create Publishable API key' })
+    await waitFor(() => expect(submit).toBeEnabled())
+    await user.type(screen.getByLabelText('Name'), 'My Key')
+    await user.click(submit)
+
+    expect(
+      await screen.findByText('Name can only contain lowercased letters, digits and underscore')
+    ).toBeInTheDocument()
+  })
+
   it('registers and surfaces the secret key shortcut on the visible trigger', async () => {
     const user = userEvent.setup()
 
