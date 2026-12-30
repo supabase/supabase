@@ -35,7 +35,7 @@ import {
 } from 'ui'
 import * as z from 'zod'
 
-import EnumeratedTypeValueRow from './EnumeratedTypeValueRow'
+import { EnumeratedTypeValueRow } from './EnumeratedTypeValueRow'
 import { useEnumeratedTypeUpdateMutation } from '@/data/enumerated-types/enumerated-type-update-mutation'
 import type { EnumeratedType } from '@/data/enumerated-types/enumerated-types-query'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
