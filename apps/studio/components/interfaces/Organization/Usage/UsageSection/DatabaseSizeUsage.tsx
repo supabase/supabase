@@ -101,6 +101,7 @@ const DatabaseSizeUsage = ({
               )}
 
               {databaseSizeUsage?.project_allocations.map((project, idx) => {
+                const databaseSize = formatBytes(project.usage)
                 return (
                   <div
                     key={`usage-project-${project.ref}`}
@@ -132,14 +133,12 @@ const DatabaseSizeUsage = ({
                       <div className="flex items-center h-6 gap-3">
                         <span className="text-foreground-light text-sm font-mono flex items-center gap-2">
                           <span className="text-foreground font-semibold font-mono mt-[-2px]">
-                            {formatBytes(project.usage)}
+                            {databaseSize}
                           </span>{' '}
                           Database Size
                         </span>
                         <InfoTooltip side="top">
-                          <p>
-                            {formatBytes(project.usage)} GB database size as reported by Postgres.
-                          </p>
+                          <p>{databaseSize} database size as reported by Postgres.</p>
                         </InfoTooltip>
                       </div>
                     </div>
