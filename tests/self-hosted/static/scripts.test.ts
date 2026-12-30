@@ -1,5 +1,5 @@
 import { createHmac, createPublicKey, verify } from 'node:crypto'
-import { copyFileSync, readFileSync } from 'node:fs'
+import { copyFileSync, mkdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { beforeAll, describe, expect, test } from 'vitest'
 
@@ -77,6 +77,8 @@ function decode(token: string, name: string): Token {
 
 const FOUR_YEARS = 4 * 365 * 24 * 3600
 
+const GENERATORS = ['generate-keys.sh', 'add-new-auth-keys.sh'] as const
+
 // The generated keys never reach a message: an assertion compares names,
 // claims or a boolean, and the output of a generator is not shown.
 describe('the key generators', () => {
@@ -91,8 +93,9 @@ describe('the key generators', () => {
   let legacyOutput: Record<string, string>
   let newOutput: Record<string, string>
 
-  async function generate(script: string): Promise<CommandResult> {
-    const result = await command('sh', [join(dockerDir, 'utils', script), '--update-env'], {
+  async function generate(script: (typeof GENERATORS)[number]): Promise<CommandResult> {
+    // As the docs run it: from the directory with the .env, by its path in there.
+    const result = await command('sh', [`utils/${script}`, '--update-env'], {
       cwd: dir(),
       timeoutMs: 110_000,
     })
@@ -110,11 +113,15 @@ describe('the key generators', () => {
   beforeAll(async () => {
     copyFileSync(join(dockerDir, ENV_EXAMPLE), join(dir(), '.env'))
     copyFileSync(join(dockerDir, BASE_FILE), join(dir(), BASE_FILE))
+    mkdirSync(join(dir(), 'utils'))
+    for (const script of GENERATORS) {
+      copyFileSync(join(dockerDir, 'utils', script), join(dir(), 'utils', script))
+    }
     example = readEnv()
 
-    legacyOutput = printed((await generate('generate-keys.sh')).stdout)
+    legacyOutput = printed((await generate(GENERATORS[0])).stdout)
     afterLegacy = readEnv()
-    newOutput = printed((await generate('add-new-auth-keys.sh')).stdout)
+    newOutput = printed((await generate(GENERATORS[1])).stdout)
     env = readEnv()
   }, 240_000)
 
