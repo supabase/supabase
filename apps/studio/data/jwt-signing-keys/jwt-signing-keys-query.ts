@@ -36,7 +36,7 @@ async function getJWTSigningKeys(
     handleError(error)
   }
 
-  return data satisfies { readonly keys: readonly JWTSigningKey[] } | undefined
+  return data
 }
 
 export type JWTSigningKeysData = Awaited<ReturnType<typeof getJWTSigningKeys>>

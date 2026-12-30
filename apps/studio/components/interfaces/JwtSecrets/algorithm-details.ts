@@ -80,7 +80,7 @@ export const algorithmDetails: Record<string, AlgorithmDetail> = {
       'Public key does not need to be kept secret',
     ],
     cons: [
-      'Larger signatures of the ECC options',
+      'Larger signatures than P-256',
       'Slower to create and verify than P-256',
       'Requires recent Supabase SDK versions',
     ],
@@ -103,7 +103,7 @@ export const algorithmDetails: Record<string, AlgorithmDetail> = {
       'Public key does not need to be kept secret',
     ],
     cons: [
-      'Largest signatures of the ECC options',
+      'Largest signatures of the ECC options, larger than P-384',
       'Slower to create and verify than P-256',
       'Requires recent Supabase SDK versions',
     ],

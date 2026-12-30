@@ -72,6 +72,9 @@ export function SdkVersionConfirmation({
               ))}
             </TableBody>
           </Table>
+          <p className="mt-2 text-sm text-foreground-lighter">
+            supabase-kt 4.0.0-alpha-2 is a pre-release. No 3.x version supports {algorithm}.
+          </p>
         </CollapsibleContent>
       </Collapsible>
     </div>

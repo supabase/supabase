@@ -1,4 +1,5 @@
 import { screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { Dialog, DialogContent } from 'ui'
 import { describe, expect, it, vi } from 'vitest'
 
@@ -50,5 +51,26 @@ describe('CreateKeyDialog', () => {
       undefined
     )
     expect(screen.getByRole('button', { name: 'Create standby key' })).toBeInTheDocument()
+  })
+
+  it('rejects a private key on the wrong curve for the selected algorithm', async () => {
+    mockProjectGrantContext({ ref: 'project-ref' })
+
+    render(
+      <Dialog open>
+        <DialogContent>
+          <CreateKeyDialog projectRef="project-ref" onClose={vi.fn()} />
+        </DialogContent>
+      </Dialog>
+    )
+
+    await userEvent.click(screen.getByRole('combobox'))
+    await userEvent.click(await screen.findByRole('option', { name: 'ES384 (ECC)' }))
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Import an existing private key' }))
+    await userEvent.click(screen.getByRole('textbox'))
+    await userEvent.paste(JSON.stringify({ kty: 'EC', crv: 'P-256', x: 'x', y: 'y', d: 'd' }))
+
+    expect(screen.getByText('ES384 private keys must use the P-384 curve')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Create standby key' })).toBeDisabled()
   })
 })
