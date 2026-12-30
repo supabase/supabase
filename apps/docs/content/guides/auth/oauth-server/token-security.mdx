@@ -251,18 +251,20 @@ Deno.serve(async (req) => {
     customClaims.aud = 'https://analytics.myapp.com'
     customClaims.read_only = true
     customClaims.data_retention_days = 90
-  } else if (client_id?.startsWith('mcp-')) {
+  } else if (client_id) {
     // MCP AI agents
     const { data: agent } = await supabase
       .from('approved_ai_agents')
       .select('name, max_data_retention_days')
       .eq('client_id', client_id)
-      .single()
+      .maybeSingle()
 
-    customClaims.aud = `https://mcp.myapp.com/${client_id}`
-    customClaims.ai_agent = true
-    customClaims.agent_name = agent?.name
-    customClaims.max_retention = agent?.max_data_retention_days
+    if (agent) {
+      customClaims.aud = `https://mcp.myapp.com/${client_id}`
+      customClaims.ai_agent = true
+      customClaims.agent_name = agent.name
+      customClaims.max_retention = agent.max_data_retention_days
+    }
   }
 
   return new Response(JSON.stringify({ claims: customClaims }), {
