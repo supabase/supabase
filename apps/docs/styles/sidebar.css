@@ -52,6 +52,7 @@
 }
 
 /* the fade grows over the first 48px of scroll, so at the top it covers no focus ring */
+/* the bottom padding of the list is taller than the bottom fade, so at the end it covers no row */
 @supports (animation-timeline: scroll()) {
   .docs-sidebar-scroll {
     mask-image: linear-gradient(
@@ -60,7 +61,12 @@
       rgb(0 0 0 / 0.15) calc(var(--docs-sidebar-fade) * 0.25),
       rgb(0 0 0 / 0.5) calc(var(--docs-sidebar-fade) * 0.5),
       rgb(0 0 0 / 0.85) calc(var(--docs-sidebar-fade) * 0.75),
-      #000 var(--docs-sidebar-fade)
+      #000 var(--docs-sidebar-fade),
+      #000 calc(100% - 32px),
+      rgb(0 0 0 / 0.85) calc(100% - 24px),
+      rgb(0 0 0 / 0.5) calc(100% - 16px),
+      rgb(0 0 0 / 0.15) calc(100% - 8px),
+      transparent 100%
     );
     animation-name: docs-sidebar-fade;
     animation-timing-function: linear;
