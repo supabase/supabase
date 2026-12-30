@@ -219,7 +219,7 @@ export const EditWrapperSheet = ({
                 <p className="text-sm font-medium text-foreground">
                   {wrapperMeta.label} Configuration
                 </p>
-                <div className="flex flex-col gap-y-6">
+                <div className="flex flex-col gap-y-4">
                   {wrapperMeta.server.options
                     .filter((option) => !option.hidden)
                     .map((option) => (
