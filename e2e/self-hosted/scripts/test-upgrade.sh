@@ -135,7 +135,11 @@ section() {
 
 section "start $from"
 mkdir "$work/from"
-git -C "$root" archive "$from" docker | tar -x -C "$work/from"
+# Through a file, not a pipe: a failure of git then stops the script. In a
+# partial clone, git fetches the files of the release here.
+git -C "$root" archive -o "$work/from.tar" "$from" docker || die "could not read docker/ of $from"
+tar -x -f "$work/from.tar" -C "$work/from"
+rm -f "$work/from.tar"
 [ -f "$work/from/docker/docker-compose.yml" ] || die "$from has no docker/"
 cp -R "$work/from/docker" "$stack"
 mkdir -p "$stack/volumes/storage"
@@ -207,9 +211,10 @@ run_suite() {
 
 # The suite is the one of the new version, so it can expect behavior that the
 # previous release doesn't have. The result is for comparison with the run
-# after the update, and fails nothing.
+# after the update, and fails nothing. With the reporter named, a failure
+# here is not also reported as an error of a GitHub Actions job.
 section "baseline suite on $from"
-if run_suite test:self-hosted 0; then
+if run_suite test:self-hosted 0 --reporter=tree; then
     baseline="passed"
 else
     baseline="FAILED (reported only)"
