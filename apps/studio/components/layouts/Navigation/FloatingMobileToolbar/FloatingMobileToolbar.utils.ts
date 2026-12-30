@@ -54,7 +54,9 @@ export function getNextPosition(
   if (dist < threshold) return null
   const dx = clientX - dragStart.startX
   const dy = clientY - dragStart.startY
-  return clampPosition({ x: dragStart.x, y: dragStart.y }, { dx, dy }, viewport, navSize)
+  // A resize can leave the saved drag origin outside the current viewport.
+  const start = clampPosition(dragStart, { dx: 0, dy: 0 }, viewport, navSize)
+  return clampPosition(start, { dx, dy }, viewport, navSize)
 }
 
 export function getToolbarStyle(params: {
@@ -100,10 +102,11 @@ export function getToolbarStyle(params: {
       transform: `translate(${centerX}px, ${topWhenSheetOpen}px)`,
     }
   }
+  const { x, y } = clampPosition(position, { dx: 0, dy: 0 }, viewport, navSize)
   return {
     ...base,
     left: 0,
     top: 0,
-    transform: `translate(${position.x}px, ${position.y}px)`,
+    transform: `translate(${x}px, ${y}px)`,
   }
 }

@@ -62,6 +62,11 @@ describe('getNextPosition', () => {
     expect(getNextPosition(dragStart, 62, 111, viewport, navSize, 8)).toBeNull()
   })
 
+  it('starts the next drag at the visible position after a resize', () => {
+    const start = { x: 360, y: 800, startX: 320, startY: 770 }
+    expect(getNextPosition(start, 300, 750, viewport, navSize)).toEqual({ x: 280, y: 732 })
+  })
+
   it('returns clamped position when over threshold', () => {
     const next = getNextPosition(dragStart, 80, 130, viewport, navSize, 5)
     expect(next).toEqual({ x: 70, y: 120 })
@@ -71,6 +76,19 @@ describe('getNextPosition', () => {
 describe('getToolbarStyle', () => {
   const viewport = { width: 390, height: 844 }
   const navSize = { width: 200, height: 48 }
+
+  it('keeps a dragged toolbar visible when the viewport shrinks', () => {
+    const params = {
+      position: { x: 180, y: 740 },
+      navSize,
+      isSheetOpen: false,
+      isDragging: false,
+    }
+
+    const smaller = getToolbarStyle({ ...params, viewport: { width: 360, height: 640 } })
+    expect(smaller.transform).toBe('translate(160px, 592px)')
+    expect(getToolbarStyle({ ...params, viewport }).transform).toBe('translate(180px, 740px)')
+  })
 
   it('centers the toolbar by default and raises it above an open sheet', () => {
     const base = { position: null, navSize, viewport, isDragging: false }
