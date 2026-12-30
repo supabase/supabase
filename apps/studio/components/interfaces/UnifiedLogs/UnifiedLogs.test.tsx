@@ -296,6 +296,35 @@ describe('UnifiedLogs', () => {
     }
   )
 
+  it('reveals nested log types in search without changing the expanded groups', async () => {
+    const user = userEvent.setup()
+    addAPIMock({
+      method: 'post',
+      path: '/platform/projects/:ref/analytics/endpoints/logs.all.otel',
+      response: () => HttpResponse.json<AnalyticsResponse>({ result: [] }),
+    })
+    const { router } = customRender(<UnifiedLogs />, {
+      searchValidator: unifiedLogsSearchSchema,
+      initialUrl: '/project/default/logs?filter=log_type:eq:postgres',
+    })
+    await screen.findByText('No results found')
+    const logTypes = within(screen.getByRole('region', { name: 'Log Type' }))
+    const search = logTypes.getByPlaceholderText('Search')
+    expect(logTypes.queryByText('Connection logs')).not.toBeInTheDocument()
+
+    fireEvent.change(search, { target: { value: 'connection' } })
+    expect(search).toHaveValue('connection')
+
+    expect(logTypes.getByRole('checkbox', { name: /^Postgres\b/ })).toBeChecked()
+    const connections = logTypes.getByRole('checkbox', { name: 'Connection logs' })
+    await user.click(connections)
+    await waitFor(() => expect(getSearchParams(router).get('show_connection_logs')).toBe('false'))
+
+    fireEvent.change(search, { target: { value: '' } })
+    expect(logTypes.queryByText('Connection logs')).not.toBeInTheDocument()
+    expect(logTypes.getByText('API Gateway')).toBeInTheDocument()
+  })
+
   it('repairs an incompatible explicit user log type through an eligible sidebar choice', async () => {
     addAPIMock({
       method: 'post',
