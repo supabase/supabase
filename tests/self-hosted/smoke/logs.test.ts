@@ -161,9 +161,11 @@ const postgresLogLevel =
     ? await psql('show log_min_messages;').catch(() => 'unknown')
     : 'unknown'
 const needPostgresWarnings = (): Unmet =>
-  WRITES_WARNINGS.includes(postgresLogLevel)
+  need.service('analytics') ??
+  need.docker() ??
+  (WRITES_WARNINGS.includes(postgresLogLevel)
     ? null
-    : `Postgres writes no warning to its log: log_min_messages is ${postgresLogLevel}`
+    : `Postgres writes no warning to its log: log_min_messages is ${postgresLogLevel}`)
 
 describeWhen(need.service('analytics'))('logs', () => {
   // How many rows a table has is not part of any case: postgres_logs, for
@@ -258,7 +260,7 @@ describeWhen(need.service('analytics'))('logs', () => {
       expect(rows[0]).toEqual({ path: '/token', status: 400, error_code: 'invalid_credentials' })
     })
 
-    testWhen(need.docker(), needPostgresWarnings())(
+    testWhen(needPostgresWarnings())(
       'a warning of Postgres arrives in postgres_logs',
       ARRIVAL_TEST,
       async () => {
