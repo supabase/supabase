@@ -85,8 +85,10 @@ jobs:
           cd docker
           sh tests/test-container-logs.sh
 
-      - name: Run smoke tests
+      - name: Run the user check
         shell: bash
+        # The script that users run on their own server. It runs before the
+        # suite, which restarts a container in the default config.
         run: |
           set -euo pipefail
           cd docker
