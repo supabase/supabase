@@ -326,7 +326,6 @@ function DatabasePoliciesPage() {
                 size="tiny"
                 placeholder="Filter tables and policies"
                 className="block w-full lg:w-52"
-                containerClassName="[&>div>svg]:-mt-0.5"
                 value={searchString || ''}
                 icon={<SearchIcon size={14} />}
                 onChange={(e) => {

@@ -96,7 +96,10 @@ const Input = forwardRef<
           <InputGroupAddon
             align="inline-end"
             // Override defaults
-            className="pr-1 has-[>button]:mr-0 has-[>kbd]:mr-0"
+            className={cn(
+              size === 'tiny' ? 'pr-0.5' : 'pr-1',
+              'has-[>button]:mr-0 has-[>kbd]:mr-0'
+            )}
           >
             {copy && !(reveal && hidden) ? (
               <InputGroupButton
@@ -118,12 +121,16 @@ const Input = forwardRef<
               </InputGroupButton>
             ) : null}
             {actions && actions}
-            {props.value != null && props.value !== '' && onClear && (
+            {onClear && (
               <InputGroupButton
                 size="tiny"
                 variant="text"
                 aria-label="Clear input"
-                className="p-0 h-5 w-5"
+                // Stays in the layout when empty so the input doesn't change width while typing
+                className={cn(
+                  'p-0 h-5 w-5 rounded-sm',
+                  (props.value == null || props.value === '') && 'invisible'
+                )}
                 icon={<X />}
                 disabled={props.disabled || props.readOnly}
                 onClick={onClear}
