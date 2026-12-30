@@ -308,7 +308,7 @@
 }
 
 html {
-  scroll-behavior: smooth !important;
+  scroll-behavior: smooth;
   font-weight: 450;
 }
 
