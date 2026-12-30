@@ -71,6 +71,7 @@ interface InspectedContainer {
   Config: { Image: string; Labels: Record<string, string> }
   State: { Status: string; ExitCode: number; Health?: { Status: string } }
   HostConfig: { RestartPolicy?: { Name?: string } }
+  RestartCount: number
 }
 
 export interface StackContainer {
@@ -83,6 +84,12 @@ export interface StackContainer {
   exitCode: number
   /** `false` for the container of a one-shot service. */
   staysUp: boolean
+  /**
+   * How often Docker has restarted the container since it was created. Docker
+   * counts a restart when the process in the container ended by itself and the
+   * restart policy started it again, not a `docker compose restart`.
+   */
+  restarts: number
 }
 
 /**
@@ -106,6 +113,7 @@ export async function stackContainers(): Promise<StackContainer[]> {
     health: String(container.State.Health?.Status ?? ''),
     exitCode: Number(container.State.ExitCode),
     staysUp: !['', 'no'].includes(container.HostConfig.RestartPolicy?.Name ?? ''),
+    restarts: Number(container.RestartCount),
   }))
 }
 

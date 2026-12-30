@@ -15,6 +15,7 @@ import { ANSWER_TIMEOUT_MS, RETRY_UNANSWERED } from '../helpers/hello.ts'
 import { uniqueName } from '../helpers/names.ts'
 import { waitFor, waitForGateway } from '../helpers/ready.ts'
 import { describeWhen, hasService, need, testWhen, type Unmet } from '../helpers/services.ts'
+import { expectRestart } from '../helpers/restarts.ts'
 
 // Edge Functions behind the router that ships in `volumes/functions/main`. The
 // router starts a worker per function and answers itself when a request can't
@@ -493,3 +494,4 @@ describeWhen(need.service('functions'))('Edge Functions', () => {
     )
   })
 })
+        expectRestart('functions')

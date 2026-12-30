@@ -147,6 +147,7 @@ When a status code or a header is the contract (routing, auth, CORS), use `gatew
 - Close a connection that removals need with `onCleanup()` too, not in `afterAll`: a file's hooks run before its removals.
 - Don't change a setting or data that the test didn't create.
 - A test that restarts a container or interrupts a service needs `need.disruptive()`, goes last in its file, and waits until the service answers again before it returns.
+- With the Docker tier, every file fails when Docker restarted a container while it ran: a process that ended and came back answers again, and only the restart count tells. A test that causes a restart on purpose announces it with `expectRestart()`.
 - The Postgres Changes group adds a table to the `supabase_realtime` publication and removes it, and Realtime then subscribes every Postgres Changes client again. Keep that in mind before you run it against a stack that serves real users.
 
 ### No secrets in the output
