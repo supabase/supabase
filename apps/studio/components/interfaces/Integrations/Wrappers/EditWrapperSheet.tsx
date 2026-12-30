@@ -13,6 +13,7 @@ import {
   Separator,
   SheetFooter,
   SheetHeader,
+  SheetSection,
   SheetTitle,
 } from 'ui'
 import ConfirmationModal from 'ui-patterns/Dialogs/ConfirmationModal'
@@ -30,11 +31,6 @@ import {
 } from './Wrappers.utils'
 import { DiscardChangesConfirmationDialog } from '@/components/ui-patterns/Dialogs/DiscardChangesConfirmationDialog'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
-import {
-  FormSection,
-  FormSectionContent,
-  FormSectionLabel,
-} from '@/components/ui/Forms/FormSection'
 import { invalidateSchemasQuery } from '@/data/database/schemas-query'
 import { useFDWUpdateMutation } from '@/data/fdw/fdw-update-mutation'
 import { FDW } from '@/data/fdw/fdws-query'
@@ -202,30 +198,27 @@ export const EditWrapperSheet = ({
               </SheetTitle>
             </SheetHeader>
             <div className="grow overflow-y-auto">
-              <FormSection
-                className="p-5!"
-                header={<FormSectionLabel>Server configuration</FormSectionLabel>}
-              >
-                <FormSectionContent className="flex flex-col space-y-2" loading={false}>
-                  <FormField
-                    control={form.control}
-                    name="server_name"
-                    render={({ field }) => (
-                      <FormItemLayout layout="horizontal" label="Server name">
-                        <FormControl>
-                          <Input {...field} />
-                        </FormControl>
-                      </FormItemLayout>
-                    )}
-                  />
-                </FormSectionContent>
-              </FormSection>
+              <SheetSection className="flex flex-col gap-y-4">
+                <p className="text-sm font-medium text-foreground">Server configuration</p>
+                <FormField
+                  control={form.control}
+                  name="server_name"
+                  render={({ field }) => (
+                    <FormItemLayout layout="horizontal" label="Server name">
+                      <FormControl>
+                        <Input {...field} />
+                      </FormControl>
+                    </FormItemLayout>
+                  )}
+                />
+              </SheetSection>
               <Separator />
 
-              <FormSection
-                header={<FormSectionLabel>{wrapperMeta.label} Configuration</FormSectionLabel>}
-              >
-                <FormSectionContent className="flex flex-col space-y-2" loading={false}>
+              <SheetSection className="flex flex-col gap-y-4">
+                <p className="text-sm font-medium text-foreground">
+                  {wrapperMeta.label} Configuration
+                </p>
+                <div className="flex flex-col gap-y-6">
                   {wrapperMeta.server.options
                     .filter((option) => !option.hidden)
                     .map((option) => (
@@ -237,13 +230,13 @@ export const EditWrapperSheet = ({
                         loading={option.secureEntry ? isLoadingSecrets : undefined}
                       />
                     ))}
-                </FormSectionContent>
-              </FormSection>
+                </div>
+              </SheetSection>
 
               <Separator />
 
-              <FormSection>
-                <FormSectionContent className="flex flex-col space-y-2" loading={false}>
+              <SheetSection>
+                <div className="flex flex-col gap-y-2">
                   <ForeignTablesSelector
                     // getEditionFormSchema's option fields are dynamic (index signature),
                     // which defeats RHF's field-array type inference.
@@ -254,9 +247,10 @@ export const EditWrapperSheet = ({
                     onUpdate={updateTable}
                     onRemove={removeTable}
                   />
-                </FormSectionContent>
-              </FormSection>
+                </div>
+              </SheetSection>
             </div>
+
             <SheetFooter>
               <Button size="tiny" type="button" onClick={confirmOnClose} disabled={isSubmitting}>
                 Cancel
