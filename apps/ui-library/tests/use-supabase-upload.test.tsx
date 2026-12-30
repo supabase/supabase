@@ -193,7 +193,7 @@ it('settles a rejected upload and keeps successful siblings out of the retry', a
   expect(state.isSuccess).toBe(true)
 })
 
-async function uploadWhilePending(nextFiles: ReturnType<typeof file>[]) {
+async function startPendingUpload() {
   let finish!: () => void
   upload.mockReturnValueOnce(
     new Promise((resolve) => {
@@ -202,18 +202,26 @@ async function uploadWhilePending(nextFiles: ReturnType<typeof file>[]) {
   )
 
   let pending!: Promise<void>
-  let next!: Promise<void>
   await act(async () => {
     pending = state.onUpload()
   })
+  return async () => {
+    finish()
+    await pending
+  }
+}
+
+async function uploadWhilePending(nextFiles: ReturnType<typeof file>[], clear = false) {
+  const finish = await startPendingUpload()
+  if (clear) await act(async () => state.setFiles([]))
   await act(async () => state.setFiles(nextFiles))
+  let next!: Promise<void>
   await act(async () => {
     next = state.onUpload()
   })
   expect(state.loading).toBe(true)
   await act(async () => {
-    finish()
-    await Promise.all([pending, next])
+    await Promise.all([finish(), next])
   })
 }
 
@@ -246,18 +254,38 @@ it('does not write two files to the same object even when overwrites are enabled
   expect(state.isSuccess).toBe(true)
 })
 
-it('keeps a replacement pending when another file is still writing to its path', async () => {
-  const first = file('a.png')
+it.each([false, true])(
+  'keeps a replacement pending while its path is being written (clear selection: %s)',
+  async (clear) => {
+    const first = file('a.png')
+    const replacement = file('a.png', 'replacement')
+    await act(async () => root.render(<Uploader bucketName="images" upsert />))
+    await act(async () => state.setFiles([first]))
+    await uploadWhilePending([replacement], clear)
+    expect(upload).toHaveBeenCalledTimes(1)
+    expect(state.isSuccess).toBe(false)
+    expect(state.errors.map(({ name }) => name)).toEqual([replacement.name])
+
+    await act(async () => state.onUpload())
+    expect(upload).toHaveBeenCalledTimes(2)
+    expect(upload.mock.calls[1][1]).toBe(replacement)
+    expect(state.isSuccess).toBe(true)
+  }
+)
+
+it('allows a same-name replacement after a cleared upload settles', async () => {
   const replacement = file('a.png', 'replacement')
   await act(async () => root.render(<Uploader bucketName="images" upsert />))
-  await act(async () => state.setFiles([first]))
-  await uploadWhilePending([replacement])
-  expect(upload).toHaveBeenCalledTimes(1)
-  expect(state.isSuccess).toBe(false)
-  expect(state.errors.map(({ name }) => name)).toEqual([replacement.name])
+  await act(async () => state.setFiles([file('a.png')]))
+  const finish = await startPendingUpload()
+  await act(async () => state.setFiles([]))
+  await act(async () => state.setFiles([replacement]))
+  await act(finish)
+  expect(state.successes).toEqual([])
 
   await act(async () => state.onUpload())
   expect(upload).toHaveBeenCalledTimes(2)
   expect(upload.mock.calls[1][1]).toBe(replacement)
+  expect(state.errors).toEqual([])
   expect(state.isSuccess).toBe(true)
 })

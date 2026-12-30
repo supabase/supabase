@@ -51,6 +51,8 @@ type UseSupabaseUploadOptions = {
   upsert?: boolean
 }
 
+type UploadResult = { file: File; error?: string }
+
 type UseSupabaseUploadReturn = ReturnType<typeof useSupabaseUpload>
 
 const useSupabaseUpload = (options: UseSupabaseUploadOptions) => {
@@ -68,7 +70,9 @@ const useSupabaseUpload = (options: UseSupabaseUploadOptions) => {
   const [loading, setLoading] = useState<boolean>(false)
   const [errors, setErrors] = useState<{ name: string; message: string }[]>([])
   const uploadId = useRef(0)
-  const pending = useRef(new Map<string, Promise<{ file: File; error?: string }>>())
+  // Clearing a batch resets the UI but does not cancel its Storage writes.
+  const inFlight = useRef(new Map<string, Promise<UploadResult>>())
+  const batch = useRef(new Map<string, Promise<UploadResult>>())
   const [completed, setCompleted] = useState<{
     bucketName: string
     path: string
@@ -130,14 +134,12 @@ const useSupabaseUpload = (options: UseSupabaseUploadOptions) => {
     const id = ++uploadId.current
     setLoading(true)
 
-    const upload = async (file: File) => {
+    const upload = async (file: File, objectPath: string) => {
       try {
-        const { error } = await supabase.storage
-          .from(bucketName)
-          .upload(path ? `${path}/${file.name}` : file.name, file, {
-            cacheControl: cacheControl.toString(),
-            upsert,
-          })
+        const { error } = await supabase.storage.from(bucketName).upload(objectPath, file, {
+          cacheControl: cacheControl.toString(),
+          upsert,
+        })
         return { file, error: error?.message }
       } catch {
         return { file, error: 'Upload interrupted. Check the destination before retrying.' }
@@ -151,15 +153,22 @@ const useSupabaseUpload = (options: UseSupabaseUploadOptions) => {
           name,
           message: 'Multiple files have the same name. Rename them and select them again.',
         })
-      } else if (uploaded?.get(name) !== file && !pending.current.has(name)) {
-        pending.current.set(name, upload(file))
+      } else if (uploaded?.get(name) !== file && !batch.current.has(name)) {
+        const objectPath = path ? `${path}/${name}` : name
+        const key = JSON.stringify([bucketName, objectPath])
+        let write = inFlight.current.get(key)
+        if (!write) {
+          write = upload(file, objectPath).finally(() => inFlight.current.delete(key))
+          inFlight.current.set(key, write)
+        }
+        batch.current.set(name, write)
       }
     }
 
     // Overlapping calls share pending writes, including files added by the latest call.
-    const responses = await Promise.all(pending.current.values())
+    const responses = await Promise.all(batch.current.values())
     if (id !== uploadId.current) return
-    pending.current.clear()
+    batch.current.clear()
 
     const successful = new Map(uploaded)
     for (const { file, error } of responses) {
@@ -185,7 +194,7 @@ const useSupabaseUpload = (options: UseSupabaseUploadOptions) => {
   const isEmpty = files.length === 0
   useEffect(() => {
     uploadId.current++
-    pending.current.clear()
+    batch.current.clear()
     setLoading(false)
     setErrors([])
     setCompleted(undefined)
