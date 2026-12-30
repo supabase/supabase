@@ -129,7 +129,7 @@ jobs:
         env:
           # Tests that restart a container run in one config only
           SELF_HOSTED_DISRUPTIVE: ${{ matrix.config == 'default' && '1' || '0' }}
-        run: pnpm test:self-hosted
+        run: pnpm test:self-hosted:smoke
 
   static:
     runs-on: blacksmith-4vcpu-ubuntu-2404

@@ -32,7 +32,7 @@
     "test:ui-patterns": "turbo run test --filter=ui-patterns",
     "test:studio": "turbo run test --filter=studio",
     "test:studio:watch": "turbo run test --filter=studio -- watch",
-    "test:self-hosted": "pnpm --prefix tests/self-hosted run test:self-hosted",
+    "test:self-hosted:smoke": "pnpm --prefix tests/self-hosted run test:smoke",
     "test:self-hosted:static": "pnpm --prefix tests/self-hosted run test:static",
     "test:self-hosted:upgrade": "pnpm --prefix tests/self-hosted run test:upgrade",
     "e2e:setup:cli": "supabase stop --all --no-backup --workdir ./e2e/studio; supabase start --exclude studio,mailpit --workdir ./e2e/studio && supabase status --output json --workdir ./e2e/studio > keys.json && node scripts/generateLocalEnv.js",

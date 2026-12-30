@@ -214,7 +214,7 @@ run_suite() {
 # after the update, and fails nothing. With the reporter named, a failure
 # here is not also reported as an error of a GitHub Actions job.
 section "baseline suite on $from"
-if run_suite test:self-hosted 0 --reporter=tree; then
+if run_suite test:self-hosted:smoke 0 --reporter=tree; then
     baseline="passed"
 else
     baseline="FAILED (reported only)"
@@ -302,9 +302,9 @@ check() {
 in_stack() { (cd "$stack" && "$@"); }
 
 # The health group waits until the gateway reaches every service.
-check "gateway ready" run_suite test:self-hosted 0 smoke/health
+check "gateway ready" run_suite test:self-hosted:smoke 0 smoke/health
 check "data from before the update" run_suite test:self-hosted:upgrade 0 upgrade/verify
-check "suite after the update" run_suite test:self-hosted "$slow"
+check "suite after the update" run_suite test:self-hosted:smoke "$slow"
 check "container logs" in_stack sh tests/test-container-logs.sh
 check "user check" in_stack sh tests/test-self-hosted.sh
 

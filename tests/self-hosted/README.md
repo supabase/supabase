@@ -28,9 +28,9 @@ cd ..
 
 # 2. Run the suite against it
 pnpm install
-pnpm test:self-hosted
-pnpm test:self-hosted smoke/health            # one file
-pnpm test:self-hosted -t 'Studio dashboard'   # tests by name
+pnpm test:self-hosted:smoke
+pnpm test:self-hosted:smoke health                  # one file
+pnpm test:self-hosted:smoke -t 'Studio dashboard'   # tests by name
 ```
 
 At the start of a run the suite prints the stack it found. When the stack can't be tested, the run stops there with one message that says what to fix.
@@ -39,7 +39,7 @@ At the start of a run the suite prints the stack it found. When the stack can't 
 
 ```sh
 pnpm test:self-hosted:static
-pnpm test:self-hosted:static static/validators   # one file
+pnpm test:self-hosted:static validators   # one file
 ```
 
 They take about 30 seconds. They need Docker and the tools that the scripts in `docker/` use: `sh`, `git` (2.32 or newer), `jq`, `tar` and `openssl`.
@@ -56,9 +56,9 @@ To run the steps yourself, around an update of a stack you started:
 
 ```sh
 export SELF_HOSTED_STATE_DIR=/tmp/upgrade-state
-pnpm test:self-hosted:upgrade upgrade/seed      # before the update
-pnpm test:self-hosted:upgrade upgrade/verify    # after it, any number of times
-pnpm test:self-hosted:upgrade upgrade/cleanup   # deletes the data and the saved state
+pnpm test:self-hosted:upgrade seed      # before the update
+pnpm test:self-hosted:upgrade verify    # after it, any number of times
+pnpm test:self-hosted:upgrade cleanup   # deletes the data and the saved state
 ```
 
 The saved state holds a signed URL, valid for a day, and two made-up passwords. Keep it out of logs and artifacts.
@@ -68,7 +68,7 @@ The saved state holds a signed URL, valid for a day, and two made-up passwords. 
 ```sh
 sh tests/self-hosted/scripts/setup-proxy.sh caddy   # or nginx
 export NODE_EXTRA_CA_CERTS=...                    # the line the script prints
-pnpm test:self-hosted
+pnpm test:self-hosted:smoke
 (cd docker && CURL_CA_BUNDLE="$NODE_EXTRA_CA_CERTS" sh tests/test-self-hosted.sh)
 ```
 
@@ -203,5 +203,5 @@ Whoever changes the stack updates the tests in the same pull request:
 2. State its requirements with `testWhen()` or `describeWhen()`.
 3. Create only prefixed objects, and register their removal.
 4. Check that it fails for the right reason on a stack where the behavior is broken.
-5. Run `pnpm test:self-hosted` against the `default` config and against every config the test has a requirement for. For a static test, run `pnpm test:self-hosted:static`.
+5. Run `pnpm test:self-hosted:smoke` against the `default` config and against every config the test has a requirement for. For a static test, run `pnpm test:self-hosted:static`.
 6. Check the package: `pnpm --filter self-hosted-tests run typecheck`, `pnpm --filter self-hosted-tests run lint` and `pnpm exec oxfmt --check tests/self-hosted`.
