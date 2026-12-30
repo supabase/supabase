@@ -361,11 +361,15 @@ export const formatMetric = (value?: number, unit?: string) => {
   return unit ? `${formatted}${unit}` : formatted
 }
 
-export const formatRate = (count: number, total: number) =>
-  new Intl.NumberFormat('en-US', {
+export const formatRate = (count: number, total: number) => {
+  const rate = total === 0 ? 0 : count / total
+  if (rate > 0 && rate < 0.001) return '<0.1%'
+
+  return new Intl.NumberFormat('en-US', {
     style: 'percent',
     maximumFractionDigits: 1,
-  }).format(total === 0 ? 0 : count / total)
+  }).format(rate)
+}
 
 export const formatReferenceDelta = (value: number, reference: number, label = 'average') => {
   const difference = value - reference
