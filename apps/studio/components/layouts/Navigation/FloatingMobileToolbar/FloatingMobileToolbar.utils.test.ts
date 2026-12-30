@@ -62,11 +62,6 @@ describe('getNextPosition', () => {
     expect(getNextPosition(dragStart, 62, 111, viewport, navSize, 8)).toBeNull()
   })
 
-  it('starts the next drag at the visible position after a resize', () => {
-    const start = { x: 360, y: 800, startX: 320, startY: 770 }
-    expect(getNextPosition(start, 300, 750, viewport, navSize)).toEqual({ x: 280, y: 732 })
-  })
-
   it('returns clamped position when over threshold', () => {
     const next = getNextPosition(dragStart, 80, 130, viewport, navSize, 5)
     expect(next).toEqual({ x: 70, y: 120 })

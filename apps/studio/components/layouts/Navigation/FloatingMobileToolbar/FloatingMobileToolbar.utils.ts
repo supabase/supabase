@@ -54,9 +54,7 @@ export function getNextPosition(
   if (dist < threshold) return null
   const dx = clientX - dragStart.startX
   const dy = clientY - dragStart.startY
-  // A resize can leave the saved drag origin outside the current viewport.
-  const start = clampPosition(dragStart, { dx: 0, dy: 0 }, viewport, navSize)
-  return clampPosition(start, { dx, dy }, viewport, navSize)
+  return clampPosition(dragStart, { dx, dy }, viewport, navSize)
 }
 
 export function getToolbarStyle(params: {
