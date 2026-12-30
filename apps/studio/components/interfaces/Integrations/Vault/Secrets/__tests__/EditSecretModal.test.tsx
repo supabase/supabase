@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 
 import { EditSecretModal } from '../EditSecretModal'
 import { ProjectContextProvider } from '@/components/layouts/ProjectLayout/ProjectContext'
+import { Route as IntegrationDetailRoute } from '@/routes/project/$ref/integrations/$id/$pageId/index'
 import { customRender } from '@/tests/lib/custom-render'
 import { addAPIMock } from '@/tests/lib/msw'
 import type { VaultSecret } from '@/types'
@@ -66,11 +67,9 @@ describe(`EditSecretModal`, () => {
         <EditSecretModal />
       </ProjectContextProvider>,
       {
-        nuqs: {
-          searchParams: {
-            edit: secret.id,
-          },
-        },
+        routeId: '/project/$ref/integrations/$id/$pageId/',
+        initialUrl: `/project/default/integrations/vault/secrets?edit=${secret.id}`,
+        searchValidator: IntegrationDetailRoute.options.validateSearch,
       }
     )
 

@@ -311,7 +311,7 @@ describe('resolveUsageProjectRef', () => {
   ]
 
   it('returns null when no project is selected', () => {
-    expect(resolveUsageProjectRef(null, branchOptions, 'branch-ref')).toBe(null)
+    expect(resolveUsageProjectRef(undefined, branchOptions, 'branch-ref')).toBe(null)
   })
 
   it('returns the selected branch ref', () => {

@@ -1,10 +1,10 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { useParams } from 'common'
 import { keyBy } from 'lodash'
 import { useCallback, useMemo } from 'react'
 import InlineSVG from 'react-inlinesvg'
 import { Card, CardContent } from 'ui'
 import { ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
+import { z } from 'zod'
 
 import {
   findVercelIntegrationByConfigurationId,
@@ -31,10 +31,21 @@ import { getFrameworkIconUrl } from '@/lib/integration-utils'
 import { hasVercelDeployButtonSignals } from '@/lib/integrations/vercel-install.utils'
 import { buildStudioPageTitle } from '@/lib/page-title'
 import { useProfileNameAndPicture } from '@/lib/profile'
+import { searchString } from '@/lib/search-params'
 import { EMPTY_ARR } from '@/lib/void'
 import { useIntegrationInstallationSnapshot } from '@/state/integration-installation'
 
+const vercelChooseProjectSearchSchema = z.object({
+  organizationSlug: searchString(),
+  configurationId: searchString(),
+  currentProjectId: searchString(),
+  externalId: searchString(),
+  'external-id': searchString(),
+  next: searchString(),
+})
+
 export const Route = createFileRoute('/integrations/vercel/$slug/marketplace/choose-project')({
+  validateSearch: vercelChooseProjectSearchSchema,
   component: VercelChooseProjectRoute,
 })
 
@@ -48,7 +59,15 @@ const PAGE_TITLE = buildStudioPageTitle({
 })
 
 function VercelChooseProjectPage() {
-  const { slug, configurationId, next, currentProjectId, externalId } = useParams()
+  const { slug } = Route.useParams()
+  const {
+    configurationId,
+    next,
+    currentProjectId,
+    externalId: camelExternalId,
+    'external-id': kebabExternalId,
+  } = Route.useSearch()
+  const externalId = camelExternalId ?? kebabExternalId
   const { username, primaryEmail, avatarUrl } = useProfileNameAndPicture()
   const displayName = primaryEmail ?? username ?? ''
   const isDeployButtonFlow = hasVercelDeployButtonSignals({ currentProjectId, externalId })
@@ -65,7 +84,7 @@ function VercelChooseProjectPage() {
     isPending: isLoadingOrganizationsQuery,
     isError: isOrganizationsError,
     error: organizationsError,
-  } = useOrganizationsQuery({ enabled: slug !== undefined })
+  } = useOrganizationsQuery({ enabled: Boolean(slug) })
 
   const organization = organizationsData?.find(
     (organization: Organization) => organization.slug === slug

@@ -1,5 +1,4 @@
 import { InformationCircleIcon } from '@heroicons/react/16/solid'
-import { type AnyRouter, useNavigate } from '@tanstack/react-router'
 import { MessageSquareMoreIcon } from 'lucide-react'
 import { cn, Tabs, TabsList, TabsTrigger, Tooltip, TooltipContent, TooltipTrigger } from 'ui'
 import { ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
@@ -8,10 +7,14 @@ import { LINT_TABS, LINTER_LEVELS } from '@/components/interfaces/Linter/Linter.
 import { parseLinterLevel } from '@/components/interfaces/Linter/Linter.utils'
 import { ShortcutTooltip } from '@/components/ui/ShortcutTooltip'
 import { Lint } from '@/data/lint/lint-query'
+import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
+import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
+import { useShortcut } from '@/state/shortcuts/useShortcut'
+
+const { useSetQueryStates } = createQueryHooks()
 
 interface LintPageTabsProps {
-  currentTab: string
-  setCurrentTab: (value: LINTER_LEVELS) => void
+  currentTab: LINTER_LEVELS
   isLoading: boolean
   activeLints: Lint[]
 }
@@ -54,23 +57,23 @@ const LintCountLabel = ({
   )
 }
 
-const LintPageTabs = ({ currentTab, setCurrentTab, isLoading, activeLints }: LintPageTabsProps) => {
-  const navigate = useNavigate()
+const LintPageTabs = ({ currentTab, isLoading, activeLints }: LintPageTabsProps) => {
+  const setAdvisorQuery = useSetQueryStates(['preset', 'sort', 'search', 'id'], { history: 'push' })
+
+  const switchTab = (level: LINTER_LEVELS) => {
+    void setAdvisorQuery({ preset: level, sort: null, search: null, id: null })
+  }
+
+  useShortcut(SHORTCUT_IDS.ADVISORS_TAB_ERRORS, () => switchTab(LINTER_LEVELS.ERROR))
+  useShortcut(SHORTCUT_IDS.ADVISORS_TAB_WARNINGS, () => switchTab(LINTER_LEVELS.WARN))
+  useShortcut(SHORTCUT_IDS.ADVISORS_TAB_INFO, () => switchTab(LINTER_LEVELS.INFO))
 
   return (
     <Tabs
       value={currentTab}
       onValueChange={(value) => {
         const level = parseLinterLevel(value)
-        if (!level) return
-        setCurrentTab(level)
-        navigate<AnyRouter, string>({
-          to: '.',
-          search: (prev: Record<string, unknown>) => {
-            const { sort: _sort, search: _search, id: _id, ...rest } = prev
-            return { ...rest, preset: value }
-          },
-        })
+        if (level) switchTab(level)
       }}
     >
       <TabsList className={cn('flex gap-0 border-0 items-end z-10 relative')}>
