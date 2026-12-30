@@ -94,8 +94,20 @@ describe('computeYAxisWidth', () => {
     expect(computeYAxisWidth([], 'val')).toBe(36)
   })
 
-  it('reserves space for the fractional digits of small ticks', () => {
-    expect(computeYAxisWidth([row(0.0025)], 'val')).toBe(56)
+  it.each([
+    { values: [-0.0025, 0.01], label: '-0.0025', width: 64 },
+    { values: [-0.01, 0], label: '-0.0025', width: 64 },
+    { values: [0, 0.01], label: '0.0025', width: 56 },
+    { values: [0.0025], label: '0.00065', width: 64 },
+    { values: [-0.0047, -0.0015], label: '-0.00095', width: 72 },
+    { values: [100, 5_000, 200], label: '1.5K', width: 40 },
+    { values: [-1_000], label: '-1.0K', width: 48 },
+  ])('reserves space for $label on a scale with $values', ({ values, width }) => {
+    expect(computeYAxisWidth(values.map(row), 'val')).toBe(width)
+  })
+
+  it('keeps the data label when the tick step underflows to zero', () => {
+    expect(computeYAxisWidth([row(Number.MIN_VALUE)], 'val')).toBe(56)
   })
 
   it('widens for large values', () => {
@@ -103,15 +115,12 @@ describe('computeYAxisWidth', () => {
     expect(computeYAxisWidth([row(55_300)], 'val')).toBe(48)
   })
 
-  it('uses absolute magnitude so negative data is handled correctly', () => {
-    const negWidth = computeYAxisWidth([row(-55_300)], 'val')
-    const posWidth = computeYAxisWidth([row(55_300)], 'val')
-    expect(negWidth).toBe(posWidth)
+  it('includes the minus sign when sizing abbreviated labels', () => {
+    expect(computeYAxisWidth([row(-55_300)], 'val')).toBe(56)
   })
 
-  it('picks the largest magnitude across all rows', () => {
-    const data = [row(100), row(5_000), row(200)]
-    // max is 5000 → "5K" (2 chars) → (2+1)*8 = 24, floor at 36
-    expect(computeYAxisWidth(data, 'val')).toBe(36)
+  it('accounts for long labels even when the largest value is short', () => {
+    const data = [row(100), row(5_000), row(-0.00025)]
+    expect(computeYAxisWidth(data, 'val')).toBe(72)
   })
 })

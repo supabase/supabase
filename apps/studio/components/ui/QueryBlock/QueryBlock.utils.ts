@@ -1,3 +1,5 @@
+import { getNiceTickValues } from 'recharts-scale'
+
 export const checkHasNonPositiveValues = (
   data: readonly Record<string, unknown>[],
   key: string
@@ -31,7 +33,7 @@ export const formatYAxisTick = (value: number): string => {
 }
 
 export const computeYAxisWidth = (
-  data: Record<string, unknown>[],
+  data: readonly Record<string, unknown>[],
   key: string,
   {
     isLogScale = false,
@@ -41,11 +43,29 @@ export const computeYAxisWidth = (
   if (isLogScale) return 52
   if (isPercentage) return Math.max(36, (3 + 1) * 8) // max tick is "100"
 
-  const maxMagnitude = data.reduce((max, d) => {
-    const magnitude = Math.abs(Number(d[key]) || 0)
-    return magnitude > max ? magnitude : max
-  }, 0)
-  return Math.max(36, (formatYAxisTick(maxMagnitude).length + 1) * 8)
+  let min = 0
+  let max = -Infinity
+  let longest = 0
+  for (const row of data) {
+    const value = Number(row[key])
+    if (!Number.isFinite(value)) continue
+
+    min = Math.min(min, value)
+    max = Math.max(max, value)
+    longest = Math.max(longest, formatYAxisTick(value).length)
+  }
+
+  // Match Recharts' default [0, 'auto'] domain and five ticks, including labels between rows.
+  const tickCount = 5
+  const step = (max - min) / (tickCount - 1)
+  // Equal bounds have their own ticks, but an underflowing step would cause division by zero.
+  if (min === max || (Number.isFinite(step) && step > 0)) {
+    for (const tick of getNiceTickValues([min, max], tickCount)) {
+      longest = Math.max(longest, formatYAxisTick(tick).length)
+    }
+  }
+
+  return Math.max(36, (longest + 1) * 8)
 }
 
 export const formatLogTick = (value: number): string => {
