@@ -2,15 +2,16 @@ import { faker } from '@faker-js/faker'
 import { createRootRoute, createRoute } from '@tanstack/react-router'
 import { fireEvent, screen, waitFor } from '@testing-library/dom'
 import userEvent from '@testing-library/user-event'
-import { http, HttpResponse } from 'msw'
+import { HttpResponse } from 'msw'
 import { useState } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { DeleteBucketModal } from './DeleteBucketModal'
 import { ProjectContextProvider } from '@/components/layouts/ProjectLayout/ProjectContext'
+import type { DatabasePoliciesData } from '@/data/database-policies/database-policies-query'
 import { Bucket } from '@/data/storage/buckets-query'
 import { createTestRouter, customRender } from '@/tests/lib/custom-render'
-import { addAPIMock, mswServer } from '@/tests/lib/msw'
+import { addAPIMock } from '@/tests/lib/msw'
 
 // Use the real `useParams` (backed by the TanStack test router) instead of the global stub, so the
 // modal sees the `bucketId` of the current URL.
@@ -167,8 +168,8 @@ describe(`DeleteBucketModal`, () => {
 
   it(`keeps a policy that was extended to another bucket after it was cached`, async () => {
     const policy = {
-      action: `PERMISSIVE`,
-      command: `SELECT`,
+      action: `PERMISSIVE` as const,
+      command: `SELECT` as const,
       schema: `storage`,
       table: `objects`,
       table_id: 1,
@@ -180,20 +181,22 @@ describe(`DeleteBucketModal`, () => {
     let policyReads = 0
     const drops: string[] = []
 
-    mswServer.use(
-      http.post(`*/platform/pg-meta/:ref/query`, async ({ request }) => {
+    addAPIMock({
+      method: `post`,
+      path: `/platform/pg-meta/:ref/query`,
+      response: async ({ request }) => {
         const { query } = (await request.json()) as { query: string }
         if (/drop policy/i.test(query)) {
           drops.push(query)
-          return HttpResponse.json([])
+          return HttpResponse.json<DatabasePoliciesData>([])
         }
         policyReads++
-        return HttpResponse.json([
+        return HttpResponse.json<DatabasePoliciesData>([
           { ...policy, id: 1, name: `shared read`, definition: extendedDefinition },
           { ...policy, id: 2, name: `own read` },
         ])
-      })
-    )
+      },
+    })
 
     customRender(<Page onClose={vi.fn()} />, {
       router: createStorageRouter(`/project/default/storage/files`),
