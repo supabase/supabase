@@ -98,9 +98,9 @@ export const computeMarkerRadius = (value: number, max: number): number => {
   return Math.max(1.5, Math.min(4, (value / max) * 4))
 }
 
-// Best-effort extraction of ISO2 code from feature properties, with name fallback
 export const extractIso2FromFeatureProps = (
-  props?: Record<string, unknown>
+  props?: Record<string, unknown>,
+  featureId?: string | number
 ): string | undefined => {
   if (!props) return undefined
   const candidates = [
@@ -120,9 +120,16 @@ export const extractIso2FromFeatureProps = (
   }
   const name =
     (props['name'] as string | undefined) || (props['NAME'] as string | undefined) || undefined
-  if (!name) return undefined
-  const entry = COUNTRIES.find((c) => c.name === name)
-  return entry?.code
+  const entry = name && COUNTRIES.find((c) => c.name === name)
+  if (entry) return entry.code
+
+  // worldmap.json abbreviates some names but uses numeric region IDs that Intl canonicalizes.
+  if (featureId === undefined || typeof Intl.Locale !== 'function') return undefined
+  const id = String(featureId).padStart(3, '0')
+  if (!/^\d{3}$/.test(id)) return undefined
+
+  const region = new Intl.Locale(`und-${id}`).region
+  return region && isKnownCountryCode(region) ? region : undefined
 }
 
 export const iso2ToCountryName = (iso2: string): string => {

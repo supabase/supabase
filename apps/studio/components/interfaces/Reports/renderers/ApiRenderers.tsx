@@ -447,7 +447,8 @@ export const RequestsByCountryMapRenderer = (
                     (geo.properties?.NAME as string) ||
                     'Unknown'
                   const iso2 = extractIso2FromFeatureProps(
-                    (geo.properties || undefined) as Record<string, unknown> | undefined
+                    (geo.properties || undefined) as Record<string, unknown> | undefined,
+                    geo.id
                   )
                   const value = iso2 ? countsByIso2[iso2] || 0 : 0
                   const baseOpacity = getFillOpacity(value, max, theme)
@@ -520,7 +521,8 @@ export const RequestsByCountryMapRenderer = (
                     'Unknown'
                   if (!isMicroCountry(title)) return null
                   const iso2 = extractIso2FromFeatureProps(
-                    (geo.properties || undefined) as Record<string, unknown> | undefined
+                    (geo.properties || undefined) as Record<string, unknown> | undefined,
+                    geo.id
                   )
                   const value = iso2 ? countsByIso2[iso2] || 0 : 0
                   if (value <= 0) return null
@@ -567,7 +569,8 @@ export const RequestsByCountryMapRenderer = (
                   const present = new Set<string>()
                   for (const g of geographies) {
                     const code = extractIso2FromFeatureProps(
-                      (g.properties || undefined) as Record<string, unknown> | undefined
+                      (g.properties || undefined) as Record<string, unknown> | undefined,
+                      g.id
                     )
                     if (code) present.add(code)
                   }
