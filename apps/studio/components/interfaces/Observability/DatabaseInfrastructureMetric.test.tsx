@@ -34,7 +34,11 @@ const values: Record<string, number> = {
   pg_stat_database_num_backends: 12,
 }
 
-function mockMetrics(failedAttribute?: string, includeErrors = true) {
+function mockMetrics(
+  failedAttribute?: string,
+  includeErrors = true,
+  pointOverrides: Record<string, string | undefined> = {}
+) {
   const requests: string[][] = []
   addAPIMock({
     method: 'get',
@@ -63,7 +67,12 @@ function mockMetrics(failedAttribute?: string, includeErrors = true) {
       return HttpResponse.json<InfraMonitoringMultiResponse>({
         series,
         data: succeeded.length
-          ? [{ period_start: '2026-09-24T00:00:00Z', values: pointValues }]
+          ? [
+              {
+                period_start: '2026-09-24T00:00:00Z',
+                values: { ...pointValues, ...pointOverrides },
+              },
+            ]
           : [],
         ...(includeErrors
           ? {
@@ -148,6 +157,27 @@ describe('DatabaseInfrastructureSection batched metrics', () => {
     expect(await card('Peak Connections').findByText('12/100')).toBeInTheDocument()
     expect(requests).toHaveLength(1)
     expect(requests[0].sort()).toEqual(Object.keys(values).sort())
+  })
+
+  it.each([
+    [undefined, 'No data'],
+    ['0', '0/100'],
+  ] as const)('shows the peak connection reading %s as %s', async (reading, expected) => {
+    mockMetrics(undefined, true, { pg_stat_database_num_backends: reading })
+    renderMetrics()
+
+    expect(await card('Peak Connections').findByText(expected)).toBeInTheDocument()
+    expect(await card('CPU').findByText('25%')).toBeInTheDocument()
+  })
+
+  it('announces missing peak connections after loading without changing the other cards', async () => {
+    mockMetrics(undefined, true, { pg_stat_database_num_backends: undefined })
+    renderMetrics()
+
+    const status = card('Peak Connections').getByRole('status', { busy: true })
+    expect(await within(status).findByText('No data')).toBeInTheDocument()
+    expect(status).toHaveAttribute('aria-busy', 'false')
+    expect(card('CPU').queryByRole('status')).not.toBeInTheDocument()
   })
 
   it.each([
