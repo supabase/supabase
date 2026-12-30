@@ -4,6 +4,7 @@ import { Loader2Icon } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
 
+import { ContentSearchError } from './ContentSearchError'
 import { DeleteSnippetsModal } from './DeleteSnippetsModal'
 import { ShareSnippetModal } from './ShareSnippetModal'
 import { formatFolderResponseForTreeView, getLastItemIds } from './SQLEditorNav.utils'
@@ -59,21 +60,31 @@ export const SearchList = ({ search }: SearchListProps) => {
 
   const {
     data,
+    error,
+    isLoadingError,
+    refetch,
     isPending: isLoading,
     hasNextPage,
     fetchNextPage,
     isFetchingNextPage,
-  } = useSqlSnippetsQuery(
-    { projectRef, type: 'sql', name: searchName },
-    { placeholderData: keepPreviousData }
-  )
+  } = useSqlSnippetsQuery({ projectRef, type: 'sql', name: searchName })
 
-  const { data: count, isPending: isLoadingCount } = useContentCountQuery(
+  const {
+    data: count,
+    isFetching: isLoadingCount,
+    isError: isCountError,
+    refetch: refetchCount,
+  } = useContentCountQuery(
     { projectRef, type: 'sql', name: search },
     { placeholderData: keepPreviousData }
   )
 
-  const { data: logsCount, isPending: isLoadingLogsCount } = useContentCountQuery(
+  const {
+    data: logsCount,
+    isFetching: isLoadingLogsCount,
+    isError: isLogsCountError,
+    refetch: refetchLogsCount,
+  } = useContentCountQuery(
     { projectRef, type: 'log_sql', name: search },
     { enabled: canShowLogsSection, placeholderData: keepPreviousData }
   )
@@ -82,37 +93,70 @@ export const SearchList = ({ search }: SearchListProps) => {
   const logsResultCount = canShowLogsSection && logsCount ? logsCount.private + logsCount.shared : 0
   const totalNumber = databaseCount + logsResultCount
   const isLoadingCounts = isLoadingCount || (canShowLogsSection && isLoadingLogsCount)
-  const hasCounts = count !== undefined || (canShowLogsSection && logsCount !== undefined)
+  const hasCounts = count !== undefined && (!canShowLogsSection || logsCount !== undefined)
 
   const {
     data: logsData,
+    error: logsError,
+    isLoadingError: isLogsLoadingError,
+    refetch: refetchLogs,
     isPending: isLoadingLogs,
     hasNextPage: hasNextLogsPage,
     fetchNextPage: fetchNextLogsPage,
     isFetchingNextPage: isFetchingNextLogsPage,
   } = useSqlSnippetsQuery(
     { projectRef, type: 'log_sql', name: searchName },
-    { enabled: canShowLogsSection, placeholderData: keepPreviousData }
+    { enabled: canShowLogsSection }
   )
 
   const databaseTree = useSnippetSearchTree(data?.pages)
   const logsTree = useSnippetSearchTree(logsData?.pages)
   const hasDatabaseResults = databaseTree.count > 0
-  const hasLogsResults = logsTree.count > 0
+  const hasLogsResults = canShowLogsSection && logsTree.count > 0
   // Label the groups only when both are present; a single group needs no heading.
   const showGroupHeadings = hasDatabaseResults && hasLogsResults
   // The results body is loading until both source queries (when enabled) settle.
   const isSearchLoading = isLoading || (canShowLogsSection && isLoadingLogs)
+  const hasLogsError = canShowLogsSection && isLogsLoadingError
+  const hasSearchError = isLoadingError || hasLogsError
+  const failedSource = isLoadingError ? 'database' : 'logs'
+
+  const [retry, setRetry] = useState<{ search: string; message?: string }>()
+  if (retry && retry.search !== search) {
+    setRetry(undefined)
+  } else if (retry && !retry.message && !isSearchLoading) {
+    // Announce the first outcome only. Later background refreshes aren't retries.
+    if (hasSearchError) {
+      setRetry(undefined)
+    } else {
+      const message =
+        hasDatabaseResults || hasLogsResults
+          ? 'Search results loaded'
+          : 'Search complete. No queries found.'
+      setRetry({ search, message })
+    }
+  }
+
+  const handleRetry = () => {
+    setRetry({ search })
+    if (isLoadingError) void refetch()
+    if (isCountError) void refetchCount()
+    if (hasLogsError) void refetchLogs()
+    if (canShowLogsSection && isLogsCountError) void refetchLogsCount()
+  }
 
   return (
     <>
       <div className="flex flex-col grow">
+        <span role="status" className="sr-only">
+          {retry?.message}
+        </span>
         {isLoadingCounts && (
           <div className="px-4 py-1 pb-2.5">
             <Loader2Icon className="animate-spin" size={14} />
           </div>
         )}
-        {!isLoadingCounts && hasCounts && (
+        {!isLoadingCounts && !isSearchLoading && !hasSearchError && hasCounts && (
           <p className="px-4 pb-2 text-sm text-foreground-lighter">
             {totalNumber} result{totalNumber === 1 ? '' : <span>s</span>} <span>found</span>
           </p>
@@ -124,10 +168,18 @@ export const SearchList = ({ search }: SearchListProps) => {
             <ShimmeringLoader className="py-2.5 w-3/4" />
           </div>
         )}
-        {!isSearchLoading && !hasDatabaseResults && !hasLogsResults && (
+        {!isSearchLoading && hasSearchError && (
+          <ContentSearchError
+            projectRef={projectRef}
+            source={hasDatabaseResults || hasLogsResults ? failedSource : undefined}
+            error={isLoadingError ? error : logsError}
+            onRetry={handleRetry}
+          />
+        )}
+        {!isSearchLoading && !hasSearchError && !hasDatabaseResults && !hasLogsResults && (
           <p className="px-4 text-sm text-foreground-lighter">No queries found</p>
         )}
-        {!isSearchLoading && hasDatabaseResults && (
+        {hasDatabaseResults && (
           <>
             {showGroupHeadings && <SearchGroupHeading>Database</SearchGroupHeading>}
             <SqlSnippetTree
@@ -147,7 +199,7 @@ export const SearchList = ({ search }: SearchListProps) => {
             />
           </>
         )}
-        {!isSearchLoading && canShowLogsSection && hasLogsResults && (
+        {hasLogsResults && (
           <>
             {showGroupHeadings && <SearchGroupHeading>Logs</SearchGroupHeading>}
             <SqlSnippetTree
