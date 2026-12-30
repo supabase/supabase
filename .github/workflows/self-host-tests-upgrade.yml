@@ -1,0 +1,60 @@
+name: Self-Host Tests Upgrade
+
+on:
+  pull_request:
+    branches: ['master']
+    paths:
+      - 'docker/update.sh'
+      - 'docker/upgrades.json'
+      - 'docker/run.sh'
+      - 'docker/docker-compose*.yml'
+      - 'docker/volumes/**'
+      - 'docker/.env.example'
+      - 'docker/utils/**'
+      - 'docker/tests/**'
+      - 'e2e/self-hosted/**'
+      - '.github/workflows/self-host-tests-upgrade.yml'
+  workflow_dispatch:
+
+# Cancel old builds on new commit for same workflow + branch/PR
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  upgrade:
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            docker/
+            e2e/self-hosted
+            packages/oxlint-config-supabase
+            patches
+
+      - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
+        name: Install pnpm
+        with:
+          run_install: false
+
+      - name: Use Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: '.nvmrc'
+          cache: 'pnpm'
+
+      - name: Install deps
+        run: pnpm install --frozen-lockfile
+
+      # Starts the newest self-hosted/v* release in a stack of its own, writes
+      # data, updates it with that release's update.sh to docker/ of this
+      # checkout, and checks the result with the suite and the user check.
+      - name: Test an update of the previous release
+        run: sh e2e/self-hosted/scripts/test-upgrade.sh
