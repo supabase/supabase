@@ -5,6 +5,7 @@ import {
   EXPLORER_DATEPICKER_HELPERS,
   getDefaultHelper,
 } from '@/components/interfaces/Settings/Logs/Logs.constants'
+import { generateDynamicHelper } from '@/components/interfaces/Settings/Logs/Logs.datePickerHelpers'
 import {
   buildLogQueryParams,
   resolveLogDateRange,
@@ -58,6 +59,42 @@ describe('resolveLogDateRange', () => {
 })
 
 describe('buildLogQueryParams', () => {
+  it('keeps a custom 17-minute window relative to each query run', () => {
+    vi.useFakeTimers()
+    try {
+      vi.setSystemTime(new Date('2025-01-02T08:00:00.000Z'))
+      const helper = generateDynamicHelper(17, 'minute')
+      const selection = {
+        text: helper.text,
+        from: helper.calcFrom(),
+        to: helper.calcTo(),
+        isHelper: true,
+      }
+
+      const first = buildLogQueryParams(selection, 'select 1')
+      expect(first.from).toBe('2025-01-02T07:43:00.000Z')
+      expect(first.to).toBe('2025-01-02T08:00:00.000Z')
+
+      vi.setSystemTime(new Date('2025-01-02T08:10:00.000Z'))
+      const second = buildLogQueryParams(selection, 'select 1')
+      expect(second.from).toBe('2025-01-02T07:53:00.000Z')
+      expect(second.to).toBe('2025-01-02T08:10:00.000Z')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('still falls back to the default for an unsupported helper label', () => {
+    vi.useFakeTimers()
+    try {
+      vi.setSystemTime(new Date('2025-01-02T08:00:00.000Z'))
+      const range = resolveLogDateRange({ from: '', to: '', isHelper: true, text: 'Last 17 weeks' })
+      expect(range.from).toBe('2025-01-02T07:00:00.000Z')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('returns sql with recomputed helper range for repeated runs', () => {
     vi.useFakeTimers()
     const now = new Date('2025-01-02T08:00:00.000Z')

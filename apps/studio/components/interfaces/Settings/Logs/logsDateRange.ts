@@ -1,6 +1,7 @@
 import dayjs from 'dayjs'
 
 import { EXPLORER_DATEPICKER_HELPERS, getDefaultHelper } from './Logs.constants'
+import { generateHelpersFromInput } from './Logs.datePickerHelpers'
 import type { DatePickerValue } from './Logs.DatePickers'
 import type { DatetimeHelper } from './Logs.types'
 
@@ -15,7 +16,13 @@ export interface ResolvedLogParams extends ResolvedLogDateRange {
 
 const findHelper = (value: DatePickerValue, helpers: DatetimeHelper[]) => {
   if (!value.text) return undefined
-  return helpers.find((helper) => helper.text === value.text)
+  const preset = helpers.find((helper) => helper.text === value.text)
+  if (preset) return preset
+
+  // The picker generates custom ranges on demand, outside the list of presets.
+  const amount = value.text.match(/^Last (\d+) /)?.[1]
+  if (!amount) return undefined
+  return generateHelpersFromInput(amount)?.find((helper) => helper.text === value.text)
 }
 
 const ensureEnd = (candidate: string | undefined, now: dayjs.Dayjs) => {
