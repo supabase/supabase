@@ -175,3 +175,89 @@ it('ignores a late upload after a newer destination has succeeded', async () => 
   expect(state.errors).toEqual([])
   expect(state.isSuccess).toBe(true)
 })
+
+it('settles a rejected upload and keeps successful siblings out of the retry', async () => {
+  const failed = file('failed.png')
+  const saved = file('saved.png')
+  await act(async () => root.render(<Uploader bucketName="images" maxFiles={2} />))
+  await act(async () => state.setFiles([failed, saved]))
+  upload.mockRejectedValueOnce(new Error('Unexpected response'))
+  await act(async () => state.onUpload())
+
+  expect(state.loading).toBe(false)
+  expect(state.errors.map(({ name }) => name)).toEqual([failed.name])
+  expect(state.successes).toEqual([saved.name])
+  upload.mockClear()
+  await act(async () => state.onUpload())
+  expect(upload.mock.calls.map(([name]) => name)).toEqual([failed.name])
+  expect(state.isSuccess).toBe(true)
+})
+
+async function uploadWhilePending(nextFiles: ReturnType<typeof file>[]) {
+  let finish!: () => void
+  upload.mockReturnValueOnce(
+    new Promise((resolve) => {
+      finish = () => resolve({ error: null })
+    })
+  )
+
+  let pending!: Promise<void>
+  let next!: Promise<void>
+  await act(async () => {
+    pending = state.onUpload()
+  })
+  await act(async () => state.setFiles(nextFiles))
+  await act(async () => {
+    next = state.onUpload()
+  })
+  expect(state.loading).toBe(true)
+  await act(async () => {
+    finish()
+    await Promise.all([pending, next])
+  })
+}
+
+it('shares a pending upload across calls and still uploads a newly added file', async () => {
+  const first = file('first.png')
+  const added = file('added.png')
+  await act(async () => root.render(<Uploader bucketName="images" maxFiles={2} />))
+  await act(async () => state.setFiles([first]))
+  await uploadWhilePending([first, added])
+  expect(upload.mock.calls.map(([name]) => name)).toEqual([first.name, added.name])
+  expect(state.successes).toEqual([first.name, added.name])
+  expect(state.isSuccess).toBe(true)
+})
+
+it('does not write two files to the same object even when overwrites are enabled', async () => {
+  const first = file('same.png', 'first')
+  const second = file('same.png', 'second')
+  const unique = file('unique.png')
+  await act(async () => root.render(<Uploader bucketName="images" maxFiles={3} upsert />))
+  await act(async () => state.setFiles([first, second, unique]))
+  await act(async () => state.onUpload())
+  expect(upload.mock.calls.map(([name]) => name)).toEqual([unique.name])
+  expect(state.errors).toEqual([{ name: first.name, message: expect.stringMatching(/same name/i) }])
+  expect(state.isSuccess).toBe(false)
+
+  await act(async () => state.setFiles([second, unique]))
+  await act(async () => state.onUpload())
+  expect(upload).toHaveBeenCalledTimes(2)
+  expect(upload.mock.calls[1][1]).toBe(second)
+  expect(state.isSuccess).toBe(true)
+})
+
+it('keeps a replacement pending when another file is still writing to its path', async () => {
+  const first = file('a.png')
+  const replacement = file('a.png', 'replacement')
+  await act(async () => root.render(<Uploader bucketName="images" upsert />))
+  await act(async () => state.setFiles([first]))
+  await uploadWhilePending([replacement])
+  expect(upload).toHaveBeenCalledTimes(1)
+  expect(state.isSuccess).toBe(false)
+  expect(state.errors.map(({ name }) => name)).toEqual([replacement.name])
+
+  await act(async () => state.onUpload())
+  expect(upload).toHaveBeenCalledTimes(2)
+  expect(upload.mock.calls[1][1]).toBe(replacement)
+  expect(state.isSuccess).toBe(true)
+})

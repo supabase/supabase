@@ -68,6 +68,7 @@ const useSupabaseUpload = (options: UseSupabaseUploadOptions) => {
   const [loading, setLoading] = useState<boolean>(false)
   const [errors, setErrors] = useState<{ name: string; message: string }[]>([])
   const uploadId = useRef(0)
+  const pending = useRef(new Map<string, Promise<{ file: File; error?: string }>>())
   const [completed, setCompleted] = useState<{
     bucketName: string
     path: string
@@ -76,9 +77,20 @@ const useSupabaseUpload = (options: UseSupabaseUploadOptions) => {
   // A new File can replace an earlier selection at the same object path.
   const uploaded =
     completed?.bucketName === bucketName && completed.path === path ? completed.files : undefined
+  // A single drop can contain distinct files targeting the same Storage object.
+  const selection = useMemo(() => {
+    const byName = new Map<string, File | null>()
+    for (const file of files) {
+      byName.set(file.name, byName.has(file.name) ? null : file)
+    }
+    return byName
+  }, [files])
   const successes = useMemo(
-    () => files.filter((file) => uploaded?.get(file.name) === file).map((file) => file.name),
-    [files, uploaded]
+    () =>
+      Array.from(selection).flatMap(([name, file]) =>
+        file && uploaded?.get(name) === file ? [name] : []
+      ),
+    [selection, uploaded]
   )
   const isSuccess = files.length > 0 && errors.length === 0 && successes.length === files.length
 
@@ -118,41 +130,62 @@ const useSupabaseUpload = (options: UseSupabaseUploadOptions) => {
     const id = ++uploadId.current
     setLoading(true)
 
-    const filesToUpload = files.filter((file) => uploaded?.get(file.name) !== file)
-
-    const responses = await Promise.all(
-      filesToUpload.map(async (file) => {
+    const upload = async (file: File) => {
+      try {
         const { error } = await supabase.storage
           .from(bucketName)
-          .upload(!!path ? `${path}/${file.name}` : file.name, file, {
+          .upload(path ? `${path}/${file.name}` : file.name, file, {
             cacheControl: cacheControl.toString(),
             upsert,
           })
-        return { file, error }
-      })
-    )
+        return { file, error: error?.message }
+      } catch {
+        return { file, error: 'Upload interrupted. Check the destination before retrying.' }
+      }
+    }
 
-    // A newer upload or a change of destination invalidates the previous result.
-    if (id !== uploadId.current) return
-
-    // A retry may temporarily omit files that already succeeded in this batch.
-    const successful = new Map(uploaded)
     const responseErrors: { name: string; message: string }[] = []
+    for (const [name, file] of selection) {
+      if (!file) {
+        responseErrors.push({
+          name,
+          message: 'Multiple files have the same name. Rename them and select them again.',
+        })
+      } else if (uploaded?.get(name) !== file && !pending.current.has(name)) {
+        pending.current.set(name, upload(file))
+      }
+    }
+
+    // Overlapping calls share pending writes, including files added by the latest call.
+    const responses = await Promise.all(pending.current.values())
+    if (id !== uploadId.current) return
+    pending.current.clear()
+
+    const successful = new Map(uploaded)
     for (const { file, error } of responses) {
-      if (error) {
-        responseErrors.push({ name: file.name, message: error.message })
-      } else {
+      if (error === undefined) {
         successful.set(file.name, file)
       }
+
+      const selected = selection.get(file.name)
+      if (!selected || successful.get(file.name) === selected) continue
+      responseErrors.push({
+        name: file.name,
+        message:
+          selected === file && error !== undefined
+            ? error
+            : 'Another file with this name was uploading. Check the destination before retrying.',
+      })
     }
     setErrors(responseErrors)
     setCompleted({ bucketName, path, files: successful })
     setLoading(false)
-  }, [files, path, bucketName, uploaded, cacheControl, upsert])
+  }, [selection, path, bucketName, uploaded, cacheControl, upsert])
 
   const isEmpty = files.length === 0
   useEffect(() => {
     uploadId.current++
+    pending.current.clear()
     setLoading(false)
     setErrors([])
     setCompleted(undefined)
