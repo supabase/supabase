@@ -36,7 +36,7 @@ function list({
   zod: typeof pgPublicationArrayZod
 } {
   let sql = safeSql`with publications as (${PUBLICATIONS_SQL}) select * from publications`
-  if (limit) {
+  if (limit !== undefined) {
     sql = safeSql`${sql} limit ${literal(limit)}`
   }
   if (offset) {

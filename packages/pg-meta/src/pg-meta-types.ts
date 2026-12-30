@@ -58,7 +58,7 @@ function list({
     sql = safeSql`${sql} and n.nspname ${filter}`
   }
   sql = safeSql`${sql} order by t.oid`
-  if (limit) {
+  if (limit !== undefined) {
     sql = safeSql`${sql} limit ${literal(limit)}`
   }
   if (offset) {

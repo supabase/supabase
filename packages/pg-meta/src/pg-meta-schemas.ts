@@ -31,7 +31,7 @@ function list({
   if (!includeSystemSchemas) {
     sql = safeSql`${sql} and not (n.nspname in (${joinSqlFragments(DEFAULT_SYSTEM_SCHEMAS.map(literal), ',')}))`
   }
-  if (limit) {
+  if (limit !== undefined) {
     sql = safeSql`${sql} limit ${literal(limit)}`
   }
   if (offset) {
