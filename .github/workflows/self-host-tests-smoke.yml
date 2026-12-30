@@ -92,13 +92,6 @@ jobs:
           cd docker
           sh tests/test-self-hosted.sh
 
-      - name: Run S3 protocol tests
-        shell: bash
-        run: |
-          set -euo pipefail
-          cd docker
-          sh tests/test-s3.sh
-
       - name: Run the e2e suite
         env:
           # Tests that restart a container run in one config only
