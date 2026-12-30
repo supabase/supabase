@@ -296,7 +296,7 @@ export const WarehouseSchemaTablePicker = ({
                                 <MultiSelector.Item
                                   key={key}
                                   value={key}
-                                  keywords={[schema.schema, key]}
+                                  keywords={[schema.schema, `${schema.schema}.${table}`]}
                                 >
                                   {table}
                                 </MultiSelector.Item>
