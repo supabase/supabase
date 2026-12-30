@@ -177,7 +177,7 @@ const ContentAccordionLink = React.memo(function ContentAccordionLink(props: any
             'cursor-pointer text-sm',
             'focus-inset rounded-md',
             activeItem
-              ? 'bg-selection font-medium text-foreground'
+              ? 'bg-selection text-foreground'
               : 'text-foreground-light hover:text-foreground',
           ].join(' ')}
         >
@@ -218,7 +218,7 @@ const ContentLink = React.memo(function ContentLink(props: any) {
           'cursor-pointer text-sm',
           'focus-inset rounded-md',
           props.url === pathname
-            ? 'bg-selection font-medium text-foreground'
+            ? 'bg-selection text-foreground'
             : 'text-foreground-light hover:text-foreground',
         ].join(' ')}
       >
