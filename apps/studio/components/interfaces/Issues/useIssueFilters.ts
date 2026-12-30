@@ -1,29 +1,22 @@
-import {
-  createSerializer,
-  parseAsArrayOf,
-  parseAsString,
-  parseAsStringLiteral,
-  useQueryStates,
-} from 'nuqs'
+import { useCallback, useMemo } from 'react'
 
-import { ISSUE_CATEGORIES, ISSUE_SEVERITIES } from './Issues.constants'
+import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
 
-const issueFilterParsers = {
-  severity: parseAsArrayOf(parseAsStringLiteral(ISSUE_SEVERITIES)).withDefault([]),
-  category: parseAsArrayOf(parseAsStringLiteral(ISSUE_CATEGORIES)).withDefault([]),
-  q: parseAsString.withDefault(''),
-}
-
-const serializeIssueFilters = createSerializer(issueFilterParsers)
+const { useQueryStates } = createQueryHooks('/project/$ref/issues')
 
 export function useIssueFilters() {
-  const [filters, setFilters] = useQueryStates(issueFilterParsers)
-
+  const [filters, setQuery] = useQueryStates(['severity', 'category', 'q'])
+  // The URL accepts arbitrary strings, but callers should only write validated filter values.
+  type FilterPatch = { [K in keyof typeof filters]?: (typeof filters)[K] | null }
+  const setFilters: (patch: FilterPatch | null) => Promise<void> = setQuery
   const activeFilterCount = filters.severity.length + filters.category.length
 
-  const clearFilters = () => setFilters({ severity: null, category: null, q: null })
+  const clearFilters = useCallback(() => {
+    void setFilters(null)
+  }, [setFilters])
 
-  const getHref = (pathname: string) => serializeIssueFilters(pathname, filters)
-
-  return { filters, setFilters, activeFilterCount, clearFilters, getHref }
+  return useMemo(
+    () => ({ filters, setFilters, activeFilterCount, clearFilters }),
+    [filters, setFilters, activeFilterCount, clearFilters]
+  )
 }

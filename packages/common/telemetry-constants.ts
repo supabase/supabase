@@ -748,6 +748,23 @@ export interface FreeTierGeneralRegionExperimentExposedEvent {
 }
 
 /**
+ * User enrolled in the freeProjectLimitWarning experiment saw the warning that blocks project
+ * creation when members of a Free Plan organization have reached their free project limit.
+ *
+ * @group Events
+ * @source studio
+ * @page new/{slug} and /integrations/vercel/{slug}/deploy-button/new-project
+ */
+export interface FreeProjectLimitWarningExperimentExposedEvent {
+  action: 'free_project_limit_warning_experiment_exposed'
+  properties: {
+    /** The experiment variant the user is enrolled in */
+    variant: 'control' | 'previous' | 'upgrade_first' | 'equal_choices'
+  }
+  groups: Omit<TelemetryGroups, 'project'>
+}
+
+/**
  * User clicked the "Upgrade to Pro" link in the region selector's footer.
  *
  * @group Events
@@ -1473,6 +1490,7 @@ export type MarkdownAffordancePageType =
   | 'pricing'
   | 'changelog'
   | 'guide'
+  | 'reference'
   | 'kb'
   | 'ask_ai_answer'
 
@@ -1518,7 +1536,7 @@ export interface AgentSetupClickedEvent {
  *
  * @group Events
  * @source docs
- * @page /docs/guides
+ * @page /docs/guides, /docs/reference-beta
  */
 export interface MarkdownUrlCopiedEvent {
   action: 'markdown_url_copied'
@@ -1539,7 +1557,7 @@ export interface MarkdownUrlCopiedEvent {
  *
  * @group Events
  * @source docs
- * @page /docs/guides
+ * @page /docs/guides, /docs/reference-beta
  */
 export interface ViewAsMarkdownClickedEvent {
   action: 'view_as_markdown_clicked'
@@ -6523,6 +6541,7 @@ export type TelemetryEvent =
   | OnboardingSurveySubmitFailedEvent
   | ProjectCreationFormExposedEvent
   | FreeTierGeneralRegionExperimentExposedEvent
+  | FreeProjectLimitWarningExperimentExposedEvent
   | FreeTierGeneralRegionUpgradeClickedEvent
   | FreeTierGeneralRegionDocsLinkClickedEvent
   | ProjectCreationSpecificRegionLinkClickedEvent

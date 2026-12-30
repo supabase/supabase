@@ -6,7 +6,7 @@ import { HttpResponse } from 'msw'
 import { toast } from 'sonner'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
-import { PlatformWebhooksPage } from './PlatformWebhooksPage'
+import { PlatformWebhooksPage, platformWebhooksSearchSchema } from './PlatformWebhooksPage'
 import { resetPendingSigningSecretRevealForTests } from './PlatformWebhooksPage.utils'
 import { customRender } from '@/tests/lib/custom-render'
 import { addAPIMock, type APIErrorBody } from '@/tests/lib/msw'
@@ -80,7 +80,11 @@ const DELIVERY_ATTRIBUTES: DeliveryResource['attributes'] = {
 
 const renderPage = (endpointId?: string, searchParams?: string) =>
   customRender(<PlatformWebhooksPage scope="project" endpointId={endpointId} />, {
-    nuqs: { searchParams },
+    initialUrl: `/project/default/settings/webhooks/${endpointId ?? ''}${searchParams ?? ''}`,
+    routeId: endpointId
+      ? '/project/$ref/settings/webhooks/$endpointId'
+      : '/project/$ref/settings/webhooks/',
+    searchValidator: platformWebhooksSearchSchema,
   })
 
 const mockEndpointsList = (endpoints: EndpointResource[] = []) => {
@@ -237,12 +241,7 @@ describe('PlatformWebhooksPage (project scope)', () => {
       return checkbox
     }
 
-    // The panel is kept in the URL, and the test adapter forgets URL changes on re-render unless it
-    // has memory. Without it the sheet would close as soon as the save starts re-rendering the page.
-    const renderEditablePage = () =>
-      customRender(<PlatformWebhooksPage scope="project" endpointId={ENDPOINT_ID} />, {
-        nuqs: { hasMemory: true },
-      })
+    const renderEditablePage = () => renderPage(ENDPOINT_ID)
 
     // The save request is held open, so the sheet can be inspected while the save is in progress.
     const mockHeldUpdate = (subscribedTo: Array<{ type: string }>) => {
@@ -728,12 +727,12 @@ describe('PlatformWebhooksPage (project scope)', () => {
       expect(requests[0].attemptTimestamp).toMatch(/^gte\(\d{4}-\d{2}-\d{2}T[\d:.]+Z\)$/)
     })
 
-    test('sends several picked statuses and events as an in() list', async () => {
+    test.each([
+      '?deliveryStatus=failure,pending&deliveryEvent=v1.project.paused,v1.project.restarted',
+      '?deliveryStatus=failure&deliveryStatus=invalid&deliveryStatus=pending&deliveryEvent=v1.project.paused&deliveryEvent=v1.project.restarted',
+    ])('sends only valid statuses and events as an in() list for %s', async (search) => {
       const requests = mockDeliveriesRequests()
-      renderPage(
-        ENDPOINT_ID,
-        '?deliveryStatus=failure,pending&deliveryEvent=v1.project.paused,v1.project.restarted'
-      )
+      renderPage(ENDPOINT_ID, search)
 
       expect(await screen.findByLabelText('Retry delivery-1')).toBeInTheDocument()
       expect(requests[0]).toMatchObject({

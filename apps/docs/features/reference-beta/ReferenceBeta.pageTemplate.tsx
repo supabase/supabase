@@ -8,6 +8,7 @@ interface ReferenceBetaPageTemplateProps extends PropsWithChildren {
   /** Plain-text page title, shown in the mobile header once scrolled past. */
   title: string
   header: ReactNode
+  backdrop?: ReactNode
 }
 
 /**
@@ -18,10 +19,12 @@ interface ReferenceBetaPageTemplateProps extends PropsWithChildren {
 export function ReferenceBetaPageTemplate({
   title,
   header,
+  backdrop,
   children,
 }: ReferenceBetaPageTemplateProps) {
   return (
     <TocAnchorsProvider>
+      {backdrop}
       <div className="grid grid-cols-12 relative gap-4">
         <div
           className={cn(

@@ -18,7 +18,7 @@ const forgotPasswordSchema = z.object({
 })
 
 const codeSchema = z.object({
-  code: z.string().regex(/^\d{6}$/, 'Code must be 6 digits'),
+  code: z.string().regex(/^\d{10}$/, 'Code must be 10 digits'),
 })
 
 type ForgotPasswordFormData = z.infer<typeof forgotPasswordSchema>
@@ -84,7 +84,12 @@ const ConfirmResetCodeForm = ({ email }: { email: string }) => {
           render={({ field }) => (
             <FormItemLayout label="Code">
               <FormControl>
-                <Input {...field} placeholder="123456" autoComplete="off" disabled={isLoading} />
+                <Input
+                  {...field}
+                  placeholder="1234567890"
+                  autoComplete="off"
+                  disabled={isLoading}
+                />
               </FormControl>
             </FormItemLayout>
           )}

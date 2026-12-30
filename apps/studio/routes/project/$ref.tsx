@@ -9,6 +9,7 @@ import {
   MCP_CLIENT_KEYS,
   WAREHOUSE_QUERY_ENGINES,
 } from '@/components/interfaces/ConnectSheet/Connect.constants'
+import { ASSISTANT_HANDOFF_QUERY_PARAM } from '@/components/interfaces/Support/SupportAssistant.utils'
 import { DefaultLayout } from '@/components/layouts/DefaultLayout'
 import { searchBoolean, searchEnum, searchString } from '@/lib/search-params'
 
@@ -25,6 +26,8 @@ const ProjectSearchSchema = z.object({
   mcpClient: searchEnum(MCP_CLIENT_KEYS),
   warehouseQueryEngine: searchEnum(WAREHOUSE_QUERY_ENGINES),
   source: searchString(),
+  trackingId: searchString(),
+  [ASSISTANT_HANDOFF_QUERY_PARAM]: searchString(),
 })
 
 export const Route = createFileRoute('/project/$ref')({

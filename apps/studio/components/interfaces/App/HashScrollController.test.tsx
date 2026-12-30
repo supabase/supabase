@@ -218,7 +218,7 @@ describe('HashScrollController', () => {
     await navigate(router, { to: '/page', hash: 'read-replicas' })
     scrollIntoView.mockClear()
 
-    // Mirrors nuqs setting `?addReplica=true` while keeping `#read-replicas`.
+    // Mirrors setting `?addReplica=true` while keeping `#read-replicas`.
     await navigate(router, { to: '/page', search: { addReplica: 'true' }, hash: true })
     await act(() => router.invalidate())
 

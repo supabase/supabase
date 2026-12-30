@@ -1106,7 +1106,7 @@ test.describe('Database Enumerated Types', () => {
 
     // update enum
     await enumRow.getByRole('button').click()
-    await page.getByRole('menuitem', { name: 'Update type' }).click()
+    await page.getByRole('menuitem', { name: 'Edit type' }).click()
     await page.getByRole('button', { name: 'Add value' }).click()
     await page.locator('input[name="values.2.updatedValue"]').fill(databaseEnumValue3Name)
     await page.getByRole('button', { name: 'Update type' }).click()
@@ -1138,7 +1138,7 @@ test.describe('Database Enumerated Types', () => {
     await expect(quotedEnumRow).toContainText(`${quotedEnumValue1Name}, ${quotedEnumValue2Name}`)
 
     await quotedEnumRow.getByRole('button').click()
-    await page.getByRole('menuitem', { name: 'Update type' }).click()
+    await page.getByRole('menuitem', { name: 'Edit type' }).click()
     await page.getByRole('textbox', { name: 'Name' }).fill(updatedQuotedEnumName)
     await page.getByRole('button', { name: 'Add value' }).click()
     await page.locator('input[name="values.2.updatedValue"]').fill(quotedEnumValue3Name)

@@ -1,12 +1,21 @@
 import { createFileRoute } from '@tanstack/react-router'
+import { z } from 'zod'
 
 import { ProjectCreationForm } from '@/components/interfaces/ProjectCreation/ProjectCreationForm'
 import { DefaultLayout } from '@/components/layouts/DefaultLayout'
 import WizardLayout from '@/components/layouts/WizardLayout'
 import { useCustomContent } from '@/hooks/custom-content/useCustomContent'
 import { buildStudioPageTitle } from '@/lib/page-title'
+import { searchString } from '@/lib/search-params'
+
+const NewProjectSearchSchema = z.object({
+  projectName: searchString(),
+  externalId: searchString(),
+  'external-id': searchString(),
+})
 
 export const Route = createFileRoute('/new/$slug')({
+  validateSearch: NewProjectSearchSchema,
   component: NewProjectRoute,
 })
 
