@@ -1,92 +1,46 @@
-import { isEmpty, last } from 'lodash'
 import { useState } from 'react'
 
-import DrilldownBreadCrumbs from './DrilldownBreadCrumbs'
+import { DrilldownBreadCrumbs } from './DrilldownBreadCrumbs'
 import DrilldownPane from './DrilldownPane'
+import { EMPTY_OBJ } from '@/lib/void'
 
 interface DrilldownViewerProps {
-  jsonData: Record<string, any>
+  jsonData: Record<string, unknown>
 }
 
-export const DrilldownViewer = ({ jsonData = {} }: DrilldownViewerProps) => {
-  const [activeKey, setActiveKey] = useState<string>()
-  const [breadCrumbs, setBreadCrumbs] = useState<string[]>([])
-  const [jsonPane1, setJsonPane1] = useState<Record<string, any>>(jsonData)
-  const [jsonPane2, setJsonPane2] = useState<Record<string, any>>({})
+const isContainer = (value: unknown): value is Record<string, unknown> =>
+  value !== null && typeof value === 'object'
 
-  const selectKey = (key: string, pane: number) => {
-    setActiveKey(key)
-    const updatedBreadCrumbs = breadCrumbs.slice()
-    if (pane === 1) {
-      setJsonPane2(jsonPane1[key])
+const getChild = (data: Record<string, unknown>, key: string) => {
+  const child = data?.[key]
+  return isContainer(child) ? child : EMPTY_OBJ
+}
 
-      if (isEmpty(jsonPane2)) {
-        updatedBreadCrumbs.push(key)
-        setBreadCrumbs(updatedBreadCrumbs)
-      } else {
-        updatedBreadCrumbs.pop()
-        updatedBreadCrumbs.push(key)
-        setBreadCrumbs(updatedBreadCrumbs)
-      }
-    }
-    if (pane === 2) {
-      setJsonPane1(jsonPane2)
-      setJsonPane2(jsonPane2[key])
+export const DrilldownViewer = ({ jsonData = EMPTY_OBJ }: DrilldownViewerProps) => {
+  const [breadcrumbs, setBreadcrumbs] = useState<string[]>([])
+  const parentPath = breadcrumbs.slice(0, -1)
+  const activeKey = breadcrumbs.at(-1)
+  const jsonPane1 = parentPath.reduce(getChild, jsonData)
+  const jsonPane2 = activeKey === undefined ? EMPTY_OBJ : getChild(jsonPane1, activeKey)
 
-      updatedBreadCrumbs.push(key)
-      setBreadCrumbs(updatedBreadCrumbs)
-    }
-  }
-
-  const resetBreadcrumbs = () => {
-    setActiveKey(undefined)
-    setBreadCrumbs([])
-    setJsonPane1(jsonData)
-    setJsonPane2({})
-  }
-
-  const selectBreadcrumb = (crumbPath: string[]) => {
-    const key = last(crumbPath) || ''
-    setActiveKey(key)
-    let updatedJsonData = { ...jsonData }
-    const _breadCrumbs = breadCrumbs.slice(0, breadCrumbs.indexOf(key) + 1)
-    setBreadCrumbs(_breadCrumbs)
-    if (crumbPath === null) {
-      setJsonPane1(updatedJsonData)
-      setJsonPane2({})
-    } else {
-      if (crumbPath.length === 1) {
-        setJsonPane1(updatedJsonData)
-        setJsonPane2(jsonData[breadCrumbs[0]])
-      } else {
-        for (const crumb of crumbPath) {
-          updatedJsonData = updatedJsonData[crumb]
-          if (crumbPath.indexOf(crumb) === crumbPath.length - 2) {
-            setJsonPane1(updatedJsonData)
-          }
-        }
-        setJsonPane2(updatedJsonData)
-      }
-    }
+  const handleSelectKey = (key: string, pane: number) => {
+    const path = pane === 1 ? parentPath : breadcrumbs
+    setBreadcrumbs([...path, key])
   }
 
   return (
     <div className="border border-x-0 border-t-0 border-muted">
       <div className="h-10 px-3 flex-initial flex items-center justify-between">
-        <DrilldownBreadCrumbs
-          breadcrumbs={breadCrumbs}
-          onSelectBreadcrumb={selectBreadcrumb}
-          resetBreadcrumbs={resetBreadcrumbs}
-        />
+        <DrilldownBreadCrumbs breadcrumbs={breadcrumbs} onSelectBreadcrumb={setBreadcrumbs} />
       </div>
       <div className="flex items-stretch flex-auto justify-between border-t border-muted">
         <DrilldownPane
           pane={1}
           jsonData={jsonPane1}
-          onSelectKey={selectKey}
+          onSelectKey={handleSelectKey}
           activeKey={activeKey}
         />
-        <DrilldownPane pane={2} jsonData={jsonPane2} onSelectKey={selectKey} />
+        <DrilldownPane pane={2} jsonData={jsonPane2} onSelectKey={handleSelectKey} />
       </div>
     </div>
   )

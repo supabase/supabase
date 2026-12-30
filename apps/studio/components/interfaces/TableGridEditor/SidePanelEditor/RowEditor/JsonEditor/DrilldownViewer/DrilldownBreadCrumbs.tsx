@@ -1,47 +1,47 @@
-import { last } from 'lodash'
 import { ChevronRightIcon, HomeIcon } from 'lucide-react'
 
 interface DrilldownBreadCrumbsProps {
-  breadcrumbs: string[]
-  resetBreadcrumbs: () => void
-  onSelectBreadcrumb: (breadcrumb: string[]) => void
+  breadcrumbs: readonly string[]
+  onSelectBreadcrumb: (path: string[]) => void
 }
 
-const DrilldownBreadCrumbs = ({
-  breadcrumbs = [],
-  resetBreadcrumbs,
+export const DrilldownBreadCrumbs = ({
+  breadcrumbs,
   onSelectBreadcrumb,
 }: DrilldownBreadCrumbsProps) => {
   return (
-    <div className="flex items-center space-x-2">
-      <HomeIcon
-        size={16}
-        strokeWidth={2}
-        onClick={() => resetBreadcrumbs()}
-        className="cursor-pointer"
-      />
-      {breadcrumbs.length > 0 &&
-        breadcrumbs.map((crumb) => (
-          <div className="flex items-center space-x-2" key={crumb}>
+    <nav aria-label="JSON path" className="flex items-center space-x-2">
+      <button
+        type="button"
+        tabIndex={0}
+        aria-label="Back to JSON root"
+        className="cursor-pointer focus-ring"
+        onClick={() => onSelectBreadcrumb([])}
+      >
+        <HomeIcon size={16} strokeWidth={2} />
+      </button>
+      {breadcrumbs.map((crumb, index) => {
+        const path = breadcrumbs.slice(0, index + 1)
+        return (
+          <div className="flex items-center space-x-2" key={JSON.stringify(path)}>
             <ChevronRightIcon size={16} strokeWidth={2} />
-            {crumb === last(breadcrumbs) ? (
-              <p className="font-mono text-xs">{crumb}</p>
+            {index === breadcrumbs.length - 1 ? (
+              <span aria-current="location" className="font-mono text-xs">
+                {crumb}
+              </span>
             ) : (
-              <p className="font-mono text-xs">
-                <div
-                  className="cursor-pointer"
-                  onClick={() =>
-                    onSelectBreadcrumb(breadcrumbs.slice(0, breadcrumbs.indexOf(crumb) + 1))
-                  }
-                >
-                  {crumb}
-                </div>
-              </p>
+              <button
+                type="button"
+                tabIndex={0}
+                className="cursor-pointer focus-ring font-mono text-xs"
+                onClick={() => onSelectBreadcrumb(path)}
+              >
+                {crumb}
+              </button>
             )}
           </div>
-        ))}
-    </div>
+        )
+      })}
+    </nav>
   )
 }
-
-export default DrilldownBreadCrumbs
