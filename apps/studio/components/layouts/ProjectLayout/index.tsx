@@ -36,7 +36,7 @@ import { getSectionKeyFromPathname, MobileMenuContent } from './LayoutHeader/Mob
 import { ProjectPausedState } from './PausedState/ProjectPausedState'
 import { PauseFailedState } from './PauseFailedState'
 import { PausingState } from './PausingState'
-import { QuarantinedNotice, QuarantinedState } from './QuarantinedState'
+import { QuarantinedState } from './QuarantinedState'
 import { ResizingState } from './ResizingState'
 import RestartingState from './RestartingState'
 import { RestoreFailedState } from './RestoreFailedState'
@@ -241,7 +241,6 @@ export const ProjectLayout = forwardRef<HTMLDivElement, PropsWithChildren<Projec
       routePattern.includes('/project/$ref/functions') ||
       routePattern.includes('/project/$ref/logs')
     const quarantinedProject = isQuarantined ? selectedProject : undefined
-    const isApiKeysPage = routePattern.startsWith('/project/$ref/settings/api-keys')
     const showPausedState = isPaused && !ignorePausedState && !quarantinedProject
     const showStripeProjectBanner =
       selectedProject?.integration_source === 'stripe_projects' &&
@@ -400,18 +399,11 @@ export const ProjectLayout = forwardRef<HTMLDivElement, PropsWithChildren<Projec
                     />
                   </Alert>
                 )}
-                {quarantinedProject && !isApiKeysPage && (
+                {quarantinedProject && (
                   <QuarantinedState
                     projectRef={quarantinedProject.ref}
                     projectName={quarantinedProject.name}
                   />
-                )}
-                {/* Skips `ContentWrapper`, whose connection checks can't pass during a quarantine */}
-                {quarantinedProject && isApiKeysPage && (
-                  <>
-                    <QuarantinedNotice projectRef={quarantinedProject.ref} />
-                    {children}
-                  </>
                 )}
                 {showPausedState && (
                   <div className="mx-auto my-16 w-full h-full max-w-7xl flex items-center px-4">

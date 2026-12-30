@@ -129,7 +129,6 @@ vi.mock('./PausedState/ProjectPausedState', () => ({
 }))
 vi.mock('./QuarantinedState', () => ({
   QuarantinedState: () => <div>Project quarantined</div>,
-  QuarantinedNotice: () => <div>Quarantine notice</div>,
 }))
 vi.mock('./PauseFailedState', () => ({ PauseFailedState: () => null }))
 vi.mock('./PausingState', () => ({ PausingState: () => null }))
@@ -292,7 +291,6 @@ const createProjectRouter = async () => {
     '/project/$ref/branches',
     '/project/$ref/observability/query-performance',
     '/project/$ref/settings/service-versions',
-    '/project/$ref/settings/api-keys',
   ].map((path) => createRoute({ getParentRoute: () => rootRoute, path }))
   const router = createTestRouter(mockRoute.url, rootRoute.addChildren(routes))
   await router.load()
@@ -637,13 +635,4 @@ describe('ProjectLayout quarantine', () => {
       expect(screen.queryByText('Menu')).not.toBeInTheDocument()
     }
   )
-
-  it('keeps the API keys page available while the project is unreachable', async () => {
-    mockRoute.url = '/project/default/settings/api-keys'
-    await renderQuarantined()
-
-    expect(screen.getByText('Page content')).toBeInTheDocument()
-    expect(screen.getByText('Quarantine notice')).toBeInTheDocument()
-    expect(screen.queryByText('Connecting to project')).not.toBeInTheDocument()
-  })
 })
