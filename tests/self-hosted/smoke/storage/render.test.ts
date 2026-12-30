@@ -416,12 +416,14 @@ describeWhen(need.service('storage'), need.service('imgproxy'))('image transform
   })
 
   // A client that has the image asks whether its copy is still good, with the
-  // `ETag` or the date of the answer it has. Storage may say that it is, with a
-  // 304 and no body, or send the same image once more. Which of the two a
-  // stack does is in the results file.
+  // `ETag` or the date of the answer it has.
   describe('a client that has the image already', () => {
-    const revalidate = (validator: 'etag' | 'last-modified', header: string) =>
-      test(`${JPEG}?width=200 with ${header} -> 304, or jpeg 200x150`, async () => {
+    const revalidate = (
+      validator: 'etag' | 'last-modified',
+      header: string,
+      answer: '304' | '304, or jpeg 200x150'
+    ) =>
+      test(`${JPEG}?width=200 with ${header} -> ${answer}`, async () => {
         const first = await publicJpeg('width=200')
         expectImage(first, image('jpeg', '200x150'))
         const value = first.headers.get(validator)
@@ -430,11 +432,16 @@ describeWhen(need.service('storage'), need.service('imgproxy'))('image transform
 
         const second = await publicJpeg('width=200', { [header]: value ?? '' })
         record(`${JPEG}?width=200, ${header}`, second)
+        if (answer === '304') expect(second.status).toBe(304)
         if (second.status === 304) expect(second.bytes.length).toBe(0)
         else expectImage(second, image('jpeg', '200x150'))
       })
 
-    revalidate('etag', 'If-None-Match')
-    revalidate('last-modified', 'If-Modified-Since')
+    // Storage compares the `ETag`, and the gateway has to pass it both ways.
+    revalidate('etag', 'If-None-Match', '304')
+    // For the date, HTTP recommends a 304 and requires none. Storage compares
+    // only the `ETag` on this route and sends the image once more. Which of
+    // the two a stack does is in the results file.
+    revalidate('last-modified', 'If-Modified-Since', '304, or jpeg 200x150')
   })
 })
