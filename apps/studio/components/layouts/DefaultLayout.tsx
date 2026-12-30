@@ -21,6 +21,7 @@ import { OnboardingSurveyFollowUpCard } from '@/components/interfaces/Onboarding
 import { DEFAULT_SIDEBAR_BEHAVIOR, Sidebar } from '@/components/interfaces/Sidebar'
 import { useLastVisitedOrganization } from '@/hooks/misc/useLastVisitedOrganization'
 import { useLocalStorage } from '@/hooks/misc/useLocalStorage'
+import { useRefreshSchemaDataOnTabReturn } from '@/hooks/misc/useRefreshSchemaDataOnTabReturn'
 import { useCheckLatestDeploy } from '@/hooks/use-check-latest-deploy'
 import { IS_PLATFORM } from '@/lib/constants'
 import { getPathSegment } from '@/lib/pathname.utils'
@@ -50,6 +51,7 @@ export const DefaultLayout = ({
   useCheckLatestDeploy()
 
   const { ref } = useParams()
+  useRefreshSchemaDataOnTabReturn(ref)
   const pathname = useLocation({ select: (location) => location.pathname })
   const panelRef = usePanelRef()
   const isMobile = useBreakpoint('md')
