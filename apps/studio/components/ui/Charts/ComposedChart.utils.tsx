@@ -1,10 +1,12 @@
-import { useState } from 'react'
+import { createContext, type RefObject, useContext } from 'react'
 import { cn, Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from 'ui'
 
 import { CHART_COLORS, DateTimeFormats } from './Charts.constants'
 import type { Datum } from './Charts.types'
 import { formatPercentage, numberFormatter } from './Charts.utils'
 import { getThresholdZoneValues } from './ComposedChartThresholdZones.utils'
+import { PortalChartTooltip } from './PortalChartTooltip'
+import { useChartHoverState } from './useChartHoverState'
 import { useFormatDateTime, useTimezone } from '@/lib/datetime'
 import { formatBytes, formatBytesMinMB } from '@/lib/helpers'
 
@@ -130,7 +132,13 @@ const MaxConnectionsIcon = ({ color }: { color?: string }) => (
   </svg>
 )
 
+export const ChartHoverContext = createContext(false)
+
 interface TooltipProps {
+  plotGapsAtZero?: boolean
+  chartRef?: RefObject<HTMLDivElement | null>
+  coordinate?: { x?: number; y?: number }
+  viewBox?: { y?: number; height?: number }
   active?: boolean
   payload?: any[]
   label?: string | number
@@ -143,7 +151,8 @@ interface TooltipProps {
   valuePrecision?: number
   showMaxValue?: boolean
   showTotal?: boolean
-  isActiveHoveredChart?: boolean
+  syncId?: string
+  valueFormatter?: (value: number, attribute: string, point: Datum) => string
 }
 
 const isMaxAttribute = (attributes?: MultiAttribute[]) => attributes?.find((a) => a.isMaxValue)
@@ -182,6 +191,10 @@ export const calculateTotalChartAggregate = (
     .reduce((acc, curr) => acc + curr.value, 0)
 
 export const CustomTooltip = ({
+  plotGapsAtZero,
+  chartRef,
+  coordinate,
+  viewBox,
   active,
   payload,
   label: _label,
@@ -193,20 +206,17 @@ export const CustomTooltip = ({
   format,
   valuePrecision,
   showTotal,
-  isActiveHoveredChart,
+  syncId,
+  valueFormatter,
 }: TooltipProps) => {
   const formatDateTime = useFormatDateTime()
   const { timezone } = useTimezone()
+  const isActiveHoveredChart = useContext(ChartHoverContext)
+  const { isHovered, syncTooltip } = useChartHoverState(syncId || 'default')
+  if (!isActiveHoveredChart && !(syncId && syncTooltip && isHovered)) return null
   if (active && payload && payload.length) {
-    /**
-     * Depending on the data source, the timestamp key could be 'timestamp' or 'period_start'
-     */
-    const firstItem = payload[0].payload
-    const timestampKey = firstItem?.hasOwnProperty('timestamp') ? 'timestamp' : 'period_start'
-    const timestamp = payload[0].payload[timestampKey]
-    const rawDataPoint = data?.find(
-      (point) => point[xAxisKey] === timestamp || point[timestampKey] === timestamp
-    )
+    const timestamp = payload[0].payload[xAxisKey]
+    const rawDataPoint = data?.find((point) => point[xAxisKey] === timestamp)
     const thresholdValues = getThresholdZoneValues(rawDataPoint, thresholdZones)
     const maxValueAttribute = isMaxAttribute(attributes)
     const maxValue =
@@ -256,10 +266,12 @@ export const CustomTooltip = ({
       isMax ? <MaxConnectionsIcon /> : <CustomIcon color={color} />
 
     const formatNumeric = (value: number) => {
+      if (typeof format === 'function') return format(value)
       if (!shouldFormatBytes && valuePrecision === 0 && value > 0 && value < 1) return '<1'
       if (shouldFormatBytes) {
         const val = isNetworkChart ? Math.abs(value) : value
         if (isMemoryChart) return formatBytesMinMB(val, valuePrecision)
+        if (isDBSizeChart) return formatBytes(val, valuePrecision)
         return formatBytes(val, valuePrecision)
       }
       const formatted = numberFormatter(value, valuePrecision)
@@ -275,8 +287,8 @@ export const CustomTooltip = ({
       return formatted
     }
 
-    const LabelItem = ({ entry }: { entry: any }) => {
-      const attribute = attributes?.find((a: MultiAttribute) => a?.attribute === entry.name)
+    const renderItem = (entry: (typeof payload)[number]) => {
+      const attribute = attributes?.find((a: MultiAttribute) => a?.attribute === entry.dataKey)
       const rawValue =
         rawDataPoint && typeof rawDataPoint[entry.dataKey] === 'number'
           ? Number(rawDataPoint[entry.dataKey])
@@ -288,38 +300,39 @@ export const CustomTooltip = ({
       const isMax = entry.dataKey === maxValueAttribute?.attribute
 
       return (
-        <div key={entry.name} className="flex items-center w-full">
+        <div key={entry.dataKey} className="flex items-center w-full">
           {getIcon(entry.color, isMax)}
           <span className="text-foreground-lighter ml-1 grow cursor-default select-none">
             {attribute?.label || entry.name}
           </span>
           <span className="ml-3.5 flex items-end gap-1">
-            {formatNumeric(rawValue) + (!isPercentage && format !== 'ms' ? byteUnitSuffix : '')}
-            {isPercentage ? <span>%</span> : ''}
-            {format === 'ms' ? <span>ms</span> : ''}
+            {plotGapsAtZero && rawDataPoint?.[entry.dataKey] == null ? (
+              '—'
+            ) : valueFormatter && rawDataPoint ? (
+              valueFormatter(rawValue, String(entry.dataKey), rawDataPoint)
+            ) : (
+              <>
+                {formatNumeric(rawValue) + (!isPercentage && format !== 'ms' ? byteUnitSuffix : '')}
+                {isPercentage ? <span>%</span> : ''}
+                {format === 'ms' ? <span>ms</span> : ''}
 
-            {/* Show percentage if max value is set */}
-            {percentage !== null && !isMax && !isPercentage && (
-              <span className="text-[11px] text-foreground-light mb-0.5">({percentage}%)</span>
+                {/* Show percentage if max value is set */}
+                {percentage !== null && !isMax && !isPercentage && (
+                  <span className="text-[11px] text-foreground-light mb-0.5">({percentage}%)</span>
+                )}
+              </>
             )}
           </span>
         </div>
       )
     }
 
-    return (
-      <div
-        className={cn(
-          'grid min-w-32 items-start gap-1.5 rounded-lg border border-border/50 bg-default px-2.5 py-1.5 text-xs shadow-xl transition-opacity opacity-100',
-          !isActiveHoveredChart && 'opacity-0'
-        )}
-      >
+    const content = (
+      <div className="grid min-w-32 items-start gap-1.5 rounded-lg border border-border/50 bg-default px-2.5 py-1.5 text-xs shadow-xl">
         <p className="text-foreground-light text-xs">{localTimeZone}</p>
         <p className="font-medium">{formatDateTime(timestamp, DateTimeFormats.FULL_SECONDS)}</p>
         <div className="grid gap-0">
-          {[...payload].reverse().map((entry: any, index: number) => (
-            <LabelItem key={`${entry.name}-${index}`} entry={entry} />
-          ))}
+          {[...payload].reverse().map(renderItem)}
           {thresholdValues?.map((threshold) => (
             <div key={threshold.label} className="flex items-center w-full">
               <MaxConnectionsIcon color={threshold.color} />
@@ -355,101 +368,82 @@ export const CustomTooltip = ({
         </div>
       </div>
     )
+    if (!chartRef) return content
+    return (
+      <PortalChartTooltip
+        active
+        animateMovement
+        chartRef={chartRef}
+        coordinate={{
+          x: coordinate?.x,
+          y: viewBox?.height != null ? (viewBox.y ?? 0) + viewBox.height / 2 : coordinate?.y,
+        }}
+        payload={payload}
+      >
+        {content}
+      </PortalChartTooltip>
+    )
   }
 
   return null
 }
 
 interface CustomLabelProps {
-  payload?: any[]
+  payload?: { name?: string; color: string }[]
   attributes?: MultiAttribute[]
   showMaxValue?: boolean
-  onLabelHover?: (label: string | null) => void
   onToggleAttribute?: (attribute: string, options?: { exclusive?: boolean }) => void
   hiddenAttributes?: Set<string>
 }
 
 export const CustomLabel = ({
-  payload,
+  payload = [],
   attributes,
   showMaxValue,
-  onLabelHover,
   onToggleAttribute,
   hiddenAttributes,
 }: CustomLabelProps) => {
-  const items = payload ?? []
   const maxValueAttribute = isMaxAttribute(attributes)
-  const [, setHoveredLabel] = useState<string | null>(null)
 
-  const handleMouseEnter = (label: string) => {
-    setHoveredLabel(label)
-    onLabelHover?.(label)
-  }
+  const renderItem = ({ name, color }: { name?: string; color: string }) => {
+    if (!name) return null
+    const isMax = name === maxValueAttribute?.attribute
+    if (isMax && !showMaxValue) return null
 
-  const handleMouseLeave = () => {
-    setHoveredLabel(null)
-    onLabelHover?.(null)
-  }
-
-  const getIcon = (name: string, color: string) => {
-    switch (name === maxValueAttribute?.attribute) {
-      case true:
-        return <MaxConnectionsIcon />
-      default:
-        return <CustomIcon color={color} />
-    }
-  }
-
-  const LabelItem = ({ entry }: { entry: any }) => {
-    const attribute = attributes?.find((a) => a.attribute === entry.name)
-    const isMax = entry.name === maxValueAttribute?.attribute
-    const isHidden = hiddenAttributes?.has(entry.name)
-    const color = isHidden ? 'gray' : entry.color
-
-    const Label = () => (
-      <div className="flex items-center gap-1">
-        {getIcon(entry.name, color)}
-        <span className={cn('text-nowrap text-foreground-lighter', isHidden && 'opacity-50')}>
-          {attribute?.label || entry.name}
-        </span>
-      </div>
-    )
-
-    if (!showMaxValue && isMax) return null
-
-    return (
+    const attribute = attributes?.find((a) => a.attribute === name)
+    const isHidden = hiddenAttributes?.has(name)
+    const button = (
       <button
-        key={entry.name}
+        key={name}
+        type="button"
         tabIndex={0}
-        className="flex md:flex-col gap-1 md:gap-0 w-fit text-foreground rounded-lg  hover:bg-background-overlay-hover"
-        onMouseOver={() => handleMouseEnter(entry.name)}
-        onMouseOutCapture={handleMouseLeave}
-        onClick={(e) => onToggleAttribute?.(entry.name, { exclusive: e.metaKey || e.ctrlKey })}
-      >
-        {!!attribute?.tooltip ? (
-          <Tooltip>
-            <TooltipTrigger className="p-1.5">
-              <Label />
-            </TooltipTrigger>
-            <TooltipContent sideOffset={6} side="bottom" align="center" className="max-w-[250px]">
-              {attribute.tooltip}
-            </TooltipContent>
-          </Tooltip>
-        ) : (
-          <Label />
+        className={cn(
+          'flex items-center gap-1 w-fit text-foreground rounded-lg hover:bg-background-overlay-hover',
+          attribute?.tooltip && 'p-1.5'
         )}
+        onClick={(e) => onToggleAttribute?.(name, { exclusive: e.metaKey || e.ctrlKey })}
+      >
+        {isMax ? <MaxConnectionsIcon /> : <CustomIcon color={isHidden ? 'gray' : color} />}
+        <span className={cn('text-nowrap text-foreground-lighter', isHidden && 'opacity-50')}>
+          {attribute?.label || name}
+        </span>
       </button>
+    )
+    if (!attribute?.tooltip) return button
+    return (
+      <Tooltip key={name}>
+        <TooltipTrigger asChild>{button}</TooltipTrigger>
+        <TooltipContent sideOffset={6} side="bottom" align="center" className="max-w-[250px]">
+          {attribute.tooltip}
+        </TooltipContent>
+      </Tooltip>
     )
   }
 
   return (
     <div className="relative z-10 mx-auto flex flex-col items-center gap-1 text-xs w-full">
       <div className="flex flex-wrap items-center justify-center gap-2">
-        <TooltipProvider delayDuration={800}>
-          {items?.map((entry, index) => (
-            <LabelItem key={`${entry.name}-${index}`} entry={entry} />
-          ))}
-        </TooltipProvider>
+        <TooltipProvider delayDuration={800}>{payload.map(renderItem)}</TooltipProvider>
       </div>
     </div>
   )

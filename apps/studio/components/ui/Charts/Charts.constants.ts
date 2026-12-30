@@ -57,14 +57,10 @@ const DARK_STACKED_CHART_FILLS = [
   '#3D1F3A',
 ]
 
-// Default to light mode colors, will be updated based on theme
-export let STACKED_CHART_COLORS = LIGHT_STACKED_CHART_COLORS
-export let STACKED_CHART_FILLS = LIGHT_STACKED_CHART_FILLS
-// Function to update colors based on theme
-export const updateStackedChartColors = (isDarkMode: boolean) => {
-  STACKED_CHART_COLORS = isDarkMode ? DARK_STACKED_CHART_COLORS : LIGHT_STACKED_CHART_COLORS
-  STACKED_CHART_FILLS = isDarkMode ? DARK_STACKED_CHART_FILLS : LIGHT_STACKED_CHART_FILLS
-}
+export const getStackedChartColors = (isDarkMode: boolean) => ({
+  colors: isDarkMode ? DARK_STACKED_CHART_COLORS : LIGHT_STACKED_CHART_COLORS,
+  fills: isDarkMode ? DARK_STACKED_CHART_FILLS : LIGHT_STACKED_CHART_FILLS,
+})
 
 export type ValidStackColor =
   | 'brand'

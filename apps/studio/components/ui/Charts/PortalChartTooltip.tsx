@@ -1,5 +1,5 @@
 import { useIsomorphicLayoutEffect } from 'common'
-import { ComponentProps, RefObject, useRef, useState } from 'react'
+import { ComponentProps, RefObject, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import type { TooltipProps } from 'recharts'
 import type { NameType, ValueType } from 'recharts/types/component/DefaultTooltipContent'
@@ -11,56 +11,84 @@ const VIEWPORT_MARGIN = 8
 type PortalChartTooltipProps = Omit<ComponentProps<typeof ChartTooltipContent>, 'content'> &
   Pick<TooltipProps<ValueType, NameType>, 'active' | 'coordinate' | 'payload'> & {
     chartRef: RefObject<HTMLElement | null>
+    animateMovement?: boolean
   }
 
-export const PortalChartTooltip = ({ chartRef, className, ...props }: PortalChartTooltipProps) => {
+export const PortalChartTooltip = ({
+  chartRef,
+  animateMovement = false,
+  className,
+  children,
+  ...props
+}: PortalChartTooltipProps) => {
   const { active, coordinate, payload } = props
   const innerRef = useRef<HTMLDivElement>(null)
-  const [position, setPosition] = useState<{ left: number; top: number } | null>(null)
+  const x = coordinate?.x
+  const y = coordinate?.y
 
   useIsomorphicLayoutEffect(() => {
-    if (!active || typeof document === 'undefined') {
-      setPosition(null)
-      return
-    }
     const el = innerRef.current
-    if (!el) return
+    const chart = chartRef.current
+    if (!active || !el || !chart || x == null || y == null) return
 
-    const containerRect = chartRef.current?.getBoundingClientRect()
-    const anchorX = (containerRect?.left ?? 0) + (coordinate?.x ?? 0)
-    const anchorY = (containerRect?.top ?? 0) + (coordinate?.y ?? 0)
-
-    const { width, height } = el.getBoundingClientRect()
-
-    let left = anchorX + TOOLTIP_OFFSET
-    if (left + width > window.innerWidth - VIEWPORT_MARGIN) {
-      left = anchorX - width - TOOLTIP_OFFSET
+    const place = (event?: Event) => {
+      const rect = chart.getBoundingClientRect()
+      const anchorX = rect.left + x
+      const anchorY = rect.top + y
+      // Offscreen synced charts must not pile up at the viewport edges.
+      if (anchorY < 0 || anchorY > window.innerHeight || !rect.width) {
+        el.style.visibility = 'hidden'
+        return
+      }
+      const { width, height } = el.getBoundingClientRect()
+      const right = anchorX + TOOLTIP_OFFSET
+      const left = anchorX - width - TOOLTIP_OFFSET
+      const fitsRight = right + width <= window.innerWidth - VIEWPORT_MARGIN
+      const preferLeft = right + width > rect.right && x > rect.width / 2
+      const target = fitsRight && (!preferLeft || left < VIEWPORT_MARGIN) ? right : left
+      const targetX = Math.max(
+        VIEWPORT_MARGIN,
+        Math.min(target, window.innerWidth - width - VIEWPORT_MARGIN)
+      )
+      const top = Math.max(
+        VIEWPORT_MARGIN,
+        Math.min(anchorY - height / 2, window.innerHeight - height - VIEWPORT_MARGIN)
+      )
+      // Match Recharts on hover, but snap into place on entry, scroll and resize.
+      el.style.transition =
+        animateMovement && !event && el.style.visibility === 'visible'
+          ? 'transform 400ms ease'
+          : 'none'
+      el.style.left = `${rect.left}px`
+      el.style.top = `${rect.top}px`
+      el.style.transform = `translate(${targetX - rect.left}px, ${top - rect.top}px)`
+      el.style.visibility = 'visible'
     }
-    left = Math.max(VIEWPORT_MARGIN, Math.min(left, window.innerWidth - width - VIEWPORT_MARGIN))
 
-    const top = Math.max(
-      VIEWPORT_MARGIN,
-      Math.min(anchorY, window.innerHeight - height - VIEWPORT_MARGIN)
-    )
+    place()
+    window.addEventListener('scroll', place, true)
+    window.addEventListener('resize', place)
+    return () => {
+      window.removeEventListener('scroll', place, true)
+      window.removeEventListener('resize', place)
+    }
+  }, [active, x, y, payload, chartRef, animateMovement])
 
-    setPosition({ left, top })
-  }, [active, coordinate?.x, coordinate?.y, payload, chartRef])
-
-  if (!active || typeof document === 'undefined') return null
+  if (!active || x == null || y == null || typeof document === 'undefined') return null
 
   return createPortal(
     <div
+      role="tooltip"
+      className="motion-reduce:transition-none!"
       ref={innerRef}
       style={{
         position: 'fixed',
-        left: position?.left ?? -9999,
-        top: position?.top ?? -9999,
+        visibility: 'hidden',
         zIndex: 50,
         pointerEvents: 'none',
-        opacity: position ? 1 : 0,
       }}
     >
-      <ChartTooltipContent className={cn('max-w-xs', className)} {...props} />
+      {children ?? <ChartTooltipContent className={cn('max-w-xs', className)} {...props} />}
     </div>,
     document.body
   )

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react'
 interface ChartHoverState {
   hoveredIndex: number | null
   hoveredChart: string | null
+  hoveredValue: string | number | null
   syncHover: boolean
   syncTooltip: boolean
 }
@@ -15,6 +16,7 @@ const CHART_TOOLTIP_SYNC_STORAGE_KEY = 'supabase-chart-tooltip-sync-enabled'
 let globalState: ChartHoverState = {
   hoveredIndex: null,
   hoveredChart: null,
+  hoveredValue: null,
   syncHover: true,
   syncTooltip: true,
 }
@@ -63,6 +65,30 @@ function updateGlobalState(updates: Partial<ChartHoverState>) {
   }
 }
 
+export function setChartHover(
+  chartId: string,
+  index: number | null,
+  value: string | number | null = null
+) {
+  if (!globalState.syncHover) return
+  if (
+    globalState.hoveredChart === chartId &&
+    globalState.hoveredIndex === index &&
+    globalState.hoveredValue === value
+  )
+    return
+  updateGlobalState({
+    hoveredIndex: index,
+    hoveredChart: index !== null ? chartId : null,
+    hoveredValue: index !== null ? value : null,
+  })
+}
+
+export function clearChartHover() {
+  if (!globalState.syncHover) return
+  updateGlobalState({ hoveredIndex: null, hoveredChart: null, hoveredValue: null })
+}
+
 export function useChartHoverState(chartId: string) {
   const [state, setState] = useState<ChartHoverState>(globalState)
 
@@ -84,10 +110,7 @@ export function useChartHoverState(chartId: string) {
     (index: number | null) => {
       if (globalState.syncHover) {
         // If sync is enabled, update global state
-        updateGlobalState({
-          hoveredIndex: index,
-          hoveredChart: index !== null ? chartId : null,
-        })
+        setChartHover(chartId, index)
       } else {
         // If sync is disabled, only update local state
         setState((prev) => ({
@@ -103,10 +126,7 @@ export function useChartHoverState(chartId: string) {
   // Clear hover state
   const clearHover = useCallback(() => {
     if (globalState.syncHover) {
-      updateGlobalState({
-        hoveredIndex: null,
-        hoveredChart: null,
-      })
+      clearChartHover()
     } else {
       setState((prev) => ({
         ...prev,
@@ -121,7 +141,12 @@ export function useChartHoverState(chartId: string) {
     updateGlobalState({
       syncHover: enabled,
       // If turning off hover sync, also turn off tooltip sync
-      ...(enabled === false && { syncTooltip: false }),
+      ...(enabled === false && {
+        syncTooltip: false,
+        hoveredIndex: null,
+        hoveredChart: null,
+        hoveredValue: null,
+      }),
     })
   }, [])
 
@@ -147,6 +172,7 @@ export function useChartHoverState(chartId: string) {
     syncHover: state.syncHover,
     syncTooltip: state.syncTooltip,
     hoveredChart: state.hoveredChart,
+    hoveredValue: state.hoveredValue,
 
     // Actions
     setHover,

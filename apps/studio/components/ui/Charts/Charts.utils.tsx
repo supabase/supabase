@@ -1,5 +1,5 @@
 import dayjs from 'dayjs'
-import { useMemo, type FC, type ReactElement } from 'react'
+import { useMemo, type FC, type ReactElement, type RefObject } from 'react'
 import { ResponsiveContainer } from 'recharts'
 
 import { DateTimeFormats } from './Charts.constants'
@@ -253,19 +253,27 @@ export const useChartSize = (
   }
 ) => {
   const minHeight = sizeMap[size]
-  const Container: FC<{ children: ReactElement; className?: string }> = useMemo(
+  const Container: FC<{
+    children: ReactElement
+    className?: string
+    ref?: RefObject<HTMLDivElement | null>
+  }> = useMemo(
     () =>
-      ({ className, children }) => (
-        <ResponsiveContainer
-          className={className}
-          height={minHeight}
-          minHeight={minHeight}
-          width="100%"
-        >
-          {children}
-        </ResponsiveContainer>
-      ),
-    [size]
+      function ChartContainer({ className, children, ref }) {
+        const chart = (
+          <ResponsiveContainer
+            className={className}
+            height={minHeight}
+            minHeight={minHeight}
+            width="100%"
+          >
+            {children}
+          </ResponsiveContainer>
+        )
+        // Recharts clears its imperative ref during updates, before tooltip layout effects run.
+        return ref ? <div ref={ref}>{chart}</div> : chart
+      },
+    [minHeight]
   )
   return {
     Container,
