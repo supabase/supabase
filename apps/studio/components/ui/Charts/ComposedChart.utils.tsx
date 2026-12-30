@@ -168,6 +168,19 @@ export const getStackId = (
   return configured ?? fallback
 }
 
+/** Whether any metric was reported at this point, as opposed to it being a gap in the data. */
+export const hasReportedValue = (
+  point: Record<string, unknown> | undefined,
+  attributes: readonly MultiAttribute[]
+) =>
+  attributes.some(
+    (attribute) =>
+      attribute &&
+      attribute.provider !== 'reference-line' &&
+      attribute.customValue === undefined &&
+      point?.[attribute.attribute] != null
+  )
+
 /**
  * Calculate the total aggregate of the chart values
  * by summing the values of the attributes
@@ -329,7 +342,7 @@ export const CustomTooltip = ({
               <span className="ml-3.5">{formatNumeric(threshold.value)}</span>
             </div>
           ))}
-          {active && showTotal && (
+          {active && showTotal && hasReportedValue(rawDataPoint, attributes ?? []) && (
             <div className="flex md:flex-col gap-1 md:gap-0 text-foreground mt-1">
               <span className="grow text-foreground-lighter">Total</span>
               <div className="flex items-end gap-1">

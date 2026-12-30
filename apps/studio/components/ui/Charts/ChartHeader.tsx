@@ -11,6 +11,7 @@ import { useEffect, useState } from 'react'
 import { Badge, cn, Tooltip, TooltipContent, TooltipTrigger } from 'ui'
 
 import { formatPercentage, numberFormatter } from './Charts.utils'
+import { hasReportedValue } from './ComposedChart.utils'
 import { useChartHoverState } from './useChartHoverState'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { formatDateTime, useFormatDateTime } from '@/lib/datetime'
@@ -180,6 +181,8 @@ export const ChartHeader = ({
           newValue = totalValue
         }
 
+        if (attributes && !hasReportedValue(activeDataPoint, attributes)) newValue = null
+
         setLocalHighlightedValue(newValue)
 
         // Update highlighted label based on sync state
@@ -276,7 +279,9 @@ export const ChartHeader = ({
     <h4
       className={`text-foreground text-xl font-normal ${minimalHeader ? 'text-base' : 'text-2xl'}`}
     >
-      {localHighlightedValue !== undefined && formatHighlightedValue(localHighlightedValue)}
+      {localHighlightedValue === null && hoveredRow
+        ? 'No data'
+        : localHighlightedValue !== undefined && formatHighlightedValue(localHighlightedValue)}
     </h4>
   )
   const label = <h4 className="text-foreground-lighter text-xs">{localHighlightedLabel}</h4>

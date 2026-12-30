@@ -40,6 +40,7 @@ import {
   CustomLabel,
   CustomTooltip,
   getStackId,
+  hasReportedValue,
   MultiAttribute,
   resolveChartColor,
   ThresholdZone,
@@ -49,6 +50,7 @@ import {
   getThresholdZoneXBounds,
   getThresholdZoneYBounds,
 } from './ComposedChartThresholdZones.utils'
+import { IsolatedPointDot } from './IsolatedPointDot'
 import { NoDataPlaceholder } from './NoDataPlaceholder'
 import { ThresholdZoneLine } from './ThresholdZoneLine'
 import { ChartHighlight } from './useChartHighlight'
@@ -264,8 +266,17 @@ export function ComposedChart({
     return formatted
   }
 
+  const hasGaps = data.some((point) => !hasReportedValue(point, attributes))
+  // The range can end in a gap, e.g. when the latest values haven't been ingested yet.
+  const lastReportedPoint =
+    [...data].reverse().find((point) => hasReportedValue(point, attributes)) ??
+    data[data.length - 1]
+
   function computeHighlightedValue() {
-    const activePoint = data[focusDataIndex ?? data.length - 1]
+    const activePoint = focusDataIndex !== null ? data[focusDataIndex] : lastReportedPoint
+    if (focusDataIndex !== null && activePoint && !hasReportedValue(activePoint, attributes)) {
+      return null
+    }
     if (thresholdZoneAttribute && !Number.isFinite(activePoint?.[thresholdZoneAttribute])) {
       return 'Unavailable'
     }
@@ -283,8 +294,8 @@ export function ComposedChart({
       ...Array.from(hiddenAttributes),
     ]
 
-    const lastDataPoint = data[data.length - 1]
-      ? Object.entries(data[data.length - 1])
+    const lastDataPoint = lastReportedPoint
+      ? Object.entries(lastReportedPoint)
           .map(([key, value]) => ({
             dataKey: key,
             value: value as number,
@@ -626,7 +637,7 @@ export function ComposedChart({
                   name={
                     attributes?.find((a) => a.attribute === attribute.name)?.label || attribute.name
                   }
-                  dot={false}
+                  dot={hasGaps && <IsolatedPointDot color={attribute.color} />}
                   activeDot={false}
                 />
               ))}
@@ -740,6 +751,7 @@ export function ComposedChart({
                     if (!points || !points[focusDataIndex]) return null
 
                     const point = points[focusDataIndex]
+                    if (point.y == null) return null
                     const attribute = visibleAttributes.find((a) => a.name === dataKey)
                     if (!attribute) return null
 

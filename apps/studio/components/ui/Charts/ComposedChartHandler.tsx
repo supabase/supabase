@@ -14,6 +14,7 @@ import Panel from '@/components/ui/Panel'
 import { AnalyticsInterval, DataPoint } from '@/data/analytics/constants'
 import { useInfraMonitoringQueries } from '@/data/analytics/infra-monitoring-queries'
 import { InfraMonitoringAttribute } from '@/data/analytics/infra-monitoring-query'
+import { getMissingBuckets } from '@/data/analytics/missing-buckets'
 import { useProjectDailyStatsQueries } from '@/data/analytics/project-daily-stats-queries'
 import { ProjectDailyStatsAttribute } from '@/data/analytics/project-daily-stats-query'
 import { useDatabaseSelectorStateSnapshot } from '@/state/database-selector'
@@ -174,12 +175,20 @@ const ComposedChartHandler = ({
       })
     })
 
+    if (interval && attributes.some((attr) => attr?.provider === 'infra-monitoring')) {
+      getMissingBuckets(Array.from(timestamps), {
+        startDate,
+        endDate,
+        interval: interval as AnalyticsInterval,
+      }).forEach((timestamp) => timestamps.add(timestamp))
+    }
+
     const referenceLineQueries = attributeQueries.filter(
       (_, index) => attributes[index].provider === 'reference-line'
     )
 
     const combined = Array.from(timestamps)
-      .sort()
+      .sort((a, b) => dayjs.utc(a).valueOf() - dayjs.utc(b).valueOf())
       .map((timestamp) => {
         const point: any = { timestamp }
 
@@ -197,6 +206,10 @@ const ComposedChartHandler = ({
           const matchingPoint = queryData?.find((p: any) => p.period_start === timestamp)
           if (attr.attribute === thresholdZoneAttribute && matchingPoint?.[attr.attribute] == null)
             return
+          if (attr.provider === 'infra-monitoring' && matchingPoint?.[attr.attribute] == null) {
+            point[attr.attribute] = null
+            return
+          }
           let value = matchingPoint?.[attr.attribute] ?? 0
 
           if (attr.manipulateValue && typeof attr.manipulateValue === 'function') {
@@ -222,7 +235,7 @@ const ComposedChartHandler = ({
       })
 
     return combined as DataPoint[]
-  }, [data, attributeQueries, attributes, thresholdZoneAttribute])
+  }, [data, attributeQueries, attributes, thresholdZoneAttribute, startDate, endDate, interval])
 
   const loading =
     data !== undefined
