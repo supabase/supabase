@@ -197,6 +197,7 @@ export const EditWrapperSheet = ({
                 Edit {wrapperMeta.label} wrapper connection: {wrapper.server_name}
               </SheetTitle>
             </SheetHeader>
+
             <div className="grow overflow-y-auto">
               <SheetSection className="flex flex-col gap-y-4">
                 <p className="text-sm font-medium text-foreground">Server configuration</p>
