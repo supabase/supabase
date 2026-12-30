@@ -1,11 +1,18 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useEffect } from 'react'
+import { z } from 'zod'
 
 import { StripeAtlasApplicationScreen } from '@/components/interfaces/StripeAtlasApplication/StripeAtlasApplication'
 import { IS_PLATFORM } from '@/lib/constants'
 import { buildStudioPageTitle } from '@/lib/page-title'
+import { searchString } from '@/lib/search-params'
+
+const StripeAtlasApplicationSearchSchema = z.object({
+  data: searchString(),
+})
 
 export const Route = createFileRoute('/stripe-atlas-application')({
+  validateSearch: StripeAtlasApplicationSearchSchema,
   component: StripeAtlasApplicationPage,
 })
 

@@ -2,7 +2,6 @@ import { useQuery } from '@tanstack/react-query'
 import { useParams } from 'common'
 import dayjs from 'dayjs'
 import { ChartAreaIcon, CheckIcon, ChevronDownIcon } from 'lucide-react'
-import { useQueryStates } from 'nuqs'
 import { useMemo, useState } from 'react'
 import { Button, cn, CommandGroup, CommandItem } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
@@ -25,7 +24,7 @@ import OrgLogUsage from './OrgLogUsage'
 import { Pipelines } from './Pipelines'
 import SizeAndCounts from './SizeAndCounts'
 import { TotalUsage } from './TotalUsage'
-import { getUsageBranchOptions, resolveUsageProjectRef, usageFilterParsers } from './Usage.utils'
+import { getUsageBranchOptions, resolveUsageProjectRef } from './Usage.utils'
 import { UsageBranchFilter } from './UsageBranchFilter'
 import { UsageFilterNotice } from './UsageFilterNotice'
 import { AlertError } from '@/components/ui/AlertError'
@@ -37,17 +36,20 @@ import { useOrgDailyStatsQuery } from '@/data/analytics/org-daily-stats-query'
 import { branchesQueryOptions } from '@/data/branches/branches-query'
 import { useProjectDetailQuery } from '@/data/projects/project-detail-query'
 import { useOrgSubscriptionQuery } from '@/data/subscriptions/org-subscription-query'
+import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { resolveHighAvailability } from '@/hooks/misc/useHighAvailability'
 import { TIME_PERIODS_BILLING, TIME_PERIODS_REPORTS } from '@/lib/constants/metrics'
 import { useGrant } from '@/lib/grants'
+
+const { useQueryStates } = createQueryHooks('/_app/org/$slug/usage')
 
 export const Usage = () => {
   const { slug } = useParams()
 
   const [dateRange, setDateRange] = useState<any>()
 
-  const [{ projectRef, branchRef }, setUsageFilter] = useQueryStates(usageFilterParsers)
+  const [{ projectRef, branchRef }, setScope] = useQueryStates(['projectRef', 'branchRef'])
   const [openProjectSelector, setOpenProjectSelector] = useState(false)
 
   const {
@@ -56,7 +58,7 @@ export const Usage = () => {
     isError: isErrorRequestedProject,
     error: requestedProjectError,
   } = useProjectDetailQuery({
-    ref: projectRef ?? undefined,
+    ref: projectRef,
   })
   const parentProjectRef = requestedProject?.parent_project_ref
   const {
@@ -64,9 +66,9 @@ export const Usage = () => {
     isPending: isLoadingParentProject,
     isError: isErrorParentProject,
     error: parentProjectError,
-  } = useProjectDetailQuery({ ref: parentProjectRef ?? undefined })
+  } = useProjectDetailQuery({ ref: parentProjectRef })
   const selectedProjectRef = parentProjectRef ?? projectRef
-  const selectedBranchRef = branchRef ?? (parentProjectRef ? projectRef : null)
+  const selectedBranchRef = branchRef ?? (parentProjectRef ? projectRef : undefined)
   const selectedProject = parentProjectRef ? parentProject : requestedProject
   const isLoadingSelectedProject =
     !!projectRef && (isLoadingRequestedProject || (!!parentProjectRef && isLoadingParentProject))
@@ -80,7 +82,7 @@ export const Usage = () => {
 
   const isBranchesQueryEnabled = !!selectedProject && !isHighAvailability
   const branchesGrant = useGrant('GET /v1/projects/{ref}/branches', {
-    projectRef: selectedProjectRef ?? undefined,
+    projectRef: selectedProjectRef,
   })
   const {
     data: branches,
@@ -91,7 +93,7 @@ export const Usage = () => {
   } = useQuery(
     branchesQueryOptions(
       {
-        projectRef: selectedProjectRef ?? undefined,
+        projectRef: selectedProjectRef,
         grant: branchesGrant.grant,
       },
       { enabled: isBranchesQueryEnabled }
@@ -263,7 +265,7 @@ export const Usage = () => {
                     setOpen={setOpenProjectSelector}
                     selectedRef={selectedProjectRef}
                     onSelect={(project) => {
-                      setUsageFilter({ projectRef: project.ref, branchRef: null })
+                      void setScope({ projectRef: project.ref, branchRef: undefined })
                     }}
                     renderTrigger={({ listboxId, open }) => {
                       return (
@@ -299,11 +301,11 @@ export const Usage = () => {
                           className="cursor-pointer flex items-center justify-between w-full"
                           onSelect={() => {
                             setOpenProjectSelector(false)
-                            setUsageFilter({ projectRef: null, branchRef: null })
+                            void setScope(null)
                           }}
                           onClick={() => {
                             setOpenProjectSelector(false)
-                            setUsageFilter({ projectRef: null, branchRef: null })
+                            void setScope(null)
                           }}
                         >
                           All projects
@@ -320,8 +322,11 @@ export const Usage = () => {
                       branchOptions={branchOptions}
                       projectRef={selectedProjectRef}
                       branchRef={selectedBranch?.project_ref ?? null}
-                      onSelectBranch={(branchRef) =>
-                        setUsageFilter({ projectRef: selectedProjectRef, branchRef })
+                      onSelectBranch={(nextBranchRef) =>
+                        void setScope({
+                          projectRef: selectedProjectRef,
+                          branchRef: nextBranchRef ?? undefined,
+                        })
                       }
                     />
                   )}
@@ -411,7 +416,7 @@ export const Usage = () => {
             <UsageFilterNotice
               branchName={selectedBranch?.name}
               hasBranches={branchOptions.length > 0}
-              onViewOrganizationUsage={() => setUsageFilter({ projectRef: null, branchRef: null })}
+              onViewOrganizationUsage={() => void setScope(null)}
             />
           ) : (
             <PageContainer id="restriction" className="mt-5">
