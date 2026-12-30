@@ -26,6 +26,10 @@ export function convertResultsToMarkdown(results: readonly ResultRow[]): string 
     value
       .replace(/\\/g, '\\\\')
       .replace(/\|/g, '\\|')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/`/g, '&#96;')
       .replace(/\r\n|\r|\n/g, '<br>')
   const rows = formatted.map((row) => columns.map((col) => escapeCell(String(row[col] ?? ''))))
   const table = [columns.map(escapeCell), ...rows]

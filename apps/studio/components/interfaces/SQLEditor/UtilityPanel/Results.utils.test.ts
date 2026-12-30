@@ -55,6 +55,19 @@ describe('Results.utils', () => {
       expect(convertResultsToMarkdown([{ id: 1, name: 'a\\|b' }])).toContain('a\\\\\\|b')
     })
 
+    it('keeps literal markup distinct from line breaks in headers and cells', () => {
+      const md = convertResultsToMarkdown([{ '<status>': 'A<br>B &amp; C\nD' }])
+
+      expect(md).toContain('&lt;status&gt;')
+      expect(md).toContain('A&lt;br&gt;B &amp;amp; C<br>D')
+    })
+
+    it('preserves backticks around text that needs escaping', () => {
+      const md = convertResultsToMarkdown([{ name: '`A&B`' }])
+
+      expect(md).toContain('&#96;A&amp;B&#96;')
+    })
+
     it('replaces newlines with <br> so a multiline value cannot create extra table rows', () => {
       const md = convertResultsToMarkdown([
         { id: 1, query: 'select 1;\nselect 2;' },
