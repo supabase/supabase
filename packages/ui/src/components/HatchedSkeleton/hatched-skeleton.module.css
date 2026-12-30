@@ -1,0 +1,163 @@
+/*
+ * A classic muted skeleton with a hint of material: 1px diagonal hairlines in the foreground color
+ * at a few percent, then a soft band of light that crosses quickly and rests before the next pass.
+ */
+
+.root {
+  --hs-sweep-duration: 1.8s;
+  --hs-line-gap: 4px;
+  --hs-line: color-mix(in oklab, currentColor 4%, transparent);
+  /* Light themes brighten towards the page background; dark themes lift towards the foreground. */
+  --hs-light-color: var(--background-default);
+  --hs-light: color-mix(in oklab, var(--hs-light-color) 55%, transparent);
+  --hs-crest: color-mix(in oklab, var(--hs-light-color) 75%, transparent);
+  /*
+   * A hairline ring in the border token gives the block an edge against the page, drawn as an
+   * inset shadow so it never changes the skeleton's size. Variants add depth after it.
+   */
+  --hs-ring: color-mix(in oklab, var(--border-default) 45%, transparent);
+  --hs-depth: 0 0 transparent;
+
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background-image: repeating-linear-gradient(
+    -45deg,
+    var(--hs-line) 0 1px,
+    transparent 1px var(--hs-line-gap)
+  );
+  box-shadow:
+    inset 0 0 0 1px var(--hs-ring),
+    var(--hs-depth);
+}
+
+:global(.dark) .root,
+:global([data-theme*='dark']) .root {
+  --hs-light-color: currentColor;
+  --hs-light: color-mix(in oklab, currentColor 9%, transparent);
+  --hs-crest: color-mix(in oklab, currentColor 12%, transparent);
+}
+
+/*
+ * Inset: the block reads as pressed slightly into the surface. A soft inner shadow falls from the
+ * top edge and a diffuse inner light catches the bottom edge. Inset shadows paint above the hairlines
+ * and below the sweep, so the light still crosses the recess.
+ */
+.inset {
+  --hs-inset-shadow: color-mix(in oklab, currentColor 0.9%, transparent);
+  --hs-inset-crease: color-mix(in oklab, currentColor 0.9%, transparent);
+  --hs-inset-light: color-mix(in oklab, var(--background-default) 0.5%, transparent);
+
+  --hs-depth:
+    inset 0 3px 10px -6px var(--hs-inset-shadow), inset 0 1px 2px var(--hs-inset-crease),
+    inset 0 -1px 1px 0px var(--hs-inset-light);
+}
+
+/* In dark themes a darker shade of the page background casts the shadow instead. */
+:global(.dark) .inset,
+:global([data-theme*='dark']) .inset {
+  /* The page background is barely darker than the fill here, so the shade is derived from it. */
+  --hs-inset-shadow: oklch(from var(--background-default) calc(l * 0.85) c h / 0.5);
+  --hs-inset-crease: oklch(from var(--background-default) calc(l * 0.2) c h / 0.35);
+  --hs-inset-light: color-mix(in oklab, currentColor 5%, transparent);
+}
+
+/*
+ * Drift: the hairlines slide to the right. One cycle travels exactly one stripe period, which is
+ * the gap times sqrt(2) because the stripes run at 45 degrees, so the loop is seamless. The pattern
+ * moves as a transform on a pseudo-element extended one period to the left, so nothing repaints and
+ * no gap opens behind it.
+ */
+.drift {
+  --hs-drift-duration: 3s;
+  --hs-line-shift: calc(var(--hs-line-gap) * 1.4142);
+
+  background-image: none;
+}
+
+.drift::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 0 calc(-1 * var(--hs-line-shift));
+  pointer-events: none;
+  background-image: repeating-linear-gradient(
+    -45deg,
+    var(--hs-line) 0 1px,
+    transparent 1px var(--hs-line-gap)
+  );
+  animation: hs-drift var(--hs-drift-duration) linear infinite;
+}
+
+@keyframes hs-drift {
+  to {
+    transform: translateX(var(--hs-line-shift));
+  }
+}
+
+/*
+ * Noise: a soft, animated grain instead of the static hairlines. A tiny looping grayscale GIF is a
+ * tiled luminance mask over a faint layer of the foreground color, so the grain is lighter specks
+ * in dark themes and darker ones in light themes. The browser animates the GIF itself, so there's
+ * no per-frame work. With drift, the hairlines slide underneath it. The layer is a child element
+ * because both pseudo-elements are taken by the drift and the sweep.
+ */
+.noise {
+  --hs-noise-opacity: 0.08;
+
+  background-image: none;
+}
+
+.noiseLayer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-color: currentColor;
+  opacity: var(--hs-noise-opacity);
+  -webkit-mask-image: var(--hs-noise-image);
+  mask-image: var(--hs-noise-image);
+  -webkit-mask-size: var(--hs-noise-size) var(--hs-noise-size);
+  mask-size: var(--hs-noise-size) var(--hs-noise-size);
+  -webkit-mask-repeat: repeat;
+  mask-repeat: repeat;
+  mask-mode: luminance;
+}
+
+/* The sweep is a transform on a pseudo-element, so the compositor animates it without repaints. */
+.root::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: linear-gradient(
+    90deg,
+    transparent 15%,
+    var(--hs-light) 45%,
+    var(--hs-crest) 50%,
+    var(--hs-light) 55%,
+    transparent 85%
+  );
+  transform: translateX(-100%);
+  animation: hs-sweep var(--hs-sweep-duration) cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+/* Cross in the first 60% of the cycle, then rest off to the side until the next pass. */
+@keyframes hs-sweep {
+  0% {
+    transform: translateX(-100%);
+  }
+  60%,
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .root::after {
+    animation: none;
+    transform: translateX(-100%);
+  }
+
+  .drift::before {
+    animation: none;
+  }
+}

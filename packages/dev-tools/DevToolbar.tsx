@@ -35,6 +35,7 @@ import {
 
 import { useDevToolbar } from './DevToolbarContext'
 import { DevToolbarLogo } from './DevToolbarLogo'
+import { SkeletonsTab } from './SkeletonsTab'
 import type { DevTelemetryEvent, ExtraTab } from './types'
 import {
   CC_ORIGINALS_KEY,
@@ -388,7 +389,7 @@ export function DevToolbar({ extraTabs = [] }: { extraTabs?: ExtraTab[] }) {
           <SheetHeader className="border-b shrink-0 space-y-0 p-0">
             <SheetTitle className="sr-only">Dev Toolbar</SheetTitle>
             <SheetDescription className="sr-only">
-              View telemetry events and feature flags for local development
+              View telemetry events, feature flags and skeleton variants for local development
             </SheetDescription>
             <div className="flex items-center px-6">
               <DevToolbarLogo className="shrink-0 mr-4" />
@@ -398,6 +399,12 @@ export function DevToolbar({ extraTabs = [] }: { extraTabs?: ExtraTab[] }) {
                 </TabsTrigger>
                 <TabsTrigger value="flags" className="text-xs py-3 border-b font-mono uppercase">
                   Flags {totalOverrideCount > 0 && `(${totalOverrideCount})`}
+                </TabsTrigger>
+                <TabsTrigger
+                  value="skeletons"
+                  className="text-xs py-3 border-b font-mono uppercase"
+                >
+                  Skeletons
                 </TabsTrigger>
                 {extraTabs.map((tab) => (
                   <TabsTrigger
@@ -584,6 +591,8 @@ export function DevToolbar({ extraTabs = [] }: { extraTabs?: ExtraTab[] }) {
                 </div>
               </div>
             )}
+
+            {activeTab === 'skeletons' && <SkeletonsTab />}
 
             {extraTabs.map((tab) => (
               <div
