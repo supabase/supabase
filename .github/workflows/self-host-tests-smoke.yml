@@ -63,6 +63,17 @@ jobs:
           sh utils/generate-keys.sh --update-env >/dev/null
           sh utils/add-new-auth-keys.sh --update-env >/dev/null
 
+      - name: Turn on JWT verification for Edge Functions
+        if: matrix.config == 'pgbouncer'
+        shell: bash
+        # One config runs with the functions router verifying tokens, so the
+        # tests for that setting run too. The other configs keep the default.
+        run: |
+          set -euo pipefail
+          cd docker
+          sed -i 's/^FUNCTIONS_VERIFY_JWT=.*/FUNCTIONS_VERIFY_JWT=true/' .env
+          grep -q '^FUNCTIONS_VERIFY_JWT=true$' .env
+
       - name: Lower Supavisor's limit of open files
         shell: bash
         run: |

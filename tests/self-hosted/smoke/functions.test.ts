@@ -9,13 +9,15 @@ import {
 } from '../helpers/clients.ts'
 import { credentialHeaders } from '../helpers/credentials.ts'
 import { compose, composeOrThrow, containerRestarts, stackContainers } from '../helpers/docker.ts'
-import { redact, stackVar } from '../helpers/env.ts'
+import { keys, redact, stackVar } from '../helpers/env.ts'
 import { createFunction, routerVerifiesJwt, waitForFunction } from '../helpers/functions.ts'
 import { ANSWER_TIMEOUT_MS, RETRY_UNANSWERED } from '../helpers/hello.ts'
+import { mintHs256 } from '../helpers/jwt.ts'
 import { uniqueName } from '../helpers/names.ts'
 import { waitFor, waitForGateway } from '../helpers/ready.ts'
-import { describeWhen, hasService, need, testWhen, type Unmet } from '../helpers/services.ts'
 import { expectRestart } from '../helpers/restarts.ts'
+import { describeWhen, hasService, need, testWhen, type Unmet } from '../helpers/services.ts'
+import { sessionToken } from '../helpers/users.ts'
 
 // Edge Functions behind the router that ships in `volumes/functions/main`. The
 // router starts a worker per function and answers itself when a request can't
@@ -102,6 +104,8 @@ const verifiesJwt =
   (await routerVerifiesJwt().catch(() => stackVar('FUNCTIONS_VERIFY_JWT') === 'true'))
 const needTokenCheck = (): Unmet =>
   verifiesJwt ? null : 'FUNCTIONS_VERIFY_JWT is off: the router asks for no token'
+const needNoTokenCheck = (): Unmet =>
+  verifiesJwt ? 'FUNCTIONS_VERIFY_JWT is on: the router refuses a request without a token' : null
 
 // A token whose header names an algorithm and whose signature fits no key.
 const encoded = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url')
@@ -109,7 +113,7 @@ const unverifiable = (alg: string) => `${encoded({ alg })}.${encoded({})}.AA`
 
 interface TokenCase extends RouterError {
   /** What the request carries in `Authorization: Bearer`, if anything. */
-  token?: string
+  token?: string | (() => string)
   sends: string
 }
 
@@ -139,6 +143,29 @@ const TOKEN_CASES: TokenCase[] = [
     ...refusal('UNAUTHORIZED_ASYMMETRIC_JWT', 'Invalid JWT'),
     sends: 'an ES256 token with a wrong signature',
     token: unverifiable('ES256'),
+  },
+  {
+    // Signed with the stack's own secret, so only its date is wrong.
+    ...refusal('UNAUTHORIZED_LEGACY_JWT', 'Invalid JWT'),
+    sends: 'an HS256 token that has expired',
+    token: () => mintHs256('anon', { expiresInSeconds: -3600 }),
+  },
+]
+
+const bearer = (token: string) => ({ Authorization: `Bearer ${token}` })
+
+// What a request can carry that the router lets through when it verifies
+// tokens. The gateway turns an `sb_` key into a token for the router.
+const ACCEPTED: {
+  sends: string
+  headers: () => Record<string, string> | Promise<Record<string, string>>
+}[] = [
+  { sends: "a user's session token", headers: async () => bearer(await sessionToken()) },
+  { sends: 'a legacy key as the token', headers: () => bearer(keys.legacy.anon) },
+  { sends: 'an sb_ key in apikey', headers: () => credentialHeaders('publishable') },
+  {
+    sends: 'an sb_ key in Authorization',
+    headers: () => credentialHeaders('publishable as bearer only'),
   },
 ]
 
@@ -363,14 +390,54 @@ describeWhen(need.service('functions'))('Edge Functions', () => {
   // need no function of their own.
   describeWhen(needTokenCheck())('authentication', () => {
     test.each(TOKEN_CASES)('$code (401) for $sends', async ({ token, sends: _sends, ...error }) => {
+      const value = typeof token === 'function' ? token() : token
       const response = await gatewayFetch('/functions/v1/hello', {
-        headers: {
-          Origin: ORIGIN,
-          ...(token === undefined ? {} : { Authorization: `Bearer ${token}` }),
-        },
+        headers: { Origin: ORIGIN, ...(value === undefined ? {} : bearer(value)) },
       })
       // `msg` repeats the message for clients from before the error codes.
       expect(routerError(response)).toEqual(expectedError(error, { msg: error.message }))
+    })
+  })
+
+  // A function that asks for nothing itself: whether a request reaches it is
+  // the router's decision alone.
+  describeWhen(need.docker())('requests the router passes on', () => {
+    let path = ''
+    const call = (headers: Record<string, string>, method = 'GET') =>
+      gatewayFetch(path, { method, headers: { Origin: ORIGIN, ...headers } })
+    const reachedTheFunction = (response: GatewayResponse) => ({
+      status: response.status,
+      code: response.headers.get('sb-error-code'),
+      body: response.status === 200 ? parseJson(response) : null,
+    })
+    const REACHED = { status: 200, code: null, body: { open: true } }
+
+    beforeAll(async () => {
+      const name = await createFunction('open', `Deno.serve(() => Response.json({ open: true }))\n`)
+      path = `/functions/v1/${name}`
+      await waitForFunction(name)
+    })
+
+    // With and without FUNCTIONS_VERIFY_JWT. With it, these are the tokens
+    // that the router verifies and accepts.
+    test.each(ACCEPTED)('a request with $sends', async ({ headers }) => {
+      expect(reachedTheFunction(await call(await headers()))).toEqual(REACHED)
+    })
+
+    // A browser sends no token with a preflight, so the router asks for none.
+    test('a preflight without a token', async () => {
+      const preflight = await call({ 'Access-Control-Request-Method': 'POST' }, 'OPTIONS')
+      expect(reachedTheFunction(preflight)).toEqual(REACHED)
+    })
+
+    // What the router refuses in the group above when it verifies tokens.
+    describeWhen(needNoTokenCheck())('without a check of the token', () => {
+      test.each([
+        { sends: 'no token', headers: {} },
+        { sends: 'a token that is not a JWT', headers: bearer('not-a-jwt') },
+      ])('a request with $sends', async ({ headers }) => {
+        expect(reachedTheFunction(await call(headers))).toEqual(REACHED)
+      })
     })
   })
 
@@ -465,6 +532,7 @@ describeWhen(need.service('functions'))('Edge Functions', () => {
           async () => ((await containerRestarts('functions')) > before ? true : undefined),
           { timeoutMs: 30_000 }
         )
+        expectRestart('functions')
         // The gateway reaches the service again, and then a function answers.
         await waitForGateway({ timeoutMs: 45_000 })
         const response = await waitFor(
@@ -494,4 +562,3 @@ describeWhen(need.service('functions'))('Edge Functions', () => {
     )
   })
 })
-        expectRestart('functions')
