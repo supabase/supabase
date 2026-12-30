@@ -2,7 +2,7 @@ import pgMeta from '@supabase/pg-meta'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 
-import { invalidateAfterExtensionChange } from './database-extension-invalidation'
+import { invalidateSchemaData } from '@/data/database/schema-data-invalidation'
 import { unguarded } from '@/data/fetchers'
 import { executeSql } from '@/data/sql/execute-sql-mutation'
 import type { StudioError } from '@/lib/errors/studio-errors'
@@ -58,7 +58,7 @@ export const useDatabaseExtensionDisableMutation = ({
     mutationFn: (vars) => disableDatabaseExtension(vars),
     async onSuccess(data, variables, context) {
       const { projectRef } = variables
-      await invalidateAfterExtensionChange(queryClient, projectRef)
+      await invalidateSchemaData(queryClient, projectRef)
       await onSuccess?.(data, variables, context)
     },
     async onError(data, variables, context) {

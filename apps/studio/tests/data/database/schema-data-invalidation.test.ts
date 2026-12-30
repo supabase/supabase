@@ -1,9 +1,9 @@
 import { QueryClient } from '@tanstack/react-query'
 import { describe, expect, test } from 'vitest'
 
-import { invalidateAfterExtensionChange } from '@/data/database-extensions/database-extension-invalidation'
 import { databasePoliciesKeys } from '@/data/database-policies/keys'
 import { databaseKeys } from '@/data/database/keys'
+import { invalidateSchemaData } from '@/data/database/schema-data-invalidation'
 import { entityTypeKeys } from '@/data/entity-types/keys'
 import { enumeratedTypesKeys } from '@/data/enumerated-types/keys'
 import { tableEditorKeys } from '@/data/table-editor/keys'
@@ -21,14 +21,14 @@ const cachedSchemaQueries = (projectRef: string) => [
   tableKeys.infiniteList(projectRef, 'public', { pageSize: 100 }),
 ]
 
-describe('invalidateAfterExtensionChange', () => {
+describe('invalidateSchemaData', () => {
   test('marks cached schema data stale for that project only', async () => {
     const queryClient = new QueryClient()
     const affected = cachedSchemaQueries('project-ref')
     const unaffected = cachedSchemaQueries('other-ref')
     for (const queryKey of [...affected, ...unaffected]) queryClient.setQueryData(queryKey, [])
 
-    await invalidateAfterExtensionChange(queryClient, 'project-ref')
+    await invalidateSchemaData(queryClient, 'project-ref')
 
     for (const queryKey of affected) {
       expect(queryClient.getQueryState(queryKey)?.isInvalidated, String(queryKey)).toBe(true)
