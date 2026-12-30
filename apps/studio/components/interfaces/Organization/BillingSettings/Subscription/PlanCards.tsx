@@ -1,10 +1,9 @@
-import { useParams } from 'common'
+import { getRouteApi } from '@tanstack/react-router'
 import { plans as subscriptionsPlans } from 'shared-data/plans'
 
 import { AwsMarketplacePurchaseCallout } from './AwsMarketplacePurchaseCallout'
 import { EnterpriseCard } from './EnterpriseCard'
 import { PlanCard } from './PlanCard'
-import { getLiftedSide } from './PlanCards.utils'
 import { getPlanChangeType } from '@/components/interfaces/Billing/Subscription/Subscription.utils'
 import type { Organization } from '@/data/organizations/organizations-query'
 import type { OrgPlan, PlanId } from '@/data/subscriptions/types'
@@ -23,6 +22,8 @@ export interface PlanCardsProps {
   onSelectTier: (tier: 'tier_free' | 'tier_pro' | 'tier_team') => void
 }
 
+const routeApi = getRouteApi('/_app/org/$slug/billing')
+
 export function PlanCards({
   availablePlans,
   isLoadingPlans,
@@ -35,22 +36,17 @@ export function PlanCards({
   showAwsMarketplacePurchase = false,
   onSelectTier,
 }: PlanCardsProps) {
-  const { source } = useParams()
+  const source = routeApi.useSearch({ select: (search) => search.source })
   const track = useTrack()
-
-  const currentPlanIndex = subscriptionsPlans.findIndex(
-    (plan) => plan.planId === currentSubscriptionPlanId
-  )
 
   return (
     <div className="w-full py-6 grid grid-cols-12 gap-3 xl:gap-x-0">
-      {subscriptionsPlans.map((plan, index) => {
+      {subscriptionsPlans.map((plan) => {
         const planMeta = availablePlans.find((p) => p.id === plan.id.split('tier_')[1])
         const price = planMeta?.price ?? 0
         const isDowngradeOption =
           getPlanChangeType(currentSubscriptionPlanId, plan?.planId) === 'downgrade'
-        const isCurrentPlan = index === currentPlanIndex
-        const liftedSide = getLiftedSide({ index, liftedIndex: currentPlanIndex })
+        const isCurrentPlan = plan.planId === currentSubscriptionPlanId
 
         const shouldHighlight = source === 'log-drains-empty-state' && plan.id === 'tier_pro'
 
@@ -60,7 +56,6 @@ export function PlanCards({
               key={plan.id}
               plan={plan}
               isCurrentPlan={isCurrentPlan}
-              liftedSide={liftedSide}
               origin={source}
             />
           )
@@ -72,7 +67,6 @@ export function PlanCards({
             plan={plan}
             price={price}
             isCurrentPlan={isCurrentPlan}
-            liftedSide={liftedSide}
             isDowngradeOption={isDowngradeOption}
             isLoadingPlans={isLoadingPlans}
             canUpdateSubscription={canUpdateSubscription}

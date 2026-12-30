@@ -1,4 +1,5 @@
-import { screen, waitFor } from '@testing-library/react'
+import { act, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { FeatureFlagContext } from 'common'
 import type { ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -47,6 +48,18 @@ describe('Legacy Advisor pages', () => {
     })
   })
   afterEach(() => vi.unstubAllGlobals())
+
+  it('restores the selected tab when navigating back', async () => {
+    const user = userEvent.setup()
+    const { router } = await renderAdvisorsRoute(SecurityRoute, 'security', { issuesInbox: false })
+    const errors = await screen.findByRole('tab', { name: /Errors/ })
+    await user.click(screen.getByRole('tab', { name: /Warnings/ }))
+    await waitFor(() => expect(router.state.location.search.preset).toBe('WARN'))
+    expect(errors).toHaveAttribute('aria-selected', 'false')
+
+    await act(async () => router.history.back())
+    await waitFor(() => expect(errors).toHaveAttribute('aria-selected', 'true'))
+  })
 
   it.each([
     ['security', SecurityRoute, 'Security Advisor'],

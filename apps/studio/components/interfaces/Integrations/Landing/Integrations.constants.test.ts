@@ -19,4 +19,15 @@ describe('INTEGRATIONS.navigate', () => {
       expect(first).toBe(second)
     }
   )
+
+  test('returns null for unexpected webhooks child routes', () => {
+    const webhooks = INTEGRATIONS.find((item) => item.id === 'webhooks')
+    expect(webhooks).toBeDefined()
+
+    expect(webhooks?.navigate({ id: 'webhooks', pageId: 'webhooks', childId: '123' })).toBeNull()
+    expect(webhooks?.navigate({ id: 'webhooks', pageId: 'overview', childId: '123' })).toBeNull()
+    expect(
+      webhooks?.navigate({ id: 'webhooks', pageId: 'webhooks', childId: undefined })
+    ).toBeTruthy()
+  })
 })

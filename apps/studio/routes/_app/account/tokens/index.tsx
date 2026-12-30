@@ -1,10 +1,15 @@
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, stripSearchParams } from '@tanstack/react-router'
 import { useFlag } from 'common'
 import { ExternalLinkIcon, SearchIcon } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from 'ui'
 import { Input } from 'ui-patterns/DataInputs/Input'
+import { z } from 'zod'
 
+import {
+  ACCESS_TOKEN_SORT_VALUES,
+  type AccessTokenSort,
+} from '@/components/interfaces/Account/AccessTokens/AccessToken.types'
 import { AccessTokenList } from '@/components/interfaces/Account/AccessTokens/AccessTokenList'
 import { AccessTokenNewBanner } from '@/components/interfaces/Account/AccessTokens/AccessTokenNewBanner/AccessTokenNewBanner'
 import { NewTokenButton } from '@/components/interfaces/Account/AccessTokens/Classic/NewTokenButton'
@@ -14,8 +19,21 @@ import { AccessTokensLayout } from '@/components/layouts/AccessTokens/AccessToke
 import { NewAccessToken } from '@/data/access-tokens/access-tokens-create-mutation'
 import { NewScopedAccessToken } from '@/data/scoped-access-tokens/scoped-access-token-create-mutation'
 import { DOCS_URL } from '@/lib/constants'
+import { searchEnum } from '@/lib/search-params'
+
+const ACCOUNT_TOKENS_SEARCH_DEFAULTS = {
+  sort: 'created_at:desc' as AccessTokenSort,
+}
+
+const accountTokensSearchSchema = z.object({
+  sort: searchEnum(ACCESS_TOKEN_SORT_VALUES, ACCOUNT_TOKENS_SEARCH_DEFAULTS.sort),
+})
 
 export const Route = createFileRoute('/_app/account/tokens/')({
+  validateSearch: accountTokensSearchSchema,
+  search: {
+    middlewares: [stripSearchParams(ACCOUNT_TOKENS_SEARCH_DEFAULTS)],
+  },
   component: AccountTokensPage,
   staticData: {
     defaultLayoutHeaderTitle: 'Account',

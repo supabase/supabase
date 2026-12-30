@@ -1,11 +1,19 @@
-import { createFileRoute, useNavigate } from '@tanstack/react-router'
+import { createFileRoute, stripSearchParams, useNavigate } from '@tanstack/react-router'
 import { useEffect } from 'react'
 import { PageContainer } from 'ui-patterns/PageContainer'
 
+import {
+  PROJECT_LIST_SEARCH_DEFAULTS,
+  projectListSearchSchema,
+} from '@/components/interfaces/Home/ProjectList/ProjectListSort.utils'
 import { ShimmeringCard } from '@/components/interfaces/Home/ProjectList/ShimmeringCard'
 import { useLastVisitedOrganization } from '@/hooks/misc/useLastVisitedOrganization'
 
 export const Route = createFileRoute('/_app/org/')({
+  validateSearch: projectListSearchSchema,
+  search: {
+    middlewares: [stripSearchParams(PROJECT_LIST_SEARCH_DEFAULTS)],
+  },
   component: OrgIndexPage,
   staticData: {
     orgLayoutTitle: 'Organizations',

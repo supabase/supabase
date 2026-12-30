@@ -171,6 +171,9 @@ export function ShieldGlow({ hovered }: Props) {
         depthWrite: false,
       })
 
+      // ogl only warns when linking fails, and rendering an unlinked program throws on every frame
+      if (!gl.getProgramParameter(program.program, gl.LINK_STATUS)) return
+
       const mesh = new Mesh(gl, { geometry, program })
 
       const container = canvas.parentElement!
@@ -203,9 +206,12 @@ export function ShieldGlow({ hovered }: Props) {
     }
 
     let cleanupResize: (() => void) | undefined
-    init().then((c) => {
-      cleanupResize = c
-    })
+    // The glow is decorative, and ogl throws during setup when the browser has no WebGL context
+    init()
+      .then((c) => {
+        cleanupResize = c
+      })
+      .catch(() => {})
 
     return () => {
       running = false

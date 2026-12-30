@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { getRouteApi } from '@tanstack/react-router'
 import { useEffect } from 'react'
 import { Admonition } from 'ui-patterns/Admonition'
 import { ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
@@ -6,8 +6,10 @@ import { ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
 import { InterstitialLayout, SupabaseLogo } from '@/components/layouts/InterstitialLayout'
 import { useVerifyEmailMutation } from '@/data/support/support-email-verification-mutation'
 
+const routeApi = getRouteApi('/verify-email')
+
 export const SupportEmailVerification = () => {
-  const { token } = useParams()
+  const token = routeApi.useSearch({ select: (search) => search.token })
 
   const {
     mutate: verifyEmail,

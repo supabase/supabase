@@ -21,11 +21,6 @@ import * as z from 'zod'
 
 import { CreateWrapperSheetProps } from './CreateWrapperSheet'
 import { InputField } from './InputField'
-import {
-  FormSection,
-  FormSectionContent,
-  FormSectionLabel,
-} from '@/components/ui/Forms/FormSection'
 import { useSchemaCreateMutation } from '@/data/database/schema-create-mutation'
 import { useSchemasQuery } from '@/data/database/schemas-query'
 import { useFDWCreateMutation } from '@/data/fdw/fdw-create-mutation'
@@ -243,97 +238,89 @@ export const CreateIcebergWrapperSheet = ({
               <SheetTitle>Create a {wrapperMeta.label} wrapper</SheetTitle>
             </SheetHeader>
 
-            <SheetSection className="grow overflow-y-auto p-0">
-              <FormSection
-                className="p-5!"
-                header={<FormSectionLabel>Server Configuration</FormSectionLabel>}
-              >
-                <FormSectionContent className="flex flex-col space-y-2" loading={false}>
-                  <FormField
-                    control={form.control}
-                    name="server_name"
-                    render={({ field }) => (
-                      <FormItemLayout layout="horizontal" label="Server Name">
-                        <FormControl>
-                          <Input {...field} />
-                        </FormControl>
-                      </FormItemLayout>
-                    )}
-                  />
-                </FormSectionContent>
-              </FormSection>
+            <div className="grow overflow-y-auto p-0">
+              <SheetSection className="flex flex-col gap-y-4">
+                <p className="text-sm font-medium text-foreground">Server configuration</p>
+                <FormField
+                  control={form.control}
+                  name="server_name"
+                  render={({ field }) => (
+                    <FormItemLayout layout="horizontal" label="Server Name">
+                      <FormControl>
+                        <Input {...field} />
+                      </FormControl>
+                    </FormItemLayout>
+                  )}
+                />
+              </SheetSection>
 
               <Separator />
 
-              <FormSection
-                className="p-5!"
-                header={<FormSectionLabel>Data target</FormSectionLabel>}
-              >
-                <FormSectionContent className="flex flex-col space-y-2" loading={false}>
-                  <FormField
-                    control={form.control}
-                    name="target"
-                    render={({ field }) => (
-                      <FormItemLayout layout="horizontal" label="Import as">
-                        <div>
-                          <RadioGroupStacked value={field.value} onValueChange={field.onChange}>
-                            <RadioGroupStackedItem
-                              key="S3Tables"
-                              value="S3Tables"
-                              label="AWS S3 Tables"
-                              showIndicator={false}
-                            >
-                              <div className="flex gap-x-5">
-                                <div className="flex flex-col">
-                                  <p className="text-foreground-light text-left">
-                                    AWS S3 storage that's optimized for analytics workloads.
-                                  </p>
-                                </div>
+              <SheetSection className="flex flex-col gap-y-4">
+                <p className="text-sm font-medium text-foreground">Data target</p>
+                <FormField
+                  control={form.control}
+                  name="target"
+                  render={({ field }) => (
+                    <FormItemLayout layout="horizontal" label="Import as">
+                      <div>
+                        <RadioGroupStacked value={field.value} onValueChange={field.onChange}>
+                          <RadioGroupStackedItem
+                            key="S3Tables"
+                            value="S3Tables"
+                            label="AWS S3 Tables"
+                            showIndicator={false}
+                          >
+                            <div className="flex gap-x-5">
+                              <div className="flex flex-col">
+                                <p className="text-foreground-light text-left">
+                                  AWS S3 storage that's optimized for analytics workloads.
+                                </p>
                               </div>
-                            </RadioGroupStackedItem>
-                            <RadioGroupStackedItem
-                              key="R2Catalog"
-                              value="R2Catalog"
-                              label="Cloudflare R2 Catalog"
-                              showIndicator={false}
-                            >
-                              <div className="flex gap-x-5">
-                                <div className="flex flex-col">
-                                  <p className="text-foreground-light text-left">
-                                    Managed Apache Iceberg built directly into your R2 bucket.
-                                  </p>
-                                </div>
+                            </div>
+                          </RadioGroupStackedItem>
+                          <RadioGroupStackedItem
+                            key="R2Catalog"
+                            value="R2Catalog"
+                            label="Cloudflare R2 Catalog"
+                            showIndicator={false}
+                          >
+                            <div className="flex gap-x-5">
+                              <div className="flex flex-col">
+                                <p className="text-foreground-light text-left">
+                                  Managed Apache Iceberg built directly into your R2 bucket.
+                                </p>
                               </div>
-                            </RadioGroupStackedItem>
-                            <RadioGroupStackedItem
-                              key="IcebergRestCatalog"
-                              value="IcebergRestCatalog"
-                              label="Iceberg REST Catalog"
-                              showIndicator={false}
-                            >
-                              <div className="flex gap-x-5">
-                                <div className="flex flex-col">
-                                  <p className="text-foreground-light text-left">
-                                    Can be used with any S3-compatible storage.
-                                  </p>
-                                </div>
+                            </div>
+                          </RadioGroupStackedItem>
+                          <RadioGroupStackedItem
+                            key="IcebergRestCatalog"
+                            value="IcebergRestCatalog"
+                            label="Iceberg REST Catalog"
+                            showIndicator={false}
+                          >
+                            <div className="flex gap-x-5">
+                              <div className="flex flex-col">
+                                <p className="text-foreground-light text-left">
+                                  Can be used with any S3-compatible storage.
+                                </p>
                               </div>
-                            </RadioGroupStackedItem>
-                          </RadioGroupStacked>
-                        </div>
-                      </FormItemLayout>
-                    )}
-                  />
-                </FormSectionContent>
-              </FormSection>
+                            </div>
+                          </RadioGroupStackedItem>
+                        </RadioGroupStacked>
+                      </div>
+                    </FormItemLayout>
+                  )}
+                />
+              </SheetSection>
 
               <Separator />
 
-              <FormSection
-                className="p-5!"
-                header={<FormSectionLabel>{wrapperMeta.label} Configuration</FormSectionLabel>}
-              >
-                <FormSectionContent className="flex flex-col space-y-2" loading={false}>
+              <SheetSection className="flex flex-col gap-y-4">
+                <p className="text-sm font-medium text-foreground">
+                  {wrapperMeta.label} configuration
+                </p>
+                <div className="flex flex-col gap-y-4">
                   {targetOptions.map((option) =>
                     option.hidden ? (
                       <input
@@ -350,24 +337,20 @@ export const CreateIcebergWrapperSheet = ({
                       />
                     )
                   )}
-                </FormSectionContent>
-              </FormSection>
+                </div>
+              </SheetSection>
 
               <Separator />
 
-              <FormSection
-                className="p-5!"
-                header={
-                  <FormSectionLabel className="lg:col-span-12 flex flex-col gap-y-1">
-                    <p>Foreign schema</p>
-                    <p className="text-foreground-light">
-                      You can query your data from the foreign tables in the specified schema after
-                      the wrapper is created.
-                    </p>
-                  </FormSectionLabel>
-                }
-              >
-                <FormSectionContent className="flex flex-col space-y-2" loading={false}>
+              <SheetSection className="flex flex-col gap-y-4">
+                <div className="text-sm">
+                  <p>Foreign schema</p>
+                  <p className="text-foreground-light">
+                    You can query your data from the foreign tables in the specified schema after
+                    the wrapper is created.
+                  </p>
+                </div>
+                <div className="flex flex-col gap-y-4">
                   {wrapperMeta.sourceSchemaOption && (
                     <InputField control={form.control} option={wrapperMeta.sourceSchemaOption} />
                   )}
@@ -383,9 +366,9 @@ export const CreateIcebergWrapperSheet = ({
                       secureEntry: false,
                     }}
                   />
-                </FormSectionContent>
-              </FormSection>
-            </SheetSection>
+                </div>
+              </SheetSection>
+            </div>
 
             <SheetFooter>
               <Button

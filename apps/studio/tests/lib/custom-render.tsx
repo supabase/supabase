@@ -26,7 +26,6 @@ import {
   type FrameworkImageProps,
   type FrameworkLinkProps,
 } from 'common'
-import { NuqsTestingAdapter } from 'nuqs/adapters/testing'
 import {
   createContext,
   forwardRef,
@@ -46,7 +45,6 @@ import { navigateToUrl } from '@/lib/navigation'
 import { ProfileContext, type ProfileContextType } from '@/lib/profile'
 import { parseSearch, stringifySearch } from '@/lib/router-search-params'
 
-type AdapterProps = Partial<Parameters<typeof NuqsTestingAdapter>[0]>
 type TestSearchValidator = AnyRoute['options']['validateSearch']
 type TestSearchMiddlewares = NonNullable<AnyRoute['options']['search']>['middlewares']
 
@@ -140,7 +138,7 @@ function createDefaultTestRouteTree(options?: TestRouterOptions): AnyRoute {
   const hasSpecificRoute = Boolean(options?.routeId && options.routeId !== '__root__')
   const rootRoute = createRootRoute(
     hasSpecificRoute
-      ? undefined
+      ? { component: Outlet }
       : {
           validateSearch: options?.validateSearch,
           search: options?.search,
@@ -149,6 +147,9 @@ function createDefaultTestRouteTree(options?: TestRouterOptions): AnyRoute {
   const rootSplatRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '$',
+    // Navigating away from an explicit `routeId` should unmount the route's component rather
+    // than re-rendering it on the fallback splat where strict `getRouteApi(routeId)` throws.
+    ...(hasSpecificRoute ? { component: () => null } : undefined),
   })
 
   if (hasSpecificRoute && options?.routeId) {
@@ -164,7 +165,7 @@ function createDefaultTestRouteTree(options?: TestRouterOptions): AnyRoute {
             ...node,
             ...(isLeaf
               ? { validateSearch: options.validateSearch, search: options.search }
-              : undefined),
+              : { component: Outlet }),
           }),
         ]
       },
@@ -430,7 +431,6 @@ const TestFrameworkProvider = ({ children }: { children: React.ReactNode }) => {
 export const CustomWrapper = ({
   children,
   queryClient,
-  nuqs,
   profileContext,
   authContext,
   router,
@@ -439,7 +439,6 @@ export const CustomWrapper = ({
 }: {
   children: React.ReactNode
   queryClient?: QueryClient
-  nuqs?: AdapterProps
   profileContext?: ProfileContextType
   authContext?: AuthContext
   router?: AnyRouter
@@ -460,15 +459,13 @@ export const CustomWrapper = ({
 
   let content = (
     <QueryClientProvider client={_queryClient}>
-      <NuqsTestingAdapter {...nuqs}>
-        <TooltipProvider>
-          <TestRouterProvider router={router} initialUrl={initialUrl} renderRouter={renderRouter}>
-            <TestFrameworkProvider>
-              <CommandProvider openKey="">{children}</CommandProvider>
-            </TestFrameworkProvider>
-          </TestRouterProvider>
-        </TooltipProvider>
-      </NuqsTestingAdapter>
+      <TooltipProvider>
+        <TestRouterProvider router={router} initialUrl={initialUrl} renderRouter={renderRouter}>
+          <TestFrameworkProvider>
+            <CommandProvider openKey="">{children}</CommandProvider>
+          </TestFrameworkProvider>
+        </TestRouterProvider>
+      </TooltipProvider>
     </QueryClientProvider>
   )
 
@@ -485,7 +482,6 @@ export const CustomWrapper = ({
 
 type CustomRenderOpts = RenderOptions & {
   queryClient?: QueryClient
-  nuqs?: AdapterProps
   profileContext?: ProfileContextType
   authContext?: AuthContextType
   router?: AnyRouter
@@ -509,7 +505,6 @@ export const customRender = (component: React.ReactElement, renderOptions?: Cust
     wrapper: ({ children }) => (
       <CustomWrapper
         queryClient={renderOptions?.queryClient}
-        nuqs={renderOptions?.nuqs}
         profileContext={renderOptions?.profileContext}
         authContext={renderOptions?.authContext}
         router={router}
@@ -536,7 +531,6 @@ export const customRenderHook = <T,>(hook: () => T, renderOptions?: CustomRender
     wrapper: ({ children }) => (
       <CustomWrapper
         queryClient={renderOptions?.queryClient}
-        nuqs={renderOptions?.nuqs}
         profileContext={renderOptions?.profileContext}
         authContext={renderOptions?.authContext}
         router={router}

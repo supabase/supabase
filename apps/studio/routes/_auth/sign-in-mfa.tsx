@@ -1,19 +1,27 @@
 import * as Sentry from '@sentry/react'
 import { useQueryClient } from '@tanstack/react-query'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
-import { getAccessToken, useParams } from 'common'
+import { getAccessToken } from 'common'
 import { useEffect, useEffectEvent, useState } from 'react'
 import { toast } from 'sonner'
 import { LogoLoader } from 'ui'
+import { z } from 'zod'
 
 import { SignInMfaForm } from '@/components/interfaces/SignIn/SignInMfaForm'
 import { SignInLayout } from '@/components/layouts/SignInLayout/SignInLayout'
 import { useAddLoginEvent } from '@/data/misc/audit-login-mutation'
 import { useLatest } from '@/hooks/misc/useLatest'
 import { auth, buildPathWithParams, getReturnToPath } from '@/lib/gotrue'
+import { searchString } from '@/lib/search-params'
 import { useTrack } from '@/lib/telemetry/track'
 
+const SignInMfaSearchSchema = z.object({
+  method: searchString(),
+  returnTo: searchString(),
+})
+
 export const Route = createFileRoute('/_auth/sign-in-mfa')({
+  validateSearch: SignInMfaSearchSchema,
   component: SignInMfaPage,
 })
 
@@ -21,10 +29,8 @@ function SignInMfaPage() {
   const navigate = useNavigate()
 
   const queryClient = useQueryClient()
-  const {
-    // the external identity provider id (e.g. github) or sso used to sign in
-    method: signInMethod = 'unknown',
-  } = useParams()
+  // the external identity provider id (e.g. github) or sso used to sign in
+  const { method: signInMethod = 'unknown' } = Route.useSearch()
   const signInMethodRef = useLatest(signInMethod)
 
   const track = useTrack()

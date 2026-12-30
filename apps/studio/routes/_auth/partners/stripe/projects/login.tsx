@@ -1,11 +1,11 @@
 import { useQuery } from '@tanstack/react-query'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
-import { useParams } from 'common'
 import { LogOutIcon } from 'lucide-react'
 import { useEffect } from 'react'
 import { Button } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
 import { ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
+import { z } from 'zod'
 
 import {
   InterstitialAccountRow,
@@ -23,8 +23,14 @@ import { useSignOut } from '@/lib/auth'
 import { BASE_PATH } from '@/lib/constants'
 import { buildStudioPageTitle } from '@/lib/page-title'
 import { useProfileNameAndPicture } from '@/lib/profile'
+import { searchString } from '@/lib/search-params'
+
+const StripeProjectsLoginSearchSchema = z.object({
+  ar_id: searchString(),
+})
 
 export const Route = createFileRoute('/_auth/partners/stripe/projects/login')({
+  validateSearch: StripeProjectsLoginSearchSchema,
   component: StripeProjectsLogin,
 })
 
@@ -36,7 +42,7 @@ const PAGE_TITLE = buildStudioPageTitle({ section: 'Authorize Stripe Projects', 
 
 function StripeProjectsLoginPage() {
   const navigate = useNavigate()
-  const { ar_id } = useParams()
+  const { ar_id } = Route.useSearch()
   const signOut = useSignOut()
   const { username, primaryEmail, avatarUrl } = useProfileNameAndPicture()
 
