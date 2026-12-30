@@ -55,4 +55,5 @@ This example awards points and assumes a `profiles` table with `id` and `points`
    grant execute on function award_points to service_role;
    ```
 
-2. In your function, call `award_points` with `ctx.supabaseAdmin.rpc()` for the event that confirms payment. If it returns an error, respond with a `500` status so Stripe retries the delivery.
+2. In your function, change the handler from `async (req)` to `async (req, ctx)`.
+3. Call `award_points` with `ctx.supabaseAdmin.rpc()` for the event that confirms payment. If it returns an error, respond with a `500` status so Stripe retries the delivery.
