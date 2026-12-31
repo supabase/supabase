@@ -64,9 +64,9 @@ export const getNextProjectListSortForColumn = (currentSort: ProjectListSort): P
 }
 
 export const getProjectListAriaSort = (
-  currentSort: ProjectListSort
-): 'ascending' | 'descending' | 'none' => {
-  if (currentSort.includes('asc')) return 'ascending'
-  if (currentSort.includes('desc')) return 'descending'
-  return 'none'
+  currentSort: ProjectListSort,
+  column: 'name' | 'created'
+): 'ascending' | 'descending' | undefined => {
+  if (!currentSort.startsWith(`${column}_`)) return undefined
+  return currentSort.endsWith('_asc') ? 'ascending' : 'descending'
 }
