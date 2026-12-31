@@ -176,9 +176,10 @@ export const AdvisorPanel = () => {
   )
   const isDetailView = !!selectedItem
 
-  // Only show loading state if the query is actually enabled
+  // Notifications load in the background even when Messages is filtered out.
+  const isShowingNotifications = shouldLoadNotifications && isCategorySelected('messages')
   const isLintsActuallyLoading = shouldLoadLints && isLintsLoading
-  const isNotificationsActuallyLoading = shouldLoadNotifications && isNotificationsLoading
+  const isNotificationsActuallyLoading = isShowingNotifications && isNotificationsLoading
   // Health checks hit live infrastructure and are the slowest of the three. They only block
   // the list when health is all the user asked for — otherwise health items just fill in
   // once they arrive, rather than holding up everything else.
@@ -190,8 +191,8 @@ export const AdvisorPanel = () => {
   const isLoading =
     isLintsActuallyLoading || isNotificationsActuallyLoading || isHealthLintsActuallyLoading
   const isError =
-    isLintsError ||
-    isNotificationsError ||
+    (shouldLoadLints && isLintsError) ||
+    (isShowingNotifications && isNotificationsError) ||
     (shouldLoadHealthLints && isHealthLintsError && isShowingHealthOnly)
 
   const handleBackToList = () => {
