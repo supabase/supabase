@@ -80,10 +80,7 @@ export const getMcpTools = async ({
         console.error(`MCP tool ${contract.name} is not an object`)
         throw new Error('Internal error: MCP tools validation failed')
       }
-      const tool = { ...remoteTool, needsApproval: contract.needsApproval }
-      // The Responses API can otherwise make optional MCP arguments required.
-      if (tool.type !== 'provider') tool.strict = false
-      availableMcpTools[contract.name] = tool
+      availableMcpTools[contract.name] = { ...remoteTool, needsApproval: contract.needsApproval }
     }
 
     // Runtime drift detection: `EXPECTED_MCP_TOOLS` is compile-time-checked
