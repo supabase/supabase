@@ -44,7 +44,10 @@ import { getMemoryCommitmentPreviewData } from '@/components/ui/DevToolbar/Metri
 import { DocsButton } from '@/components/ui/DocsButton'
 import { ObservabilityLink } from '@/components/ui/ObservabilityLink'
 import { ShortcutTooltip } from '@/components/ui/ShortcutTooltip'
-import { useInfraMonitoringAttributesQuery } from '@/data/analytics/infra-monitoring-query'
+import {
+  InfraMonitoringAttribute,
+  useInfraMonitoringAttributesQuery,
+} from '@/data/analytics/infra-monitoring-query'
 import { analyticsKeys } from '@/data/analytics/keys'
 import { useDiskAttributesQuery } from '@/data/config/disk-attributes-query'
 import { useProjectDiskResizeMutation } from '@/data/config/project-disk-resize-mutation'
@@ -52,6 +55,7 @@ import { useDatabaseSizeQuery } from '@/data/database/database-size-query'
 import { useMaxConnectionsQuery } from '@/data/database/max-connections-query'
 import { usePgbouncerConfigQuery } from '@/data/database/pgbouncer-config-query'
 import { getReportAttributesV2 } from '@/data/reports/database-charts'
+import { canRequestUndoLogSize } from '@/data/reports/database-charts.utils'
 import { useDatabaseReport } from '@/data/reports/database-report-query'
 import { useProjectAddonsQuery } from '@/data/subscriptions/project-addons-query'
 import { useCheckEntitlements } from '@/hooks/misc/useCheckEntitlements'
@@ -59,7 +63,11 @@ import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useChe
 import { useProjectDiskLimits } from '@/hooks/misc/useProjectDiskLimits'
 import { useRefreshHandler, useReportDateRange } from '@/hooks/misc/useReportDateRange'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
-import { useIsHighAvailability, useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
+import {
+  useIsHighAvailability,
+  useOrioleDbReleaseStage,
+  useSelectedProjectQuery,
+} from '@/hooks/misc/useSelectedProject'
 import { DOCS_URL, IS_PLATFORM } from '@/lib/constants'
 import { useFormatDateTime } from '@/lib/datetime'
 import { formatBytes } from '@/lib/helpers'
@@ -98,6 +106,7 @@ const DatabaseUsage = () => {
   const { data: project } = useSelectedProjectQuery()
   const { data: org } = useSelectedOrganizationQuery()
   const isHighAvailability = useIsHighAvailability()
+  const orioleStage = useOrioleDbReleaseStage()
 
   const {
     selectedDateRange,
@@ -118,13 +127,18 @@ const DatabaseUsage = () => {
   const [showDatePicker, setShowDatePicker] = useState(false)
 
   const isReplicaSelected = state.selectedDatabaseId !== project?.ref
+  const showUndoLogSize =
+    IS_PLATFORM && canRequestUndoLogSize(project, orioleStage, state.selectedDatabaseId)
+  const summaryAttributes: InfraMonitoringAttribute[] = showUndoLogSize
+    ? [...DATABASE_REPORT_SUMMARY_ATTRIBUTES, 'orioledb_undo_size']
+    : DATABASE_REPORT_SUMMARY_ATTRIBUTES
 
   const report = useDatabaseReport()
   const { data, params, largeObjectsSql, isPending: isLoading, refresh } = report
   const summaryQuery = useInfraMonitoringAttributesQuery(
     {
       projectRef: ref,
-      attributes: DATABASE_REPORT_SUMMARY_ATTRIBUTES,
+      attributes: summaryAttributes,
       startDate: selectedDateRange?.period_start.date,
       endDate: selectedDateRange?.period_end.date,
       interval: selectedDateRange?.interval,
@@ -189,7 +203,8 @@ const DatabaseUsage = () => {
     showDiskIOBurstBalanceChart,
     showMemoryCommitmentChart,
     showMemoryCommitmentRiskZones,
-    projectDiskLimits
+    projectDiskLimits,
+    showUndoLogSize
   )
 
   const { isPending: isUpdatingDiskSize } = useProjectDiskResizeMutation({
@@ -212,7 +227,6 @@ const DatabaseUsage = () => {
 
       void queryClient.invalidateQueries({
         queryKey: analyticsKeys.infraMonitoringGroup(ref, {
-          attributes: DATABASE_REPORT_SUMMARY_ATTRIBUTES,
           startDate: period_start.date,
           endDate: period_end.date,
           interval,
@@ -322,6 +336,7 @@ const DatabaseUsage = () => {
         {IS_PLATFORM && selectedDateRange && (
           <DatabaseReportSummary
             data={summaryQuery.data}
+            includeUndoLogSize={showUndoLogSize}
             isLoading={summaryQuery.isLoading}
             isError={summaryQuery.isError}
           />

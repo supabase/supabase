@@ -143,7 +143,7 @@ export const analyticsKeys = {
       'infra-monitoring',
       'group',
       {
-        attributes: attributes ? [...attributes].sort() : undefined,
+        ...(attributes ? { attributes: [...attributes].sort() } : {}),
         startDate,
         endDate,
         interval,
