@@ -27,6 +27,22 @@ describe('HeaderBreadcrumbs', () => {
     expect(getCurrentCrumbNames()).toEqual(['Password-based'])
   })
 
+  it.each([
+    ['/guides/auth/quickstarts/nextjs', ['Auth', 'Quickstarts', 'Next.js']],
+    ['/guides/auth', ['Auth']],
+    ['/reference/api/introduction', ['Management API']],
+  ])(
+    'names the product of a guide and leaves home out of the reference (%s)',
+    (pathname, names) => {
+      navigation.pathname = pathname
+
+      render(<HeaderBreadcrumbs />)
+
+      const crumbs = screen.getAllByRole('listitem').map((crumb) => crumb.textContent)
+      expect(crumbs.filter(Boolean)).toEqual(names)
+    }
+  )
+
   it('links a group crumb to its overview page', () => {
     navigation.pathname = '/guides/database/supavisor'
 
