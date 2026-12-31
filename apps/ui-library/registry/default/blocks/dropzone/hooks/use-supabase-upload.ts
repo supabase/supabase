@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useDropzone, type FileError, type FileRejection } from 'react-dropzone'
 
 import { createClient } from '@/registry/default/clients/nextjs/lib/supabase/client'
@@ -51,12 +51,14 @@ type UseSupabaseUploadOptions = {
   upsert?: boolean
 }
 
+type UploadResult = { file: File; error?: string }
+
 type UseSupabaseUploadReturn = ReturnType<typeof useSupabaseUpload>
 
 const useSupabaseUpload = (options: UseSupabaseUploadOptions) => {
   const {
     bucketName,
-    path,
+    path = '',
     allowedMimeTypes = [],
     maxFileSize = Number.POSITIVE_INFINITY,
     maxFiles = 1,
@@ -67,17 +69,34 @@ const useSupabaseUpload = (options: UseSupabaseUploadOptions) => {
   const [files, setFiles] = useState<FileWithPreview[]>([])
   const [loading, setLoading] = useState<boolean>(false)
   const [errors, setErrors] = useState<{ name: string; message: string }[]>([])
-  const [successes, setSuccesses] = useState<string[]>([])
-
-  const isSuccess = useMemo(() => {
-    if (errors.length === 0 && successes.length === 0) {
-      return false
+  const uploadId = useRef(0)
+  // Clearing a batch resets the UI but does not cancel its Storage writes.
+  const inFlight = useRef(new Map<string, Promise<UploadResult>>())
+  const batch = useRef(new Map<string, Promise<UploadResult>>())
+  const [completed, setCompleted] = useState<{
+    bucketName: string
+    path: string
+    files: Map<string, File>
+  }>()
+  // A new File can replace an earlier selection at the same object path.
+  const uploaded =
+    completed?.bucketName === bucketName && completed.path === path ? completed.files : undefined
+  // A single drop can contain distinct files targeting the same Storage object.
+  const selection = useMemo(() => {
+    const byName = new Map<string, File | null>()
+    for (const file of files) {
+      byName.set(file.name, byName.has(file.name) ? null : file)
     }
-    if (errors.length === 0 && successes.length === files.length) {
-      return true
-    }
-    return false
-  }, [errors.length, successes.length, files.length])
+    return byName
+  }, [files])
+  const successes = useMemo(
+    () =>
+      Array.from(selection).flatMap(([name, file]) =>
+        file && uploaded?.get(name) === file ? [name] : []
+      ),
+    [selection, uploaded]
+  )
+  const isSuccess = files.length > 0 && errors.length === 0 && successes.length === files.length
 
   const onDrop = useCallback(
     (acceptedFiles: File[], fileRejections: FileRejection[]) => {
@@ -112,53 +131,76 @@ const useSupabaseUpload = (options: UseSupabaseUploadOptions) => {
   })
 
   const onUpload = useCallback(async () => {
+    const id = ++uploadId.current
     setLoading(true)
 
-    // [Joshen] This is to support handling partial successes
-    // If any files didn't upload for any reason, hitting "Upload" again will only upload the files that had errors
-    const filesWithErrors = errors.map((x) => x.name)
-    const filesToUpload =
-      filesWithErrors.length > 0
-        ? [
-            ...files.filter((f) => filesWithErrors.includes(f.name)),
-            ...files.filter((f) => !successes.includes(f.name)),
-          ]
-        : files
-
-    const responses = await Promise.all(
-      filesToUpload.map(async (file) => {
-        const { error } = await supabase.storage
-          .from(bucketName)
-          .upload(!!path ? `${path}/${file.name}` : file.name, file, {
-            cacheControl: cacheControl.toString(),
-            upsert,
-          })
-        if (error) {
-          return { name: file.name, message: error.message }
-        } else {
-          return { name: file.name, message: undefined }
-        }
-      })
-    )
-
-    const responseErrors = responses.filter((x) => x.message !== undefined)
-    // if there were errors previously, this function tried to upload the files again so we should clear/overwrite the existing errors.
-    setErrors(responseErrors)
-
-    const responseSuccesses = responses.filter((x) => x.message === undefined)
-    const newSuccesses = Array.from(
-      new Set([...successes, ...responseSuccesses.map((x) => x.name)])
-    )
-    setSuccesses(newSuccesses)
-
-    setLoading(false)
-  }, [files, path, bucketName, errors, successes])
-
-  useEffect(() => {
-    if (files.length === 0) {
-      setErrors([])
+    const upload = async (file: File, objectPath: string) => {
+      try {
+        const { error } = await supabase.storage.from(bucketName).upload(objectPath, file, {
+          cacheControl: cacheControl.toString(),
+          upsert,
+        })
+        return { file, error: error?.message }
+      } catch {
+        return { file, error: 'Upload interrupted. Check the destination before retrying.' }
+      }
     }
 
+    const responseErrors: { name: string; message: string }[] = []
+    for (const [name, file] of selection) {
+      if (!file) {
+        responseErrors.push({
+          name,
+          message: 'Multiple files have the same name. Rename them and select them again.',
+        })
+      } else if (uploaded?.get(name) !== file && !batch.current.has(name)) {
+        const objectPath = path ? `${path}/${name}` : name
+        const key = JSON.stringify([bucketName, objectPath])
+        let write = inFlight.current.get(key)
+        if (!write) {
+          write = upload(file, objectPath).finally(() => inFlight.current.delete(key))
+          inFlight.current.set(key, write)
+        }
+        batch.current.set(name, write)
+      }
+    }
+
+    // Overlapping calls share pending writes, including files added by the latest call.
+    const responses = await Promise.all(batch.current.values())
+    if (id !== uploadId.current) return
+    batch.current.clear()
+
+    const successful = new Map(uploaded)
+    for (const { file, error } of responses) {
+      if (error === undefined) {
+        successful.set(file.name, file)
+      }
+
+      const selected = selection.get(file.name)
+      if (!selected || successful.get(file.name) === selected) continue
+      responseErrors.push({
+        name: file.name,
+        message:
+          selected === file && error !== undefined
+            ? error
+            : 'Another file with this name was uploading. Check the destination before retrying.',
+      })
+    }
+    setErrors(responseErrors)
+    setCompleted({ bucketName, path, files: successful })
+    setLoading(false)
+  }, [selection, path, bucketName, uploaded, cacheControl, upsert])
+
+  const isEmpty = files.length === 0
+  useEffect(() => {
+    uploadId.current++
+    batch.current.clear()
+    setLoading(false)
+    setErrors([])
+    setCompleted(undefined)
+  }, [bucketName, path, isEmpty])
+
+  useEffect(() => {
     // If the number of files doesn't exceed the maxFiles parameter, remove the error 'Too many files' from each file
     if (files.length <= maxFiles) {
       let changed = false
