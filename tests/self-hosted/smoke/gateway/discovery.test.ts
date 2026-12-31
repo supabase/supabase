@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest'
 
 import { parseJson } from '../../helpers/clients.ts'
+import { requireStackVar } from '../../helpers/env.ts'
 import { describeWhen, need } from '../../helpers/services.ts'
 import { check, REFUSED, send } from '../../helpers/tables.ts'
 
@@ -16,6 +17,15 @@ const METADATA_FROM_AUTH = /"issuer"|"error_code":"feature_disabled"/
 // Every JSON error of Auth has an `error_code`. A refusal by the gateway has none.
 const ERROR_FROM_AUTH = /"error_code"/
 
+// Where an OIDC client goes after it has read the discovery document.
+const OIDC_ENDPOINTS = [
+  'authorization_endpoint',
+  'token_endpoint',
+  'jwks_uri',
+  'userinfo_endpoint',
+] as const
+type OidcDiscovery = Partial<Record<'issuer' | (typeof OIDC_ENDPOINTS)[number], string>>
+
 describeWhen(need.service('auth'))('discovery without a key', () => {
   test('JWKS has the public EC key and no symmetric key', async () => {
     const response = await get('/auth/v1/.well-known/jwks.json')
@@ -25,9 +35,20 @@ describeWhen(need.service('auth'))('discovery without a key', () => {
     expect(types).not.toContain('oct')
   })
 
-  test('OIDC discovery answers', async () => {
+  // Without an issuer, Auth still answers with 200, but with an empty `issuer`
+  // and with endpoints that are paths and not URLs.
+  test('OIDC discovery has the external URL as the issuer and in every endpoint', async () => {
+    const externalUrl = requireStackVar('API_EXTERNAL_URL')
     const response = await get('/auth/v1/.well-known/openid-configuration')
     expect(response.status).toBe(200)
+
+    const discovery = parseJson<OidcDiscovery>(response)
+    expect.soft(discovery.issuer).toBe(externalUrl)
+    for (const name of OIDC_ENDPOINTS) {
+      expect
+        .soft(discovery[name]?.startsWith(`${externalUrl}/`), `${name} is under the external URL`)
+        .toBe(true)
+    }
   })
 
   test.each([
