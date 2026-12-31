@@ -304,6 +304,8 @@ execute function function_name();`
                 icon={<XIcon />}
                 onClick={resetFilters}
                 aria-label="Reset filters"
+                // Tooltip repeats the label; screen readers would read it twice
+                aria-describedby={undefined}
                 tooltip={{ content: { side: 'bottom', text: 'Reset filters' } }}
               />
             )}
