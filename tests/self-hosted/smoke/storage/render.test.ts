@@ -69,6 +69,21 @@ describeWhen(need.service('storage'), need.service('imgproxy'))('image transform
     if (webp) expect(response.headers.get('vary')).toMatch(/(^|,)\s*accept\s*(,|$)/i)
   })
 
+  // A client that has the image asks whether its copy is still good. Storage
+  // compares the `ETag`, and the gateway has to pass it both ways.
+  test('a matching If-None-Match gets a 304 without a body', async () => {
+    const path = `${root}/public/${publicBucket}/rgb.jpg?width=200`
+    const first = await gatewayFetch(path)
+    expectImage(first, 'jpeg', '200x150')
+    const etag = first.headers.get('etag')
+    // The first answer has to carry what the second request sends.
+    expect(etag !== null).toBe(true)
+
+    const second = await gatewayFetch(path, { headers: { 'If-None-Match': etag ?? '' } })
+    expect(second.status).toBe(304)
+    expect(second.bytes.length).toBe(0)
+  })
+
   test('the public route cannot read a private image', async () => {
     expectRefused(await gatewayFetch(`${root}/public/${privateBucket}/rgb.jpg?width=120`), 404)
   })
