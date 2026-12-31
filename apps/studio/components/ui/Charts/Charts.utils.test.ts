@@ -1,6 +1,31 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
-import { computeYAxisDomain, normalizeStackedSeriesData } from './Charts.utils'
+import {
+  computeYAxisDomain,
+  formatPercentage,
+  normalizeStackedSeriesData,
+  numberFormatter,
+  precisionFormatter,
+} from './Charts.utils'
+
+it('keeps chart grouping and decimals distinct in a German locale', () => {
+  const toLocaleString = vi.spyOn(Number.prototype, 'toLocaleString').mockImplementation(function (
+    this: number,
+    locales,
+    options
+  ) {
+    return new Intl.NumberFormat(locales ?? 'de-DE', options).format(this)
+  })
+
+  try {
+    expect(numberFormatter(1234.56)).toBe('1,234.56')
+    expect(numberFormatter(1234)).toBe('1,234')
+    expect(precisionFormatter(1234, 2)).toBe('1,234.00')
+    expect(formatPercentage(1234.56)).toBe('1,234.56%')
+  } finally {
+    toLocaleString.mockRestore()
+  }
+})
 
 const IOPS_DATA = [
   { timestamp: 1, disk_iops_write: 40, disk_iops_read: 80, disk_iops_max: 100 },
