@@ -77,7 +77,11 @@ export const Admonition = forwardRef<
         )}
       >
         <div className="flex items-start gap-3">
-          {showIcon && (icon ?? <AdmonitionTypeIcon type={type} />)}
+          {showIcon && (
+            <span className="flex h-[23px] shrink-0 items-center">
+              {icon ?? <AdmonitionTypeIcon type={type} />}
+            </span>
+          )}
           <div
             className={cn(
               'min-w-0 flex-1',
@@ -95,7 +99,9 @@ export const Admonition = forwardRef<
           >
             <div
               className={cn(
-                showIcon && (title || description || children) && (title ? 'mt-0.75' : 'mt-0.5')
+                showIcon &&
+                  (title || description || children) &&
+                  (title ? 'mt-[calc((23px-1lh)/2)]' : 'mt-0.5')
               )}
             >
               {title && (

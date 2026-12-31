@@ -4,7 +4,7 @@ import { useReducedMotion } from 'common'
 import { XIcon } from 'lucide-react'
 import { motion } from 'motion/react'
 import type { ReactNode } from 'react'
-import { Button, cn, CriticalIcon, WarningIcon } from 'ui'
+import { Button, cn, CriticalIcon, InfoIcon, WarningIcon } from 'ui'
 
 interface BannerProps {
   variant: 'danger' | 'warning' | 'note'
@@ -17,22 +17,24 @@ const variantStyles = {
   danger: {
     banner: 'bg-destructive-200 border-destructive-400',
     icon: 'text-destructive-200 bg-destructive-600',
+    Icon: CriticalIcon,
   },
   warning: {
     banner: 'bg-warning-200 border-warning-400',
     icon: 'text-warning-200 bg-warning-600',
+    Icon: WarningIcon,
   },
   note: {
     banner: 'bg-muted/25 border-border',
     icon: 'text-background bg-foreground',
+    Icon: InfoIcon,
   },
 } as const
 
 export const Banner = ({ variant, title, description, onDismiss }: BannerProps) => {
   const reduceMotion = useReducedMotion()
-  const { banner: bannerStyles, icon: iconStyles } = variantStyles[variant]
+  const { banner: bannerStyles, icon: iconStyles, Icon } = variantStyles[variant]
   const Description = typeof description === 'string' ? 'p' : 'div'
-  const Icon = variant === 'danger' ? CriticalIcon : WarningIcon
 
   return (
     <motion.div

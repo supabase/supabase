@@ -49,7 +49,7 @@ export interface ErrorDisplayProps extends ComponentPropsWithoutRef<'div'> {
   className?: string
 
   /**
-   * Custom icon to display in the header. Defaults to a filled warning triangle SVG.
+   * Custom icon to display in the header. Defaults to the warning icon.
    */
   icon?: ReactNode
 
