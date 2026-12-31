@@ -94,7 +94,8 @@ for (const file of composeFiles) {
   }
 }
 
-const example = Object.keys(parseDotenv(readFileSync(join(dockerDir, ENV_EXAMPLE), 'utf8')))
+const exampleVars = parseDotenv(readFileSync(join(dockerDir, ENV_EXAMPLE), 'utf8'))
+const example = Object.keys(exampleVars)
 
 // Variables of `.env.example` that no active line of a compose file reads,
 // each with what reads it instead.
@@ -143,5 +144,20 @@ describe('.env.example and the compose files', () => {
       (name) => readBy.has(name) || !example.includes(name)
     )
     expect(stale, 'in NOT_READ, but read by a compose file or gone from .env.example').toEqual([])
+  })
+})
+
+// A new install starts with these values. Each of them, when on, lets someone
+// sign up without showing that the address or the number is theirs, or
+// without giving one. That is for the owner of the stack to turn on. The smoke
+// tests check that Auth follows the settings, not what the example sets.
+describe('sign-up defaults of .env.example', () => {
+  test.each([
+    'ENABLE_PHONE_SIGNUP',
+    'ENABLE_PHONE_AUTOCONFIRM',
+    'ENABLE_EMAIL_AUTOCONFIRM',
+    'ENABLE_ANONYMOUS_USERS',
+  ])('%s is false', (name) => {
+    expect(exampleVars[name]).toBe('false')
   })
 })

@@ -56,6 +56,37 @@ describeWhen(need.service('auth'))('Auth user lifecycle', () => {
       expect(data.session !== null).toBe(true)
     }
   )
+
+  // Both kinds of sign-up make a user that nobody has verified, so they are
+  // closed until the owner of the stack opens them.
+  const closedSignups = [
+    {
+      name: 'a phone sign-up',
+      setting: 'ENABLE_PHONE_SIGNUP',
+      // A number from the range that is reserved for fiction.
+      signUp: () =>
+        publishableClient().auth.signUp({ phone: '+12025550123', password: TEST_PASSWORD }),
+      refusal: { status: 400, code: 'phone_provider_disabled' },
+    },
+    {
+      name: 'an anonymous sign-up',
+      setting: 'ENABLE_ANONYMOUS_USERS',
+      signUp: () => publishableClient().auth.signInAnonymously(),
+      refusal: { status: 422, code: 'anonymous_provider_disabled' },
+    },
+  ]
+  for (const { name, setting, signUp, refusal } of closedSignups) {
+    // With all sign-ups turned off, Auth refuses these for that reason first.
+    const closed = stackVar(setting) === 'false' && stackVar('DISABLE_SIGNUP') !== 'true'
+    testWhen(closed ? null : `needs ${setting}=false, and sign-ups not disabled altogether`)(
+      `${name} is refused`,
+      async () => {
+        const { data, error } = await signUp()
+        if (data.user) removeUserOnCleanup(data.user.id)
+        expect({ status: error?.status, code: error?.code }).toEqual(refusal)
+      }
+    )
+  }
 })
 
 describeWhen(need.docker(), need.service('rest'))('PostgREST query', () => {
