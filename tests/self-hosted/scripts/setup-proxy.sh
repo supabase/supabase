@@ -53,10 +53,15 @@ esac
 
 [ -n "$ca_file" ] || ca_file=$(mktemp -d)/proxy-ca.crt
 
+# edit_env <sed script>: without a copy of .env next to it, which could replace
+# a backup and would hold the keys
+edit_env() {
+    edited=$(sed "$1" .env)
+    printf '%s\n' "$edited" >.env
+}
 set_env() {
     if grep -q "^$1=" .env; then
-        sed -i.bak "s|^$1=.*|$1=$2|" .env
-        rm -f .env.bak
+        edit_env "s|^$1=.*|$1=$2|"
     else
         printf '%s=%s\n' "$1" "$2" >>.env
     fi
@@ -69,18 +74,16 @@ set_env API_EXTERNAL_URL https://localhost/auth/v1
 # Only one proxy can have ports 80 and 443. "run.sh start" removes the
 # container of the one that is taken out here.
 test_override=tests/docker-compose.nginx.test.yml
-sed -i.bak '/^COMPOSE_FILE=/{
+edit_env '/^COMPOSE_FILE=/{
 s|:docker-compose\.caddy\.yml||g
 s|:docker-compose\.nginx\.yml||g
 s|:tests/docker-compose\.nginx\.test\.yml||g
-}' .env
-rm -f .env.bak
+}'
 
 sh run.sh config add "$proxy"
 # config add takes only the override files next to docker-compose.yml.
 if [ "$proxy" = nginx ] && ! grep -q "^COMPOSE_FILE=.*$test_override" .env; then
-    sed -i.bak "s|^COMPOSE_FILE=.*|&:$test_override|" .env
-    rm -f .env.bak
+    edit_env "s|^COMPOSE_FILE=.*|&:$test_override|"
 fi
 
 sh run.sh start --quiet-pull --wait-timeout 180
