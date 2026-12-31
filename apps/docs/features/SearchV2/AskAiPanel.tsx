@@ -1,6 +1,6 @@
 'use client'
 
-import { MAX_QUESTION_LENGTH, QUESTION_TOO_LONG } from 'ai-commands/src/docs-limits'
+import { MAX_QUESTION_LENGTH } from 'ai-commands/src/docs-limits'
 import type { DocsSearchV2AskAiQuestionSubmittedEvent } from 'common/telemetry-constants'
 import { SearchInputRow, type SearchDialogProps } from 'docs-search/components'
 import { FileText } from 'lucide-react'
@@ -228,7 +228,8 @@ export function AskAiPanel({ initialQuestion }: AskAiPanelProps) {
             role="alert"
             className="px-3 pb-2 text-search-dialog text-destructive"
           >
-            {QUESTION_TOO_LONG}
+            Shorten your question to {MAX_QUESTION_LENGTH.toLocaleString('en-US')} characters or
+            fewer.
           </p>
         )}
       </form>

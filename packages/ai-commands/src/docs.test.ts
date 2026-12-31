@@ -134,3 +134,19 @@ it('includes a documentation section that fits even when the question is long', 
   expect(documentationOf(requests[0])).not.toContain('/guides/storage/long')
   expectWithinBudget(requests[0])
 })
+
+it('keeps an excerpt of the top result when no section fits at the question limit', async () => {
+  const section = 'Storage bucket policies '.repeat(400)
+  const { openai, supabase } = setup([
+    { content: section, path: '/guides/storage/policies' },
+    { content: 'Other documentation '.repeat(400), path: '/guides/other' },
+  ])
+  const { requests } = stubCompletion()
+  await clippy(openai, supabase, [{ role: 'user', content: 'a'.repeat(10_000) }])
+
+  const docs = documentationOf(requests[0])
+  expect(docs).toContain('[Source 1: /guides/storage/policies]\nStorage bucket policies')
+  expect(docs).not.toContain(section.trim())
+  expect(docs).not.toContain('/guides/other')
+  expectWithinBudget(requests[0])
+})
