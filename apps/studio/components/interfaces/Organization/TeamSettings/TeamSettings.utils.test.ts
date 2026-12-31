@@ -84,10 +84,22 @@ describe('matchesOrgRole', () => {
     })
     const orgRoles: OrganizationRolesResponse = {
       org_scoped_roles: [buildRole(3, 'Developer'), buildRole(5, 'No-access')],
-      project_scoped_roles: [],
+      project_scoped_roles: [
+        {
+          ...buildRole(101, 'Developer_101'),
+          base_role_id: 3,
+          projects: [{ ref: 'ref_1', name: 'Project 1' }],
+        },
+      ],
     }
     const noAccessId = 5
     const developerId = 3
+
+    it('matches a project-scoped Developer by its base role', () => {
+      const projectDeveloper = { role_ids: [101] }
+      expect(matchesOrgRole(projectDeveloper, [developerId], orgRoles)).toBe(true)
+      expect(matchesOrgRole(projectDeveloper, [noAccessId], orgRoles)).toBe(false)
+    })
 
     it('matches a member with no role ids to the No-access filter only', () => {
       expect(matchesOrgRole(noRole, [noAccessId], orgRoles)).toBe(true)

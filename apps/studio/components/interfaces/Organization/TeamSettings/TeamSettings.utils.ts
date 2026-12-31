@@ -93,5 +93,16 @@ export const matchesOrgRole = (
   roles?: OrganizationRolesResponse
 ) => {
   if (roleIds.length === 0) return true
-  return getMemberRoleIds(member, roles).some((r) => roleIds.includes(r))
+  const memberRoleIds = getMemberRoleIds(member, roles)
+  if (memberRoleIds.some((id) => roleIds.includes(id))) return true
+
+  // The filter lists organization roles, but project assignments have their own IDs.
+  return (
+    roles?.project_scoped_roles.some(
+      (role) =>
+        role.base_role_id !== null &&
+        roleIds.includes(role.base_role_id) &&
+        memberRoleIds.includes(role.id)
+    ) ?? false
+  )
 }
