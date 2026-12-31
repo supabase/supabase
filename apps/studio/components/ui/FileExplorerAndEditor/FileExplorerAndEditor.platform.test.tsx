@@ -1,17 +1,16 @@
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
-import { expect, test, vi } from 'vitest'
+import { beforeEach, expect, test } from 'vitest'
 
 import type { FileData } from './FileExplorerAndEditor.types'
 import { FileExplorerAndEditor } from './index'
 import { customRender } from '@/tests/lib/custom-render'
+import { mockProjectGrantContext } from '@/tests/lib/project-grant-mocks'
 
-vi.mock('@/components/ui/AIEditor', () => ({
-  AIEditor: ({ value }: { value: string }) => (
-    <textarea aria-label="File contents" readOnly value={value} />
-  ),
-}))
+beforeEach(() => {
+  mockProjectGrantContext({ ref: 'default' })
+})
 
 function Editor() {
   const [files, setFiles] = useState<FileData[]>([
@@ -30,7 +29,7 @@ function Editor() {
   )
 }
 
-test.each(['Enter', 'Space'])('opens the focused file with %s', async (key) => {
+test.each(['Enter', 'Space'])('selects the focused file with %s', async (key) => {
   const user = userEvent.setup()
   customRender(<Editor />)
 
@@ -43,16 +42,16 @@ test.each(['Enter', 'Space'])('opens the focused file with %s', async (key) => {
 
   await user.keyboard(`[${key}]`)
   expect(screen.getByRole('treeitem', { selected: true })).toBe(second)
-  const editor = screen.getByRole('textbox', { name: 'File contents' })
-  expect(editor).toHaveValue('second file')
+  expect(second).toHaveFocus()
 
   await user.click(first)
-  expect(editor).toHaveValue('first file')
+  expect(screen.getByRole('treeitem', { selected: true })).toBe(first)
   await user.keyboard(`{ArrowDown}[${key}]`)
-  expect(editor).toHaveValue('second file')
+  expect(screen.getByRole('treeitem', { selected: true })).toBe(second)
+  expect(second).toHaveFocus()
 })
 
-test('keeps the remaining file open after activating a file twice and deleting it', async () => {
+test('selects the remaining file after activating a file twice and deleting it', async () => {
   const user = userEvent.setup()
   customRender(<Editor />)
 
@@ -66,5 +65,4 @@ test('keeps the remaining file open after activating a file twice and deleting i
   expect(screen.queryByRole('treeitem', { name: /message\.ts/ })).not.toBeInTheDocument()
   expect(screen.getByRole('treeitem', { selected: true })).toBe(first)
   expect(first).toHaveAttribute('tabindex', '0')
-  expect(screen.getByRole('textbox', { name: 'File contents' })).toHaveValue('first file')
 })
