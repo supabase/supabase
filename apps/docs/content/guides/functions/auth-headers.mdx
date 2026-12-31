@@ -33,14 +33,21 @@ When `verify_jwt` is enabled (the default), the platform checks the credentials 
 
 The local stack that `supabase functions serve` runs reads publishable and secret keys only from `apikey`, so send them there.
 
-The check rejects an unknown API key. It also rejects an invalid token on `Authorization`, even when `apikey` holds a valid key. On the Supabase Platform, it rejects the legacy `anon` or `service_role` key when the request sends it only on `apikey`. For the code each rejection returns, see [Authentication errors](/docs/guides/functions/error-codes#authentication-errors).
+The check rejects these requests:
+
+- A request with an unknown API key.
+- A request with an invalid token on `Authorization`, even when `apikey` holds a valid key.
+- On the Supabase Platform, a request that sends the legacy `anon` or `service_role` key only on `apikey`.
+- On the Supabase Platform, a request with a legacy `anon` or `service_role` key on `Authorization` after the project deactivates its legacy API keys.
+
+For the code each rejection returns, see [Authentication errors](/docs/guides/functions/error-codes#authentication-errors).
 
 Passing the check doesn't identify the caller. Your publishable key and legacy `anon` key ship in client apps, so anyone who has one passes the check.
 
 Use the `verify_jwt` flag to match how the function is called:
 
 - **Leave `verify_jwt` on** for functions whose callers send a credential that the check accepts: users through `supabase.functions.invoke`, and services that send a secret key. Your handler still has to verify the caller, for example with an `auth` mode from [Securing Edge Functions](/docs/guides/functions/auth#secure-your-function).
-- **Turn `verify_jwt` off** for functions whose callers send no credential that the check accepts, such as webhooks from external providers. For this pattern, see [External webhooks](/docs/guides/functions/auth#external-webhooks).
+- **Turn `verify_jwt` off** for functions whose callers send no credential that the check accepts, such as webhooks from external providers. For this pattern, see [External webhooks](/docs/guides/functions/auth#external-webhooks). Also turn it off for a function that a [Database Webhook](/docs/guides/database/webhooks#from-the-supabase-dashboard) created in the Supabase Dashboard calls. The webhook adds the legacy `service_role` key to `Authorization`.
 
 Set the flag per function in your config file (`supabase/config.toml` or `supabase/config.jsonc`):
 

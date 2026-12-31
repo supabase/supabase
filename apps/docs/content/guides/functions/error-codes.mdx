@@ -173,7 +173,7 @@ export default {
 
 ## Authentication Errors
 
-These errors occur when the `verify_jwt` check finds no valid credential for the project: a missing, malformed, or unsupported JWT, or an unknown API key. Fixing them requires sending a valid credential, or disabling JWT verification for public endpoints.
+These errors occur when the `verify_jwt` check finds no valid credential for the project. Examples are a missing or malformed JWT, an unknown API key, or a deactivated legacy key. Fixing them requires sending a valid credential, or disabling JWT verification for public endpoints.
 For further information, see [Authorization headers](/docs/guides/functions/auth-headers) and [Securing Edge Functions](/docs/guides/functions/auth).
 
 The `withSupabase` wrapper in your function returns its own codes, such as `INVALID_JWT` and `MISSING_CREDENTIALS`. It sends them in the response body and in the `x-supabase-server-error` header, not in `sb-error-code`. To see when `auth: 'user'` returns `INVALID_JWT`, see [Authenticated user calls](/docs/guides/functions/auth#authenticated-user-calls).
@@ -194,6 +194,15 @@ The `withSupabase` wrapper in your function returns its own codes, such as `INVA
 **Cause:** The Edge Function has JWT verification enabled, but the request sends an `sb_` API key that isn't a valid key for the project.
 
 **Solution:** Copy the key again from [**Settings > API Keys**](/dashboard/project/_/settings/api-keys) in the project that hosts the function.
+
+### UNAUTHORIZED_DISABLED_LEGACY_KEY
+
+**Cause:** The Edge Function has JWT verification enabled, but the request sends a legacy `anon` or `service_role` key on `Authorization`. The project has deactivated its legacy API keys.
+
+**Solution:**
+
+- Send a publishable or secret key on the `apikey` header, and remove the legacy key from `Authorization`
+- For a Database Webhook created in the Supabase Dashboard, turn off **Verify JWT** for the function
 
 ### UNAUTHORIZED_ASYMMETRIC_JWT
 

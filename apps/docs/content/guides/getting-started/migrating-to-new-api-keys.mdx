@@ -89,7 +89,7 @@ select net.http_post(
 );
 ```
 
-For Database Webhooks created in the Dashboard, edit each webhook's HTTP headers: remove the `Authorization` header that holds the key and add an `apikey` header with a secret key instead.
+For Database Webhooks created in the Supabase Dashboard, first turn off `verify_jwt` for each function they call. While it's on, the Supabase Dashboard adds the legacy `service_role` key back to `Authorization` when you edit the webhook. Then edit each webhook's HTTP headers. Remove the `Authorization` header that holds the key, and add an `apikey` header with a secret key.
 
 <Admonition type="caution">
 

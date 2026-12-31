@@ -72,6 +72,7 @@ Push notifications are an important part of any mobile app. They allow you to se
     }
 
     // Triggered by a Database Webhook, which authenticates with a secret key.
+    // Deploy with `verify_jwt = false`.
     export default {
       fetch: withSupabase({ auth: 'secret' }, async (req, ctx) => {
         const payload: WebhookPayload = await req.json()
@@ -180,6 +181,7 @@ Push notifications are an important part of any mobile app. They allow you to se
     }
 
     // Triggered by a Database Webhook, which authenticates with a secret key.
+    // Deploy with `verify_jwt = false`.
     export default {
       fetch: withSupabase({ auth: 'secret' }, async (req, ctx) => {
         const payload: WebhookPayload = await req.json()
@@ -264,7 +266,7 @@ Push notifications are an important part of any mobile app. They allow you to se
     # Link your local Supabase project to the remote Supabase project
     supabase link
     # Deploy the function
-    supabase functions deploy push
+    supabase functions deploy push --no-verify-jwt
     ```
 
     ## Create the database webhook [#create-the-database-webhook-fcm]

@@ -178,7 +178,7 @@ Create an [Edge Function](/docs/guides/functions) that embeds text and inserts i
    }
    ```
 
-3. Deploy the function:
+3. Deploy the function. If a Database Webhook created in the Supabase Dashboard calls it, first set `verify_jwt = false` for it in your config file. For why, see [From the Supabase Dashboard](/docs/guides/database/webhooks#from-the-supabase-dashboard).
 
    ```bash
    supabase functions deploy fireworks-embed
