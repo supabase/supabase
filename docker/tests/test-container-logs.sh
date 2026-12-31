@@ -11,6 +11,7 @@
 
 set -e
 
+skip=0
 pass=0
 fail=0
 project_name="${COMPOSE_PROJECT_NAME:-supabase}"
@@ -103,7 +104,8 @@ check_logs_if_running() {
     if is_service_running "$service"; then
         check_logs "$service" "$@"
     else
-        pass_msg "$service (skipped: service not running)"
+        skip=$((skip + 1))
+        echo "  SKIP: $service (service not running)"
     fi
 }
 
@@ -171,7 +173,7 @@ check_logs imgproxy \
     'Starting server at :5001'
 
 echo ""
-echo "=== Results: $pass passed, $fail failed ==="
+echo "=== Results: $pass passed, $fail failed, $skip skipped ==="
 echo ""
 
 if [ "$fail" -gt 0 ]; then

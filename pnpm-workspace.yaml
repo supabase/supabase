@@ -3,6 +3,7 @@ packages:
   - packages/*
   - blocks/*
   - e2e/*
+  - tests/*
 
 blockExoticSubdeps: true
 engineStrict: true

@@ -480,6 +480,7 @@ apply_file() {
 #   no u           → copy t; report new
 #   u == t         → report unchanged
 #   u == b         → copy t; report updated (user never edited)
+#   b == t         → keep u; report unchanged (upstream never changed it)
 #   else           → git merge-file u b t; report merged-clean or CONFLICT
 # If b had no file, an empty file stands in for b.
 merge_one_file() {
@@ -513,6 +514,13 @@ merge_one_file() {
     if cmp -s "$u" "$base_for_merge"; then
         apply_file "$f" "$t"
         record "updated" "$f"
+        return 0
+    fi
+
+    # Nothing to merge. Recording a resolved update (base = target) depends on
+    # this for a file git cannot merge: merge-file would fail on it again.
+    if cmp -s "$base_for_merge" "$t"; then
+        record "unchanged" "$f"
         return 0
     fi
 

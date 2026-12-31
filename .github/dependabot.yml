@@ -21,6 +21,7 @@ updates:
       - '/packages/*'
       - '/blocks/*'
       - '/e2e/*'
+      - '/tests/*'
     schedule:
       interval: 'weekly'
     cooldown:

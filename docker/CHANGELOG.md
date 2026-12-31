@@ -22,6 +22,21 @@ If you depend on any of these overrides, plan to migrate before they are removed
 
 ---
 
+## Unreleased
+
+### Documentation
+- Added the check script to the [Docker guide](https://supabase.com/docs/guides/self-hosting/docker) and the [updating guide](https://supabase.com/docs/guides/self-hosting/updating), to run after an install or an update - PR [#56152](https://github.com/supabase/supabase/pull/56152)
+
+### Utils and tests
+- ⚠️ Changed: `tests/test-self-hosted.sh` is now a short check for your own server. It uses the new API keys, needs no URL argument and removes what it creates - PR [#56152](https://github.com/supabase/supabase/pull/56152)
+- Added a test suite in `tests/self-hosted`, at the root of the repository: smoke tests against a running stack, static tests of the files in `docker/`, and a test of an update from the previous release - PR [#56152](https://github.com/supabase/supabase/pull/56152)
+- Added `tests/docker-compose.nginx.test.yml`, a test override for a local certificate with nginx - PR [#56152](https://github.com/supabase/supabase/pull/56152)
+- Removed `tests/test-auth-keys.sh`, `tests/test-functions-codes.sh`, `tests/test-functions-cors.sh`, `tests/test-response-sandbox.sh`, `tests/test-s3.sh`, `tests/test-update.sh` and `tests/test-upgrades-manifest.sh`. Their checks moved to the test suite in `tests/self-hosted`, at the root of the repository - PR [#56152](https://github.com/supabase/supabase/pull/56152)
+- Removed `tests/test-s3-backend.sh`, `tests/docker-compose.rustfs.test.yml` and `tests/docker-compose.s3.test.yml` - PR [#56152](https://github.com/supabase/supabase/pull/56152)
+- Fixed `update.sh` refusing to record a resolved update after a file it could not merge, and listing files that upstream did not change as merged - PR [#56152](https://github.com/supabase/supabase/pull/56152)
+
+---
+
 ## [0.8.7](https://github.com/supabase/supabase/releases/tag/self-hosted/v0.8.7) - 2026-12-21
 
 ⚠️ **Note:** This update includes **important changes**. Please check the details below:

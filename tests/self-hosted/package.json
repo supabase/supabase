@@ -1,0 +1,27 @@
+{
+  "name": "self-hosted-tests",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test:smoke": "vitest run --project smoke",
+    "test:static": "vitest run --project static",
+    "test:upgrade": "vitest run --project upgrade",
+    "typecheck": "tsc --noEmit",
+    "lint": "oxlint ."
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "catalog:"
+  },
+  "devDependencies": {
+    "@aws-sdk/client-s3": "^3.1041.0",
+    "@aws-sdk/s3-request-presigner": "^3.1041.0",
+    "@types/node": "catalog:",
+    "oxlint": "catalog:",
+    "oxlint-config-supabase": "workspace:*",
+    "postgres": "^3.4.11",
+    "typescript": "catalog:",
+    "vitest": "catalog:",
+    "yaml": "^2.9.1"
+  }
+}

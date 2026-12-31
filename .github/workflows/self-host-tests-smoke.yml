@@ -5,6 +5,8 @@ on:
     branches: ['master']
     paths:
       - 'docker/**/*'
+      - 'tests/self-hosted/**'
+      - '.github/workflows/self-host-tests-smoke.yml'
 
 # Cancel old builds on new commit for same workflow + branch/PR
 concurrency:
@@ -15,12 +17,17 @@ permissions:
   contents: read
 
 jobs:
-  build:
+  smoke:
     runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        config: [default, logs, kong, rustfs, kong-rustfs, pgbouncer]
+        config: [default, logs, kong, rustfs, kong-rustfs, pgbouncer, caddy, nginx]
+
+    env:
+      # The tests that need Docker fail when they can't run, and are not skipped
+      SELF_HOSTED_DOCKER: '1'
 
     steps:
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
@@ -28,10 +35,23 @@ jobs:
           persist-credentials: false
           sparse-checkout: |
             docker/
+            tests/self-hosted
+            packages/oxlint-config-supabase
+            patches
 
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+      - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
+        name: Install pnpm
         with:
-          node-version: '22'
+          run_install: false
+
+      - name: Use Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: '.nvmrc'
+          cache: 'pnpm'
+
+      - name: Install deps
+        run: pnpm install --frozen-lockfile
 
       - name: Generate keys
         shell: bash
@@ -39,29 +59,63 @@ jobs:
           set -euo pipefail
           cd docker
           cp .env.example .env
-          sh utils/generate-keys.sh --update-env
-          sh utils/add-new-auth-keys.sh --update-env
+          # Both scripts print the keys they generate
+          sh utils/generate-keys.sh --update-env >/dev/null
+          sh utils/add-new-auth-keys.sh --update-env >/dev/null
 
-      - name: Start self-hosted Supabase
+      - name: Turn on JWT verification for Edge Functions
+        if: matrix.config == 'pgbouncer'
         shell: bash
-        # Ensure all services can be started and healthy with default config
+        # One config runs with the functions router verifying tokens, so the
+        # tests for that setting run too. The other configs keep the default.
+        run: |
+          set -euo pipefail
+          cd docker
+          sed -i 's/^FUNCTIONS_VERIFY_JWT=.*/FUNCTIONS_VERIFY_JWT=true/' .env
+          grep -q '^FUNCTIONS_VERIFY_JWT=true$' .env
+
+      - name: Turn on email autoconfirm
+        if: matrix.config == 'pgbouncer'
+        shell: bash
+        # The same config lets a new user in without a confirmation email, so
+        # the test of the public sign-up runs too.
+        run: |
+          set -euo pipefail
+          cd docker
+          sed -i 's/^ENABLE_EMAIL_AUTOCONFIRM=.*/ENABLE_EMAIL_AUTOCONFIRM=true/' .env
+          grep -q '^ENABLE_EMAIL_AUTOCONFIRM=true$' .env
+
+      - name: Lower Supavisor's limit of open files
+        shell: bash
         run: |
           set -euo pipefail
           cd docker
           yq -i '.services.supavisor.environment.RLIMIT_NOFILE=1024' docker-compose.yml
-          if [ "${{ matrix.config }}" = "logs" ]; then
-            docker compose -f docker-compose.yml -f docker-compose.logs.yml up --quiet-pull --wait --wait-timeout 180
-          elif [ "${{ matrix.config }}" = "kong" ]; then
-            docker compose -f docker-compose.yml -f docker-compose.kong.yml up --quiet-pull --wait --wait-timeout 180
-          elif [ "${{ matrix.config }}" = "rustfs" ]; then
-            docker compose -f docker-compose.yml -f docker-compose.rustfs.yml up --quiet-pull --wait --wait-timeout 180
-          elif [ "${{ matrix.config }}" = "kong-rustfs" ]; then
-            docker compose -f docker-compose.yml -f docker-compose.kong.yml -f docker-compose.rustfs.yml up --quiet-pull --wait --wait-timeout 180
-          elif [ "${{ matrix.config }}" = "pgbouncer" ]; then
-            docker compose -f docker-compose.yml -f docker-compose.pgbouncer.yml up --quiet-pull --wait --wait-timeout 180
-          else
-            docker compose up --quiet-pull --wait --wait-timeout 180
+
+      - name: Start self-hosted Supabase
+        if: matrix.config != 'caddy' && matrix.config != 'nginx'
+        shell: bash
+        env:
+          CONFIG: ${{ matrix.config }}
+        # The suite reads the config from COMPOSE_FILE in .env, which
+        # 'config add' maintains. kong-rustfs adds kong and rustfs.
+        run: |
+          set -euo pipefail
+          cd docker
+          if [ "$CONFIG" != default ]; then
+            IFS=- read -r -a overrides <<<"$CONFIG"
+            sh run.sh config add "${overrides[@]}"
           fi
+          docker compose up --quiet-pull --wait --wait-timeout 180
+
+      - name: Start self-hosted Supabase behind a reverse proxy
+        if: matrix.config == 'caddy' || matrix.config == 'nginx'
+        env:
+          PROXY: ${{ matrix.config }}
+        # Starts the stack with the proxy at https://localhost, and adds the
+        # proxy's CA to the environment of the later steps as
+        # NODE_EXTRA_CA_CERTS.
+        run: sh tests/self-hosted/scripts/setup-proxy.sh "$PROXY"
 
       - name: Run container log tests
         shell: bash
@@ -70,44 +124,57 @@ jobs:
           cd docker
           sh tests/test-container-logs.sh
 
-      - name: Run smoke tests
+      - name: Run the user check
         shell: bash
+        # The script that users run on their own server. It runs before the
+        # suite, which restarts a container in the default config.
+        env:
+          # Behind a proxy, curl needs the proxy's CA. Empty in other configs.
+          CURL_CA_BUNDLE: ${{ env.NODE_EXTRA_CA_CERTS }}
         run: |
           set -euo pipefail
           cd docker
           sh tests/test-self-hosted.sh
 
-      - name: Run API keys and asymmetric auth tests
-        shell: bash
-        run: |
-          set -euo pipefail
-          cd docker
-          sh tests/test-auth-keys.sh
+      - name: Run the test suite
+        env:
+          SELF_HOSTED_DISPOSABLE: '1'
+          SELF_HOSTED_EXPECT_CONFIG: ${{ matrix.config }}
+          # Tests that restart a container run in one config only
+          SELF_HOSTED_DISRUPTIVE: ${{ matrix.config == 'default' && '1' || '0' }}
+        run: pnpm test:self-hosted:smoke
 
-      - name: Run Edge Functions CORS tests
-        shell: bash
-        run: |
-          set -euo pipefail
-          cd docker
-          sh tests/test-functions-cors.sh
+  static:
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 15
 
-      - name: Run Edge Functions error code tests
-        shell: bash
-        run: |
-          set -euo pipefail
-          cd docker
-          sh tests/test-functions-codes.sh
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            docker/
+            tests/self-hosted
+            packages/oxlint-config-supabase
+            patches
 
-      - name: Run response sandbox tests
-        shell: bash
-        run: |
-          set -euo pipefail
-          cd docker
-          sh tests/test-response-sandbox.sh
+      - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
+        name: Install pnpm
+        with:
+          run_install: false
 
-      - name: Run S3 protocol tests
-        shell: bash
-        run: |
-          set -euo pipefail
-          cd docker
-          sh tests/test-s3.sh
+      - name: Use Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: '.nvmrc'
+          cache: 'pnpm'
+
+      - name: Install deps
+        run: pnpm install --frozen-lockfile
+
+      # No stack: the tests check the files of docker/, and validate the
+      # gateway, proxy and Vector config with the images of the compose files.
+      - name: Run the static tests
+        env:
+          SELF_HOSTED_DOCKER: '1'
+        run: pnpm test:self-hosted:static

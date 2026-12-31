@@ -286,6 +286,14 @@ Then try inspecting the Docker logs for a specific container, e.g.,
 sh run.sh logs storage
 ```
 
+To check that each service works, for example after an install, run the check script from the same directory. It needs `curl` and `jq`:
+
+```sh
+sh tests/test-self-hosted.sh
+```
+
+The script sends a few requests to each service and prints `PASS`, `FAIL`, or `SKIP` for each check. It creates a temporary user and Storage bucket with an `sh-check-` prefix, and removes them when it finishes. The container and database pooler checks need access to Docker.
+
 To stop Supabase, use:
 
 ```sh
