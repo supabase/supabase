@@ -325,7 +325,7 @@ function DatabasePoliciesPage() {
                 ref={searchInputRef}
                 size="tiny"
                 placeholder="Search for a table or policy"
-                className="block w-full lg:w-52"
+                containerClassName="w-full lg:w-56"
                 value={searchString || ''}
                 icon={<SearchIcon size={14} />}
                 onChange={(e) => {

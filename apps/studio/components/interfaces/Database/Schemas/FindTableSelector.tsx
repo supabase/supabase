@@ -77,6 +77,7 @@ export const FindTableSelector = forwardRef<HTMLDivElement, FindTableSelectorPro
               size={size}
               disabled={disabled}
               data-testid="find-table-selector"
+              className="w-40 justify-start"
               icon={<SearchIcon size={14} strokeWidth={1.5} className="text-foreground-muted" />}
             >
               <span className="text-foreground-lighter">Find table…</span>

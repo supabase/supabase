@@ -127,7 +127,7 @@ export const RolesList = () => {
           <Input
             ref={searchInputRef}
             size="tiny"
-            className="w-52"
+            containerClassName="w-52"
             placeholder="Search for a role"
             icon={<SearchIcon />}
             value={filterString}

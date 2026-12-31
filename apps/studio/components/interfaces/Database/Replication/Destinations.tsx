@@ -2,8 +2,8 @@ import { cn } from '@graphiql/react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { getRouteApi, Link, linkOptions, useNavigate } from '@tanstack/react-router'
 import { useFeatureFlags } from 'common'
-import { MoreVerticalIcon, PlusIcon, SearchIcon, WorkflowIcon, XIcon } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { MoreVerticalIcon, PlusIcon, SearchIcon, WorkflowIcon } from 'lucide-react'
+import { useCallback, useRef, useState } from 'react'
 import {
   Button,
   Card,
@@ -63,7 +63,7 @@ type DestinationSortColumn = 'name' | 'status'
 type DestinationSort = `${DestinationSortColumn}:${'asc' | 'desc'}`
 
 const pipelinesIndexRoute = getRouteApi('/project/$ref/database/pipelines/')
-const { useSetQueryState } = createQueryHooks(pipelinesIndexRoute.id)
+const { useQueryState, useSetQueryState } = createQueryHooks(pipelinesIndexRoute.id)
 
 export const Destinations = () => {
   const navigate = useNavigate()
@@ -84,6 +84,12 @@ export const Destinations = () => {
 
   useRedirectLegacyReadReplicaDestination()
 
+  const [filterString = '', setSearch] = useQueryState('search')
+  const setFilterString = useCallback(
+    (value: string) => void setSearch(value || undefined),
+    [setSearch]
+  )
+
   useShortcut(
     SHORTCUT_IDS.LIST_PAGE_FOCUS_SEARCH,
     () => {
@@ -95,7 +101,6 @@ export const Destinations = () => {
   useShortcut(SHORTCUT_IDS.LIST_PAGE_RESET_FILTERS, () => setFilterString(''))
 
   const searchInputRef = useRef<HTMLInputElement>(null)
-  const [filterString, setFilterString] = useState<string>('')
   const [showEnablePipelinesDialog, setShowEnablePipelinesDialog] = useState(false)
   const pendingCreationTypeRef = useRef<DestinationType | null>(null)
   const [showDisablePipelinesDialog, setShowDisablePipelinesDialog] = useState(false)
@@ -284,20 +289,10 @@ export const Destinations = () => {
             size="tiny"
             icon={<SearchIcon />}
             value={filterString}
-            className="w-full lg:w-52"
+            containerClassName="w-full lg:w-52"
             onChange={(e) => setFilterString(e.target.value)}
             onKeyDown={onSearchInputEscape(filterString, setFilterString)}
-            actions={
-              filterString.length > 0 && (
-                <Button
-                  aria-label="Clear search"
-                  variant="text"
-                  icon={<XIcon />}
-                  className="p-0 h-5 w-5"
-                  onClick={() => setFilterString('')}
-                />
-              )
-            }
+            onClear={() => setFilterString('')}
           />
         </div>
         <div className="flex items-center gap-x-2">

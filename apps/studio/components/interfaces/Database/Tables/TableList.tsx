@@ -203,16 +203,20 @@ export const TableList = ({
     { label: 'Search tables' }
   )
 
-  useShortcut(SHORTCUT_IDS.LIST_PAGE_RESET_FILTERS, () => {
+  const resetFilters = () => {
     setVisibleTypes(Object.values(ENTITY_TYPE))
     setFilterString('')
-  })
+  }
+
+  useShortcut(SHORTCUT_IDS.LIST_PAGE_RESET_FILTERS, resetFilters)
 
   const isError = isErrorEntities && !hasNoTypesSelected
   const isLoading = isPendingEntities && !hasNoTypesSelected
   const isSuccess = isSuccessEntities || hasNoTypesSelected
 
-  const hasFiltersApplied = visibleTypes.length !== 5
+  const hasTypeFilter = visibleTypes.length !== Object.values(ENTITY_TYPE).length
+  // The entity type filter is hidden in the partition view, so it doesn't count there
+  const hasFiltersApplied = filterString.length > 0 || (!isViewingPartitions && hasTypeFilter)
 
   const formatTooltipText = (entityType: string) => {
     const text =
@@ -277,7 +281,7 @@ export const TableList = ({
             <PopoverTrigger asChild>
               <Button
                 size="tiny"
-                variant={hasFiltersApplied ? 'default' : 'dashed'}
+                variant={hasTypeFilter ? 'default' : 'dashed'}
                 iconRight={<ChevronDownIcon />}
               >
                 Entity Type
@@ -319,6 +323,17 @@ export const TableList = ({
               </div>
             </PopoverContent>
           </Popover>
+        )}
+
+        {hasFiltersApplied && (
+          <ButtonTooltip
+            variant="text"
+            className="px-1"
+            icon={<XIcon />}
+            onClick={resetFilters}
+            aria-label="Reset filters"
+            tooltip={{ content: { side: 'bottom', text: 'Reset filters' } }}
+          />
         )}
 
         {!isSchemaLocked &&

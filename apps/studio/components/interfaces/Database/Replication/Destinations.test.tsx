@@ -608,7 +608,7 @@ describe('regions', () => {
     fireEvent.change(screen.getByPlaceholderText('Search pipelines'), {
       target: { value: 'FRANKFURT' },
     })
-    expect(screen.getAllByRole('row').slice(1)).toEqual([frankfurt])
+    await waitFor(() => expect(screen.getAllByRole('row').slice(1)).toEqual([frankfurt]))
     expect(screen.queryByRole('row', { name: /Singapore sync/ })).not.toBeInTheDocument()
   })
 
@@ -1202,5 +1202,5 @@ test('sorts populated pipeline rows by name and status and filters them by name'
   fireEvent.click(screen.getByRole('button', { name: 'Status' }))
   expect(pipelineRows()).toEqual([alpha, zulu])
   fireEvent.change(screen.getByPlaceholderText('Search pipelines'), { target: { value: 'ZULU' } })
-  expect(pipelineRows()).toEqual([zulu])
+  await waitFor(() => expect(pipelineRows()).toEqual([zulu]))
 })

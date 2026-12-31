@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
-import { DatabaseZapIcon, PlusIcon, SearchIcon } from 'lucide-react'
+import { isEqual } from 'lodash'
+import { DatabaseZapIcon, PlusIcon, SearchIcon, XIcon } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { Button, Card, Table, TableBody, TableHead, TableHeader, TableRow } from 'ui'
@@ -165,9 +166,14 @@ export const EventTriggersList = () => {
     { label: 'Search event triggers' }
   )
 
-  useShortcut(SHORTCUT_IDS.LIST_PAGE_RESET_FILTERS, () => {
+  const hasFiltersApplied =
+    filterString.length > 0 || !isEqual(ownerFilterValue, DEFAULT_OWNER_FILTER)
+
+  const resetFilters = () => {
     void setFilters(null)
-  })
+  }
+
+  useShortcut(SHORTCUT_IDS.LIST_PAGE_RESET_FILTERS, resetFilters)
 
   const showEmptyState = useMemo(() => {
     const hasPostgresOwnerTriggers = eventTriggers.some((trigger) => trigger.owner === 'postgres')
@@ -201,7 +207,7 @@ export const EventTriggersList = () => {
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2 flex-wrap">
         <div className="flex flex-col lg:flex-row lg:items-center gap-2 flex-wrap">
           <Input
-            className="w-full lg:w-52"
+            containerClassName="w-full lg:w-52"
             ref={searchInputRef}
             size="tiny"
             placeholder="Search for a trigger"
@@ -221,6 +227,16 @@ export const EventTriggersList = () => {
             onChange={(values) => void setFilters({ owner: values })}
             showSearch
           />
+          {hasFiltersApplied && (
+            <ButtonTooltip
+              variant="text"
+              className="px-1"
+              icon={<XIcon />}
+              onClick={resetFilters}
+              aria-label="Reset filters"
+              tooltip={{ content: { side: 'bottom', text: 'Reset filters' } }}
+            />
+          )}
         </div>
         <div className="flex items-center gap-2">
           <DocsButton href={`${DOCS_URL}/guides/database/postgres/event-triggers`} />

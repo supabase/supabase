@@ -20,11 +20,12 @@ import { UnknownInterface } from '@/components/ui/UnknownInterface'
 import { useHighAvailability } from '@/hooks/misc/useHighAvailability'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { DOCS_URL } from '@/lib/constants'
-import { searchEnum, searchInt } from '@/lib/search-params'
+import { searchEnum, searchInt, searchString } from '@/lib/search-params'
 
 // Preserve legacy `'Read Replica'` bookmarks so `useRedirectLegacyReadReplicaDestination`
 // can forward them to Infrastructure instead of stripping the param before mount.
 const pipelinesIndexSearchSchema = z.object({
+  search: searchString(),
   edit: searchInt(),
   destinationType: searchEnum(['BigQuery', 'DuckLake', 'Snowflake', 'ClickHouse', 'Read Replica']),
 })

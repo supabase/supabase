@@ -1,6 +1,6 @@
 import { safeSql } from '@supabase/pg-meta'
 import { useQuery } from '@tanstack/react-query'
-import { DatabaseZapIcon, SearchIcon } from 'lucide-react'
+import { DatabaseZapIcon, SearchIcon, XIcon } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { Card, Table, TableBody, TableHead, TableHeader, TableRow } from 'ui'
@@ -17,6 +17,7 @@ import { TriggerSheet } from '@/components/interfaces/Database/Triggers/TriggerS
 import { ReportsSelectFilter } from '@/components/interfaces/Reports/v2/ReportsSelectFilter'
 import { SIDEBAR_KEYS } from '@/components/layouts/ProjectLayout/LayoutSidebar/LayoutSidebarProvider'
 import { AlertError } from '@/components/ui/AlertError'
+import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { DocsButton } from '@/components/ui/DocsButton'
 import { NoPermission } from '@/components/ui/NoPermission'
 import { SchemaSelector } from '@/components/ui/SchemaSelector'
@@ -208,9 +209,13 @@ execute function function_name();`
     { enabled: canAddTriggers, label: 'Create new trigger' }
   )
 
-  useShortcut(SHORTCUT_IDS.LIST_PAGE_RESET_FILTERS, () => {
+  const hasFiltersApplied = filterString.length > 0 || tablesFilter.length > 0
+
+  const resetFilters = () => {
     void setTriggerQuery({ search: undefined, tables: undefined })
-  })
+  }
+
+  useShortcut(SHORTCUT_IDS.LIST_PAGE_RESET_FILTERS, resetFilters)
 
   useEffect(() => {
     if (isSuccess && !!triggerIdToEdit && !triggerToEdit) {
@@ -273,7 +278,7 @@ execute function function_name();`
               />
             </Shortcut>
             <Input
-              className="w-full lg:w-52"
+              containerClassName="w-full lg:w-52"
               ref={searchInputRef}
               size="tiny"
               placeholder="Search for a trigger"
@@ -292,6 +297,16 @@ execute function function_name();`
               }
               showSearch
             />
+            {hasFiltersApplied && (
+              <ButtonTooltip
+                variant="text"
+                className="px-1"
+                icon={<XIcon />}
+                onClick={resetFilters}
+                aria-label="Reset filters"
+                tooltip={{ content: { side: 'bottom', text: 'Reset filters' } }}
+              />
+            )}
           </div>
           <div className="flex items-center gap-2">
             <DocsButton href={`${DOCS_URL}/guides/database/postgres/triggers`} />
