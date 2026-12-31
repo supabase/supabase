@@ -73,7 +73,7 @@ export const SignInLayout = ({
   const navigate = useNavigate()
   const routePattern = useRoutePattern()
   const queryClient = useQueryClient()
-  const statusBanner = useStatusBanner({ signedOut: true })
+  const statusBanner = useStatusBanner({ isDashboardOnly: true })
   const showIncidentBanner = hasStatusBanner && statusBanner.type !== 'hidden'
 
   const { destination, focusProvider } = useInboundBranding(inboundFlow)

@@ -70,7 +70,7 @@ export function getBannerDescription({
  * in-progress maintenance, or upcoming maintenance, in that priority order.
  */
 export const StatusBanner = ({ signedOut = false }: { signedOut?: boolean } = {}) => {
-  const state = useStatusBanner({ signedOut })
+  const state = useStatusBanner({ isDashboardOnly: signedOut })
 
   if (state.type === 'hidden') return null
 

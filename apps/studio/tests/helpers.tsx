@@ -12,6 +12,7 @@ import type { OrgProject } from '@/data/projects/org-projects-infinite-query'
 import { createTestRouter } from '@/tests/lib/custom-render'
 
 type OrganizationResponse = components['schemas']['OrganizationResponse_Output']
+type ProjectDetailResponse = components['schemas']['ProjectDetailResponse_Output']
 type ProjectInfoInfinite =
   components['schemas']['ListProjectsPaginatedResponse_Output']['projects'][number]
 
@@ -105,6 +106,31 @@ export const createMockProject = (details: Partial<ProjectInfoInfinite>): Projec
 
   return Object.assign(base, details)
 }
+
+export const createMockProjectDetailResponse = (
+  details: Partial<ProjectDetailResponse> = {}
+): ProjectDetailResponse => ({
+  cloud_provider: 'AWS',
+  connectionString: '',
+  db_host: 'localhost',
+  dbVersion: 'supabase-postgres-17.6.1',
+  high_availability: false,
+  id: 1,
+  infra_compute_size: 'small',
+  inserted_at: '2026-01-01T00:00:00.000Z',
+  integration_source: null,
+  is_branch_enabled: false,
+  is_physical_backups_enabled: false,
+  name: 'Project 1',
+  organization_id: 1,
+  ref: 'abcdefghijklmnopqrst',
+  region: 'us-east-1',
+  restUrl: 'https://example.com',
+  status: 'ACTIVE_HEALTHY',
+  subscription_id: 'subscription-1',
+  updated_at: '2026-01-01T00:00:00.000Z',
+  ...details,
+})
 
 type OrgProjectComputeSize = OrgProject['databases'][number]['infra_compute_size']
 

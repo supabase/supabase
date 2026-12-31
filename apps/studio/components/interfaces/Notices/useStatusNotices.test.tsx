@@ -1,19 +1,18 @@
 import { waitFor } from '@testing-library/react'
 import { platformComponents as components } from 'api-types'
-import { http, HttpResponse } from 'msw'
+import { delay, http, HttpResponse } from 'msw'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 
 import { useStatusNotices } from './useStatusNotices'
 import { BASE_PATH } from '@/lib/constants'
 import type { StatusPageResponse } from '@/lib/status-page/status-page.schema'
-import { createMockOrganizationResponse } from '@/tests/helpers'
+import { createMockOrganizationResponse, createMockProjectDetailResponse } from '@/tests/helpers'
 import { customRenderHook } from '@/tests/lib/custom-render'
 import { addAPIMock, mswServer, type APIErrorBody } from '@/tests/lib/msw'
 import { createMockProfileContext } from '@/tests/lib/profile-helpers'
 
 type OrgProject = components['schemas']['OrganizationProjectsResponse_Output']['projects'][number]
 type DatabaseDetail = components['schemas']['DatabaseDetailResponse_Output']
-type ProjectDetail = components['schemas']['ProjectDetailResponse_Output']
 
 const { route } = vi.hoisted(() => ({
   route: { ref: undefined as string | undefined, pattern: '' },
@@ -84,12 +83,20 @@ const DASHBOARD_INCIDENT = {
   ],
 } satisfies StatusPageResponse['ongoing_incidents'][number]
 
+const toMaintenance = (
+  incident: StatusPageResponse['ongoing_incidents'][number]
+): StatusPageResponse['in_progress_maintenances'][number] => ({
+  ...incident,
+  status: 'maintenance_in_progress',
+  started_at: '2026-01-01T00:00:00Z',
+})
+
 const renderNotices = ({
-  areDatabasesOffline = false,
+  databasesRequest = 'success',
   incidents = ['us-east-1', 'eu-west-1', 'ap-south-1'].map(buildIncident),
   maintenances = [],
 }: {
-  areDatabasesOffline?: boolean
+  databasesRequest?: 'success' | 'error' | 'pending'
   incidents?: StatusPageResponse['ongoing_incidents']
   maintenances?: StatusPageResponse['in_progress_maintenances']
 } = {}) => {
@@ -132,32 +139,23 @@ const renderNotices = ({
       })),
     },
   })
-  const project: ProjectDetail = {
-    ...PROJECT,
-    connectionString: '',
-    db_host: 'localhost',
-    dbVersion: 'supabase-postgres-17.6.1',
-    high_availability: false,
-    id: 1,
-    infra_compute_size: 'small',
-    is_branch_enabled: false,
-    is_physical_backups_enabled: false,
-    organization_id: 1,
-    restUrl: 'https://example.com',
-    subscription_id: 'subscription-1',
-    updated_at: '2026-01-01T00:00:00.000Z',
-  }
-  addAPIMock({ method: 'get', path: '/platform/projects/:ref', response: project })
+  addAPIMock({
+    method: 'get',
+    path: '/platform/projects/:ref',
+    response: createMockProjectDetailResponse({ ref: 'project-a' }),
+  })
   addAPIMock({
     method: 'get',
     path: '/platform/projects/:ref/databases',
-    response: () =>
-      areDatabasesOffline
+    response: async () => {
+      if (databasesRequest === 'pending') await delay('infinite')
+      return databasesRequest === 'error'
         ? HttpResponse.json<APIErrorBody>({ message: 'Unavailable' }, { status: 400 })
         : HttpResponse.json<DatabaseDetail[]>([
             buildDatabase('project-a', 'us-east-1'),
             buildDatabase('project-a-replica', 'eu-west-1'),
-          ]),
+          ])
+    },
   })
   const { result } = customRenderHook(() => useStatusNotices(), {
     profileContext: createMockProfileContext(),
@@ -177,22 +175,21 @@ describe('useStatusNotices on a project page', () => {
     await waitFor(() => expect(getTitles()).toEqual(['Errors in us-east-1', 'Errors in eu-west-1']))
   })
 
-  test('shows a maintenance that reaches the project', async () => {
+  test('shows the maintenance of the project when another region has an incident', async () => {
     const getTitles = renderNotices({
-      incidents: [],
-      maintenances: [
-        {
-          ...buildIncident('us-east-1'),
-          status: 'maintenance_in_progress',
-          started_at: '2026-01-01T00:00:00Z',
-        },
-      ],
+      incidents: [buildIncident('ap-south-1')],
+      maintenances: [toMaintenance(buildIncident('us-east-1'))],
     })
     await waitFor(() => expect(getTitles()).toEqual(['Scheduled maintenance in progress']))
   })
 
+  test('shows the incident of the primary region before the read replicas load', async () => {
+    const getTitles = renderNotices({ databasesRequest: 'pending' })
+    await waitFor(() => expect(getTitles()).toEqual(['Errors in us-east-1']))
+  })
+
   test('shows every incident when the database regions cannot load', async () => {
-    const getTitles = renderNotices({ areDatabasesOffline: true })
+    const getTitles = renderNotices({ databasesRequest: 'error' })
     await waitFor(() => expect(getTitles()).toHaveLength(3))
   })
 })
@@ -215,5 +212,14 @@ describe('useStatusNotices on an organization page', () => {
     route.pattern = '/org/$slug/usage'
     const getTitles = renderNotices({ incidents })
     await waitFor(() => expect(getTitles()).toEqual(['Errors in dashboard']))
+  })
+
+  test('shows the maintenance of the dashboard when only a region has an incident', async () => {
+    route.pattern = '/org/$slug/usage'
+    const getTitles = renderNotices({
+      incidents: [buildIncident('us-east-1')],
+      maintenances: [toMaintenance(DASHBOARD_INCIDENT)],
+    })
+    await waitFor(() => expect(getTitles()).toEqual(['Scheduled maintenance in progress']))
   })
 })
