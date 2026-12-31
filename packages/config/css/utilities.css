@@ -455,6 +455,12 @@
   }
 }
 
+/* the zoom makes an image a button. each zoom button gets the focus-inset ring, with or without a frame */
+img[data-image-zoom]:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+
 @utility image-frame {
   border-radius: var(--radius-lg);
   outline: 1px solid hsl(var(--colors-black) / 0.1);
@@ -463,11 +469,5 @@
   @variant dark {
     border: 3px solid hsl(var(--colors-black) / 0.4);
     outline-color: hsl(var(--colors-white) / 0.08);
-  }
-
-  /* the zoom makes an image focusable, and this outline replaces the browser focus ring */
-  &:focus-visible {
-    outline: 2px solid var(--ring);
-    outline-offset: -2px;
   }
 }
