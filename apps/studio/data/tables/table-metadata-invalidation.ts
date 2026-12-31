@@ -21,6 +21,8 @@ type InvalidateTableMetadataVariables = {
    * saved ones, so a caller whose editor stays open can opt out.
    */
   includeForeignKeys?: boolean
+  /** A drop with cascade also removes foreign keys from tables that referenced the dropped object */
+  cascade?: boolean
 }
 
 export const invalidateTableMetadata = async (
@@ -35,6 +37,7 @@ export const invalidateTableMetadata = async (
     includeRows = false,
     includeLint = false,
     includeForeignKeys = true,
+    cascade = false,
   }: InvalidateTableMetadataVariables
 ) => {
   const schemas = Array.from(new Set([schema, newSchema].filter(Boolean))) as string[]
@@ -70,19 +73,23 @@ export const invalidateTableMetadata = async (
             queryKey: databaseKeys.tableConstraints(projectRef, tableId),
           }),
         ]),
-    ...schemas.flatMap((currentSchema) => [
-      queryClient.invalidateQueries({ queryKey: tableKeys.list(projectRef, currentSchema) }),
-      queryClient.invalidateQueries({
-        queryKey: tableKeys.infiniteListPrefix(projectRef, currentSchema),
-      }),
-      ...(includeForeignKeys
-        ? [
-            queryClient.invalidateQueries({
-              queryKey: databaseKeys.foreignKeyConstraintsPrefix(projectRef, currentSchema),
-            }),
-          ]
-        : []),
-    ]),
+    // Every schema's list, because some lists span all schemas
+    queryClient.invalidateQueries({ queryKey: tableKeys.list(projectRef, undefined) }),
+    ...(includeForeignKeys
+      ? schemas.map((currentSchema) =>
+          queryClient.invalidateQueries({
+            queryKey: databaseKeys.foreignKeyConstraintsPrefix(projectRef, currentSchema),
+          })
+        )
+      : []),
+    ...(cascade
+      ? [
+          queryClient.invalidateQueries({
+            queryKey: databaseKeys.foreignKeyConstraintsPrefix(projectRef),
+          }),
+          queryClient.invalidateQueries({ queryKey: tableEditorKeys.tableEditor(projectRef) }),
+        ]
+      : []),
     ...uniqueTables.flatMap(({ schema, name }) => [
       queryClient.invalidateQueries({ queryKey: tableKeys.retrieve(projectRef, name, schema) }),
     ]),

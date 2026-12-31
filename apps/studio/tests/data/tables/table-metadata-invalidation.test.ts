@@ -1,4 +1,4 @@
-import type { QueryClient } from '@tanstack/react-query'
+import { QueryClient } from '@tanstack/react-query'
 import { describe, expect, test, vi } from 'vitest'
 
 import { databaseKeys } from '@/data/database/keys'
@@ -40,8 +40,7 @@ describe('invalidateTableMetadata', () => {
         tableEditorKeys.tableEditor('project-ref', 1),
         databaseKeys.tableDefinition('project-ref', 1),
         databaseKeys.tableConstraints('project-ref', 1),
-        tableKeys.list('project-ref', 'public'),
-        tableKeys.infiniteListPrefix('project-ref', 'public'),
+        tableKeys.list('project-ref', undefined),
         databaseKeys.foreignKeyConstraintsPrefix('project-ref', 'public'),
         tableKeys.retrieve('project-ref', 'todos', 'public'),
       ])
@@ -68,11 +67,8 @@ describe('invalidateTableMetadata', () => {
 
     expect(queryKeys).toEqual(
       expect.arrayContaining([
-        tableKeys.list('project-ref', 'public'),
-        tableKeys.infiniteListPrefix('project-ref', 'public'),
+        tableKeys.list('project-ref', undefined),
         databaseKeys.foreignKeyConstraintsPrefix('project-ref', 'public'),
-        tableKeys.list('project-ref', 'private'),
-        tableKeys.infiniteListPrefix('project-ref', 'private'),
         databaseKeys.foreignKeyConstraintsPrefix('project-ref', 'private'),
         tableKeys.retrieve('project-ref', 'todos', 'public'),
         tableKeys.retrieve('project-ref', 'tasks', 'private'),
@@ -101,5 +97,39 @@ describe('invalidateTableMetadata', () => {
     expect(queryKeys).not.toContainEqual(databaseKeys.tableDefinition('project-ref', 1))
     expect(queryKeys).not.toContainEqual(databaseKeys.tableConstraints('project-ref', 1))
     expect(queryKeys).not.toContainEqual(tableRowKeys.tableRowsAndCount('project-ref', 1))
+  })
+
+  test('marks table lists spanning every schema stale', async () => {
+    const queryClient = new QueryClient()
+    const keys = [
+      tableKeys.list('project-ref', undefined, { includeColumns: true }),
+      tableKeys.list('project-ref', 'public'),
+      tableKeys.infiniteList('project-ref', 'public', { pageSize: 100 }),
+    ]
+    for (const queryKey of keys) queryClient.setQueryData(queryKey, [])
+
+    await invalidateTableMetadata(queryClient, { projectRef: 'project-ref', schema: 'public' })
+
+    for (const queryKey of keys) {
+      expect(queryClient.getQueryState(queryKey)?.isInvalidated, String(queryKey)).toBe(true)
+    }
+  })
+
+  test('marks referencing tables in other schemas stale after a cascade', async () => {
+    const queryClient = new QueryClient()
+    const foreignKeys = databaseKeys.foreignKeyConstraints('project-ref', 'private')
+    const referencingTable = tableEditorKeys.tableEditor('project-ref', 2)
+    queryClient.setQueryData(foreignKeys, [])
+    queryClient.setQueryData(referencingTable, {})
+
+    await invalidateTableMetadata(queryClient, {
+      projectRef: 'project-ref',
+      schema: 'public',
+      tableId: 1,
+      cascade: true,
+    })
+
+    expect(queryClient.getQueryState(foreignKeys)?.isInvalidated).toBe(true)
+    expect(queryClient.getQueryState(referencingTable)?.isInvalidated).toBe(true)
   })
 })

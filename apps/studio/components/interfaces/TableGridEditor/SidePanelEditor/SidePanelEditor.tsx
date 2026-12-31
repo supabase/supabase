@@ -826,6 +826,13 @@ export const SidePanelEditor = ({
               onTableCreated(table)
             } catch (error) {
               createTableSpan.setAttribute('table.error', 1)
+              // The table can exist even though a later step failed
+              void invalidateTableMetadata(queryClient, {
+                projectRef: project?.ref,
+                schema: payload.schema,
+                tableName: payload.name,
+                includeLint: true,
+              })
               Sentry.captureException(error, {
                 tags: { workflow: 'create-table' },
               })

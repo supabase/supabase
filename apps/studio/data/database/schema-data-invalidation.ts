@@ -7,6 +7,7 @@ import { databaseRoleKeys } from '@/data/database-roles/keys'
 import { databaseKeys } from '@/data/database/keys'
 import { entityTypeKeys } from '@/data/entity-types/keys'
 import { enumeratedTypesKeys } from '@/data/enumerated-types/keys'
+import { isQueryEndpointStatementTimeout } from '@/data/query-client'
 import { tableEditorKeys } from '@/data/table-editor/keys'
 import { tableKeys } from '@/data/tables/keys'
 
@@ -46,6 +47,10 @@ export const refreshSchemaDataOnTabReturn = (queryClient: QueryClient, projectRe
     if (!isFocused) return
 
     getSchemaDataKeys(projectRef).forEach((queryKey) => {
-      void queryClient.invalidateQueries({ queryKey })
+      // Same rule as refetch on focus: a query that timed out shouldn't run again by itself
+      void queryClient.invalidateQueries({
+        queryKey,
+        predicate: (query) => !isQueryEndpointStatementTimeout(query.state.error),
+      })
     })
   })
