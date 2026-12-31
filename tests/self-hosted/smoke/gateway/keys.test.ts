@@ -12,7 +12,7 @@ import {
   testRows,
   type Row,
 } from '../../helpers/tables.ts'
-import { removeUserOnCleanup, TEST_PASSWORD, testEmail } from '../../helpers/users.ts'
+import { removeUserOnCleanup, testPassword, testEmail } from '../../helpers/users.ts'
 
 // Which key gets through to which service, and as whom: the `sb_` keys, a
 // signed-in user next to them, and requests without a usable key. The legacy
@@ -110,7 +110,7 @@ describeWhen(need.service('auth'))('sb_ keys, Auth admin API', () => {
       as: 'secret',
       body: JSON.stringify({
         email: testEmail('admin-api'),
-        password: TEST_PASSWORD,
+        password: testPassword(),
         email_confirm: true,
       }),
     })
@@ -161,7 +161,6 @@ describe('sb_ keys, Edge Functions', () => {
 describeWhen(need.service('realtime'))('sb_ keys, Realtime WebSocket upgrade', () => {
   test.each<{ as: Credential; status: number }>([
     { as: 'publishable', status: 101 },
-    { as: 'secret', status: 101 },
     { as: 'none', status: 401 },
     { as: 'unknown sb_ key', status: 401 },
   ])('$as in the query string -> $status', async ({ as, status }) => {

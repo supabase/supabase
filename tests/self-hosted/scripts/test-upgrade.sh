@@ -66,7 +66,7 @@ docker info >/dev/null 2>&1 || die "Docker does not answer"
 unset COMPOSE_FILE COMPOSE_PROJECT_NAME SUPABASE_REPO_URL \
     SELF_HOSTED_DIR SELF_HOSTED_BASE_URL SELF_HOSTED_DB_HOST SELF_HOSTED_DOCKER \
     SELF_HOSTED_DISRUPTIVE SELF_HOSTED_SLOW SELF_HOSTED_STATE_DIR \
-    SELF_HOSTED_RESULTS_DIR SELF_HOSTED_REALTIME_SOAK_MINUTES
+    SELF_HOSTED_EXPECT_CONFIG SELF_HOSTED_REALTIME_SOAK_MINUTES
 
 # --- the release to start from -----------------------------------------------
 
@@ -203,7 +203,7 @@ run_suite() {
     shift 2
     (
         cd "$root" &&
-            SELF_HOSTED_DIR=$stack SELF_HOSTED_DOCKER=1 SELF_HOSTED_DISRUPTIVE=1 \
+            SELF_HOSTED_DIR=$stack SELF_HOSTED_DISPOSABLE=1 SELF_HOSTED_DOCKER=1 SELF_HOSTED_DISRUPTIVE=1 \
                 SELF_HOSTED_SLOW=$slow_cases SELF_HOSTED_STATE_DIR=$work/state \
                 pnpm "$script" "$@"
     )

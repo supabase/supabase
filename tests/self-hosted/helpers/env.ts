@@ -51,21 +51,14 @@ function resolveBaseUrl(source: string, value: string | undefined): string {
   }
   const url = URL.parse(value.trim())
   // The value is not echoed: a URL can embed credentials.
-  if (url === null) throw new Error(`${source} is not a valid URL`)
+  if (url === null || !['http:', 'https:'].includes(url.protocol)) {
+    throw new Error(`${source} must be an HTTP or HTTPS URL`)
+  }
   if (url.username !== '' || url.password !== '') {
     throw new Error(`${source} must not contain credentials`)
   }
   return (url.origin + url.pathname).replace(/\/+$/, '')
 }
-
-/**
- * The directory that groups write their result files into, from
- * `SELF_HOSTED_RESULTS_DIR`. `undefined` when it is not set: nothing is
- * written then.
- */
-export const resultsDir = process.env.SELF_HOSTED_RESULTS_DIR
-  ? resolve(callerDir, process.env.SELF_HOSTED_RESULTS_DIR)
-  : undefined
 
 /** Where the upgrade tests keep what they wrote, for a later run that reads it back. */
 export const stateDir = process.env.SELF_HOSTED_STATE_DIR

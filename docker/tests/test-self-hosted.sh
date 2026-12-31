@@ -37,14 +37,20 @@ uses_override() {
     return 1
 }
 
-tmp=$(mktemp -d) || exit 1
-random=$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')
-name="sh-check-$(date +%s)-$(printf '%.8s' "$random")"
+random_hex() {
+    hex=$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')
+    [ "${#hex}" = 32 ] || return 1
+    printf '%s' "$hex"
+}
+
+random=$(random_hex) || exit 1
+name="sh-check-$random"
 # The user gets an id chosen here, so it can be removed even when the answer to
 # its creation never arrives.
 user_id=$(echo "$random" | sed 's/^\(.\{8\}\)\(.\{4\}\).\(.\{3\}\).\(.\{3\}\)\(.\{12\}\)$/\1-\2-4\3-8\4-\5/')
 user_email="$name@example.com"
-user_password="Aa1!$random"
+user_password="Aa1!$(random_hex)" || exit 1
+tmp=$(mktemp -d) || exit 1
 # *_left: there may be something to remove. *_made: it was confirmed to exist.
 user_left=0
 user_made=0
@@ -100,7 +106,7 @@ cleanup() {
     if [ "$user_left" = 1 ]; then
         status=$(as_admin -X DELETE "$url/auth/v1/admin/users/$user_id")
         [ "$status" = "200" ] || [ "$user_made" = 0 ] ||
-            echo "Warning: could not remove the user $user_email, remove it in Studio."
+            failed "Remove the user" "HTTP $status" "Remove $user_email in Studio"
     fi
     if [ "$bucket_left" = 1 ]; then
         for object in small.txt large.bin; do
@@ -108,7 +114,7 @@ cleanup() {
         done
         status=$(as_admin -X DELETE "$url/storage/v1/bucket/$name")
         [ "$status" = "200" ] || [ "$bucket_made" = 0 ] ||
-            echo "Warning: could not remove the bucket $name, remove it in Studio."
+            failed "Remove the bucket" "HTTP $status" "Remove $name in Studio"
     fi
     rm -rf "$tmp"
 }
@@ -231,6 +237,7 @@ status=$(as_admin -X POST "$url/auth/v1/admin/users" -H "Content-Type: applicati
     -d "{\"id\":\"$user_id\",\"email\":\"$user_email\",\"password\":\"$user_password\",\"email_confirm\":true}")
 expect "Create a user" 200 "$status" auth
 if [ "$status" != "200" ]; then
+    case $status in 4??) user_left=0 ;; esac
     skipped "Sign in, get the user, delete the user" "there is no user"
 else
     user_made=1
@@ -286,6 +293,7 @@ status=$(as_admin -X POST "$url/storage/v1/bucket" -H "Content-Type: application
     -d "{\"id\":\"$name\",\"name\":\"$name\",\"public\":false}")
 expect "Create a bucket" 200 "$status" storage
 if [ "$status" != "200" ]; then
+    case $status in 4??) bucket_left=0 ;; esac
     skipped "Upload and download" "there is no bucket"
 else
     bucket_made=1
@@ -371,6 +379,8 @@ if [ "$legacy_only" = 0 ] && [ -n "$anon_key" ] && [ -n "$service_role_key" ]; t
         -H "apikey: $service_role_key" -H "Authorization: Bearer $service_role_key")" rest
 fi
 
+cleanup
+trap - EXIT
 echo ""
 echo "=== Results: $pass passed, $fail failed, $skip skipped ==="
 echo ""

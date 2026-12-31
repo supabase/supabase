@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto'
 import type { SupabaseClient } from '@supabase/supabase-js'
 
 import { publishableClient, secretClient } from './clients.ts'
@@ -10,8 +11,11 @@ export interface TestUser {
   password: string
 }
 
-/** A made-up password for throwaway users. */
-export const TEST_PASSWORD = 'sh-test-password-123456'
+export function testPassword(): string {
+  const password = 'Aa1!' + randomBytes(24).toString('hex')
+  addSecret(password)
+  return password
+}
 
 /** An address no other test uses, on a domain reserved for examples. */
 export function testEmail(label: string): string {
@@ -36,14 +40,15 @@ export async function createTestUser(
   options: { keep?: boolean } = {}
 ): Promise<TestUser> {
   const email = testEmail(label)
+  const password = testPassword()
   const { data, error } = await secretClient().auth.admin.createUser({
     email,
-    password: TEST_PASSWORD,
+    password,
     email_confirm: true,
   })
   if (error) throw new Error(`Could not create a test user: ${redact(error.message)}`)
   if (!options.keep) removeUserOnCleanup(data.user.id)
-  return { id: data.user.id, email, password: TEST_PASSWORD }
+  return { id: data.user.id, email, password }
 }
 
 async function signInWith(client: SupabaseClient, user: TestUser): Promise<string> {

@@ -2,6 +2,8 @@ import { expect, test } from 'vitest'
 
 import { parseJson } from '../../helpers/clients.ts'
 import { requireStackVar } from '../../helpers/env.ts'
+import { jwtHeader } from '../../helpers/jwt.ts'
+import { sessionToken } from '../../helpers/users.ts'
 import { describeWhen, need } from '../../helpers/services.ts'
 import { check, REFUSED, send } from '../../helpers/tables.ts'
 
@@ -30,9 +32,12 @@ describeWhen(need.service('auth'))('discovery without a key', () => {
   test('JWKS has the public EC key and no symmetric key', async () => {
     const response = await get('/auth/v1/.well-known/jwks.json')
     expect(response.status).toBe(200)
-    const types = parseJson<{ keys: { kty: string }[] }>(response).keys.map((key) => key.kty)
-    expect(types).toContain('EC')
-    expect(types).not.toContain('oct')
+    const { keys } = parseJson<{ keys: { kty: string; kid?: string }[] }>(response)
+    // Keep key material out of assertion failures.
+    expect(keys.some((key) => key.kty === 'oct' || 'd' in key || 'k' in key)).toBe(false)
+    const { kid } = jwtHeader(await sessionToken())
+    expect(Boolean(kid)).toBe(true)
+    expect(keys.some((key) => key.kty === 'EC' && key.kid === kid)).toBe(true)
   })
 
   // Without an issuer, Auth still answers with 200, but with an empty `issuer`

@@ -32,12 +32,25 @@ async function assertBaseUrlAnswers(
 }
 
 async function inspectStack(project: TestProject): Promise<void> {
+  if (process.env.SELF_HOSTED_DISPOSABLE !== '1') {
+    throw new Error(
+      'Smoke and upgrade tests modify data. Use a disposable stack and set SELF_HOSTED_DISPOSABLE=1.'
+    )
+  }
   // Imported here, not at the top: env.ts reads the stack's .env when it
   // loads, and a missing file should end the run with the message below.
   const { assertCredentials, baseUrl, baseUrlSource, composeFiles, flags, redact, stackDir } =
     await import('./env.ts')
   const { config } = await import('./config.ts')
   const { configDifferences, detectDockerTier } = await import('./docker.ts')
+
+  const expected = process.env.SELF_HOSTED_EXPECT_CONFIG
+  if (expected) {
+    const actual = config.overrides.filter((name) => name !== 'nginx.test').join('-') || 'default'
+    if (actual !== expected) {
+      throw new Error(`Expected the ${expected} config, but COMPOSE_FILE selects ${actual}.`)
+    }
+  }
 
   assertCredentials()
   await assertBaseUrlAnswers(baseUrl, baseUrlSource, redact)

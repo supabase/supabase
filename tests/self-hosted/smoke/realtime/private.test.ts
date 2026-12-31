@@ -159,46 +159,48 @@ describeWhen(need.service('realtime'), need.docker())('private channels', () => 
     )
   })
 
-  test('a broadcast from the database reaches a client', async () => {
-    await psql(
-      `select realtime.send('{"text": "hello"}'::jsonb, 'from-database', '${topic}', true)`
-    )
-    await received(receiver, 'from-database')
-  })
+  test(
+    'database and persisted client broadcasts arrive and replay on a later join',
+    { timeout: 60_000 },
+    async () => {
+      await psql(
+        `select realtime.send('{"text": "hello"}'::jsonb, 'from-database', '${topic}', true)`
+      )
+      await received(receiver, 'from-database')
 
-  test('a persisted broadcast arrives, is stored and is replayed to a later join', async () => {
-    expect(sender.channel.state).toBe('joined')
-    const answer = await sender.channel.send({
-      type: 'broadcast',
-      event: 'stored',
-      payload: { text: 'hello again' },
-      persist: true,
-    })
-    // A refusal comes back as the server's own text.
-    expect(redact(String(answer))).toBe('ok')
-    await received(receiver, 'stored')
+      expect(sender.channel.state).toBe('joined')
+      const answer = await sender.channel.send({
+        type: 'broadcast',
+        event: 'stored',
+        payload: { text: 'hello again' },
+        persist: true,
+      })
+      // A refusal comes back as the server's own text.
+      expect(redact(String(answer))).toBe('ok')
+      await received(receiver, 'stored')
 
-    // Stored messages: the persisted one and the one the database sent. The
-    // plain broadcast is not among them.
-    await waitFor(
-      'the two stored messages',
-      async () => {
-        const events = await psql(
-          `select string_agg(event, ',' order by event) from realtime.messages
+      // Stored messages: the persisted one and the one the database sent. The
+      // plain broadcast is not among them.
+      await waitFor(
+        'the two stored messages',
+        async () => {
+          const events = await psql(
+            `select string_agg(event, ',' order by event) from realtime.messages
              where topic = '${topic}' and extension = 'broadcast'`,
-          { user: 'supabase_admin' }
-        )
-        return events === 'from-database,stored' ? true : undefined
-      },
-      { timeoutMs: DELIVERY_TIMEOUT_MS, intervalMs: 500 }
-    )
+            { user: 'supabase_admin' }
+          )
+          return events === 'from-database,stored' ? true : undefined
+        },
+        { timeoutMs: DELIVERY_TIMEOUT_MS, intervalMs: 500 }
+      )
 
-    const late = await joinPrivate(await userClient('late'), topic, 'late', startedAt)
-    expect(late.joined).toEqual({ status: 'SUBSCRIBED', error: '' })
-    await received(late, 'stored')
-    await received(late, 'from-database')
-    expect(late.broadcasts.map((message) => `${message.event} ${message.replayed}`).sort()).toEqual(
-      ['from-database true', 'stored true']
-    )
-  })
+      const late = await joinPrivate(await userClient('late'), topic, 'late', startedAt)
+      expect(late.joined).toEqual({ status: 'SUBSCRIBED', error: '' })
+      await received(late, 'stored')
+      await received(late, 'from-database')
+      expect(
+        late.broadcasts.map((message) => `${message.event} ${message.replayed}`).sort()
+      ).toEqual(['from-database true', 'stored true'])
+    }
+  )
 })

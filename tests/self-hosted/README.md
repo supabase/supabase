@@ -6,7 +6,7 @@ A Vitest suite for the self-hosted stack in [`docker/`](../../docker). It has th
 - **static** checks the files of `docker/` themselves (compose files, `.env.example`, `update.sh`, the gateway and proxy config) and needs no stack.
 - **upgrade** writes data before an update of a stack and reads it back after.
 
-The tests never start, stop or reconfigure a stack. You start one and point the suite at it, so the same tests run against a CI stack, a stack on your machine or a remote server. The two scripts in [`scripts/`](scripts) do set a stack up: `test-upgrade.sh` starts one of its own, and `setup-proxy.sh` changes a test stack.
+**Use a disposable stack for smoke and upgrade tests.** The suite creates users and data, changes database policies and can restart containers. Use fresh keys and volumes. For a basic check on a running installation, use [the shell check](../../docker/tests/test-self-hosted.sh).
 
 The code is the reference for what is tested and how: test names say what a file covers, and helpers are documented where they are defined. This file holds how to run the suite and the rules that the code can't state.
 
@@ -17,7 +17,7 @@ You need Docker, the Node.js version in [`.nvmrc`](../../.nvmrc) and pnpm.
 ### Smoke tests
 
 ```sh
-# 1. Start a stack (skip this if one is running)
+# 1. Start a fresh stack in a clean checkout with no existing .env or volumes
 cd docker
 cp .env.example .env
 sh utils/generate-keys.sh --update-env
@@ -28,6 +28,7 @@ cd ..
 
 # 2. Run the suite against it
 pnpm install
+export SELF_HOSTED_DISPOSABLE=1
 pnpm test:self-hosted:smoke
 pnpm test:self-hosted:smoke health                  # one file
 pnpm test:self-hosted:smoke -t 'Studio dashboard'   # tests by name
@@ -55,18 +56,20 @@ sh tests/self-hosted/scripts/test-upgrade.sh
 To run the steps yourself, around an update of a stack you started:
 
 ```sh
-export SELF_HOSTED_STATE_DIR=/tmp/upgrade-state
+export SELF_HOSTED_DISPOSABLE=1
+export SELF_HOSTED_STATE_DIR="$(mktemp -d)"
 pnpm test:self-hosted:upgrade seed      # before the update
 pnpm test:self-hosted:upgrade verify    # after it, any number of times
 pnpm test:self-hosted:upgrade cleanup   # deletes the data and the saved state
 ```
 
-The saved state holds a signed URL, valid for a day, and two made-up passwords. Keep it out of logs and artifacts.
+The saved state holds a signed URL, valid for a day, and two random passwords. Keep it out of logs and artifacts. The suite uses the database password to authenticate the saved state. Keep that password unchanged through cleanup.
 
 ### Behind Caddy or nginx
 
 ```sh
 sh tests/self-hosted/scripts/setup-proxy.sh caddy   # or nginx
+export SELF_HOSTED_DISPOSABLE=1
 export NODE_EXTRA_CA_CERTS=...                      # the line the script prints
 pnpm test:self-hosted:smoke
 (cd docker && CURL_CA_BUNDLE="$NODE_EXTRA_CA_CERTS" sh tests/test-self-hosted.sh)
@@ -86,7 +89,8 @@ Everything the suite knows about a stack comes from the stack's `.env` and from 
 | `SELF_HOSTED_DOCKER`                | `0` turns the Docker tier off. `1` requires it: the run fails at the start when Docker or the stack's containers are missing. The static tests read it too        | detected                                                                   |
 | `SELF_HOSTED_DISRUPTIVE`            | `1` enables tests that restart a container or end a service                                                                                                       | off                                                                        |
 | `SELF_HOSTED_SLOW`                  | `1` enables cases that take longer than about 30 seconds                                                                                                          | off                                                                        |
-| `SELF_HOSTED_RESULTS_DIR`           | A directory for result files, to compare two runs. The image transformation group writes `render.tsv` into it                                                     | unset: nothing is written                                                  |
+| `SELF_HOSTED_DISPOSABLE`            | Set to `1` to confirm the smoke or upgrade target can be modified and discarded                                                                                   | off                                                                        |
+| `SELF_HOSTED_EXPECT_CONFIG`         | CI smoke jobs check the requested configuration and fail on startup restarts                                                                                      | unset                                                                      |
 | `SELF_HOSTED_STATE_DIR`             | Upgrade tests. The directory that keeps what `upgrade/seed` wrote until `upgrade/cleanup`                                                                         | unset: the upgrade tests are skipped                                       |
 | `SELF_HOSTED_REALTIME_SOAK_MINUTES` | After the Postgres Changes check, keep writing a row a second for this many minutes, and fail when one doesn't arrive                                             | unset: no soak                                                             |
 | `SELF_HOSTED_<NAME>_TAG`            | Static tests. Check a config with another tag of its image, for example before a bump. `<NAME>` is `ENVOY`, `KONG`, `NGINX`, `CADDY` or `VECTOR`                  | the tag in the compose file                                                |
@@ -119,14 +123,14 @@ smoke/      tests against a running stack, one file or directory per area
 static/     tests of the files in docker/, without a stack
 upgrade/    seed, verify and cleanup, with an update of the stack in between
 scripts/    setup-proxy.sh and test-upgrade.sh
-fixtures/   source images for the image transformation cases, and the script that makes them
+fixtures/   source images for the image transformation cases
 ```
 
 ## Rules
 
 ### Keys
 
-Tests use the `sb_` keys: `publishableClient()` and `secretClient()`. An `sb_` key is sent in the `apikey` header only. The legacy JWT keys are for compatibility cases, which say `legacy` in their name, and are sent as `apikey` plus `Authorization: Bearer`.
+Use `publishableClient()` for ordinary requests. Reserve `secretClient()` for administrative operations and tests that explicitly check privileged access. Keep privileged keys out of URLs. The legacy JWT keys are for compatibility cases, which say `legacy` in their name, and are sent as `apikey` plus `Authorization: Bearer`.
 
 ### Gateway checks are rows in a table
 
@@ -149,7 +153,7 @@ When a status code or a header is the contract (routing, auth, CORS), use `gatew
 - Don't change a setting or data that the test didn't create.
 - A test that restarts a container or interrupts a service needs `need.disruptive()`, goes last in its file, and waits until the service answers again before it returns.
 - With the Docker tier, every file fails when Docker restarted a container while it ran: a process that ended and came back answers again, and only the restart count tells. A test that causes a restart on purpose announces it with `expectRestart()`.
-- The Postgres Changes group adds a table to the `supabase_realtime` publication and removes it, and Realtime then subscribes every Postgres Changes client again. Keep that in mind before you run it against a stack that serves real users.
+- The Postgres Changes group adds a table to the `supabase_realtime` publication and removes it, and Realtime then subscribes every Postgres Changes client again. Use a disposable stack even when disruptive checks are off.
 
 ### No secrets in the output
 

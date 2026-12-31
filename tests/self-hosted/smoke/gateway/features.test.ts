@@ -10,7 +10,7 @@ import { send } from '../../helpers/tables.ts'
 import {
   createTestUser,
   removeUserOnCleanup,
-  TEST_PASSWORD,
+  testPassword,
   testEmail,
 } from '../../helpers/users.ts'
 
@@ -49,7 +49,7 @@ describeWhen(need.service('auth'))('Auth user lifecycle', () => {
     async () => {
       const { data, error } = await publishableClient().auth.signUp({
         email: testEmail('signup'),
-        password: TEST_PASSWORD,
+        password: testPassword(),
       })
       if (data.user) removeUserOnCleanup(data.user.id)
       expect(message(error)).toBeNull()
@@ -65,7 +65,7 @@ describeWhen(need.service('auth'))('Auth user lifecycle', () => {
       setting: 'ENABLE_PHONE_SIGNUP',
       // A number from the range that is reserved for fiction.
       signUp: () =>
-        publishableClient().auth.signUp({ phone: '+12025550123', password: TEST_PASSWORD }),
+        publishableClient().auth.signUp({ phone: '+12025550123', password: testPassword() }),
       refusal: { status: 400, code: 'phone_provider_disabled' },
     },
     {
@@ -137,7 +137,11 @@ describeWhen(need.service('rest'))('GraphQL', () => {
       body: '{"query":"{ __typename }"}',
     })
     expect(response.status).toBe(200)
-    const result = parseJson<{ data?: unknown; errors?: unknown[] }>(response)
-    expect(result.data !== undefined || result.errors !== undefined).toBe(true)
+    const result = parseJson<{ data?: { __typename?: string }; errors?: unknown[] }>(response)
+    if (result.errors !== undefined) {
+      expect(result.errors).toEqual([{ message: 'pg_graphql extension is not enabled.' }])
+    } else {
+      expect(result.data?.__typename).toBe('Query')
+    }
   })
 })

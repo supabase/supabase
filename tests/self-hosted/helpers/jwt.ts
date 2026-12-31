@@ -31,8 +31,8 @@ export function mintHs256(role: string, options: Hs256Options = {}): string {
   return token
 }
 
-/** The `alg` in the header of a token. The signature is not verified. */
-export function jwtAlgorithm(token: string): string {
+/** Reads the session header without verifying the signature. */
+export function jwtHeader(token: string): { alg?: string; kid?: string } {
   const header = Buffer.from(token.split('.')[0] ?? '', 'base64url').toString()
-  return String((JSON.parse(header) as { alg?: unknown }).alg)
+  return JSON.parse(header)
 }

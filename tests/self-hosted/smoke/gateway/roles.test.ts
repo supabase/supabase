@@ -4,7 +4,7 @@ import { parseJson } from '../../helpers/clients.ts'
 import type { Credential } from '../../helpers/credentials.ts'
 import { psql } from '../../helpers/docker.ts'
 import { stackVar } from '../../helpers/env.ts'
-import { jwtAlgorithm } from '../../helpers/jwt.ts'
+import { jwtHeader } from '../../helpers/jwt.ts'
 import { onCleanup, uniqueSqlName } from '../../helpers/names.ts'
 import { waitFor } from '../../helpers/ready.ts'
 import { describeWhen, need, testWhen } from '../../helpers/services.ts'
@@ -16,7 +16,7 @@ import { sessionToken } from '../../helpers/users.ts'
 
 describe('signing keys', () => {
   testWhen(need.service('auth'))('Auth signs a session with the asymmetric key', async () => {
-    expect(jwtAlgorithm(await sessionToken())).toBe('ES256')
+    expect(jwtHeader(await sessionToken()).alg).toBe('ES256')
   })
 
   // `JWT_KEYS` holds the key pair. Its content never goes into a message.

@@ -138,6 +138,8 @@ jobs:
 
       - name: Run the test suite
         env:
+          SELF_HOSTED_DISPOSABLE: '1'
+          SELF_HOSTED_EXPECT_CONFIG: ${{ matrix.config }}
           # Tests that restart a container run in one config only
           SELF_HOSTED_DISRUPTIVE: ${{ matrix.config == 'default' && '1' || '0' }}
         run: pnpm test:self-hosted:smoke

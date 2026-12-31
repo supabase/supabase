@@ -34,6 +34,7 @@ export async function waitFor<T>(
 interface Upstream {
   name: string
   path: string
+  redirect?: 'follow'
   headers: () => Record<string, string>
 }
 
@@ -41,28 +42,37 @@ interface Upstream {
 // gateway accepts, so the answer comes from the service behind it, not from
 // the gateway's own auth check.
 const UPSTREAMS: Upstream[] = [
-  { name: 'auth', path: '/auth/v1/health', headers: () => apiKeyHeaders(keys.secret) },
+  { name: 'auth', path: '/auth/v1/health', headers: () => apiKeyHeaders(keys.publishable) },
   { name: 'rest', path: '/rest/v1/', headers: () => apiKeyHeaders(keys.secret) },
-  { name: 'realtime', path: '/realtime/v1/api/ping', headers: () => apiKeyHeaders(keys.secret) },
-  { name: 'storage', path: '/storage/v1/status', headers: () => apiKeyHeaders(keys.secret) },
-  { name: 'functions', path: '/functions/v1/hello', headers: () => apiKeyHeaders(keys.secret) },
+  {
+    name: 'realtime',
+    path: '/realtime/v1/api/ping',
+    headers: () => apiKeyHeaders(keys.publishable),
+  },
+  { name: 'storage', path: '/storage/v1/status', headers: () => apiKeyHeaders(keys.publishable) },
+  {
+    name: 'functions',
+    path: '/functions/v1/hello',
+    headers: () => apiKeyHeaders(keys.publishable),
+  },
   // Caddy and nginx have no route to pg-meta: the path would reach Studio.
   ...(proxy() === null
     ? [{ name: 'meta', path: '/pg/schemas', headers: () => apiKeyHeaders(keys.secret) }]
     : []),
-  { name: 'studio', path: '/', headers: dashboardAuthHeaders },
+  { name: 'studio', path: '/', redirect: 'follow', headers: dashboardAuthHeaders },
 ]
-
-// What a gateway answers while it cannot reach an upstream.
-const UNAVAILABLE = [502, 503, 504]
 
 /** Returns `null` when the upstream answered, or a short note on what happened instead. */
 async function probe(upstream: Upstream): Promise<string | null> {
   // Outside the try: a missing key is a setup error, not an upstream to wait for.
   const headers = upstream.headers()
   try {
-    const response = await gatewayFetch(upstream.path, { headers, timeoutMs: 10_000 })
-    return UNAVAILABLE.includes(response.status) ? `status ${response.status}` : null
+    const response = await gatewayFetch(upstream.path, {
+      headers,
+      redirect: upstream.redirect,
+      timeoutMs: 10_000,
+    })
+    return response.status === 200 ? null : `status ${response.status}`
   } catch (error) {
     return describeError(error)
   }

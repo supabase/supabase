@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 
 import { dashboardAuthHeaders, gatewayFetch } from '../helpers/clients.ts'
-import { declaredServices, stackContainers } from '../helpers/docker.ts'
+import { composeOrThrow, declaredServices, stackContainers } from '../helpers/docker.ts'
 import { waitForGateway } from '../helpers/ready.ts'
 import { config, need, testWhen } from '../helpers/services.ts'
 
@@ -40,6 +40,11 @@ describe('containers', () => {
         // The container of a finished one-shot service may have been pruned.
         if (service.staysUp) problems.push(`${service.name}: no container`)
       } else if (container.state === 'running') {
+        // Matrix jobs always start with new containers. Reused stacks can
+        // have restarts from earlier tests or upgrades.
+        if (process.env.SELF_HOSTED_EXPECT_CONFIG && container.restarts > 0) {
+          problems.push(`${service.name}: ${container.restarts} restarts during startup`)
+        }
         // An empty health status means the service defines no health check.
         if (container.health !== '' && container.health !== 'healthy') {
           problems.push(`${service.name}: health is ${container.health}`)
@@ -51,6 +56,22 @@ describe('containers', () => {
 
     expect(problems).toEqual([])
   })
+
+  testWhen(need.docker(), need.service('storage'))(
+    'Storage uses the configured backend',
+    async () => {
+      const backend = config.storageBackend
+      const names = ['STORAGE_BACKEND']
+      if (backend !== 'file') names.push('GLOBAL_S3_ENDPOINT')
+      const values = await composeOrThrow(['exec', '-T', 'storage', 'printenv', ...names])
+      const [driver, endpoint] = values.trim().split('\n')
+      expect(driver).toBe(backend === 'file' ? 'file' : 's3')
+      if (backend !== 'file') {
+        // Avoid printing an endpoint that could contain credentials.
+        expect(endpoint === `http://${backend}:9000`).toBe(true)
+      }
+    }
+  )
 
   // Skips and gateway-specific expectations rely on the service list that
   // helpers/config.ts derives from COMPOSE_FILE. This keeps that table in
