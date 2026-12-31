@@ -112,17 +112,12 @@ const CARD_GAP = 24
 
 const RESOURCES_LABEL = 'Resources'
 
-const REFERENCE_LABEL = 'Reference'
-
 // the redesign changes these product icons in the sidebar only
 const SIDEBAR_ICONS: Partial<Record<string, LucideIcon>> = {
   'getting-started': CircleChevronRight,
   auth: Lock,
   realtime: MousePointerClick,
 }
-
-const isLabelSection = (section: DropdownMenuItem) =>
-  section.label === 'Products' || section.label === REFERENCE_LABEL
 
 const getGroupItems = (group: DropdownMenuItem) => (group.menuItems ?? []).flat().filter(isEnabled)
 
@@ -170,8 +165,8 @@ const getPageStack = ({
   // most reference pages show their nav in the right rail, so the root list is their deepest level
   if (!activeItem || (isReferencePage && !activeItem.hasPageNav)) return [SECTIONS_LEVEL]
   const productLevel: SidebarLevel = { kind: 'product', item: activeItem }
-  // start has no section list of its own, and the root list already shows the label sections
-  if (!activeGroup || isLabelSection(activeGroup)) return [SECTIONS_LEVEL, productLevel]
+  // start has no section list of its own, and the root list already shows the open sections
+  if (!activeGroup || activeGroup.isOpenInSidebar) return [SECTIONS_LEVEL, productLevel]
   return [SECTIONS_LEVEL, { kind: 'section', section: activeGroup }, productLevel]
 }
 
@@ -445,8 +440,8 @@ const SectionsView = () => {
   const { listSections } = useSidebarSections()
   const { pathname, onLevelOpen } = useDocsSidebarNav()
   // a row under a label reads as part of its group, so the rows with no label come first
-  const rowSections = listSections.filter((section) => !isLabelSection(section))
-  const labelSections = listSections.filter(isLabelSection)
+  const rowSections = listSections.filter((section) => !section.isOpenInSidebar)
+  const openSections = listSections.filter((section) => section.isOpenInSidebar)
   const [cardPlace, setCardPlace] = useState({ top: 0, left: 0 })
   const handleSectionEnter = (event: SyntheticEvent<HTMLLIElement>) => {
     const { top, right } = event.currentTarget.getBoundingClientRect()
@@ -507,7 +502,7 @@ const SectionsView = () => {
                 </NavigationMenu.Item>
               )
             )}
-            {labelSections.map((section) => (
+            {openSections.map((section) => (
               <li key={section.label} className="flex flex-col gap-1">
                 <SidebarGroupLabel className="pt-6 pb-1.5">{section.label}</SidebarGroupLabel>
                 <GroupView group={section} />
@@ -614,7 +609,7 @@ const GroupView = ({ group }: GroupViewProps) => {
         {getGroupItems(group).map((item) => {
           if (!item.href) {
             // the reference list has one heading, and the label above already names it
-            if (group.label === REFERENCE_LABEL) return null
+            if (group.isOpenInSidebar) return null
             return (
               <li key={`${group.label}-${item.label}`} className="mt-1 mb-1 first:mt-0 first:pt-2">
                 <SidebarGroupLabel className="pb-0.5">{item.label}</SidebarGroupLabel>
@@ -624,7 +619,7 @@ const GroupView = ({ group }: GroupViewProps) => {
           // products can share a path prefix, so only the product of this page is current
           const isActive = item === activeItem
           // the hover card animates its height, so a scroll into view can shift its rows
-          const currentRowRef = isActive && isLabelSection(group) ? scrollIntoViewRef : undefined
+          const currentRowRef = isActive && group.isOpenInSidebar ? scrollIntoViewRef : undefined
           // reference libraries share the level names but have no guide tree to open
           const hasGuideTree = isMenu(
             item.level ? (NavItems as Record<string, unknown>)[item.level] : undefined
