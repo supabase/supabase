@@ -6,7 +6,7 @@ A Vitest suite for the self-hosted stack in [`docker/`](../../docker). It has th
 - **static** checks the files of `docker/` themselves (compose files, `.env.example`, `update.sh`, the gateway and proxy config) and needs no stack.
 - **upgrade** writes data before an update of a stack and reads it back after.
 
-**Use a disposable stack for smoke and upgrade tests.** The suite creates users and data, changes database policies and can restart containers. Use fresh keys and volumes. For a basic check on a running installation, use [the shell check](../../docker/tests/test-self-hosted.sh).
+**Use a disposable stack for smoke and upgrade tests.** The suite creates users and data, changes database policies and can restart containers. Use fresh keys and volumes. A run stops at the start unless `SELF_HOSTED_DISPOSABLE=1` confirms that. For a basic check on a running installation, use [the user check](../../docker/tests/test-self-hosted.sh).
 
 The code is the reference for what is tested and how: test names say what a file covers, and helpers are documented where they are defined. This file holds how to run the suite and the rules that the code can't state.
 
@@ -51,7 +51,7 @@ They take about 30 seconds. They need Docker and the tools that the scripts in `
 sh tests/self-hosted/scripts/test-upgrade.sh
 ```
 
-[`scripts/test-upgrade.sh`](scripts/test-upgrade.sh) starts the previous release in a stack of its own, updates it with that release's `update.sh` to the `docker/` of your checkout, and checks the result with the suite and the user check. Stop any other self-hosted stack on the host first: container names and host ports are fixed, and the script refuses to start next to one. It takes about three minutes with the images at hand. Its header lists the options.
+[`scripts/test-upgrade.sh`](scripts/test-upgrade.sh) starts the previous release in a stack of its own, updates it with that release's `update.sh` to the `docker/` of your checkout, and checks that the update arrived (the version that `update.sh` recorded and the image of every container). Then it checks the result with the suite, the container log check and the user check. Stop any other self-hosted stack on the host first: container names and host ports are fixed, and the script refuses to start next to one. It takes about three minutes with the images at hand. Its header lists the options.
 
 To run the steps yourself, around an update of a stack you started:
 
@@ -63,7 +63,7 @@ pnpm test:self-hosted:upgrade verify    # after it, any number of times
 pnpm test:self-hosted:upgrade cleanup   # deletes the data and the saved state
 ```
 
-The saved state holds a signed URL, valid for a day, and two random passwords. Keep it out of logs and artifacts. The suite uses the database password to authenticate the saved state. Keep that password unchanged through cleanup.
+The saved state holds a signed URL, valid for a day, and two random passwords. Keep it out of logs and artifacts. It is signed with the `POSTGRES_PASSWORD` in the stack's `.env`, so `verify` and `cleanup` refuse a file that was changed, or that was written for a stack with another password. Don't change that password between `seed` and `cleanup`.
 
 ### Behind Caddy or nginx
 
@@ -89,11 +89,16 @@ Everything the suite knows about a stack comes from the stack's `.env` and from 
 | `SELF_HOSTED_DOCKER`                | `0` turns the Docker tier off. `1` requires it: the run fails at the start when Docker or the stack's containers are missing. The static tests read it too        | detected                                                                   |
 | `SELF_HOSTED_DISRUPTIVE`            | `1` enables tests that restart a container or end a service                                                                                                       | off                                                                        |
 | `SELF_HOSTED_SLOW`                  | `1` enables cases that take longer than about 30 seconds                                                                                                          | off                                                                        |
-| `SELF_HOSTED_DISPOSABLE`            | Set to `1` to confirm the smoke or upgrade target can be modified and discarded                                                                                   | off                                                                        |
-| `SELF_HOSTED_EXPECT_CONFIG`         | CI smoke jobs check the requested configuration and fail on startup restarts                                                                                      | unset                                                                      |
+| `SELF_HOSTED_DISPOSABLE`            | `1` confirms that the stack can be changed and thrown away. Without it, the smoke and upgrade tests stop at the start. The static tests don't read it             | unset: the run stops                                                       |
+| `SELF_HOSTED_EXPECT_CONFIG`         | The config that a stack that was just started should have, such as `logs` or `kong-rustfs`. The CI smoke jobs set it. See below the table                         | unset: neither check                                                       |
 | `SELF_HOSTED_STATE_DIR`             | Upgrade tests. The directory that keeps what `upgrade/seed` wrote until `upgrade/cleanup`                                                                         | unset: the upgrade tests are skipped                                       |
 | `SELF_HOSTED_REALTIME_SOAK_MINUTES` | After the Postgres Changes check, keep writing a row a second for this many minutes, and fail when one doesn't arrive                                             | unset: no soak                                                             |
 | `SELF_HOSTED_<NAME>_TAG`            | Static tests. Check a config with another tag of its image, for example before a bump. `<NAME>` is `ENVOY`, `KONG`, `NGINX`, `CADDY` or `VECTOR`                  | the tag in the compose file                                                |
+
+`SELF_HOSTED_EXPECT_CONFIG` is `default`, or the names of the stack's override files in the order of `COMPOSE_FILE`, joined with `-`. It does two things:
+
+- The run stops at the start when `COMPOSE_FILE` selects another config, so a job for the `logs` config can't pass on a stack that doesn't have it.
+- The health group fails when a container has restarted already. On a stack that was just started, that is a service that ended during the start. Leave the variable unset for a stack that has been running: a restart there can be an old one.
 
 The smoke and upgrade tests need four things from the stack's `.env`:
 
@@ -106,7 +111,7 @@ The smoke and upgrade tests need four things from the stack's `.env`:
 
 - **Black-box.** Needs the base URL and the stack's `.env`. Works against a remote stack when you have a copy of its `.env`.
 - **Docker tier.** Needs Docker on this host, with the stack's containers and directory: container state, logs, SQL in the database container, throwaway Edge Functions. On when they are found.
-- **Disruptive.** Restarts a container or ends the process of a service. Off unless `SELF_HOSTED_DISRUPTIVE=1`. Never set it for a stack that serves real users.
+- **Disruptive.** Restarts a container or ends the process of a service. Off unless `SELF_HOSTED_DISRUPTIVE=1`.
 - **Slow.** Off unless `SELF_HOSTED_SLOW=1`.
 
 A test that cannot run is skipped, never failed, and the reason is part of its reported name:
@@ -176,6 +181,8 @@ describeWhen(need.service('analytics'))('logs', () => {
 ```
 
 The body of a skipped `describeWhen()` still runs when Vitest collects the file. Keep lookups that can throw in a config the group skips in inside tests and hooks.
+
+The same holds inside a test. A check that only some configs can make is a test of its own, not an `if` in another one, so that it shows as skipped where it can't run. When several tests look at the result of the same steps, the steps run once in `beforeAll` and each test checks one part of what they saw, as in [`smoke/storage/deletes.test.ts`](smoke/storage/deletes.test.ts). A test then also passes when it runs alone.
 
 ### One file at a time, no retries
 
