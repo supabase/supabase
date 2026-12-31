@@ -78,3 +78,39 @@ describe('getDatabaseReportSummary', () => {
     ).toEqual({ cpu: 0, memory: undefined, disk: undefined, connections: undefined })
   })
 })
+
+describe('undo log disk accounting', () => {
+  const values = {
+    disk_fs_used_system: '100',
+    disk_fs_used_wal: '50',
+    pg_database_size: '250',
+    disk_fs_size: '1000',
+  }
+  const series = Object.fromEntries(
+    Object.entries(values).map(([attribute, value]) => [attribute, metadata(Number(value))])
+  )
+
+  it('adds undo once across the selected period, including history before export began', () => {
+    const response = {
+      series: { ...series, orioledb_undo_size: metadata(100) },
+      data: [
+        { period_start: '2026-12-08T07:00:00Z', values },
+        { period_start: '2026-12-08T07:05:00Z', values: { ...values, orioledb_undo_size: '100' } },
+        { period_start: '2026-12-08T07:10:00Z', values: { avg_cpu_usage: '20' } },
+      ],
+    }
+    expect(getDatabaseReportSummary(response, true).disk).toBe(45)
+    expect(getDatabaseReportSummary(response).disk).toBe(40)
+  })
+
+  it('keeps disk usage available before undo export and distinguishes an explicit failure', () => {
+    const response = { series, data: [{ period_start: '2026-12-08T07:00:00Z', values }] }
+    expect(getDatabaseReportSummary(response, true).disk).toBe(40)
+    expect(
+      getDatabaseReportSummary(
+        { ...response, errors: { orioledb_undo_size: { message: 'Unavailable' } } },
+        true
+      ).disk
+    ).toBeUndefined()
+  })
+})

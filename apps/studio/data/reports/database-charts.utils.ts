@@ -1,4 +1,7 @@
 import type { Datum } from '@/components/ui/Charts/Charts.types'
+import type { Project } from '@/data/projects/project-detail-query'
+import { resolveHighAvailability } from '@/hooks/misc/useHighAvailability.constants'
+import type { OrioleDbReleaseStage } from '@/hooks/misc/useSelectedProject.utils'
 
 const SWAP_BYTES = 1024 ** 3
 
@@ -33,4 +36,13 @@ export function getMemoryCommitmentRanges(
 
     return [lower, upper]
   })
+}
+
+export function canRequestUndoLogSize(
+  project: Pick<Project, 'ref' | 'high_availability'> | undefined,
+  releaseStage: OrioleDbReleaseStage | undefined,
+  selectedDatabaseId: string | undefined
+) {
+  const isPrimary = !selectedDatabaseId || selectedDatabaseId === project?.ref
+  return !!project && releaseStage === 'beta' && isPrimary && !resolveHighAvailability(project)
 }

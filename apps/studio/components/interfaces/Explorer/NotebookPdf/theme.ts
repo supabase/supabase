@@ -2,7 +2,7 @@ import { StyleSheet } from '@react-pdf/renderer'
 
 /**
  * Hardcoded light-mode values resolved from the dashboard's theme (packages/ui/build/css/themes/light.css,
- * styles/grid.css, MonacoThemeProvider.tsx) — react-pdf can't consume CSS variables, so these are the
+ * styles/grid.css, CodeEditor.theme.ts) — react-pdf can't consume CSS variables, so these are the
  * concrete equivalents of `--background`/`--foreground`/`--muted-foreground`/`--border`/brand green.
  */
 export const pdfColors = {

@@ -1,7 +1,6 @@
 import { PermissionAction } from '@supabase/shared-types/out/constants'
 import { useIntersectionObserver } from '@uidotdev/usehooks'
 import { useParams } from 'common'
-import { useQueryState } from 'nuqs'
 import { Fragment, useEffect, useMemo, useRef } from 'react'
 import { Card, cn, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from 'ui'
 import {
@@ -18,7 +17,10 @@ import { OAuthAppsAuthorizedRow } from './OAuthAppsAuthorizedRow'
 import { AlertError } from '@/components/ui/AlertError'
 import { NoPermission } from '@/components/ui/NoPermission'
 import { useOAuthApprovalsQuery } from '@/data/oauth-apps/oauth-apps-approvals-query'
+import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
 import { useAsyncCheckPermissions } from '@/hooks/misc/useCheckPermissions'
+
+const { useQueryState } = createQueryHooks('/_app/org/$slug/apps')
 
 export const OAuthAppsAuthorizedList = () => {
   const { slug } = useParams()

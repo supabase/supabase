@@ -1,4 +1,3 @@
-import { cn } from '@graphiql/react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { getRouteApi, Link, linkOptions, useNavigate } from '@tanstack/react-router'
 import { useFeatureFlags } from 'common'
@@ -8,6 +7,7 @@ import {
   Button,
   Card,
   CardContent,
+  cn,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,

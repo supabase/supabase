@@ -19,24 +19,33 @@ criteria, and MSW gotchas.
 ## Rendering Components, Hooks, and Routes
 
 Use `customRender` and `customRenderHook` from `@/tests/lib/custom-render`
-(wraps `QueryClientProvider`, `TooltipProvider`, `NuqsTestingAdapter`, and
-TanStack Router memory history):
+(wraps `QueryClientProvider`, `TooltipProvider`, and TanStack Router memory
+history, defaulting to `initialUrl = '/project/default'` on a parameterized
+`/project/$ref`, `/_app/org/$slug`, `/new/$slug`, and `/` route tree):
 
 ```tsx
 import { customRender, customRenderHook } from '@/tests/lib/custom-render'
 import { createMockProfileContext } from '@/tests/lib/profile-helpers'
 
 customRender(<MyComponent />, {
-  initialUrl: '/project/default/issues',
-  nuqs: { searchParams: { search: 'hello' } },
+  initialUrl: '/project/default/issues?search=hello',
+  routeId: '/project/$ref/issues',
+  searchValidator: myRouteSearchSchema,
   profileContext: createMockProfileContext(),
 })
 
 customRenderHook(() => useMyHook())
 ```
 
-To mount a TanStack Start file route that reads `Route.useParams()`, use
-`renderRoute` from `@/tests/lib/route-render`.
+Pass `routeId` (the route's file-route ID) when a component calls strict
+`getRouteApi(from).useSearch()` or `useParams({ from })` for a leaf route, and
+`searchValidator` (a raw `z.object(...)` schema built with `@/lib/search-params`)
+or `searchMiddlewares` when testing validated search params or default stripping.
+
+To mount a TanStack Start file route that reads `Route.useParams()` or
+`Route.useSearch()`, use `renderRoute` from `@/tests/lib/route-render` (pass
+`parentSearch` keyed by ancestor route ID — including `'__root__'` — when the
+route inherits ancestor `validateSearch` or `search.middlewares`).
 
 ## Mocking API Requests with MSW
 

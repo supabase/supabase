@@ -1,17 +1,13 @@
 import { useQuery } from '@tanstack/react-query'
 import { useParams } from 'common'
 import { UseFormReturn } from 'react-hook-form'
-import { useWatch } from 'ui'
+import { SheetSection, useWatch } from 'ui'
+import { FormItemLayout } from 'ui-patterns/form/FormItemLayout/FormItemLayout'
 import { KeyValueFieldArray } from 'ui-patterns/form/KeyValueFieldArray/KeyValueFieldArray'
 
 import { WebhookFormValues } from './EditHookPanel.constants'
 import { buildEdgeFunctionHeaderAddActions } from '@/components/interfaces/Functions/httpHeaderAddActions'
 import { ApiKeysAccessNote } from '@/components/ui/ApiKeysAccessNote'
-import {
-  FormSection,
-  FormSectionContent,
-  FormSectionLabel,
-} from '@/components/ui/Forms/FormSection'
 import { getKeys, revealedApiKeysQueryOptions } from '@/data/api-keys/api-keys-query'
 import { useGrant } from '@/lib/grants'
 import { uuidv4 } from '@/lib/helpers'
@@ -43,28 +39,28 @@ export const HTTPHeaders = ({ form }: HTTPHeadersProps) => {
       : []
 
   return (
-    <FormSection
-      header={<FormSectionLabel className="lg:col-span-4!">HTTP Headers</FormSectionLabel>}
-    >
-      <FormSectionContent loading={false} className="lg:col-span-8!">
-        <KeyValueFieldArray
-          control={form.control}
-          name="httpHeaders"
-          keyFieldName="name"
-          valueFieldName="value"
-          createEmptyRow={() => ({ id: uuidv4(), name: '', value: '' })}
-          keyPlaceholder="Header name"
-          valuePlaceholder="Header value"
-          addLabel="Add header"
-          addActions={addActions}
-        />
-        {functionType === 'supabase_function' && (
-          <ApiKeysAccessNote
-            grant={apiKeysGrant}
-            fallback="The Authorization header uses a placeholder you can replace."
+    <SheetSection>
+      <FormItemLayout isReactForm={false} layout="horizontal" label="HTTP headers">
+        <div className="flex flex-col gap-y-4">
+          <KeyValueFieldArray
+            control={form.control}
+            name="httpHeaders"
+            keyFieldName="name"
+            valueFieldName="value"
+            createEmptyRow={() => ({ id: uuidv4(), name: '', value: '' })}
+            keyPlaceholder="Header name"
+            valuePlaceholder="Header value"
+            addLabel="Add header"
+            addActions={addActions}
           />
-        )}
-      </FormSectionContent>
-    </FormSection>
+          {functionType === 'supabase_function' && (
+            <ApiKeysAccessNote
+              grant={apiKeysGrant}
+              fallback="The Authorization header uses a placeholder you can replace."
+            />
+          )}
+        </div>
+      </FormItemLayout>
+    </SheetSection>
   )
 }

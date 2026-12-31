@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { getMemoryCommitmentRanges } from './database-charts.utils'
+import { canRequestUndoLogSize, getMemoryCommitmentRanges } from './database-charts.utils'
 
 const GIB = 1024 ** 3
 
@@ -36,4 +36,26 @@ describe('getMemoryCommitmentRanges', () => {
       [8.2 * GIB, 12 * GIB],
     ])
   })
+})
+
+describe('undo log monitoring eligibility', () => {
+  it.each([
+    { stage: 'beta', selectedId: undefined, highAvailability: false, expected: true },
+    { stage: 'beta', selectedId: 'primary', highAvailability: false, expected: true },
+    { stage: 'beta', selectedId: 'replica', highAvailability: false, expected: false },
+    { stage: 'alpha', selectedId: 'primary', highAvailability: false, expected: false },
+    { stage: undefined, selectedId: 'primary', highAvailability: false, expected: false },
+    { stage: 'beta', selectedId: 'primary', highAvailability: true, expected: false },
+  ] as const)(
+    'supports only beta primary databases: %j',
+    ({ stage, selectedId, highAvailability, expected }) => {
+      expect(
+        canRequestUndoLogSize(
+          { ref: 'primary', high_availability: highAvailability },
+          stage,
+          selectedId
+        )
+      ).toBe(expected)
+    }
+  )
 })

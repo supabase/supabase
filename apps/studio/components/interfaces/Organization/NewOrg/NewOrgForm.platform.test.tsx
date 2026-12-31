@@ -1,3 +1,4 @@
+import { createRootRoute, createRoute, Outlet } from '@tanstack/react-router'
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { platformComponents as components } from 'api-types'
@@ -8,7 +9,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { NewOrgForm } from './NewOrgForm'
 import { useLocalStorageQuery } from '@/hooks/misc/useLocalStorage'
 import { createMockOrganizationResponse } from '@/tests/helpers'
-import { customRender } from '@/tests/lib/custom-render'
+import { createTestRouter, customRender } from '@/tests/lib/custom-render'
 import { addAPIMock, type APIErrorBody } from '@/tests/lib/msw'
 import { createMockProfile, createMockProfileContext } from '@/tests/lib/profile-helpers'
 
@@ -81,19 +82,37 @@ const FollowUpStatus = () => {
   return <p>{`Follow-up: ${state?.status ?? 'none'}`}</p>
 }
 
-const renderForm = () =>
-  customRender(
-    <>
-      <NewOrgForm onPaymentMethodReset={() => {}} onPlanSelected={() => {}} />
-      <FollowUpStatus />
-    </>,
-    {
-      initialUrl: '/new',
-      profileContext: createMockProfileContext({
-        profile: createMockProfile({ gotrue_id: PROFILE_ID }),
-      }),
-    }
+const renderForm = () => {
+  // Keep FollowUpStatus mounted across the /new -> /new/$slug navigation so it shares the
+  // same cache entry, matching OnboardingSurveyFollowUpCard in DefaultLayout.
+  const rootRoute = createRootRoute({
+    component: () => (
+      <>
+        <Outlet />
+        <FollowUpStatus />
+      </>
+    ),
+  })
+  const appLayout = createRoute({ getParentRoute: () => rootRoute, id: '_app' })
+  const newParent = createRoute({ getParentRoute: () => appLayout, path: 'new' })
+  const newIndex = createRoute({ getParentRoute: () => newParent, path: '/' })
+  const newOrgRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: 'new/$slug',
+    component: () => null,
+  })
+  const router = createTestRouter(
+    '/new',
+    rootRoute.addChildren([appLayout.addChildren([newParent.addChildren([newIndex])]), newOrgRoute])
   )
+
+  return customRender(<NewOrgForm onPaymentMethodReset={() => {}} onPlanSelected={() => {}} />, {
+    router,
+    profileContext: createMockProfileContext({
+      profile: createMockProfile({ gotrue_id: PROFILE_ID }),
+    }),
+  })
+}
 
 const user = userEvent.setup()
 

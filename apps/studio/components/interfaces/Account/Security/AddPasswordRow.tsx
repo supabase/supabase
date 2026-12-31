@@ -1,9 +1,11 @@
 import { KeyRoundIcon } from 'lucide-react'
-import { parseAsString, useQueryState } from 'nuqs'
 import { useState } from 'react'
 import { Button, CardContent } from 'ui'
 
 import { AddPasswordModal } from '../AddPasswordModal'
+import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
+
+const { useQueryState } = createQueryHooks('/_app/account/security')
 
 /**
  * Offers a user without an email identity (OAuth-only account) a way to create one by setting a
@@ -20,7 +22,7 @@ export const AddPasswordRow = ({
   isPrimary?: boolean
 }) => {
   const [isDialogOpen, setIsDialogOpen] = useState(false)
-  const [securityAction, setSecurityAction] = useQueryState('securityAction', parseAsString)
+  const [securityAction, setSecurityAction] = useQueryState('securityAction')
   const isOpen = isDialogOpen || securityAction === 'set-password'
   const handleOpenChange = (open: boolean) => {
     setIsDialogOpen(open)

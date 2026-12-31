@@ -52,7 +52,11 @@ describe('WebhooksListTab grants', () => {
   it('shows the webhooks list when database_read is held', async () => {
     mockProjectGrantContext({ ref: 'default' })
 
-    render(<WebhooksListTab />, { profileContext: createMockProfileContext() })
+    render(<WebhooksListTab />, {
+      profileContext: createMockProfileContext(),
+      initialUrl: '/project/default/integrations/webhooks/webhooks',
+      routeId: '/project/$ref/integrations/$id/$pageId/',
+    })
 
     expect(await screen.findByPlaceholderText('Search for a webhook')).toBeVisible()
   })
@@ -60,7 +64,11 @@ describe('WebhooksListTab grants', () => {
   it('shows a no-permission message without database_read', async () => {
     mockProjectGrantContext({ ref: 'default', permissions: permissionsWithout('database_read') })
 
-    render(<WebhooksListTab />, { profileContext: createMockProfileContext() })
+    render(<WebhooksListTab />, {
+      profileContext: createMockProfileContext(),
+      initialUrl: '/project/default/integrations/webhooks/webhooks',
+      routeId: '/project/$ref/integrations/$id/$pageId/',
+    })
 
     await waitFor(() =>
       expect(screen.getByText(/need additional permissions to view/)).toBeVisible()
@@ -72,7 +80,11 @@ describe('WebhooksListTab grants', () => {
     mockProjectGrantContext({ ref: 'default' })
     mockPermissionsError()
 
-    render(<WebhooksListTab />, { profileContext: createMockProfileContext() })
+    render(<WebhooksListTab />, {
+      profileContext: createMockProfileContext(),
+      initialUrl: '/project/default/integrations/webhooks/webhooks',
+      routeId: '/project/$ref/integrations/$id/$pageId/',
+    })
 
     await waitFor(() =>
       expect(screen.getByText(/Failed to check database webhooks permissions/)).toBeVisible()
