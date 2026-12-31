@@ -121,7 +121,9 @@ export const AccessTokenList = ({
           <TableCell colSpan={4} className="py-12">
             <p className="text-sm text-center text-foreground">No access tokens found</p>
             <p className="text-sm text-center text-foreground-light">
-              You do not have any tokens created yet
+              {tokens.length > 0
+                ? 'Try a different token name or clear the filter'
+                : 'You do not have any tokens created yet'}
             </p>
           </TableCell>
         </TableRow>
