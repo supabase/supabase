@@ -1,3 +1,6 @@
+import remarkGfm from 'remark-gfm'
+import remarkParse from 'remark-parse'
+import { unified } from 'unified'
 import { describe, expect, it } from 'vitest'
 
 import {
@@ -67,6 +70,17 @@ describe('Results.utils', () => {
 
       expect(md).toContain('&#96;A&amp;B&#96;')
     })
+
+    it.each(['`*x*`', '`_x_`', '`~~x~~`', '`[label](path)`'])(
+      'preserves %s as literal text in a rendered Markdown table',
+      (value) => {
+        const markdown = convertResultsToMarkdown([{ name: value }])!
+        const table = unified().use(remarkParse).use(remarkGfm).parse(markdown).children[0]
+
+        if (table.type !== 'table') throw new Error('Expected a Markdown table')
+        expect(table.children[1].children[0].children).toMatchObject([{ type: 'text', value }])
+      }
+    )
 
     it('replaces newlines with <br> so a multiline value cannot create extra table rows', () => {
       const md = convertResultsToMarkdown([
