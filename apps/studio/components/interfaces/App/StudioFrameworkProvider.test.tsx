@@ -6,25 +6,20 @@ import {
   RouterProvider,
 } from '@tanstack/react-router'
 import { act, render, screen, waitFor } from '@testing-library/react'
-import { FrameworkImage, FrameworkLink, useFramework, useParams } from 'common'
+import { FrameworkImage, FrameworkLink, useFramework } from 'common'
 import { Profiler } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import { z } from 'zod'
 
 import { StudioFrameworkProvider } from './StudioFrameworkProvider'
-import { searchJsonObject } from '@/lib/search-params'
 import { renderRoute } from '@/tests/lib/route-render'
 
 function ProbeComponent() {
-  const params = useParams()
   const { pathname, asPath, push } = useFramework()
 
   return (
     <div>
       <span data-testid="pathname">{pathname}</span>
       <span data-testid="asPath">{asPath}</span>
-      <span data-testid="ref">{params.ref}</span>
-      <span data-testid="sortOrder">{params.sortOrder}</span>
       <button type="button" tabIndex={0} onClick={() => push('?sort-order=desc')}>
         Update query
       </button>
@@ -42,19 +37,14 @@ const ProbeRoute = createRoute({
 })
 
 describe('StudioFrameworkProvider', () => {
-  it('provides TanStack route pattern, asPath, params, Link, and Image through common FrameworkContext', async () => {
+  it('provides TanStack route pattern, asPath, Link, and Image through common FrameworkContext', async () => {
     await renderRoute(ProbeRoute, {
       routeId: '/project/$ref/editor',
-      url: '/project/my-proj/editor?sort-order=asc&ref=ignored',
+      url: '/project/my-proj/editor?sort-order=asc',
     })
 
     expect(screen.getByTestId('pathname')).toHaveTextContent('/project/[ref]/editor')
-    expect(screen.getByTestId('asPath')).toHaveTextContent(
-      '/project/my-proj/editor?sort-order=asc&ref=ignored'
-    )
-    // Route params take precedence over search params and kebab-case keys are camelCased
-    expect(screen.getByTestId('ref')).toHaveTextContent('my-proj')
-    expect(screen.getByTestId('sortOrder')).toHaveTextContent('asc')
+    expect(screen.getByTestId('asPath')).toHaveTextContent('/project/my-proj/editor?sort-order=asc')
 
     expect(screen.getByRole('link', { name: 'Internal' })).toHaveAttribute(
       'href',
@@ -75,7 +65,9 @@ describe('StudioFrameworkProvider', () => {
       screen.getByRole('button', { name: 'Update query' }).click()
     })
     expect(screen.getByTestId('pathname')).toHaveTextContent('/project/[ref]/editor')
-    expect(screen.getByTestId('sortOrder')).toHaveTextContent('desc')
+    expect(screen.getByTestId('asPath')).toHaveTextContent(
+      '/project/my-proj/editor?sort-order=desc'
+    )
   })
 
   it('reports isReady only once the initial route load has committed', async () => {
@@ -176,36 +168,5 @@ describe('StudioFrameworkProvider', () => {
       finishPending()
       await navPromise
     })
-  })
-
-  it('serializes validated JSON object search params without throwing on null-prototype objects', async () => {
-    function JsonSearchProbe() {
-      const params = useParams()
-      return <span data-testid="filter">{params.f ?? ''}</span>
-    }
-
-    const JsonSearchRoute = createRoute({
-      getParentRoute: () => createRootRoute(),
-      path: 'project/$ref/logs/edge-logs',
-      validateSearch: z.object({ f: searchJsonObject(z.record(z.unknown())) }),
-      component: JsonSearchProbe,
-    })
-
-    const { router } = await renderRoute(JsonSearchRoute, {
-      routeId: '/project/$ref/logs/edge-logs',
-      url: '/project/my-proj/logs/edge-logs?f=%7B%22status%22%3A%7B%22error%22%3Atrue%7D%7D',
-    })
-
-    expect(screen.getByTestId('filter')).toHaveTextContent('{"status":{"error":true}}')
-
-    await act(async () => {
-      await router.navigate({
-        to: '/project/$ref/logs/edge-logs',
-        params: { ref: 'my-proj' },
-        search: { f: { status: { error: true }, extra: 'ok' } },
-      })
-    })
-
-    expect(screen.getByTestId('filter')).toHaveTextContent('{"status":{"error":true},"extra":"ok"}')
   })
 })

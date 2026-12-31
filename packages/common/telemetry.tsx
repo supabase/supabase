@@ -13,7 +13,7 @@ import { post } from './fetchWrappers'
 import { parseFirstReferrerCookie, parseMwDiagCookie } from './first-referrer-cookie'
 import { useFramework, useHasFrameworkProvider } from './framework'
 import { ensurePlatformSuffix, isBrowser } from './helpers'
-import { useFirstTouchStore, useParams } from './hooks'
+import { useFirstTouchStore } from './hooks'
 import { handlePageLeaveTelemetry, handlePageTelemetry } from './page-telemetry'
 import {
   buildSessionRecordingConfig,
@@ -99,10 +99,6 @@ export const PageTelemetry = ({
     throw new Error('PageTelemetry must be rendered inside a FrameworkProvider')
   }
 
-  const params = useParams()
-  const slug = organizationSlug || params.slug
-  const ref = projectRef || params.ref
-
   const featureFlags = useFeatureFlags()
 
   useFirstTouchStore({ enabled: enabled && IS_PLATFORM })
@@ -120,12 +116,12 @@ export const PageTelemetry = ({
       apiUrl: API_URL,
       pathname: pathnameRef.current,
       featureFlags: featureFlagsRef.current,
-      slug,
-      ref,
+      slug: organizationSlug,
+      ref: projectRef,
     }).catch((e) => {
       console.error('Problem sending telemetry page:', e)
     })
-  }, [API_URL, enabled, hasAcceptedConsent, slug, ref])
+  }, [API_URL, enabled, hasAcceptedConsent, organizationSlug, projectRef])
 
   const sendPageLeaveTelemetry = useCallback(() => {
     if (!(enabled && hasAcceptedConsent)) return Promise.resolve()
@@ -136,12 +132,12 @@ export const PageTelemetry = ({
       API_URL,
       pathnameRef.current,
       featureFlagsRef.current,
-      slug,
-      ref
+      organizationSlug,
+      projectRef
     ).catch((e) => {
       console.error('Problem sending telemetry page-leave:', e)
     })
-  }, [API_URL, enabled, hasAcceptedConsent, slug, ref])
+  }, [API_URL, enabled, hasAcceptedConsent, organizationSlug, projectRef])
 
   const hasSentInitialPageTelemetryRef = useRef(false)
   const lastSentUrlRef = useRef<string | null>(null)
@@ -166,8 +162,8 @@ export const PageTelemetry = ({
           apiUrl: API_URL,
           pathname: pathnameRef.current,
           featureFlags: featureFlagsRef.current,
-          slug,
-          ref,
+          slug: organizationSlug,
+          ref: projectRef,
           ...(firstTouchData && { telemetryDataOverride: firstTouchData }),
           firstReferrerData,
           mwDiagData,
@@ -180,7 +176,7 @@ export const PageTelemetry = ({
         )
       }
     }
-  }, [isReady, enabled, hasAcceptedConsent, slug, ref])
+  }, [isReady, enabled, hasAcceptedConsent, organizationSlug, projectRef])
 
   useEffect(() => {
     const currentRouteKey = routeKey ?? null
