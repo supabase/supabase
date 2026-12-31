@@ -1,6 +1,6 @@
 import { SupportCategories } from '@supabase/shared-types/out/constants'
 import { DatabaseUpgradeStatus } from '@supabase/shared-types/out/events'
-import { LOCAL_STORAGE_KEYS, useParams } from 'common'
+import { LOCAL_STORAGE_KEYS } from 'common'
 import dayjs from 'dayjs'
 import { XIcon } from 'lucide-react'
 import { Button } from 'ui'
@@ -10,6 +10,7 @@ import { ButtonTooltip } from './ButtonTooltip'
 import { InlineLink } from './InlineLink'
 import { SupportLink } from '@/components/interfaces/Support/SupportLink'
 import { useProjectUpgradingStatusQuery } from '@/data/config/project-upgrade-status-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useLocalStorageQuery } from '@/hooks/misc/useLocalStorage'
 import { useShowPostgresUpgradeLogs } from '@/hooks/misc/useShowPostgresUpgradeLogs'
 import { IS_PLATFORM } from '@/lib/constants'
@@ -18,13 +19,13 @@ import { guessLocalTimezone } from '@/lib/dayjs'
 // [Joshen] Think twice about the category though - it doesn't correspond
 
 export const ProjectUpgradeFailedBanner = () => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const { data } = useProjectUpgradingStatusQuery({ projectRef: ref }, { enabled: IS_PLATFORM })
   const { status, initiated_at, latest_status_at, error } = data?.databaseUpgradeStatus ?? {}
   const showPostgresUpgradeLogs = useShowPostgresUpgradeLogs()
 
   const [dismissedAt, setDismissedAt] = useLocalStorageQuery<string | null>(
-    LOCAL_STORAGE_KEYS.PROJECT_UPGRADE_FAILED_BANNER_DISMISSED_AT(ref ?? 'unknown'),
+    LOCAL_STORAGE_KEYS.PROJECT_UPGRADE_FAILED_BANNER_DISMISSED_AT(ref),
     null
   )
 

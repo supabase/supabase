@@ -1,5 +1,4 @@
 import { useLocation } from '@tanstack/react-router'
-import { useParams } from 'common'
 import type { PropsWithChildren } from 'react'
 
 import { ProjectLayout } from '../ProjectLayout'
@@ -7,11 +6,12 @@ import { useGenerateAuthMenu } from './AuthLayout.utils'
 import { ProductMenu } from '@/components/ui/ProductMenu'
 import { ProductMenuShortcuts } from '@/components/ui/ProductMenu/ProductMenuShortcuts'
 import { useAuthConfigPrefetch } from '@/data/auth/auth-config-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { withAuth } from '@/hooks/misc/withAuth'
 
 export const AuthProductMenu = () => {
   const pathname = useLocation({ select: (location) => location.pathname })
-  const { ref: projectRef = 'default' } = useParams()
+  const projectRef = useProjectRef()
 
   useAuthConfigPrefetch({ projectRef })
   const page = pathname.split('/')[4]
@@ -22,7 +22,7 @@ export const AuthProductMenu = () => {
 
 const AuthLayout = ({ title, children }: PropsWithChildren<{ title: string }>) => {
   const pathname = useLocation({ select: (location) => location.pathname })
-  const { ref: projectRef = 'default' } = useParams()
+  const projectRef = useProjectRef()
 
   useAuthConfigPrefetch({ projectRef })
   const page = pathname.split('/')[4]

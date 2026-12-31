@@ -1,5 +1,4 @@
 import { useQuery } from '@tanstack/react-query'
-import { useParams } from 'common'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import {
@@ -22,6 +21,7 @@ import { useToggleLegacyAPIKeysMutation } from '@/data/api-keys/legacy-api-key-t
 import { legacyAPIKeysStatusQueryOptions } from '@/data/api-keys/legacy-api-keys-status-query'
 import { legacyJWTSigningKeyQueryOptions } from '@/data/jwt-signing-keys/legacy-jwt-signing-key-query'
 import { useAuthorizedAppsQuery } from '@/data/oauth/authorized-apps-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import {
   getWriteGrantToastMessage,
@@ -32,7 +32,7 @@ import {
 import { useTrack } from '@/lib/telemetry/track'
 
 export const ToggleLegacyApiKeysPanel = () => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const { data: org } = useSelectedOrganizationQuery()
 
   const [isConfirmOpen, setIsConfirmOpen] = useState(false)
@@ -203,7 +203,7 @@ const ToggleApiKeysModal = ({
   legacyAPIKeysStatusData: { enabled: boolean }
   toggleGrant: GrantResult<'PUT /v1/projects/{ref}/api-keys/legacy'>
 }) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const track = useTrack()
   const { enabled: isLegacyKeysEnabled } = legacyAPIKeysStatusData || {}
 

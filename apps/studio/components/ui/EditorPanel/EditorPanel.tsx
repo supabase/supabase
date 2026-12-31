@@ -3,7 +3,6 @@ import { acceptUntrustedSql, safeSql, untrustedSql } from '@supabase/pg-meta'
 import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { useDebounce } from '@uidotdev/usehooks'
-import { useParams } from 'common'
 import {
   AlertCircleIcon,
   BookIcon,
@@ -61,6 +60,7 @@ import type { Snippet } from '@/data/content/sql-folders-query'
 import { unguarded } from '@/data/fetchers'
 import { useExecuteSqlMutation } from '@/data/sql/execute-sql-mutation'
 import { applyAutoLimit } from '@/data/sql/utils'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { BASE_PATH } from '@/lib/constants'
@@ -124,7 +124,7 @@ export const EditorPanel = () => {
 
   const currentValue = value || safeSql``
 
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const navigate = useNavigate()
   const { data: project } = useSelectedProjectQuery()
   const { data: org } = useSelectedOrganizationQuery()
@@ -199,7 +199,7 @@ export const EditorPanel = () => {
 
   const { mutate: upsertContent, isPending: isUpserting } = useContentUpsertMutation({
     onSuccess: (_, vars) => {
-      if (vars.payload.id && ref) {
+      if (vars.payload.id) {
         queryClient.invalidateQueries({ queryKey: contentKeys.resource(ref, vars.payload.id) })
       }
       if (activeSnippet) {
@@ -299,8 +299,6 @@ export const EditorPanel = () => {
       if (id) handleClosePanel()
       return
     }
-
-    if (!ref) return console.error('Project ref is required')
 
     if (!project) {
       console.error('Project is required')
@@ -662,7 +660,7 @@ export const EditorPanel = () => {
                   activeSnippet.name === originalSnippetRef.current?.name)
               }
               onClick={() => {
-                if (!ref || !profile || !project) return
+                if (!profile || !project) return
                 if (activeSnippet) {
                   setSaveStatus('idle')
                   upsertContent({
@@ -702,7 +700,7 @@ export const EditorPanel = () => {
         sql={currentValue}
         onOpenChange={setIsSaveDialogOpen}
         onSave={(name) => {
-          if (!ref || !profile || !project) return
+          if (!profile || !project) return
           const snippet = createSqlSnippetSkeletonV2({
             name,
             sql: currentValue,

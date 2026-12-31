@@ -1,5 +1,5 @@
 import { SupportCategories } from '@supabase/shared-types/out/constants'
-import { useFlag, useParams } from 'common'
+import { useFlag } from 'common'
 import { DownloadIcon, MoreVerticalIcon, TrashIcon } from 'lucide-react'
 import { useState } from 'react'
 import {
@@ -25,11 +25,12 @@ import { DropdownMenuItemTooltip } from '@/components/ui/DropdownMenuItemTooltip
 import { InlineLink } from '@/components/ui/InlineLink'
 import { useBackupDownloadMutation } from '@/data/database/backup-download-mutation'
 import { useDownloadableBackupQuery } from '@/data/database/backup-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 
 export const RestoreFailedState = () => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const { data: project } = useSelectedProjectQuery()
   const [visible, setVisible] = useState(false)
   const [showCliBackup, setShowCliBackup] = useState(false)
@@ -55,7 +56,6 @@ export const RestoreFailedState = () => {
   })
 
   const onClickDownloadBackup = () => {
-    if (!ref) return console.error('Project ref is required')
     if (backups.length === 0 || data?.status === 'physical-backups-enabled')
       return setShowCliBackup(true)
     downloadBackup({ ref, backupId: backups[0].id })

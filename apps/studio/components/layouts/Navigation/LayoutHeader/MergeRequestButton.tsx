@@ -1,6 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
-import { useParams } from 'common'
 import { GitMergeIcon } from 'lucide-react'
 import { toast } from 'sonner'
 
@@ -8,12 +7,13 @@ import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { useBranchUpdateMutation } from '@/data/branches/branch-update-mutation'
 import { branchesQueryOptions } from '@/data/branches/branches-query'
 import { useBranchGrant } from '@/hooks/branches/useBranchGrant'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { useGrant } from '@/lib/grants'
 import { useTrack } from '@/lib/telemetry/track'
 
 export const MergeRequestButton = () => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const navigate = useNavigate()
   const { data: projectDetails } = useSelectedProjectQuery()
   const track = useTrack()
@@ -40,8 +40,7 @@ export const MergeRequestButton = () => {
     isDefault: selectedBranch?.is_default,
   })
 
-  if (!projectRef || !selectedBranch || selectedBranch.is_default || selectedBranch.git_branch)
-    return null
+  if (!selectedBranch || selectedBranch.is_default || selectedBranch.git_branch) return null
 
   const hasReviewRequested = !!selectedBranch.review_requested_at
   const buttonLabel = hasReviewRequested ? 'Review merge request' : 'Open merge request'

@@ -1,5 +1,4 @@
 import { Link, useMatchRoute } from '@tanstack/react-router'
-import { useParams } from 'common'
 import { PropsWithChildren } from 'react'
 import { NavMenu, NavMenuItem } from 'ui'
 import { PageContainer } from 'ui-patterns/PageContainer'
@@ -12,8 +11,10 @@ import {
 } from 'ui-patterns/PageHeader'
 import { PageNav } from 'ui-patterns/PageNav'
 
+import { useProjectRef } from '@/hooks/misc/routeParams'
+
 const JWTKeysLayout = ({ children }: PropsWithChildren) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const matchRoute = useMatchRoute()
 
   const navigationItems = [
@@ -46,13 +47,11 @@ const JWTKeysLayout = ({ children }: PropsWithChildren) => {
           {navigationItems.map((item) => (
             <NavMenuItem
               key={item.id}
-              active={
-                !!matchRoute({ to: item.to, params: { ref: projectRef ?? '_' }, fuzzy: false })
-              }
+              active={!!matchRoute({ to: item.to, params: { ref: projectRef }, fuzzy: false })}
             >
               <Link
                 to={item.to}
-                params={{ ref: projectRef ?? '_' }}
+                params={{ ref: projectRef }}
                 activeOptions={{ exact: true, includeSearch: false }}
               >
                 {item.label}

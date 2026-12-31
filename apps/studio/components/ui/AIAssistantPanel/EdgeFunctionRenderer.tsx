@@ -1,4 +1,3 @@
-import { useParams } from 'common'
 import { useMemo, useState } from 'react'
 
 import { EdgeFunctionBlock } from '../EdgeFunctionBlock/EdgeFunctionBlock'
@@ -6,6 +5,7 @@ import { Confirm } from './Confirm'
 import { type ConfirmFooterApprovalState } from './Confirm.utils'
 import { useProjectSettingsV2Query } from '@/data/config/project-settings-v2-query'
 import { useEdgeFunctionQuery } from '@/data/edge-functions/edge-function-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useTrack } from '@/lib/telemetry/track'
 
 interface EdgeFunctionRendererProps {
@@ -31,25 +31,25 @@ export const EdgeFunctionRenderer = ({
   errorText,
   confirmState,
 }: EdgeFunctionRendererProps) => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const track = useTrack()
   const [showReplaceWarning, setShowReplaceWarning] = useState(false)
 
-  const { data: settings } = useProjectSettingsV2Query({ projectRef: ref }, { enabled: !!ref })
+  const { data: settings } = useProjectSettingsV2Query({ projectRef: ref })
   const { data: existingFunction } = useEdgeFunctionQuery(
     { projectRef: ref, slug: functionName },
-    { enabled: !!ref && !!functionName && !initialIsDeployed }
+    { enabled: !!functionName && !initialIsDeployed }
   )
 
   const functionUrl = useMemo(() => {
     const endpoint = settings?.app_config?.endpoint
     const protocol = settings?.app_config?.protocol ?? 'https'
-    if (!endpoint || !ref || !functionName) return undefined
+    if (!endpoint || !functionName) return undefined
     return `${protocol}://${endpoint}/functions/v1/${functionName}`
-  }, [settings?.app_config?.endpoint, settings?.app_config?.protocol, ref, functionName])
+  }, [settings?.app_config?.endpoint, settings?.app_config?.protocol, functionName])
 
   const deploymentDetailsUrl = useMemo(() => {
-    if (!ref || !functionName) return undefined
+    if (!functionName) return undefined
     return `/project/${ref}/functions/${functionName}/details`
   }, [ref, functionName])
 
@@ -59,7 +59,7 @@ export const EdgeFunctionRenderer = ({
   }, [functionName])
 
   const approveDeploy = () => {
-    if (!code || isDeploying || !ref || !functionName) return
+    if (!code || isDeploying || !functionName) return
 
     setShowReplaceWarning(false)
     track('edge_function_deploy_button_clicked', { origin: 'functions_ai_assistant' })
@@ -67,7 +67,7 @@ export const EdgeFunctionRenderer = ({
   }
 
   const handleDeploy = () => {
-    if (!code || isDeploying || !ref || !functionName) return
+    if (!code || isDeploying || !functionName) return
 
     if (existingFunction) {
       setShowReplaceWarning(true)

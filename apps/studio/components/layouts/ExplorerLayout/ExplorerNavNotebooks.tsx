@@ -1,6 +1,5 @@
-import { useLocation } from '@tanstack/react-router'
+import { useLocation, useParams } from '@tanstack/react-router'
 import { useDebounce } from '@uidotdev/usehooks'
-import { useParams } from 'common'
 import { useMemo, useState } from 'react'
 import { GenericSkeletonLoader } from 'ui-patterns/ShimmeringLoader'
 
@@ -16,12 +15,13 @@ import {
   NotebookRow,
   useNotebooksInfiniteQuery,
 } from '@/data/content/notebooks/notebooks-infinite-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { createTabId, useTabsStateSnapshot } from '@/state/tabs'
 
 const NOTEBOOK_ROW_HEIGHT = 28
 
 type NotebookListItemProps = RowComponentBaseProps<NotebookRow> & {
-  projectRef: string | undefined
+  projectRef: string
   activeNotebookId: string | undefined
   onSelectDelete: (item: { id: string; type: 'notebook' | 'chat'; name: string }) => void
 }
@@ -53,7 +53,8 @@ const NotebookListItem = ({
 
 export const ExplorerNavNotebooks = () => {
   const pathname = useLocation({ select: (location) => location.pathname })
-  const { ref, id } = useParams()
+  const ref = useProjectRef()
+  const id = useParams({ strict: false, shouldThrow: false, select: (p) => p?.id })
   const { onSelectDelete } = useExplorerDeleteItem()
 
   const [search, setSearch] = useState('')

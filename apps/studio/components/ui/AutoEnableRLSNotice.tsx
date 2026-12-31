@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { LOCAL_STORAGE_KEYS, useParams } from 'common'
+import { LOCAL_STORAGE_KEYS } from 'common'
 import { ShieldCheckIcon, XIcon } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { toast } from 'sonner'
@@ -22,20 +22,20 @@ import { AUTO_ENABLE_RLS_EVENT_TRIGGER_SQL } from '@/components/interfaces/Datab
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { useDatabaseEventTriggerCreateMutation } from '@/data/database-event-triggers/database-event-trigger-create-mutation'
 import { databaseEventTriggersQueryOptions } from '@/data/database-event-triggers/database-event-triggers-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useLocalStorageQuery } from '@/hooks/misc/useLocalStorage'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { getWriteGrantToastMessage, getWriteGrantTooltip, useGrant } from '@/lib/grants'
 import { useTrack } from '@/lib/telemetry/track'
 
 export const AutoEnableRLSNotice = ({ iconOnly }: { iconOnly?: boolean }) => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const { data: project } = useSelectedProjectQuery()
-  const projectRef = ref ?? project?.ref
 
   // [Joshen] Changing the behaviour of this to not be dismissible, only minimized
   // Given that its a security measure that we highly advise. Otherwise there's no way for users to revisit this
   const [, setIsMinimized] = useLocalStorageQuery(
-    LOCAL_STORAGE_KEYS.RLS_EVENT_TRIGGER_BANNER_DISMISSED(projectRef ?? 'unknown'),
+    LOCAL_STORAGE_KEYS.RLS_EVENT_TRIGGER_BANNER_DISMISSED(ref),
     false
   )
 
@@ -61,7 +61,7 @@ export const AutoEnableRLSNotice = ({ iconOnly }: { iconOnly?: boolean }) => {
 
   // Without a read grant we can't tell whether the trigger exists, so don't offer to create it
   if (readGrant.status !== 'granted') return null
-  if (!projectRef || isLoadingEventTriggers || hasDefaultTrigger) return null
+  if (isLoadingEventTriggers || hasDefaultTrigger) return null
 
   if (iconOnly) {
     return <CreateEnsureRLSTriggerDialog iconOnly />

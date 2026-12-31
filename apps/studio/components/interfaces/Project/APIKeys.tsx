@@ -1,6 +1,5 @@
 import { JwtSecretUpdateStatus } from '@supabase/shared-types/out/events'
 import { useQuery } from '@tanstack/react-query'
-import { useParams } from 'common'
 import { LoaderIcon } from 'lucide-react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
@@ -17,10 +16,11 @@ import { apiKeysQueryOptions, getKeys } from '@/data/api-keys/api-keys-query'
 import { legacyAPIKeysStatusQueryOptions } from '@/data/api-keys/legacy-api-keys-status-query'
 import { useJwtSecretUpdatingStatusQuery } from '@/data/config/jwt-secret-updating-status-query'
 import { useProjectSettingsV2Query } from '@/data/config/project-settings-v2-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useGrant } from '@/lib/grants'
 
 export const APIKeys = () => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   // Shows the publishable (or anon) key, which `reveal=false` returns in full, so a plain grant is enough
   const apiKeysGrant = useGrant('GET /v1/projects/{ref}/api-keys', { projectRef })
   const legacyStatusGrant = useGrant('GET /v1/projects/{ref}/api-keys/legacy', { projectRef })

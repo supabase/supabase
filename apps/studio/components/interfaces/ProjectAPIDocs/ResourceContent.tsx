@@ -1,8 +1,8 @@
-import { useParams } from 'common'
 import { SimpleCodeBlock } from 'ui-patterns/SimpleCodeBlock'
 
 import { Markdown } from '../Markdown'
 import { DocsButton } from '@/components/ui/DocsButton'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useTrack } from '@/lib/telemetry/track'
 
 interface ResourceContentProps {
@@ -17,7 +17,7 @@ interface ResourceContentProps {
 }
 
 const ResourceContent = ({ selectedLanguage, snippet, codeSnippets }: ResourceContentProps) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const track = useTrack()
 
   const handleCopy = (title: string) => {
@@ -35,7 +35,7 @@ const ResourceContent = ({ selectedLanguage, snippet, codeSnippets }: ResourceCo
           <div className="doc-section">
             <article className="text text-sm text-foreground-light">
               <Markdown className="max-w-none">
-                {snippet.description.replaceAll('[ref]', projectRef ?? '_')}
+                {snippet.description.replaceAll('[ref]', projectRef)}
               </Markdown>
             </article>
           </div>

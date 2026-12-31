@@ -1,6 +1,5 @@
 import { useNavigate } from '@tanstack/react-router'
 import { useDebounce } from '@uidotdev/usehooks'
-import { useParams } from 'common'
 import { SaveIcon } from 'lucide-react'
 import { useMemo, useState, type PropsWithChildren } from 'react'
 import { toast } from 'sonner'
@@ -26,6 +25,7 @@ import { createLogCellSkeleton, createQueryCellSkeleton } from './utils'
 import { getNotebook } from '@/data/content/notebooks/notebook-query'
 import { useNotebooksInfiniteQuery } from '@/data/content/notebooks/notebooks-infinite-query'
 import { type QuerySourceBinding } from '@/data/query-sources/query-source-registry'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useNotebooksStateSnapshot } from '@/state/notebooks/notebooks-state'
 
 interface SaveQueryDropdownProps {
@@ -40,7 +40,7 @@ export const SaveQueryDropdown = ({
   source,
 }: PropsWithChildren<SaveQueryDropdownProps>) => {
   const navigate = useNavigate()
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const { createNotebook } = useCreateNotebook()
   const notebooksSnap = useNotebooksStateSnapshot()
 
@@ -69,7 +69,6 @@ export const SaveQueryDropdown = ({
   }
 
   const onAddToExistingNotebook = async (notebookId: string) => {
-    if (!ref) return
     try {
       if (!notebooksSnap.notebooks[notebookId]?.notebook.content) {
         const notebook = await getNotebook({ projectRef: ref, id: notebookId })

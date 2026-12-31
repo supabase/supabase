@@ -1,6 +1,6 @@
 import { useLocation } from '@tanstack/react-router'
 import { useDebounce } from '@uidotdev/usehooks'
-import { LOCAL_STORAGE_KEYS, useParams } from 'common'
+import { LOCAL_STORAGE_KEYS } from 'common'
 import { toPng } from 'html-to-image'
 import { CameraIcon, CircleCheckIcon, ImageIcon, UploadIcon, XIcon } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
@@ -29,6 +29,7 @@ import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { InlineLinkClassName } from '@/components/ui/InlineLink'
 import { useFeedbackCategoryQuery } from '@/data/feedback/feedback-category'
 import { useSendFeedbackMutation } from '@/data/feedback/feedback-send'
+import { useOptionalOrganizationSlug, useOptionalProjectRef } from '@/hooks/misc/routeParams'
 import { useLocalStorageQuery } from '@/hooks/misc/useLocalStorage'
 import { timeout } from '@/lib/helpers'
 import { useProfile } from '@/lib/profile'
@@ -69,7 +70,8 @@ const ThanksMessageView = ({
 export const FeedbackWidget = ({ onClose, onSwitchToIssueOptions }: FeedbackWidgetProps) => {
   const href = useLocation({ select: (location) => location.href })
   const { profile } = useProfile()
-  const { ref, slug } = useParams()
+  const ref = useOptionalProjectRef()
+  const slug = useOptionalOrganizationSlug()
   const track = useTrack()
 
   const uploadButtonRef = useRef<HTMLInputElement>(null)

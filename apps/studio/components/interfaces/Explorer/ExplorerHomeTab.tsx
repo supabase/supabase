@@ -1,4 +1,3 @@
-import { useParams } from 'common'
 import { Loader2Icon, NotebookTextIcon, SquareCodeIcon } from 'lucide-react'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { cn } from 'ui'
@@ -12,6 +11,7 @@ import { ActionCard } from '@/components/layouts/Tabs/ActionCard'
 import { CHAT_TEMPLATES } from '@/components/ui/AIAssistantPanel/AIAssistant.prompts'
 import { AssistantAgentHarnessFooter } from '@/components/ui/AIAssistantPanel/AssistantAgentHarnessFooter'
 import { AssistantChatForm } from '@/components/ui/AIAssistantPanel/AssistantChatForm'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 
 export const ExplorerHomeTab = () => {
   const { home, hasCompletedOnboarding, isReady } = useExplorerPreferences()
@@ -37,12 +37,12 @@ export const ExplorerHomeLoading = () => (
 )
 
 const ExplorerHomeQuery = () => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const { createQuery, projectRef } = useCreateQuery()
   const openedProjectRef = useRef<string | undefined>(undefined)
 
   const openQuery = useEffectEvent(() => {
-    if (!ref || ref !== projectRef || openedProjectRef.current === ref) return
+    if (ref !== projectRef || openedProjectRef.current === ref) return
     openedProjectRef.current = ref
     createQuery({ replace: true })
   })

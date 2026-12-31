@@ -21,10 +21,7 @@ import { useConfigureOrganizationCommand, useProjectSwitchCommand } from './OrgP
 import { useSupportCommands } from './Support'
 import { useBranchCommands } from '@/components/interfaces/BranchManagement/Branch.Commands'
 import { useConnectCommands } from '@/components/interfaces/ConnectButton/Connect.Commands'
-import {
-  useQueryTableCommands,
-  useSnippetCommands,
-} from '@/components/layouts/SQLEditorLayout/SqlEditor.Commands'
+import { useQueryTableCommands } from '@/components/layouts/SQLEditorLayout/SqlEditor.Commands'
 import { useProjectLevelTableEditorCommands } from '@/components/layouts/TableEditorLayout/TableEditor.Commands'
 import { useLayoutNavCommands } from '@/components/layouts/useLayoutNavCommands'
 
@@ -49,7 +46,6 @@ export function StudioCommandMenu() {
   useConfigureOrganizationCommand()
   useQueryTableCommands()
   useBranchCommands()
-  useSnippetCommands()
   useLayoutNavCommands()
   useDocsSearchCommands({
     options: { orderSection: orderCommandSectionsByPriority, sectionMeta: { priority: 3 } },

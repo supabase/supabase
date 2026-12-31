@@ -1,5 +1,3 @@
-import { useParams } from 'common'
-
 import { useProjectLintsQuery } from '@/data/lint/lint-query'
 
 /**
@@ -13,10 +11,9 @@ import { useProjectLintsQuery } from '@/data/lint/lint-query'
  * @returns {Array} securityLints - All security-related lints
  * @returns {Array} errorLints - Security lints with ERROR level
  */
-export const useLints = () => {
-  const { ref } = useParams()
+export const useLints = (projectRef: string) => {
   const { data } = useProjectLintsQuery({
-    projectRef: ref,
+    projectRef,
   })
 
   const securityLints = (data ?? []).filter((lint) => lint.categories.includes('SECURITY'))

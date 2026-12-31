@@ -1,6 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
-import { useParams } from 'common'
 import { useState } from 'react'
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from 'ui'
 import { ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
@@ -10,6 +9,7 @@ import { MobileProjectSwitcherSheet } from './MobileProjectSwitcherSheet'
 import { MobileProjectSwitcherTrigger } from './MobileProjectSwitcherTrigger'
 import { branchesQueryOptions } from '@/data/branches/branches-query'
 import { useProjectDetailQuery } from '@/data/projects/project-detail-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { IS_PLATFORM } from '@/lib/constants'
@@ -18,7 +18,7 @@ import { navigateToUrl } from '@/lib/navigation'
 
 export function MobileProjectSwitcher() {
   const navigate = useNavigate()
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const { data: selectedOrganization } = useSelectedOrganizationQuery()
   const { data: project, isPending: isLoadingProject } = useSelectedProjectQuery()
 

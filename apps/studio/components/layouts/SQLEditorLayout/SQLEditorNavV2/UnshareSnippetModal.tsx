@@ -1,4 +1,3 @@
-import { useParams } from 'common'
 import { EyeOffIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import ConfirmationModal from 'ui-patterns/Dialogs/ConfirmationModal'
@@ -6,6 +5,7 @@ import ConfirmationModal from 'ui-patterns/Dialogs/ConfirmationModal'
 import { getContentById } from '@/data/content/content-id-query'
 import { useContentUpsertMutation } from '@/data/content/content-upsert-mutation'
 import { Snippet } from '@/data/content/sql-folders-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useSqlEditorV2StateSnapshot } from '@/state/sql-editor/sql-editor-state'
 import type { SqlSnippets } from '@/types'
 
@@ -18,7 +18,7 @@ export const UnshareSnippetModal = ({
   onClose: () => void
   onSuccess?: () => void
 }) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const snapV2 = useSqlEditorV2StateSnapshot()
 
   const { mutate: upsertContent } = useContentUpsertMutation({
@@ -28,7 +28,6 @@ export const UnshareSnippetModal = ({
   })
 
   const onUnshareSnippet = async () => {
-    if (!projectRef) return console.error('Project ref is required')
     if (!snippet) return console.error('Snippet ID is required')
 
     const storeSnippet = snapV2.snippets[snippet.id]

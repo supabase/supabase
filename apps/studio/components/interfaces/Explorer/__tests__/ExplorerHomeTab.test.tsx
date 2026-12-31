@@ -17,7 +17,6 @@ const { createQuery, project } = vi.hoisted(() => ({
 vi.mock('common', async (importOriginal) => ({
   ...(await importOriginal<typeof import('common')>()),
   IS_PLATFORM: true,
-  useParams: () => ({ ref: 'default' }),
 }))
 
 vi.mock('../hooks', () => ({
@@ -42,6 +41,8 @@ const renderHome = () =>
       <ExplorerHomeTab />
     </StrictMode>,
     {
+      initialUrl: '/project/default',
+      routeId: '/project/$ref/',
       queryClient: new QueryClient({ defaultOptions: { queries: { retry: false } } }),
       profileContext: createMockProfileContext(),
     }

@@ -1,8 +1,8 @@
-import { useParams } from 'common'
 import { PropsWithChildren } from 'react'
 import { SimpleCodeBlock } from 'ui-patterns/SimpleCodeBlock'
 
 import { Markdown } from '../Markdown'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useTrack } from '@/lib/telemetry/track'
 
 interface ContentSnippetProps {
@@ -26,13 +26,10 @@ const ContentSnippet = ({
   snippet,
   children,
 }: PropsWithChildren<ContentSnippetProps>) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const track = useTrack()
 
-  const codeSnippet = snippet[selectedLanguage]?.(apikey, endpoint).replaceAll(
-    '[ref]',
-    projectRef ?? ''
-  )
+  const codeSnippet = snippet[selectedLanguage]?.(apikey, endpoint).replaceAll('[ref]', projectRef)
 
   const handleCopy = () => {
     track('api_docs_code_copy_button_clicked', { title: snippet.title, selectedLanguage })
@@ -48,7 +45,7 @@ const ContentSnippet = ({
           <div className="doc-section">
             <article className="text text-sm text-foreground-light">
               <Markdown className="max-w-none">
-                {snippet.description.replaceAll('[ref]', projectRef ?? '_')}
+                {snippet.description.replaceAll('[ref]', projectRef)}
               </Markdown>
             </article>
           </div>

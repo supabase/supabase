@@ -1,5 +1,4 @@
 import { Link } from '@tanstack/react-router'
-import { useParams } from 'common'
 import { BookIcon, BookOpenIcon } from 'lucide-react'
 import { Fragment, type ReactNode } from 'react'
 import SVG from 'react-inlinesvg'
@@ -13,6 +12,7 @@ import { InfiniteListDefault, type RowComponentBaseProps } from '@/components/ui
 import { NotExposedEntitiesIndicator } from '@/components/ui/NotExposedEntitiesIndicator'
 import { useEdgeFunctionsQuery } from '@/data/edge-functions/edge-functions-query'
 import { usePaginatedBucketsQuery, type Bucket } from '@/data/storage/buckets-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { BASE_PATH, DOCS_URL } from '@/lib/constants'
 import { useAppStateSnapshot } from '@/state/app-state'
@@ -67,7 +67,7 @@ const getSectionSnippets = (category: DocsCategory): DocsSnippet[] =>
   Object.values(DOCS_CONTENT).filter((snippet) => snippet.category === category)
 
 export const FirstLevelNav = (): ReactNode => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
 
   const snap = useAppStateSnapshot()
   const currentSection = snap.activeDocsSection[0]
@@ -123,7 +123,7 @@ export const FirstLevelNav = (): ReactNode => {
           <Link
             className="justify-start!"
             to="/project/$ref/integrations/$id"
-            params={{ ref: ref ?? '_', id: 'graphiql' }}
+            params={{ ref, id: 'graphiql' }}
           >
             GraphiQL
           </Link>
@@ -274,7 +274,7 @@ const BucketButton = ({ item: bucket, style }: RowComponentBaseProps<Bucket>) =>
 }
 
 const StorageSubsections = (): ReactNode => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
 
   const { data, isLoading, isFetchingNextPage, hasNextPage, fetchNextPage } =
     usePaginatedBucketsQuery({
@@ -302,7 +302,7 @@ const StorageSubsections = (): ReactNode => {
 }
 
 const EdgeFunctionsSubsections = (): ReactNode => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const snap = useAppStateSnapshot()
 
   const { data: edgeFunctions, isLoading } = useEdgeFunctionsQuery({ projectRef: ref })

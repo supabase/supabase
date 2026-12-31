@@ -1,16 +1,16 @@
-import { useParams } from 'common'
 import { useMemo, type ComponentProps, type PropsWithChildren } from 'react'
 
 import { ProjectLayout } from '../ProjectLayout'
 import { ProductMenu } from '@/components/ui/ProductMenu'
 import type { ProductMenuGroup } from '@/components/ui/ProductMenu/ProductMenu.types'
 import { ProductMenuShortcuts } from '@/components/ui/ProductMenu/ProductMenuShortcuts'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useRoutePattern } from '@/hooks/misc/useRoutePattern'
 import { withAuth } from '@/hooks/misc/withAuth'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 
 const useGenerateEdgeFunctionsMenu = (): ProductMenuGroup[] => {
-  const { ref: projectRef = 'default' } = useParams()
+  const projectRef = useProjectRef()
 
   return useMemo(
     () => [

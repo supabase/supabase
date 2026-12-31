@@ -2,7 +2,6 @@ import { SupportCategories } from '@supabase/shared-types/out/constants'
 import { DatabaseUpgradeProgress, DatabaseUpgradeStatus } from '@supabase/shared-types/out/events'
 import { useQueryClient } from '@tanstack/react-query'
 import { useLocation } from '@tanstack/react-router'
-import { useParams } from 'common'
 import dayjs from 'dayjs'
 import {
   AlertCircleIcon,
@@ -21,11 +20,12 @@ import { SupportLink } from '@/components/interfaces/Support/SupportLink'
 import { useProjectUpgradingStatusQuery } from '@/data/config/project-upgrade-status-query'
 import { databaseKeys } from '@/data/database/keys'
 import { useInvalidateProjectDetailsQuery } from '@/data/projects/project-detail-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { IS_PLATFORM } from '@/lib/constants'
 
 export const UpgradingState = () => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const trackingId = useLocation({
     select: (location) => new URLSearchParams(location.searchStr).get('trackingId'),
   })
@@ -67,7 +67,6 @@ export const UpgradingState = () => {
   const refetchProjectDetails = async () => {
     setLoading(true)
 
-    if (!ref) return
     // The collation check is read once per page load, so a result from before the upgrade would
     // otherwise hide what the upgrade changed
     await queryClient.invalidateQueries({

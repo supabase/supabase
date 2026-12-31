@@ -1,15 +1,15 @@
 import { Link } from '@tanstack/react-router'
 import { LOCAL_STORAGE_KEYS } from 'common'
-import { useParams } from 'common/hooks'
 import { Badge, Button, Card, CardContent, CardHeader } from 'ui'
 
 import { BannerCard } from '../BannerCard'
 import { useBannerStack } from '../BannerStackProvider'
 import { useIsQueueOperationsEnabled } from '@/components/interfaces/Account/Preferences/useDashboardSettings'
+import { useOptionalProjectRef } from '@/hooks/misc/routeParams'
 import { useLocalStorageQuery } from '@/hooks/misc/useLocalStorage'
 
 export const BannerTableEditorQueueOperations = () => {
-  const { ref } = useParams()
+  const ref = useOptionalProjectRef()
   const isQueueOperationsEnabled = useIsQueueOperationsEnabled()
 
   const { dismissBanner } = useBannerStack()

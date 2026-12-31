@@ -1,5 +1,4 @@
 import { useQuery } from '@tanstack/react-query'
-import { useParams } from 'common'
 
 import CodeSnippet from './CodeSnippet'
 import { DocSection } from './DocSection'
@@ -7,6 +6,7 @@ import Snippets from './Snippets'
 import { InlineLink } from '@/components/ui/InlineLink'
 import { apiKeysQueryOptions, getKeys } from '@/data/api-keys/api-keys-query'
 import { useProjectSettingsV2Query } from '@/data/config/project-settings-v2-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useGrant } from '@/lib/grants'
 
 interface AuthenticationProps {
@@ -15,7 +15,7 @@ interface AuthenticationProps {
 }
 
 const Authentication = ({ selectedLang, showApiKey }: AuthenticationProps) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const apiKeysGrant = useGrant('GET /v1/projects/{ref}/api-keys', { projectRef })
   const { data: apiKeyData } = useQuery(
     apiKeysQueryOptions({ projectRef, grant: apiKeysGrant.grant }, { select: getKeys })

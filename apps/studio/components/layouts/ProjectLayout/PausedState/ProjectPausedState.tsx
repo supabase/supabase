@@ -1,5 +1,4 @@
 import { Link } from '@tanstack/react-router'
-import { useParams } from 'common'
 import dayjs from 'dayjs'
 import { PauseCircleIcon } from 'lucide-react'
 import { Button, Card, CardContent, CardFooter } from 'ui'
@@ -12,6 +11,7 @@ import { ResumeProjectButton } from '@/components/interfaces/Project/ResumeProje
 import { AlertError } from '@/components/ui/AlertError'
 import { UpgradePlanButton } from '@/components/ui/UpgradePlanButton'
 import { useProjectPauseStatusQuery } from '@/data/projects/project-pause-status-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { usePHFlag } from '@/hooks/ui/useFlag'
@@ -22,7 +22,7 @@ export interface ProjectPausedStateProps {
 }
 
 export const ProjectPausedState = ({ product }: ProjectPausedStateProps) => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const { data: project } = useSelectedProjectQuery()
   const { data: selectedOrganization } = useSelectedOrganizationQuery()
 
@@ -148,7 +148,7 @@ export const ProjectPausedState = ({ product }: ProjectPausedStateProps) => {
               <UpgradePlanButton source="projectPausedStateRestore" />
             ) : (
               <Button asChild>
-                <Link to="/project/$ref/settings/general" params={{ ref: ref ?? '_' }}>
+                <Link to="/project/$ref/settings/general" params={{ ref }}>
                   View project settings
                 </Link>
               </Button>

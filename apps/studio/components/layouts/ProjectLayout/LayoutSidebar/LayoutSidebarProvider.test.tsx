@@ -13,6 +13,13 @@ import { sidebarManagerState } from '@/state/sidebar-manager-state'
 import { createTestRouter, customRender } from '@/tests/lib/custom-render'
 import { addAPIMock } from '@/tests/lib/msw'
 
+vi.mock('@/components/ui/AIAssistantPanel/AIAssistant', () => ({
+  AIAssistant: () => <div>Assistant content</div>,
+}))
+vi.mock('@/components/ui/EditorPanel/EditorPanel', () => ({
+  EditorPanel: () => <div>Editor content</div>,
+}))
+
 const sidebarSearchSchema = z.object({
   sidebar: searchEnum(SIDEBAR_KEY_VALUES),
 })
@@ -144,6 +151,23 @@ describe('LayoutSidebarProvider sidebar deep link', () => {
       expect(router.state.location.search.sidebar).toBeUndefined()
     }
   )
+
+  test.each([
+    [SIDEBAR_KEYS.AI_ASSISTANT, 'Assistant content'],
+    [SIDEBAR_KEYS.EDITOR_PANEL, 'Editor content'],
+  ])('hides %s when leaving the project before the sidebar unregisters', async (id, text) => {
+    renderWithSidebarParam(id, { project: PROJECT })
+    await waitFor(() => expect(sidebarManagerState.activeSidebar?.id).toBe(id))
+
+    // Keep the registered content mounted as the route changes, like the mobile sheet.
+    const { router } = customRender(<>{sidebarManagerState.activeSidebar?.component()}</>, {
+      initialUrl: `/project/${PROJECT_REF}`,
+    })
+    expect(await screen.findByText(text)).toBeInTheDocument()
+
+    await act(() => router.navigate({ to: '/org/$slug', params: { slug: 'acme' } }))
+    expect(screen.queryByText(text)).not.toBeInTheDocument()
+  })
 
   test('does not clear ?sidebar= when the open sidebar unregisters', async () => {
     const { router, navigateSpy } = renderWithSidebarParam(SIDEBAR_KEYS.AI_ASSISTANT, {

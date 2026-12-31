@@ -1,4 +1,3 @@
-import { useParams } from 'common'
 import { ChevronLeftIcon, MenuIcon } from 'lucide-react'
 import { useState } from 'react'
 import { Button, cn } from 'ui'
@@ -15,6 +14,7 @@ import { UserDropdown } from '@/components/interfaces/UserDropdown'
 import { FloatingMobileToolbar } from '@/components/layouts/Navigation/FloatingMobileToolbar/FloatingMobileToolbar'
 import { DynamicLink } from '@/components/ui/DynamicLink'
 import { useOrganizationsQuery } from '@/data/organizations/organizations-query'
+import { useOptionalOrganizationSlug, useOptionalProjectRef } from '@/hooks/misc/routeParams'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { IS_PLATFORM } from '@/lib/constants'
 
@@ -26,7 +26,8 @@ export const MobileNavigationBar = ({
   backToDashboardURL?: string
 }) => {
   const [isSheetOpen, setIsSheetOpen] = useState(false)
-  const { ref: projectRef, slug } = useParams()
+  const projectRef = useOptionalProjectRef()
+  const slug = useOptionalOrganizationSlug()
   const { data: selectedOrganization } = useSelectedOrganizationQuery()
   const { isPending: isLoadingOrganizations } = useOrganizationsQuery()
   const isProjectScope = !!projectRef

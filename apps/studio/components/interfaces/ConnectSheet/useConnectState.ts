@@ -1,4 +1,3 @@
-import { useParams } from 'common'
 import { useCallback, useMemo, useState } from 'react'
 import { MCP_CLIENTS } from 'ui-patterns/McpUrlBuilder'
 
@@ -34,6 +33,7 @@ import type {
 import { resolveFrameworkLibraryKey } from './Connect.utils'
 import { Database, useReadReplicasQuery } from '@/data/read-replicas/replicas-query'
 import { formatDatabaseID, formatDatabaseRegion } from '@/data/read-replicas/replicas.utils'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useCheckEntitlements } from '@/hooks/misc/useCheckEntitlements'
 import { useDeploymentMode } from '@/hooks/misc/useDeploymentMode'
 import { useIsHighAvailability } from '@/hooks/misc/useSelectedProject'
@@ -244,7 +244,7 @@ export interface UseConnectStateReturn {
 }
 
 export function useConnectState(initialState?: Partial<ConnectState>): UseConnectStateReturn {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const { data: databases = [] } = useReadReplicasQuery({ projectRef })
   const { hasAccess: hasDedicatedPooler } = useCheckEntitlements('dedicated_pooler')
   const isHighAvailability = useIsHighAvailability()
@@ -354,7 +354,7 @@ export function useConnectState(initialState?: Partial<ConnectState>): UseConnec
           const defaultMethod = deploymentMode.isSelfHosted ? 'session' : 'direct'
           next.connectionMethod = next.connectionMethod ?? defaultMethod
           next.connectionType = next.connectionType ?? 'uri'
-          next.connectionSource = projectRef ?? '_'
+          next.connectionSource = projectRef
         }
 
         if (mode === 'orm' && !next.orm) {
@@ -392,7 +392,7 @@ export function useConnectState(initialState?: Partial<ConnectState>): UseConnec
       state.connectionSource === undefined ||
       state.connectionSource === projectRef ||
       state.connectionSource === CONNECTION_SOURCE_LOAD_BALANCER
-    if (!hasValidSource) next.connectionSource = projectRef ?? '_'
+    if (!hasValidSource) next.connectionSource = projectRef
     return next
   }, [state, isHighAvailability, projectRef])
 

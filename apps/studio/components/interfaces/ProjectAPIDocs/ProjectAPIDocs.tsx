@@ -1,5 +1,4 @@
 import { useQuery } from '@tanstack/react-query'
-import { useParams } from 'common'
 import { useState } from 'react'
 import { SidePanel } from 'ui'
 
@@ -20,6 +19,7 @@ import { SecondLevelNav } from './SecondLevelNav'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { apiKeysQueryOptions, getKeys } from '@/data/api-keys/api-keys-query'
 import { useProjectApiUrl } from '@/data/config/project-endpoint-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useGrant } from '@/lib/grants'
 import { useAppStateSnapshot } from '@/state/app-state'
 
@@ -41,7 +41,7 @@ const getShowKeysTooltip = (status: 'loading' | 'granted' | 'denied' | 'error') 
  */
 
 export const ProjectAPIDocs = () => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const snap = useAppStateSnapshot()
   const isIntroduction =
     snap.activeDocsSection.length === 1 && snap.activeDocsSection[0] === 'introduction'

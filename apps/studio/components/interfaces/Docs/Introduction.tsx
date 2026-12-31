@@ -1,5 +1,3 @@
-import { useParams } from 'common'
-
 import CodeSnippet from './CodeSnippet'
 import { DocSection } from './DocSection'
 import PublicSchemaNotEnabledAlert from './PublicSchemaNotEnabledAlert'
@@ -7,13 +5,14 @@ import Snippets from '@/components/interfaces/Docs/Snippets'
 import { InlineLink } from '@/components/ui/InlineLink'
 import { useProjectPostgrestConfigQuery } from '@/data/config/project-postgrest-config-query'
 import { useProjectSettingsV2Query } from '@/data/config/project-settings-v2-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 
 interface Props {
   selectedLang: 'bash' | 'js'
 }
 
 export default function Introduction({ selectedLang }: Props) {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
 
   const { data: settings } = useProjectSettingsV2Query({ projectRef })
   const { data: config, isSuccess } = useProjectPostgrestConfigQuery({ projectRef })

@@ -1,14 +1,14 @@
 import { Link } from '@tanstack/react-router'
-import { useParams } from 'common'
 import { ClockIcon } from 'lucide-react'
 import { Button } from 'ui'
 
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useAppStateSnapshot } from '@/state/app-state'
 
 export const BranchingPITRNotice = () => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const snap = useAppStateSnapshot()
 
   const { can: canUpdateSubscription } = useAsyncCheckPermissionsV2(
@@ -47,7 +47,7 @@ export const BranchingPITRNotice = () => {
           <Button size="tiny" asChild>
             <Link
               to="/project/$ref/settings/addons"
-              params={{ ref: ref ?? '_' }}
+              params={{ ref }}
               search={{ panel: 'pitr' }}
               onClick={() => snap.setShowCreateBranchModal(false)}
             >

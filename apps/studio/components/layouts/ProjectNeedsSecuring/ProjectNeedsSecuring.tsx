@@ -1,4 +1,4 @@
-import { LOCAL_STORAGE_KEYS, useFlag, useParams } from 'common'
+import { LOCAL_STORAGE_KEYS, useFlag } from 'common'
 import { AnimatePresence, motion } from 'motion/react'
 import { PropsWithChildren, useMemo } from 'react'
 
@@ -12,6 +12,7 @@ import { useProjectPostgrestConfigQuery } from '@/data/config/project-postgrest-
 import { useProjectLintsQuery } from '@/data/lint/lint-query'
 import { useTablePrivilegesQuery } from '@/data/privileges/table-privileges-query'
 import { useTablesQuery } from '@/data/tables/tables-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useLocalStorageQuery } from '@/hooks/misc/useLocalStorage'
 import { useRoutePattern } from '@/hooks/misc/useRoutePattern'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
@@ -24,23 +25,18 @@ const PROJECT_HOME_PATHNAME = '/project/$ref'
 const ProjectNeedsSecuringGate = ({ children }: PropsWithChildren) => {
   const routePattern = useRoutePattern()
   const track = useTrack()
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const { data: project } = useSelectedProjectQuery()
 
   const [securityDismissedAt, setSecurityDismissedAt, { isLoading: isLoadingDismissedAt }] =
     useLocalStorageQuery<string | null>(
-      projectRef
-        ? LOCAL_STORAGE_KEYS.PROJECT_SECURITY_DISMISSED_AT(projectRef)
-        : 'project-security-dismissed-at-unknown',
+      LOCAL_STORAGE_KEYS.PROJECT_SECURITY_DISMISSED_AT(projectRef),
       null
     )
 
   const isProjectHomeRoute = routePattern === PROJECT_HOME_PATHNAME
 
-  const { data: lints = [] } = useProjectLintsQuery(
-    { projectRef },
-    { enabled: isProjectHomeRoute && !!projectRef }
-  )
+  const { data: lints = [] } = useProjectLintsQuery({ projectRef }, { enabled: isProjectHomeRoute })
 
   const rlsIssueKeys = useMemo(() => {
     return new Set(
@@ -58,11 +54,7 @@ const ProjectNeedsSecuringGate = ({ children }: PropsWithChildren) => {
 
   const hasRlsIssues = rlsIssueKeys.size > 0
   const shouldRenderGate =
-    isProjectHomeRoute &&
-    !!projectRef &&
-    !isLoadingDismissedAt &&
-    hasRlsIssues &&
-    securityDismissedAt === null
+    isProjectHomeRoute && !isLoadingDismissedAt && hasRlsIssues && securityDismissedAt === null
 
   const {
     data: tables,
@@ -148,7 +140,7 @@ const ProjectNeedsSecuringGate = ({ children }: PropsWithChildren) => {
 
   // Keep children in one stable position when not gating. Changing their wrapper
   // once lints load used to remount the homepage and reload the charts.
-  if (!isProjectHomeRoute || !projectRef) {
+  if (!isProjectHomeRoute) {
     return <>{children}</>
   }
 

@@ -4,6 +4,7 @@ import { useCommands } from 'ui-patterns/CommandMenu'
 import { beforeEach, describe, expect, it } from 'vitest'
 
 import { useLayoutNavCommands } from './useLayoutNavCommands'
+import { Route as SecretsRoute } from '@/routes/mcp/secrets'
 import { customRender } from '@/tests/lib/custom-render'
 import { mockProjectGrantContext } from '@/tests/lib/project-grant-mocks'
 
@@ -22,6 +23,40 @@ const NavigationCommands = () => {
     </ul>
   )
 }
+
+describe('project command targets', () => {
+  it.each([
+    ['/project/default?ref=other', 'default'],
+    ['/mcp/secrets?ref=default', 'default'],
+    ['/mcp/secrets?ref=bad%2Fref', '_'],
+    ['/org/acme?ref=other', '_'],
+  ])('resolves project commands on %s', async (initialUrl, ref) => {
+    mockProjectGrantContext({ ref: 'default' })
+    customRender(
+      <AuthProvider alwaysLoggedIn>
+        <NavigationCommands />
+      </AuthProvider>,
+      {
+        initialUrl,
+        ...(initialUrl.startsWith('/mcp/secrets')
+          ? { routeId: '/mcp/secrets', searchValidator: SecretsRoute.options.validateSearch }
+          : {}),
+      }
+    )
+    expect(await screen.findByRole('link', { name: 'SQL Editor' })).toHaveAttribute(
+      'href',
+      `/project/${ref}/sql`
+    )
+    if (!initialUrl.startsWith('/project/')) {
+      expect(screen.getByRole('link', { name: 'Connection string' })).toHaveAttribute(
+        'href',
+        `/project/${ref}?showConnect=true`
+      )
+    }
+    if (ref === '_') expect(screen.queryByText('Run snippet...')).not.toBeInTheDocument()
+    else expect(await screen.findByText('Run snippet...')).toBeInTheDocument()
+  })
+})
 
 describe('Issues command discovery', () => {
   beforeEach(() => {

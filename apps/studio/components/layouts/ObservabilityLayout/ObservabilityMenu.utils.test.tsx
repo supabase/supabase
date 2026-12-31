@@ -1,4 +1,4 @@
-import { useFlag, useParams } from 'common'
+import { useFlag } from 'common'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
@@ -9,12 +9,15 @@ import { useContentQuery } from '@/data/content/content-query'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { useIsWarehouseEnabled } from '@/hooks/misc/useIsWarehouseEnabled'
 import { reportDateRangeSearchSchema } from '@/hooks/misc/useReportDateRange'
-import { customRenderHook as renderHook } from '@/tests/lib/custom-render'
+import { customRenderHook } from '@/tests/lib/custom-render'
 
 const { REF, mockIsPlatform } = vi.hoisted(() => ({
   REF: 'project-ref',
   mockIsPlatform: { value: true },
 }))
+
+const renderHook = <T,>(hook: () => T, options?: Parameters<typeof customRenderHook<T>>[1]) =>
+  customRenderHook(hook, { initialUrl: `/project/${REF}`, ...options })
 
 vi.mock('@/lib/constants', async () => {
   const actual = await vi.importActual<Record<string, unknown>>('@/lib/constants')
@@ -31,7 +34,6 @@ vi.mock('common', async (importOriginal) => {
   return {
     ...actual,
     useFlag: vi.fn().mockReturnValue(false),
-    useParams: vi.fn().mockReturnValue({ ref: REF }),
   }
 })
 
@@ -60,7 +62,6 @@ describe('useGenerateObservabilityMenu', () => {
     vi.mocked(useIsWarehouseEnabled).mockReturnValue(false)
     mockIsPlatform.value = true
     vi.mocked(useFlag).mockReturnValue(false)
-    vi.mocked(useParams).mockReturnValue({ ref: REF })
     vi.mocked(useIsFeatureEnabled).mockReturnValue(true)
   })
 

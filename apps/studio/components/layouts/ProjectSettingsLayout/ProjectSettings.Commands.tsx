@@ -7,16 +7,16 @@ import { COMMAND_MENU_SECTIONS } from '@/components/interfaces/App/CommandMenu/C
 import { useIsPlatformWebhooksEnabled } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
 import { useOpenConnectSheet } from '@/components/interfaces/ConnectSheet/useOpenConnectSheet'
 import { useIsDiskConfigurationSupported } from '@/components/interfaces/DiskManagement/useIsDiskConfigurationSupported'
-import { useOptionalOrganizationSlug, useOptionalProjectRef } from '@/hooks/misc/routeParams'
+import { useOptionalOrganizationSlug } from '@/hooks/misc/routeParams'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { IS_PLATFORM } from '@/lib/constants'
 
-export function useProjectSettingsGotoCommands(options?: CommandOptions) {
+export function useProjectSettingsGotoCommands(
+  ref: string,
+  { isProjectRoute, ...options }: CommandOptions & { isProjectRoute: boolean }
+) {
   const openConnectSheet = useOpenConnectSheet()
   const setIsOpen = useSetCommandMenuOpen()
-  const projectRef = useOptionalProjectRef()
-  const ref = projectRef || '_'
-  const isProjectRoute = !!projectRef
   const slug = useOptionalOrganizationSlug()
   const platformWebhooksEnabled = useIsPlatformWebhooksEnabled()
   const showConfigDrift = useFlag('ConfigDrift')

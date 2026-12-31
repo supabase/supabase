@@ -1,5 +1,4 @@
 import { useQuery } from '@tanstack/react-query'
-import { useParams } from 'common'
 import { EyeOffIcon, KeyIcon } from 'lucide-react'
 import { useMemo } from 'react'
 import {
@@ -18,6 +17,7 @@ import {
 
 import type { ShowApiKey } from '@/components/interfaces/Docs/Docs.types'
 import { apiKeysQueryOptions } from '@/data/api-keys/api-keys-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useGrant } from '@/lib/grants'
 
 const DEFAULT_KEY = { name: 'hide', key: 'SUPABASE_KEY' }
@@ -35,7 +35,7 @@ export const LangSelector = ({
   setSelectedLang,
   setSelectedApiKey,
 }: LangSelectorProps) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
 
   // Without access, the key picker is hidden and the commands keep their placeholder key
   const apiKeysGrant = useGrant('GET /v1/projects/{ref}/api-keys', { projectRef })

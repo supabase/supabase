@@ -1,4 +1,3 @@
-import { useParams } from 'common'
 import { Loader2Icon } from 'lucide-react'
 import { Button, cn } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
@@ -11,6 +10,7 @@ import type { ConfirmFooterApprovalState } from './Confirm.utils'
 import { AlertError } from '@/components/ui/AlertError'
 import { useNotebookQuery } from '@/data/content/notebooks/notebook-query'
 import { toWireNotebook } from '@/data/content/notebooks/notebook-schema'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { contract as runNotebookContract } from '@/lib/ai/tools/run-notebook'
 
 export type NotebookRunState =
@@ -38,7 +38,7 @@ export const NotebookRunRenderer = ({
   onApprove,
   onDeny,
 }: NotebookRunRendererProps) => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const parsedInput = runNotebookContract.inputSchema.safeParse(input)
   const {
     data: notebook,

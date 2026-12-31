@@ -1,10 +1,10 @@
-import { useNavigate } from '@tanstack/react-router'
-import { useParams } from 'common'
+import { useNavigate, useParams } from '@tanstack/react-router'
 import { toast } from 'sonner'
 import ConfirmationModal from 'ui-patterns/Dialogs/ConfirmationModal'
 
 import { useContentDeleteMutation } from '@/data/content/content-delete-mutation'
 import { Snippet } from '@/data/content/sql-folders-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useDashboardHistory } from '@/hooks/misc/useDashboardHistory'
 import { navigateToUrl } from '@/lib/navigation'
 import { useSqlEditorV2StateSnapshot } from '@/state/sql-editor/sql-editor-state'
@@ -20,7 +20,8 @@ export const DeleteSnippetsModal = ({
   onClose: () => void
 }) => {
   const navigate = useNavigate()
-  const { ref: projectRef, id } = useParams()
+  const projectRef = useProjectRef()
+  const id = useParams({ strict: false, shouldThrow: false, select: (p) => p?.id })
   const tabs = useTabsStateSnapshot()
   const snapV2 = useSqlEditorV2StateSnapshot()
   const { clearSnippetsFromHistory } = useDashboardHistory()
@@ -69,7 +70,6 @@ export const DeleteSnippetsModal = ({
   })
 
   const onConfirmDelete = () => {
-    if (!projectRef) return console.error('Project ref is required')
     deleteContent({ projectRef, ids: snippets.map((x) => x.id) })
   }
 

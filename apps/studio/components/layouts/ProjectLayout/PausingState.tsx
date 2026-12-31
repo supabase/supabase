@@ -1,5 +1,5 @@
 import { SupportCategories } from '@supabase/shared-types/out/constants'
-import { LOCAL_STORAGE_KEYS, useParams } from 'common'
+import { LOCAL_STORAGE_KEYS } from 'common'
 import { CircleIcon, LoaderIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Badge, Button } from 'ui'
@@ -8,6 +8,7 @@ import { SupportLink } from '@/components/interfaces/Support/SupportLink'
 import { useInvalidateProjectsInfiniteQuery } from '@/data/projects/org-projects-infinite-query'
 import { Project, useInvalidateProjectDetailsQuery } from '@/data/projects/project-detail-query'
 import { useProjectStatusQuery } from '@/data/projects/project-status-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useLongRunningTransitionState } from '@/hooks/misc/useLongRunningTransitionState'
 import { PROJECT_STATUS } from '@/lib/constants'
 import {
@@ -24,9 +25,9 @@ export interface PausingStateProps {
 }
 
 export const PausingState = ({ project }: PausingStateProps) => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const [startPolling, setStartPolling] = useState(false)
-  const pauseStateStartStorageKey = ref ? LOCAL_STORAGE_KEYS.PROJECT_PAUSING_STARTED_AT(ref) : null
+  const pauseStateStartStorageKey = LOCAL_STORAGE_KEYS.PROJECT_PAUSING_STARTED_AT(ref)
   const isTakingLongerThanExpected = useLongRunningTransitionState({
     storageKey: pauseStateStartStorageKey,
     thresholdMs: LONG_RUNNING_STATE_THRESHOLD_MS,
@@ -55,10 +56,8 @@ export const PausingState = ({ project }: PausingStateProps) => {
       projectStatusData?.status === PROJECT_STATUS.INACTIVE ||
       projectStatusData?.status === PROJECT_STATUS.PAUSE_FAILED
     ) {
-      if (pauseStateStartStorageKey) {
-        clearPersistedTransitionStartTime(pauseStateStartStorageKey)
-      }
-      if (ref) invalidateProjectDetailsQuery(ref)
+      clearPersistedTransitionStartTime(pauseStateStartStorageKey)
+      invalidateProjectDetailsQuery(ref)
       invalidateProjectsQuery()
     }
   }, [
