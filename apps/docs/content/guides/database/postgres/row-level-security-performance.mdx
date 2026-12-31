@@ -155,7 +155,7 @@ Even with an index on the column you search, Postgres may still apply your RLS p
 
 To prevent information from hidden rows leaking through errors or side channels, Postgres only pushes a filter before an RLS policy when its underlying function has `proleakproof = true` in `pg_proc`. Standard equality operators (such as `=`) are usually leakproof, while many search operators—including `ilike`, full-text search (`@@`), and `jsonb` containment (`@>`)—are not.
 
-Check whether the backing functions are leakproof:
+To check whether the backing functions are leakproof, run the following SQL using the [SQL Editor](/dashboard/project/_/sql) in the Supabase Dashboard or with `psql` over a direct connection. To connect with `psql`, see [Direct connection](/docs/guides/database/connecting-to-postgres#direct-connection).
 
 ```sql
 select proname, proleakproof
@@ -163,7 +163,7 @@ from pg_proc
 where proname in ('texticlike', 'ts_match_vq', 'jsonb_contains');
 ```
 
-If an index on your searched column is skipped under RLS:
+If an index on your searched column is skipped under RLS, consider these options:
 
 - **Index the policy filter column.** Postgres can apply the policy through that index first and then evaluate the non-leakproof search filter on the matching rows.
 - **Filter on a leakproof condition too.** Adding an indexed equality filter (such as `user_id` or `tenant_id`) narrows the rows before the search operator runs.
@@ -171,7 +171,7 @@ If an index on your searched column is skipped under RLS:
 
 <Admonition type="caution">
 
-Avoid marking built-in or custom wrapper functions as `leakproof` to bypass this check unless you've verified they can't leak data from unauthorized rows through errors or side effects. On managed Postgres, altering built-in functions also requires superuser access.
+Marking a function `leakproof` can expose data from unauthorized rows through errors or side effects. Avoid marking built-in or custom wrapper functions as `leakproof` unless you've verified they can't leak hidden row data. On managed Postgres, altering built-in functions also requires superuser access.
 
 </Admonition>
 
