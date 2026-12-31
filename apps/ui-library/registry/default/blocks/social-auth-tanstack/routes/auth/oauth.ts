@@ -3,8 +3,9 @@ import { createServerFn } from '@tanstack/react-start'
 import { getRequest } from '@tanstack/react-start/server'
 
 import { createClient } from '@/registry/default/clients/tanstack/lib/supabase/server'
+import { safeNextPath } from '@/registry/default/blocks/safe-next-path/lib/safe-next-path'
 
-const confirmFn = createServerFn({ method: 'GET' })
+const oauthFn = createServerFn({ method: 'GET' })
   .validator((searchParams: unknown) => {
     if (
       searchParams &&
@@ -25,8 +26,7 @@ const confirmFn = createServerFn({ method: 'GET' })
 
     const searchParams = ctx.data
     const code = searchParams['code'] as string
-    const _next = (searchParams['next'] ?? '/') as string
-    const next = _next?.startsWith('/') ? _next : '/'
+    const next = safeNextPath(searchParams['next'], '/', new URL(request.url).origin)
 
     if (code) {
       const supabase = createClient()
@@ -51,7 +51,7 @@ const confirmFn = createServerFn({ method: 'GET' })
     })
   })
 
-export const Route = createFileRoute('/auth/confirm')({
+export const Route = createFileRoute('/auth/oauth')({
   preload: false,
-  loader: (opts) => confirmFn({ data: opts.location.search }),
+  loader: (opts) => oauthFn({ data: opts.location.search }),
 })
