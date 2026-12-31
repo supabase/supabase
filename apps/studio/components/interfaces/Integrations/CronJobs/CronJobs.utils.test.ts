@@ -5,8 +5,31 @@ import {
   buildCronCreateQuery,
   buildCronUpdateQuery,
   formatCronJobColumns,
+  formatScheduleString,
+  getScheduleMessage,
   parseCronJobCommand,
 } from './CronJobs.utils'
+
+describe('cron schedule preview', () => {
+  it.each(['0 0 $ * *', '0 0 $ 1,6 *'])(
+    'describes the last day of the month for %s',
+    (schedule) => {
+      expect(getScheduleMessage(formatScheduleString(schedule))).toContain('last day of the month')
+    }
+  )
+
+  it.each(['$ * * * *', '* $ * * *', '* * * $ *', '* * * * $', '0 0 $ * $'])(
+    'does not describe a misplaced last-day marker in %s',
+    (schedule) => {
+      expect(formatScheduleString(schedule)).toBe('')
+    }
+  )
+
+  it('keeps numbered days and intervals in seconds distinct', () => {
+    expect(getScheduleMessage(formatScheduleString('0 0 1 * *'))).toContain('day 1 of the month')
+    expect(getScheduleMessage(formatScheduleString('15 seconds'))).toContain('every 15 seconds')
+  })
+})
 
 describe('buildCronQuery', () => {
   it('uses cron.schedule to create a job by name', () => {

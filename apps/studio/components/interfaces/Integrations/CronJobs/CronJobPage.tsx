@@ -1,5 +1,4 @@
 import { getRouteApi, Link } from '@tanstack/react-router'
-import { toString as CronToString } from 'cronstrue'
 import { Edit3Icon, ListIcon } from 'lucide-react'
 import { useState } from 'react'
 import {
@@ -27,7 +26,7 @@ import {
 import { ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
 
 import { CreateCronJobSheet } from './CreateCronJobSheet/CreateCronJobSheet'
-import { isSecondsFormat, parseCronJobCommand } from './CronJobs.utils'
+import { formatScheduleString, isSecondsFormat, parseCronJobCommand } from './CronJobs.utils'
 import { PreviousRunsTab } from './PreviousRunsTab'
 import { useCronJobQuery } from '@/data/database-cron-jobs/database-cron-job-query'
 import { useEdgeFunctionsQuery } from '@/data/edge-functions/edge-functions-query'
@@ -61,23 +60,23 @@ export const CronJobPage = () => {
 
   const pageTitle = childLabel || childId || 'Cron Job'
 
+  const schedule = job?.schedule.toLowerCase()
+  const scheduleDescription =
+    schedule && !isSecondsFormat(schedule) ? formatScheduleString(schedule) : ''
+
   const pageSubtitle = job ? (
     <div className="text-sm text-foreground-light">
       Running{' '}
       <Tooltip>
         <TooltipTrigger asChild>
           <span className="cursor-pointer underline decoration-dotted lowercase">
-            {isSecondsFormat(job.schedule)
-              ? job.schedule.toLowerCase()
-              : CronToString(job.schedule.toLowerCase().replace(/\$/g, 'L'))}
+            {scheduleDescription || schedule}
           </span>
         </TooltipTrigger>
         <TooltipContent side="bottom" align="center">
           <div className="text-xs">
-            <p className="font-mono mb-1">{job.schedule.toLowerCase()}</p>
-            {!isSecondsFormat(job.schedule) && (
-              <p className="text-foreground-light">{CronToString(job.schedule.toLowerCase())}</p>
-            )}
+            <p className="font-mono mb-1">{schedule}</p>
+            {scheduleDescription && <p className="text-foreground-light">{scheduleDescription}</p>}
           </div>
         </TooltipContent>
       </Tooltip>{' '}
