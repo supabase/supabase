@@ -179,6 +179,37 @@ test('generateV4 aborts MCP tools when the response stream is canceled', async (
   await vi.waitFor(() => expect(signal?.aborted).toBe(true))
 })
 
+test.each([
+  ['schema', { levelWhenAsked: 'schema' }],
+  ['schema_and_log', { levelWhenAsked: 'schema', requiredLevel: 'schema_and_log' }],
+] as const)(
+  'generateV4 includes the requested level only when %s exceeds current access',
+  async (requiredLevel, expected) => {
+    vi.mocked(streamText, { partial: true }).mockReturnValueOnce({
+      stream: new ReadableStream({
+        start(controller) {
+          controller.enqueue({
+            type: 'tool-call',
+            toolCallId: 'opt-in',
+            toolName: 'update_opt_in_level',
+            input: { requiredLevel },
+          })
+          controller.close()
+        },
+      }),
+    })
+
+    const chunks = await readSseChunks(await createRequest().callGenerateV4())
+    expect(chunks).toContainEqual(
+      expect.objectContaining({
+        type: 'tool-input-available',
+        toolCallId: 'opt-in',
+        input: expected,
+      })
+    )
+  }
+)
+
 test('generateV4 streams a tool result that continues the previous assistant message', async () => {
   // After an approval, streamText runs the approved tool first and streams its result into the
   // assistant message the client already has, so the tool call never appears in this stream.

@@ -1,5 +1,5 @@
 import { convertArrayToReadableStream, MockLanguageModelV4 } from 'ai/test'
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
 
 it('exports project region on the root trace', async () => {
   const braintrust = await import('braintrust')
@@ -47,3 +47,48 @@ it('exports project region on the root trace', async () => {
     })
   )
 })
+
+it.each(['approval-responded', 'output-available'] as const)(
+  'passes the schema access result to the model from %s',
+  async (state) => {
+    const { generateAssistantResponse } = await import('./generate-assistant-response')
+    const { createTool } = await import('./tools/update-opt-in-level.server')
+    const model = new MockLanguageModelV4({
+      doStream: { stream: convertArrayToReadableStream([]) },
+    })
+    const tool = createTool({ aiOptInLevel: 'schema' })
+    const execute = vi.spyOn(tool, 'execute')
+    const output = { levelAfterReview: 'schema', sufficient: true }
+    const result = await generateAssistantResponse({
+      model,
+      projectRef: 'test-project',
+      aiOptInLevel: 'schema',
+      allowTracing: false,
+      tools: { update_opt_in_level: tool },
+      messages: [
+        { id: 'user', role: 'user', parts: [{ type: 'text', text: 'What tables do I have?' }] },
+        {
+          id: 'assistant',
+          role: 'assistant',
+          parts: [
+            {
+              type: 'tool-update_opt_in_level',
+              toolCallId: 'opt-in',
+              input: { requiredLevel: 'schema', levelWhenAsked: 'disabled' },
+              approval: { id: 'approval', approved: true },
+              ...(state === 'output-available' ? { state, output } : { state }),
+            },
+          ],
+        },
+      ],
+    })
+    await result.consumeStream()
+    expect(execute).toHaveBeenCalledTimes(state === 'approval-responded' ? 1 : 0)
+    expect(model.doStreamCalls[0].prompt.at(-1)).toMatchObject({
+      role: 'tool',
+      content: [
+        { type: 'tool-result', toolCallId: 'opt-in', output: { type: 'json', value: output } },
+      ],
+    })
+  }
+)

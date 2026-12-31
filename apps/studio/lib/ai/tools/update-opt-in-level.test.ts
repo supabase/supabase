@@ -1,6 +1,5 @@
 import type { ToolUIPart } from 'ai'
 import { describe, expect, it } from 'vitest'
-import { z } from 'zod'
 
 import { sanitizeContractPart } from './registry'
 import { sanitizeMessagePart } from './tool-sanitizer'
@@ -29,24 +28,26 @@ describe('update_opt_in_level contract', () => {
     expect(chunk.input).toEqual({ levelWhenAsked: level, requiredLevel: stored })
   })
 
-  it('preserves the approved arguments after the user grants schema access', () => {
-    const input = { requiredLevel: 'schema', levelWhenAsked: 'disabled' }
-    const part = sanitizeMessagePart(
-      {
-        type: 'tool-update_opt_in_level',
-        toolCallId: 'call-1',
-        state: 'approval-responded',
-        approval: { id: 'approval-1', approved: true },
-        input,
-      },
-      'schema'
-    )
-    if (part.type !== 'tool-update_opt_in_level') throw new Error('Expected an opt-in request')
-    expect(part.input).toEqual({ requiredLevel: 'schema' })
-    const tool = createTool({ aiOptInLevel: 'schema' })
-    if (!(tool.inputSchema instanceof z.ZodType)) throw new Error('Expected a Zod input schema')
-    expect(tool.inputSchema.parse(part.input)).toEqual(part.input)
-  })
+  it.each([
+    ['schema', { requiredLevel: 'schema' }],
+    ['unknown', { requiredLevel: 'unknown', levelWhenAsked: 'disabled' }],
+  ] as const)(
+    'strips card metadata only for valid approval input (%s)',
+    (requiredLevel, expected) => {
+      const part = sanitizeMessagePart(
+        {
+          type: 'tool-update_opt_in_level',
+          toolCallId: 'opt-in',
+          state: 'approval-responded',
+          approval: { id: 'approval', approved: true },
+          input: { requiredLevel, levelWhenAsked: 'disabled' },
+        },
+        'schema'
+      )
+      if (part.type !== 'tool-update_opt_in_level') throw new Error('Expected an opt-in request')
+      expect(part.input).toEqual(expected)
+    }
+  )
 
   it.each([
     ['schema', 'schema_and_log_and_data', false],
