@@ -65,7 +65,9 @@ export const OrganizationDropdown = ({
   if (isLoadingOrganizations && !embedded)
     return <ShimmeringLoader className="p-2 md:mr-2 w-[90px]" />
 
-  if (isError) return <AppLayoutDropdownError message="Failed to load organizations" />
+  // a refresh that fails keeps the last organizations, and the badge must stay with them
+  if (isError && !organizations)
+    return <AppLayoutDropdownError message="Failed to load organizations" />
 
   const commandContent = (
     <OrganizationDropdownCommandContent

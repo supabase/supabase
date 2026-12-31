@@ -165,6 +165,24 @@ describe('OrganizationDropdown', () => {
     )
   })
 
+  it('keeps the billing notices when a refresh of the organizations fails', async () => {
+    const organization = createMockOrganization({
+      slug: 'org-one',
+      name: 'Org One',
+      restriction_status: 'grace_period_over',
+    })
+    mockUseOrganizationsQuery.mockReturnValue({
+      data: [organization],
+      isPending: false,
+      isError: true,
+    })
+    mockUseSelectedOrganizationQuery.mockReturnValue({ data: organization })
+
+    renderDropdown()
+
+    expect(await screen.findByRole('button', { name: /grace period is over/i })).toBeInTheDocument()
+  })
+
   it('renders the plan badge as an upgrade link for a Free Supabase-managed org', () => {
     mockUseSelectedOrganizationQuery.mockReturnValue({
       data: createMockOrganization({ slug: 'org-one', name: 'Org One' }),
