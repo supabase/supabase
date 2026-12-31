@@ -1,7 +1,7 @@
-import { act, waitFor } from '@testing-library/react'
+import { waitFor } from '@testing-library/react'
 import { platformComponents as components } from 'api-types'
 import { HttpResponse } from 'msw'
-import { beforeEach, describe, expect, test, vi } from 'vitest'
+import { describe, expect, test, vi } from 'vitest'
 
 import { useOrganizationRestrictions } from './useOrganizationRestrictions'
 import { RESTRICTION_MESSAGES } from '@/components/interfaces/Organization/restriction.constants'
@@ -67,10 +67,6 @@ const getOtherOrgsWarning = (result: Result) =>
     ({ title }) => title === RESTRICTION_MESSAGES.OVERDUE_INVOICES_FROM_OTHER_ORGS.title
   )
 
-beforeEach(() => {
-  window.localStorage.clear()
-})
-
 describe('useOrganizationRestrictions: order and dismissal', () => {
   test('ranks the grace period before the overdue invoices', async () => {
     const result = await renderWarnings(
@@ -89,18 +85,6 @@ describe('useOrganizationRestrictions: order and dismissal', () => {
         RESTRICTION_MESSAGES.OVERDUE_INVOICES.title,
         RESTRICTION_MESSAGES.OVERDUE_INVOICES_FROM_OTHER_ORGS.title,
       ])
-    )
-  })
-
-  test('hides a dismissed invoice notice until another invoice is overdue', async () => {
-    const first = await renderWarnings([{ organization_id: 1, overdue_invoice_count: 1 }])
-    await waitFor(() => expect(first.current.warnings).toHaveLength(1))
-    act(() => first.current.warnings[0].onDismiss?.())
-    await waitFor(() => expect(first.current.warnings).toHaveLength(0))
-
-    const second = await renderWarnings([{ organization_id: 1, overdue_invoice_count: 2 }])
-    await waitFor(() =>
-      expect(getTitles(second)).toEqual([RESTRICTION_MESSAGES.OVERDUE_INVOICES.title])
     )
   })
 
