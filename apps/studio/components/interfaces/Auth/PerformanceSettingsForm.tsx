@@ -403,9 +403,12 @@ export const PerformanceSettingsForm = () => {
                           <p className="text-xs text-right text-foreground-muted">
                             <span className="text-foreground-light">
                               {chosenUnit === 'percent'
-                                ? Math.floor(
-                                    maxConnectionLimit * (Math.min(100, field.value!) / 100)
-                                  ).toString()
+                                ? convertPoolSize({
+                                    fromUnit: chosenUnit,
+                                    toUnit: 'connections',
+                                    currentValue: field.value,
+                                    maxConnectionLimit,
+                                  })
                                 : Math.min(maxConnectionLimit, field.value!)}
                             </span>{' '}
                             / {maxConnectionLimit}
