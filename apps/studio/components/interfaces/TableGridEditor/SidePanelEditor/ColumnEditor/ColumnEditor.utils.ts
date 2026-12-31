@@ -38,6 +38,9 @@ export const displayColumnType = (
 const isSQLExpression = (input: string) => {
   if (['CURRENT_DATE'].includes(input)) return true
 
+  // Postgres returns saved defaults as a quoted literal with a cast, e.g. 'active'::text
+  if (/^'(?:[^']|'')*'::[^';]+$/.test(input)) return true
+
   if (input[0] === '(' && input[input.length - 1] === ')') {
     return true
   }
