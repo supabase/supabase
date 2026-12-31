@@ -1,0 +1,4 @@
+.env*
+supabase/.temp/
+supabase/.branches/
+supabase/supabase.lock
