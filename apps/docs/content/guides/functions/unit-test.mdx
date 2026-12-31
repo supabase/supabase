@@ -47,6 +47,7 @@ supabase/
 │   ├── _shared/
 │   │   └── types.ts                 # Database types
 │   ├── process-ticket/
+│   │   ├── deno.json                # Per-function Deno configuration
 │   │   ├── index.ts                 # Edge Function (uses withSupabase)
 │   │   └── pricing.ts               # Pure business logic (co-located)
 │   └── tests/
@@ -55,8 +56,9 @@ supabase/
 │       └── process-ticket/
 │           ├── pricing.test.ts      # Unit tests for pricing
 │           └── index.test.ts        # Integration tests with fetch mocking
+├── tests/                           # pgTAP database tests (`supabase test db`)
 ├── config.toml
-└── deno.json
+└── deno.json                        # Shared tasks (for example, `deno task test`)
 ```
 
 <Admonition type="note">
@@ -67,7 +69,7 @@ multiple functions.
 
 </Admonition>
 
-See the [Development Environment](/docs/guides/functions/development-environment) and [Managing dependencies](/docs/guides/functions/dependencies) guides for recommended `deno.json` and editor setup.
+See the [Development Environment](/docs/guides/functions/development-environment) and [Managing dependencies](/docs/guides/functions/dependencies) guides for per-function `deno.json` and editor setup. Keep Edge Function tests in `supabase/functions/tests/`. The `supabase/tests/` directory is reserved for pgTAP database tests run with `supabase test db`.
 
 ---
 
@@ -86,7 +88,7 @@ language="typescript"
 
 ### Unit tests
 
-The reference implementation uses the BDD-style API from `@std/testing/bdd`:
+The reference implementation uses the BDD-style API from `node:test`, which `deno test` supports natively:
 
 <$CodeSample
 path="/edge-functions/supabase/functions/unit-testing/tests/process-ticket/pricing.test.ts"
@@ -167,7 +169,7 @@ This pattern fits great in higher-level helpers that you can control inner code,
 
 ## Running all tests
 
-Add to your `deno.json`:
+Add the `test` task to `supabase/deno.json` while keeping each function's dependencies in its own `supabase/functions/YOUR_FUNCTION_NAME/deno.json`:
 
 <$CodeSample
 path="/edge-functions/supabase/functions/unit-testing/deno.json"
@@ -190,7 +192,7 @@ deno task test
 - Keep pure business logic in separate modules (even if co-located with the function)
 - Use `withSupabase` + typed `Database` for clean, authenticated access
 - Prefer mocking at the `fetch` boundary for integration tests when you don't want to modify production code
-- Use `@std/testing/bdd` + `@std/testing/mock` for expressive, maintainable tests
+- Use `node:test` and `@std/testing/mock` for expressive, maintainable tests
 - Generate realistic JWTs in tests when your function relies on authenticated Supabase clients
 - Test both happy paths and error conditions (missing input, DB failures, invalid data)
 

@@ -41,8 +41,7 @@ Set up your editor environment for proper TypeScript support, autocompletion, an
 
    ```json
    {
-     "deno.enablePaths": ["./supabase/functions"],
-     "deno.importMap": "./supabase/functions/deno.json"
+     "deno.enablePaths": ["./supabase/functions"]
    }
    ```
 
@@ -76,26 +75,29 @@ It's recommended to organize your functions according to the following structure
 ```bash
 └── supabase
     ├── functions
-    │   ├── deno.json           # Top-level Deno configuration
-    │   ├── _shared             # Shared code (underscore prefix)
-    │   │   ├── supabaseAdmin.ts # Supabase client with SECRET key
-    │   │   ├── supabaseClient.ts # Supabase client with PUBLISHABLE key
-    │   │   └── cors.ts         # Reusable CORS headers
-    │   ├── function-one        # Use hyphens for function names
+    │   ├── _shared                 # Shared code (underscore prefix)
+    │   │   ├── supabaseAdmin.ts    # Supabase client with SECRET key
+    │   │   ├── supabaseClient.ts   # Supabase client with PUBLISHABLE key
+    │   │   └── cors.ts             # Reusable CORS headers
+    │   ├── function-one            # Use hyphens for function names
+    │   │   ├── deno.json           # Function-specific Deno configuration
     │   │   └── index.ts
-    │   └── function-two
-    │       └── index.ts
-    ├── tests
-    │   ├── function-one-test.ts
-    │   └── function-two-test.ts
+    │   ├── function-two
+    │   │   ├── deno.json           # Function-specific Deno configuration
+    │   │   └── index.ts
+    │   └── tests                   # Edge Function tests (`deno test`)
+    │       ├── function-one.test.ts
+    │       └── function-two.test.ts
+    ├── tests                       # pgTAP database tests (`supabase test db`)
     ├── migrations
     └── config.toml
 ```
 
 - **Use "fat functions"**. Develop few, large functions by combining related functionality. This minimizes cold starts.
 - **Name functions with hyphens (`-`)**. This is the most URL-friendly approach.
-- **Store shared code in `_shared`**. Store any shared code in a folder prefixed with an underscore (`_`).
-- **Separate tests**. Use a separate folder for [Unit Tests](/docs/guides/functions/unit-test) that includes the name of the function followed by a `-test` suffix.
+- **Store shared code in `_shared`**. Store any shared code in a directory prefixed with an underscore (`_`).
+- **Keep a `deno.json` per function**. Configure each function's dependencies in its own `deno.json` to keep functions isolated on deploy. See [Managing dependencies](/docs/guides/functions/dependencies).
+- **Separate Edge Function tests**. Put Edge Function tests in `supabase/functions/tests/` and name files with a `.test.ts` or `_test.ts` suffix so `deno test` discovers them automatically. Keep `supabase/tests/` for pgTAP database tests run with `supabase test db`. See [Testing your Edge Functions](/docs/guides/functions/unit-test).
 
 ### Import shared code
 

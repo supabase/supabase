@@ -1,6 +1,6 @@
 // supabase/functions/tests/process-ticket/index.test.ts
 import { assertEquals } from 'jsr:@std/assert'
-import { afterEach, beforeEach, describe, it } from 'jsr:@std/testing/bdd'
+import { afterEach, beforeEach, describe, it } from 'node:test'
 import { assertSpyCalls, spy } from 'jsr:@std/testing/mock'
 
 import EdgeFunction from '../../process-ticket/index.ts'
