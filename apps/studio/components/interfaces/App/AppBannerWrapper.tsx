@@ -31,7 +31,7 @@ export const AppBannerWrapper = ({
       <div className="shrink-0">
         <StatusBanner signedOut={signedOut} />
         {showNoticeBanner && <NoticeBanner />}
-        {hasHeaderBadge ? null : <OrganizationResourceBanner />}
+        <OrganizationResourceBanner hasHeaderBadge={hasHeaderBadge} />
         {clockSkewBanner && <ClockSkewBanner />}
       </div>
       {children}

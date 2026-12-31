@@ -67,31 +67,26 @@ const getOtherOrgsWarning = (result: Result) =>
     ({ title }) => title === RESTRICTION_MESSAGES.OVERDUE_INVOICES_FROM_OTHER_ORGS.title
   )
 
-describe('useOrganizationRestrictions: order and dismissal', () => {
-  test('ranks the grace period before the overdue invoices', async () => {
+describe('useOrganizationRestrictions: order', () => {
+  test.each([
+    { status: 'grace_period' as const, title: RESTRICTION_MESSAGES.GRACE_PERIOD.title },
+    { status: 'grace_period_over' as const, title: RESTRICTION_MESSAGES.GRACE_PERIOD_OVER.title },
+  ])('ranks $status before the overdue invoices', async ({ status, title }) => {
     const result = await renderWarnings(
       [
         { organization_id: 2, overdue_invoice_count: 1 },
         { organization_id: 1, overdue_invoice_count: 1 },
       ],
-      {
-        restriction_status: 'grace_period',
-      }
+      { restriction_status: status }
     )
 
     await waitFor(() =>
       expect(getTitles(result)).toEqual([
-        RESTRICTION_MESSAGES.GRACE_PERIOD.title,
+        title,
         RESTRICTION_MESSAGES.OVERDUE_INVOICES.title,
         RESTRICTION_MESSAGES.OVERDUE_INVOICES_FROM_OTHER_ORGS.title,
       ])
     )
-  })
-
-  test('a restriction cannot be dismissed', async () => {
-    const result = await renderWarnings([], { restriction_status: 'restricted' })
-    await waitFor(() => expect(result.current.warnings).toHaveLength(1))
-    expect(result.current.warnings[0].onDismiss).toBeUndefined()
   })
 })
 

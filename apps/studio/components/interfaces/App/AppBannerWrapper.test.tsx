@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, test, vi } from 'vitest'
 
 import { AppBannerWrapper } from './AppBannerWrapper'
 import { BannerStackProvider } from '@/components/ui/BannerStack/BannerStackProvider'
+import { invoicesKeys } from '@/data/invoices/keys'
 import { BASE_PATH } from '@/lib/constants'
 import type { StatusPageResponse } from '@/lib/status-page/status-page.schema'
 import { createMockOrganizationResponse } from '@/tests/helpers'
@@ -26,6 +27,7 @@ const EMPTY_STATUS_PAGE: StatusPageResponse = {
 
 const INCIDENT_TITLE = 'We are investigating a technical issue'
 const INVOICES_TITLE = 'Outstanding invoices in other organizations'
+const RESTRICTED_TITLE = 'Services restricted'
 
 const { mockUseFlag, route } = vi.hoisted(() => ({
   mockUseFlag: vi.fn(),
@@ -54,8 +56,10 @@ vi.mock(import('@/lib/constants'), async (importOriginal) => {
 const renderBanners = ({
   slug,
   organizationsRequest = 'success',
+  restriction_status = null,
 }: {
   slug?: string
+  restriction_status?: OrganizationResponse['restriction_status']
   organizationsRequest?: 'success' | 'error' | 'pending'
 }) => {
   route.slug = slug
@@ -74,7 +78,12 @@ const renderBanners = ({
       return organizationsRequest === 'error'
         ? HttpResponse.json<APIErrorBody>({ message: 'Unavailable' }, { status: 503 })
         : HttpResponse.json<OrganizationResponse[]>([
-            createMockOrganizationResponse({ id: 1, name: 'Mine', slug: 'mine' }),
+            createMockOrganizationResponse({
+              id: 1,
+              name: 'Mine',
+              slug: 'mine',
+              restriction_status,
+            }),
             createMockOrganizationResponse({ id: 2, name: 'Acme', slug: 'acme' }),
           ])
     },
@@ -85,16 +94,16 @@ const renderBanners = ({
     response: () =>
       HttpResponse.json<OverdueInvoiceCount[]>([{ organization_id: 2, overdue_invoice_count: 1 }]),
   })
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   customRender(
     <BannerStackProvider>
       <AppBannerWrapper />
     </BannerStackProvider>,
-    {
-      profileContext: createMockProfileContext(),
-      queryClient: new QueryClient({ defaultOptions: { queries: { retry: false } } }),
-    }
+    { profileContext: createMockProfileContext(), queryClient }
   )
-  return { onOrganizations }
+  const waitForInvoices = () =>
+    waitFor(() => expect(queryClient.getQueryData(invoicesKeys.overdueInvoices())).toHaveLength(1))
+  return { onOrganizations, waitForInvoices }
 }
 
 describe('AppBannerWrapper', () => {
@@ -109,8 +118,9 @@ describe('AppBannerWrapper', () => {
   })
 
   test('shows no banner while the header loads its organization', async () => {
-    renderBanners({ slug: 'mine', organizationsRequest: 'pending' })
-    await expect(screen.findByText(INVOICES_TITLE, {}, { timeout: 500 })).rejects.toThrow()
+    const { waitForInvoices } = renderBanners({ slug: 'mine', organizationsRequest: 'pending' })
+    await waitForInvoices()
+    expect(screen.queryByText(INVOICES_TITLE)).not.toBeInTheDocument()
   })
 
   test('shows the banners again when the header cannot load its organization', async () => {
@@ -120,11 +130,18 @@ describe('AppBannerWrapper', () => {
     expect(onOrganizations.mock.calls.length).toBeLessThanOrEqual(2)
   })
 
+  test('keeps the restriction in a banner when the header badge has the other notices', async () => {
+    const { waitForInvoices } = renderBanners({ slug: 'mine', restriction_status: 'restricted' })
+    expect(await screen.findByText(RESTRICTED_TITLE)).toBeInTheDocument()
+    await waitForInvoices()
+    expect(screen.queryByText(INVOICES_TITLE)).not.toBeInTheDocument()
+  })
+
   test('keeps the banner for an overall incident only, when the header has a badge', async () => {
     mockUseFlag.mockImplementation((flag: string) => flag === 'ongoingIncident')
-    const { onOrganizations } = renderBanners({ slug: 'mine' })
+    const { waitForInvoices } = renderBanners({ slug: 'mine' })
 
-    await waitFor(() => expect(onOrganizations).toHaveBeenCalled())
+    await waitForInvoices()
     expect(await screen.findByText(INCIDENT_TITLE)).toBeInTheDocument()
     expect(screen.queryByText(INVOICES_TITLE)).not.toBeInTheDocument()
   })

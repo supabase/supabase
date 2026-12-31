@@ -14,21 +14,24 @@ export function useOrganizationRestrictions() {
 
   const billingEnabled = useIsFeatureEnabled('billing:all')
   if (!billingEnabled) {
-    return { warnings, org }
+    return { restriction: undefined, warnings, org }
   }
+
+  const restriction: Notice | undefined =
+    org?.restriction_status === 'restricted'
+      ? {
+          id: 'restricted',
+          variant: 'danger',
+          title: RESTRICTION_MESSAGES.RESTRICTED.title,
+          description: RESTRICTION_MESSAGES.RESTRICTED.description,
+          action: {
+            label: RESTRICTION_MESSAGES.RESTRICTED.action,
+            href: `/org/${org.slug}/billing`,
+          },
+        }
+      : undefined
 
   // the order is the priority, because a list shows its notices in this order
-  if (org?.restriction_status === 'restricted') {
-    const { title, description, action } = RESTRICTION_MESSAGES.RESTRICTED
-    warnings.push({
-      id: 'restricted',
-      variant: 'danger',
-      title,
-      description,
-      action: { label: action, href: `/org/${org.slug}/billing` },
-    })
-  }
-
   if (org?.restriction_status === 'grace_period_over') {
     const { title, description, action } = RESTRICTION_MESSAGES.GRACE_PERIOD_OVER
     warnings.push({
@@ -89,5 +92,5 @@ export function useOrganizationRestrictions() {
     })
   }
 
-  return { warnings, org }
+  return { restriction, warnings, org }
 }
