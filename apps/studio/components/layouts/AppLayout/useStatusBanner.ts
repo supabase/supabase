@@ -1,23 +1,18 @@
 import { useQuery } from '@tanstack/react-query'
 import { LOCAL_STORAGE_KEYS } from 'common'
 
-import {
-  getKeysToDismiss,
-  pruneDismissedKeys,
-  selectBanner,
-  type BannerSelection,
-} from './StatusBanner.utils'
+import { pruneDismissedKeys, selectBanner, type BannerSelection } from './StatusBanner.utils'
 import { DEFAULT_STATUS_PAGE_URL } from '@/components/interfaces/Support/SupportStatus.utils'
 import { statusPageQueryOptions } from '@/data/platform/status-page-query'
 import { useEmergencyIncidentOverride } from '@/hooks/misc/useEmergencyIncidentOverride'
 import { useLocalStorageQuery } from '@/hooks/misc/useLocalStorage'
 import { useUserProjectRegions } from '@/hooks/misc/useUserProjectRegions'
-import { normalizeStatusPage } from '@/lib/status-page/status-page.utils'
+import { getDismissalKey, normalizeStatusPage } from '@/lib/status-page/status-page.utils'
 
 export type StatusBannerState =
   | { type: 'override' }
   | { type: 'hidden' }
-  | { type: 'shown'; selection: BannerSelection; pageUrl: string; onDismiss: () => void }
+  | { type: 'shown'; selection: BannerSelection; pageUrl: string; onDismiss?: () => void }
 
 const HIDDEN: StatusBannerState = { type: 'hidden' }
 
@@ -56,9 +51,13 @@ export function useStatusBanner({
 
   if (selection === null) return HIDDEN
 
+  if (selection.kind === 'incident') {
+    return { type: 'shown', selection, pageUrl: DEFAULT_STATUS_PAGE_URL }
+  }
+
   const onDismiss = () => {
     setDismissedKeys((prev) =>
-      pruneDismissedKeys({ prev, allItems: items, add: getKeysToDismiss(selection) })
+      pruneDismissedKeys({ prev, allItems: items, add: [getDismissalKey(selection.item)] })
     )
   }
 

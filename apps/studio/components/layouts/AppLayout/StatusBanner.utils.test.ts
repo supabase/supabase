@@ -2,7 +2,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
   getBannerCopy,
-  getKeysToDismiss,
   isWithinUpcomingWindow,
   pruneDismissedKeys,
   selectBanner,
@@ -165,7 +164,7 @@ describe('selectBanner', () => {
     expect(result).toEqual({ kind: 'maintenance', item: makeMaintenance({ id: 'maint-1' }) })
   })
 
-  it('falls through to maintenance when the only incident is dismissed', () => {
+  it('keeps an incident that was dismissed before', () => {
     const items: Array<StatusItem> = [
       makeIncident({ id: 'inc-1' }),
       makeMaintenance({ id: 'maint-1' }),
@@ -176,7 +175,7 @@ describe('selectBanner', () => {
       dismissedKeys: new Set(['incident:inc-1']),
       nowMs: NOW_MS,
     })
-    expect(result).toEqual({ kind: 'maintenance', item: makeMaintenance({ id: 'maint-1' }) })
+    expect(result).toEqual({ kind: 'incident', items: [makeIncident({ id: 'inc-1' })] })
   })
 
   it('excludes items with showBanner: false', () => {
@@ -225,7 +224,7 @@ describe('selectBanner', () => {
     expect(result).toEqual({ kind: 'maintenance', item: makeMaintenance({ id: 'shared-id' }) })
   })
 
-  it('includes all undismissed relevant incidents together', () => {
+  it('includes all relevant incidents together', () => {
     const items: Array<StatusItem> = [makeIncident({ id: 'inc-1' }), makeIncident({ id: 'inc-2' })]
     const result = selectBanner({
       items,
@@ -261,29 +260,6 @@ describe('selectBanner', () => {
       const result = selectBanner({ items, user: null, dismissedKeys: new Set(), nowMs: NOW_MS })
       expect(result).toBeNull()
     })
-  })
-})
-
-describe('getKeysToDismiss', () => {
-  it('returns one key per incident for an incident selection', () => {
-    expect(
-      getKeysToDismiss({
-        kind: 'incident',
-        items: [makeIncident({ id: 'a' }), makeIncident({ id: 'b' })],
-      })
-    ).toEqual(['incident:a', 'incident:b'])
-  })
-
-  it('returns a single key for a maintenance selection', () => {
-    expect(getKeysToDismiss({ kind: 'maintenance', item: makeMaintenance({ id: 'm' }) })).toEqual([
-      'maintenance:m',
-    ])
-  })
-
-  it('returns a single key for an upcoming maintenance selection', () => {
-    expect(
-      getKeysToDismiss({ kind: 'upcoming_maintenance', item: makeUpcoming({ id: 'u' }) })
-    ).toEqual(['upcoming_maintenance:u'])
   })
 })
 
