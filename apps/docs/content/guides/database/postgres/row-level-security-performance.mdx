@@ -158,9 +158,13 @@ To prevent information from hidden rows leaking through errors or side channels,
 To check whether the backing functions are leakproof, run the following SQL using the [SQL Editor](/dashboard/project/_/sql) in the Supabase Dashboard or with `psql` over a direct connection. To connect with `psql`, see [Direct connection](/docs/guides/database/connecting-to-postgres#direct-connection).
 
 ```sql
-select proname, proleakproof
+select oid::regprocedure, proleakproof
 from pg_proc
-where proname in ('texticlike', 'ts_match_vq', 'jsonb_contains');
+where oid in (
+  'pg_catalog.texticlike(text, text)'::regprocedure,
+  'pg_catalog.ts_match_vq(tsvector, tsquery)'::regprocedure,
+  'pg_catalog.jsonb_contains(jsonb, jsonb)'::regprocedure
+);
 ```
 
 If an index on your searched column is skipped under RLS, consider these options:
