@@ -108,6 +108,28 @@ describe('NoticeBadge', () => {
     expect(screen.getByRole('dialog', { name: 'Active notices' })).toHaveFocus()
   })
 
+  it('moves the focus beside the badge when the last notice is dismissed', async () => {
+    const LastNotice = () => {
+      const [isDismissed, setIsDismissed] = useState(false)
+      const notice = { ...NOTICE, onDismiss: () => setIsDismissed(true) }
+      return (
+        <div>
+          <a href="/project/ref">main</a>
+          {isDismissed ? null : <NoticeBadge notices={[notice]} label="System status" />}
+        </div>
+      )
+    }
+    render(<LastNotice />)
+    screen.getByRole('button', { name: /System status/ }).focus()
+    await userEvent.keyboard('{Enter}')
+    ;(await screen.findByRole('button', { name: 'Dismiss' })).focus()
+
+    await userEvent.keyboard('{Enter}')
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(screen.getByRole('link', { name: 'main' })).toHaveFocus()
+  })
+
   it('opens the status page in a new tab', async () => {
     await userEvent.hover(renderBadge())
     expect(await screen.findByRole('link', { name: 'View status' })).toHaveAttribute(

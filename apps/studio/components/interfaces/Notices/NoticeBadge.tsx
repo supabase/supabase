@@ -30,6 +30,7 @@ export const NoticeBadge = ({ notices, label, children, className }: NoticeBadge
   const hoverTimer = useRef(0)
   const triggerRef = useRef<HTMLButtonElement>(null)
   const contentRef = useRef<HTMLDivElement>(null)
+  const badgeRef = useRef<HTMLDivElement>(null)
   const hasMovedFocus = useRef(false)
   const isMouse = useRef(false)
   const shouldReduceMotion = useReducedMotion()
@@ -66,6 +67,12 @@ export const NoticeBadge = ({ notices, label, children, className }: NoticeBadge
     if (!isKeyboard && isMouse.current) event.preventDefault()
   }
   const handleAction = () => handleOpenChange(false)
+  const handleDismiss = (onDismiss: () => void) => () => {
+    // the badge goes with its last notice, so the focus moves to the control beside it
+    if (notices.length === 1)
+      badgeRef.current?.parentElement?.querySelector<HTMLElement>('a, button')?.focus()
+    onDismiss()
+  }
   const handleOpenAutoFocus = (event: Event) => {
     event.preventDefault()
     // a hover must not take the focus from the field in use
@@ -94,6 +101,7 @@ export const NoticeBadge = ({ notices, label, children, className }: NoticeBadge
     <Popover open={isOpen} onOpenChange={handleOpenChange}>
       <PopoverAnchor asChild>
         <div
+          ref={badgeRef}
           data-state={isOpen ? 'open' : 'closed'}
           className={cn(
             'control-surface-shadows raised-control-surface',
@@ -213,7 +221,7 @@ export const NoticeBadge = ({ notices, label, children, className }: NoticeBadge
                         </DynamicLink>
                       </Button>
                       {onDismiss ? (
-                        <Button variant="text" onClick={onDismiss}>
+                        <Button variant="text" onClick={handleDismiss(onDismiss)}>
                           Dismiss
                         </Button>
                       ) : null}
