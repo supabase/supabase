@@ -17,7 +17,7 @@ vi.mock('@/components/ui/Shortcut', () => ({
 
 vi.mock('common', async () => {
   const actual = await vi.importActual<Record<string, unknown>>('common')
-  return { ...actual, useIsLoggedIn: () => true, useParams: () => ({ ref: 'project-ref' }) }
+  return { ...actual, useIsLoggedIn: () => true }
 })
 
 vi.mock('sonner', () => ({
@@ -36,7 +36,11 @@ describe('CreateKeyDialog', () => {
         <DialogContent>
           <CreateKeyDialog projectRef="project-ref" onClose={vi.fn()} />
         </DialogContent>
-      </Dialog>
+      </Dialog>,
+      {
+        initialUrl: '/project/project-ref/settings/jwt/signing-keys',
+        routeId: '/project/$ref/settings/jwt/signing-keys',
+      }
     )
 
     await screen.findByRole('button', { name: 'Create standby key' })

@@ -26,17 +26,6 @@ vi.mock('@/components/interfaces/Settings/Logs/LogTable', () => ({
 
 dayjs.extend(utc)
 
-vi.mock('common', async (importOriginal) => {
-  const actual = await importOriginal()
-  return {
-    useParams: vi.fn().mockReturnValue({}),
-    useIsLoggedIn: vi.fn(),
-    isBrowser: false,
-    LOCAL_STORAGE_KEYS: (actual as any).LOCAL_STORAGE_KEYS,
-    ...(actual as any),
-  }
-})
-
 vi.mock('@/lib/gotrue', async (importOriginal) => ({
   ...(await importOriginal()),
   auth: { onAuthStateChange: vi.fn() },

@@ -1,4 +1,3 @@
-import { useParams } from 'common'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { cn, RadioGroup, RadioGroupLargeItem, SidePanel } from 'ui'
@@ -12,6 +11,7 @@ import { useProjectAddonRemoveMutation } from '@/data/subscriptions/project-addo
 import { useProjectAddonUpdateMutation } from '@/data/subscriptions/project-addon-update-mutation'
 import { useProjectAddonsQuery } from '@/data/subscriptions/project-addons-query'
 import type { AddonVariantId } from '@/data/subscriptions/types'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useCheckEntitlements } from '@/hooks/misc/useCheckEntitlements'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useIsAwsCloudProvider } from '@/hooks/misc/useSelectedProject'
@@ -21,7 +21,7 @@ import { useAddonsPagePanel } from '@/state/addons-page'
 
 const IPv4SidePanel = () => {
   const isAws = useIsAwsCloudProvider()
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
 
   const [selectedOption, setSelectedOption] = useState<string>('ipv4_none')
 
@@ -106,7 +106,6 @@ const IPv4SidePanel = () => {
   }, [visible, isLoading])
 
   const onConfirm = async () => {
-    if (!projectRef) return console.error('Project ref is required')
     if (selectedOption === 'ipv4_none' && subscriptionIpV4Option !== undefined) {
       removeAddon({ projectRef, variant: subscriptionIpV4Option.variant.identifier })
     } else {

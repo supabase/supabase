@@ -1,5 +1,4 @@
 import { Link } from '@tanstack/react-router'
-import { useParams } from 'common'
 import { formatRelative } from 'date-fns'
 import { BadgeCheckIcon, RefreshCwIcon } from 'lucide-react'
 import { Button, Card, CardContent, CardHeader, CardTitle } from 'ui'
@@ -18,9 +17,10 @@ import { TimestampInfo } from 'ui-patterns/TimestampInfo'
 import { isInstalled, isSyncRunning, isUninstalling } from './stripe-sync-status'
 import { ConstrainedIntegrationTabScaffold } from '@/components/interfaces/Integrations/ConstrainedIntegrationTabScaffold'
 import { useStripeSyncStatus } from '@/components/interfaces/Integrations/templates/StripeSyncEngine/useStripeSyncStatus'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 
 export const StripeSyncSettingsPage = () => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
 
   const {
     schemaComment: { status: installationStatus },
@@ -116,11 +116,7 @@ export const StripeSyncSettingsPage = () => {
                 </div>
 
                 <Button asChild className="ml-8 @md:ml-0">
-                  <Link
-                    to="/project/$ref/editor"
-                    params={{ ref: ref ?? '_' }}
-                    search={{ schema: 'stripe' }}
-                  >
+                  <Link to="/project/$ref/editor" params={{ ref }} search={{ schema: 'stripe' }}>
                     Open Table Editor
                   </Link>
                 </Button>

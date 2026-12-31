@@ -1,4 +1,3 @@
-import { useParams } from 'common'
 import type { ReactNode } from 'react'
 
 import { LogOverview } from '../ServiceFlow/LogOverview'
@@ -12,6 +11,7 @@ import { AlertError } from '@/components/ui/AlertError'
 import { useDataTable } from '@/components/ui/DataTable/providers/DataTableProvider'
 import { RawJsonView } from '@/components/ui/RawJsonView'
 import { useUnifiedLogsBackend } from '@/data/logs/unified-logs-infinite-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 
 export function LogDetail({
@@ -25,7 +25,7 @@ export function LogDetail({
   searchParameters: QuerySearchParamsType
   overviewHeader?: ReactNode
 }) {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const { table, filterFields } = useDataTable<ColumnSchema, unknown>()
   const { logsMetadata } = useIsFeatureEnabled(['logs:metadata'])
   const isOtel = useUnifiedLogsBackend(searchParameters)

@@ -1,4 +1,3 @@
-import { useParams } from 'common'
 import { AlertCircleIcon, ChevronDownIcon, LockIcon } from 'lucide-react'
 import { useState } from 'react'
 import {
@@ -35,6 +34,7 @@ import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { DocsButton } from '@/components/ui/DocsButton'
 import { HighAvailabilityDisabledSectionNotice } from '@/components/ui/HighAvailability/HighAvailabilityDisabledSectionNotice'
 import { useNetworkRestrictionsQuery } from '@/data/network-restrictions/network-restrictions-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useHighAvailability } from '@/hooks/misc/useHighAvailability'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
@@ -84,7 +84,7 @@ const DisallowAllAccessButton = ({ disabled, disabledTooltip, onClick }: AccessB
 )
 
 export const NetworkRestrictions = () => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const { data: project } = useSelectedProjectQuery()
   const { isHighAvailability } = useHighAvailability()
   const [isAddingAddress, setIsAddingAddress] = useState<undefined | 'IPv4' | 'IPv6'>()
@@ -213,8 +213,7 @@ export const NetworkRestrictions = () => {
           )}
           {canShowRestrictions &&
             pendingConfig !== undefined &&
-            pendingRequestedAt !== undefined &&
-            ref !== undefined && (
+            pendingRequestedAt !== undefined && (
               <NetworkRestrictionsReview
                 projectRef={ref}
                 enforced={{ ipv4: ipv4Restrictions, ipv6: ipv6Restrictions }}
@@ -272,7 +271,7 @@ export const NetworkRestrictions = () => {
                   />
                 </div>
               )}
-              {hasInvalidRestrictions && ref !== undefined && (
+              {hasInvalidRestrictions && (
                 <div className="mb-4">
                   <InvalidRestrictionsNotice
                     projectRef={ref}

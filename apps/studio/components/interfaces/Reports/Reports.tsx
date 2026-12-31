@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { isEqual } from 'lodash'
 import { PlusIcon, RefreshCwIcon, SaveIcon } from 'lucide-react'
 import { DragEvent, useEffect, useState } from 'react'
@@ -42,7 +42,7 @@ const DEFAULT_CHART_COLUMN_COUNT = 1
 const DEFAULT_CHART_ROW_COUNT = 1
 
 const Reports = () => {
-  const { id: reportId, ref } = useParams()
+  const { id: reportId, ref } = useParams({ from: '/project/$ref/observability/$id' })
   const { profile } = useProfile()
   const { data: project } = useSelectedProjectQuery()
   const queryClient = useQueryClient()
@@ -212,7 +212,6 @@ const Reports = () => {
 
   // Updates the report and reloads the report again
   const onSaveReport = async () => {
-    if (ref === undefined) return console.error('Project ref is required')
     if (currentReport === undefined) return console.error('Report is required')
     if (config === undefined) return console.error('Config is required')
     upsertContent({
@@ -258,7 +257,6 @@ const Reports = () => {
 
   const onDropSQLBlockEmptyState = (event: DragEvent<HTMLDivElement>) => {
     onDragOverEmptyState(event)
-    if (!ref) return console.error('Project ref is required')
     if (!profile) return console.error('Profile is required')
     if (!project) return console.error('Project is required')
     if (!config) return console.error('Chart configuration is required')

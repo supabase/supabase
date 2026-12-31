@@ -1,15 +1,15 @@
-import { useParams } from 'common'
 import { AlertCircleIcon } from 'lucide-react'
 import { Alert, AlertDescription, AlertTitle } from 'ui'
 
 import { InlineLink } from '@/components/ui/InlineLink'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 
 interface DataApiDisabledStateProps {
   description: string
 }
 
 export const DataApiDisabledState = ({ description }: DataApiDisabledStateProps) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
 
   return (
     <div className="flex w-full p-10">

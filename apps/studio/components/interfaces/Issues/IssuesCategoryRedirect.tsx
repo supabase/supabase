@@ -1,9 +1,9 @@
-import { useParams } from 'common'
 import { useEffect } from 'react'
 
 import { replaceIssuesLocation } from './IssuesLegacyRedirect'
 import { getIssuesCategoryDestination } from './IssuesLegacyRedirect.utils'
 import type { IssueCategory } from '@/data/issues/issue.types'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { BASE_PATH } from '@/lib/constants'
 
 export const IssuesCategoryRedirect = ({
@@ -13,10 +13,9 @@ export const IssuesCategoryRedirect = ({
   category: IssueCategory
   onRedirect?: (destination: string) => void
 }) => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
 
   useEffect(() => {
-    if (!ref) return
     onRedirect(
       getIssuesCategoryDestination(
         new URL(window.location.href),

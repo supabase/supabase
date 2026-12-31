@@ -50,7 +50,6 @@ vi.mock('common', async (importOriginal) => {
   return {
     ...actual,
     useIsLoggedIn: () => true,
-    useParams: () => ({ ref: PROJECT_REF }),
   }
 })
 
@@ -249,7 +248,11 @@ describe('ConfigurationDriftPage', () => {
       response: () => HttpResponse.json<ListGitHubConnectionsResponse>({ connections: [] }),
     })
 
-    customRender(<ConfigurationDriftPage />, { profileContext: PROFILE_CONTEXT })
+    customRender(<ConfigurationDriftPage />, {
+      profileContext: PROFILE_CONTEXT,
+      initialUrl: `/project/${PROJECT_REF}`,
+      routeId: '/project/$ref/',
+    })
 
     expect(await screen.findByText(/Connect a GitHub repo/)).toBeInTheDocument()
     expect(screen.getByText(/managed by a\s+config file/)).toBeInTheDocument()
@@ -269,7 +272,11 @@ describe('ConfigurationDriftPage', () => {
       response: () => HttpResponse.json<ListGitHubConnectionsResponse>({ connections: [] }),
     })
 
-    customRender(<ConfigurationDriftPage />, { profileContext: PROFILE_CONTEXT })
+    customRender(<ConfigurationDriftPage />, {
+      profileContext: PROFILE_CONTEXT,
+      initialUrl: `/project/${PROJECT_REF}`,
+      routeId: '/project/$ref/',
+    })
 
     expect(await screen.findByText('Could not check configuration drift')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Refresh' })).toBeInTheDocument()
@@ -280,7 +287,11 @@ describe('ConfigurationDriftPage', () => {
     mockProjectConfig({ disable_signup: false })
     mockGitHubConfig({ auth: { enable_signup: true } })
 
-    customRender(<ConfigurationDriftPage />, { profileContext: PROFILE_CONTEXT })
+    customRender(<ConfigurationDriftPage />, {
+      profileContext: PROFILE_CONTEXT,
+      initialUrl: `/project/${PROJECT_REF}`,
+      routeId: '/project/$ref/',
+    })
 
     expect(await screen.findByText('All compared settings match')).toBeInTheDocument()
   })
@@ -290,7 +301,11 @@ describe('ConfigurationDriftPage', () => {
     mockProjectConfig({ disable_signup: false })
     mockGitHubConfig({ api: { max_rows: 'abc' } })
 
-    customRender(<ConfigurationDriftPage />, { profileContext: PROFILE_CONTEXT })
+    customRender(<ConfigurationDriftPage />, {
+      profileContext: PROFILE_CONTEXT,
+      initialUrl: `/project/${PROJECT_REF}`,
+      routeId: '/project/$ref/',
+    })
 
     expect(await screen.findByText('Could not read config.toml')).toBeInTheDocument()
     expect(screen.getByText(/api\.max_rows/)).toBeInTheDocument()
@@ -301,7 +316,11 @@ describe('ConfigurationDriftPage', () => {
     mockProjectConfig({ disable_signup: false })
     mockGitHubConfig({ api: { max_rows: 'abc' } }, 'supabase/config.jsonc')
 
-    customRender(<ConfigurationDriftPage />, { profileContext: PROFILE_CONTEXT })
+    customRender(<ConfigurationDriftPage />, {
+      profileContext: PROFILE_CONTEXT,
+      initialUrl: `/project/${PROJECT_REF}`,
+      routeId: '/project/$ref/',
+    })
 
     expect(await screen.findByText('Could not read config.jsonc')).toBeInTheDocument()
     expect(
@@ -318,7 +337,11 @@ describe('ConfigurationDriftPage', () => {
       'supabase/config.jsonc'
     )
 
-    customRender(<ConfigurationDriftPage />, { profileContext: PROFILE_CONTEXT })
+    customRender(<ConfigurationDriftPage />, {
+      profileContext: PROFILE_CONTEXT,
+      initialUrl: `/project/${PROJECT_REF}`,
+      routeId: '/project/$ref/',
+    })
 
     expect(
       await screen.findByText('config.jsonc will overwrite these settings on next deploy')
@@ -333,7 +356,11 @@ describe('ConfigurationDriftPage', () => {
     mockProjectConfig({ disable_signup: false })
     mockGitHubConfig({ auth: { enable_signup: false } })
 
-    customRender(<ConfigurationDriftPage />, { profileContext: PROFILE_CONTEXT })
+    customRender(<ConfigurationDriftPage />, {
+      profileContext: PROFILE_CONTEXT,
+      initialUrl: `/project/${PROJECT_REF}`,
+      routeId: '/project/$ref/',
+    })
 
     expect(await screen.findByText('New user signups')).toBeInTheDocument()
     expect(screen.getByText('1 setting differs')).toBeInTheDocument()

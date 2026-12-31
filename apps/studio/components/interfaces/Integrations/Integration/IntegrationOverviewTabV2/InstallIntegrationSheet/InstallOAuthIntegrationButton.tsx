@@ -1,4 +1,3 @@
-import { useParams } from 'common'
 import { useMemo } from 'react'
 import { toast } from 'sonner'
 import { Button } from 'ui'
@@ -6,6 +5,7 @@ import { Button } from 'ui'
 import { isOAuthInstalled, type ProjectOAuthIntegrationData } from '../../../Landing/Landing.utils'
 import type { IntegrationDefinition } from '@/components/interfaces/Integrations/Landing/Integrations.constants'
 import { useInstallOAuthIntegrationMutation } from '@/data/marketplace/install-oauth-integration-mutation'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 
 interface InstallOAuthIntegrationButtonProps {
   integration: IntegrationDefinition
@@ -18,7 +18,7 @@ export function InstallOAuthIntegrationButton({
   data,
   isLoading,
 }: InstallOAuthIntegrationButtonProps) {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
 
   const { mutate: installOAuthIntegration, isPending: isInstalling } =
     useInstallOAuthIntegrationMutation({
@@ -42,7 +42,7 @@ export function InstallOAuthIntegrationButton({
   }, [data, integration])
 
   const handleInstallClick = async () => {
-    if (!integration || !projectRef) return
+    if (!integration) return
     if (!integration.id) return toast.error('Listing ID is required')
 
     installOAuthIntegration({ projectRef, listingSlug: integration.id })

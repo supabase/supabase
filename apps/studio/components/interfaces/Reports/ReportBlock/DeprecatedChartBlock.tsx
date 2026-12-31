@@ -1,8 +1,8 @@
-import { useParams } from 'common'
 import { ReactNode } from 'react'
 
 import { ReportBlockContainer } from './ReportBlockContainer'
 import { InlineLink } from '@/components/ui/InlineLink'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { METRICS } from '@/lib/constants/metrics'
 
 interface DeprecatedChartBlockProps {
@@ -12,7 +12,7 @@ interface DeprecatedChartBlockProps {
 }
 
 export const DeprecatedChartBlock = ({ label, attribute, actions }: DeprecatedChartBlockProps) => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const metric = METRICS.find((x) => x.key === attribute)
 
   const logsName = metric?.category?.label

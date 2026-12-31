@@ -1,15 +1,14 @@
-import { useParams } from 'common'
-
 import { DeleteHookModal } from '@/components/interfaces/Database/Hooks/DeleteHookModal'
 import { EditHookPanel } from '@/components/interfaces/Database/Hooks/EditHookPanel'
 import { HooksList } from '@/components/interfaces/Database/Hooks/HooksList/HooksList'
 import { ConstrainedIntegrationTabScaffold } from '@/components/interfaces/Integrations/ConstrainedIntegrationTabScaffold'
 import { AlertError } from '@/components/ui/AlertError'
 import { NoPermission } from '@/components/ui/NoPermission'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useGrant } from '@/lib/grants'
 
 export const WebhooksListTab = () => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const readGrant = useGrant(
     'POST /platform/pg-meta/{ref}/query',
     { projectRef: ref },

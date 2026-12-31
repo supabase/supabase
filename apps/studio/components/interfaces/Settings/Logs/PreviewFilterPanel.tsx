@@ -1,5 +1,4 @@
 import { useLocation } from '@tanstack/react-router'
-import { useParams } from 'common'
 import { EyeIcon, EyeOffIcon, RefreshCwIcon, SearchIcon, TerminalIcon, XIcon } from 'lucide-react'
 import { useEffect, useState, type RefObject } from 'react'
 import {
@@ -28,6 +27,7 @@ import { DownloadResultsButton } from '@/components/ui/DownloadResultsButton'
 import { DynamicLink } from '@/components/ui/DynamicLink'
 import { ShortcutTooltip } from '@/components/ui/ShortcutTooltip'
 import { useLoadBalancersQuery } from '@/data/read-replicas/load-balancers-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useRoutePattern } from '@/hooks/misc/useRoutePattern'
 import { IS_PLATFORM } from '@/lib/constants'
 import { onSearchInputEscape } from '@/lib/keyboard'
@@ -86,7 +86,7 @@ export const PreviewFilterPanel = ({
 }: PreviewFilterPanelProps) => {
   const routePattern = useRoutePattern()
   const pathname = useLocation({ select: (location) => location.pathname })
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const [search, setSearch] = useState('')
   const [isDatePickerOpen, setIsDatePickerOpen] = useState(false)
 

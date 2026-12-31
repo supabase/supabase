@@ -1,4 +1,4 @@
-import { IS_PLATFORM, useParams } from 'common'
+import { IS_PLATFORM } from 'common'
 import { CheckIcon, PlusIcon } from 'lucide-react'
 import {
   DropdownMenuItem,
@@ -12,6 +12,7 @@ import { getAddReadReplicaPath } from '@/components/interfaces/Settings/Infrastr
 import { DynamicLink } from '@/components/ui/DynamicLink'
 import { useReadReplicasQuery } from '@/data/read-replicas/replicas-query'
 import { formatDatabaseID, formatDatabaseRegion } from '@/data/read-replicas/replicas.utils'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { useIsHighAvailability } from '@/hooks/misc/useSelectedProject'
 
@@ -28,7 +29,7 @@ export const DatabaseParametersSubMenu = ({
   identifier?: string
   onIdentifierChange: (identifier: string) => void
 }) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const isHighAvailability = useIsHighAvailability()
   const { infrastructureReadReplicas } = useIsFeatureEnabled(['infrastructure:read_replicas'])
 

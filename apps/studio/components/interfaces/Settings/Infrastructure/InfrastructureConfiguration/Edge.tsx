@@ -1,5 +1,4 @@
 import { BaseEdge, Edge, EdgeLabelRenderer, getSmoothStepPath, type EdgeProps } from '@xyflow/react'
-import { useParams } from 'common'
 import { Loader2Icon } from 'lucide-react'
 import { Tooltip, TooltipContent, TooltipTrigger } from 'ui'
 
@@ -7,6 +6,7 @@ import { EdgeData } from './InstanceConfiguration.constants'
 import { REPLICA_STATUS } from '@/components/interfaces/Settings/Infrastructure/ReadReplicas/ReadReplicas.constants'
 import { useReplicationLagQuery } from '@/data/read-replicas/replica-lag-query'
 import { formatDatabaseID } from '@/data/read-replicas/replicas.utils'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 
 export const SmoothstepEdge = ({
   sourceX,
@@ -19,7 +19,7 @@ export const SmoothstepEdge = ({
   markerEnd,
   data,
 }: EdgeProps<Edge<EdgeData>>) => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
   // [Joshen] Only applicable for replicas
   const { status, identifier, connectionString } = data || {}
   const formattedId = formatDatabaseID(identifier ?? '')

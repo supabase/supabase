@@ -1,4 +1,3 @@
-import { useParams } from 'common'
 import { toast } from 'sonner'
 import {
   AlertDialog,
@@ -12,6 +11,7 @@ import {
 } from 'ui'
 
 import { useDisableReadOnlyModeMutation } from '@/data/config/project-temp-disable-read-only-mutation'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 
 interface ConfirmDisableReadOnlyModeModalProps {
   visible: boolean
@@ -22,7 +22,7 @@ const ConfirmDisableReadOnlyModeModal = ({
   visible,
   onClose,
 }: ConfirmDisableReadOnlyModeModalProps) => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const { mutateAsync: disableReadOnlyMode, isPending } = useDisableReadOnlyModeMutation({
     onSuccess: () => {
       toast.success('Successfully disabled read-only mode for 15 minutes')
@@ -54,7 +54,6 @@ const ConfirmDisableReadOnlyModeModal = ({
           <AlertDialogCancel disabled={isPending}>Cancel</AlertDialogCancel>
           <AlertDialogAction
             onClick={async () => {
-              if (!ref) return console.error('Project ref is required')
               await disableReadOnlyMode({ projectRef: ref })
             }}
             disabled={isPending}

@@ -1,5 +1,4 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useParams } from 'common'
 import { useForm, useWatch } from 'react-hook-form'
 import {
   Button,
@@ -21,6 +20,7 @@ import { DocsButton } from '@/components/ui/DocsButton'
 import { useProjectSettingsV2Query } from '@/data/config/project-settings-v2-query'
 import { useCheckCNAMERecordMutation } from '@/data/custom-domains/check-cname-mutation'
 import { useCustomDomainCreateMutation } from '@/data/custom-domains/custom-domains-create-mutation'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { DOCS_URL } from '@/lib/constants'
 import { useTrack } from '@/lib/telemetry/track'
@@ -30,7 +30,7 @@ const schema = z.object({
 })
 
 export const CustomDomainsConfigureHostname = () => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const track = useTrack()
 
   const { mutate: checkCNAMERecord, isPending: isCheckingRecord } = useCheckCNAMERecordMutation()
@@ -52,8 +52,6 @@ export const CustomDomainsConfigureHostname = () => {
   })
 
   const onCreateCustomDomain = async (values: z.infer<typeof schema>) => {
-    if (!ref) return console.error('Project ref is required')
-
     track('custom_domain_step_submitted', { step: 'configure' })
     checkCNAMERecord(
       { domain: values.domain.trim() },

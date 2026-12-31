@@ -1,5 +1,5 @@
 import { useEscapeKeydown } from '@radix-ui/react-use-escape-keydown'
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import dayjs from 'dayjs'
 import { isNil } from 'lodash'
 import { ArchiveIcon, Clock12Icon, Trash2Icon, XIcon } from 'lucide-react'
@@ -50,7 +50,10 @@ export const MessageDetailsPanel = ({
   selectedMessage,
   setSelectedMessage,
 }: MessageDetailsPanelProps) => {
-  const { id: _id, childId: queueName } = useParams()
+  const queueName = useParams({
+    from: '/project/$ref/integrations/$id/$pageId/$childId/',
+    select: (p) => p.childId,
+  })
   const { data: project } = useSelectedProjectQuery()
 
   useEscapeKeydown(() => setSelectedMessage(null))
@@ -161,7 +164,7 @@ export const MessageDetailsPanel = ({
                       readMessage({
                         projectRef: project!.ref,
                         connectionString: project?.connectionString,
-                        queueName: queueName!,
+                        queueName,
                         messageId: selectedMessage.msg_id,
                         duration: 60,
                       })
@@ -188,7 +191,7 @@ export const MessageDetailsPanel = ({
                       archiveMessage({
                         projectRef: project!.ref,
                         connectionString: project?.connectionString,
-                        queueName: queueName!,
+                        queueName,
                         messageId: selectedMessage.msg_id,
                       })
                     },
@@ -214,7 +217,7 @@ export const MessageDetailsPanel = ({
                       deleteMessage({
                         projectRef: project!.ref,
                         connectionString: project?.connectionString,
-                        queueName: queueName!,
+                        queueName,
                         messageId: selectedMessage.msg_id,
                       })
                     },

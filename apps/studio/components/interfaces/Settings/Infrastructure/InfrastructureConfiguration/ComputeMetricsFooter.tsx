@@ -1,9 +1,9 @@
 import { Link } from '@tanstack/react-router'
-import { useParams } from 'common'
 import { Tooltip, TooltipContent, TooltipTrigger } from 'ui'
 
 import { metricColor } from './InstanceNode.utils'
 import { useComputeMetrics } from '@/hooks/analytics/useComputeMetrics'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 
 /**
  * Compute metrics row at the bottom of a primary database node card, linking
@@ -15,7 +15,7 @@ export const ComputeMetricsFooter = ({
 }: {
   isConnectionsAvailable?: boolean
 }) => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
 
   const {
     cpu,
@@ -35,7 +35,7 @@ export const ComputeMetricsFooter = ({
       <TooltipTrigger asChild>
         <Link
           to="/project/$ref/observability/database"
-          params={{ ref: ref ?? '_' }}
+          params={{ ref }}
           className="border-t px-3 py-2 hover:bg-surface-200 transition flex items-center gap-x-3 text-xs"
         >
           {/* Stable live region: announces loading/unavailability, never the polled values */}

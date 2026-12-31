@@ -1,5 +1,5 @@
 import { useDebounce } from '@uidotdev/usehooks'
-import { useFeatureFlags, useParams } from 'common'
+import { useFeatureFlags } from 'common'
 import { useState } from 'react'
 
 import {
@@ -11,10 +11,11 @@ import { QuerySearchParamsType } from './UnifiedLogs.types'
 import { Option } from '@/components/ui/DataTable/DataTable.types'
 import { useDataTable } from '@/components/ui/DataTable/providers/DataTableProvider'
 import { useUnifiedLogsFacetCountQuery } from '@/data/logs/unified-logs-facet-count-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 
 export function useUnifiedLogsPathnameOptions(value: string, options?: Option[]) {
   const [inputValue, setInputValue] = useState('')
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const { hasLoaded: flagsLoaded } = useFeatureFlags()
   const { table, searchParameters, columnFilters, hasPendingFilterChange } = useDataTable<
     unknown,

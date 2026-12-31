@@ -1,5 +1,4 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useParams } from 'common'
 import { HelpCircleIcon, PlusIcon, TrashIcon } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
@@ -35,6 +34,7 @@ import { DiscardChangesConfirmationDialog } from '@/components/ui-patterns/Dialo
 import InformationBox from '@/components/ui/InformationBox'
 import { useNetworkRestrictionsQuery } from '@/data/network-restrictions/network-restrictions-query'
 import { useNetworkRestrictionsApplyMutation } from '@/data/network-restrictions/network-retrictions-apply-mutation'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useConfirmOnClose } from '@/hooks/ui/useConfirmOnClose'
 import { DOCS_URL } from '@/lib/constants'
 
@@ -88,7 +88,7 @@ export const AddRestrictionModal = ({
   hasOverachingRestriction,
   onClose,
 }: AddRestrictionModalProps) => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
 
   // Normalized addresses that have been added to the list, pending save
   const [stagedAddresses, setStagedAddresses] = useState<string[]>([])
@@ -164,8 +164,6 @@ export const AddRestrictionModal = ({
   }
 
   const handleSave = async () => {
-    if (!ref) return console.error('Project ref is required')
-
     // A valid entry that was typed but not yet added to the list is saved too
     const addresses = hasDraft ? await addDraftToList() : stagedAddresses
     if (addresses === undefined || addresses.length === 0) return
