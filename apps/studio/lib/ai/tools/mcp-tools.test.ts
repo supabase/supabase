@@ -18,7 +18,7 @@ const BASE_PARAMS = {
 
 // A realistic remote tool set: all expected read tools plus write tools Studio must not expose
 const FULL_REMOTE_TOOLS = {
-  search_docs: { description: 'docs' },
+  search_docs: { type: 'dynamic', description: 'docs', strict: true },
   list_tables: { description: 'list tables' },
   list_extensions: { description: 'extensions' },
   list_edge_functions: { description: 'edge functions' },
@@ -62,6 +62,14 @@ describe('ai/tools/mcp-tools getMcpTools', () => {
       expect(result).not.toHaveProperty(name)
     }
     expect(Object.keys(result).sort()).toEqual(Object.keys(REMOTE_TOOL_CONTRACTS).sort())
+  })
+
+  it('disables strict mode for every remote MCP tool', async () => {
+    const result = await getMcpTools(BASE_PARAMS)
+
+    for (const { name } of Object.values(REMOTE_TOOL_CONTRACTS)) {
+      expect(result[name]?.strict).toBe(false)
+    }
   })
 
   it('takes needsApproval from the contract', async () => {
