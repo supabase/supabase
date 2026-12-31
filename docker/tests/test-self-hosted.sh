@@ -240,11 +240,22 @@ else
         status=$(as_client -X POST "$url/auth/v1/token?grant_type=password" \
             -H "Content-Type: application/json" \
             -d "{\"email\":\"$user_email\",\"password\":\"$user_password\"}")
-        expect "Sign in" 200 "$status" auth
         token=$(jq -r '.access_token // empty' "$tmp/body" 2>/dev/null)
-        if [ -n "$token" ]; then
-            expect "Get the user" 200 \
-                "$(request "$url/auth/v1/user" -H "apikey: $client_key" -H "Authorization: Bearer $token")" auth
+        if [ "$status" = "200" ] && [ -z "$token" ]; then
+            failed "Sign in" "HTTP 200, but no access token" "sh run.sh logs auth"
+        else
+            expect "Sign in" 200 "$status" auth
+        fi
+        if [ -z "$token" ]; then
+            skipped "Get the user" "there is no access token"
+        else
+            status=$(request "$url/auth/v1/user" -H "apikey: $client_key" -H "Authorization: Bearer $token")
+            if [ "$status" = "200" ] &&
+                ! jq -e --arg id "$user_id" '.id == $id' "$tmp/body" >/dev/null 2>&1; then
+                failed "Get the user" "HTTP 200, but not the user that signed in" "sh run.sh logs auth"
+            else
+                expect "Get the user" 200 "$status" auth
+            fi
         fi
     fi
     status=$(as_admin -X DELETE "$url/auth/v1/admin/users/$user_id")
