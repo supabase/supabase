@@ -7,10 +7,8 @@ import {
   MetricCardValue,
 } from 'ui-patterns/MetricCard'
 
-import {
-  parseConnectionsData,
-  parseInfrastructureMetrics,
-} from './DatabaseInfrastructureSection.utils'
+import { parseInfrastructureMetrics } from './DatabaseInfrastructureSection.utils'
+import { getPeakConnections } from './DatabaseReportSummary.utils'
 import { DynamicLink } from '@/components/ui/DynamicLink'
 import {
   type InfraMonitoringAttribute,
@@ -89,11 +87,13 @@ export const DatabaseInfrastructureMetric = ({
     (isConnections ? maxConnectionsQuery.error : null) ??
     (hasMissingSeries ? { message: 'Error loading data' } : null)
 
-  let value = '--'
+  let value: string | undefined = '--'
   if (data) {
     if (isConnections) {
-      const connections = parseConnectionsData(data, maxConnectionsQuery.data)
-      if (connections.max > 0) value = `${connections.peak}/${connections.max}`
+      const peak = getPeakConnections(data)
+      const max = maxConnectionsQuery.data?.maxConnections ?? 0
+      if (peak === undefined) value = undefined
+      else if (max > 0) value = `${peak}/${max}`
     } else {
       const metrics = parseInfrastructureMetrics(data)
       const current = metrics?.[metric].current
@@ -107,9 +107,20 @@ export const DatabaseInfrastructureMetric = ({
         <MetricCardHeader linkTooltip="Go to database report">
           <MetricCardLabel tooltip={tooltip}>{label}</MetricCardLabel>
         </MetricCardHeader>
-        <MetricCardContent>
-          {!!error && <div className="text-xs text-foreground-light">Unable to load</div>}
-          {!error && <MetricCardValue>{value}</MetricCardValue>}
+        <MetricCardContent
+          role={isConnections ? 'status' : undefined}
+          aria-busy={isConnections ? isLoading : undefined}
+        >
+          {isLoading && <MetricCardValue />}
+          {!isLoading && error && (
+            <div className="text-xs text-foreground-light">Unable to load</div>
+          )}
+          {!isLoading && !error && value === undefined && (
+            <div className="text-xs text-foreground-light">No data</div>
+          )}
+          {!isLoading && !error && value !== undefined && (
+            <MetricCardValue>{value}</MetricCardValue>
+          )}
         </MetricCardContent>
       </MetricCard>
     </DynamicLink>

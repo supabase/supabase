@@ -1,5 +1,6 @@
 import type {
   InfraMonitoringAttribute,
+  InfraMonitoringMultiResponse,
   InfraMonitoringResponse,
 } from '@/data/analytics/infra-monitoring-query'
 
@@ -32,6 +33,27 @@ function percentage(used: number | undefined, total: number | undefined) {
   return (used / total) * 100
 }
 
+function getSamples(
+  data: Readonly<InfraMonitoringMultiResponse>,
+  attribute: InfraMonitoringAttribute
+) {
+  if (data.errors?.[attribute]) return []
+
+  return data.data.flatMap(({ values }) => {
+    const value = readNumber(values[attribute])
+    return value === undefined ? [] : [value]
+  })
+}
+
+export function getPeakConnections(data: Readonly<InfraMonitoringResponse>) {
+  if (!('series' in data)) return undefined
+
+  const connections = getSamples(data, 'pg_stat_database_num_backends')
+  return connections.length > 0
+    ? Math.round(connections.reduce((peak, current) => Math.max(peak, current), 0))
+    : undefined
+}
+
 export function getDatabaseReportSummary(
   data: InfraMonitoringResponse | undefined,
   includeUndoLogSize = false
@@ -40,18 +62,11 @@ export function getDatabaseReportSummary(
     return { cpu: undefined, memory: undefined, disk: undefined, connections: undefined }
   }
 
-  const getSamples = (attribute: InfraMonitoringAttribute) => {
-    if (data.errors?.[attribute]) return []
-
-    return data.data.flatMap(({ values }) => {
-      const value = readNumber(values[attribute])
-      return value === undefined ? [] : [value]
-    })
-  }
-
   // The aggregate can be zero even when there were no samples in the selected range.
   const getAverage = (attribute: InfraMonitoringAttribute) =>
-    getSamples(attribute).length > 0 ? readNumber(data.series[attribute]?.totalAverage) : undefined
+    getSamples(data, attribute).length > 0
+      ? readNumber(data.series[attribute]?.totalAverage)
+      : undefined
 
   const system = getAverage('disk_fs_used_system')
   const wal = getAverage('disk_fs_used_wal')
@@ -72,15 +87,10 @@ export function getDatabaseReportSummary(
       ? system + wal + database + undoUsed
       : undefined
 
-  const connections = getSamples('pg_stat_database_num_backends')
-
   return {
     cpu: getAverage('avg_cpu_usage'),
     memory: percentage(getAverage('ram_usage_used'), getAverage('ram_usage_total')),
     disk: percentage(diskUsed, getAverage('disk_fs_size')),
-    connections:
-      connections.length > 0
-        ? Math.round(connections.reduce((peak, current) => Math.max(peak, current), 0))
-        : undefined,
+    connections: getPeakConnections(data),
   }
 }
