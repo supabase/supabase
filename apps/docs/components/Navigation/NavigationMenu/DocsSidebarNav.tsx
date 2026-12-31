@@ -365,7 +365,7 @@ export const DocsSidebarNav = ({ children }: PropsWithChildren) => {
       className={cn(
         MENU_ROW_CLASS_NAME,
         'hidden lg:flex',
-        overviewHref === pathname && 'bg-selection text-foreground'
+        overviewHref === pathname && 'text-foreground'
       )}
     />
   ) : null
@@ -676,12 +676,12 @@ const SidebarIcon = ({ icon }: SidebarIconProps) => {
   return Icon ? (
     <Icon
       aria-hidden
-      className="size-4 shrink-0 text-foreground-lighter group-hover/row:text-foreground group-focus-visible/row:text-foreground"
+      className="size-4 shrink-0 text-foreground-lighter group-hover/row:text-foreground group-focus-visible/row:text-foreground group-aria-[current]/row:text-foreground"
     />
   ) : (
     <MenuIconPicker
       icon={icon}
-      className="text-foreground-lighter group-hover/row:text-foreground group-focus-visible/row:text-foreground"
+      className="text-foreground-lighter group-hover/row:text-foreground group-focus-visible/row:text-foreground group-aria-[current]/row:text-foreground"
     />
   )
 }

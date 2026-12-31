@@ -176,9 +176,7 @@ const ContentAccordionLink = React.memo(function ContentAccordionLink(props: any
             'min-h-8 -ml-2.5 -mr-0.5 px-2.5 py-1.5',
             'cursor-pointer text-sm',
             'focus-inset rounded-md',
-            activeItem
-              ? 'bg-selection text-foreground'
-              : 'text-foreground-light hover:text-foreground',
+            activeItem ? 'text-foreground' : 'text-foreground-light hover:text-foreground',
           ].join(' ')}
         >
           <div className="flex items-center gap-2">
@@ -218,7 +216,7 @@ const ContentLink = React.memo(function ContentLink(props: any) {
           'cursor-pointer text-sm',
           'focus-inset rounded-md',
           props.url === pathname
-            ? 'bg-selection text-foreground'
+            ? 'text-foreground'
             : 'text-foreground-light hover:text-foreground',
         ].join(' ')}
       >
