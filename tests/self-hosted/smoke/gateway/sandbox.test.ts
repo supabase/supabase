@@ -139,10 +139,15 @@ describeWhen(need.docker(), need.service('rest'))('sandbox on REST', () => {
 })
 
 describeWhen(need.service('studio'))('no sandbox on Studio', () => {
-  test('a Studio page keeps its own policy', async () => {
+  // Whether Studio sends a policy of its own is up to Studio. The gateway
+  // must not put the sandbox on a page of the dashboard: its scripts would
+  // not run. Any policy with the `sandbox` directive counts, not only the
+  // exact one.
+  test('a Studio page does not get the sandbox policy', async () => {
     const response = await gatewayFetch('/project/default', { headers: dashboardAuthHeaders() })
     expect(response.status).toBe(200)
     expect(mediaType(response)).toBe('text/html')
-    expect(response.headers.get('content-security-policy')).not.toBe(SANDBOX)
+    const policy = response.headers.get('content-security-policy') ?? ''
+    expect(policy).not.toMatch(/(^|;)\s*sandbox\b/)
   })
 })
