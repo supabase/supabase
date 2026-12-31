@@ -249,7 +249,6 @@ export function PITRForm({
             onClick={handleSubmit}
             tooltip={{
               content: {
-                hidden: !isWithinRange,
                 side: 'bottom',
                 text: !isWithinRange
                   ? 'Selected date is out of range where backups are available'
