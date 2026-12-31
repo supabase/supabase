@@ -773,14 +773,14 @@ with records as (
         'NO_TRIGGERS'
       )
       when 'v' then concat(
-        'create view ', concat(nc.nspname, '.', c.relname), ' as',
-        pg_get_viewdef(concat(nc.nspname, '.', c.relname), true)
+        'create view ', quote_ident(nc.nspname), '.', quote_ident(c.relname), ' as',
+        pg_get_viewdef(c.oid, true)
       )
       when 'm' then concat(
-        'create materialized view ', concat(nc.nspname, '.', c.relname), ' as',
-        pg_get_viewdef(concat(nc.nspname, '.', c.relname), true)
+        'create materialized view ', quote_ident(nc.nspname), '.', quote_ident(c.relname), ' as',
+        pg_get_viewdef(c.oid, true)
       )
-      when 'f' then concat('create foreign table ', nc.nspname, '.', c.relname, ' ( ... )')
+      when 'f' then concat('create foreign table ', quote_ident(nc.nspname), '.', quote_ident(c.relname), ' ( ... )')
       when 'p' then pg_temp.pg_get_tabledef(
         concat(nc.nspname),
         concat(c.relname),
