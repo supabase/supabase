@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import {
   buildStudioPageTitle,
@@ -106,6 +106,32 @@ describe('buildStudioPageTitle', () => {
     ).toBe(
       `${'x'.repeat(59)}…${STUDIO_PAGE_TITLE_SEPARATOR}Table Editor${STUDIO_PAGE_TITLE_SEPARATOR}Supabase`
     )
+  })
+
+  it.each(['🚀', '👩‍💻', 'e\u0301'])('keeps %s intact before the ellipsis', (character) => {
+    const prefix = 'x'.repeat(58) + character
+    expect(buildStudioPageTitle({ entity: prefix + 'ab', surface: 'SQL Editor' })).toBe(
+      `${prefix}…${STUDIO_PAGE_TITLE_SEPARATOR}SQL Editor`
+    )
+  })
+
+  it('keeps a title segment with exactly 60 visible characters', () => {
+    const entity = 'x'.repeat(59) + '👩‍💻'
+    expect(buildStudioPageTitle({ entity })).toBe(entity)
+  })
+
+  it('loads and truncates emoji safely without Intl.Segmenter', async () => {
+    vi.resetModules()
+    vi.stubGlobal('Intl', { ...Intl, Segmenter: undefined })
+
+    try {
+      const { buildStudioPageTitle } = await import('./page-title')
+      const prefix = 'x'.repeat(58) + '🚀'
+      expect(buildStudioPageTitle({ entity: prefix + 'ab' })).toBe(`${prefix}…`)
+    } finally {
+      vi.unstubAllGlobals()
+      vi.resetModules()
+    }
   })
 
   it('supports custom brand titles', () => {

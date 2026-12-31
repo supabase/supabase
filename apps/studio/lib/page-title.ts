@@ -9,6 +9,10 @@ export interface StudioPageTitleParts {
 
 export const STUDIO_PAGE_TITLE_SEPARATOR = ' | '
 const MAX_SEGMENT_LENGTH = 60
+const titleSegmenter =
+  typeof Intl.Segmenter === 'function'
+    ? new Intl.Segmenter(undefined, { granularity: 'grapheme' })
+    : undefined
 
 const normalizeTitleSegment = (value?: string) => {
   if (value === undefined) return undefined
@@ -17,7 +21,15 @@ const normalizeTitleSegment = (value?: string) => {
   if (normalized.length === 0) return undefined
 
   if (normalized.length <= MAX_SEGMENT_LENGTH) return normalized
-  return `${normalized.slice(0, MAX_SEGMENT_LENGTH - 1).trimEnd()}…`
+
+  const characters = titleSegmenter
+    ? Array.from(titleSegmenter.segment(normalized), ({ segment }) => segment)
+    : Array.from(normalized)
+  if (characters.length <= MAX_SEGMENT_LENGTH) return normalized
+  return `${characters
+    .slice(0, MAX_SEGMENT_LENGTH - 1)
+    .join('')
+    .trimEnd()}…`
 }
 
 const joinTitleSegments = (orderedParts: Array<string | undefined>) => {
