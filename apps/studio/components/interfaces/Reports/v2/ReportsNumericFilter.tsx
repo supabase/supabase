@@ -1,5 +1,5 @@
 import { ChevronDownIcon } from 'lucide-react'
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import {
   Button,
   cn,
@@ -62,6 +62,7 @@ export const ReportsNumericFilter = ({
   className,
 }: ReportsNumericFilterProps) => {
   const formId = useId()
+  const inputRef = useRef<HTMLInputElement>(null)
   const [open, setOpen] = useState(false)
   const appliedOperator = value?.operator ?? defaultOperator
   const appliedValue = value?.value.toString() ?? ''
@@ -87,16 +88,18 @@ export const ReportsNumericFilter = ({
     if (inputValue === '') setInputValue('0')
   }
 
-  const handleClearAll = () => {
-    setOperator(defaultOperator)
-    setInputValue('')
+  const resetDraft = (nextOperator: ComparisonOperator, nextValue: string) => {
+    setOperator(nextOperator)
+    setInputValue(nextValue)
+
+    // An incomplete number like "5e" already reads as '', so React can skip clearing it.
+    if (nextValue === '' && inputRef.current?.validity.badInput) {
+      inputRef.current.value = ''
+    }
   }
 
   useEffect(() => {
-    if (open) {
-      setOperator(appliedOperator)
-      setInputValue(appliedValue)
-    }
+    if (open) resetDraft(appliedOperator, appliedValue)
   }, [open, appliedOperator, appliedValue])
 
   return (
@@ -150,6 +153,7 @@ export const ReportsNumericFilter = ({
           <div className="flex flex-col gap-y-1">
             <Label className="text-xs">Value</Label>
             <Input
+              ref={inputRef}
               autoFocus
               type="number"
               placeholder={placeholder}
@@ -172,7 +176,7 @@ export const ReportsNumericFilter = ({
         </form>
 
         <div className="flex items-center justify-end gap-2 border-t border-default p-2">
-          <Button size="tiny" variant="outline" onClick={handleClearAll}>
+          <Button size="tiny" variant="outline" onClick={() => resetDraft(defaultOperator, '')}>
             Clear
           </Button>
           <Button loading={isLoading} size="tiny" variant="primary" form={formId} type="submit">

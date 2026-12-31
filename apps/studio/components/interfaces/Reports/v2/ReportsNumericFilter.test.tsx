@@ -38,7 +38,7 @@ describe('ReportsNumericFilter', () => {
       expect(input).toHaveValue(expected)
       expect(onChange).not.toHaveBeenCalled()
 
-      await user.click(screen.getByRole('button', { name: 'Apply' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Apply' }))
       expect(onChange).toHaveBeenCalledWith({ operator: '<', value: expected })
     }
   )
