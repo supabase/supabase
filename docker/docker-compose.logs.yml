@@ -1,24 +1,11 @@
 # This override adds the following to the self-hosted Supabase configuration:
 #   - Logflare: Log management and event analytics platform
 #   - Vector: High-performance observability data pipeline for logs
-#   - Postgres: warnings and errors are written to the log, not only fatal errors
 #
 # Usage:
 #   docker compose -f docker-compose.yml -f docker-compose.logs.yml up -d
 
 services:
-
-  db:
-    # The command of the base file, with a lower log level: the base file
-    # keeps everything below a fatal error out of the log of Postgres.
-    command:
-      [
-        "postgres",
-        "-c",
-        "config_file=/etc/postgresql/postgresql.conf",
-        "-c",
-        "log_min_messages=warning"
-      ]
 
   studio:
     depends_on:
