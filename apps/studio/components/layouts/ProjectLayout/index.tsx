@@ -321,6 +321,10 @@ export const ProjectLayout = forwardRef<HTMLDivElement, PropsWithChildren<Projec
       <>
         <title>{pageTitle}</title>
         <meta name="description" content="Supabase Studio" />
+        {/* Always mounted, as screen readers only announce changes to an existing region */}
+        <p role="status" className="sr-only">
+          {quarantinedProject ? 'This project is quarantined' : ''}
+        </p>
         <div className="flex flex-row h-full w-full">
           <ResizablePanelGroup orientation="horizontal">
             {productMenu && sideBarIsOpen && (

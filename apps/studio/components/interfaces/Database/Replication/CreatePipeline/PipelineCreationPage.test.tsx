@@ -5,6 +5,7 @@ import { delay, HttpResponse } from 'msw'
 import { useSyncExternalStore } from 'react'
 import { beforeEach, expect, it, vi } from 'vitest'
 
+import { projectKeys } from '@/data/projects/keys'
 import type { ReplicationClustersData } from '@/data/replication/clusters-query'
 import { replicationKeys } from '@/data/replication/keys'
 import { Route as PipelinesLayoutRoute } from '@/routes/project/$ref/database/pipelines'
@@ -183,6 +184,22 @@ beforeEach(() => {
 it('renders the page body when the preview and project allow access', async () => {
   await renderPage()
   expect(await screen.findByText('Wizard form')).toBeInTheDocument()
+})
+it('replaces the wizard with the quarantine page when a quarantine is detected', async () => {
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  await renderPage({ queryClient })
+  expect(await screen.findByText('Wizard form')).toBeInTheDocument()
+
+  act(() => {
+    queryClient.setQueryData(projectKeys.quarantine('default'), true)
+  })
+
+  expect(await screen.findByRole('heading', { name: /is quarantined$/ })).toBeInTheDocument()
+  expect(screen.queryByText('Wizard form')).not.toBeInTheDocument()
+  expect(screen.getByRole('status', { name: 'Pipeline creation status' })).toHaveTextContent(
+    'This project is quarantined'
+  )
+  expect(state.navigate).not.toHaveBeenCalled()
 })
 it('opens the wizard when the project only has a source in a non-default region', async () => {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })

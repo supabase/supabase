@@ -51,12 +51,18 @@ export function MobileMenuContent({
   const sectionKey = getPathSegment(pathname, 3)
   const activeRoute = sectionKey === 'advisors' && isIssuesInboxEnabled ? 'issues' : sectionKey
 
-  const { viewLevel, selectedSectionKey, handleTopLevelClick, handleBackToTop } =
-    useMobileMenuNavigation({
-      currentSectionKey,
-      hasCurrentProductMenu: !!currentProductMenu,
-      onCloseSheet,
-    })
+  const {
+    viewLevel: requestedViewLevel,
+    selectedSectionKey,
+    handleTopLevelClick,
+    handleBackToTop,
+  } = useMobileMenuNavigation({
+    currentSectionKey,
+    hasCurrentProductMenu: !!currentProductMenu,
+    onCloseSheet,
+  })
+  // A submenu can already be open when the quarantine is detected
+  const viewLevel = isQuarantined ? 'top' : requestedViewLevel
 
   const {
     projectAuthAll: authEnabled,

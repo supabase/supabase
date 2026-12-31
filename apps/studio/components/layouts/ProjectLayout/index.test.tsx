@@ -24,12 +24,10 @@ const {
   mockMainScrollContainer: { current: null as { scrollTo: ReturnType<typeof vi.fn> } | null },
 }))
 
-const { mockQuarantine } = vi.hoisted(() => ({ mockQuarantine: { current: false } }))
-
 // This suite renders without a QueryClient
 vi.mock('@tanstack/react-query', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@tanstack/react-query')>()),
-  useQuery: () => ({ data: mockQuarantine.current }),
+  useQuery: () => ({ data: undefined }),
 }))
 
 const {
@@ -126,9 +124,6 @@ vi.mock('./ConnectingState', () => ({
 vi.mock('./LoadingState', () => ({ LoadingState: () => null }))
 vi.mock('./PausedState/ProjectPausedState', () => ({
   ProjectPausedState: () => <div>Project paused</div>,
-}))
-vi.mock('./QuarantinedState', () => ({
-  QuarantinedState: () => <div>Project quarantined</div>,
 }))
 vi.mock('./PauseFailedState', () => ({ PauseFailedState: () => null }))
 vi.mock('./PausingState', () => ({ PausingState: () => null }))
@@ -594,45 +589,4 @@ describe('FREE_MICRO_UPGRADE banner', () => {
       expect.objectContaining({ id: 'free-micro-upgrade-banner' })
     )
   })
-})
-
-describe('ProjectLayout quarantine', () => {
-  beforeEach(() => {
-    mockQuarantine.current = true
-    mockViewport.isMobile = false
-    mockProjectState.current = {
-      ref: 'default',
-      name: 'Project 1',
-      status: 'ACTIVE_HEALTHY',
-      postgrestStatus: 'OFFLINE',
-      infra_compute_size: undefined,
-      integration_source: null,
-    }
-    mockUseLocalStorageQuery.mockImplementation(() => [null, vi.fn(), { isSuccess: true }])
-  })
-
-  afterEach(() => {
-    mockQuarantine.current = false
-  })
-
-  const renderQuarantined = () =>
-    renderWithRouter(
-      <MobileSheetProvider>
-        <ProjectLayout product="Settings" isBlocking={false} productMenu={<span>Menu</span>}>
-          <div>Page content</div>
-        </ProjectLayout>
-      </MobileSheetProvider>
-    )
-
-  it.each(['/project/default', '/project/default/settings/service-versions'])(
-    'replaces %s and its menu with the quarantine page',
-    async (url) => {
-      mockRoute.url = url
-      await renderQuarantined()
-
-      expect(screen.getByText('Project quarantined')).toBeInTheDocument()
-      expect(screen.queryByText('Page content')).not.toBeInTheDocument()
-      expect(screen.queryByText('Menu')).not.toBeInTheDocument()
-    }
-  )
 })

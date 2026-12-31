@@ -1,5 +1,6 @@
 import { QueryClient } from '@tanstack/react-query'
-import { screen } from '@testing-library/react'
+import { act, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import type { ReactElement } from 'react'
 import { Sheet, SheetContent, SidebarProvider } from 'ui'
 import { beforeEach, describe, expect, it } from 'vitest'
@@ -30,6 +31,7 @@ const renderMenu = (menu: ReactElement, isQuarantined: boolean) => {
   })
   if (isQuarantined) queryClient.setQueryData(projectKeys.quarantine('default'), true)
   customRender(menu, { queryClient, initialUrl: '/project/default' })
+  return queryClient
 }
 
 describe.each([
@@ -46,8 +48,8 @@ describe.each([
 
     expect(await screen.findByRole('link', { name: 'Project Overview' })).toBeInTheDocument()
     expect(screen.getAllByRole('link')).toHaveLength(1)
-    for (const button of screen.queryAllByRole('button', { name: /Database|Logs|Settings/ })) {
-      expect(button).toBeDisabled()
+    for (const name of ['Database', 'Logs', 'Project Settings']) {
+      expect(screen.getByRole('button', { name })).toBeDisabled()
     }
   })
 
@@ -57,4 +59,20 @@ describe.each([
     const [item] = await screen.findAllByText('Project Settings')
     expect(item.closest('a, button')).toBeEnabled()
   })
+})
+
+it('closes an open mobile submenu when a quarantine is detected', async () => {
+  mockProjectGrantContext({ ref: 'default' })
+  addAPIMock({ method: 'get', path: '/platform/projects/:ref/run-lints', response: [] })
+  const queryClient = renderMenu(mobileMenu, false)
+
+  await userEvent.click(await screen.findByRole('button', { name: 'Database' }))
+  expect(await screen.findByRole('button', { name: 'Back to menu' })).toBeInTheDocument()
+
+  act(() => {
+    queryClient.setQueryData(projectKeys.quarantine('default'), true)
+  })
+
+  expect(await screen.findByRole('button', { name: 'Database' })).toBeDisabled()
+  expect(screen.queryByRole('button', { name: 'Back to menu' })).not.toBeInTheDocument()
 })

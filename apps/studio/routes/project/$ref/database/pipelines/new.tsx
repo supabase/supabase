@@ -1,3 +1,4 @@
+import { useQuery } from '@tanstack/react-query'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useFeatureFlags } from 'common'
 import { useEffect, useState } from 'react'
@@ -16,10 +17,13 @@ import {
   useIsPipelinesDuckLakeEnabled,
   useIsPipelinesSnowflakeEnabled,
 } from '@/components/interfaces/Database/Replication/useIsPipelinesEnabled'
+import { QuarantinedState } from '@/components/layouts/ProjectLayout/QuarantinedState'
 import { AlertError } from '@/components/ui/AlertError'
+import { projectQuarantineQueryOptions } from '@/data/projects/project-quarantine-query'
 import { useHighAvailability } from '@/hooks/misc/useHighAvailability'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
+import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { withAuth } from '@/hooks/misc/withAuth'
 import { isAbsoluteUrl, splitInternalUrl } from '@/lib/internal-url'
 import { searchEnum } from '@/lib/search-params'
@@ -45,6 +49,10 @@ function PipelineCreationPage() {
   const navigate = useNavigate()
   const { hasLoaded } = useFeatureFlags()
   const { isPending: isOrganizationPending } = useSelectedOrganizationQuery()
+  const { data: project } = useSelectedProjectQuery()
+  const { data: isQuarantined = false } = useQuery(
+    projectQuarantineQueryOptions({ projectRef: ref })
+  )
   const { isEnabled, isLoading } = usePipelineCreationPreview()
   const { isHighAvailability, isPending } = useHighAvailability()
   const canUseReplication = useIsFeatureEnabled('database:replication')
@@ -80,7 +88,7 @@ function PipelineCreationPage() {
   if (canOpenFlow && ref !== admittedProjectRef) setAdmittedProjectRef(ref)
 
   useEffect(() => {
-    if (!isAccessLoading && !canOpenFlow && !sourceAvailabilityError) {
+    if (!isQuarantined && !isAccessLoading && !canOpenFlow && !sourceAvailabilityError) {
       void navigate({
         to: '/project/$ref/database/pipelines',
         params: { ref },
@@ -88,7 +96,15 @@ function PipelineCreationPage() {
         replace: true,
       })
     }
-  }, [isAccessLoading, canOpenFlow, sourceAvailabilityError, isEnabled, ref, navigate])
+  }, [
+    isQuarantined,
+    isAccessLoading,
+    canOpenFlow,
+    sourceAvailabilityError,
+    isEnabled,
+    ref,
+    navigate,
+  ])
 
   const handleClose = () => {
     void navigate({
@@ -108,7 +124,8 @@ function PipelineCreationPage() {
   }
 
   let statusMessage = ''
-  if (isAccessLoading) statusMessage = 'Loading pipeline creation…'
+  if (isQuarantined) statusMessage = 'This project is quarantined'
+  else if (isAccessLoading) statusMessage = 'Loading pipeline creation…'
   else if (sourceAvailabilityError) statusMessage = 'Pipeline sources unavailable'
   else if (!canOpenFlow) statusMessage = 'Opening Pipelines…'
 
@@ -117,6 +134,22 @@ function PipelineCreationPage() {
       {statusMessage}
     </p>
   )
+
+  // This route skips `ProjectLayout`, which shows the quarantine everywhere else
+  if (isQuarantined) {
+    return (
+      <>
+        {status}
+        <div className="flex min-h-screen flex-col bg-dash-sidebar">
+          <title>New Pipeline | Supabase</title>
+          <PipelineCreationHeader onClose={handleClose} onNavigate={handleNavigate} />
+          <main className="flex-1">
+            <QuarantinedState projectRef={ref} projectName={project?.name ?? ref} />
+          </main>
+        </div>
+      </>
+    )
+  }
 
   if (isAccessLoading || !canOpenFlow) {
     return (
