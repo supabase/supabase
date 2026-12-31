@@ -290,9 +290,9 @@ const useDocsSidebarNavState = (
     }
     // a level change can unmount the focused control, so focus moves into the new level
     if (!wasControlFocused.current || document.activeElement !== document.body) return
-    // some rows are display none, like the overview row on small screens, and cannot take focus
+    // a row in a hidden parent, like the phone drawer tabs, cannot take focus. jsdom has no checkVisibility
     const controls = [...node.querySelectorAll<HTMLElement>('a[href], button')].filter(
-      (control) => getComputedStyle(control).display !== 'none'
+      (control) => control.checkVisibility?.() ?? getComputedStyle(control).display !== 'none'
     )
     // focus scrolls the list, so focus on the first row can hide the current row
     const target = controls.find((control) => control.hasAttribute('aria-current')) ?? controls[0]
