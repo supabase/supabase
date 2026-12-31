@@ -6,7 +6,7 @@ import { toUrl } from '../utils/to-url.js'
 const FUNCTION_SLUG = 'error-code-docs'
 
 test.describe('Edge Functions', () => {
-  test('links an sb-error-code response to its documentation', async ({ page, ref }) => {
+  test.beforeEach(async ({ page, ref }) => {
     await page.route(`**/api/v1/projects/${ref}/functions/${FUNCTION_SLUG}`, async (route) => {
       const timestamp = Date.now()
       await route.fulfill({
@@ -23,6 +23,43 @@ test.describe('Edge Functions', () => {
         }),
       })
     })
+  })
+
+  for (const key of ['Enter', 'Space']) {
+    test(`opens the focused file with ${key}`, async ({ page, ref }) => {
+      const entrypoint = "import './message.ts'"
+      const message = "Deno.serve(() => new Response('Hello'))"
+      await page.route(
+        `**/api/v1/projects/${ref}/functions/${FUNCTION_SLUG}/body`,
+        async (route) => {
+          const files = new FormData()
+          files.append('file', new Blob([entrypoint]), 'index.ts')
+          files.append('file', new Blob([message]), 'message.ts')
+          const response = new Response(files)
+          await route.fulfill({
+            headers: Object.fromEntries(response.headers),
+            body: Buffer.from(await response.arrayBuffer()),
+          })
+        }
+      )
+
+      await page.goto(toUrl(`/project/${ref}/functions/${FUNCTION_SLUG}/code`))
+      const editor = page.locator('.view-lines')
+      const second = page.getByRole('treeitem', { name: /message\.ts/ })
+      await expect(editor, 'The entrypoint should be open').toHaveText(entrypoint)
+
+      await page.getByRole('treeitem', { name: /index\.ts/ }).click()
+      await page.keyboard.press('ArrowDown')
+      await expect(second).toBeFocused()
+      await expect(editor, 'Moving focus should leave index.ts open').toHaveText(entrypoint)
+
+      await page.keyboard.press(key)
+      await expect(editor, `${key} should open message.ts`).toHaveText(message)
+      await expect(second).toBeFocused()
+    })
+  }
+
+  test('links an sb-error-code response to its documentation', async ({ page, ref }) => {
     await page.route('**/api/edge-functions/test', async (route) => {
       await route.fulfill({
         contentType: 'application/json',

@@ -40,13 +40,20 @@ export const FileExplorerAndEditorRow = ({
   handleStartRename,
   handleFileDelete,
 }: FileExplorerAndEditorRowProps) => {
-  const nodeProps = getNodeProps()
   const originalId =
     typeof element.metadata?.originalId === 'number' ? element.metadata.originalId : null
   const state = element.metadata?.state as FileData['state']
   const isEditing = Boolean(element.metadata?.isEditing)
   const isUnimported = !isEditing && unimportedFileNames.includes(element.name)
   const hasStateMarker = state !== 'unchanged'
+
+  const selectFile = () => {
+    if (originalId !== null && originalId !== selectedFileId && !isEditing && !isBranch) {
+      setSelectedFileId(originalId)
+    }
+  }
+
+  const { onClick, ...nodeProps } = getNodeProps({ onClick: selectFile })
 
   return (
     <ContextMenu modal={false}>
@@ -76,9 +83,14 @@ export const FileExplorerAndEditorRow = ({
                 handleFileNameChange(originalId, value)
               }
             }}
-            onClick={() => {
-              if (originalId !== null && !isEditing) {
-                setSelectedFileId(originalId)
+            onClick={isEditing ? undefined : onClick}
+            onKeyDown={(event) => {
+              if (event.target !== event.currentTarget) return
+              if (event.ctrlKey || event.metaKey || event.altKey) return
+              if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault()
+                event.stopPropagation()
+                selectFile()
               }
             }}
             onDoubleClick={() => {
