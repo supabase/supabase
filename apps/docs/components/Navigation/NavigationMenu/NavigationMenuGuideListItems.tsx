@@ -239,7 +239,7 @@ const Content = (props) => {
   }
 
   return (
-    <div className="relative w-full flex flex-col gap-0 pb-5">
+    <nav aria-label={menu.title} className="relative w-full flex flex-col gap-0 pb-5">
       <ul data-testid="docs-guide-navigation-list" className="flex flex-col gap-0">
         {menu.items.map((entry) => {
           if (entry.enabled === false) return null
@@ -275,7 +275,7 @@ const Content = (props) => {
           ) : null
         })}
       </ul>
-    </div>
+    </nav>
   )
 }
 

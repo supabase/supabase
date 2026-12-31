@@ -272,6 +272,7 @@ describe('DocsSidebarNav', () => {
     fireEvent.click(authRow)
 
     expect(authRow.getAttribute('href')).toBe('/guides/auth')
+    expect(screen.getByRole('navigation', { name: 'Auth' })).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Password-based' })).toBeTruthy()
   })
 
