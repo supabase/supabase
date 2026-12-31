@@ -8,6 +8,12 @@ const config = {
         inbuilt_smtp_per_hour: {
           value: 2,
         },
+        /**
+         * The number of emails per hour that the Dashboard sets when you enable custom SMTP.
+         */
+        custom_smtp_per_hour: {
+          value: 30,
+        },
       },
       magic_link: {
         /**
