@@ -99,6 +99,8 @@ const NOT_FOUND: RouterError = {
 // With the Docker tier the value comes from the running container, so it is
 // read once, before the groups below are registered. When the container
 // can't be asked, `.env` decides, and the file still lists its tests.
+// The value picks the tests that run, so a test of its own compares it with
+// `.env`: a compose file that drops the setting would only skip tests.
 const verifiesJwt =
   hasService('functions') &&
   (await routerVerifiesJwt().catch(() => stackVar('FUNCTIONS_VERIFY_JWT') === 'true'))
@@ -384,6 +386,10 @@ describeWhen(need.service('functions'))('Edge Functions', () => {
         expect(scrape.postAllow).toBe('GET')
       }
     )
+  })
+
+  testWhen(need.docker())('the router has the FUNCTIONS_VERIFY_JWT of .env', async () => {
+    expect(await routerVerifiesJwt()).toBe(stackVar('FUNCTIONS_VERIFY_JWT') === 'true')
   })
 
   // The router refuses a request before it looks for the function, so these
