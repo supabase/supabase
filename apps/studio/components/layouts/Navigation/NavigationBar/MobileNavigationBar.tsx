@@ -11,6 +11,7 @@ import { OrgSelector } from './OrgSelector'
 import { ConnectButton } from '@/components/interfaces/ConnectButton/ConnectButton'
 import { LocalDropdown } from '@/components/interfaces/LocalDropdown'
 import { NoticeBadge } from '@/components/interfaces/Notices/NoticeBadge'
+import { StatusBadge } from '@/components/interfaces/Notices/StatusBadge'
 import { SidebarContent } from '@/components/interfaces/Sidebar'
 import { UserDropdown } from '@/components/interfaces/UserDropdown'
 import { FloatingMobileToolbar } from '@/components/layouts/Navigation/FloatingMobileToolbar/FloatingMobileToolbar'
@@ -72,6 +73,7 @@ export const MobileNavigationBar = ({
           ) : (
             <HomeIcon className="ml-1" />
           )}
+          {selectedOrganization && (pathRef || pathSlug) ? <StatusBadge /> : null}
           {selectedOrganization && (pathRef || pathSlug) && notices.length > 0 ? (
             <NoticeBadge notices={notices} label={`${selectedOrganization.plan.name} plan`} />
           ) : null}

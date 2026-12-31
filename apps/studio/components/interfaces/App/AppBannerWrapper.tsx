@@ -7,6 +7,7 @@ import { NoticeBanner } from '@/components/layouts/AppLayout/NoticeBanner'
 import { StatusBanner } from '@/components/layouts/AppLayout/StatusBanner'
 import { TermsDpaUpdateBannerRegistration } from '@/components/ui/BannerStack/Banners/BannerTermsDpaUpdate'
 import { useOptionalOrganizationSlug, useOptionalProjectRef } from '@/hooks/misc/routeParams'
+import { useEmergencyIncidentOverride } from '@/hooks/misc/useEmergencyIncidentOverride'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 
@@ -16,6 +17,7 @@ export const AppBannerWrapper = ({
 }: PropsWithChildren<{ signedOut?: boolean }>) => {
   const showNoticeBanner = useFlag('showNoticeBanner')
   const clockSkewBanner = useFlag('clockSkewBanner')
+  const isOverallIncident = useEmergencyIncidentOverride()
   const ref = useOptionalProjectRef()
   const slug = useOptionalOrganizationSlug()
   const { data: organization, isFetched: isOrganizationFetched } = useSelectedOrganizationQuery()
@@ -29,7 +31,7 @@ export const AppBannerWrapper = ({
     <div className="flex flex-col">
       {!signedOut && <TermsDpaUpdateBannerRegistration />}
       <div className="shrink-0">
-        <StatusBanner signedOut={signedOut} />
+        {hasHeaderBadge && !isOverallIncident ? null : <StatusBanner signedOut={signedOut} />}
         {showNoticeBanner && <NoticeBanner />}
         <OrganizationResourceBanner hasHeaderBadge={hasHeaderBadge} />
         {clockSkewBanner && <ClockSkewBanner />}

@@ -16,6 +16,7 @@ import { MergeRequestButton } from './MergeRequestButton'
 import { ConnectButton } from '@/components/interfaces/ConnectButton/ConnectButton'
 import { ConnectSheet } from '@/components/interfaces/ConnectSheet/ConnectSheet'
 import { LocalDropdown } from '@/components/interfaces/LocalDropdown'
+import { StatusBadge } from '@/components/interfaces/Notices/StatusBadge'
 import { UserDropdown } from '@/components/interfaces/UserDropdown'
 import { AdvisorButton } from '@/components/layouts/AppLayout/AdvisorButton'
 import { AssistantButton } from '@/components/layouts/AppLayout/AssistantButton'
@@ -128,6 +129,7 @@ export const LayoutHeader = ({
                 <>
                   <LayoutHeaderDivider className="hidden md:block" />
                   <OrganizationDropdown />
+                  {selectedOrganization && !projectRef ? <StatusBadge className="ml-2" /> : null}
                 </>
               ) : null}
 

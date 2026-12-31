@@ -11,6 +11,10 @@ import {
 import { BranchBadge } from './BranchBadge'
 import { BranchDropdownCommandContent } from './BranchDropdownCommandContent'
 import { useEmbeddedCloseHandler } from './useEmbeddedCloseHandler'
+import { NoticeBadge } from '@/components/interfaces/Notices/NoticeBadge'
+import { StatusBadge } from '@/components/interfaces/Notices/StatusBadge'
+import { useStatusNotices } from '@/components/interfaces/Notices/useStatusNotices'
+import { DynamicLink } from '@/components/ui/DynamicLink'
 import { branchesQueryOptions } from '@/data/branches/branches-query'
 import type { Branch } from '@/data/branches/branches-query'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
@@ -32,6 +36,7 @@ export const BranchDropdown = ({
   const snap = useAppStateSnapshot()
   const { data: projectDetails } = useSelectedProjectQuery()
 
+  const notices = useStatusNotices()
   const [open, setOpen] = useState(false)
   const close = useEmbeddedCloseHandler(embedded, onClose, setOpen)
 
@@ -97,11 +102,19 @@ export const BranchDropdown = ({
 
   if (isLoading) return <ShimmeringLoader className="p-2 md:w-[90px]" />
 
-  if (isError) return <AppLayoutDropdownError message="Failed to load branches" />
+  if (isError)
+    return (
+      <div className="flex items-center gap-2">
+        <AppLayoutDropdownError message="Failed to load branches" />
+        {embedded ? null : <StatusBadge />}
+      </div>
+    )
 
   if (!isSuccess) return null
 
   if (embedded) return commandContent
+
+  const badge = <BranchBadge branch={selectedBranch} isBranchingEnabled={isBranchingEnabled} />
 
   return (
     <AppLayoutDropdownWithPopover
@@ -114,8 +127,15 @@ export const BranchDropdown = ({
           >
             {isBranchingEnabled ? selectedBranch?.name : 'main'}
           </span>
-          <BranchBadge branch={selectedBranch} isBranchingEnabled={isBranchingEnabled} />
+          {notices.length === 0 ? badge : null}
         </>
+      }
+      trailingContent={
+        notices.length > 0 ? (
+          <NoticeBadge notices={notices} label="System status" className="ml-2">
+            <DynamicLink href={`/project/${ref}`}>{badge}</DynamicLink>
+          </NoticeBadge>
+        ) : undefined
       }
       linkClassName="flex items-center gap-2 shrink-0"
       commandContent={commandContent}
