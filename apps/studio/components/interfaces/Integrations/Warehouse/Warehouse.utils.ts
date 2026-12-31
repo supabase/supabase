@@ -1,3 +1,4 @@
+import { ident } from '@supabase/pg-meta'
 import type { components } from 'api-types'
 
 import { INTERNAL_SCHEMAS } from '@/hooks/useProtectedSchemas'
@@ -18,13 +19,13 @@ export function isWarehouseSettingUp(setupStatus?: WarehouseSetupStatus): boolea
   return setupStatus === 'setting_up' || setupStatus === 'copying'
 }
 
-/** Selection map keyed by `${schema}.${table}`. */
+/** Selection map keyed by the qualified table name, quoting identifiers when needed. */
 export type SchemaTableSelection = Record<string, boolean>
 
 export type SchemaWithTables = { schema: string; tables: string[] }
 
 export function getSchemaTableKey(schema: string, table: string): string {
-  return `${schema}.${table}`
+  return `${ident(schema)}.${ident(table)}`
 }
 
 /**

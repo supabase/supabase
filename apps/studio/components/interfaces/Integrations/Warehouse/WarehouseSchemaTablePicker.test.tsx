@@ -256,6 +256,37 @@ describe('WarehouseSchemaTablePicker', () => {
     }
   })
 
+  test('selects only the requested table when dots make qualified names look alike', async () => {
+    const user = userEvent.setup()
+    mockPickerQueries({
+      isEditing: false,
+      schemas: [SCHEMAS[0], { ...SCHEMAS[1], name: 'public.eu' }],
+      tables: [
+        createTable(1, 'public', 'eu.orders'),
+        createTable(2, 'public', 'customers'),
+        createTable(3, 'public.eu', 'orders'),
+      ],
+    })
+    const requests = mockSetupMutation()
+
+    customRender(<WarehousePickerHarness />)
+
+    fireEvent.click(await screen.findByRole('combobox', { name: 'Select tables to replicate' }))
+    fireEvent.change(screen.getByPlaceholderText('Search schemas and tables...'), {
+      target: { value: 'public.eu.ord' },
+    })
+    expect(screen.queryByText('customers')).not.toBeInTheDocument()
+    await user.click(screen.getByText('eu.orders'))
+
+    expect(screen.getByText('1 table selected')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Enable Warehouse' }))
+    await waitFor(() =>
+      expect(requests).toEqual([
+        { targets: [{ type: 'table', schema: 'public', name: 'eu.orders' }] },
+      ])
+    )
+  })
+
   test('shows selected table badges with an overflow count past the limit', async () => {
     const manyTables: TablesData = Array.from({ length: 12 }, (_, index) =>
       createTable(index + 1, 'public', `table_${String(index + 1).padStart(2, '0')}`)
