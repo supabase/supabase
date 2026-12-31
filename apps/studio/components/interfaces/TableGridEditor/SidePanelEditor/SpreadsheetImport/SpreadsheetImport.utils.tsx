@@ -16,6 +16,16 @@ import { isObject, tryParseJson } from '@/lib/helpers'
 
 const CHUNK_SIZE = 1024 * 1024 * 0.25 // 0.25MB
 
+const resolveEmptyStringAsNullHeaders = (
+  emptyStringAsNullHeaders: Array<string> | undefined,
+  headers: Array<string>
+) =>
+  emptyStringAsNullHeaders
+    ? emptyStringAsNullHeaders.filter((header) => headers.includes(header))
+    : headers
+
+const isEmptyCellValue = (value: unknown) => value === undefined || value === null || value === ''
+
 export function parseSpreadsheetText({
   text,
   emptyStringAsNullHeaders,
@@ -31,7 +41,6 @@ export function parseSpreadsheetText({
   errors: Array<Papa.ParseError & { data: unknown }>
 }> {
   const columnTypeMap: Record<string, InferredColumnType> = {}
-  let previewRows: Array<unknown> = []
   return new Promise((resolve) => {
     Papa.parse(text, {
       header: true,
@@ -42,8 +51,17 @@ export function parseSpreadsheetText({
         const rows = results.data
         const errors = results.errors.map((error) => ({ ...error, data: results.data[error.row] }))
 
+        const resolvedEmptyStringAsNullHeaders = resolveEmptyStringAsNullHeaders(
+          emptyStringAsNullHeaders,
+          headers
+        )
+
         headers.forEach((header) => {
-          const type = inferColumnType(header, results.data)
+          const type = inferColumnType(
+            header,
+            rows,
+            resolvedEmptyStringAsNullHeaders.includes(header)
+          )
           if (!has(columnTypeMap, header)) {
             columnTypeMap[header] = type
           } else if (columnTypeMap[header] !== type) {
@@ -51,29 +69,13 @@ export function parseSpreadsheetText({
           }
         })
 
-        const resolvedEmptyStringAsNullHeaders = emptyStringAsNullHeaders
-          ? emptyStringAsNullHeaders.filter((header) => headers.includes(header))
-          : headers
-
-        const transformedRows =
-          resolvedEmptyStringAsNullHeaders.length > 0
-            ? rows.map((row) => {
-                const rowAsObject = isObject(row) ? row : {}
-                return Object.fromEntries(
-                  Object.entries(rowAsObject).map(([k, v]) => [
-                    k,
-                    v === '' && resolvedEmptyStringAsNullHeaders!.includes(k) ? null : v,
-                  ])
-                )
-              })
-            : rows
-
-        previewRows = transformedRows.slice(0, 20)
+        // Keep raw empty strings in `rows` so insertTableRows -> formatRowsForInsert can check
+        // `column.is_nullable` consistently with file uploads; preview handles NULL rendering.
         resolve({
           headers,
           emptyStringAsNullHeaders: resolvedEmptyStringAsNullHeaders,
-          rows: transformedRows,
-          previewRows,
+          rows,
+          previewRows: rows.slice(0, 20),
           columnTypeMap,
           errors,
         })
@@ -99,7 +101,6 @@ export const parseSpreadsheet = (
   }
 > => {
   let headers: Array<string> = []
-  let resolvedEmptyStringAsNullHeaders: Array<string> | undefined = emptyStringAsNullHeaders
   let chunkNumber = 0
   let rowCount = 0
   let previewRows: Array<unknown> = []
@@ -120,28 +121,17 @@ export const parseSpreadsheet = (
       chunkSize: CHUNK_SIZE,
       chunk: (results) => {
         headers = results.meta.fields ?? []
-        // Default to all headers selected for empty string → null
-        // transformation if no specific headers were provided, otherwise
-        // filter down to only the allowed headers
-        resolvedEmptyStringAsNullHeaders = resolvedEmptyStringAsNullHeaders
-          ? resolvedEmptyStringAsNullHeaders.filter((header) => headers.includes(header))
-          : headers
-
-        const data =
-          resolvedEmptyStringAsNullHeaders.length > 0
-            ? results.data.map((row) => {
-                const rowAsObject = isObject(row) ? row : {}
-                return Object.fromEntries(
-                  Object.entries(rowAsObject).map(([k, v]) => [
-                    k,
-                    v === '' && resolvedEmptyStringAsNullHeaders!.includes(k) ? null : v,
-                  ])
-                )
-              })
-            : results.data
+        const resolvedEmptyStringAsNullHeaders = resolveEmptyStringAsNullHeaders(
+          emptyStringAsNullHeaders,
+          headers
+        )
 
         headers.forEach((header) => {
-          const type = inferColumnType(header, data)
+          const type = inferColumnType(
+            header,
+            results.data,
+            resolvedEmptyStringAsNullHeaders.includes(header)
+          )
           if (!has(columnTypeMap, header)) {
             columnTypeMap[header] = type
           } else if (columnTypeMap[header] !== type) {
@@ -150,9 +140,9 @@ export const parseSpreadsheet = (
         })
 
         if (chunkNumber === 0) {
-          previewRows = data.slice(0, 20)
+          previewRows = results.data.slice(0, 20)
         }
-        rowCount += data.length
+        rowCount += results.data.length
         if (results.errors.length > 0) {
           const formattedErrors = results.errors
             .map((error) => {
@@ -169,8 +159,10 @@ export const parseSpreadsheet = (
       complete: () => {
         const data = {
           headers,
-          emptyStringAsNullHeaders:
-            emptyStringAsNullHeaders?.filter((header) => headers.includes(header)) ?? headers,
+          emptyStringAsNullHeaders: resolveEmptyStringAsNullHeaders(
+            emptyStringAsNullHeaders,
+            headers
+          ),
           rowCount,
           previewRows,
           columnTypeMap,
@@ -184,7 +176,11 @@ export const parseSpreadsheet = (
 
 export type InferredColumnType = 'int8' | 'float8' | 'bool' | 'jsonb' | 'timestamptz' | 'text'
 
-export const inferColumnType = (column: string, rows: unknown[]): InferredColumnType => {
+export const inferColumnType = (
+  column: string,
+  rows: unknown[],
+  treatEmptyStringAsNull = false
+): InferredColumnType => {
   // General strategy is to check the first row first, before checking across all the rows
   // to ensure uniformity in data type. Thinking we do this as an optimization instead of
   // checking all the rows up front.
@@ -201,14 +197,19 @@ export const inferColumnType = (column: string, rows: unknown[]): InferredColumn
   const columnDataAcrossRows = rows.map((row) => (isObject(row) ? row[column] : undefined))
 
   // Unable to infer any type as there's no data, default to text
-  if (columnData === undefined || columnData === null) {
+  if (isEmptyCellValue(columnData)) {
     return 'text'
   }
 
   // Infer numerical data type (defaults to either int8 or float8)
   const columnAsNumber = Number(columnData)
   if (!Number.isNaN(columnAsNumber)) {
-    const columnNumberCheck = rows.map((row) => (isObject(row) ? Number(row[column]) : NaN))
+    const columnNumberCheck = rows.map((row) => {
+      if (!isObject(row)) return NaN
+      const value = row[column]
+      if (value === '' && !treatEmptyStringAsNull) return NaN
+      return Number(value)
+    })
     if (columnNumberCheck.includes(NaN)) {
       return 'text'
     } else {
@@ -221,7 +222,7 @@ export const inferColumnType = (column: string, rows: unknown[]): InferredColumn
   const firstCellLowerCase = columnData.toString().toLowerCase()
   if (firstCellLowerCase === 'true' || firstCellLowerCase === 'false') {
     const isAllBoolean = columnDataAcrossRows.every((item) => {
-      if (item === null || item === undefined) {
+      if (item === null || item === undefined || (treatEmptyStringAsNull && item === '')) {
         return true
       }
       const cellLowerCase = item.toString().toLowerCase()

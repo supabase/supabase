@@ -10,7 +10,9 @@ import {
   getRenamedColumns,
   getRowFromSidePanel,
 } from './SidePanelEditor.utils'
+import { parseSpreadsheetText } from './SpreadsheetImport/SpreadsheetImport.utils'
 import type { SupaRow } from '@/components/grid/types'
+import type { RetrieveTableResult } from '@/data/tables/table-retrieve-query'
 import type { SidePanel } from '@/state/table-editor'
 
 describe('SidePanelEditor.utils.test.ts', () => {
@@ -72,6 +74,89 @@ describe('SidePanelEditor.utils.test.ts', () => {
     expect(formattedRows).toEqual([
       { id: 1, name: '', email: null },
       { id: 2, name: 'Bob', email: null },
+    ])
+  })
+
+  test('formatRowsForInsert keeps empty strings for non-nullable columns when parsing pasted CSV text', async () => {
+    const csv = `id,title,note\n1,"",\n2,,example\n3,ok,example`
+    const { headers, rows, emptyStringAsNullHeaders } = await parseSpreadsheetText({
+      text: csv,
+      emptyStringAsNullHeaders: undefined,
+    })
+    const columns: NonNullable<RetrieveTableResult['columns']> = [
+      {
+        id: '1',
+        table_id: 1,
+        schema: 'public',
+        table: 'csv_paste',
+        name: 'id',
+        ordinal_position: 1,
+        data_type: 'integer',
+        format: 'int4',
+        is_identity: false,
+        identity_generation: null,
+        is_generated: false,
+        is_nullable: false,
+        is_updatable: true,
+        is_unique: false,
+        check: null,
+        default_value: null,
+        enums: [],
+        comment: null,
+      },
+      {
+        id: '2',
+        table_id: 1,
+        schema: 'public',
+        table: 'csv_paste',
+        name: 'title',
+        ordinal_position: 2,
+        data_type: 'text',
+        format: 'text',
+        is_identity: false,
+        identity_generation: null,
+        is_generated: false,
+        is_nullable: false,
+        is_updatable: true,
+        is_unique: false,
+        check: null,
+        default_value: null,
+        enums: [],
+        comment: null,
+      },
+      {
+        id: '3',
+        table_id: 1,
+        schema: 'public',
+        table: 'csv_paste',
+        name: 'note',
+        ordinal_position: 3,
+        data_type: 'text',
+        format: 'text',
+        is_identity: false,
+        identity_generation: null,
+        is_generated: false,
+        is_nullable: true,
+        is_updatable: true,
+        is_unique: false,
+        check: null,
+        default_value: null,
+        enums: [],
+        comment: null,
+      },
+    ]
+
+    const formattedRows = formatRowsForInsert({
+      rows,
+      headers,
+      columns,
+      emptyStringAsNullHeaders,
+    })
+
+    expect(formattedRows).toEqual([
+      { id: '1', title: '', note: null },
+      { id: '2', title: '', note: 'example' },
+      { id: '3', title: 'ok', note: 'example' },
     ])
   })
 

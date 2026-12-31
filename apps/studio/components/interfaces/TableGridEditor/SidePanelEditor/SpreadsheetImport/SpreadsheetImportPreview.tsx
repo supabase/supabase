@@ -21,7 +21,10 @@ const MAX_ROWS = 20
 const MAX_HEADERS = 20
 
 interface SpreadsheetImportPreviewProps {
-  selectedTable?: { name: string }
+  selectedTable?: {
+    name: string
+    columns?: ReadonlyArray<{ name: string; is_nullable?: boolean }>
+  }
   spreadsheetData: SpreadsheetData
   errors?: any[]
   selectedHeaders: string[]
@@ -45,6 +48,16 @@ export const SpreadsheetImportPreview = ({
     .filter((header) => selectedHeaders.includes(header))
     .slice(0, MAX_HEADERS)
   const previewRows = rows.slice(0, MAX_ROWS)
+
+  // formatRowsForInsert only turns '' into NULL for nullable columns, so match that in the preview
+  const nonNullableColumns = new Set(
+    (selectedTable?.columns ?? [])
+      .filter((column) => column.is_nullable === false)
+      .map((column) => column.name)
+  )
+  const previewEmptyStringAsNullHeaders = emptyStringAsNullHeaders.filter(
+    (header) => !nonNullableColumns.has(header)
+  )
 
   const isCompatible = selectedTable !== undefined ? incompatibleHeaders.length === 0 : true
 
@@ -122,7 +135,7 @@ export const SpreadsheetImportPreview = ({
                 height={350}
                 headers={previewHeaders}
                 rows={previewRows}
-                emptyStringAsNullHeaders={emptyStringAsNullHeaders}
+                emptyStringAsNullHeaders={previewEmptyStringAsNullHeaders}
               />
             ) : (
               <div className="flex items-center justify-center py-4 border border-control rounded-md space-x-2">
@@ -231,7 +244,7 @@ export const SpreadsheetImportPreview = ({
                             <SpreadsheetPreviewGrid
                               headers={spreadsheetData.headers}
                               rows={[errorData]}
-                              emptyStringAsNullHeaders={emptyStringAsNullHeaders}
+                              emptyStringAsNullHeaders={previewEmptyStringAsNullHeaders}
                             />
                           )}
                         </li>
