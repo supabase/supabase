@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
-import { BoxIcon, PlusIcon } from 'lucide-react'
+import { PlusIcon } from 'lucide-react'
 import type { ComponentProps } from 'react'
 import { useState } from 'react'
 import { Button, CommandGroup } from 'ui'
@@ -90,7 +90,6 @@ function ProjectDropdownPlatformView({
         params={{ ref: projectRef ?? '_' }}
         className="flex items-center gap-2 shrink-0 text-sm"
       >
-        <BoxIcon size={14} strokeWidth={1.5} className="text-foreground-lighter" />
         <span title={projectName} className="text-foreground max-w-32 lg:max-w-64 truncate">
           {projectName}
         </span>

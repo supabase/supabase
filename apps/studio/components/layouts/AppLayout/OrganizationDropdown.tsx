@@ -1,6 +1,5 @@
 import { Link } from '@tanstack/react-router'
 import { useFlag, useParams } from 'common'
-import { BoxesIcon } from 'lucide-react'
 import { useState } from 'react'
 import { Badge, cn } from 'ui'
 import { GenericSkeletonLoader, ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
@@ -115,7 +114,6 @@ export const OrganizationDropdown = ({
       linkClassName="flex items-center gap-2 shrink-0 xl:shrink text-sm"
       linkContent={
         <>
-          <BoxesIcon size={14} strokeWidth={1.5} className="shrink-0 text-foreground-lighter" />
           <span
             title={orgName}
             className={cn(
