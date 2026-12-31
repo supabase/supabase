@@ -78,6 +78,14 @@ describe('formatPatternMatchFilterValue', () => {
       expect(formatPatternMatchFilterValue('j_hn', operator)).toBe('j_hn')
     }
   )
+
+  it.each(['~~', '~~*', '!~~', '!~~*'] as const)(
+    'escapes backslashes for the %s operator so they match literally',
+    (operator) => {
+      expect(formatPatternMatchFilterValue('C:\\path', operator)).toBe('%C:\\\\path%')
+      expect(formatPatternMatchFilterValue('foo\\', operator)).toBe('%foo\\\\%')
+    }
+  )
 })
 
 describe('getAllTableRowsSql jsonColumnsAsText', () => {

@@ -101,7 +101,9 @@ export function formatPatternMatchFilterValue(
     !value.includes('%') &&
     !value.includes('_')
   ) {
-    return `%${value}%`
+    // Backslash is the LIKE escape character, so double it. Otherwise a
+    // bare search for `a\b` matches `ab` instead of the literal text.
+    return `%${value.replace(/\\/g, '\\\\')}%`
   }
   return value
 }
