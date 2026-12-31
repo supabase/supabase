@@ -615,7 +615,7 @@ export const QueryPerformanceGrid = ({
           }}
         >
           <Tabs
-            value={view}
+            value={canShowIndexesTab ? view : 'details'}
             className="flex flex-col h-full"
             onValueChange={(value) => onChangeView(value as 'details' | 'suggestion')}
           >
