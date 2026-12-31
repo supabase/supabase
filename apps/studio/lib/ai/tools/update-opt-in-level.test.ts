@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest'
 import { z } from 'zod'
 
 import { sanitizeContractPart } from './registry'
-import { contract } from './update-opt-in-level'
+import { sanitizeMessagePart } from './tool-sanitizer'
+import { withOptInCardInput } from './update-opt-in-level'
 import { createTool } from './update-opt-in-level.server'
 
 const executeOptions = { toolCallId: 'test', messages: [], context: {} }
@@ -15,17 +16,36 @@ describe('update_opt_in_level contract', () => {
     ['schema', 'schema_and_log', 'schema_and_log'],
     ['schema', undefined, undefined],
   ] as const)('at level %s, requested %s is stored as %s', (level, requested, stored) => {
-    const parsed = contract
-      .createInputSchema({ aiOptInLevel: level })
-      .parse({ requiredLevel: requested })
-    expect(parsed).toEqual({ levelWhenAsked: level, requiredLevel: stored })
+    const chunk = withOptInCardInput(
+      {
+        type: 'tool-input-available',
+        toolCallId: 'call-1',
+        toolName: 'update_opt_in_level',
+        input: { requiredLevel: requested },
+      },
+      level
+    )
+    if (chunk.type !== 'tool-input-available') throw new Error('Expected tool input')
+    expect(chunk.input).toEqual({ levelWhenAsked: level, requiredLevel: stored })
   })
 
-  it('builds the tool with the per-request input schema', () => {
-    const tool = createTool({ aiOptInLevel: 'schema_and_log_and_data' })
-    expect(tool.inputSchema).not.toBe(contract.inputSchema)
-    const parsed = (tool.inputSchema as z.ZodType).parse({ requiredLevel: 'schema' })
-    expect(parsed).toEqual({ levelWhenAsked: 'schema_and_log_and_data' })
+  it('preserves the approved arguments after the user grants schema access', () => {
+    const input = { requiredLevel: 'schema', levelWhenAsked: 'disabled' }
+    const part = sanitizeMessagePart(
+      {
+        type: 'tool-update_opt_in_level',
+        toolCallId: 'call-1',
+        state: 'approval-responded',
+        approval: { id: 'approval-1', approved: true },
+        input,
+      },
+      'schema'
+    )
+    if (part.type !== 'tool-update_opt_in_level') throw new Error('Expected an opt-in request')
+    expect(part.input).toEqual({ requiredLevel: 'schema' })
+    const tool = createTool({ aiOptInLevel: 'schema' })
+    if (!(tool.inputSchema instanceof z.ZodType)) throw new Error('Expected a Zod input schema')
+    expect(tool.inputSchema.parse(part.input)).toEqual(part.input)
   })
 
   it.each([
