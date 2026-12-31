@@ -9,12 +9,14 @@ import {
   MousePointerClick,
   type LucideIcon,
 } from 'lucide-react'
+import { NavigationMenu, Portal } from 'radix-ui'
 import {
   useRef,
   useState,
   type ComponentProps,
   type MouseEvent,
   type PropsWithChildren,
+  type SyntheticEvent,
 } from 'react'
 import { cn } from 'ui'
 
@@ -34,6 +36,13 @@ import { isMenuLevel } from './NavigationMenu.utils'
 import NavigationMenuGuideList from './NavigationMenuGuideList'
 import { SidebarGroupLabel } from './SidebarGroupLabel'
 import { isEnabled, isMenu, menuListsPage } from './navTree'
+import {
+  PredictionCone,
+  PredictionConeArea,
+  PredictionConeSource,
+  type PredictionConeBox,
+  type PredictionConeTargetOptions,
+} from 'ui-patterns/PredictionCone/PredictionCone'
 
 interface DocsSidebarNavProviderProps extends PropsWithChildren {
   menuId?: MenuId
@@ -48,6 +57,12 @@ interface DocsSidebarResourcesProps {
   className?: string
 }
 
+interface PageStackOptions {
+  activeItem: DropdownMenuItem | undefined
+  activeGroup: DropdownMenuItem | undefined
+  isReferencePage: boolean
+}
+
 interface AriaCurrentOptions {
   href: string | undefined
   pathname: string
@@ -56,6 +71,11 @@ interface AriaCurrentOptions {
 
 interface LevelViewProps {
   level: SidebarLevel
+}
+
+interface LevelButtonProps extends ComponentProps<'button'> {
+  level: SidebarLevel
+  onLevelOpen: (level: SidebarLevel) => void
 }
 
 interface ProductLinkProps extends ComponentProps<'a'> {
@@ -85,6 +105,11 @@ const SECTIONS_LEVEL: SidebarLevel = { kind: 'sections' }
 
 const MENU_ROW_CLASS_NAME = 'group/row -mr-0.5 -ml-2.5 w-auto px-2.5'
 
+// the card content has 8px top padding, so this offset aligns the first card row with its section row
+const CARD_TOP_OFFSET = 8
+
+const CARD_GAP = 24
+
 const RESOURCES_LABEL = 'Resources'
 
 // the redesign changes these product icons in the sidebar only
@@ -95,6 +120,9 @@ const SIDEBAR_ICONS: Partial<Record<string, LucideIcon>> = {
 }
 
 const getGroupItems = (group: DropdownMenuItem) => (group.menuItems ?? []).flat().filter(isEnabled)
+
+const getItemGroup = (sections: DropdownMenuItem[], item: DropdownMenuItem) =>
+  sections.find((section) => getGroupItems(section).includes(item))
 
 // most trees leave out their home page, so the first link the tree lacks is the overview
 const getOverviewHref = (
@@ -107,6 +135,18 @@ const getOverviewHref = (
   return [item.href, menu.url].find((href) => href !== undefined && !menuListsPage(menu, href))
 }
 
+// the card position animates, so the cone aims at the place the card moves to
+const getCardBox = ({
+  source: row,
+  target: card,
+}: PredictionConeTargetOptions): PredictionConeBox => {
+  const top = Math.min(
+    row.top - CARD_TOP_OFFSET,
+    window.innerHeight - card.offsetHeight - CARD_TOP_OFFSET
+  )
+  return { left: row.right + CARD_GAP, top, bottom: top + card.offsetHeight }
+}
+
 // a parent row of the page is current too, but only the page itself is the current page
 const getAriaCurrent = ({
   href,
@@ -115,6 +155,19 @@ const getAriaCurrent = ({
 }: AriaCurrentOptions): 'page' | 'true' | undefined => {
   if (href === pathname) return 'page'
   return isActive ? 'true' : undefined
+}
+
+const getPageStack = ({
+  activeItem,
+  activeGroup,
+  isReferencePage,
+}: PageStackOptions): SidebarLevel[] => {
+  // most reference pages show their nav in the right rail, so the root list is their deepest level
+  if (!activeItem || (isReferencePage && !activeItem.hasPageNav)) return [SECTIONS_LEVEL]
+  const productLevel: SidebarLevel = { kind: 'product', item: activeItem }
+  // start has no section list of its own, and the root list already shows the open sections
+  if (!activeGroup || activeGroup.isOpenInSidebar) return [SECTIONS_LEVEL, productLevel]
+  return [SECTIONS_LEVEL, { kind: 'section', section: activeGroup }, productLevel]
 }
 
 const useSidebarSections = () => {
@@ -149,20 +202,20 @@ const useDocsSidebarNavState = (
   additionalNavItems: DocsSidebarNavState['additionalNavItems']
 ): DocsSidebarNavState => {
   const pathname = usePathname()
-  const { sectionItems } = useSidebarSections()
+  const { sectionItems, listSections } = useSidebarSections()
   const navItems: Record<string, unknown> = NavItems
-  // null follows the current page
-  const [browseLevel, setBrowseLevel] = useState<SidebarLevel | null>(null)
+  // null follows the current page. browsing to other levels keeps a stack of its own
+  const [browseStack, setBrowseStack] = useState<SidebarLevel[] | null>(null)
   const [prevPathname, setPrevPathname] = useState(pathname)
   // ids only grow, so an element that saw an earlier change still plays the next one
   const levelChangeCount = useRef(0)
   const [levelChangeId, setLevelChangeId] = useState<number | null>(null)
   const wasControlFocused = useRef(false)
 
-  // a new page opens its own level, so browsing from the last page resets
+  // a new page opens its own levels, so browsing from the last page resets
   if (pathname !== prevPathname) {
     setPrevPathname(pathname)
-    setBrowseLevel(null)
+    setBrowseStack(null)
     setLevelChangeId(null)
   }
 
@@ -190,19 +243,32 @@ const useDocsSidebarNavState = (
     (isMenu(pageTree) && isActiveHref(pageTree.url, pathname)
       ? { label: pageTree.title, href: pageTree.url, level: menuId }
       : undefined)
-  // most reference pages show their nav in the right rail, so the root list is their deepest level
-  const hasPageLevel = activeItem && (!isReferencePath(pathname) || activeItem.hasPageNav)
-  const pageLevel: SidebarLevel = hasPageLevel
-    ? { kind: 'product', item: activeItem }
-    : SECTIONS_LEVEL
-  const level = browseLevel ?? pageLevel
+  const activeGroup = activeItem ? getItemGroup(listSections, activeItem) : undefined
+  const isReferencePage = isReferencePath(pathname)
+  const stack = browseStack ?? getPageStack({ activeItem, activeGroup, isReferencePage })
+  const level = stack[stack.length - 1]
 
-  const onLevelOpen = (next: SidebarLevel) => {
+  const startLevelChange = () => {
     levelChangeCount.current += 1
     setLevelChangeId(levelChangeCount.current)
     // safari does not focus a clicked button, so only a change from a focused control moves focus
     wasControlFocused.current = document.activeElement !== document.body
-    setBrowseLevel(next)
+  }
+  const onLevelOpen = (next: SidebarLevel) => {
+    startLevelChange()
+    if (next.kind !== 'product') return setBrowseStack([...stack, next])
+    // a hover card opens a product directly, but back still goes to its section
+    setBrowseStack(
+      getPageStack({
+        activeItem: next.item,
+        activeGroup: getItemGroup(listSections, next.item),
+        isReferencePage: false,
+      })
+    )
+  }
+  const onLevelJump = (index: number) => {
+    startLevelChange()
+    setBrowseStack(stack.slice(0, index + 1))
   }
   const levelChangeRef = (node: HTMLElement | null) => {
     if (!node || levelChangeId === null || node.dataset.levelChangeId === String(levelChangeId))
@@ -230,11 +296,13 @@ const useDocsSidebarNavState = (
 
   return {
     pathname,
+    stack,
     level,
-    isRootLevel: level.kind === 'sections',
+    isRootLevel: stack.length < 2,
     activeItem,
     additionalNavItems,
     onLevelOpen,
+    onLevelJump,
     levelChangeRef,
   }
 }
@@ -251,15 +319,16 @@ export const DocsSidebarNavProvider = ({
 )
 
 export const DocsSidebarNavTop = ({ className }: DocsSidebarNavTopProps) => {
-  const { level, onLevelOpen } = useDocsSidebarNav()
+  const { stack, level, isRootLevel, onLevelJump } = useDocsSidebarNav()
   const { listSections } = useSidebarSections()
   const navClassName = cn('min-w-0 items-center pl-1', className)
   // the section list is the root, and the logo already links the docs home
-  if (level.kind === 'sections') return null
+  if (isRootLevel) return null
 
-  const group = listSections.find((section) => getGroupItems(section).includes(level.item))
+  const parentIndex = stack.length - 2
+  const group = level.kind === 'product' ? getItemGroup(listSections, level.item) : undefined
   const parentLabel = group?.label ?? 'Home'
-  const handleBackClick = () => onLevelOpen(SECTIONS_LEVEL)
+  const handleBackClick = () => onLevelJump(parentIndex)
 
   return (
     <nav aria-label="Sidebar levels" className={navClassName}>
@@ -359,6 +428,7 @@ export const DocsSidebarResources = ({ className }: DocsSidebarResourcesProps) =
 const LevelView = ({ level }: LevelViewProps) => {
   const { additionalNavItems } = useDocsSidebarNav()
   if (level.kind === 'sections') return <SectionsView />
+  if (level.kind === 'section') return <GroupView group={level.section} />
   // the page renders this nav, so the level stays empty until its route loads
   if (level.item.hasPageNav) return null
   return (
@@ -369,33 +439,127 @@ const LevelView = ({ level }: LevelViewProps) => {
 const SectionsView = () => {
   const { listSections } = useSidebarSections()
   const { pathname, onLevelOpen } = useDocsSidebarNav()
+  // a row under a label reads as part of its group, so the rows with no label come first
+  const rowSections = listSections.filter((section) => !section.isOpenInSidebar)
+  const openSections = listSections.filter((section) => section.isOpenInSidebar)
+  const [cardPlace, setCardPlace] = useState({ top: 0, left: 0 })
+  const handleSectionEnter = (event: SyntheticEvent<HTMLLIElement>) => {
+    const { top, right } = event.currentTarget.getBoundingClientRect()
+    setCardPlace({ top, left: right })
+  }
 
   return (
-    <nav aria-label="Docs sections">
-      <ul className="flex flex-col">
-        {listSections.map((section, index) =>
-          section.menuItems ? (
-            <li key={section.label} className="flex flex-col gap-1">
-              <SidebarGroupLabel className="pt-6 pb-1.5">{section.label}</SidebarGroupLabel>
-              <GroupView group={section} />
-            </li>
-          ) : (
-            <li
-              key={section.label}
-              className={cn('flex flex-col', listSections[index - 1]?.menuItems && 'mt-6')}
-            >
-              <ProductLink
-                item={section}
-                isActive={isActiveHref(section.href, pathname)}
-                onLevelOpen={onLevelOpen}
-              >
-                <SectionLabel item={section} />
-              </ProductLink>
-            </li>
-          )
-        )}
-      </ul>
-    </nav>
+    <PredictionCone getTargetBox={getCardBox}>
+      <NavigationMenu.Root
+        asChild
+        orientation="vertical"
+        delayDuration={100}
+        skipDelayDuration={300}
+      >
+        <nav aria-label="Docs sections">
+          <NavigationMenu.List className="flex flex-col">
+            {rowSections.map((section) =>
+              section.menuItems ? (
+                <PredictionConeSource key={section.label}>
+                  <NavigationMenu.Item
+                    onPointerEnter={handleSectionEnter}
+                    className="flex flex-col"
+                  >
+                    <NavigationMenu.Trigger
+                      asChild
+                      aria-expanded={undefined}
+                      aria-controls={undefined}
+                    >
+                      <LevelButton level={{ kind: 'section', section }} onLevelOpen={onLevelOpen}>
+                        <SectionLabel item={section} />
+                      </LevelButton>
+                    </NavigationMenu.Trigger>
+                    <NavigationMenu.Content
+                      data-sidebar-card
+                      className={cn(
+                        'absolute top-0 left-0 w-full px-3 py-2',
+                        'data-[motion^=from-]:animate-in data-[motion^=from-]:fade-in data-[motion^=from-]:blur-in-2',
+                        'data-[motion^=to-]:animate-out data-[motion^=to-]:fade-out data-[motion^=to-]:blur-out-2',
+                        'data-[motion^=to-]:duration-75 motion-reduce:animate-none!'
+                      )}
+                    >
+                      <GroupView group={section} />
+                      <PredictionConeArea className="z-40" />
+                    </NavigationMenu.Content>
+                  </NavigationMenu.Item>
+                </PredictionConeSource>
+              ) : (
+                <NavigationMenu.Item key={section.label} className="flex flex-col">
+                  <NavigationMenu.Link asChild>
+                    <ProductLink
+                      item={section}
+                      isActive={isActiveHref(section.href, pathname)}
+                      onLevelOpen={onLevelOpen}
+                    >
+                      <SectionLabel item={section} />
+                    </ProductLink>
+                  </NavigationMenu.Link>
+                </NavigationMenu.Item>
+              )
+            )}
+            {openSections.map((section) => (
+              <li key={section.label} className="flex flex-col gap-1">
+                <SidebarGroupLabel className="pt-6 pb-1.5">{section.label}</SidebarGroupLabel>
+                <GroupView group={section} />
+              </li>
+            ))}
+          </NavigationMenu.List>
+          <Portal.Root>
+            <NavigationMenu.Viewport
+              // the card stays above the bottom of the window
+              style={{
+                top: `min(${cardPlace.top - CARD_TOP_OFFSET}px, calc(100dvh - var(--radix-navigation-menu-viewport-height) - ${CARD_TOP_OFFSET}px))`,
+                left: cardPlace.left + CARD_GAP,
+              }}
+              className={cn(
+                'fixed z-50 h-(--radix-navigation-menu-viewport-height) w-64 overflow-hidden',
+                'rounded-md bg-overlay floating-surface-shadow-md',
+                'data-[state=open]:animate-in data-[state=open]:fade-in',
+                'data-[state=closed]:animate-out data-[state=closed]:fade-out motion-reduce:animate-none!',
+                'motion-safe:transition-[top,height] motion-safe:duration-200 motion-safe:ease-enter'
+              )}
+            />
+          </Portal.Root>
+        </nav>
+      </NavigationMenu.Root>
+    </PredictionCone>
+  )
+}
+
+const LevelButton = ({
+  level,
+  onLevelOpen,
+  onClick,
+  className,
+  children,
+  ...props
+}: LevelButtonProps) => {
+  const handleClick = (event: MouseEvent<HTMLButtonElement>) => {
+    onClick?.(event)
+    onLevelOpen(level)
+  }
+
+  return (
+    <button
+      type="button"
+      tabIndex={0}
+      {...props}
+      onClick={handleClick}
+      className={cn(
+        'group/row -mr-0.5 -ml-2.5 flex min-h-8 cursor-pointer items-center gap-2 rounded-md py-1.5 pr-2.5 pl-2',
+        'text-left text-sm leading-5 text-foreground-light select-none',
+        'focus-inset hover:text-foreground focus-visible:text-foreground',
+        className
+      )}
+    >
+      {children}
+      <LevelChevron />
+    </button>
   )
 }
 
@@ -404,12 +568,14 @@ const ProductLink = ({
   item,
   isActive,
   onLevelOpen,
+  onClick,
   className,
   children,
   ...props
 }: ProductLinkProps) => {
   const { pathname } = useDocsSidebarNav()
   const handleClick = (event: MouseEvent<HTMLAnchorElement>) => {
+    onClick?.(event)
     // a modified click opens another tab, so this tab keeps its level
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
     onLevelOpen({ kind: 'product', item })
@@ -441,11 +607,19 @@ const GroupView = ({ group }: GroupViewProps) => {
     <nav aria-label={group.label}>
       <ul className="flex flex-col">
         {getGroupItems(group).map((item) => {
-          // the reference list has one heading, and the label above already names it
-          if (!item.href) return null
+          if (!item.href) {
+            // the reference list has one heading, and the label above already names it
+            if (group.isOpenInSidebar) return null
+            return (
+              <li key={`${group.label}-${item.label}`} className="mt-1 mb-1 first:mt-0 first:pt-2">
+                <SidebarGroupLabel className="pb-0.5">{item.label}</SidebarGroupLabel>
+              </li>
+            )
+          }
           // products can share a path prefix, so only the product of this page is current
           const isActive = item === activeItem
-          const currentRowRef = isActive ? scrollIntoViewRef : undefined
+          // the hover card animates its height, so a scroll into view can shift its rows
+          const currentRowRef = isActive && group.isOpenInSidebar ? scrollIntoViewRef : undefined
           // reference libraries share the level names but have no guide tree to open
           const hasGuideTree = isMenu(
             item.level ? (NavItems as Record<string, unknown>)[item.level] : undefined
@@ -515,7 +689,7 @@ const SidebarIcon = ({ icon }: SidebarIconProps) => {
 const LevelChevron = () => (
   <ChevronRight
     aria-hidden
-    className="my-0.5 size-4 shrink-0 self-start text-foreground-muted group-hover/row:text-foreground-lighter group-focus-visible/row:text-foreground-lighter"
+    className="my-0.5 size-4 shrink-0 self-start text-foreground-muted in-data-sidebar-card:hidden group-hover/row:text-foreground-lighter group-focus-visible/row:text-foreground-lighter"
   />
 )
 

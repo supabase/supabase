@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
@@ -22,8 +22,11 @@ vi.mock('next/navigation', () => ({
 }))
 
 const LevelPath = () => {
-  const { level } = useDocsSidebarNav()
-  return <p>{level.kind === 'sections' ? 'Home' : `Home > ${level.item.label}`}</p>
+  const labels = useDocsSidebarNav().stack.map((level) => {
+    if (level.kind === 'sections') return 'Home'
+    return level.kind === 'section' ? level.section.label : level.item.label
+  })
+  return <p>{labels.join(' > ')}</p>
 }
 
 const sidebar = (
@@ -39,7 +42,10 @@ const sidebar = (
 const renderSidebar = (menuId?: MenuId) => render(sidebar(menuId))
 
 describe('DocsSidebarNav', () => {
-  afterEach(cleanup)
+  afterEach(() => {
+    cleanup()
+    vi.useRealTimers()
+  })
 
   beforeEach(() => {
     Element.prototype.scrollIntoView = scrollIntoView
@@ -55,29 +61,44 @@ describe('DocsSidebarNav', () => {
     expect(screen.queryByRole('navigation', { name: 'Sidebar levels' })).toBeNull()
   })
 
-  it('lists the sections in the order of the top nav', () => {
+  it('lists the products of a section on hover', () => {
+    navigation.pathname = '/'
+    vi.useFakeTimers()
+
+    renderSidebar(MenuId.Contributing)
+    fireEvent.pointerMove(screen.getByRole('button', { name: 'Develop and deploy' }), {
+      pointerType: 'mouse',
+    })
+    act(() => vi.advanceTimersByTime(1000))
+
+    expect(screen.getByRole('link', { name: 'AI tools' }).getAttribute('href')).toBe(
+      '/guides/ai-tools'
+    )
+  })
+
+  it('opens no product card on keyboard focus', () => {
+    navigation.pathname = '/'
+    vi.useFakeTimers()
+
+    renderSidebar(MenuId.Contributing)
+    act(() => screen.getByRole('button', { name: 'Develop and deploy' }).focus())
+    act(() => vi.advanceTimersByTime(1000))
+
+    expect(screen.queryByRole('link', { name: 'AI tools' })).toBeNull()
+  })
+
+  it('announces no menu on a section row, because a click opens the level of the section', () => {
     navigation.pathname = '/'
 
     renderSidebar(MenuId.Contributing)
 
-    const rows = screen.getByRole('navigation', { name: 'Docs sections' }).querySelector('ul')
-    const sections = [...(rows?.children ?? [])].map(
-      (row) => row.querySelector('nav')?.getAttribute('aria-label') ?? row.textContent
-    )
-    expect(sections).toEqual([
-      'Start',
-      'Products',
-      'Develop and deploy',
-      'Run and manage',
-      'Self-hosting',
-      'Reference',
-    ])
+    expect(
+      screen.getByRole('button', { name: 'Develop and deploy' }).hasAttribute('aria-expanded')
+    ).toBe(false)
   })
 
   it.each([
     ['Products', 'Auth'],
-    ['Develop and deploy', 'AI tools'],
-    ['Run and manage', 'Team'],
     ['Reference', 'JavaScript'],
   ])('shows the links of %s on landing under a label that is not a control', (section, link) => {
     navigation.pathname = '/'
@@ -94,7 +115,7 @@ describe('DocsSidebarNav', () => {
 
     renderSidebar()
 
-    expect(screen.getByText('Home > Local development and CLI')).toBeTruthy()
+    expect(screen.getByText('Home > Develop and deploy > Local development and CLI')).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Overview' }).getAttribute('href')).toBe(
       '/guides/local-development'
     )
@@ -125,15 +146,15 @@ describe('DocsSidebarNav', () => {
 
     renderSidebar()
 
-    expect(screen.getByText('Home > Backups and upgrades')).toBeTruthy()
+    expect(screen.getByText('Home > Run and manage > Backups and upgrades')).toBeTruthy()
   })
 
   it.each([
     ['/guides/realtime/broadcast', 'Home > Realtime'],
     ['/guides/graphql/views', 'Home > REST and GraphQL APIs'],
-    ['/guides/observability/cli-logs', 'Home > Logs and monitoring'],
-    ['/guides/observability/log-drains', 'Home > Logs and monitoring'],
-    ['/guides/iac/terraform', 'Home > Infrastructure as code'],
+    ['/guides/observability/cli-logs', 'Home > Run and manage > Logs and monitoring'],
+    ['/guides/observability/log-drains', 'Home > Run and manage > Logs and monitoring'],
+    ['/guides/iac/terraform', 'Home > Develop and deploy > Infrastructure as code'],
   ])('opens the product whose tree holds %s', (pathname, levelPath) => {
     navigation.pathname = pathname
 
@@ -144,7 +165,7 @@ describe('DocsSidebarNav', () => {
 
   it.each([
     ['/guides/database/replication/read-replicas', 'Home > Database'],
-    ['/guides/api/rest/generating-types', 'Home > Local development and CLI'],
+    ['/guides/api/rest/generating-types', 'Home > Develop and deploy > Local development and CLI'],
   ])('opens %s in the section whose tree lists it', (pathname, levelPath) => {
     navigation.pathname = pathname
 
@@ -210,13 +231,29 @@ describe('DocsSidebarNav', () => {
     expect(screen.queryByRole('link', { name: 'Overview' })).toBeNull()
   })
 
-  it('names the group of the product in the back link to the root list', () => {
+  it('names the level that the back link goes to', () => {
     navigation.pathname = '/guides/local-development'
 
     renderSidebar()
     fireEvent.click(screen.getByRole('button', { name: 'Back to Develop and deploy' }))
 
-    expect(screen.getByText('Home')).toBeTruthy()
+    expect(screen.getByText('Home > Develop and deploy')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Back to Home' })).toBeTruthy()
+  })
+
+  it('goes back to the section of a product that a hover card opened', () => {
+    navigation.pathname = '/'
+    vi.useFakeTimers()
+
+    renderSidebar(MenuId.Contributing)
+    fireEvent.pointerMove(screen.getByRole('button', { name: 'Run and manage' }), {
+      pointerType: 'mouse',
+    })
+    act(() => vi.advanceTimersByTime(1000))
+    fireEvent.click(screen.getByRole('link', { name: 'Backups and upgrades' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Back to Run and manage' }))
+
+    expect(screen.getByText('Home > Run and manage')).toBeTruthy()
   })
 
   it('moves keyboard focus to the current row when the focused back button goes away', () => {

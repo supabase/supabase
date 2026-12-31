@@ -2,15 +2,20 @@ import { createContext, use, type RefCallback } from 'react'
 
 import type { DropdownMenuItem, NavMenuSection } from '../Navigation.types'
 
-export type SidebarLevel = { kind: 'sections' } | { kind: 'product'; item: DropdownMenuItem }
+export type SidebarLevel =
+  | { kind: 'sections' }
+  | { kind: 'section'; section: DropdownMenuItem }
+  | { kind: 'product'; item: DropdownMenuItem }
 
 export interface DocsSidebarNavState {
   pathname: string
+  stack: SidebarLevel[]
   level: SidebarLevel
   isRootLevel: boolean
   activeItem: DropdownMenuItem | undefined
   additionalNavItems: Record<string, Partial<NavMenuSection>[]> | undefined
   onLevelOpen: (level: SidebarLevel) => void
+  onLevelJump: (index: number) => void
   levelChangeRef: RefCallback<HTMLElement>
 }
 
