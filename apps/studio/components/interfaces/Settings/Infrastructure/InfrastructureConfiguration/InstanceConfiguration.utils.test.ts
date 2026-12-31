@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { NODE_CARD_WIDTH, NODE_HEIGHT_FALLBACKS } from './InstanceConfiguration.constants'
 import {
   addRegionNodes,
+  formatSeconds,
   generateNodesAndEdges,
   getDagreGraphLayout,
 } from './InstanceConfiguration.utils'
@@ -69,5 +70,17 @@ describe('getDagreGraphLayout', () => {
   it('separates ranks by a custom ranksep', () => {
     const { nodes } = getDagreGraphLayout(makeNodes(), edges, { ranksep: 96 })
     expect(getRankGap(nodes)).toBe(96)
+  })
+})
+
+describe('formatSeconds', () => {
+  it.each([
+    [0, '0s'],
+    [0.5, '0s'],
+    [60, '1m'],
+    [3605, '1h 5s'],
+    [3661.9, '1h 1m 1s'],
+  ])('formats a replica setup estimate of %s seconds as %s', (seconds, expected) => {
+    expect(formatSeconds(seconds)).toBe(expected)
   })
 })
