@@ -95,7 +95,9 @@ export const Admonition = forwardRef<
           >
             <div
               className={cn(
-                showIcon && (title || description || children) && (title ? 'mt-0.75' : 'mt-0.5')
+                showIcon &&
+                  (title || description || children) &&
+                  (title ? 'mt-[calc((23px-1lh)/2)]' : 'mt-0.5')
               )}
             >
               {title && (
