@@ -15,6 +15,8 @@ import { getListedMenuId } from './NavigationMenu.utils'
 
 const navigation = vi.hoisted(() => ({ pathname: '/guides/database/overview' }))
 
+const scrollIntoView = vi.fn()
+
 vi.mock('next/navigation', () => ({
   usePathname: () => navigation.pathname,
 }))
@@ -46,7 +48,7 @@ describe('DocsSidebarNav', () => {
   })
 
   beforeEach(() => {
-    Element.prototype.scrollIntoView ??= () => {}
+    Element.prototype.scrollIntoView = scrollIntoView
     navigation.pathname = '/guides/database/overview'
   })
 
@@ -103,6 +105,7 @@ describe('DocsSidebarNav', () => {
 
     renderSidebar(MenuId.Contributing)
 
+    expect(screen.getByText(section)).toBeTruthy()
     expect(screen.getByRole('link', { name: link })).toBeTruthy()
     expect(screen.queryByRole('button', { name: section })).toBeNull()
   })
@@ -290,7 +293,7 @@ describe('DocsSidebarNav', () => {
     ['/reference/server/introduction', MenuId.RefServerV1, '/reference/server'],
     ['/reference/cli/supabase-login', MenuId.RefCli, '/reference/cli/introduction'],
   ])(
-    'marks the library of %s as current in the reference list',
+    'marks the library of %s as current in the reference list and scrolls to it',
     (pathname, menuId, libraryHref) => {
       navigation.pathname = pathname
 
@@ -300,6 +303,7 @@ describe('DocsSidebarNav', () => {
         .getAllByRole('link')
         .filter((link) => link.hasAttribute('aria-current'))
       expect(currentLinks.map((link) => link.getAttribute('href'))).toEqual([libraryHref])
+      expect(scrollIntoView.mock.contexts).toContain(currentLinks[0])
     }
   )
 
