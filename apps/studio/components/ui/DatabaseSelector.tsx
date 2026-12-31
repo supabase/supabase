@@ -20,6 +20,7 @@ import {
 
 import { Markdown } from '@/components/interfaces/Markdown'
 import {
+  compareDatabases,
   getAddReadReplicaPath,
   getInfrastructurePath,
 } from '@/components/interfaces/Settings/Infrastructure/Infrastructure.utils'
@@ -70,13 +71,7 @@ export const DatabaseSelector = ({
 
   const { data, isPending: isLoading, isSuccess } = useReadReplicasQuery({ projectRef })
   const databases = data ?? []
-  const sortedDatabases = [...databases].sort((a, b) => {
-    if (a.identifier !== b.identifier) {
-      if (a.identifier === projectRef) return -1
-      if (b.identifier === projectRef) return 1
-    }
-    return a.inserted_at.localeCompare(b.inserted_at)
-  })
+  const sortedDatabases = [...databases].sort(compareDatabases(projectRef))
 
   const selectedDatabase = databases.find((db) => db.identifier === selectedDatabaseId)
   const selectedDatabaseRegion = formatDatabaseRegion(selectedDatabase?.region ?? '')

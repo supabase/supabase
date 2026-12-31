@@ -8,7 +8,10 @@ import {
   DropdownMenuSubTrigger,
 } from 'ui'
 
-import { getAddReadReplicaPath } from '@/components/interfaces/Settings/Infrastructure/Infrastructure.utils'
+import {
+  compareDatabases,
+  getAddReadReplicaPath,
+} from '@/components/interfaces/Settings/Infrastructure/Infrastructure.utils'
 import { DynamicLink } from '@/components/ui/DynamicLink'
 import { useReadReplicasQuery } from '@/data/read-replicas/replicas-query'
 import { formatDatabaseID, formatDatabaseRegion } from '@/data/read-replicas/replicas.utils'
@@ -33,10 +36,7 @@ export const DatabaseParametersSubMenu = ({
   const { infrastructureReadReplicas } = useIsFeatureEnabled(['infrastructure:read_replicas'])
 
   const { data } = useReadReplicasQuery({ projectRef })
-  const databases = (data ?? [])
-    .slice()
-    .sort((a, b) => (a.inserted_at > b.inserted_at ? 1 : 0))
-    .sort((database) => (database.identifier === projectRef ? -1 : 0))
+  const databases = [...(data ?? [])].sort(compareDatabases(projectRef))
 
   const selectedDatabaseId = identifier ?? projectRef
   const selectedDatabase = databases.find((db) => db.identifier === selectedDatabaseId)
