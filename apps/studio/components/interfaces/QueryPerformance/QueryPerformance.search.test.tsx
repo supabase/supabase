@@ -1,6 +1,7 @@
 import { QueryClient } from '@tanstack/react-query'
 import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import type { platformComponents as components } from 'api-types'
+import { mockAnimationsApi } from 'jsdom-testing-mocks'
 import { HttpResponse } from 'msw'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
@@ -12,6 +13,8 @@ import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
 import { Route as QueryPerformanceRoute } from '@/routes/project/$ref/observability/query-performance'
 import { customRender, customRenderHook } from '@/tests/lib/custom-render'
 import { addAPIMock } from '@/tests/lib/msw'
+
+mockAnimationsApi()
 
 const { useSetQueryState } = createQueryHooks('/project/$ref/observability/query-performance')
 
@@ -55,6 +58,21 @@ describe('QueryPerformance URL search state', () => {
 
   afterEach(() => {
     vi.useRealTimers()
+  })
+
+  test('accepts a fractional number of milliseconds in the Total Time filter', async () => {
+    customRender(<QueryPerformanceFilterBar />, {
+      routeId: '/project/$ref/observability/query-performance',
+      initialUrl: '/project/default/observability/query-performance',
+      searchValidator: QueryPerformanceRoute.options.validateSearch,
+      searchMiddlewares: QueryPerformanceRoute.options.search?.middlewares,
+    })
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Total Time' }))
+    fireEvent.change(await screen.findByRole('spinbutton'), { target: { value: '0.5' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Apply' }))
+
+    expect(await screen.findByText('> 0.5')).toBeInTheDocument()
   })
 
   test('round-trips JSON numeric filters, boolean indexAdvisor, and legacy CSV arrays through route validation', async () => {

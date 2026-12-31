@@ -1,5 +1,5 @@
 import { ChevronDownIcon } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import {
   Button,
   cn,
@@ -43,7 +43,7 @@ interface ReportsNumericFilterProps {
   placeholder?: string
   min?: number
   max?: number
-  step?: number
+  step?: number | 'any'
   isLoading?: boolean
   className?: string
 }
@@ -61,19 +61,18 @@ export const ReportsNumericFilter = ({
   isLoading = false,
   className,
 }: ReportsNumericFilterProps) => {
+  const formId = useId()
+  const inputRef = useRef<HTMLInputElement>(null)
   const [open, setOpen] = useState(false)
-  const [tempValue, setTempValue] = useState<NumericFilter | null>(value)
+  const appliedOperator = value?.operator ?? defaultOperator
+  const appliedValue = value?.value.toString() ?? ''
+  const [operator, setOperator] = useState(appliedOperator)
+  const [inputValue, setInputValue] = useState(appliedValue)
 
   const isActive = value !== null
 
-  useEffect(() => {
-    if (!open) {
-      setTempValue(value)
-    }
-  }, [open, value])
-
   const handleApply = () => {
-    onChange(tempValue)
+    onChange(inputValue === '' ? null : { operator, value: Number(inputValue) })
     setOpen(false)
   }
 
@@ -84,30 +83,24 @@ export const ReportsNumericFilter = ({
     return ''
   }
 
-  const handleOperatorChange = (operator: ComparisonOperator) => {
-    setTempValue({
-      operator,
-      value: tempValue?.value ?? 0,
-    })
+  const handleOperatorChange = (nextOperator: ComparisonOperator) => {
+    setOperator(nextOperator)
+    if (inputValue === '') setInputValue('0')
   }
 
-  const handleValueChange = (inputValue: string) => {
-    if (inputValue === '') {
-      setTempValue(null)
-    } else {
-      const numericValue = parseFloat(inputValue)
-      if (!isNaN(numericValue)) {
-        setTempValue({
-          operator: tempValue?.operator ?? defaultOperator,
-          value: numericValue,
-        })
-      }
+  const resetDraft = (nextOperator: ComparisonOperator, nextValue: string) => {
+    setOperator(nextOperator)
+    setInputValue(nextValue)
+
+    // An incomplete number like "5e" already reads as '', so React can skip clearing it.
+    if (nextValue === '' && inputRef.current?.validity.badInput) {
+      inputRef.current.value = ''
     }
   }
 
-  const handleClearAll = () => {
-    setTempValue(null)
-  }
+  useEffect(() => {
+    if (open) resetDraft(appliedOperator, appliedValue)
+  }, [open, appliedOperator, appliedValue])
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -133,6 +126,7 @@ export const ReportsNumericFilter = ({
       </PopoverTrigger>
       <PopoverContent align="start" className="p-0 w-72">
         <form
+          id={formId}
           onSubmit={(e) => {
             e.preventDefault()
             handleApply()
@@ -141,10 +135,7 @@ export const ReportsNumericFilter = ({
         >
           <div className="flex flex-col gap-y-1">
             <Label className="text-xs">Operator</Label>
-            <Select
-              value={tempValue?.operator || defaultOperator}
-              onValueChange={handleOperatorChange}
-            >
+            <Select value={operator} onValueChange={handleOperatorChange}>
               <SelectTrigger className="text-xs">
                 <SelectValue />
               </SelectTrigger>
@@ -162,11 +153,12 @@ export const ReportsNumericFilter = ({
           <div className="flex flex-col gap-y-1">
             <Label className="text-xs">Value</Label>
             <Input
+              ref={inputRef}
               autoFocus
               type="number"
               placeholder={placeholder}
-              value={tempValue?.value || ''}
-              onChange={(e) => handleValueChange(e.target.value)}
+              value={inputValue}
+              onChange={(e) => setInputValue(e.target.value)}
               min={min}
               max={max}
               step={step}
@@ -184,16 +176,10 @@ export const ReportsNumericFilter = ({
         </form>
 
         <div className="flex items-center justify-end gap-2 border-t border-default p-2">
-          <Button size="tiny" variant="outline" onClick={handleClearAll}>
+          <Button size="tiny" variant="outline" onClick={() => resetDraft(defaultOperator, '')}>
             Clear
           </Button>
-          <Button
-            loading={isLoading}
-            size="tiny"
-            variant="primary"
-            onClick={handleApply}
-            type="button"
-          >
+          <Button loading={isLoading} size="tiny" variant="primary" form={formId} type="submit">
             Apply
           </Button>
         </div>
