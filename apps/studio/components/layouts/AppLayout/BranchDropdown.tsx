@@ -12,7 +12,6 @@ import { BranchBadge } from './BranchBadge'
 import { BranchDropdownCommandContent } from './BranchDropdownCommandContent'
 import { useEmbeddedCloseHandler } from './useEmbeddedCloseHandler'
 import { NoticeBadge } from '@/components/interfaces/Notices/NoticeBadge'
-import { StatusBadge } from '@/components/interfaces/Notices/StatusBadge'
 import { useStatusNotices } from '@/components/interfaces/Notices/useStatusNotices'
 import { DynamicLink } from '@/components/ui/DynamicLink'
 import { branchesQueryOptions } from '@/data/branches/branches-query'
@@ -100,13 +99,17 @@ export const BranchDropdown = ({
     />
   )
 
-  if (isLoading) return <ShimmeringLoader className="p-2 md:w-[90px]" />
-
-  if (isError)
+  if (isLoading || isError)
     return (
       <div className="flex items-center gap-2">
-        <AppLayoutDropdownError message="Failed to load branches" />
-        {embedded ? null : <StatusBadge />}
+        {isLoading ? (
+          <ShimmeringLoader className="w-full p-2 md:w-[90px]" />
+        ) : (
+          <AppLayoutDropdownError message="Failed to load branches" />
+        )}
+        {notices.length > 0 && !embedded ? (
+          <NoticeBadge notices={notices} label="System status" />
+        ) : null}
       </div>
     )
 
