@@ -18,7 +18,6 @@ describe('api/self-hosted/migrations', () => {
 
       const sql = vi.mocked(executeQuery).mock.lastCall?.[0].query
 
-      // A `;` on the comment's line would be part of the comment
       expect(sql).toMatch(/create table t \(id int\) -- note\n\s*;/)
     })
   })
