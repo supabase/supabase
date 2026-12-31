@@ -46,7 +46,7 @@ export const UpdateCustomReportModal = ({
   const { mutate: updateReport, isPending: isUpdating } = useContentUpsertMutation({
     onSuccess: () => {
       toast.success('Successfully updated report')
-      onCancel()
+      handleClose()
     },
     onError: (error) => {
       toast.error(`Failed to update report: ${error.message}`)
@@ -72,7 +72,7 @@ export const UpdateCustomReportModal = ({
     })
   }
 
-  const handleCancel = () => {
+  const handleClose = () => {
     onCancel()
     form.reset()
   }
@@ -90,7 +90,7 @@ export const UpdateCustomReportModal = ({
   }, [initialValues, isDirty, reset])
 
   return (
-    <Dialog open={selectedReport !== undefined} onOpenChange={handleCancel}>
+    <Dialog open={selectedReport !== undefined} onOpenChange={handleClose}>
       <DialogContent size="small">
         <DialogHeader>
           <DialogTitle>Update custom report</DialogTitle>
@@ -130,7 +130,7 @@ export const UpdateCustomReportModal = ({
               />
             </DialogSection>
             <DialogFooter>
-              <Button type="reset" onClick={handleCancel} disabled={isUpdating}>
+              <Button type="reset" onClick={handleClose} disabled={isUpdating}>
                 Cancel
               </Button>
               <Button
