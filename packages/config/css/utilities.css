@@ -462,6 +462,8 @@ img[data-image-zoom]:focus-visible {
 }
 
 @utility image-frame {
+  /* the frame is the only edge, so a prose border on the image does not show under the outline */
+  border-width: 0;
   border-radius: var(--radius-lg);
   outline: 1px solid hsl(var(--colors-black) / 0.1);
   outline-offset: -1px;
