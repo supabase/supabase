@@ -254,6 +254,11 @@ function update(
     name === undefined || name === old.name
       ? safeSql``
       : safeSql`ALTER TABLE ${ident(old.schema)}.${ident(old.table)} RENAME COLUMN ${ident(old.name)} TO ${ident(name)};`
+  const dropDefaultSql = safeSql`ALTER TABLE ${ident(old.schema)}.${ident(old.table)} ALTER COLUMN ${ident(old.name)} DROP DEFAULT;`
+  // USING doesn't apply to the current default. Postgres casts it separately and fails if it can't
+  // (e.g. text -> enum), so a default that is replaced or removed anyway has to go first.
+  const dropOldDefaultSql: SafeSqlFragment =
+    type !== undefined && (drop_default || default_value !== undefined) ? dropDefaultSql : safeSql``
   // We use USING to allow implicit conversion of incompatible types (e.g. int4 -> text).
   const typeSql: SafeSqlFragment =
     type === undefined
@@ -262,7 +267,7 @@ function update(
 
   let defaultValueSql: SafeSqlFragment
   if (drop_default) {
-    defaultValueSql = safeSql`ALTER TABLE ${ident(old.schema)}.${ident(old.table)} ALTER COLUMN ${ident(old.name)} DROP DEFAULT;`
+    defaultValueSql = dropDefaultSql
   } else if (default_value === undefined) {
     defaultValueSql = safeSql``
   } else {
@@ -371,11 +376,13 @@ $$;`
   // TODO: Can't set default if column is previously identity even if
   // is_identity: false. Must do two separate PATCHes (once to drop identity
   // and another to set default).
-  // NOTE: nameSql must be last. defaultValueSql must be after typeSql.
+  // NOTE: nameSql must be last. dropOldDefaultSql must be before typeSql and
+  // defaultValueSql after it.
   // identitySql must be after isNullableSql.
   const sql = safeSql`
 BEGIN;
   ${isNullableSql}
+  ${dropOldDefaultSql}
   ${typeSql}
   ${defaultValueSql}
   ${identitySql}
