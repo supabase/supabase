@@ -7,7 +7,7 @@ export default function ImageDemo() {
         light: 'https://supabase.com/docs/img/guides/platform/compute-size-selection--light.png',
         dark: 'https://supabase.com/docs/img/guides/platform/compute-size-selection--dark.png',
       }}
-      alt="Compute size menu with Micro selected"
+      alt="Compute size options with Micro selected"
       width={2026}
       height={1060}
       zoomable
