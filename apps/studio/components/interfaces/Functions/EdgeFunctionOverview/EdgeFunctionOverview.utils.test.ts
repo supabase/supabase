@@ -305,6 +305,18 @@ describe('Edge function overview chart summaries', () => {
     )
   })
 
+  it.each([
+    { count: 1, total: 10_000, expected: '<0.1%' },
+    { count: 1, total: 1_000, expected: '0.1%' },
+    { count: 0, total: 10_000, expected: '0%' },
+    { count: 0, total: 0, expected: '0%' },
+  ])(
+    'formats an error count of $count out of $total as $expected',
+    ({ count, total, expected }) => {
+      expect(formatRate(count, total)).toBe(expected)
+    }
+  )
+
   it('shows metric units, invocation percentages, and differences from the average', () => {
     expect(formatMetric(12.34, 'MB')).toBe('12.3MB')
     expect(formatMetric(1234, 'ms')).toBe('1,234ms')
