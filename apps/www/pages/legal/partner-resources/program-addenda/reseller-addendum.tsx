@@ -4,7 +4,7 @@ import SectionContainer from '~/components/Layouts/SectionContainer'
 import LegalDocVersions, { type LegalDocVersion } from '~/components/Legal/LegalDocVersions'
 import PageBreadcrumb from '~/components/Sections/PageBreadcrumb'
 import PageHeader from '~/components/Sections/PageHeader'
-import V1 from '~/data/legal/partner-resources/reseller-addendum/20261207-v1.mdx'
+import V1 from '~/data/legal/partner-resources/reseller-addendum/20261231-v1.mdx'
 import { parseVersionFile } from '~/lib/addenda-utils'
 import mdxComponents from '~/lib/mdx/mdxComponents'
 import { NextSeo } from 'next-seo'
@@ -14,7 +14,7 @@ const meta = {
   description: 'Supabase Reseller Addendum',
 }
 
-const versions: LegalDocVersion[] = [{ ...parseVersionFile('20261207-v1.mdx'), Component: V1 }]
+const versions: LegalDocVersion[] = [{ ...parseVersionFile('20261231-v1.mdx'), Component: V1 }]
 
 export default function ResellerAddendumPage() {
   return (
