@@ -133,7 +133,7 @@ const defaultKey = secretKeys['default']
 const billingKey = secretKeys['billing'] // the secret key you named "billing"
 ```
 
-Send publishable and secret keys to your functions on the `apikey` header. The [`verify_jwt` check](/docs/guides/functions/auth-headers#the-verify_jwt-platform-check) accepts valid publishable and secret keys, so moving a caller off the legacy keys needs no change to the check.
+Send publishable and secret keys to your functions on the `apikey` header. The [`verify_jwt` check](/docs/guides/functions/auth-headers#the-verifyjwt-platform-check) accepts valid publishable and secret keys, so moving a caller off the legacy keys needs no change to the check.
 
 To accept only callers that hold the secret key, and not publishable-key callers, verify the key in your handler. [Option 2](#option-2-adopt-the-supabaseserver-sdk) shows the same check with the SDK.
 

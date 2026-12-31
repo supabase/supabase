@@ -47,7 +47,7 @@ A webhook can call an [Edge Function](/docs/guides/functions) on each table even
 
 ### From the Supabase Dashboard
 
-1. Turn off `verify_jwt` for the function, with `verify_jwt = false` in your config file or the **Verify JWT** toggle on the function's page. With `verify_jwt` on, the webhook form adds the legacy `service_role` key to `Authorization`. The [`verify_jwt` check](/docs/guides/functions/auth-headers#the-verify_jwt-platform-check) rejects that key after you deactivate the legacy API keys.
+1. Turn off `verify_jwt` for the function, with `verify_jwt = false` in your config file or the **Verify JWT** toggle on the function's page. With `verify_jwt` on, the webhook form adds the legacy `service_role` key to `Authorization`. The [`verify_jwt` check](/docs/guides/functions/auth-headers#the-verifyjwt-platform-check) rejects that key after you deactivate the legacy API keys.
 1. Create a [Database Webhook](/dashboard/project/_/integrations/webhooks/overview) in the Supabase Dashboard.
 1. In **Type of webhook**, select **Supabase Edge Functions**, then select your function.
 1. Under **HTTP Headers**, select **Add secret key**.

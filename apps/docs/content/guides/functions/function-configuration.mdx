@@ -45,7 +45,7 @@ To see more general config file options, check out [this guide](/docs/guides/loc
 
 ## Skipping authorization checks
 
-By default, Edge Functions reject requests that carry no valid credential for your project. For what counts as a credential, see [Authorization headers](/docs/guides/functions/auth-headers#the-verify_jwt-platform-check). If you want to use Edge Functions without Authorization checks (commonly used for Stripe webhooks), you can configure this in your config file:
+By default, Edge Functions reject requests that carry no valid credential for your project. For what counts as a credential, see [Authorization headers](/docs/guides/functions/auth-headers#the-verifyjwt-platform-check). If you want to use Edge Functions without Authorization checks (commonly used for Stripe webhooks), you can configure this in your config file:
 
 ```toml name=supabase/config.toml
 [functions.stripe-webhook]
