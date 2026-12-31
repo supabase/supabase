@@ -138,8 +138,10 @@ const components = {
     </Heading>
   ),
   // a markdown image opts in to the zoom that the root layout mounts
-  // oxlint-disable-next-line nextjs/no-img-element
-  img: (props: ComponentPropsWithoutRef<'img'>) => <img alt="" data-zoomable {...props} />,
+  img: (props: ComponentPropsWithoutRef<'img'>) => (
+    // oxlint-disable-next-line nextjs/no-img-element
+    <img alt="" data-zoomable className="image-frame" {...props} />
+  ),
   pre: Pre,
   table: (props: ComponentPropsWithoutRef<'table'>) => <Table prose {...props} />,
   /**
