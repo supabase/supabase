@@ -5,7 +5,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { clippy } from './docs'
 import { QUESTION_TOO_LONG } from './docs-limits'
 import { UserError } from './errors'
-import { getChatRequestTokenCount, getMaxTokenCount } from './tokenizer'
+import { getChatRequestTokenCount, getMaxTokenCount, truncateToTokenCount } from './tokenizer'
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -149,4 +149,9 @@ it('keeps an excerpt of the top result when no section fits at the question limi
   expect(docs).not.toContain(section.trim())
   expect(docs).not.toContain('/guides/other')
   expectWithinBudget(requests[0])
+})
+
+it('keeps complete emoji at the documentation cutoff and drops a split surrogate pair', () => {
+  expect(truncateToTokenCount('abc📦def', 1)).toBe('abc')
+  expect(truncateToTokenCount('ab📦def', 1)).toBe('ab📦')
 })
