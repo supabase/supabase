@@ -191,7 +191,7 @@ describeWhen(need.service('storage'), need.publicHost())('S3 protocol', () => {
     expect(decode(await s3Bytes(output))).toBe('hello')
   })
 
-  test('a presigned URL serves the object to a request without credentials', async () => {
+  test('a presigned URL serves the object, without an Authorization header and with a made-up one', async () => {
     const content = 'reachable through a presigned URL\n'
     await put('presigned.txt', text(content))
 
@@ -209,6 +209,14 @@ describeWhen(need.service('storage'), need.publicHost())('S3 protocol', () => {
     const served = await gatewayFetch(url.slice(baseUrl.length))
     expect(served.status).toBe(200)
     expect(served.body).toBe(content)
+
+    // An app may send its user's token with every request. The signature in
+    // the URL decides, and the header is ignored.
+    const withHeader = await gatewayFetch(url.slice(baseUrl.length), {
+      headers: { Authorization: 'Bearer sh-test-made-up-token' },
+    })
+    expect(withHeader.status).toBe(200)
+    expect(withHeader.body).toBe(content)
 
     // The same request without the signature is not served.
     const unsigned = await gatewayFetch(`/storage/v1/s3/${bucket}/presigned.txt`)
