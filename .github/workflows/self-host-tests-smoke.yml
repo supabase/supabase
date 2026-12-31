@@ -74,6 +74,17 @@ jobs:
           sed -i 's/^FUNCTIONS_VERIFY_JWT=.*/FUNCTIONS_VERIFY_JWT=true/' .env
           grep -q '^FUNCTIONS_VERIFY_JWT=true$' .env
 
+      - name: Turn on email autoconfirm
+        if: matrix.config == 'pgbouncer'
+        shell: bash
+        # The same config lets a new user in without a confirmation email, so
+        # the test of the public sign-up runs too.
+        run: |
+          set -euo pipefail
+          cd docker
+          sed -i 's/^ENABLE_EMAIL_AUTOCONFIRM=.*/ENABLE_EMAIL_AUTOCONFIRM=true/' .env
+          grep -q '^ENABLE_EMAIL_AUTOCONFIRM=true$' .env
+
       - name: Lower Supavisor's limit of open files
         shell: bash
         run: |
