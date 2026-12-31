@@ -133,6 +133,12 @@ fixtures/   source images for the image transformation cases
 
 ## Rules
 
+### What a test is for
+
+A test catches a regression in what `docker/` decides: its configuration, how the services work together, the defaults, the scripts, the update of an existing install, and the image versions it pins.
+
+It does not test a service for its own sake. Auth, Storage, Realtime and the others have their own tests upstream. A bug of a service gets a case here after it broke a self-hosted stack, for example with a new image version, and then one case, not a matrix.
+
 ### Keys
 
 Use `publishableClient()` for ordinary requests. Reserve `secretClient()` for administrative operations and tests that explicitly check privileged access. Keep privileged keys out of URLs. The legacy JWT keys are for compatibility cases, which say `legacy` in their name, and are sent as `apikey` plus `Authorization: Bearer`.
@@ -211,9 +217,10 @@ Whoever changes the stack updates the tests in the same pull request:
 
 ## Add a test
 
-1. Find the file it belongs to. A new row in an existing table is better than a new test, and a new test is better than a new file.
-2. State its requirements with `testWhen()` or `describeWhen()`.
-3. Create only prefixed objects, and register their removal.
-4. Check that it fails for the right reason on a stack where the behavior is broken.
-5. Run `pnpm test:self-hosted:smoke` against the `default` config and against every config the test has a requirement for. For a static test, run `pnpm test:self-hosted:static`.
-6. Check the package: `pnpm --filter self-hosted-tests run typecheck`, `pnpm --filter self-hosted-tests run lint` and `pnpm exec oxfmt --check tests/self-hosted`.
+1. Check that it belongs here: [What a test is for](#what-a-test-is-for).
+2. Find the file it belongs to. A new row in an existing table is better than a new test, and a new test is better than a new file.
+3. State its requirements with `testWhen()` or `describeWhen()`.
+4. Create only prefixed objects, and register their removal.
+5. Check that it fails for the right reason on a stack where the behavior is broken.
+6. Run `pnpm test:self-hosted:smoke` against the `default` config and against every config the test has a requirement for. For a static test, run `pnpm test:self-hosted:static`.
+7. Check the package: `pnpm --filter self-hosted-tests run typecheck`, `pnpm --filter self-hosted-tests run lint` and `pnpm exec oxfmt --check tests/self-hosted`.
