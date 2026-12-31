@@ -45,11 +45,10 @@ export function useFloatingToolbarDrag(navRef: React.RefObject<HTMLElement | nul
       e.stopPropagation()
       const rect = navRef.current?.getBoundingClientRect()
       if (!rect) return
-      const currentX = position?.x ?? rect.left
-      const currentY = position?.y ?? rect.top
+      // After a resize, the rendered toolbar may already be clamped to the viewport.
       dragStartRef.current = {
-        x: currentX,
-        y: currentY,
+        x: rect.left,
+        y: rect.top,
         startX: e.clientX,
         startY: e.clientY,
         pointerId: e.pointerId,
@@ -78,7 +77,7 @@ export function useFloatingToolbarDrag(navRef: React.RefObject<HTMLElement | nul
       window.addEventListener('pointerup', onUpOrCancel)
       window.addEventListener('pointercancel', onUpOrCancel)
     },
-    [navRef, position, applyMove]
+    [navRef, applyMove]
   )
 
   const handlePointerMove = useCallback(

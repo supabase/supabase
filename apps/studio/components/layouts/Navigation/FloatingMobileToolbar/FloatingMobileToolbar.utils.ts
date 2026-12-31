@@ -54,7 +54,7 @@ export function getNextPosition(
   if (dist < threshold) return null
   const dx = clientX - dragStart.startX
   const dy = clientY - dragStart.startY
-  return clampPosition({ x: dragStart.x, y: dragStart.y }, { dx, dy }, viewport, navSize)
+  return clampPosition(dragStart, { dx, dy }, viewport, navSize)
 }
 
 export function getToolbarStyle(params: {
@@ -100,10 +100,11 @@ export function getToolbarStyle(params: {
       transform: `translate(${centerX}px, ${topWhenSheetOpen}px)`,
     }
   }
+  const { x, y } = clampPosition(position, { dx: 0, dy: 0 }, viewport, navSize)
   return {
     ...base,
     left: 0,
     top: 0,
-    transform: `translate(${position.x}px, ${position.y}px)`,
+    transform: `translate(${x}px, ${y}px)`,
   }
 }

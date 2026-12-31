@@ -72,6 +72,19 @@ describe('getToolbarStyle', () => {
   const viewport = { width: 390, height: 844 }
   const navSize = { width: 200, height: 48 }
 
+  it('keeps a dragged toolbar visible when the viewport shrinks', () => {
+    const params = {
+      position: { x: 180, y: 740 },
+      navSize,
+      isSheetOpen: false,
+      isDragging: false,
+    }
+
+    const smaller = getToolbarStyle({ ...params, viewport: { width: 360, height: 640 } })
+    expect(smaller.transform).toBe('translate(160px, 592px)')
+    expect(getToolbarStyle({ ...params, viewport }).transform).toBe('translate(180px, 740px)')
+  })
+
   it('centers the toolbar by default and raises it above an open sheet', () => {
     const base = { position: null, navSize, viewport, isDragging: false }
     const closed = getToolbarStyle({ ...base, isSheetOpen: false })
