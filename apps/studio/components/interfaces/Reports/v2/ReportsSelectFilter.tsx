@@ -64,6 +64,12 @@ export const ReportsSelectFilter = ({
     setOpen(false)
   }
 
+  const toggleOption = (value: string) => {
+    setTempValue((current) =>
+      current.includes(value) ? current.filter((item) => item !== value) : [...current, value]
+    )
+  }
+
   const handleClearAll = () => {
     setTempValue([])
   }
@@ -100,21 +106,15 @@ export const ReportsSelectFilter = ({
             <CommandEmpty>No options found.</CommandEmpty>
             <CommandGroup>
               {options.map((option) => (
-                <CommandItem key={option.value}>
+                <CommandItem key={option.value} onSelect={() => toggleOption(option.value)}>
                   <Label
-                    key={option.value}
+                    onClick={(event) => event.stopPropagation()}
                     className={'flex items-center overflow-hidden rounded-xs gap-x-3 w-full h-full'}
                   >
                     <Checkbox
                       id={`${label}-${option.value}`}
                       checked={tempValue.includes(option.value)}
-                      onCheckedChange={(checked) => {
-                        setTempValue(
-                          checked
-                            ? [...tempValue, option.value]
-                            : tempValue.filter((x) => x !== option.value)
-                        )
-                      }}
+                      onCheckedChange={() => toggleOption(option.value)}
                       onKeyDown={handleKeyDown}
                     />
                     <div className="flex items-center justify-between w-full">
