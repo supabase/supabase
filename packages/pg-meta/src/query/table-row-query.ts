@@ -113,6 +113,7 @@ const UNSORTABLE_FORMATS = new Set([
   'cid',
   'circle',
   'json',
+  'jsonpath',
   'line',
   'lseg',
   'path',
@@ -125,10 +126,17 @@ const UNSORTABLE_FORMATS = new Set([
   'xml',
 ])
 
-export const isDefaultSortableType = (dataType: string, format: string) =>
+export const isDefaultSortableType = (
+  dataType: string,
+  format: string,
+  enumValues?: readonly string[] | null
+) =>
   !dataType.includes('json') &&
-  // a user-defined type may share its name with one of the above, e.g. an enum called "path"
-  (dataType === 'USER-DEFINED' || !UNSORTABLE_FORMATS.has(format.replace(/^_/, '')))
+  // a user-defined type may share its name with one of the above, e.g. an enum called "path".
+  // Arrays of it are reported as ARRAY, so they are told apart by their enum values
+  (dataType === 'USER-DEFINED' ||
+    !!enumValues?.length ||
+    !UNSORTABLE_FORMATS.has(format.replace(/^_/, '')))
 
 // Return the primary key columns if exists, otherwise return the first column to use as a default sort
 export const getDefaultOrderByColumns = (
@@ -145,7 +153,8 @@ export const getDefaultOrderByColumns = (
   }
   if (table.columns && table.columns.length > 0) {
     const eligibleColumnsForSorting = table.columns.filter(
-      (x) => isDefaultSortableType(x.data_type, x.format) && !excludedColumns.includes(x.name)
+      (x) =>
+        isDefaultSortableType(x.data_type, x.format, x.enums) && !excludedColumns.includes(x.name)
     )
     if (eligibleColumnsForSorting.length > 0) return [eligibleColumnsForSorting[0].name]
     else return []

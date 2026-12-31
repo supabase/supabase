@@ -63,7 +63,7 @@ const getPreferredOrderByColumns = (
   }
 
   const eligibleColumnsForSorting = table.columns.filter((x) =>
-    isDefaultSortableType(x.dataType, x.format)
+    isDefaultSortableType(x.dataType, x.format, x.enum)
   )
   cursorPaginationNonEligible.push(...eligibleColumnsForSorting.map((col) => col.name))
 

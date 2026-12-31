@@ -84,6 +84,7 @@ describe('Table Row Query', () => {
         'xid',
         'xml',
         'json[]',
+        'jsonpath[]',
         'point[]',
         'xml[]',
         'location',
@@ -93,6 +94,7 @@ describe('Table Row Query', () => {
         CREATE TYPE "path" AS ENUM ('a');
         ${unsortableTypes.map((type, i) => `CREATE TABLE unsortable_${i} (a ${type}, b int);`).join('')}
         CREATE TABLE enum_named_path (a public."path", b int);
+        CREATE TABLE enum_array_named_path (a public."path"[], b int);
       `)
 
       const { sql: tablesSql, zod: tablesZod } = pgMeta.tables.list()
@@ -105,6 +107,7 @@ describe('Table Row Query', () => {
         await db.executeQuery(getTableRowsSql({ table }))
       }
       expect(getDefaultOrderByColumns(findTable('enum_named_path'))).toEqual(['a'])
+      expect(getDefaultOrderByColumns(findTable('enum_array_named_path'))).toEqual(['a'])
     })
 
     withTestDatabase('should handle array of enums correctly', async (db) => {
