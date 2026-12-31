@@ -62,6 +62,16 @@ export const SuccessIcon = (props: AdmonitionIconProps) => (
 )
 
 export const WarningIcon = (props: AdmonitionIconProps) => (
+  <AdmonitionIcon viewBox="0 0 16 16" {...props}>
+    <path
+      fillRule="evenodd"
+      clipRule="evenodd"
+      d="M8 15A7 7 0 1 0 8 1a7 7 0 0 0 0 14ZM8 4a.75.75 0 0 1 .75.75v3a.75.75 0 0 1-1.5 0v-3A.75.75 0 0 1 8 4Zm0 8a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z"
+    />
+  </AdmonitionIcon>
+)
+
+const DangerIcon = (props: AdmonitionIconProps) => (
   <AdmonitionIcon viewBox="0 0 22 20" {...props}>
     <path
       fillRule="evenodd"
@@ -74,7 +84,8 @@ export const WarningIcon = (props: AdmonitionIconProps) => (
 function getGlyph(type: AdmonitionType) {
   const visual = getIconVisual(type)
   if (visual === 'success') return <SuccessIcon />
-  if (visual === 'warning' || visual === 'destructive') return <WarningIcon />
+  if (visual === 'warning') return <WarningIcon />
+  if (visual === 'destructive') return <DangerIcon />
   return <InfoIcon />
 }
 
