@@ -54,20 +54,7 @@ export const Banner = ({ variant, title, description, onDismiss }: BannerProps) 
       )}
     >
       <div className="grid grid-cols-[1fr_auto_1fr] items-center p-3">
-        <div
-          className="absolute inset-0 opacity-[1.6%] dark:opacity-[0.8%]"
-          style={{
-            background: `repeating-linear-gradient(
-              45deg,
-              currentColor,
-              currentColor 10px,
-              transparent 10px,
-              transparent 20px
-            )`,
-            maskImage: 'linear-gradient(to bottom, transparent 0%, black 90%)',
-            WebkitMaskImage: 'linear-gradient(to bottom, transparent 0%, black 90%)',
-          }}
-        />
+        <BannerStripes />
 
         <div className="relative col-start-2 flex min-w-0 items-start gap-1">
           <Icon className={cn('mt-0.5 size-4 shrink-0', iconStyles)} />
@@ -100,3 +87,20 @@ export const Banner = ({ variant, title, description, onDismiss }: BannerProps) 
     </motion.div>
   )
 }
+
+export const BannerStripes = () => (
+  <div
+    className="absolute inset-0 opacity-[1.6%] dark:opacity-[0.8%]"
+    style={{
+      background: `repeating-linear-gradient(
+        45deg,
+        currentColor,
+        currentColor 10px,
+        transparent 10px,
+        transparent 20px
+      )`,
+      maskImage: 'linear-gradient(to bottom, transparent 0%, black 90%)',
+      WebkitMaskImage: 'linear-gradient(to bottom, transparent 0%, black 90%)',
+    }}
+  />
+)
