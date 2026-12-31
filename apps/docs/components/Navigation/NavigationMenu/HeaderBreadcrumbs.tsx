@@ -43,8 +43,10 @@ export const HeaderBreadcrumbs = ({ headingSlotRef, className }: HeaderBreadcrum
       if (url && url === chain.at(-1)?.url) return chain
       return [...chain, url === crumb.url ? crumb : { ...crumb, url }]
     }, [])
-  // the sidebar top row names the section, so the header keeps only the parent and the page
-  const crumbs = (linkedCrumbs.length > 1 ? linkedCrumbs.slice(1) : linkedCrumbs).slice(-2)
+  // the sidebar top row names the parent level, so a guide keeps its product. a reference starts at home
+  const crumbs = linkedCrumbs.filter((_, index, { length }) =>
+    index === 0 ? length === 1 || pathname.startsWith('/guides/') : index >= length - 2
+  )
 
   if (crumbs.length === 0) return null
 

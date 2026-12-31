@@ -1,10 +1,6 @@
 'use client'
 
-import {
-  NavSectionCaret,
-  NavSectionContent,
-  NavSectionList,
-} from '~/components/Navigation/NavSection'
+import { NavSectionContent, NavSectionList } from '~/components/Navigation/NavSection'
 import type { AbbrevApiReferenceSection } from '~/features/docs/Reference.utils'
 import { isElementInViewport } from '~/features/ui/helpers.dom'
 import { HeadingSlotCrumb, type CrumbHeading } from '~/layouts/HeadingSlot'
@@ -341,15 +337,9 @@ function CompoundRefLink({
       <Collapsible.Trigger asChild disabled={isActive}>
         <button
           tabIndex={0}
-          className={cn(
-            'group',
-            'cursor-pointer',
-            'w-full',
-            'flex items-center justify-between gap-2'
-          )}
+          className="flex w-full cursor-pointer items-center disabled:cursor-default"
         >
           <span className={getLinkStyles()}>{section.title}</span>
-          <NavSectionCaret className="group-disabled:cursor-not-allowed group-disabled:opacity-10" />
         </button>
       </Collapsible.Trigger>
       <Collapsible.Content asChild>
