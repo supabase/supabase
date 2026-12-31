@@ -28,7 +28,10 @@ export const NoSearchResults = ({
       <div className="text-sm flex flex-col gap-y-0.5">
         <p className="text-foreground">{label ?? 'No results found'}</p>
         <p className="text-foreground-lighter">
-          {description ?? `Your search for “${searchString}” did not return any results`}
+          {description ??
+            (searchString?.trim()
+              ? `Your search for “${searchString}” did not return any results`
+              : 'Try adjusting your search or filters')}
         </p>
       </div>
       {onResetFilter !== undefined && <Button onClick={() => onResetFilter()}>Reset filter</Button>}
