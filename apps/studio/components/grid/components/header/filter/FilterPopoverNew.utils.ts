@@ -10,13 +10,6 @@ import {
   isTimeColumn,
 } from '@/components/grid/utils/types'
 
-// Check if column is a date/datetime/time type
-function isDateLikeColumn(column: SupaColumn): boolean {
-  return (
-    isDateColumn(column.format) || isDateTimeColumn(column.format) || isTimeColumn(column.format)
-  )
-}
-
 const COMPARISON_OPERATORS: OperatorDefinition[] = [
   { value: '=', label: 'Equals', group: 'comparison' },
   { value: '<>', label: 'Not equal', group: 'comparison' },
@@ -100,7 +93,7 @@ export function columnToFilterProperty(column: SupaColumn): FilterProperty {
   }
 
   // For date/datetime columns
-  if (isDateLikeColumn(column)) {
+  if (isDateColumn(column.format) || isDateTimeColumn(column.format)) {
     const today = new Date()
     const yesterday = new Date(Date.now() - 86400000)
     const lastWeek = new Date(Date.now() - 7 * 86400000)
@@ -125,6 +118,6 @@ export function columnToFilterProperty(column: SupaColumn): FilterProperty {
     label: column.name,
     name: column.name,
     type: 'string' as const,
-    operators: STRING_OPERATORS,
+    operators: isTimeColumn(column.format) ? DATE_OPERATORS : STRING_OPERATORS,
   }
 }
