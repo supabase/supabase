@@ -120,7 +120,7 @@ export default {
 
 `auth: 'none'` lets every request through. `ctx.userClaims` is `null`, and `ctx.supabase` runs as an anonymous client.
 
-Supabase Edge Functions check for a valid JWT on every request by default. For a function that uses `auth: 'none'`, `auth: 'publishable'`, or `auth: 'secret'`, turn that check off in `supabase/config.toml`. The `auth` setting on `withSupabase` then decides who gets in.
+By default, Supabase Edge Functions reject requests that carry no valid JWT, publishable key, or secret key. For a function that uses `auth: 'none'`, turn that check off in `supabase/config.toml`. The `auth` setting on `withSupabase` then decides who gets in.
 
 ```ts
 import { withSupabase } from '@supabase/server'

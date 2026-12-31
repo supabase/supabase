@@ -109,7 +109,7 @@ export const buildEdgeFunctionHeaderAddActions = <TRow>({
       label: getApiKeyActionLabel(apiKey, 'Add secret key'),
       description:
         authHeader.name === 'apikey'
-          ? 'Requires JWT verification to be disabled and authorization handled by the function'
+          ? 'For functions that accept a secret key and authorize the request themselves'
           : 'Required for edge functions that enforce JWT verification',
       createRows: () => [createRow(authHeader.name, authHeader.value)],
     },

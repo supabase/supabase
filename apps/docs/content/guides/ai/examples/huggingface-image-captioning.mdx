@@ -23,8 +23,9 @@ We can combine Hugging Face with [Supabase Storage](/storage) and [Database Webh
   - Create `id` column of type `uuid` which references `storage.objects.id`.
   - Create a `caption` column of type `text`.
 - Regenerate TypeScript types to include new `image_caption` table.
+- In `supabase/config.toml`, set `verify_jwt = false` under `[functions.huggingface-image-captioning]`. The Database Webhook that calls the function needs the `verify_jwt` check off. See [From the Supabase Dashboard](/docs/guides/database/webhooks#from-the-supabase-dashboard).
 - Deploy the function to Supabase: `supabase functions deploy huggingface-image-captioning`.
-- Create the Database Webhook in the [Supabase Dashboard](/dashboard/project/_/integrations/webhooks/overview) to trigger the `huggingface-image-captioning` function anytime a record is added to the `storage.objects` table.
+- Create the Database Webhook in the [Supabase Dashboard](/dashboard/project/_/integrations/webhooks/overview) to trigger the `huggingface-image-captioning` function anytime a record is added to the `storage.objects` table. Under **HTTP Headers**, select **Add secret key**.
 
 ## Generate TypeScript types
 
@@ -39,8 +40,8 @@ supabase gen types typescript --remote=your-project-ref --schema=storage,public 
 Find the complete code on [GitHub](https://github.com/supabase/supabase/tree/master/examples/edge-functions/supabase/functions/huggingface-image-captioning).
 
 ```ts
-import { HfInference } from 'https://esm.sh/@huggingface/inference@2.3.2'
-import { createClient } from 'npm:@supabase/supabase-js@2'
+import { HfInference } from 'npm:@huggingface/inference@^4'
+import { withSupabase } from 'npm:@supabase/server@^1'
 
 import { Database } from './types.ts'
 
@@ -57,36 +58,32 @@ interface WebhookPayload {
   old_record: null | SoRecord
 }
 
-Deno.serve(async (req) => {
-  const payload: WebhookPayload = await req.json()
-  const soRecord = payload.record
-  const SUPABASE_SECRET_KEYS = JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS')!)
-  const supabaseAdminClient = createClient<Database>(
-    // Supabase API URL - env var exported by default when deployed.
-    Deno.env.get('SUPABASE_URL') ?? '',
-    // Supabase API SECRET KEY - env var exported by default when deployed.
-    SUPABASE_SECRET_KEYS['default'] ?? ''
-  )
+// Deploy with verify_jwt = false.
+export default {
+  fetch: withSupabase<Database>({ auth: 'secret' }, async (req, ctx) => {
+    const payload: WebhookPayload = await req.json()
+    const soRecord = payload.record
 
-  // Construct image url from storage
-  const { data, error } = await supabaseAdminClient.storage
-    .from(soRecord.bucket_id!)
-    .createSignedUrl(soRecord.path_tokens!.join('/'), 60)
-  if (error) throw error
-  const { signedUrl } = data
+    // Construct image url from storage
+    const { data, error } = await ctx.supabaseAdmin.storage
+      .from(soRecord.bucket_id!)
+      .createSignedUrl(soRecord.path_tokens!.join('/'), 60)
+    if (error) throw error
+    const { signedUrl } = data
 
-  // Run image captioning with Huggingface
-  const imgDesc = await hf.imageToText({
-    data: await (await fetch(signedUrl)).blob(),
-    model: 'nlpconnect/vit-gpt2-image-captioning',
-  })
+    // Run image captioning with Huggingface
+    const imgDesc = await hf.imageToText({
+      data: await (await fetch(signedUrl)).blob(),
+      model: 'nlpconnect/vit-gpt2-image-captioning',
+    })
 
-  // Store image caption in Database table
-  await supabaseAdminClient
-    .from('image_caption')
-    .insert({ id: soRecord.id!, caption: imgDesc.generated_text })
-    .throwOnError()
+    // Store image caption in Database table
+    await ctx.supabaseAdmin
+      .from('image_caption')
+      .insert({ id: soRecord.id!, caption: imgDesc.generated_text })
+      .throwOnError()
 
-  return new Response('ok')
-})
+    return Response.json({ status: 'ok' })
+  }),
+}
 ```

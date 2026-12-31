@@ -43,10 +43,11 @@ We currently support HTTP webhooks. These can be sent as `POST` or `GET` request
 
 ## Call an Edge Function
 
-A webhook can call an [Edge Function](/docs/guides/functions) on each table event, and the function receives the [payload](#payload) as its request body. Call the function with your project's secret key, and accept it in the function with `auth: 'secret'` and `verify_jwt = false`. For more information, see [Service-to-service calls](/docs/guides/functions/auth#service-to-service-calls).
+A webhook can call an [Edge Function](/docs/guides/functions) on each table event, and the function receives the [payload](#payload) as its request body. Call the function with your project's secret key, and accept it in the function with `auth: 'secret'`. For more information, see [Service-to-service calls](/docs/guides/functions/auth#service-to-service-calls).
 
 ### From the Supabase Dashboard
 
+1. Turn off `verify_jwt` for the function, with `verify_jwt = false` in your config file or the **Verify JWT** toggle on the function's page. With `verify_jwt` on, the webhook form adds the legacy `service_role` key to `Authorization`. The [`verify_jwt` check](/docs/guides/functions/auth-headers#the-verifyjwt-platform-check) rejects that key after you deactivate the legacy API keys.
 1. Create a [Database Webhook](/dashboard/project/_/integrations/webhooks/overview) in the Supabase Dashboard.
 1. In **Type of webhook**, select **Supabase Edge Functions**, then select your function.
 1. Under **HTTP Headers**, select **Add secret key**.

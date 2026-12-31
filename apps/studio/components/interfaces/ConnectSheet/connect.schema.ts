@@ -260,7 +260,7 @@ export default {
   }),
 }
 
-Auth modes: "user" (valid JWT), "publishable" (publishable key), "secret" (secret key), "none". On Supabase Edge Functions these env vars are injected automatically; for non-"user" auth modes, set \`verify_jwt = false\` for the function in supabase/config.toml.`
+Auth modes: "user" (valid JWT), "publishable" (publishable key), "secret" (secret key), "none". On Supabase Edge Functions these env vars are injected automatically. The verify_jwt check accepts a valid JWT, publishable key, or secret key, so leave it on for those modes. For "none", set \`verify_jwt = false\` for the function in supabase/config.toml.`
 
 // ============================================================================
 // Main Schema

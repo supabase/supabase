@@ -65,7 +65,7 @@ Secret keys bypass Row Level Security and have full access to your data. Keep th
 
 ### Database Webhooks and `pg_net`
 
-Calls made from Postgres with `pg_net`, including Database Webhooks, usually send the `service_role` key on the `Authorization: Bearer` header. The new secret keys aren't JWTs, so they're rejected there. Send the secret key on the `apikey` header instead.
+Calls made from Postgres with `pg_net`, including Database Webhooks, usually send the `service_role` key on the `Authorization: Bearer` header. The new secret keys aren't JWTs, so code that verifies the `Authorization` header as a JWT rejects them. Send the secret key on the `apikey` header instead.
 
 ```sql
 -- before
@@ -89,7 +89,7 @@ select net.http_post(
 );
 ```
 
-For Database Webhooks created in the Dashboard, edit each webhook's HTTP headers: remove the `Authorization` header that holds the key and add an `apikey` header with a secret key instead.
+For Database Webhooks created in the Supabase Dashboard, first turn off `verify_jwt` for each function they call. While it's on, the Supabase Dashboard adds the legacy `service_role` key back to `Authorization` when you edit the webhook. Then edit each webhook's HTTP headers. Remove the `Authorization` header that holds the key, and add an `apikey` header with a secret key.
 
 <Admonition type="caution">
 
@@ -133,18 +133,37 @@ const defaultKey = secretKeys['default']
 const billingKey = secretKeys['billing'] // the secret key you named "billing"
 ```
 
-Send publishable and secret keys on the `apikey` header only. If you also pass the key on the `Authorization: Bearer` header, which many Supabase clients do by default, the platform tries to parse it as a JWT and [rejects the request](/kb/troubleshooting/edge-function-401-error-response) with `Invalid JWT`. The platform's built-in `verify_jwt` check only understands the legacy JWT-based keys, so set `verify_jwt = false` for these functions and authorize the request in your own code, or let the `@supabase/server` SDK do it for you ([Option 2](#option-2-adopt-the-supabaseserver-sdk)).
+Send publishable and secret keys to your functions on the `apikey` header. The [`verify_jwt` check](/docs/guides/functions/auth-headers#the-verifyjwt-platform-check) accepts valid publishable and secret keys, so moving a caller off the legacy keys needs no change to the check.
 
-```toml name=supabase/config.toml
-[functions.my-function]
-verify_jwt = false
+To accept only callers that hold the secret key, and not publishable-key callers, verify the key in your handler. [Option 2](#option-2-adopt-the-supabaseserver-sdk) shows the same check with the SDK.
+
+```ts
+import { timingSafeEqual } from 'node:crypto'
+
+const secretKey = JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS')!)['default']
+const encoder = new TextEncoder()
+
+function isSecretKey(value: string | null) {
+  if (!value || !secretKey) return false
+  const given = encoder.encode(value)
+  const expected = encoder.encode(secretKey)
+  return given.length === expected.length && timingSafeEqual(given, expected)
+}
+
+Deno.serve((req) => {
+  if (!isSecretKey(req.headers.get('apikey'))) {
+    return new Response('Unauthorized', { status: 401 })
+  }
+  // your business logic
+  return Response.json({ ok: true })
+})
 ```
 
 ### Option 2: Adopt the @supabase/server SDK
 
 To get the most out of the new key model, migrate to the [`@supabase/server`](https://github.com/supabase/server) SDK. It removes the client-setup boilerplate every function repeats: reading keys from the environment, parsing the `Authorization` header, and initializing a user-scoped client and a separate admin client. You declare who can call the function, and get both clients ready to use on `ctx` (`ctx.supabase` respects Row Level Security, `ctx.supabaseAdmin` uses the secret key). This is the recommended approach for new functions.
 
-Wrap your existing `Deno.serve` handler with `withSupabase` and declare an `auth` mode for who can call it. Keep `verify_jwt = false` so the SDK does the authorization.
+Wrap your existing `Deno.serve` handler with `withSupabase` and declare an `auth` mode for who can call it.
 
 For a function your users call from the client, use `auth: 'user'`. The SDK validates the user's session JWT and gives you a client scoped to their Row Level Security policies.
 
@@ -210,8 +229,8 @@ Once you've confirmed nothing uses the legacy keys, deactivate them in the [**Se
 
 A few behaviors differ from the legacy JWT-based keys. Plan for them during the migration:
 
-- Send publishable and secret keys on the `apikey` header. For migration compatibility the `verify_jwt` check also accepts them on `Authorization: Bearer ...`, but passing that check doesn't authenticate the caller, and the keys aren't JWTs, so nothing downstream can verify them as one.
-- Edge Functions need to authorize API keys in code. The `verify_jwt` platform check alone doesn't authenticate a caller that sends only an API key, so authorize the key in your handler, as shown in [Step 4](#step-4-update-edge-functions).
+- Send publishable and secret keys on the `apikey` header. The `verify_jwt` check also accepts them on `Authorization: Bearer ...`. The keys aren't JWTs, so nothing downstream can verify them as one.
+- Edge Functions need to authorize API keys in code. The `verify_jwt` platform check alone doesn't identify a caller that sends only an API key. Authorize the key in your handler, as shown in [Step 4](#step-4-update-edge-functions).
 - Public Realtime connections are limited to 24 hours unless the connection is upgraded with user-level authentication through Supabase Auth or a supported [third-party auth provider](/docs/guides/auth/third-party/overview).
 
 ## Next steps

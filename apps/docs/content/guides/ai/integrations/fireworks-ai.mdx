@@ -145,14 +145,7 @@ Create an [Edge Function](/docs/guides/functions) that embeds text and inserts i
    supabase functions new fireworks-embed
    ```
 
-2. In your config file (`supabase/config.toml` or `supabase/config.jsonc`), turn off the platform JWT check for the function:
-
-   ```toml name=supabase/config.toml
-   [functions.fireworks-embed]
-   verify_jwt = false
-   ```
-
-3. Replace the contents of `supabase/functions/fireworks-embed/index.ts` with the following code:
+2. Replace the contents of `supabase/functions/fireworks-embed/index.ts` with the following code:
 
    ```ts name=supabase/functions/fireworks-embed/index.ts
    import { withSupabase } from 'npm:@supabase/server@^1'
@@ -185,7 +178,7 @@ Create an [Edge Function](/docs/guides/functions) that embeds text and inserts i
    }
    ```
 
-4. Deploy the function:
+3. Deploy the function. If a Database Webhook created in the Supabase Dashboard calls it, first set `verify_jwt = false` for it in your config file. See [From the Supabase Dashboard](/docs/guides/database/webhooks#from-the-supabase-dashboard).
 
    ```bash
    supabase functions deploy fireworks-embed

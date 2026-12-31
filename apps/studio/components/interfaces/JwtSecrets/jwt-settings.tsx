@@ -362,8 +362,7 @@ export const JWTSettings = () => {
                           JWTs stay valid. Before rotating, switch any code that verifies JWTs
                           directly against the legacy secret (e.g. <code>jose</code>,{' '}
                           <code>jsonwebtoken</code>) to <code>supabase.auth.getClaims()</code> or a
-                          JWKS-based verifier, and disable the "Verify JWT" setting on any affected
-                          Edge Functions.
+                          JWKS-based verifier.
                         </p>
                       </li>
                       <li>

@@ -255,8 +255,12 @@ If editing or adding code, state your assumptions, ensure any code examples are 
       const JWKS = createLocalJWKSet(JSON.parse(SUPABASE_JWKS));
 
       Deno.serve(async (req) => {
-        // With \`verify_jwt = true\` (the default), the platform has already validated the JWT before the handler runs, so the header is guaranteed to be present.
-        const token = req.headers.get('Authorization')!.replace('Bearer ', '');
+        // \`verify_jwt = true\` (the default) doesn't guarantee this header: a publishable or secret key sent only on \`apikey\` also passes the check.
+        const authHeader = req.headers.get('Authorization');
+        if (!authHeader?.startsWith('Bearer ')) {
+          return new Response('Unauthorized', { status: 401 });
+        }
+        const token = authHeader.replace('Bearer ', '');
 
         try {
           const { payload } = await jwtVerify(token, JWKS, {

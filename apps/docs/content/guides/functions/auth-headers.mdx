@@ -26,22 +26,28 @@ You can send both headers together. A signed-in user calling your function throu
 
 ## The `verify_jwt` platform check
 
-When `verify_jwt` is enabled (the default), the platform inspects the `Authorization` header of every request before your function runs. It expects a valid user JWT. If the header is missing, malformed, or signed with a different key, the platform returns a 401 error, and your code never executes.
+When `verify_jwt` is enabled (the default), the platform checks the credentials of every request before your function runs. If the request has no valid credential for your project, the platform returns a 401 error, and your code never executes. On the Supabase Platform, the check accepts either of these:
 
-The check validates legacy HS256 JWTs and JWTs signed with the new asymmetric [signing keys](/docs/guides/auth/signing-keys).
+- A valid JWT on the `Authorization` header, signed with the legacy JWT secret (HS256) or with one of the asymmetric [signing keys](/docs/guides/auth/signing-keys). These include user session JWTs and the legacy `anon` and `service_role` keys.
+- A valid publishable or secret key on the `apikey` or `Authorization` header.
 
-Publishable and secret keys are not JWTs, but the check still accepts them in the `Authorization` header, so callers that send one there reach your handler.
+The local stack that `supabase functions serve` runs reads publishable and secret keys only from `apikey`, so send them there.
 
-<Admonition type="caution" title="API keys and the verify_jwt check">
+The check rejects these requests:
 
-For migration compatibility, `verify_jwt` accepts publishable and secret keys on either header, so a key on `apikey` passes the check too. The check alone doesn't authenticate a caller that sends only an API key. Reserve `Authorization` for user tokens, and send API keys on `apikey`. To move off legacy keys entirely, migrate to the `@supabase/server` SDK as shown in [Securing Edge Functions](/docs/guides/functions/auth).
+- A request with an unknown API key.
+- A request with an invalid token on `Authorization`, even when `apikey` holds a valid key.
+- On the Supabase Platform, a request that sends the legacy `anon` or `service_role` key only on `apikey`.
+- On the Supabase Platform, a request with a legacy `anon` or `service_role` key on `Authorization` after the project deactivates its legacy API keys.
 
-</Admonition>
+For the code each rejection returns, see [Authentication errors](/docs/guides/functions/error-codes#authentication-errors).
+
+Passing the check doesn't identify the caller. Your publishable key and legacy `anon` key ship in client apps, so anyone who has one passes the check.
 
 Use the `verify_jwt` flag to match how the function is called:
 
-- **Leave `verify_jwt` on** for functions that are only called with a user JWT, such as functions invoked from the client through `supabase.functions.invoke`. The platform rejects unauthenticated requests before they reach your code, and your handler can trust that a valid JWT is present.
-- **Turn `verify_jwt` off** for functions that are called without an `Authorization` header, such as webhooks from external providers, or service-to-service calls that authenticate with an API key. These patterns are covered in [Securing Edge Functions](/docs/guides/functions/auth).
+- **Leave `verify_jwt` on** for functions whose callers send a credential that the check accepts: users through `supabase.functions.invoke`, and services that send a secret key. Your handler still has to verify the caller, for example with an `auth` mode from [Securing Edge Functions](/docs/guides/functions/auth#secure-your-function).
+- **Turn `verify_jwt` off** for functions whose callers send no credential that the check accepts, such as webhooks from external providers. For this pattern, see [External webhooks](/docs/guides/functions/auth#external-webhooks). Also turn it off for a function that a [Database Webhook](/docs/guides/database/webhooks#from-the-supabase-dashboard) created in the Supabase Dashboard calls. The webhook adds the legacy `service_role` key to `Authorization`.
 
 Set the flag per function in your config file (`supabase/config.toml` or `supabase/config.jsonc`):
 

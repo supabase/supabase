@@ -45,6 +45,7 @@ import { INVOCATION_TABS } from './EdgeFunctionDetails.constants'
 import { generateCLICommands } from './EdgeFunctionDetails.utils'
 import { AlertError } from '@/components/ui/AlertError'
 import { ApiKeysAccessNote } from '@/components/ui/ApiKeysAccessNote'
+import { InlineLink } from '@/components/ui/InlineLink'
 import { apiKeysQueryOptions, getKeys } from '@/data/api-keys/api-keys-query'
 import { useProjectApiUrl } from '@/data/config/project-endpoint-query'
 import { useEdgeFunctionQuery } from '@/data/edge-functions/edge-function-query'
@@ -52,6 +53,7 @@ import { useEdgeFunctionDeleteMutation } from '@/data/edge-functions/edge-functi
 import { useEdgeFunctionUpdateMutation } from '@/data/edge-functions/edge-functions-update-mutation'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
+import { DOCS_URL } from '@/lib/constants'
 import { useGrant } from '@/lib/grants'
 
 const FormSchema = z.object({
@@ -201,22 +203,18 @@ export const EdgeFunctionDetails = () => {
                         name="verify_jwt"
                         render={({ field }) => (
                           <FormItemLayout
-                            label="Verify JWT with legacy secret"
+                            label="Verify JWT"
                             layout="flex-row-reverse"
                             description={
                               <>
-                                <p className="mb-2">
-                                  Requires a JWT signed{' '}
-                                  <em className="text-foreground not-italic">
-                                    only by the legacy secret
-                                  </em>{' '}
-                                  in the <code className="break-keep!">Authorization</code> header.
-                                  The <code>anon</code> key satisfies this.
-                                </p>
-                                <p>
-                                  Recommended: OFF with JWT and custom auth logic in your function
-                                  code.
-                                </p>
+                                Requires a valid JWT or API key. The <code>anon</code> and
+                                publishable keys also pass, so verify the caller in your code. Turn
+                                off for external webhooks and public endpoints.{' '}
+                                <InlineLink
+                                  href={`${DOCS_URL}/guides/functions/auth-headers#the-verifyjwt-platform-check`}
+                                >
+                                  Learn more
+                                </InlineLink>
                               </>
                             }
                           >

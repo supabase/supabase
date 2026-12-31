@@ -29,12 +29,13 @@ These errors indicate issues with the request itself, which typically require ch
 
 #### 401 Unauthorized
 
-**Cause:** The Edge Function has JWT verification enabled, but the request was made with an invalid or missing JWT token.
+**Cause:** The Edge Function has JWT verification enabled, but the request has no valid credential for the project. For example, the JWT is missing or invalid, or the API key is unknown.
 
 **Solution:** Check each of the following:
 
 - Ensure you're passing a valid JWT token in the `Authorization` header
 - Check that your token hasn't expired
+- Check that the API key is a valid key for the project
 - For webhooks or public endpoints, consider disabling JWT verification
 
 For more on diagnosing 401 responses, see [Edge Function 401 error response](/kb/troubleshooting/edge-function-401-error-response).

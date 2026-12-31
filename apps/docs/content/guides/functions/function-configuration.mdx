@@ -12,13 +12,13 @@ By default, all your Edge Functions have the same settings. In real applications
 For example:
 
 - **Stripe webhooks** need to be publicly accessible (Stripe doesn't have your user tokens)
-- **User profile APIs** should require authentication
+- **User profile APIs** keep `verify_jwt` on and check the user in the function, for example with [`withSupabase({ auth: 'user' })`](/docs/guides/functions/auth#authenticated-user-calls)
 - **Some functions** might need special dependencies or different file types
 
 To enable these per-function rules, add the following to your config file (`supabase/config.toml` or `supabase/config.jsonc`):
 
 ```toml name=supabase/config.toml
-# Disables authentication for the Stripe webhook.
+# Turns off the verify_jwt check for the Stripe webhook.
 [functions.stripe-webhook]
 verify_jwt = false
 
@@ -31,9 +31,9 @@ import_map = './functions/image-processor/import_map.json'
 entrypoint = './functions/legacy-processor/index.js'
 ```
 
-This configuration tell Supabase that the `stripe-webhook` function doesn't require a valid JWT, the `image-processor` function uses a custom import map, and `legacy-processor` uses a custom entrypoint.
+This configuration tells Supabase that the `stripe-webhook` function doesn't require a valid credential. The `image-processor` function uses a custom import map, and `legacy-processor` uses a custom entrypoint.
 
-You set these rules once and never worry about them again. Deploy your functions knowing that the security and behavior is exactly what each endpoint needs.
+You set these rules once and never worry about them again. Deploy your functions knowing that each one gets the configuration it needs.
 
 <Admonition type="note">
 
@@ -45,7 +45,7 @@ To see more general config file options, check out [this guide](/docs/guides/loc
 
 ## Skipping authorization checks
 
-By default, Edge Functions require a valid JWT in the authorization header. If you want to use Edge Functions without Authorization checks (commonly used for Stripe webhooks), you can configure this in your config file:
+By default, Edge Functions reject requests that carry no valid credential for your project. For what counts as a credential, see [Authorization headers](/docs/guides/functions/auth-headers#the-verifyjwt-platform-check). If you want to use Edge Functions without Authorization checks (commonly used for Stripe webhooks), you can configure this in your config file:
 
 ```toml name=supabase/config.toml
 [functions.stripe-webhook]
@@ -60,7 +60,7 @@ supabase functions serve hello-world --no-verify-jwt
 
 <Admonition type="caution">
 
-Be careful when using this flag, as it will allow anyone to invoke your Edge Function without a valid JWT. The Supabase client libraries automatically handle authorization.
+Be careful when using this flag, because anyone can then invoke your Edge Function without a valid credential. The Supabase client libraries automatically handle authorization.
 
 </Admonition>
 
