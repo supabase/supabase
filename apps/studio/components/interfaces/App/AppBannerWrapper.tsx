@@ -21,17 +21,19 @@ export const AppBannerWrapper = ({
   const ref = useOptionalProjectRef()
   const slug = useOptionalOrganizationSlug()
   const { data: organization, isFetched: isOrganizationFetched } = useSelectedOrganizationQuery()
-  const { isFetched: isProjectFetched } = useSelectedProjectQuery()
+  const { data: project, isFetched: isProjectFetched } = useSelectedProjectQuery()
   // isPending is true again when a banner mounts and retries a failed request, which hides the banner in a loop
   const isHeaderLoading = !isOrganizationFetched || (Boolean(ref) && !isProjectFetched)
   // the header badges carry the notices, but a header that failed to load has no badge
   const hasHeaderBadge = Boolean(ref || slug) && (isHeaderLoading || Boolean(organization))
+  // the production badge needs only its project
+  const hasStatusBadge = ref ? !isProjectFetched || Boolean(project) : hasHeaderBadge
 
   return (
     <div className="flex flex-col">
       {!signedOut && <TermsDpaUpdateBannerRegistration />}
       <div className="shrink-0">
-        {hasHeaderBadge && !isOverallIncident ? null : <StatusBanner signedOut={signedOut} />}
+        {hasStatusBadge && !isOverallIncident ? null : <StatusBanner signedOut={signedOut} />}
         {showNoticeBanner && <NoticeBanner />}
         <OrganizationResourceBanner hasHeaderBadge={hasHeaderBadge} />
         {clockSkewBanner && <ClockSkewBanner />}

@@ -20,6 +20,7 @@ import { useOrganizationsQuery } from '@/data/organizations/organizations-query'
 import { useOptionalOrganizationSlug, useOptionalProjectRef } from '@/hooks/misc/routeParams'
 import { useOrganizationRestrictions } from '@/hooks/misc/useOrganizationRestrictions'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
+import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { IS_PLATFORM } from '@/lib/constants'
 
 export const MobileNavigationBar = ({
@@ -32,6 +33,7 @@ export const MobileNavigationBar = ({
   const [isSheetOpen, setIsSheetOpen] = useState(false)
   const { ref: projectRef, slug } = useParams()
   const { data: selectedOrganization } = useSelectedOrganizationQuery()
+  const { data: selectedProject } = useSelectedProjectQuery()
   const { isPending: isLoadingOrganizations } = useOrganizationsQuery()
   const isProjectScope = !!projectRef
   const showOrgSelection = slug || isLoadingOrganizations || (selectedOrganization && projectRef)
@@ -73,7 +75,7 @@ export const MobileNavigationBar = ({
           ) : (
             <HomeIcon className="ml-1" />
           )}
-          {selectedOrganization && (pathRef || pathSlug) ? <StatusBadge /> : null}
+          {(pathRef ? selectedProject : pathSlug && selectedOrganization) ? <StatusBadge /> : null}
           {selectedOrganization && (pathRef || pathSlug) && notices.length > 0 ? (
             <NoticeBadge notices={notices} label={`${selectedOrganization.plan.name} plan`} />
           ) : null}
