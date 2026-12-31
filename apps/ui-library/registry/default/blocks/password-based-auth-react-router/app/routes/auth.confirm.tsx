@@ -8,14 +8,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
   const requestUrl = new URL(request.url)
   const token_hash = requestUrl.searchParams.get('token_hash')
   const type = requestUrl.searchParams.get('type') as EmailOtpType | null
-  const _next = requestUrl.searchParams.get('next')
-  const origin = requestUrl.origin
-  // `next` can be a full URL from the email template's `{{ .RedirectTo }}`
-  const next = safeNextPath(
-    _next?.startsWith(`${origin}/`) ? _next.slice(origin.length) : _next,
-    '/',
-    origin
-  )
+  const next = safeNextPath(requestUrl.searchParams.get('next'), '/', requestUrl.origin)
 
   if (token_hash && type) {
     const { supabase, headers } = createClient(request)

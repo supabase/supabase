@@ -9,13 +9,7 @@ export async function GET(request: NextRequest) {
   const { searchParams, origin } = new URL(request.url)
   const token_hash = searchParams.get('token_hash')
   const type = searchParams.get('type') as EmailOtpType | null
-  const _next = searchParams.get('next')
-  // `next` can be a full URL from the email template's `{{ .RedirectTo }}`
-  const next = safeNextPath(
-    _next?.startsWith(`${origin}/`) ? _next.slice(origin.length) : _next,
-    '/',
-    origin
-  )
+  const next = safeNextPath(searchParams.get('next'), '/', origin)
 
   if (token_hash && type) {
     const supabase = await createClient()

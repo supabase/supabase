@@ -37,7 +37,9 @@ function safeNextPath(value: unknown, origin: string) {
 
   try {
     const url = new URL(path, origin)
-    return url.origin === origin ? `${url.pathname}${url.search}${url.hash}` : '/'
+    const result = `${url.pathname}${url.search}${url.hash}`
+    // Dot segments can normalize into a protocol-relative path, such as `/x/..//evil.com`
+    return url.origin === origin && !result.startsWith('//') ? result : '/'
   } catch {
     return '/'
   }
