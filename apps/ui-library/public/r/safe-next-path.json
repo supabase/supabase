@@ -8,7 +8,7 @@
   "files": [
     {
       "path": "registry/default/blocks/safe-next-path/lib/safe-next-path.ts",
-      "content": "export const safeNextPath = (path: unknown, fallback = '/', origin?: string) => {\n  if (typeof path !== 'string' || !path.startsWith('/')) return fallback\n\n  const currentOrigin = origin ?? window.location.origin\n\n  try {\n    const url = new URL(path, currentOrigin)\n    return url.origin === currentOrigin ? `${url.pathname}${url.search}${url.hash}` : fallback\n  } catch {\n    return fallback\n  }\n}\n",
+      "content": "export const safeNextPath = (path: unknown, fallback = '/', origin?: string) => {\n  if (typeof path !== 'string') return fallback\n\n  const currentOrigin = origin ?? window.location.origin\n  // A full URL on this origin, such as an email template's `{{ .RedirectTo }}`, becomes a path\n  const relative = path.startsWith(`${currentOrigin}/`) ? path.slice(currentOrigin.length) : path\n  if (!relative.startsWith('/')) return fallback\n\n  try {\n    const url = new URL(relative, currentOrigin)\n    const result = `${url.pathname}${url.search}${url.hash}`\n    // Dot segments can normalize into a protocol-relative path, such as `/x/..//evil.com`\n    return url.origin === currentOrigin && !result.startsWith('//') ? result : fallback\n  } catch {\n    return fallback\n  }\n}\n",
       "type": "registry:lib",
       "target": "lib/safe-next-path.ts"
     }
