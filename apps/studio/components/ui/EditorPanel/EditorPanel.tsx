@@ -217,12 +217,17 @@ export const EditorPanel = () => {
   })
 
   const { mutate: executeSql, isPending: isExecuting } = useExecuteSqlMutation({
-    onSuccess: async (res) => {
+    onMutate: () => currentValue,
+    onSuccess: (res, _variables, submittedSql) => {
+      if (submittedSql !== editorPanelState.value) return clearPendingRunRefocus()
+
       setResults(res.result)
       setError(undefined)
       refocusEditorAfterRunIfNeeded()
     },
-    onError: (mutationError) => {
+    onError: (mutationError, _variables, submittedSql) => {
+      if (submittedSql !== editorPanelState.value) return clearPendingRunRefocus()
+
       setError(mutationError)
       setResults([])
       refocusEditorAfterRunIfNeeded()

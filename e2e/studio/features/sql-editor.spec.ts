@@ -199,6 +199,68 @@ test.describe('SQL Editor', () => {
     }
   })
 
+  for (const outcome of ['rows', 'an error']) {
+    test(`ignores ${outcome} if the inline query changes while running`, async ({ ref }) => {
+      await page.goto(toUrl(`/project/${ref}`))
+      await page.locator('#editor-trigger').click()
+      const editor = page.locator('.view-lines')
+      const run = page.getByTestId('sql-run-button')
+      const pending: Route[] = []
+      const handleQuery = (route: Route) => {
+        const sql: string = route.request().postDataJSON()?.query
+        if (sql?.includes("select 'first'")) {
+          pending.push(route)
+          return
+        }
+        if (sql?.includes("select 'second'")) return route.fulfill({ json: [{ value: 'second' }] })
+        return route.continue()
+      }
+      await page.route('**/pg-meta/*/query**', handleQuery)
+
+      try {
+        await editor.click()
+        await page.keyboard.press('ControlOrMeta+KeyA')
+        await page.keyboard.type("select 'first' as value;")
+        await run.click()
+        await expect.poll(() => pending.length).toBe(1)
+        await expect(run).toBeDisabled()
+
+        await editor.click()
+        await page.keyboard.press('ControlOrMeta+KeyA')
+        await page.keyboard.type("select 'second' as value;")
+        await pending[0].fulfill(
+          outcome === 'rows'
+            ? { json: [{ value: 'first' }] }
+            : { status: 400, json: { message: 'First query failed' } }
+        )
+
+        await expect(run).toBeEnabled()
+        await expect(editor).toHaveText("select 'second' as value;")
+        await expect(page.getByRole('gridcell', { name: 'first' })).not.toBeVisible()
+        await expect(page.getByText('First query failed')).not.toBeVisible()
+
+        if (outcome === 'rows') {
+          await page.getByRole('button', { name: 'Open in SQL editor' }).click()
+          await expect(editor).toHaveText("select 'second' as value;")
+          await expect(page.getByText('Click Run to execute your query')).toBeVisible()
+        }
+
+        await run.click()
+        await expect(page.getByRole('gridcell', { name: 'second' })).toBeVisible()
+
+        if (outcome === 'rows') {
+          if (!isCLI()) {
+            await deleteSqlSnippet(page, ref, newSqlSnippetName)
+          } else {
+            await page.reload()
+          }
+        }
+      } finally {
+        await page.unroute('**/pg-meta/*/query**', handleQuery)
+      }
+    })
+  }
+
   test('should block execution for alter database connection limit 0', async ({ ref }) => {
     await expect(page.getByText('Loading...')).not.toBeVisible()
     await page.locator('.view-lines').click()
