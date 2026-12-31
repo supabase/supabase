@@ -96,7 +96,7 @@ const components = {
   IconArrowDown: ArrowDown,
   IconCheck: Check,
   IconX: X,
-  // an author class replaces w-full, because w-full stretches an image that has a max-h size
+  // an author class replaces the w-full default, so the image keeps the width of its width attribute
   Image: ({ className, ...props }: ImageProps) => (
     <Image zoomable className={cn('image-frame', className ?? 'w-full')} {...props} />
   ),
