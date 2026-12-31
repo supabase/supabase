@@ -47,11 +47,15 @@ export function DataTableFilterCheckbox<TData>({
 
   const Component = component
 
-  // filter out the options based on the input value
-  const filterOptions =
-    options?.filter(
-      (option) => inputValue === '' || option.label.toLowerCase().includes(inputValue.toLowerCase())
-    ) || []
+  const query = inputValue.toLowerCase()
+  const filterOptions = (options ?? []).flatMap((option) => {
+    if (option.label.toLowerCase().includes(query)) return [{ option, revealChildren: false }]
+
+    const matches = option.options?.filter((child) => child.label.toLowerCase().includes(query))
+    return matches?.length
+      ? [{ option: { ...option, options: matches }, revealChildren: true }]
+      : []
+  })
 
   // Column filter values are always the wrapped `{ operator, values }` shape.
   const filters = isLogsFilterColumnValue(filterValue) ? filterValue.values : []
@@ -107,7 +111,7 @@ export function DataTableFilterCheckbox<TData>({
             </div>
           </div>
         ) : (
-          filterOptions.map((option, index) => {
+          filterOptions.map(({ option, revealChildren }, index) => {
             const unavailable =
               selection !== undefined && !selection.eligible.includes(option.value)
             const checked = checkedValues.includes(option.value)
@@ -116,7 +120,7 @@ export function DataTableFilterCheckbox<TData>({
             const isLastChecked = isLogType && checked && checkedValues.length === 1
             const optionKey = String(option.value)
             const hasNested = (option.options ?? []).length > 0
-            const isExpanded = expandedOptions.has(optionKey)
+            const isExpanded = revealChildren || expandedOptions.has(optionKey)
 
             return (
               <div
@@ -151,7 +155,7 @@ export function DataTableFilterCheckbox<TData>({
                         <span className="truncate font-normal block">{option.label}</span>
                       )}
                     </div>
-                    {hasNested && (
+                    {hasNested && !revealChildren && (
                       <button
                         type="button"
                         tabIndex={0}
