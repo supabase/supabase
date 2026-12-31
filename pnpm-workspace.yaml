@@ -108,7 +108,6 @@ minimumReleaseAgeExclude:
   - twoslash-protocol@0.3.10
 
 overrides:
-  '@supabase/mcp-server-supabase>@supabase/mcp-utils': 0.12.1
   'monaco-editor': 'catalog:'
   '@nuxt/devtools>simple-git': ^4.0.0
   '@mapbox/node-pre-gyp>tar': ^8.0.2

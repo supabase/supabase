@@ -1,7 +1,7 @@
 import { components } from 'api-types'
 import { HttpResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
-import type * as z from 'zod'
+import * as z from 'zod'
 
 import { createTool as createCreateNotebookTool } from './create-notebook.server'
 import { createTool as createDeleteNotebookTool } from './delete-notebook.server'
@@ -674,7 +674,7 @@ describe('ai/tools/notebooks', () => {
       const tools = createNotebookTools({ aiOptInLevel: 'schema' })
       const schema = tools.create_notebook.inputSchema
 
-      if (!('safeParse' in schema)) throw new Error('inputSchema has no safeParse')
+      if (!(schema instanceof z.ZodType)) throw new Error('Expected a Zod input schema')
 
       const result = schema.safeParse({
         name: 'Signup funnel',
@@ -691,7 +691,7 @@ describe('ai/tools/notebooks', () => {
       const tools = createNotebookTools({ aiOptInLevel: 'schema' })
       const schema = tools.create_notebook.inputSchema
 
-      if (!('safeParse' in schema)) throw new Error('inputSchema has no safeParse')
+      if (!(schema instanceof z.ZodType)) throw new Error('Expected a Zod input schema')
 
       const result = schema.safeParse({
         name: 'Signup funnel',

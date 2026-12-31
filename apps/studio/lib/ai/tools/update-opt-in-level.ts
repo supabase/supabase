@@ -1,10 +1,11 @@
+import type { UIMessageChunk } from 'ai'
 import { z } from 'zod'
 
-import type { ToolContract } from './types'
+import type { ToolContract, ToolContext } from './types'
 import { isOptInLevelAtLeast, optInLevelSchema } from '@/lib/ai/opt-in-level'
 
 /** What the model sends. */
-const modelInputSchema = z.object({
+export const modelInputSchema = z.object({
   requiredLevel: z
     .enum(['schema', 'schema_and_log', 'schema_and_log_and_data'])
     .optional()
@@ -31,16 +32,33 @@ const outputSchema = z.object({
 
 type Output = z.infer<typeof outputSchema>
 
+// Only the card needs the original level. Approval replay validates the same arguments
+// again after the user may have changed the organization's access.
+export function withOptInCardInput(
+  chunk: UIMessageChunk,
+  levelWhenAsked: ToolContext['aiOptInLevel']
+): UIMessageChunk {
+  if (chunk.type !== 'tool-input-available' || chunk.toolName !== 'update_opt_in_level')
+    return chunk
+  const parsed = modelInputSchema.safeParse(chunk.input)
+  if (!parsed.success) return chunk
+  const { requiredLevel } = parsed.data
+  return {
+    ...chunk,
+    input: {
+      levelWhenAsked,
+      ...(requiredLevel &&
+        !isOptInLevelAtLeast(levelWhenAsked, requiredLevel) && { requiredLevel }),
+    },
+  }
+}
+
 export const contract = {
   name: 'update_opt_in_level',
   description:
     'Asks the user to review or change the organization-wide AI opt-in level. Call it with `requiredLevel` when a tool needs a higher level than the organization has or you need to read query results. Call it without `requiredLevel` whenever the user asks to change the setting, including lowering it. Do not call it again in the same chat after the user skipped it unless they ask.',
   inputSchema: storedInputSchema,
-  createInputSchema: ({ aiOptInLevel }) =>
-    modelInputSchema.transform(({ requiredLevel }) => ({
-      levelWhenAsked: aiOptInLevel,
-      ...(requiredLevel && !isOptInLevelAtLeast(aiOptInLevel, requiredLevel) && { requiredLevel }),
-    })),
+  createInputSchema: () => modelInputSchema,
   outputSchema,
   minOptInLevel: null,
   availability: {
