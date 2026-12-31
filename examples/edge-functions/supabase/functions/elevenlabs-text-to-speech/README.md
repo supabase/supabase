@@ -81,7 +81,17 @@ supabase functions deploy
 
 ### Set the function secrets
 
-Now that you have all your secrets set locally, you can run the following command to set the secrets in your Supabase project:
+Set the required secrets for the function. `ELEVENLABS_API_KEY` is required
+to authenticate with the ElevenLabs API. `ELEVENLABS_VOICE_ID` is optional
+if you pass the `voiceId` query parameter on each request, but setting it as
+a secret provides a default voice for all requests.
+
+```bash
+supabase secrets set ELEVENLABS_API_KEY=your_elevenlabs_api_key
+supabase secrets set ELEVENLABS_VOICE_ID=your_default_voice_id
+```
+
+Or set them from an `.env` file:
 
 ```bash
 supabase secrets set --env-file supabase/functions/.env
@@ -93,28 +103,16 @@ The function is designed in a way that it can be used directly as a source for a
 
 ```html
 <audio
-  src="https://${SUPABASE_PROJECT_REF}.supabase.co/functions/v1/elevenlabs-text-to-speech?text=Hello%2C%20world!&voiceId=JBFqnCBsd6RMkjVDRZzb"
+  src="https://${SUPABASE_PROJECT_REF}.supabase.co/functions/v1/elevenlabs-text-to-speech?text=Hello%2C%20world!"
   controls
 />
+<p>Replace `YOUR_VOICE_ID` with your selected voice ID from [ElevenLabs voice settings](https://elevenlabs.io/app/settings/voices) if you pass the `voiceId` query parameter explicitly.</p>
 ```
 
 You can find an example frontend implementation in the complete code example on [GitHub](https://github.com/elevenlabs/elevenlabs-examples/tree/main/examples/text-to-speech/supabase/stream-and-cache-storage/src/pages/Index.tsx).
 
 ### Try it out
 
-Navigate to `http://127.0.0.1:54321/functions/v1/elevenlabs-text-to-speech?text=hello%20world`.
+Navigate to `http://127.0.0.1:54321/functions/v1/elevenlabs-text-to-speech?text=hello%20world` to hear the function in action using the configured voice.
 
 Afterwards, navigate to `http://127.0.0.1:54323/project/default/storage/buckets/audio` to see the audio file in your local Supabase Storage bucket.
-
-## Test the function
-
-The function is designed in a way that it can be used directly as a source for an `<audio>` element.
-
-```html
-<audio
-  src="https://${SUPABASE_PROJECT_REF}.supabase.co/functions/v1/elevenlabs-text-to-speech?text=Hello%2C%20world!&voiceId=JBFqnCBsd6RMkjVDRZzb"
-  controls
-/>
-```
-
-You can find an example frontend implementation in the complete code example on [GitHub](https://github.com/elevenlabs/elevenlabs-examples/tree/main/examples/text-to-speech/supabase/stream-and-cache-storage/src/pages/Index.tsx).
