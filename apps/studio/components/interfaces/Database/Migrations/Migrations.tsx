@@ -1,5 +1,5 @@
 import { SearchIcon } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import {
   Button,
   Card,
@@ -25,14 +25,23 @@ import { CodeEditor } from '@/components/ui/CodeEditor/CodeEditor'
 import { InlineLink } from '@/components/ui/InlineLink'
 import { TableRowNoResults } from '@/components/ui/TableRowNoResults'
 import { DatabaseMigration, useMigrationsQuery } from '@/data/database/migrations-query'
+import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { DOCS_URL } from '@/lib/constants'
+import { onSearchInputEscape } from '@/lib/keyboard'
 import { formatMigrationVersionLabel, parseMigrationVersion } from '@/lib/migration-utils'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 import { useShortcut } from '@/state/shortcuts/useShortcut'
 
+const { useQueryState } = createQueryHooks('/project/$ref/database/migrations')
+
 export const Migrations = () => {
-  const [search, setSearch] = useState('')
+  const [search = '', setQuerySearch] = useQueryState('search')
+  const setSearch = useCallback(
+    (value: string) => setQuerySearch(value || undefined),
+    [setQuerySearch]
+  )
+
   const [selectedMigration, setSelectedMigration] = useState<DatabaseMigration>()
   const searchInputRef = useRef<HTMLInputElement>(null)
 
@@ -48,6 +57,7 @@ export const Migrations = () => {
   useShortcut(SHORTCUT_IDS.LIST_PAGE_RESET_FILTERS, () => setSearch(''))
 
   const { data: project } = useSelectedProjectQuery()
+
   const {
     data = [],
     isPending: isLoading,
@@ -97,6 +107,7 @@ export const Migrations = () => {
                   containerClassName="w-full lg:w-52"
                   onChange={(e) => setSearch(e.target.value)}
                   onClear={() => setSearch('')}
+                  onKeyDown={onSearchInputEscape(search, setSearch)}
                   icon={<SearchIcon />}
                 />
                 <Card>

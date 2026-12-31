@@ -1,7 +1,6 @@
-import { getRouteApi } from '@tanstack/react-router'
 import { isNull, partition } from 'lodash'
 import { AlertCircleIcon, SearchIcon } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useRef } from 'react'
 import { Card, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from 'ui'
 import { Input } from 'ui-patterns/DataInputs/Input'
 import { GenericSkeletonLoader } from 'ui-patterns/ShimmeringLoader'
@@ -11,18 +10,20 @@ import { HIDDEN_EXTENSIONS, SEARCH_TERMS } from './Extensions.constants'
 import InformationBox from '@/components/ui/InformationBox'
 import { NoSearchResults } from '@/components/ui/NoSearchResults'
 import { useDatabaseExtensionsQuery } from '@/data/database-extensions/database-extensions-query'
+import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { onSearchInputEscape } from '@/lib/keyboard'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 import { useShortcut } from '@/state/shortcuts/useShortcut'
 
-const extensionsRoute = getRouteApi('/project/$ref/database/extensions')
+const { useQueryState } = createQueryHooks('/project/$ref/database/extensions')
 
 export const Extensions = () => {
-  const filter = extensionsRoute.useSearch({ select: (search) => search.filter })
   const { data: project } = useSelectedProjectQuery()
-  const [filterString, setFilterString] = useState<string>('')
+  const [filterString = '', setFilter] = useQueryState('filter')
+
+  const setFilterString = useCallback((value: string) => setFilter(value || undefined), [setFilter])
   const searchInputRef = useRef<HTMLInputElement>(null)
 
   useShortcut(
@@ -62,10 +63,6 @@ export const Extensions = () => {
   const { can: canUpdateExtensions, isSuccess: isPermissionsLoaded } = useAsyncCheckPermissionsV2(
     FGA_PERMISSIONS.PROJECT.DATABASE_WRITE
   )
-
-  useEffect(() => {
-    if (filter !== undefined) setFilterString(filter)
-  }, [filter])
 
   return (
     <>

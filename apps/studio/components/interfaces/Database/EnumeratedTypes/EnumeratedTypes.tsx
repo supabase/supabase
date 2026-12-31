@@ -1,5 +1,5 @@
 import { Edit2Icon, MoreVerticalIcon, SearchIcon, TrashIcon } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import {
   Button,
@@ -44,7 +44,6 @@ const { useQueryStates } = createQueryHooks('/project/$ref/database/types')
 
 export const EnumeratedTypes = () => {
   const { data: project } = useSelectedProjectQuery()
-  const [search, setSearch] = useState('')
   const [schemaSelectorOpen, setSchemaSelectorOpen] = useState(false)
   const searchInputRef = useRef<HTMLInputElement>(null)
   const { selectedSchema, setSelectedSchema } = useQuerySchemaState()
@@ -72,9 +71,21 @@ export const EnumeratedTypes = () => {
   })
 
   const [
-    { new: isCreatingType, edit: selectedTypeIdToEdit, delete: selectedTypeIdToDelete },
+    {
+      search = '',
+      new: isCreatingType,
+      edit: selectedTypeIdToEdit,
+      delete: selectedTypeIdToDelete,
+    },
     setTypeQuery,
-  ] = useQueryStates(['new', 'edit', 'delete'])
+  ] = useQueryStates(['search', 'new', 'edit', 'delete'])
+
+  const setSearch = useCallback(
+    (value: string) => {
+      void setTypeQuery({ search: value || undefined })
+    },
+    [setTypeQuery]
+  )
   const showCreateTypePanel = isCreatingType === true
   const typeToEdit = data?.find((type) => type.id.toString() === selectedTypeIdToEdit)
   const typeToDelete = data?.find((type) => type.id.toString() === selectedTypeIdToDelete)

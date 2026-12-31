@@ -167,12 +167,13 @@ export const Indexes = () => {
                 />
               </Shortcut>
             )}
+
             <Input
               ref={searchInputRef}
               size="tiny"
               value={search}
               icon={<SearchIcon />}
-              className="w-full lg:w-52"
+              containerClassName="w-full lg:w-52"
               placeholder="Search for an index"
               onChange={(e) => setSearch(e.target.value)}
               onClear={() => setSearch('')}
@@ -204,7 +205,7 @@ export const Indexes = () => {
           {isLoadingIndexes && <GenericSkeletonLoader />}
 
           {isErrorIndexes && (
-            <AlertError error={indexesError as any} subject="Failed to retrieve database indexes" />
+            <AlertError error={indexesError} subject="Failed to retrieve database indexes" />
           )}
 
           {isSuccessIndexes && (
