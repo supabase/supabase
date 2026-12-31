@@ -1,3 +1,4 @@
+import { useSearch } from '@tanstack/react-router'
 import { LOCAL_STORAGE_KEYS } from 'common'
 import { useCallback, useMemo } from 'react'
 
@@ -6,6 +7,7 @@ import {
   CONNECT_FRAMEWORK_VARIANT_KEYS,
   CONNECT_TABS,
   CONNECTION_STRING_METHODS,
+  DATABASE_CONNECTION_TYPES,
   MCP_CLIENT_KEYS,
   WAREHOUSE_QUERY_ENGINES,
 } from './Connect.constants'
@@ -14,15 +16,16 @@ import { useLocalStorage } from '@/hooks/misc/useLocalStorage'
 
 const { useQueryStates } = createQueryHooks()
 
-const CONNECT_PARAM_KEYS = [
+const CONNECT_QUERY_KEYS = [
   'connectTab',
   'framework',
   'using',
   'method',
-  'type',
   'mcpClient',
   'warehouseQueryEngine',
 ] as const
+
+const CONNECT_PARAM_KEYS = [...CONNECT_QUERY_KEYS, 'type'] as const
 
 type ConnectParamKey = (typeof CONNECT_PARAM_KEYS)[number]
 export type ConnectSheetPrefs = Partial<Record<ConnectParamKey, string>>
@@ -43,7 +46,11 @@ function matchOption<T extends string>(
  * the URL only when hydrating from storage on open.
  */
 export function useConnectSheetParams() {
-  const [query, setQuery] = useQueryStates(['showConnect', ...CONNECT_PARAM_KEYS])
+  const type = useSearch({ strict: false, select: (s) => s.type })
+  // Marketplace uses `type` for its own filter. Keep existing connection links working.
+  const typeKey =
+    type && !DATABASE_CONNECTION_TYPES.some(({ id }) => id === type) ? 'connectType' : 'type'
+  const [query, setQuery] = useQueryStates(['showConnect', ...CONNECT_QUERY_KEYS, typeKey])
   const showConnect = query.showConnect === true
   const setShowConnect = useCallback(
     (open: boolean) => setQuery(open ? { showConnect: true } : null),
@@ -57,11 +64,11 @@ export function useConnectSheetParams() {
       framework: query.framework ?? null,
       using: query.using ?? null,
       method: query.method ?? null,
-      type: query.type ?? null,
+      type: query[typeKey] ?? null,
       mcpClient: query.mcpClient ?? null,
       warehouseQueryEngine: query.warehouseQueryEngine ?? null,
     }),
-    [query]
+    [query, typeKey]
   )
 
   const [storedPrefs, setStoredPrefs] = useLocalStorage<ConnectSheetPrefs>(
@@ -85,7 +92,7 @@ export function useConnectSheetParams() {
         patch.method = matchOption(CONNECTION_STRING_METHODS, updates.method)
       }
       if ('type' in updates) {
-        patch.type = updates.type ?? undefined
+        patch[typeKey] = updates.type ?? undefined
       }
       if ('mcpClient' in updates) {
         patch.mcpClient = matchOption(MCP_CLIENT_KEYS, updates.mcpClient)
@@ -98,7 +105,7 @@ export function useConnectSheetParams() {
       }
       void setQuery(patch)
     },
-    [setQuery]
+    [setQuery, typeKey]
   )
 
   const setConnectParams = useCallback(

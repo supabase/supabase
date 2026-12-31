@@ -102,8 +102,50 @@ describe('useConnectSheetParams', () => {
     expect(result.current.storedPrefs).toEqual({ connectTab: 'framework', framework: 'nextjs' })
   })
 
-  test('drops invalid enum params while preserving child-route type and source params', () => {
-    const { result } = customRenderHook(useConnectSheetParams, {
+  test('keeps the integration type filter when closing Connect', async () => {
+    const initialUrl = '/project/default/integrations?type=oauth&source=Official#marketplace'
+    const { result, router } = customRenderHook(useConnectSheetParams, {
+      initialUrl,
+      searchValidator: connectSearchSchema,
+    })
+
+    await act(() => result.current.setShowConnect(true))
+    expect(result.current.showConnect).toBe(true)
+    await act(() => result.current.setShowConnect(false))
+
+    expect(router.history.location.href).toBe(initialUrl)
+  })
+
+  test('keeps the integration filter separate from the connection type', async () => {
+    const initialUrl = '/project/default/integrations?type=wrapper'
+    const { result, router } = customRenderHook(useConnectSheetParams, {
+      initialUrl,
+      searchValidator: connectSearchSchema,
+    })
+
+    await act(() => result.current.setShowConnect(true))
+    act(() => result.current.setConnectParams({ connectTab: 'direct', type: 'psql' }))
+    await waitFor(() => expect(result.current.params.type).toBe('psql'))
+    expect(router.state.location.search).toMatchObject({ type: 'wrapper', connectType: 'psql' })
+
+    await act(() => result.current.setShowConnect(false))
+    expect(router.history.location.href).toBe(initialUrl)
+    expect(result.current.storedPrefs.type).toBe('psql')
+  })
+
+  test('clears a connection type from an existing Connect link', async () => {
+    const { result, router } = customRenderHook(useConnectSheetParams, {
+      initialUrl: '/project/default?showConnect=true&connectTab=direct&type=uri',
+      searchValidator: connectSearchSchema,
+    })
+
+    expect(result.current.params.type).toBe('uri')
+    await act(() => result.current.setShowConnect(false))
+    expect(router.history.location.href).toBe('/project/default')
+  })
+
+  test('drops invalid enum params without treating child-route filters as Connect options', () => {
+    const { result, router } = customRenderHook(useConnectSheetParams, {
       initialUrl:
         '/project/default/integrations?connectTab=bogus&framework=unknown&using=bad&method=invalid&mcpClient=nope&warehouseQueryEngine=trino&type=oauth&source=Official',
       searchValidator: connectSearchSchema,
@@ -114,10 +156,11 @@ describe('useConnectSheetParams', () => {
       framework: null,
       using: null,
       method: null,
-      type: 'oauth',
+      type: null,
       mcpClient: null,
       warehouseQueryEngine: null,
     })
+    expect(router.state.location.search).toMatchObject({ type: 'oauth', source: 'Official' })
   })
 
   test('normalizes invalid enum writes to undefined without dropping valid sibling params', async () => {
