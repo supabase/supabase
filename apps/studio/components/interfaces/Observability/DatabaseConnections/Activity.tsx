@@ -7,7 +7,11 @@ import { ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
 import { ReportsSelectFilter } from '../../Reports/v2/ReportsSelectFilter'
 import { GroupedActivityRow } from './ActivityRow'
 import { filterActivities } from './DatabaseConnections.utils'
-import { DEFAULT_ROLES_FILTER, useActivityFilters } from './useActivityFilters'
+import {
+  DEFAULT_ROLES_FILTER,
+  EMPTY_ACTIVITY_FILTERS,
+  useActivityFilters,
+} from './useActivityFilters'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { useDatabaseRolesQuery } from '@/data/database-roles/database-roles-query'
 import { useDatabaseActivityQuery } from '@/data/database/activity-query'
@@ -56,9 +60,6 @@ export const Activity = ({ live }: ActivityProps) => {
   const matchesSearch = (activity: { query: string | null }) =>
     !searchFilter || (activity.query?.toLowerCase().includes(searchFilter.toLowerCase()) ?? false)
 
-  // Pids referenced in some other activity's blocked_by - i.e. they are blocking something
-  const blockingPids = new Set((data ?? []).flatMap((x) => x.blocked_by))
-
   const activities = data
     ? filterActivities(data, {
         search: searchFilter,
@@ -68,12 +69,12 @@ export const Activity = ({ live }: ActivityProps) => {
         view: viewFilter,
       })
     : undefined
-  const rootBlockers = (data ?? []).filter(
-    (x) =>
-      x.blocked_by.length === 0 &&
-      blockingPids.has(x.pid) &&
-      (rolesFilter.length === 0 || rolesFilter.includes(x.role_name))
-  )
+  const rootBlockers = filterActivities(data ?? [], { ...EMPTY_ACTIVITY_FILTERS, view: 'blockers' })
+  // The Roles menu must still count blockers outside the selected roles.
+  const optionActivities = viewFilter === 'blockers' ? rootBlockers : data
+  const rootBlockerCount = rootBlockers.filter(
+    (x) => rolesFilter.length === 0 || rolesFilter.includes(x.role_name)
+  ).length
 
   const stateOptions = [
     'Idle',
@@ -85,12 +86,11 @@ export const Activity = ({ live }: ActivityProps) => {
   ].map((x) => ({
     label: x,
     value: x.toLowerCase(),
-    quantity: data?.filter(
+    quantity: optionActivities?.filter(
       (y) =>
         y.state === x.toLowerCase() &&
         (rolesFilter.length === 0 || rolesFilter.includes(y.role_name)) &&
         (applicationsFilter.length === 0 || applicationsFilter.includes(y.application_name)) &&
-        (viewFilter !== 'blockers' || y.blocked_by.length > 0) &&
         matchesSearch(y)
     ).length,
   }))
@@ -100,14 +100,13 @@ export const Activity = ({ live }: ActivityProps) => {
     .map((x) => ({
       label: x,
       value: x,
-      quantity: data?.filter(
+      quantity: optionActivities?.filter(
         (y) =>
           y.application_name === x &&
           (rolesFilter.length === 0 || rolesFilter.includes(y.role_name)) &&
           (!statesFilter ||
             statesFilter.length === 0 ||
             (y.state !== null && statesFilter.includes(y.state))) &&
-          (viewFilter !== 'blockers' || y.blocked_by.length > 0) &&
           matchesSearch(y)
       ).length,
     }))
@@ -119,14 +118,13 @@ export const Activity = ({ live }: ActivityProps) => {
     .map((x) => ({
       label: x.name,
       value: x.name,
-      quantity: data?.filter(
+      quantity: optionActivities?.filter(
         (y) =>
           y.role_name === x.name &&
           (!statesFilter ||
             statesFilter.length === 0 ||
             (y.state !== null && statesFilter.includes(y.state))) &&
           (applicationsFilter.length === 0 || applicationsFilter.includes(y.application_name)) &&
-          (viewFilter !== 'blockers' || y.blocked_by.length > 0) &&
           matchesSearch(y)
       ).length,
     }))
@@ -202,7 +200,7 @@ export const Activity = ({ live }: ActivityProps) => {
         />
         <ButtonTooltip
           variant={viewFilter === 'blockers' ? 'default' : 'dashed'}
-          iconRight={rootBlockers.length > 0 ? <span>{rootBlockers.length}</span> : null}
+          iconRight={rootBlockerCount > 0 ? <span>{rootBlockerCount}</span> : null}
           onClick={() => {
             track('database_connections_blocker_view_clicked', {
               newState: viewFilter === 'blockers' ? 'disabled' : 'enabled',
