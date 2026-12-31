@@ -16,6 +16,7 @@ import { searchBoolean, searchEnum, searchString } from '@/lib/search-params'
 const ProjectSearchSchema = z.object({
   showConnect: searchBoolean(),
   connectTab: searchEnum(CONNECT_TABS),
+  connectType: searchString(),
   framework: searchEnum(CONNECT_FRAMEWORK_KEYS),
   using: searchEnum(CONNECT_FRAMEWORK_VARIANT_KEYS),
   method: searchEnum(CONNECTION_STRING_METHODS),
