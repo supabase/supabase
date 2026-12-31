@@ -10,11 +10,14 @@ import { useMobileSheet } from './MobileSheetContext'
 import { OrgSelector } from './OrgSelector'
 import { ConnectButton } from '@/components/interfaces/ConnectButton/ConnectButton'
 import { LocalDropdown } from '@/components/interfaces/LocalDropdown'
+import { NoticeBadge } from '@/components/interfaces/Notices/NoticeBadge'
 import { SidebarContent } from '@/components/interfaces/Sidebar'
 import { UserDropdown } from '@/components/interfaces/UserDropdown'
 import { FloatingMobileToolbar } from '@/components/layouts/Navigation/FloatingMobileToolbar/FloatingMobileToolbar'
 import { DynamicLink } from '@/components/ui/DynamicLink'
 import { useOrganizationsQuery } from '@/data/organizations/organizations-query'
+import { useOptionalOrganizationSlug, useOptionalProjectRef } from '@/hooks/misc/routeParams'
+import { useOrganizationRestrictions } from '@/hooks/misc/useOrganizationRestrictions'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { IS_PLATFORM } from '@/lib/constants'
 
@@ -32,6 +35,10 @@ export const MobileNavigationBar = ({
   const isProjectScope = !!projectRef
   const showOrgSelection = slug || isLoadingOrganizations || (selectedOrganization && projectRef)
   const { openMenu } = useMobileSheet()
+  const { warnings: notices } = useOrganizationRestrictions()
+  // the support page has its organization in the search string, and its banners show the notices
+  const pathRef = useOptionalProjectRef()
+  const pathSlug = useOptionalOrganizationSlug()
 
   return (
     <div className="w-full flex flex-row md:hidden">
@@ -65,6 +72,9 @@ export const MobileNavigationBar = ({
           ) : (
             <HomeIcon className="ml-1" />
           )}
+          {selectedOrganization && (pathRef || pathSlug) && notices.length > 0 ? (
+            <NoticeBadge notices={notices} label={`${selectedOrganization.plan.name} plan`} />
+          ) : null}
         </div>
         <div className="flex shrink-0 gap-2">
           {IS_PLATFORM ? <UserDropdown /> : <LocalDropdown />}
