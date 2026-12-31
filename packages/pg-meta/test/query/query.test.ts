@@ -721,6 +721,16 @@ describe('End-to-end query chaining', () => {
     )
   })
 
+  test('match uses is null for null but keeps equality for the string null', () => {
+    const sql = new Query()
+      .from('users', 'public')
+      .select()
+      .match({ deleted_at: null, status: 'null' })
+      .toSql()
+
+    expect(sql).toBe("select * from public.users where deleted_at is null and status = 'null';")
+  })
+
   test('should correctly build a select query with match criteria', () => {
     const query = new Query()
     const sql = query
