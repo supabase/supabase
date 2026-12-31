@@ -90,12 +90,9 @@ export const QueryResultChart = ({ chart, result }: QueryResultChartProps) => {
   )
   const resultToRender = cumulative ? cumulativeResults : chartRows
 
-  const yAxisWidth = Math.max(
-    36,
-    ...seriesKeys.map((key) =>
-      computeYAxisWidth(resultToRender, key, { isLogScale: effectiveScale === 'log' })
-    )
-  )
+  const yAxisWidth = computeYAxisWidth(resultToRender, seriesKeys, {
+    isLogScale: effectiveScale === 'log',
+  })
 
   const yAxisProps = {
     ...(show_labels ? { width: yAxisWidth } : {}),

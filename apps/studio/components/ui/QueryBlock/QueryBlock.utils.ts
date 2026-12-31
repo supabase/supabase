@@ -34,7 +34,7 @@ export const formatYAxisTick = (value: number): string => {
 
 export const computeYAxisWidth = (
   data: readonly Record<string, unknown>[],
-  key: string,
+  keys: string | readonly string[],
   {
     isLogScale = false,
     isPercentage = false,
@@ -43,16 +43,19 @@ export const computeYAxisWidth = (
   if (isLogScale) return 52
   if (isPercentage) return Math.max(36, (3 + 1) * 8) // max tick is "100"
 
+  const seriesKeys = typeof keys === 'string' ? [keys] : keys
   let min = 0
   let max = -Infinity
   let longest = 0
   for (const row of data) {
-    const value = Number(row[key])
-    if (!Number.isFinite(value)) continue
+    for (const key of seriesKeys) {
+      const value = Number(row[key])
+      if (!Number.isFinite(value)) continue
 
-    min = Math.min(min, value)
-    max = Math.max(max, value)
-    longest = Math.max(longest, formatYAxisTick(value).length)
+      min = Math.min(min, value)
+      max = Math.max(max, value)
+      longest = Math.max(longest, formatYAxisTick(value).length)
+    }
   }
 
   // Match Recharts' default [0, 'auto'] domain and five ticks, including labels between rows.

@@ -106,6 +106,15 @@ describe('computeYAxisWidth', () => {
     expect(computeYAxisWidth(values.map(row), 'val')).toBe(width)
   })
 
+  it('reserves space for -28.5K on the shared axis of two series', () => {
+    const data = [
+      { losses: -28_000, gains: 0 },
+      { losses: 0, gains: 1_100 },
+    ]
+
+    expect(computeYAxisWidth(data, ['losses', 'gains'])).toBe(56)
+  })
+
   it('keeps the data label when the tick step underflows to zero', () => {
     expect(computeYAxisWidth([row(Number.MIN_VALUE)], 'val')).toBe(56)
   })
