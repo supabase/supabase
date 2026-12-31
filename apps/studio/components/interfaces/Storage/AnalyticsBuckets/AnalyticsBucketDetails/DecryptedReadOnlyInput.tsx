@@ -1,5 +1,4 @@
 import { Link } from '@tanstack/react-router'
-import { useParams } from 'common'
 import { ExternalLinkIcon, EyeIcon, EyeOffIcon, LoaderIcon } from 'lucide-react'
 import { useState } from 'react'
 import { Button, CardContent, Tooltip, TooltipContent, TooltipTrigger } from 'ui'
@@ -7,6 +6,7 @@ import { Input } from 'ui-patterns/DataInputs/Input'
 import { FormItemLayout } from 'ui-patterns/form/FormItemLayout/FormItemLayout'
 
 import { useVaultSecretDecryptedValueQuery } from '@/data/vault/vault-secret-decrypted-value-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 
 export const DecryptedReadOnlyInput = ({
@@ -20,7 +20,7 @@ export const DecryptedReadOnlyInput = ({
   descriptionText: string
   label: string
 }) => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const { data: project } = useSelectedProjectQuery()
   const [showHidden, setShowHidden] = useState(false)
 
@@ -57,7 +57,7 @@ export const DecryptedReadOnlyInput = ({
                     target="_blank"
                     rel="noreferrer noopener"
                     to="/project/$ref/integrations/$id/$pageId"
-                    params={{ ref: ref ?? '_', id: 'vault', pageId: 'secrets' }}
+                    params={{ ref, id: 'vault', pageId: 'secrets' }}
                     search={{ search: value }}
                   >
                     <ExternalLinkIcon

@@ -1,4 +1,3 @@
-import { useParams } from 'common'
 import { AnimatePresence } from 'motion/react'
 import { useEffect, useRef } from 'react'
 import type { UseFormReturn } from 'react-hook-form'
@@ -23,6 +22,7 @@ import { AlertError } from '@/components/ui/AlertError'
 import { DynamicLink } from '@/components/ui/DynamicLink'
 import { FormSectionCollapse } from '@/components/ui/FormSectionCollapse'
 import { InlineLink } from '@/components/ui/InlineLink'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { DOCS_URL } from '@/lib/constants'
 
 const toFieldValue = (rawInput: string): '' | number => {
@@ -85,7 +85,7 @@ export const LifecyclePolicySection = ({
   error,
   bucketName,
 }: LifecyclePolicySectionProps) => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const rulesHref = getRulesHref(ref, bucketName)
   const { control, setValue } = form
   const hasNoPolicy = !hasDays && !hasVersions

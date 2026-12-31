@@ -1,5 +1,4 @@
 import { Link, useNavigate } from '@tanstack/react-router'
-import { useParams } from 'common'
 import { Badge, Menu } from 'ui'
 
 import { BUCKET_TYPES } from './Storage.constants'
@@ -10,6 +9,7 @@ import {
   useIsAnalyticsBucketsEnabled,
   useIsVectorBucketsEnabled,
 } from '@/data/config/project-storage-config-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useDeploymentMode } from '@/hooks/misc/useDeploymentMode'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { navigateToUrl } from '@/lib/navigation'
@@ -24,7 +24,7 @@ const BUCKET_TYPE_SHORTCUTS: Record<keyof typeof BUCKET_TYPES, ShortcutId> = {
 
 export const StorageMenuV2 = () => {
   const navigate = useNavigate()
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const page = useStorageV2Page()
 
   const { isCli, isPlatform } = useDeploymentMode()
@@ -102,7 +102,7 @@ export const StorageMenuV2 = () => {
                 side="right"
                 delayDuration={1000}
               >
-                <Link to="/project/$ref/storage/s3" params={{ ref: ref ?? '_' }}>
+                <Link to="/project/$ref/storage/s3" params={{ ref }}>
                   <Menu.Item rounded active={page === 's3'}>
                     <p className="truncate">S3</p>
                   </Menu.Item>
@@ -114,7 +114,7 @@ export const StorageMenuV2 = () => {
                 side="right"
                 delayDuration={1000}
               >
-                <Link to="/project/$ref/storage/signing-keys" params={{ ref: ref ?? '_' }}>
+                <Link to="/project/$ref/storage/signing-keys" params={{ ref }}>
                   <Menu.Item rounded active={page === 'signing-keys'}>
                     <p className="truncate">URL signing keys</p>
                   </Menu.Item>

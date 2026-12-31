@@ -1,5 +1,4 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useParams } from 'common'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import {
@@ -29,11 +28,12 @@ import { getKeys, revealedApiKeysQueryOptions } from '@/data/api-keys/api-keys-q
 import { fdwKeys } from '@/data/fdw/keys'
 import { vaultSecretsKeys } from '@/data/vault/keys'
 import { useVaultSecretUpdateMutation } from '@/data/vault/vault-secret-update-mutation'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { useGrant } from '@/lib/grants'
 
 export const UpdateCatalogTokenDialog = ({ vaultTokenId }: { vaultTokenId?: string }) => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const queryClient = useQueryClient()
   const { data: project } = useSelectedProjectQuery()
   const apiKeysGrant = useGrant(

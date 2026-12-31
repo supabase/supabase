@@ -1,5 +1,4 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useParams } from 'common'
 import { useEffect } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -29,6 +28,7 @@ import {
   urlRegex,
 } from '../Auth.constants'
 import { useAuthConfigUpdateMutation } from '@/data/auth/auth-config-update-mutation'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 
 const MAX_URLS_LENGTH = 2 * 1024
 
@@ -89,7 +89,7 @@ const createRedirectUrlsSchema = (normalizedAllowList: string[]) => {
 }
 
 export const AddNewURLModal = ({ visible, allowList, onClose }: AddNewURLModalProps) => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const { mutate: updateAuthConfig, isPending: isUpdatingConfig } = useAuthConfigUpdateMutation()
   const normalizedAllowList = parseRedirectUrls(allowList.join(','))
   const formSchema = createRedirectUrlsSchema(normalizedAllowList)
@@ -113,7 +113,7 @@ export const AddNewURLModal = ({ visible, allowList, onClose }: AddNewURLModalPr
     }
 
     updateAuthConfig(
-      { projectRef: ref!, config: { URI_ALLOW_LIST: payloadString } },
+      { projectRef: ref, config: { URI_ALLOW_LIST: payloadString } },
       {
         onError: (error) => {
           toast.error(`Failed to add URL(s): ${error?.message}`)

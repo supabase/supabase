@@ -1,10 +1,10 @@
 import type { CustomOAuthProvider } from '@supabase/auth-js'
-import { useParams } from 'common'
 import { toast } from 'sonner'
 import ConfirmationModal from 'ui-patterns/Dialogs/ConfirmationModal'
 
 import { useProjectApiUrl } from '@/data/config/project-endpoint-query'
 import { useOAuthCustomProviderUpdateMutation } from '@/data/oauth-custom-providers/oauth-custom-provider-update-mutation'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 
 interface DisableCustomProviderModalProps {
   visible: boolean
@@ -17,7 +17,7 @@ export const DisableCustomProviderModal = ({
   selectedProvider,
   onClose,
 }: DisableCustomProviderModalProps) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const { hostEndpoint: clientEndpoint } = useProjectApiUrl({ projectRef })
   const { mutate, isPending } = useOAuthCustomProviderUpdateMutation({
     onSuccess: () => {

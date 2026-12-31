@@ -1,5 +1,4 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useParams } from 'common'
 import { SubmitHandler, useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 import {
@@ -22,6 +21,7 @@ import * as z from 'zod'
 import { isValidOidcIssuerUrl } from './ThirdPartyAuthForm.utils'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { useCreateThirdPartyAuthIntegrationMutation } from '@/data/third-party-auth/integration-create-mutation'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { getWriteGrantToastMessage, getWriteGrantTooltip, useGrant } from '@/lib/grants'
 
 interface CreateCustomOidcIntegrationDialogProps {
@@ -46,7 +46,7 @@ export const CreateCustomOidcIntegrationDialog = ({
   visible,
   onClose,
 }: CreateCustomOidcIntegrationDialogProps) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const createGrant = useGrant('POST /v1/projects/{ref}/config/auth/third-party-auth', {
     projectRef,
   })
@@ -76,7 +76,7 @@ export const CreateCustomOidcIntegrationDialog = ({
       return
     }
     createAuthIntegration({
-      projectRef: projectRef!,
+      projectRef,
       grant: createGrant.grant,
       oidcIssuerUrl: values.issuerUrl,
     })

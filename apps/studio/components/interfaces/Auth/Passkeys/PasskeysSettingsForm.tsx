@@ -1,5 +1,4 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useParams } from 'common'
 import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 import {
@@ -24,6 +23,7 @@ import { NoPermission } from '@/components/ui/NoPermission'
 import type { components } from '@/data/api'
 import { useAuthConfigQuery } from '@/data/auth/auth-config-query'
 import { useAuthConfigUpdateMutation } from '@/data/auth/auth-config-update-mutation'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { DOCS_URL } from '@/lib/constants'
@@ -141,7 +141,7 @@ function buildPasskeysFormValues(
 }
 
 export const PasskeysSettingsForm = () => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const { data: project } = useSelectedProjectQuery()
 
   const {
@@ -184,8 +184,6 @@ export const PasskeysSettingsForm = () => {
   })
 
   const onSubmit = (values: PasskeysSettings) => {
-    if (!projectRef) return
-
     const payload: Record<string, string | boolean | null> = {
       PASSKEY_ENABLED: values.PASSKEY_ENABLED,
       WEBAUTHN_RP_ID: values.WEBAUTHN_RP_ID.trim() || null,

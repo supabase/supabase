@@ -1,6 +1,5 @@
 import { faker } from '@faker-js/faker'
-import { createRootRoute, createRoute } from '@tanstack/react-router'
-import { fireEvent, screen, waitFor } from '@testing-library/dom'
+import { screen, waitFor } from '@testing-library/dom'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -8,25 +7,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { DeleteBucketModal } from './DeleteBucketModal'
 import { ProjectContextProvider } from '@/components/layouts/ProjectLayout/ProjectContext'
 import { Bucket } from '@/data/storage/buckets-query'
-import { createTestRouter, customRender } from '@/tests/lib/custom-render'
+import { customRender } from '@/tests/lib/custom-render'
 import { addAPIMock } from '@/tests/lib/msw'
-
-// Use the real `useParams` (backed by the TanStack test router) instead of the global stub, so the
-// modal sees the `bucketId` of the current URL.
-vi.mock('common', async (importOriginal) => importOriginal<typeof import('common')>())
-
-const createStorageRouter = (initialUrl: string) => {
-  const rootRoute = createRootRoute()
-  const filesRoute = createRoute({
-    getParentRoute: () => rootRoute,
-    path: '/project/$ref/storage/files',
-  })
-  const bucketRoute = createRoute({
-    getParentRoute: () => rootRoute,
-    path: '/project/$ref/storage/files/buckets/$bucketId',
-  })
-  return createTestRouter(initialUrl, rootRoute.addChildren([filesRoute, bucketRoute]))
-}
 
 const bucket: Bucket = {
   id: 'test',
@@ -125,38 +107,36 @@ describe(`DeleteBucketModal`, () => {
     })
   })
 
-  it(`renders a confirmation dialog`, async () => {
+  const bucketUrl = `/project/default/storage/files/buckets/${bucket.id}`
+
+  const openDialog = async () => {
+    const user = userEvent.setup()
     const onClose = vi.fn()
     const { router } = customRender(<Page onClose={onClose} />, {
-      router: createStorageRouter(`/project/default/storage/files`),
+      initialUrl: bucketUrl,
+      routeId: '/project/$ref/storage/files/buckets/$bucketId',
     })
 
-    const openButton = screen.getByRole(`button`, { name: `Open` })
-    await userEvent.click(openButton)
-    await screen.findByRole(`dialog`)
+    await user.click(screen.getByRole('button', { name: 'Open' }))
+    await screen.findByRole('dialog')
+    return { user, onClose, router }
+  }
 
-    const input = screen.getByPlaceholderText(`Type bucket name`)
-    await userEvent.type(input, `test`)
+  it('renders the confirmation dialog and stays on the bucket when canceled', async () => {
+    const { user, onClose, router } = await openDialog()
 
-    const confirmButton = screen.getByRole(`button`, { name: `Delete bucket` })
-    fireEvent.click(confirmButton)
+    await user.click(screen.getByRole('button', { name: 'Close' }))
 
-    await waitFor(() => expect(onClose).toHaveBeenCalledOnce())
-    expect(router.state.location.href).toStrictEqual(`/project/default/storage/files`)
+    expect(onClose).toHaveBeenCalledOnce()
+    expect(router.state.location.href).toBe(bucketUrl)
   })
 
   it(`navigates from the deleted bucket's page to the buckets list`, async () => {
-    const bucketUrl = `/project/default/storage/files/buckets/${bucket.id}?action=delete`
-    const onClose = vi.fn()
-    const { router } = customRender(<Page onClose={onClose} />, {
-      router: createStorageRouter(bucketUrl),
-    })
+    const { user, onClose, router } = await openDialog()
 
-    await userEvent.click(screen.getByRole(`button`, { name: `Open` }))
-    await screen.findByRole(`dialog`)
-
-    await userEvent.type(screen.getByPlaceholderText(`Type bucket name`), bucket.id)
-    fireEvent.click(screen.getByRole(`button`, { name: `Delete bucket` }))
+    await user.click(screen.getByPlaceholderText('Type bucket name'))
+    await user.paste(bucket.id)
+    await user.click(screen.getByRole('button', { name: 'Delete bucket' }))
 
     await waitFor(() =>
       expect(router.state.location.href).toStrictEqual(`/project/default/storage/files`)

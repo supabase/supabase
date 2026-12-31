@@ -1,4 +1,3 @@
-import { useParams } from 'common'
 import { toast } from 'sonner'
 import {
   Button,
@@ -15,6 +14,7 @@ import { Admonition } from 'ui-patterns/Admonition'
 import { hasVersioningHistory } from '@/components/interfaces/Storage/StorageVersioning.constants'
 import { useBucketEmptyMutation } from '@/data/storage/bucket-empty-mutation'
 import type { Bucket } from '@/data/storage/buckets-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useStorageExplorerStateSnapshot } from '@/state/storage-explorer'
 
 export interface EmptyBucketModalProps {
@@ -24,7 +24,7 @@ export interface EmptyBucketModalProps {
 }
 
 export const EmptyBucketModal = ({ visible, bucket, onClose }: EmptyBucketModalProps) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const { fetchFolderContents } = useStorageExplorerStateSnapshot()
   // Not gated on the feature preview: the retained data is destroyed either way, so the
   // warning has to reflect the bucket rather than what the dashboard happens to be showing.
@@ -45,7 +45,6 @@ export const EmptyBucketModal = ({ visible, bucket, onClose }: EmptyBucketModalP
   })
 
   const onEmptyBucket = async () => {
-    if (!projectRef) return console.error('Project ref is required')
     if (!bucket) return console.error('No bucket is selected')
     emptyBucket({ projectRef, id: bucket.id })
   }

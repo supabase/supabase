@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { getRouteApi } from '@tanstack/react-router'
 import { useEffect } from 'react'
 import { toast } from 'sonner'
 import { ConfirmationModal } from 'ui-patterns/Dialogs/ConfirmationModal'
@@ -10,10 +10,11 @@ import { useVectorBucketsIndexesQuery } from '@/data/storage/vector-buckets-inde
 import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 
-const { useQueryState } = createQueryHooks('/project/$ref/storage/vectors/buckets/$bucketId')
+const vectorBucketRouteApi = getRouteApi('/project/$ref/storage/vectors/buckets/$bucketId')
+const { useQueryState } = createQueryHooks(vectorBucketRouteApi.id)
 
 export const DeleteVectorTableModal = () => {
-  const { ref: projectRef, bucketId } = useParams()
+  const { ref: projectRef, bucketId } = vectorBucketRouteApi.useParams()
   const { data: project } = useSelectedProjectQuery()
 
   const [selectedTableIdToDeleteParam, setSelectedTableIdToDelete] = useQueryState('deleteTable', {

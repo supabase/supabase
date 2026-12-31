@@ -1,4 +1,3 @@
-import { useParams } from 'common'
 import { FilesBucket as FilesBucketIcon } from 'icons'
 import { noop } from 'lodash'
 import { forwardRef, type CSSProperties } from 'react'
@@ -25,6 +24,7 @@ import type { Policy } from '@/components/interfaces/Database/Policies/PolicyTab
 import { BucketVersioningPill } from '@/components/interfaces/Storage/BucketVersioningPill'
 import { PUBLIC_BUCKET_TOOLTIP } from '@/components/interfaces/Storage/Storage.constants'
 import { Bucket } from '@/data/storage/buckets-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 
 interface StoragePoliciesBucketRowProps {
   table: string
@@ -51,7 +51,7 @@ export const StoragePoliciesBucketRow = forwardRef<HTMLDivElement, StoragePolici
     },
     ref
   ) => {
-    const { ref: projectRef } = useParams()
+    const projectRef = useProjectRef()
 
     return (
       <Card ref={ref} style={style}>
@@ -107,9 +107,7 @@ export const StoragePoliciesBucketRow = forwardRef<HTMLDivElement, StoragePolici
             </Table>
           </CardContent>
         )}
-        {bucket !== undefined && projectRef !== undefined && (
-          <BucketLifecycleRules projectRef={projectRef} bucket={bucket} />
-        )}
+        {bucket !== undefined && <BucketLifecycleRules projectRef={projectRef} bucket={bucket} />}
       </Card>
     )
   }

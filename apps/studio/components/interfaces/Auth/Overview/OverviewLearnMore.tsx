@@ -1,4 +1,3 @@
-import { useParams } from 'common'
 import { Logs } from 'icons'
 import { BookOpenIcon } from 'lucide-react'
 import { useTheme } from 'next-themes'
@@ -15,13 +14,14 @@ import {
 
 import { SIDEBAR_KEYS } from '@/components/layouts/ProjectLayout/LayoutSidebar/LayoutSidebarProvider'
 import { DynamicLink } from '@/components/ui/DynamicLink'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { BASE_PATH, DOCS_URL } from '@/lib/constants'
 import { useAiAssistantStateSnapshot } from '@/state/ai-assistant-state'
 import { useSidebarManagerSnapshot } from '@/state/sidebar-manager-state'
 
 export const OverviewLearnMore = () => {
   const [isMounted, setIsMounted] = useState(false)
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const aiSnap = useAiAssistantStateSnapshot()
   const { openSidebar } = useSidebarManagerSnapshot()
   const { resolvedTheme } = useTheme()

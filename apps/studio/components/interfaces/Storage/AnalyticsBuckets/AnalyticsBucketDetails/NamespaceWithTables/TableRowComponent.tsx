@@ -1,5 +1,4 @@
-import { Link } from '@tanstack/react-router'
-import { useParams } from 'common'
+import { Link, useParams } from '@tanstack/react-router'
 import { SqlEditor, TableEditor } from 'icons'
 import { MoreVerticalIcon, Table2Icon, TrashIcon } from 'lucide-react'
 import { useState } from 'react'
@@ -33,7 +32,9 @@ interface TableRowComponentProps {
 }
 
 export const TableRowComponent = ({ table, schema, namespace }: TableRowComponentProps) => {
-  const { ref: projectRef, bucketId } = useParams()
+  const { ref: projectRef, bucketId } = useParams({
+    from: '/project/$ref/storage/analytics/buckets/$bucketId',
+  })
   const { data: project } = useSelectedProjectQuery()
 
   const [showRemoveTableModal, setShowRemoveTableModal] = useState(false)
@@ -146,7 +147,7 @@ export const TableRowComponent = ({ table, schema, namespace }: TableRowComponen
                 <DropdownMenuItem asChild className="flex items-center gap-x-2">
                   <Link
                     to="/project/$ref/sql/$id"
-                    params={{ ref: projectRef ?? '_', id: 'new' }}
+                    params={{ ref: projectRef, id: 'new' }}
                     search={{ content: `select * from ${schema}.${table.name};` }}
                   >
                     <SqlEditor size={12} className="text-foreground-lighter" />
@@ -156,7 +157,7 @@ export const TableRowComponent = ({ table, schema, namespace }: TableRowComponen
                 <DropdownMenuItem asChild className="flex items-center gap-x-2">
                   <Link
                     to="/project/$ref/editor/$id"
-                    params={{ ref: projectRef ?? '_', id: String(x.id) }}
+                    params={{ ref: projectRef, id: String(x.id) }}
                     search={{ schema: x.schema }}
                   >
                     <TableEditor size={12} className="text-foreground-lighter" />

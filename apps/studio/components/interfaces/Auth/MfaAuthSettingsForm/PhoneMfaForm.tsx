@@ -1,5 +1,4 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useParams } from 'common'
 import { useState } from 'react'
 import { SubmitHandler, useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -45,6 +44,7 @@ import { TaxDisclaimer } from '@/components/interfaces/Billing/TaxDisclaimer'
 import { UpgradeToPro } from '@/components/ui/UpgradeToPro'
 import { ProjectAuthConfigData } from '@/data/auth/auth-config-query'
 import { useAuthConfigUpdateMutation } from '@/data/auth/auth-config-update-mutation'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { preprocessEmptyNumberInput } from '@/lib/forms/zod-number-input'
 
 const phoneSchema = z.object({
@@ -75,7 +75,7 @@ export const PhoneMfaForm = ({
   promptProPlanUpgrade,
   isBranch,
 }: PhoneMfaFormProps) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const { mutate: updateAuthConfig, isPending: isUpdatingPhoneForm } = useAuthConfigUpdateMutation()
   const [isConfirmationModalVisible, setIsConfirmationModalVisible] = useState(false)
 
@@ -116,7 +116,7 @@ export const PhoneMfaForm = ({
     }
 
     updateAuthConfig(
-      { projectRef: projectRef!, config: payload },
+      { projectRef, config: payload },
       {
         onError: (error) => {
           toast.error(`Failed to update phone MFA settings: ${error?.message}`)

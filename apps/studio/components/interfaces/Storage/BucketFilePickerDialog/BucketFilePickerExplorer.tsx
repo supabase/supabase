@@ -1,4 +1,3 @@
-import { useParams } from 'common'
 import { cn } from 'ui'
 
 import { STORAGE_VIEWS } from '../Storage.constants'
@@ -8,10 +7,11 @@ import { BucketFilePickerHeader } from './BucketFilePickerHeader'
 import { BucketFilePickerHeaderSelection } from './BucketFilePickerHeaderSelection'
 import { PreviewPane } from './BucketFilePickerPreviewPane'
 import { useBucketFilePickerStateSnapshot } from './BucketFilePickerState'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 
 export function BucketFilePickerExplorer({ onSelect }: { onSelect: (value: string) => void }) {
-  const { ref: projectRef } = useParams()
-  const { view } = useStoragePreference(projectRef!)
+  const projectRef = useProjectRef()
+  const { view } = useStoragePreference(projectRef)
   const { selectedItems, columns } = useBucketFilePickerStateSnapshot()
 
   return (

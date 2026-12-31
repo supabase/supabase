@@ -1,5 +1,4 @@
 import { useNavigate } from '@tanstack/react-router'
-import { useParams } from 'common'
 import { toast } from 'sonner'
 
 import { getPolicyBucketNames } from '@/components/interfaces/Storage/Storage.utils'
@@ -9,6 +8,7 @@ import { useDatabasePoliciesQuery } from '@/data/database-policies/database-poli
 import { useDatabasePolicyDeleteMutation } from '@/data/database-policies/database-policy-delete-mutation'
 import { useBucketDeleteMutation } from '@/data/storage/bucket-delete-mutation'
 import { Bucket } from '@/data/storage/buckets-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { navigateToUrl } from '@/lib/navigation'
 
@@ -20,7 +20,7 @@ export interface DeleteBucketModalProps {
 
 export const DeleteBucketModal = ({ visible, bucket, onClose }: DeleteBucketModalProps) => {
   const navigate = useNavigate()
-  const { ref: projectRef, bucketId } = useParams()
+  const projectRef = useProjectRef()
   const { data: project } = useSelectedProjectQuery()
 
   const { data: policies } = useDatabasePoliciesQuery({
@@ -37,11 +37,7 @@ export const DeleteBucketModal = ({ visible, bucket, onClose }: DeleteBucketModa
       // policy cleanup below (which can be slow) doesn't hold the loading state or block
       // the success feedback.
       toast.success(`Successfully deleted bucket ${bucket.id}`)
-      if (bucketId) {
-        await navigateToUrl(navigate, `/project/${projectRef}/storage/files`)
-      } else {
-        onClose()
-      }
+      await navigateToUrl(navigate, `/project/${projectRef}/storage/files`)
 
       if (!project) return console.error('Project is required')
 
@@ -75,7 +71,6 @@ export const DeleteBucketModal = ({ visible, bucket, onClose }: DeleteBucketModa
   })
 
   const onConfirmDelete = async () => {
-    if (!projectRef) return console.error('Project ref is required')
     if (!bucket) return console.error('No bucket is selected')
     deleteBucket({ projectRef, id: bucket.id })
   }

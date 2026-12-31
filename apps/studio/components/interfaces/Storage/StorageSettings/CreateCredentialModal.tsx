@@ -1,5 +1,4 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useParams } from 'common'
 import { PlusIcon } from 'lucide-react'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
@@ -27,6 +26,7 @@ import { z } from 'zod'
 
 import { useProjectStorageConfigQuery } from '@/data/config/project-storage-config-query'
 import { useS3AccessKeyCreateMutation } from '@/data/storage/s3-access-key-create-mutation'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useIsProjectActive } from '@/hooks/misc/useSelectedProject'
 
@@ -36,7 +36,7 @@ interface CreateCredentialModalProps {
 }
 
 export const CreateCredentialModal = ({ visible, onOpenChange }: CreateCredentialModalProps) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const isProjectActive = useIsProjectActive()
   const [showSuccess, setShowSuccess] = useState(false)
 
