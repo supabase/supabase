@@ -1,7 +1,7 @@
 import { useParams } from 'common'
 import { ChevronLeftIcon, MenuIcon } from 'lucide-react'
 import { useState } from 'react'
-import { Badge, Button, cn } from 'ui'
+import { Button, cn } from 'ui'
 import { MobileSheetNav } from 'ui-patterns/MobileSheetNav'
 
 import { HomeIcon } from '../LayoutHeader/HomeIcon'
@@ -16,6 +16,7 @@ import { UserDropdown } from '@/components/interfaces/UserDropdown'
 import { FloatingMobileToolbar } from '@/components/layouts/Navigation/FloatingMobileToolbar/FloatingMobileToolbar'
 import { DynamicLink } from '@/components/ui/DynamicLink'
 import { useOrganizationsQuery } from '@/data/organizations/organizations-query'
+import { useOptionalOrganizationSlug, useOptionalProjectRef } from '@/hooks/misc/routeParams'
 import { useOrganizationRestrictions } from '@/hooks/misc/useOrganizationRestrictions'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { IS_PLATFORM } from '@/lib/constants'
@@ -35,6 +36,9 @@ export const MobileNavigationBar = ({
   const showOrgSelection = slug || isLoadingOrganizations || (selectedOrganization && projectRef)
   const { openMenu } = useMobileSheet()
   const { warnings: notices } = useOrganizationRestrictions()
+  // the support page has its organization in the search string, and its banners show the notices
+  const pathRef = useOptionalProjectRef()
+  const pathSlug = useOptionalOrganizationSlug()
 
   return (
     <div className="w-full flex flex-row md:hidden">
@@ -68,15 +72,8 @@ export const MobileNavigationBar = ({
           ) : (
             <HomeIcon className="ml-1" />
           )}
-          {selectedOrganization && notices.length > 0 ? (
-            <NoticeBadge notices={notices} label={`${selectedOrganization.plan.name} plan`}>
-              <DynamicLink
-                href={`/org/${selectedOrganization.slug}/billing`}
-                aria-label={`${selectedOrganization.plan.name} plan billing`}
-              >
-                <Badge variant="default">{selectedOrganization.plan.name}</Badge>
-              </DynamicLink>
-            </NoticeBadge>
+          {selectedOrganization && (pathRef || pathSlug) && notices.length > 0 ? (
+            <NoticeBadge notices={notices} label={`${selectedOrganization.plan.name} plan`} />
           ) : null}
         </div>
         <div className="flex shrink-0 gap-2">
