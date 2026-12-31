@@ -63,6 +63,28 @@ describe('NoticeBadge', () => {
     expect(screen.getByText('A fix is in progress.')).toBeVisible()
   })
 
+  it('moves the focus into the list when Enter follows the hover', async () => {
+    const trigger = renderBadge()
+    await userEvent.hover(trigger)
+    await screen.findByText('A fix is in progress.')
+    trigger.focus()
+
+    await userEvent.keyboard('{Enter}')
+    expect(screen.getByRole('dialog', { name: 'Active notices' })).toHaveFocus()
+
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(trigger).toHaveFocus())
+  })
+
+  it('opens with a tap and closes with the next one', async () => {
+    const trigger = renderBadge()
+    await userEvent.pointer({ target: trigger, keys: '[TouchA]' })
+    expect(await screen.findByText('A fix is in progress.')).toBeVisible()
+
+    await userEvent.pointer({ target: trigger, keys: '[TouchA]' })
+    await waitFor(() => expect(screen.queryByText('A fix is in progress.')).not.toBeInTheDocument())
+  })
+
   it('opens from the keyboard and gives the focus back on Escape', async () => {
     const trigger = renderBadge()
     trigger.focus()

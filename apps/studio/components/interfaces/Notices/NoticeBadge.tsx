@@ -30,6 +30,7 @@ export const NoticeBadge = ({ notices, label, children, className }: NoticeBadge
   const triggerRef = useRef<HTMLButtonElement>(null)
   const contentRef = useRef<HTMLDivElement>(null)
   const hasMovedFocus = useRef(false)
+  const isMouse = useRef(false)
   const shouldReduceMotion = useReducedMotion()
 
   const setOpenAfter = (open: boolean, delay: number) => {
@@ -38,18 +39,32 @@ export const NoticeBadge = ({ notices, label, children, className }: NoticeBadge
   }
   // a tap also sends these events, and it opens the list with its click
   const handlePointerEnter = (event: PointerEvent) => {
+    isMouse.current = event.pointerType === 'mouse'
     // a pointer that only crosses the header must not open the list
-    if (event.pointerType === 'mouse') setOpenAfter(true, 150)
+    if (isMouse.current) setOpenAfter(true, 150)
   }
   const handlePointerLeave = (event: PointerEvent) => {
     // the pointer needs this time to cross the gap between the badge and the list
     if (event.pointerType === 'mouse') setOpenAfter(false, 300)
   }
-  // the hover opened the list already, so a click must not close it
-  const handleTriggerClick = (event: MouseEvent) => {
-    if (isOpen) event.preventDefault()
+  const handleOpenChange = (open: boolean) => {
+    // a hover that still waits must not open the list again
+    window.clearTimeout(hoverTimer.current)
+    setIsOpen(open)
   }
-  const handleAction = () => setIsOpen(false)
+  const handleTriggerClick = (event: MouseEvent) => {
+    if (!isOpen) return
+    // a key press sends a click with no detail
+    const isKeyboard = event.detail === 0
+    if (isKeyboard && !hasMovedFocus.current) {
+      event.preventDefault()
+      hasMovedFocus.current = true
+      contentRef.current?.focus()
+    }
+    // the hover opened the list already, so a mouse click must not close it
+    if (!isKeyboard && isMouse.current) event.preventDefault()
+  }
+  const handleAction = () => handleOpenChange(false)
   const handleOpenAutoFocus = (event: Event) => {
     event.preventDefault()
     // a hover must not take the focus from the field in use
@@ -58,7 +73,10 @@ export const NoticeBadge = ({ notices, label, children, className }: NoticeBadge
     if (hasMovedFocus.current) contentRef.current?.focus()
   }
   const handleCloseAutoFocus = (event: Event) => {
-    if (!hasMovedFocus.current) event.preventDefault()
+    // radix does not give the focus back when the badge had it after a hover opened the list
+    event.preventDefault()
+    const isFocusLost = document.activeElement === document.body
+    if (hasMovedFocus.current && isFocusLost) triggerRef.current?.focus()
   }
   // the Dismiss button that has the focus is about to go
   const handleExitComplete = () => {
@@ -72,7 +90,7 @@ export const NoticeBadge = ({ notices, label, children, className }: NoticeBadge
     : 'rounded-md md:rounded-l-lg md:rounded-r-xl'
 
   return (
-    <Popover open={isOpen} onOpenChange={setIsOpen}>
+    <Popover open={isOpen} onOpenChange={handleOpenChange}>
       <PopoverAnchor asChild>
         <div
           data-state={isOpen ? 'open' : 'closed'}
