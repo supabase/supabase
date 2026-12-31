@@ -1,4 +1,4 @@
-import { sendTelemetryEvent, useFramework, useParams } from 'common'
+import { sendTelemetryEvent, useFramework } from 'common'
 import type {
   CommandMenuClosedEvent,
   CommandMenuCommandClickedEvent,
@@ -7,12 +7,13 @@ import type {
 } from 'common/telemetry-constants'
 import { useCallback } from 'react'
 
+import { useOptionalProjectRef } from '@/hooks/misc/routeParams'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { API_URL } from '@/lib/constants'
 import { getStudioSharedTelemetryProperties } from '@/lib/telemetry/shared-properties'
 
 export function useStudioCommandMenuTelemetry() {
-  const { ref: projectRef } = useParams()
+  const projectRef = useOptionalProjectRef()
   const { data: organization } = useSelectedOrganizationQuery()
   const { pathname } = useFramework()
 

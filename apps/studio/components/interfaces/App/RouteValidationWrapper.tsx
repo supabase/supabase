@@ -1,11 +1,12 @@
-import { useMatches, useNavigate } from '@tanstack/react-router'
-import { useIsLoggedIn, useIsMFAEnabled, useParams } from 'common'
+import { useMatches, useNavigate, useParams } from '@tanstack/react-router'
+import { useIsLoggedIn, useIsMFAEnabled } from 'common'
 import { PropsWithChildren, useEffect } from 'react'
 import { toast } from 'sonner'
 
 import { MCP_SECRETS_ROUTE } from '@/components/interfaces/MCP/Secrets/McpSecrets.constants'
 import { useOrganizationsQuery } from '@/data/organizations/organizations-query'
 import { useProjectDetailQuery } from '@/data/projects/project-detail-query'
+import { useOptionalOrganizationSlug, useOptionalProjectRef } from '@/hooks/misc/routeParams'
 import { useDashboardHistory } from '@/hooks/misc/useDashboardHistory'
 import { useLastVisitedOrganization } from '@/hooks/misc/useLastVisitedOrganization'
 import { useLatest } from '@/hooks/misc/useLatest'
@@ -18,7 +19,9 @@ export const RouteValidationWrapper = ({ children }: PropsWithChildren<{}>) => {
   const routePattern = useMatches({
     select: (matches) => matches.at(-1)?.fullPath.replace(/(.)\/$/, '$1') ?? '',
   })
-  const { ref, slug, id } = useParams()
+  const ref = useOptionalProjectRef()
+  const slug = useOptionalOrganizationSlug()
+  const id = useParams({ strict: false, shouldThrow: false, select: (p) => p?.id })
   const { data: organization } = useSelectedOrganizationQuery()
 
   const isLoggedIn = useIsLoggedIn()

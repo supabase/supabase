@@ -1,4 +1,3 @@
-import { useParams } from 'common'
 import { EdgeFunctions } from 'icons'
 import { Loader2Icon } from 'lucide-react'
 import { useMemo } from 'react'
@@ -10,13 +9,14 @@ import {
   type SearchResult,
 } from './ContextSearchResults.shared'
 import { useEdgeFunctionsQuery } from '@/data/edge-functions/edge-functions-query'
+import { useOptionalProjectRef } from '@/hooks/misc/routeParams'
 
 interface EdgeFunctionSearchResultsProps {
   query: string
 }
 
 export function EdgeFunctionSearchResults({ query }: EdgeFunctionSearchResultsProps) {
-  const { ref: projectRef } = useParams()
+  const projectRef = useOptionalProjectRef()
 
   const trimmedQuery = query.trim()
 
@@ -122,7 +122,8 @@ export function EdgeFunctionSearchResults({ query }: EdgeFunctionSearchResultsPr
           icon={EdgeFunctions}
           getRoute={(result) => {
             const func = functions?.find((f) => String(f.id) === result.id)
-            if (!func || !projectRef) return `/project/${projectRef}/functions` as `/${string}`
+            if (!func || !projectRef)
+              return `/project/${projectRef ?? '_'}/functions` as `/${string}`
 
             return `/project/${projectRef}/functions/${func.slug}` as `/${string}`
           }}

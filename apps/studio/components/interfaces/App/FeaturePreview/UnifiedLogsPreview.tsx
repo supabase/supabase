@@ -1,10 +1,9 @@
-import { useParams } from 'common'
-
 import { InlineLink } from '@/components/ui/InlineLink'
+import { useOptionalProjectRef } from '@/hooks/misc/routeParams'
 import { BASE_PATH } from '@/lib/constants'
 
 export const UnifiedLogsPreview = () => {
-  const { ref = '_' } = useParams()
+  const ref = useOptionalProjectRef() ?? '_'
 
   return (
     <div className="space-y-2">

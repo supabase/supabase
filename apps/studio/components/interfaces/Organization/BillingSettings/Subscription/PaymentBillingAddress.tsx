@@ -5,7 +5,6 @@ import {
   type StripeElementsOptions,
 } from '@stripe/stripe-js'
 import { useQueryClient } from '@tanstack/react-query'
-import { useParams } from 'common'
 import { useTheme } from 'next-themes'
 import { useMemo, useRef, useState, type FormEvent } from 'react'
 import { toast } from 'sonner'
@@ -36,6 +35,7 @@ import type { OrganizationCustomerProfileData } from '@/data/organizations/organ
 import { useOrganizationCustomerProfileUpdateMutation } from '@/data/organizations/organization-customer-profile-update-mutation'
 import type { OrganizationTaxIdData } from '@/data/organizations/organization-tax-id-query'
 import type { CustomerAddress, CustomerTaxId } from '@/data/organizations/types'
+import { useOrganizationSlug } from '@/hooks/misc/routeParams'
 import { STRIPE_PUBLIC_KEY } from '@/lib/constants'
 
 const stripePromise = loadStripe(STRIPE_PUBLIC_KEY)
@@ -190,7 +190,7 @@ export const PaymentBillingAddress = ({
   disabled,
   onChange,
 }: PaymentBillingAddressProps) => {
-  const { slug } = useParams()
+  const slug = useOrganizationSlug()
   const queryClient = useQueryClient()
   const [isEditing, setIsEditing] = useState(false)
   const [failedEdit, setFailedEdit] = useState<BillingAddressPayload | null>(null)

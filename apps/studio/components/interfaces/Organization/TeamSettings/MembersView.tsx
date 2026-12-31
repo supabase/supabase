@@ -1,4 +1,3 @@
-import { useParams } from 'common'
 import { partition } from 'lodash'
 import { AlertCircleIcon } from 'lucide-react'
 import { useCallback, useMemo, useState } from 'react'
@@ -24,6 +23,7 @@ import {
 } from '@/data/organizations/organization-members-query'
 import { usePermissionsQuery } from '@/data/permissions/permissions-query'
 import { usePermissionsQueryV2 } from '@/data/permissions/permissions-query-v2'
+import { useOrganizationSlug } from '@/hooks/misc/routeParams'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { useProfile } from '@/lib/profile'
@@ -47,7 +47,7 @@ export const MembersView = ({
   roleNames,
   totalNumOrgProjects,
 }: MembersViewProps) => {
-  const { slug } = useParams()
+  const slug = useOrganizationSlug()
   const { profile } = useProfile()
 
   const { data: selectedOrganization } = useSelectedOrganizationQuery()

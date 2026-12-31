@@ -1,4 +1,3 @@
-import { useParams } from 'common'
 import { useRef } from 'react'
 import { UseFormReturn } from 'react-hook-form'
 import { type CloudProvider } from 'shared-data'
@@ -22,15 +21,16 @@ import { canOverrideKubernetesCluster, isProductionEnvironment } from './Project
 import Panel from '@/components/ui/Panel'
 
 interface InternalOnlyConfigurationProps {
+  slug: string
   form: UseFormReturn<CreateProjectForm>
   isV3AdvancedDeploymentEnabled: boolean
 }
 
 export const InternalOnlyConfiguration = ({
+  slug,
   form,
   isV3AdvancedDeploymentEnabled,
 }: InternalOnlyConfigurationProps) => {
-  const { slug } = useParams()
   const showNonProdFields = !isProductionEnvironment()
   const canConfigureDeployment = showNonProdFields || isV3AdvancedDeploymentEnabled
   const highAvailability = useWatch({ control: form.control, name: 'highAvailability' })

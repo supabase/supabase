@@ -4,7 +4,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import PaymentMethods from './PaymentMethods'
 import { MANAGED_BY } from '@/lib/constants/infrastructure'
-import { createMockOrganization, render } from '@/tests/helpers'
+import { createMockOrganization } from '@/tests/helpers'
+import { customRender } from '@/tests/lib/custom-render'
 
 mockIntersectionObserver()
 
@@ -13,14 +14,6 @@ const { mockSelectedOrganization, mockPaymentMethodsQuery, mockSubscription } = 
   mockPaymentMethodsQuery: vi.fn(),
   mockSubscription: vi.fn(),
 }))
-
-vi.mock('common', async (importOriginal) => {
-  const original = (await importOriginal()) as typeof import('common')
-  return {
-    ...original,
-    useParams: () => ({ slug: 'stripe-org' }),
-  }
-})
 
 vi.mock('@/hooks/misc/useSelectedOrganization', () => ({
   useSelectedOrganizationQuery: () => ({ data: mockSelectedOrganization() }),
@@ -79,7 +72,7 @@ describe('PaymentMethods', () => {
   })
 
   it('does not treat Stripe-connected orgs as partner-billed', () => {
-    render(<PaymentMethods />)
+    customRender(<PaymentMethods />, { initialUrl: '/org/stripe-org/billing' })
 
     expect(screen.queryByTestId('partner-managed-resource')).not.toBeInTheDocument()
     expect(screen.getByText('No payment methods')).toBeInTheDocument()
@@ -91,7 +84,7 @@ describe('PaymentMethods', () => {
       plan: { id: 'pro', name: 'Pro' },
     })
 
-    render(<PaymentMethods />)
+    customRender(<PaymentMethods />, { initialUrl: '/org/stripe-org/billing' })
 
     expect(screen.getByText('Payment is currently by invoice')).toBeInTheDocument()
     expect(screen.getByText(/Manage payment methods through Stripe Projects/)).toBeInTheDocument()
@@ -112,7 +105,7 @@ describe('PaymentMethods', () => {
       })
     )
 
-    render(<PaymentMethods />)
+    customRender(<PaymentMethods />, { initialUrl: '/org/stripe-org/billing' })
 
     expect(screen.getByTestId('partner-managed-resource')).toBeInTheDocument()
   })
@@ -151,7 +144,7 @@ describe('PaymentMethods', () => {
       isSuccess: true,
     })
 
-    render(<PaymentMethods />)
+    customRender(<PaymentMethods />, { initialUrl: '/org/stripe-org/billing' })
 
     expect(screen.getByText('Expires: 12/2028')).toBeInTheDocument()
     expect(screen.queryByText(/Managed via Stripe Projects/i)).not.toBeInTheDocument()
@@ -187,7 +180,7 @@ describe('PaymentMethods', () => {
       isSuccess: true,
     })
 
-    render(<PaymentMethods />)
+    customRender(<PaymentMethods />, { initialUrl: '/org/stripe-org/billing' })
 
     expect(screen.getByText('**** **** **** 4242')).toBeInTheDocument()
     expect(screen.getByText('Expires: 12/2028')).toBeInTheDocument()

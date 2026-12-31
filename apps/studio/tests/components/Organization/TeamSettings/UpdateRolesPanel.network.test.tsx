@@ -33,7 +33,6 @@ vi.mock('common', async (importOriginal) => {
   const actual = (await importOriginal()) as typeof import('common')
   return {
     ...actual,
-    useParams: () => ({ slug: ORG_SLUG }),
     useIsLoggedIn: () => true,
   }
 })
@@ -145,6 +144,7 @@ describe('UpdateRolesPanel (network)', () => {
     setupMocks()
     customRender(<UpdateRolesPanel visible member={MEMBER} onClose={vi.fn()} />, {
       profileContext: PROFILE_CONTEXT,
+      initialUrl: `/org/${ORG_SLUG}/team`,
     })
 
     // The current (Developer) role is reflected in the trigger

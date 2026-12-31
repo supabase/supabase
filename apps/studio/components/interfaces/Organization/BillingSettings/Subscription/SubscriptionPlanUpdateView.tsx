@@ -1,6 +1,5 @@
 import { Elements } from '@stripe/react-stripe-js'
 import { loadStripe, PaymentIntentResult, StripeElementsOptions } from '@stripe/stripe-js'
-import { useParams } from 'common'
 import { useTheme } from 'next-themes'
 import { useMemo, useRef, useState } from 'react'
 import { plans as subscriptionsPlans } from 'shared-data/plans'
@@ -36,6 +35,7 @@ import { useConfirmPendingSubscriptionChangeMutation } from '@/data/subscription
 import { useOrgSubscriptionQuery } from '@/data/subscriptions/org-subscription-query'
 import { useOrgSubscriptionUpdateMutation } from '@/data/subscriptions/org-subscription-update-mutation'
 import { OrgPlan, SubscriptionTier } from '@/data/subscriptions/types'
+import { useOrganizationSlug } from '@/hooks/misc/routeParams'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { PRICING_TIER_PRODUCT_IDS, STRIPE_PUBLIC_KEY } from '@/lib/constants'
 import { formatCurrency } from '@/lib/helpers'
@@ -79,7 +79,7 @@ export const SubscriptionPlanUpdateView = ({
   origin,
 }: Props) => {
   const track = useTrack()
-  const { slug } = useParams()
+  const slug = useOrganizationSlug()
   const { resolvedTheme } = useTheme()
   const { data: selectedOrganization } = useSelectedOrganizationQuery()
   const [selectedPaymentMethod, setSelectedPaymentMethod] = useState<string>()

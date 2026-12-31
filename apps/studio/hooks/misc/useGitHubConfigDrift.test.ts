@@ -21,7 +21,6 @@ vi.mock('common', async (importOriginal) => {
   return {
     ...actual,
     useIsLoggedIn: () => true,
-    useParams: () => ({ ref: BRANCH_TEST_SCOPE.branchRef }),
   }
 })
 
@@ -107,6 +106,7 @@ describe('useSelectedGitHubConfigDrift', () => {
 
     const { result } = customRenderHook(() => useSelectedGitHubConfigDrift(), {
       profileContext: createMockProfileContext(),
+      initialUrl: `/project/${BRANCH_TEST_SCOPE.branchRef}`,
     })
 
     await waitFor(() => expect(result.current.isPermissionDenied).toBe(true))
@@ -121,6 +121,7 @@ describe('useSelectedGitHubConfigDrift', () => {
 
     const { result } = customRenderHook(() => useSelectedGitHubConfigDrift(), {
       profileContext: createMockProfileContext(),
+      initialUrl: `/project/${BRANCH_TEST_SCOPE.branchRef}`,
     })
 
     await waitFor(() => expect(result.current.isError).toBe(true))
@@ -177,6 +178,7 @@ describe('useSelectedGitHubConfigDrift', () => {
 
     const { result } = customRenderHook(() => useSelectedGitHubConfigDrift(), {
       profileContext: createMockProfileContext(),
+      initialUrl: `/project/${BRANCH_TEST_SCOPE.branchRef}`,
     })
     await waitFor(() => expect(result.current.isError).toBe(true))
     expect(requested.branches).not.toHaveBeenCalled()

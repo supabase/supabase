@@ -1,4 +1,3 @@
-import { useParams } from 'common'
 import {
   COMPUTE_DISK,
   getInstanceDiskLimits,
@@ -8,6 +7,7 @@ import {
 
 import { mapComputeSizeNameToAddonVariantId } from '@/components/interfaces/DiskManagement/DiskManagement.utils'
 import { usePrimaryDatabase } from '@/data/read-replicas/replicas-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 
 export type ProjectDiskLimits = {
@@ -26,7 +26,7 @@ export type ProjectDiskLimits = {
  * floors as fallback (loading states, configurations missing from the table).
  */
 export const useProjectDiskLimits = (): ProjectDiskLimits => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const { data: project, isPending: isPendingProject } = useSelectedProjectQuery()
   const { database: primary, isLoading: isPendingDatabases } = usePrimaryDatabase({ projectRef })
 

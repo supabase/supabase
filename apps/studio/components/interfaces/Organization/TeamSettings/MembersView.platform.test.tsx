@@ -355,7 +355,7 @@ async function renderMembersView() {
     ),
   })
   const rendered = await renderRoute(TeamRoute, {
-    routeId: '/org/$slug/team',
+    routeId: '/_app/org/$slug/team',
     url: `/org/${ORG_SLUG}/team`,
     queryClient,
     authContext: createMockAuthContext(),

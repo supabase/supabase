@@ -1,4 +1,4 @@
-import { LOCAL_STORAGE_KEYS, useParams } from 'common'
+import { LOCAL_STORAGE_KEYS } from 'common'
 import { useMemo } from 'react'
 import {
   Card,
@@ -30,6 +30,7 @@ import type { Organization } from '@/data/organizations/organizations-query'
 import { usePermissionsQuery } from '@/data/permissions/permissions-query'
 import { useOrgProjectsInfiniteQuery } from '@/data/projects/org-projects-infinite-query'
 import { useResourceWarningsQuery } from '@/data/usage/resource-warnings-query'
+import { useOptionalOrganizationSlug } from '@/hooks/misc/routeParams'
 import { useLocalStorageQuery } from '@/hooks/misc/useLocalStorage'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { IS_PLATFORM } from '@/lib/constants'
@@ -40,7 +41,7 @@ export interface ProjectListProps {
 }
 
 export const ProjectList = ({ organization: organization_, rewriteHref }: ProjectListProps) => {
-  const { slug: urlSlug } = useParams()
+  const urlSlug = useOptionalOrganizationSlug()
   const { data: selectedOrganization } = useSelectedOrganizationQuery()
 
   const { search, debouncedSearch, filterStatus, sort, setProjectFilters } = useProjectListFilters()

@@ -16,16 +16,15 @@ type OrganizationProjectsResponse = components['schemas']['OrganizationProjectsR
 mockIntersectionObserver()
 
 const ORG_SLUG = 'test-org'
-const { track, params } = vi.hoisted(() => ({
+const { track } = vi.hoisted(() => ({
   track: vi.fn(),
-  params: { slug: undefined as string | undefined },
 }))
 
 vi.mock('@/lib/telemetry/track', () => ({ useTrack: () => track }))
 
 vi.mock('common', async (importOriginal) => {
   const actual = (await importOriginal()) as typeof import('common')
-  return { ...actual, useParams: () => params, useIsLoggedIn: () => true }
+  return { ...actual, useIsLoggedIn: () => true }
 })
 
 vi.mock('@/lib/constants', async (importOriginal) => {
@@ -35,7 +34,7 @@ vi.mock('@/lib/constants', async (importOriginal) => {
 
 const MATCHING_PROJECT_COUNT = 3
 
-const renderActions = () => {
+const renderActions = (initialUrl = `/org/${ORG_SLUG}`) => {
   addAPIMock({
     method: 'get',
     path: '/platform/organizations/:slug/projects',
@@ -46,13 +45,15 @@ const renderActions = () => {
       }),
   })
 
-  return customRender(<HomePageActions />, { profileContext: createMockProfileContext() })
+  return customRender(<HomePageActions />, {
+    profileContext: createMockProfileContext(),
+    initialUrl,
+  })
 }
 
 describe('HomePageActions tracking', () => {
   beforeEach(() => {
     track.mockClear()
-    params.slug = ORG_SLUG
     window.localStorage.clear()
   })
 
@@ -107,9 +108,8 @@ describe('HomePageActions tracking', () => {
   })
 
   test('without a slug (the project picker), filter events are skipped but view mode still tracks', async () => {
-    params.slug = undefined
     const user = userEvent.setup()
-    renderActions()
+    renderActions('/project/_')
 
     await user.click(await screen.findByRole('button', { name: /Status/ }))
     await user.click(screen.getByRole('checkbox', { name: 'Paused' }))

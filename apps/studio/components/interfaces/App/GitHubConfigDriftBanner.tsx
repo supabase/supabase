@@ -1,12 +1,12 @@
 import { Link } from '@tanstack/react-router'
-import { useParams } from 'common'
 import { AnimatePresence } from 'motion/react'
 import { Banner } from 'ui-patterns/Banners/Banner'
 
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useSelectedGitHubConfigDrift } from '@/hooks/misc/useGitHubConfigDrift'
 
 export function GitHubConfigDriftBanner() {
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const { hasConfigurationIssues, summary } = useSelectedGitHubConfigDrift()
 
   const driftCount = summary.driftedFields.length
@@ -14,7 +14,7 @@ export function GitHubConfigDriftBanner() {
 
   return (
     <AnimatePresence initial={false}>
-      {hasConfigurationIssues && ref && (
+      {hasConfigurationIssues && (
         <Banner
           key="github-config-drift-banner"
           variant="warning"

@@ -22,9 +22,9 @@ const mocks = vi.hoisted(() => ({
 }))
 
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => mocks.navigate }))
+vi.mock('@/hooks/misc/routeParams', () => ({ useProjectRef: () => 'project-ref' }))
 vi.mock('common', () => ({
   IS_PLATFORM: true,
-  useParams: () => ({ ref: 'project-ref' }),
   useFlag: () => true,
 }))
 vi.mock('sonner', () => ({ toast: { error: mocks.error } }))

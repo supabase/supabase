@@ -1,5 +1,4 @@
 import { useIntersectionObserver } from '@uidotdev/usehooks'
-import { useParams } from 'common'
 import { DatabaseIcon, Loader2Icon } from 'lucide-react'
 import { useEffect, useMemo } from 'react'
 
@@ -17,8 +16,8 @@ interface TableSearchResultsProps {
 }
 
 export function TableSearchResults({ debouncedFilterString }: TableSearchResultsProps) {
-  const { ref: projectRef } = useParams()
   const { data: project } = useSelectedProjectQuery()
+  const projectRef = project?.ref
 
   const [sentinelRef, sentinelEntry] = useIntersectionObserver({
     threshold: 0,
@@ -34,7 +33,7 @@ export function TableSearchResults({ debouncedFilterString }: TableSearchResults
     isFetchingNextPage: isFetchingNextTablesPage,
     fetchNextPage: fetchNextTablesPage,
   } = useInfiniteTablesQuery({
-    projectRef: project?.ref,
+    projectRef,
     connectionString: project?.connectionString,
     includeColumns: false,
     pageSize: 50,
@@ -105,7 +104,8 @@ export function TableSearchResults({ debouncedFilterString }: TableSearchResults
                 icon={DatabaseIcon}
                 getRoute={(result) => {
                   const table = tables?.find((t) => String(t.id) === result.id)
-                  if (!table || !projectRef) return `/project/${projectRef}/editor` as `/${string}`
+                  if (!table || !projectRef)
+                    return `/project/${projectRef ?? '_'}/editor` as `/${string}`
 
                   const schemaParam = table.schema ? `?schema=${table.schema}` : ''
                   return `/project/${projectRef}/editor/${table.id}${schemaParam}` as `/${string}`

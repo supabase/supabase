@@ -17,7 +17,7 @@ type OverdueInvoiceCount = components['schemas']['OverdueInvoiceCount_Output']
 
 vi.mock(import('common'), async (importOriginal) => {
   const actual = await importOriginal()
-  return { ...actual, useParams: () => ({ slug: 'mine' }), useIsLoggedIn: () => true }
+  return { ...actual, useIsLoggedIn: () => true }
 })
 
 vi.mock(import('@/lib/constants'), async (importOriginal) => {
@@ -48,6 +48,7 @@ const renderWarnings = async (overdueInvoices: OverdueInvoiceCount[]) => {
   mockEndpoints(overdueInvoices)
   const { result } = customRenderHook(() => useOrganizationRestrictions(), {
     profileContext: createMockProfileContext(),
+    initialUrl: '/org/mine',
   })
   // Wait for both queries: the selected org and the overdue invoices
   await waitFor(() => expect(result.current.org?.slug).toBe('mine'))

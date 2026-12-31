@@ -1,9 +1,9 @@
-import { useParams } from 'common'
-
 import { InlineLink } from '@/components/ui/InlineLink'
+import { useOptionalOrganizationSlug, useOptionalProjectRef } from '@/hooks/misc/routeParams'
 
 export const PlatformWebhooksPreview = () => {
-  const { slug = '_', ref = '_' } = useParams()
+  const slug = useOptionalOrganizationSlug() ?? '_'
+  const ref = useOptionalProjectRef() ?? '_'
 
   return (
     <div className="space-y-2">

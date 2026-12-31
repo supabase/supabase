@@ -1,5 +1,5 @@
 import { useNavigate } from '@tanstack/react-router'
-import { useFlag, useParams } from 'common'
+import { useFlag } from 'common'
 import { useCallback, useMemo } from 'react'
 import { toast } from 'sonner'
 
@@ -9,6 +9,7 @@ import { generateSnippetTitle } from '@/components/interfaces/SQLEditor/SQLEdito
 import { createSqlSnippetSkeletonV2 } from '@/components/interfaces/SQLEditor/SQLEditor.utils'
 import { type TimeRange } from '@/data/content/notebooks/notebook-schema'
 import { DEFAULT_LOG_TIME_RANGE } from '@/data/query-sources/query-source-registry'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import {
   FGA_PERMISSIONS,
   useAsyncCheckUserContentPermissions,
@@ -29,7 +30,7 @@ export const useLogsQueryDestination = () =>
 
 export const useOpenLogsQuery = () => {
   const navigate = useNavigate()
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const { profile, isLoading: isProfileLoading } = useProfile()
   const { data: project, isPending: isProjectPending } = useSelectedProjectQuery()
   const destination = useLogsQueryDestination()
@@ -48,7 +49,7 @@ export const useOpenLogsQuery = () => {
 
   let disabledReason: string | undefined
   if (isProjectPending) disabledReason = 'Loading project. Try again in a moment.'
-  else if (!ref || !project) disabledReason = 'Project unavailable. Refresh the page to try again.'
+  else if (!project) disabledReason = 'Project unavailable. Refresh the page to try again.'
   else if (!isExplorerEnabled && isProfileLoading)
     disabledReason = 'Loading your profile. Try again in a moment.'
   else if (!isExplorerEnabled && !profile)
@@ -67,7 +68,7 @@ export const useOpenLogsQuery = () => {
         toast.error(disabledReason)
         return
       }
-      if (!ref || !project) return
+      if (!project) return
       const name = generateSnippetTitle()
 
       if (isExplorerEnabled) {
