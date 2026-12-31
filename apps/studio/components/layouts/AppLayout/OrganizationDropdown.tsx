@@ -12,10 +12,12 @@ import {
 } from './AppLayoutDropdown'
 import { OrganizationDropdownCommandContent } from './OrganizationDropdownCommandContent'
 import { useEmbeddedCloseHandler } from './useEmbeddedCloseHandler'
+import { NoticeBadge } from '@/components/interfaces/Notices/NoticeBadge'
 import PartnerIcon from '@/components/ui/PartnerIcon'
 import { isPartnerBillingOrganization } from '@/data/organizations/managed-by-utils'
 import { useOrganizationsQuery } from '@/data/organizations/organizations-query'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
+import { useOrganizationRestrictions } from '@/hooks/misc/useOrganizationRestrictions'
 import { useRoutePattern } from '@/hooks/misc/useRoutePattern'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { MANAGED_BY } from '@/lib/constants/infrastructure'
@@ -59,6 +61,7 @@ export const OrganizationDropdown = ({
   const [open, setOpen] = useState(false)
   const close = useEmbeddedCloseHandler(embedded, onClose, setOpen)
   const track = useTrack()
+  const { warnings: notices } = useOrganizationRestrictions()
 
   if (isLoadingOrganizations && !embedded)
     return <ShimmeringLoader className="p-2 md:mr-2 w-[90px]" />
@@ -81,44 +84,61 @@ export const OrganizationDropdown = ({
   if (embedded)
     return isLoadingOrganizations ? <GenericSkeletonLoader className="p-2" /> : commandContent
 
+  const planName = selectedOrganization?.plan.name
+  const handleUpgradeClick = () => track('upgrade_cta_clicked', { placement: 'org_plan_badge' })
+  const planLink =
+    slug && isBillingEnabled ? (
+      <Link
+        to="/org/$slug/billing"
+        params={{ slug }}
+        search={
+          showPlanBadgeUpgrade ? { panel: 'subscriptionPlan', source: 'org_plan_badge' } : undefined
+        }
+        className="ml-2 shrink-0"
+        aria-label={
+          showPlanBadgeUpgrade ? `Upgrade from the ${planName} plan` : `${planName} plan billing`
+        }
+        onClick={showPlanBadgeUpgrade ? handleUpgradeClick : undefined}
+      >
+        <Badge
+          variant="default"
+          className="cursor-pointer transition-colors hover:border-foreground-muted hover:text-foreground"
+        >
+          {planName}
+        </Badge>
+      </Link>
+    ) : undefined
+
   return (
     <AppLayoutDropdownWithPopover
       linkHref={slug ? `/org/${slug}` : '/organizations'}
+      linkClassName="flex items-center gap-2 shrink-0 xl:shrink text-sm"
       linkContent={
         <>
-          <BoxesIcon size={14} strokeWidth={1.5} className="text-foreground-lighter" />
+          <BoxesIcon size={14} strokeWidth={1.5} className="shrink-0 text-foreground-lighter" />
           <span
+            title={orgName}
             className={cn(
-              'md:max-w-32 lg:max-w-none truncate hidden md:block',
+              'min-w-6 md:max-w-32 lg:max-w-none truncate xl:whitespace-normal xl:line-clamp-1 xl:break-all hidden md:block',
               !!selectedOrganization ? 'text-foreground' : 'text-foreground-lighter'
             )}
           >
             {orgName ?? 'Select an organization'}
           </span>
           {!!selectedOrganization && <PartnerIcon organization={selectedOrganization} />}
-          {!!selectedOrganization && !showPlanBadgeUpgrade && (
-            <Badge variant="default">{selectedOrganization?.plan.name}</Badge>
+          {!!selectedOrganization && !isBillingEnabled && (
+            <Badge variant="default">{planName}</Badge>
           )}
         </>
       }
       trailingContent={
-        showPlanBadgeUpgrade ? (
-          <Link
-            to="/org/$slug/billing"
-            params={{ slug }}
-            search={{ panel: 'subscriptionPlan', source: 'org_plan_badge' }}
-            className="ml-2 shrink-0"
-            aria-label={`Upgrade from the ${selectedOrganization?.plan.name} plan`}
-            onClick={() => track('upgrade_cta_clicked', { placement: 'org_plan_badge' })}
-          >
-            <Badge
-              variant="default"
-              className="cursor-pointer transition-colors hover:border-foreground-muted hover:text-foreground"
-            >
-              {selectedOrganization?.plan.name}
-            </Badge>
-          </Link>
-        ) : undefined
+        planLink && notices.length > 0 ? (
+          <NoticeBadge notices={notices} label={`${planName} plan`} className="ml-2">
+            {planLink}
+          </NoticeBadge>
+        ) : (
+          planLink
+        )
       }
       commandContent={commandContent}
       open={open}

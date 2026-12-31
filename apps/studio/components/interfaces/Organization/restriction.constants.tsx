@@ -1,75 +1,50 @@
 import dayjs from 'dayjs'
-import { type ReactNode } from 'react'
-import { TimestampInfo } from 'ui-patterns/TimestampInfo'
 
-import { InlineLink } from '@/components/ui/InlineLink'
+import { NoticeDate } from '@/components/interfaces/Notices/NoticeDate'
 
 export const RESTRICTION_MESSAGES = {
   GRACE_PERIOD: {
     title: 'Organization went over its plan quota',
-    description: (date: string, slug: string): ReactNode => {
-      const label = dayjs(date).format('DD MMM, YYYY')
-      return (
-        <>
-          Projects will be restricted from{' '}
-          <TimestampInfo className="text-sm" utcTimestamp={date} label={label} /> if your
-          organization remains over quota.{' '}
-          <InlineLink href={`/org/${slug}/usage`}>Review usage</InlineLink> or{' '}
-          <InlineLink href={`/org/${slug}/billing`}>billing</InlineLink>.
-        </>
-      )
-    },
+    description: (date: string) => (
+      <>
+        Projects will be restricted from{' '}
+        <NoticeDate date={date} label={dayjs(date).format('DD MMM, YYYY')} /> if your organization
+        remains over quota.
+      </>
+    ),
+    action: 'Review usage',
   },
   GRACE_PERIOD_OVER: {
     title: 'Grace period is over',
-    description: (slug: string): ReactNode => (
-      <>
-        Your projects will not be able to serve requests when you use up your quota.{' '}
-        <InlineLink href={`/org/${slug}/billing`}>Review billing</InlineLink>
-      </>
-    ),
+    description: 'Your projects will not be able to serve requests when you use up your quota.',
+    action: 'Review billing',
   },
   RESTRICTED: {
     title: 'Services restricted',
-    description: (slug: string): ReactNode => (
-      <>
-        Your projects are unable to serve requests as your organization has used up its quota.{' '}
-        <InlineLink href={`/org/${slug}/billing`}>Resolve billing issues</InlineLink>
-      </>
-    ),
+    description:
+      'Your projects are unable to serve requests as your organization has used up its quota.',
+    action: 'Resolve billing issues',
   },
   OVERDUE_INVOICES: {
     title: 'Outstanding invoices',
-    description: (slug: string): ReactNode => (
-      <>
-        Please <InlineLink href={`/org/${slug}/billing#invoices`}>pay your invoices</InlineLink> to
-        avoid service disruption
-      </>
-    ),
+    description: 'Pay your invoices to avoid service disruption.',
+    action: 'Pay invoices',
   },
   OVERDUE_INVOICES_FROM_OTHER_ORGS: {
     title: 'Outstanding invoices in other organizations',
-    description: (orgs: { name: string; slug: string }[]): ReactNode => {
-      const [firstOrg, ...remainingOrgs] = orgs
-
-      if (!firstOrg) {
-        return (
-          <>
-            <InlineLink href="/organizations">Pay outstanding invoices</InlineLink> to avoid service
-            disruption
-          </>
-        )
-      }
-
-      return (
-        <>
-          Pay invoices for{' '}
-          <InlineLink href={`/org/${firstOrg.slug}/billing#invoices`}>{firstOrg.name}</InlineLink>
-          {remainingOrgs.length > 0 &&
-            ` and ${remainingOrgs.length} other${remainingOrgs.length === 1 ? '' : 's'}`}{' '}
-          <span>to avoid service disruption</span>
-        </>
-      )
+    description: ([firstOrg, ...remainingOrgs]: { name: string }[]) => {
+      if (!firstOrg) return 'Pay outstanding invoices to avoid service disruption.'
+      const others =
+        remainingOrgs.length > 0
+          ? ` and ${remainingOrgs.length} other${remainingOrgs.length === 1 ? '' : 's'}`
+          : ''
+      return `Pay invoices for ${firstOrg.name}${others} to avoid service disruption.`
     },
+    action: 'Pay invoices',
+  },
+  MISSING_BILLING_INFORMATION: {
+    title: 'Missing billing information',
+    description: 'Add a billing address to avoid restrictions.',
+    action: 'Add address',
   },
 }

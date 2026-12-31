@@ -1,6 +1,7 @@
 import { AnimatePresence } from 'motion/react'
 import { Banner } from 'ui-patterns/Banners/Banner'
 
+import { InlineLink } from '@/components/ui/InlineLink'
 import { useOrganizationRestrictions } from '@/hooks/misc/useOrganizationRestrictions'
 
 export const OrganizationResourceBanner = () => {
@@ -8,8 +9,16 @@ export const OrganizationResourceBanner = () => {
 
   return (
     <AnimatePresence initial={false}>
-      {warnings.map((warning) => (
-        <Banner key={`${warning.variant}-${warning.title}`} {...warning} />
+      {warnings.map(({ id, description, action, ...warning }) => (
+        <Banner
+          key={id}
+          {...warning}
+          description={
+            <>
+              {description} <InlineLink href={action.href}>{action.label}</InlineLink>
+            </>
+          }
+        />
       ))}
     </AnimatePresence>
   )

@@ -72,6 +72,14 @@ const expectInlinePlanBadge = (planName: string) => {
   expect(queryUpgradeLink()).toBeNull()
 }
 
+const expectBillingPlanBadge = (planName: string) => {
+  expect(screen.getByRole('link', { name: `${planName} plan billing` })).toHaveAttribute(
+    'href',
+    '/org/org-one/billing'
+  )
+  expect(queryUpgradeLink()).toBeNull()
+}
+
 const organizationsWithoutUpgradeLink: Array<{
   description: string
   organization: Partial<Organization>
@@ -138,6 +146,25 @@ describe('OrganizationDropdown', () => {
     expect(within(selectedLink).queryByTestId('partner-icon')).toBeNull()
   })
 
+  it('keeps the upgrade link when a billing notice shows on the plan badge', async () => {
+    mockUseSelectedOrganizationQuery.mockReturnValue({
+      data: createMockOrganization({
+        slug: 'org-one',
+        name: 'Org One',
+        restriction_status: 'grace_period',
+        restriction_data: { grace_period_end: '2027-01-14' },
+      }),
+    })
+
+    renderDropdown()
+
+    expect(await screen.findByRole('button', { name: /^free plan: /i })).toBeInTheDocument()
+    expect(queryUpgradeLink()).toHaveAttribute(
+      'href',
+      '/org/org-one/billing?panel=subscriptionPlan&source=org_plan_badge'
+    )
+  })
+
   it('renders the plan badge as an upgrade link for a Free Supabase-managed org', () => {
     mockUseSelectedOrganizationQuery.mockReturnValue({
       data: createMockOrganization({ slug: 'org-one', name: 'Org One' }),
@@ -153,7 +180,7 @@ describe('OrganizationDropdown', () => {
   })
 
   it.each(organizationsWithoutUpgradeLink)(
-    'keeps the plan badge inline for $description',
+    'links the plan badge to billing for $description',
     ({ organization, planName }) => {
       mockUseSelectedOrganizationQuery.mockReturnValue({
         data: createMockOrganization({ slug: 'org-one', name: 'Org One', ...organization }),
@@ -161,7 +188,7 @@ describe('OrganizationDropdown', () => {
 
       renderDropdown()
 
-      expectInlinePlanBadge(planName)
+      expectBillingPlanBadge(planName)
     }
   )
 
@@ -176,7 +203,7 @@ describe('OrganizationDropdown', () => {
     expectInlinePlanBadge('Free')
   })
 
-  it('keeps the plan badge inline while plan changes are paused', () => {
+  it('links the plan badge to billing while plan changes are paused', () => {
     mockUseFlag.mockImplementation((flag: string) => flag === 'disableProjectCreationAndUpdate')
     mockUseSelectedOrganizationQuery.mockReturnValue({
       data: createMockOrganization({ slug: 'org-one', name: 'Org One' }),
@@ -184,7 +211,7 @@ describe('OrganizationDropdown', () => {
 
     renderDropdown()
 
-    expectInlinePlanBadge('Free')
+    expectBillingPlanBadge('Free')
   })
 
   it('renders organization command items as links', () => {
