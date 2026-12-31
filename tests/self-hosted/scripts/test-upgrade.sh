@@ -280,6 +280,14 @@ markers=$(
 ) || true
 [ -z "$markers" ] || die "update.sh left conflict markers in: $(echo "$markers" | tr '\n' ' ')"
 
+# As in update.sh: a release tag is recorded by name, anything else by commit.
+case ${to_tag#self-hosted/} in
+    v[0-9]*.[0-9]* | [0-9]*.[0-9]*) stamp=$to_tag ;;
+    *) stamp=$(git -C "$repo" rev-parse "$to_tag^{commit}") ;;
+esac
+recorded=$(sed -n 's/^ref=//p' "$stack/.supabase-version")
+[ "$recorded" = "$stamp" ] || die "update.sh recorded the version '$recorded', not '$stamp'"
+
 # --- recreate and check ------------------------------------------------------
 
 section "recreate"
@@ -289,6 +297,21 @@ section "recreate"
 }
 save_config
 list_images
+
+# The previous release passes most of the checks below too, so they don't show
+# that the update arrived. The images to expect come from the files of the
+# target, not from the ones that update.sh merged.
+cp "$stack/.env" "$stack/docker-compose.upgrade-test.yml" "$repo/docker/"
+(cd "$repo/docker" && docker compose config --format json) >"$work/target.json" ||
+    die "docker compose config failed for the target"
+jq -r '.services | to_entries[] | "\(.key)=\(.value.image)"' "$work/target.json" |
+    sort >"$work/images.expected"
+# -a: a one-shot service, such as a bucket setup job, has exited by now.
+(cd "$stack" && docker compose ps -a --format '{{.Service}}={{.Image}}') | sort >"$work/images.actual"
+[ -s "$work/images.expected" ] || die "the target has no services"
+diff "$work/images.expected" "$work/images.actual" ||
+    die "the containers don't run the images of the target (<: expected, >: running)"
+echo "every container runs the image of the target"
 
 failed=''
 # check <label> <command...>: run it and note a failure, then go on
