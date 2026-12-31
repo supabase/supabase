@@ -1,4 +1,3 @@
-import { useQuery } from '@tanstack/react-query'
 import { useLocation, useNavigate } from '@tanstack/react-router'
 import { LOCAL_STORAGE_KEYS, mergeRefs, useFlag, useParams } from 'common'
 import { XIcon } from 'lucide-react'
@@ -53,7 +52,6 @@ import { BANNER_ID, useBannerStack } from '@/components/ui/BannerStack/BannerSta
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import PartnerIcon from '@/components/ui/PartnerIcon'
 import { ResourceExhaustionWarningBanner } from '@/components/ui/ResourceExhaustionWarningBanner/ResourceExhaustionWarningBanner'
-import { projectQuarantineQueryOptions } from '@/data/projects/project-quarantine-query'
 import { useCustomContent } from '@/hooks/custom-content/useCustomContent'
 import { useLocalStorageQuery } from '@/hooks/misc/useLocalStorage'
 import { useRoutePattern } from '@/hooks/misc/useRoutePattern'
@@ -151,9 +149,7 @@ export const ProjectLayout = forwardRef<HTMLDivElement, PropsWithChildren<Projec
     const routePattern = useRoutePattern()
     const { data: selectedOrganization } = useSelectedOrganizationQuery()
     const { data: selectedProject } = useSelectedProjectQuery()
-    const { data: isQuarantined = false } = useQuery(
-      projectQuarantineQueryOptions({ projectRef: selectedProject?.ref })
-    )
+    const isQuarantined = selectedProject?.is_quarantined ?? false
     const { addBanner, dismissBanner } = useBannerStack()
 
     // Every page the menu links to is replaced during a quarantine

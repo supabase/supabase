@@ -1,5 +1,6 @@
 import type { platformComponents as components } from 'api-types'
 
+import type { Project } from '@/data/projects/project-detail-query'
 import { createMockOrganizationResponse } from '@/tests/helpers'
 import { addAPIMock } from '@/tests/lib/msw'
 import { mockPermissions } from '@/tests/lib/msw-permissions'
@@ -16,13 +17,15 @@ export function mockProjectGrantContext({
   slug = 'acme',
   status = 'ACTIVE_HEALTHY',
   permissions = allPermissionsFor([slug]),
+  isQuarantined,
 }: {
   ref: string
   slug?: string
   status?: ProjectDetailResponse['status']
   permissions?: PermissionsV2Response
+  isQuarantined?: boolean
 }) {
-  const project: ProjectDetailResponse = {
+  const project: ProjectDetailResponse & Pick<Project, 'is_quarantined'> = {
     cloud_provider: 'AWS',
     connectionString: `postgresql://postgres:password@db.${ref}.supabase.co:5432/postgres`,
     db_host: `db.${ref}.supabase.co`,
@@ -34,6 +37,7 @@ export function mockProjectGrantContext({
     integration_source: null,
     is_branch_enabled: false,
     is_physical_backups_enabled: false,
+    is_quarantined: isQuarantined,
     name: 'Production',
     organization_id: 1,
     ref,

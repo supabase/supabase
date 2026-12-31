@@ -6,6 +6,7 @@ import { useSyncExternalStore } from 'react'
 import { beforeEach, expect, it, vi } from 'vitest'
 
 import { projectKeys } from '@/data/projects/keys'
+import type { Project } from '@/data/projects/project-detail-query'
 import type { ReplicationClustersData } from '@/data/replication/clusters-query'
 import { replicationKeys } from '@/data/replication/keys'
 import { Route as PipelinesLayoutRoute } from '@/routes/project/$ref/database/pipelines'
@@ -191,7 +192,10 @@ it('replaces the wizard with the quarantine page when a quarantine is detected',
   expect(await screen.findByText('Wizard form')).toBeInTheDocument()
 
   act(() => {
-    queryClient.setQueryData(projectKeys.quarantine('default'), true)
+    queryClient.setQueryData<Project>(
+      projectKeys.detail('default'),
+      (old) => old && { ...old, is_quarantined: true }
+    )
   })
 
   expect(await screen.findByRole('heading', { name: /is quarantined$/ })).toBeInTheDocument()

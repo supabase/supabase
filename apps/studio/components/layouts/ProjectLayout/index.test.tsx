@@ -24,12 +24,6 @@ const {
   mockMainScrollContainer: { current: null as { scrollTo: ReturnType<typeof vi.fn> } | null },
 }))
 
-// This suite renders without a QueryClient
-vi.mock('@tanstack/react-query', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@tanstack/react-query')>()),
-  useQuery: () => ({ data: undefined }),
-}))
-
 const {
   mockAddBanner,
   mockDismissBanner,

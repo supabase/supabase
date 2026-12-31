@@ -1,4 +1,3 @@
-import { useQuery } from '@tanstack/react-query'
 import { getRouteApi, useLocation, useNavigate } from '@tanstack/react-router'
 import { LOCAL_STORAGE_KEYS, useFlag, useIsMFAEnabled, useMountEffect, useParams } from 'common'
 import { Home } from 'icons'
@@ -48,7 +47,6 @@ import {
 import { ORG_SETTINGS_ROUTES } from '@/components/layouts/OrganizationLayout/OrganizationLayout.utils'
 import { DynamicLink } from '@/components/ui/DynamicLink'
 import { ProjectIndexPageLink } from '@/data/prefetchers/project.$ref'
-import { projectQuarantineQueryOptions } from '@/data/projects/project-quarantine-query'
 import { useHideSidebar } from '@/hooks/misc/useHideSidebar'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { useLints } from '@/hooks/misc/useLints'
@@ -282,9 +280,7 @@ const ProjectLinks = () => {
   const track = useTrack()
   const { ref } = useParams()
   const { data: project } = useSelectedProjectQuery()
-  const { data: isQuarantined = false } = useQuery(
-    projectQuarantineQueryOptions({ projectRef: ref })
-  )
+  const isQuarantined = project?.is_quarantined ?? false
   const { securityLints, errorLints } = useLints()
 
   const activeRoute = pathname.replace(/\/$/, '').split('/')[3]

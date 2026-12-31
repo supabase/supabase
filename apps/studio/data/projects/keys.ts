@@ -28,7 +28,6 @@ export const projectKeys = {
     projectRef: string | undefined,
     targetOrganizationSlug: string | undefined
   ) => ['projects', 'transfer', projectRef, targetOrganizationSlug, 'preview'] as const,
-  quarantine: (projectRef: string | undefined) => ['projects', projectRef, 'quarantine'] as const,
   pauseStatus: (projectRef: string | undefined) =>
     ['projects', projectRef, 'pause-status'] as const,
 

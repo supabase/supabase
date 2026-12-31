@@ -4,7 +4,7 @@ import {
   getProjectRefFromQueryKey,
   getProjectRefFromVariables,
   recordProjectQuarantine,
-} from './projects/project-quarantine-query'
+} from './projects/project-quarantine'
 import { IS_PLATFORM } from '@/lib/constants'
 import { reportQueryError } from '@/lib/errors/report-studio-error'
 import { isStudioError } from '@/lib/errors/studio-errors'

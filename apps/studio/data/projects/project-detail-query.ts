@@ -21,7 +21,11 @@ export interface Project extends Omit<ProjectDetail, 'status'> {
    */
   postgrestStatus?: 'ONLINE' | 'OFFLINE'
   status: ProjectDetail['status']
+  /** Declared here until the generated API types include it. Undefined means it isn't known. */
+  is_quarantined?: boolean
 }
+
+const QUARANTINE_RECHECK_INTERVAL_MS = 60 * 1000
 
 export async function getProjectDetail(
   { ref, skipWake = false }: ProjectDetailVariables,
@@ -87,6 +91,11 @@ export async function getProjectDetail(
   const statusOverride = getProjectStatusOverride(ref)
   if (statusOverride) project.status = statusOverride
 
+  // The API omits this when its lookup fails, which mustn't lift a known quarantine
+  project.is_quarantined ??= queryClient?.getQueryData<Project>(
+    projectKeys.detail(ref)
+  )?.is_quarantined
+
   return project
 }
 
@@ -111,6 +120,8 @@ export const useProjectDetailQuery = <TData = ProjectDetailData>(
       const data = query.state.data
       const status = data && data.status
       const connectionString = data && data.connectionString
+
+      if (data?.is_quarantined) return QUARANTINE_RECHECK_INTERVAL_MS
 
       if (status === 'COMING_UP' || status === 'UNKNOWN' || !isValidConnString(connectionString)) {
         return 5 * 1000 // 5 seconds

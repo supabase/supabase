@@ -1,4 +1,3 @@
-import { useQuery } from '@tanstack/react-query'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useFeatureFlags } from 'common'
 import { useEffect, useState } from 'react'
@@ -19,7 +18,6 @@ import {
 } from '@/components/interfaces/Database/Replication/useIsPipelinesEnabled'
 import { QuarantinedState } from '@/components/layouts/ProjectLayout/QuarantinedState'
 import { AlertError } from '@/components/ui/AlertError'
-import { projectQuarantineQueryOptions } from '@/data/projects/project-quarantine-query'
 import { useHighAvailability } from '@/hooks/misc/useHighAvailability'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
@@ -50,9 +48,7 @@ function PipelineCreationPage() {
   const { hasLoaded } = useFeatureFlags()
   const { isPending: isOrganizationPending } = useSelectedOrganizationQuery()
   const { data: project } = useSelectedProjectQuery()
-  const { data: isQuarantined = false } = useQuery(
-    projectQuarantineQueryOptions({ projectRef: ref })
-  )
+  const isQuarantined = project?.is_quarantined ?? false
   const { isEnabled, isLoading } = usePipelineCreationPreview()
   const { isHighAvailability, isPending } = useHighAvailability()
   const canUseReplication = useIsFeatureEnabled('database:replication')

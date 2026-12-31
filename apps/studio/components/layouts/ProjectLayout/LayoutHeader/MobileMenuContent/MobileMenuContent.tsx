@@ -1,4 +1,3 @@
-import { useQuery } from '@tanstack/react-query'
 import { useLocation } from '@tanstack/react-router'
 import { useFlag, useParams } from 'common'
 import { Home } from 'icons'
@@ -21,7 +20,6 @@ import {
 } from '@/components/layouts/Navigation/NavigationBar/NavigationBar.utils'
 import { ProductMenuBarHeader } from '@/components/layouts/Navigation/ProductMenuBar'
 import type { Route } from '@/components/ui/ui.types'
-import { projectQuarantineQueryOptions } from '@/data/projects/project-quarantine-query'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { getPathSegment } from '@/lib/pathname.utils'
@@ -44,9 +42,7 @@ export function MobileMenuContent({
   const pathname = useLocation({ select: (location) => location.pathname })
   const { ref } = useParams()
   const { data: project } = useSelectedProjectQuery()
-  const { data: isQuarantined = false } = useQuery(
-    projectQuarantineQueryOptions({ projectRef: ref })
-  )
+  const isQuarantined = project?.is_quarantined ?? false
   const isIssuesInboxEnabled = useFlag('issuesInbox')
   const sectionKey = getPathSegment(pathname, 3)
   const activeRoute = sectionKey === 'advisors' && isIssuesInboxEnabled ? 'issues' : sectionKey

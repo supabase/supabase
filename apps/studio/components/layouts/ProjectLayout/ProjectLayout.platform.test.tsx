@@ -6,6 +6,7 @@ import { MobileSheetProvider } from '../Navigation/NavigationBar/MobileSheetCont
 import { ProjectLayout } from './index'
 import { BannerStackProvider } from '@/components/ui/BannerStack/BannerStackProvider'
 import { projectKeys } from '@/data/projects/keys'
+import type { Project } from '@/data/projects/project-detail-query'
 import { customRender } from '@/tests/lib/custom-render'
 import { mockProjectGrantContext } from '@/tests/lib/project-grant-mocks'
 
@@ -27,7 +28,10 @@ const renderLayout = (initialUrl: string) => {
   )
   const quarantine = (ref: string) =>
     act(() => {
-      queryClient.setQueryData(projectKeys.quarantine(ref), true)
+      queryClient.setQueryData<Project>(projectKeys.detail(ref), (old) => ({
+        ...(old as Project),
+        is_quarantined: true,
+      }))
     })
   return { quarantine }
 }
@@ -50,6 +54,14 @@ describe('ProjectLayout quarantine', () => {
     expect(screen.queryByText('Page content')).not.toBeInTheDocument()
     expect(screen.queryByText('Menu')).not.toBeInTheDocument()
     expect(liveRegion).toHaveTextContent('This project is quarantined')
+  })
+
+  it('shows the quarantine page when the project loads quarantined', async () => {
+    mockProjectGrantContext({ ref: 'default', isQuarantined: true })
+    renderLayout('/project/default/settings/general')
+
+    expect(await screen.findByRole('heading', quarantineHeading)).toBeInTheDocument()
+    expect(screen.queryByText('Page content')).not.toBeInTheDocument()
   })
 
   it("ignores another project's quarantine", async () => {
