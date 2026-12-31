@@ -12,13 +12,13 @@ By default, all your Edge Functions have the same settings. In real applications
 For example:
 
 - **Stripe webhooks** need to be publicly accessible (Stripe doesn't have your user tokens)
-- **User profile APIs** should require authentication
+- **User profile APIs** keep `verify_jwt` on and check the user in the function, for example with [`withSupabase({ auth: 'user' })`](/docs/guides/functions/auth#authenticated-user-calls)
 - **Some functions** might need special dependencies or different file types
 
 To enable these per-function rules, add the following to your config file (`supabase/config.toml` or `supabase/config.jsonc`):
 
 ```toml name=supabase/config.toml
-# Disables authentication for the Stripe webhook.
+# Turns off the verify_jwt check for the Stripe webhook.
 [functions.stripe-webhook]
 verify_jwt = false
 
@@ -33,7 +33,7 @@ entrypoint = './functions/legacy-processor/index.js'
 
 This configuration tells Supabase that the `stripe-webhook` function doesn't require a valid credential. The `image-processor` function uses a custom import map, and `legacy-processor` uses a custom entrypoint.
 
-You set these rules once and never worry about them again. Deploy your functions knowing that the security and behavior is exactly what each endpoint needs.
+You set these rules once and never worry about them again. Deploy your functions knowing that each one gets the configuration it needs.
 
 <Admonition type="note">
 

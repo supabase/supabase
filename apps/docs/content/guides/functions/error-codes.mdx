@@ -195,6 +195,12 @@ The `withSupabase` wrapper in your function returns its own codes, such as `INVA
 
 **Solution:** Copy the key again from [**Settings > API Keys**](/dashboard/project/_/settings/api-keys) in the project that hosts the function.
 
+### UNAUTHORIZED_UNREGISTERED_API_KEY
+
+**Cause:** The Edge Function has JWT verification enabled, but the request sends a publishable or secret key that was deleted from the project.
+
+**Solution:** Replace the key with one from [**Settings > API Keys**](/dashboard/project/_/settings/api-keys).
+
 ### UNAUTHORIZED_DISABLED_LEGACY_KEY
 
 **Cause:** The Edge Function has JWT verification enabled, but the request sends a legacy `anon` or `service_role` key on `Authorization`. The project has deactivated its legacy API keys.
