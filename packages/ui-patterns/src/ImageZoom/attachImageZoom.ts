@@ -110,6 +110,11 @@ export const attachImageZoom = (): (() => void) => {
     open(image)
   }
 
+  // a dialog that a shortcut opens takes the focus. the zoom closes, so the dialog does not open below it
+  const handleFocusIn = ({ target }: FocusEvent) => {
+    if (current && target !== current.image) close()
+  }
+
   // the load event does not bubble. a capture listener gets lazy loads and replaced images
   const handleLoad = ({ target }: Event) => {
     if (!(target instanceof HTMLImageElement) || !target.matches(ZOOMABLE_IMAGES)) return
@@ -134,6 +139,7 @@ export const attachImageZoom = (): (() => void) => {
   document.addEventListener('click', handleClick, { signal })
   document.addEventListener('load', handleLoad, { capture: true, signal })
   document.addEventListener('keydown', handleKeyDown, { signal })
+  document.addEventListener('focusin', handleFocusIn, { signal })
   // a scroll closes with the animation. other changes close immediately, because the layout moves
   window.addEventListener('scroll', closeAnimated, { passive: true, signal })
   window.addEventListener('resize', handleResize, { signal })

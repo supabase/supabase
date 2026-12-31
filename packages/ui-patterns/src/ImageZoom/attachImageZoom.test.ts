@@ -97,6 +97,17 @@ describe('attachImageZoom', () => {
     expect(image).toHaveAttribute('aria-expanded', 'false')
   })
 
+  it('closes when the focus moves to another element', () => {
+    const image = createImage()
+    setup(image)
+    const searchInput = document.createElement('input')
+    document.body.append(searchInput)
+
+    image.click()
+    searchInput.focus()
+    expect(image).toHaveAttribute('aria-expanded', 'false')
+  })
+
   it('shrinks back on scroll', () => {
     const image = createImage()
     setup(image)
