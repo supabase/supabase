@@ -98,10 +98,14 @@ describeWhen(need.service('studio'))('Studio routes have no CORS', () => {
     }
   )
 
-  test('a GET from another origin gets no Allow-Origin', async () => {
-    const response = await gatewayFetch('/', {
+  // A route of Studio that only reads, so Studio answers a GET from any
+  // origin. The 200 shows that the answer is Studio's own, and not an error
+  // on the way to it, which has no CORS headers either.
+  test('a GET from another origin is answered without Allow-Origin', async () => {
+    const response = await gatewayFetch('/api/platform/profile', {
       headers: { Origin: OTHER, ...dashboardAuthHeaders() },
     })
+    expect(response.status).toBe(200)
     expect(allowOrigin(response)).toBeNull()
   })
 })
