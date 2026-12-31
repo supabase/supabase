@@ -3,6 +3,7 @@ import { useRef, useState, type MouseEvent, type PointerEvent, type ReactNode } 
 import { Button, cn, Popover, PopoverAnchor, PopoverContent, PopoverTrigger, StatusIcon } from 'ui'
 
 import { DynamicLink } from '@/components/ui/DynamicLink'
+import { isAbsoluteUrl } from '@/lib/internal-url'
 
 export interface Notice {
   id: string
@@ -200,7 +201,14 @@ export const NoticeBadge = ({ notices, label, children, className }: NoticeBadge
                     <p className="line-clamp-4 text-foreground-light">{description}</p>
                     <div className="mt-2 flex gap-2">
                       <Button asChild>
-                        <DynamicLink href={action.href} onClick={handleAction}>
+                        <DynamicLink
+                          href={action.href}
+                          {...(isAbsoluteUrl(action.href) && {
+                            target: '_blank',
+                            rel: 'noreferrer noopener',
+                          })}
+                          onClick={handleAction}
+                        >
                           {action.label}
                         </DynamicLink>
                       </Button>

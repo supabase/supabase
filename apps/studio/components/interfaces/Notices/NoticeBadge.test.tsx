@@ -108,6 +108,14 @@ describe('NoticeBadge', () => {
     expect(screen.getByRole('dialog', { name: 'Active notices' })).toHaveFocus()
   })
 
+  it('opens the status page in a new tab', async () => {
+    await userEvent.hover(renderBadge())
+    expect(await screen.findByRole('link', { name: 'View status' })).toHaveAttribute(
+      'target',
+      '_blank'
+    )
+  })
+
   it('leaves the focus in the field in use when a notice ends by itself', async () => {
     const { rerender } = render(<Badge hasMaintenance />)
     const search = screen.getByRole('textbox', { name: 'Search' })
