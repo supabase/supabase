@@ -124,3 +124,28 @@ withTestDatabase(
     expect(priceCol.check).toContain('price > 0')
   }
 )
+
+withTestDatabase(
+  'lists only the unique indexes that keep every row distinct',
+  async ({ executeQuery }) => {
+    await executeQuery(`
+      create table public.members (
+        team_id int not null,
+        email text not null,
+        code text not null,
+        handle text not null,
+        deleted boolean not null
+      );
+      create unique index on public.members (code);
+      create unique index on public.members (team_id, lower(email));
+      create unique index on public.members (handle) where not deleted;
+    `)
+
+    const [{ id }] = await executeQuery<{ id: number }[]>(
+      `select 'public.members'::regclass::oid::int8 as id;`
+    )
+    const [{ entity }] = await executeQuery<{ entity: Entity }[]>(getTableEditorSql({ id }))
+
+    expect(entity.unique_indexes.map((index) => index.columns)).toEqual([['code']])
+  }
+)
