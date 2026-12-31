@@ -115,16 +115,5 @@ export function useOrganizationRestrictions() {
     })
   }
 
-  if (org?.organization_missing_address && org.plan.id !== 'free' && !org.billing_partner) {
-    const { title, description, action } = RESTRICTION_MESSAGES.MISSING_BILLING_INFORMATION
-    addDismissible({
-      id: `missing-billing-information-${org.id}`,
-      variant: 'warning',
-      title,
-      description,
-      action: { label: action, href: `/org/${org.slug}/billing#address` },
-    })
-  }
-
   return { warnings, org }
 }

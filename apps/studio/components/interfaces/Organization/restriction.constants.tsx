@@ -42,9 +42,4 @@ export const RESTRICTION_MESSAGES = {
     },
     action: 'Pay invoices',
   },
-  MISSING_BILLING_INFORMATION: {
-    title: 'Missing billing information',
-    description: 'Add a billing address to avoid restrictions.',
-    action: 'Add address',
-  },
 }

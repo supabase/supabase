@@ -72,16 +72,14 @@ beforeEach(() => {
 })
 
 describe('useOrganizationRestrictions: order and dismissal', () => {
-  test('ranks the notices from the grace period to missing billing information', async () => {
+  test('ranks the grace period before the overdue invoices', async () => {
     const result = await renderWarnings(
       [
         { organization_id: 2, overdue_invoice_count: 1 },
         { organization_id: 1, overdue_invoice_count: 1 },
       ],
       {
-        plan: { id: 'pro', name: 'Pro' },
         restriction_status: 'grace_period',
-        organization_missing_address: true,
       }
     )
 
@@ -90,18 +88,7 @@ describe('useOrganizationRestrictions: order and dismissal', () => {
         RESTRICTION_MESSAGES.GRACE_PERIOD.title,
         RESTRICTION_MESSAGES.OVERDUE_INVOICES.title,
         RESTRICTION_MESSAGES.OVERDUE_INVOICES_FROM_OTHER_ORGS.title,
-        RESTRICTION_MESSAGES.MISSING_BILLING_INFORMATION.title,
       ])
-    )
-  })
-
-  test('does not ask a free organization for a billing address', async () => {
-    const result = await renderWarnings([{ organization_id: 1, overdue_invoice_count: 1 }], {
-      organization_missing_address: true,
-    })
-
-    await waitFor(() =>
-      expect(getTitles(result)).toEqual([RESTRICTION_MESSAGES.OVERDUE_INVOICES.title])
     )
   })
 
