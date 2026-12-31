@@ -63,18 +63,15 @@ export const ReportsNumericFilter = ({
 }: ReportsNumericFilterProps) => {
   const formId = useId()
   const [open, setOpen] = useState(false)
-  const [tempValue, setTempValue] = useState<NumericFilter | null>(value)
+  const appliedOperator = value?.operator ?? defaultOperator
+  const appliedValue = value?.value.toString() ?? ''
+  const [operator, setOperator] = useState(appliedOperator)
+  const [inputValue, setInputValue] = useState(appliedValue)
 
   const isActive = value !== null
 
-  useEffect(() => {
-    if (!open) {
-      setTempValue(value)
-    }
-  }, [open, value])
-
   const handleApply = () => {
-    onChange(tempValue)
+    onChange(inputValue === '' ? null : { operator, value: Number(inputValue) })
     setOpen(false)
   }
 
@@ -85,30 +82,22 @@ export const ReportsNumericFilter = ({
     return ''
   }
 
-  const handleOperatorChange = (operator: ComparisonOperator) => {
-    setTempValue({
-      operator,
-      value: tempValue?.value ?? 0,
-    })
-  }
-
-  const handleValueChange = (inputValue: string) => {
-    if (inputValue === '') {
-      setTempValue(null)
-    } else {
-      const numericValue = parseFloat(inputValue)
-      if (!isNaN(numericValue)) {
-        setTempValue({
-          operator: tempValue?.operator ?? defaultOperator,
-          value: numericValue,
-        })
-      }
-    }
+  const handleOperatorChange = (nextOperator: ComparisonOperator) => {
+    setOperator(nextOperator)
+    if (inputValue === '') setInputValue('0')
   }
 
   const handleClearAll = () => {
-    setTempValue(null)
+    setOperator(defaultOperator)
+    setInputValue('')
   }
+
+  useEffect(() => {
+    if (open) {
+      setOperator(appliedOperator)
+      setInputValue(appliedValue)
+    }
+  }, [open, appliedOperator, appliedValue])
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -143,10 +132,7 @@ export const ReportsNumericFilter = ({
         >
           <div className="flex flex-col gap-y-1">
             <Label className="text-xs">Operator</Label>
-            <Select
-              value={tempValue?.operator || defaultOperator}
-              onValueChange={handleOperatorChange}
-            >
+            <Select value={operator} onValueChange={handleOperatorChange}>
               <SelectTrigger className="text-xs">
                 <SelectValue />
               </SelectTrigger>
@@ -167,8 +153,8 @@ export const ReportsNumericFilter = ({
               autoFocus
               type="number"
               placeholder={placeholder}
-              value={tempValue?.value ?? ''}
-              onChange={(e) => handleValueChange(e.target.value)}
+              value={inputValue}
+              onChange={(e) => setInputValue(e.target.value)}
               min={min}
               max={max}
               step={step}
