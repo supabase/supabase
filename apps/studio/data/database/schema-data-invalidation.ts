@@ -45,11 +45,6 @@ export const refreshSchemaDataOnTabReturn = (queryClient: QueryClient, projectRe
   focusManager.subscribe((isFocused) => {
     if (!isFocused) return
 
-    // The table editor doesn't refetch on mount, so entries that aren't on screen have to go
-    queryClient.removeQueries({
-      queryKey: tableEditorKeys.tableEditor(projectRef),
-      type: 'inactive',
-    })
     getSchemaDataKeys(projectRef).forEach((queryKey) => {
       void queryClient.invalidateQueries({ queryKey })
     })

@@ -60,8 +60,7 @@ describe('refreshSchemaDataOnTabReturn', () => {
 
     focusManager.setFocused(true)
     expect(queryClient.getQueryState(columns)?.isInvalidated).toBe(true)
-    // The table editor ignores staleness on mount, so it has to be dropped instead
-    expect(queryClient.getQueryState(closedTable)).toBeUndefined()
+    expect(queryClient.getQueryState(closedTable)?.isInvalidated).toBe(true)
 
     unsubscribe()
     focusManager.setFocused(undefined)
