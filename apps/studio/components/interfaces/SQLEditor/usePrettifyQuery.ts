@@ -34,9 +34,16 @@ export function usePrettifyQuery({ id, isDiffOpen }: { id: string; isDiffOpen: b
       const sql = editor.getSql(fallback)
       if (sql === undefined) return false
 
-      const formattedSql = formatSql(sql)
-      editor.replaceAll(formattedSql, 'apply-prettify-edit')
-      snapV2.setSql({ id, sql: formattedSql })
+      // Trimming a selected line break can pull the next statement into a line comment.
+      const formattedSql =
+        sql === editor.getValue()
+          ? formatSql(sql)
+          : sql.replace(sql.trim(), (text) => formatSql(text))
+      if (!editor.replaceSelectionOrAll(formattedSql, 'apply-prettify-edit')) return false
+
+      const updatedSql = editor.getValue()
+      if (updatedSql === undefined) return false
+      snapV2.setSql({ id, sql: updatedSql })
       return true
     }
 

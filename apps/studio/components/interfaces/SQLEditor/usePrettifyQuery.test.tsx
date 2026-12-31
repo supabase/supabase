@@ -25,7 +25,6 @@ function usePrettifyHarness({ isDiffOpen }: { isDiffOpen: boolean }) {
 beforeEach(() => {
   resetSqlEditorStores()
   setupSqlEditorMocks()
-  seedSnippet({ id: SNIPPET_ID, name: 'My query', sql: MESSY_SQL })
 })
 
 afterEach(() => {
@@ -34,6 +33,7 @@ afterEach(() => {
 
 describe('usePrettifyQuery', () => {
   it('formats the editor SQL in place and writes it back to the snippet store', async () => {
+    seedSnippet({ id: SNIPPET_ID, name: 'My query', sql: MESSY_SQL })
     const inMemoryEditor = createInMemoryEditor(MESSY_SQL)
     const { result } = renderSqlEditorHook(
       (props: { isDiffOpen: boolean }) => usePrettifyHarness(props),
@@ -52,7 +52,36 @@ describe('usePrettifyQuery', () => {
     expect(sqlEditorState.snippets[SNIPPET_ID].snippet.content?.unchecked_sql).toBe(expected)
   })
 
+  it.each([
+    { statement: 'select    18    as amount;', lineBreak: '' },
+    { statement: 'select    18    as amount; -- amount', lineBreak: '\n' },
+  ])(
+    'formats only the selection and saves the entire snippet for "$statement"',
+    async ({ statement, lineBreak }) => {
+      const last = 'select 22 as later;'
+      const sql = [statement, statement, last].join('\n')
+      seedSnippet({ id: SNIPPET_ID, sql })
+      sqlEditorState.snippets[SNIPPET_ID].snippet.status = 'saved'
+      const inMemoryEditor = createInMemoryEditor(sql)
+      inMemoryEditor.setSelection(statement + lineBreak, 2)
+      const { result } = renderSqlEditorHook(
+        (props: { isDiffOpen: boolean }) => usePrettifyHarness(props),
+        { inMemoryEditor, initialProps: { isDiffOpen: false } }
+      )
+      await waitFor(() => expect(result.current.isReady).toBe(true))
+
+      await act(async () => {
+        expect(await result.current.prettifyQuery()).toBe(true)
+      })
+
+      const expected = [statement, formatSql(statement), last].join('\n')
+      expect(inMemoryEditor.editor.getValue()).toBe(expected)
+      expect(sqlEditorState.snippets[SNIPPET_ID].snippet.content?.unchecked_sql).toBe(expected)
+    }
+  )
+
   it('is a no-op while a diff is open', async () => {
+    seedSnippet({ id: SNIPPET_ID, name: 'My query', sql: MESSY_SQL })
     const inMemoryEditor = createInMemoryEditor(MESSY_SQL)
     const { result } = renderSqlEditorHook(
       (props: { isDiffOpen: boolean }) => usePrettifyHarness(props),

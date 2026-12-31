@@ -108,12 +108,18 @@ export const SQLEditorProvider = ({
     return getEditorSql(editorInstance, snippetContent)
   }, [])
 
-  const replaceAll = useCallback((text: string, source: string) => {
-    const editorInstance = editorRef.current
-    const model = editorInstance?.getModel()
-    if (!editorInstance || !model) return
-    editorInstance.executeEdits(source, [{ text, range: model.getFullModelRange() }])
-  }, [])
+  const replaceText = useCallback(
+    (text: string, source: string, target: 'all' | 'selectionOrAll') => {
+      const editorInstance = editorRef.current
+      const model = editorInstance?.getModel()
+      if (!editorInstance || !model) return false
+
+      const selection = target === 'selectionOrAll' ? editorInstance.getSelection() : null
+      const range = selection && !selection.isEmpty() ? selection : model.getFullModelRange()
+      return editorInstance.executeEdits(source, [{ text, range }])
+    },
+    []
+  )
 
   const focusEditor = useCallback(() => {
     editorRef.current?.focus()
@@ -165,7 +171,8 @@ export const SQLEditorProvider = ({
       getValue: getEditorValue,
       getSelectionStartLine,
       getSql: getSqlFromEditor,
-      replaceAll,
+      replaceAll: (text, source) => replaceText(text, source, 'all'),
+      replaceSelectionOrAll: (text, source) => replaceText(text, source, 'selectionOrAll'),
       focus: focusEditor,
       revealLineInCenter,
       highlightErrorLine,
@@ -176,7 +183,7 @@ export const SQLEditorProvider = ({
       getEditorValue,
       getSelectionStartLine,
       getSqlFromEditor,
-      replaceAll,
+      replaceText,
       focusEditor,
       revealLineInCenter,
       highlightErrorLine,
