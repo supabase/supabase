@@ -57,6 +57,10 @@ describe('containers', () => {
     expect(problems).toEqual([])
   })
 
+  // This reads the settings that reached the Storage container, and no more:
+  // it does not show that an uploaded file ends up in that backend. On the
+  // file backend, storage/deletes.test.ts looks at the files on the disk of
+  // Storage. On an S3 backend, no test looks into the bucket.
   testWhen(need.docker(), need.service('storage'))(
     'Storage uses the configured backend',
     async () => {
