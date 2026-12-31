@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  ChartTooltipValueFormatter,
+  ChartYFormatterCompactNumber,
   dailyUsageToDataPoints,
   getUsageBranchOptions,
   resolveUsageProjectRef,
@@ -8,6 +10,31 @@ import {
 import { PricingMetric } from '@/data/analytics/org-daily-stats-query'
 import type { OrgDailyUsageResponse } from '@/data/analytics/org-daily-stats-query'
 import { createTestBranch } from '@/tests/lib/branch-test-utils'
+
+describe('usage chart labels', () => {
+  it.each([
+    { bytes: 0, axis: '0', tooltip: '0' },
+    { bytes: 1_024, axis: '1KB', tooltip: '1.024KB' },
+    { bytes: 500_000_000, axis: '500MB', tooltip: '500MB' },
+    { bytes: 1_000_000_000, axis: '1GB', tooltip: '1GB' },
+    { bytes: 1_234_567_890, axis: '1.2GB', tooltip: '1.235GB' },
+    { bytes: 15_000_000_000, axis: '15GB', tooltip: '15GB' },
+  ])('uses decimal billing units for $bytes bytes', ({ bytes, axis, tooltip }) => {
+    expect({
+      axis: ChartYFormatterCompactNumber(bytes, 'bytes'),
+      tooltip: ChartTooltipValueFormatter(bytes, 'bytes'),
+    }).toEqual({ axis, tooltip })
+  })
+
+  it.each([
+    { value: 15, unit: 'gigabytes', expected: '15GB' },
+    { value: 1_500, unit: 'absolute', expected: '1.5K' },
+    { value: 'No data', unit: 'bytes', expected: 'No data' },
+  ])('preserves $value for $unit', ({ value, unit, expected }) => {
+    expect(ChartYFormatterCompactNumber(value, unit)).toBe(expected)
+    expect(ChartTooltipValueFormatter(value, unit)).toBe(expected)
+  })
+})
 
 describe('dailyUsageToDataPoints', () => {
   it('returns empty array when dailyUsage is undefined', () => {

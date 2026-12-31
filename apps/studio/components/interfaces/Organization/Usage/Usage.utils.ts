@@ -93,13 +93,17 @@ export const ChartTooltipValueFormatter = (number: number | string, unit: string
 
 const sizes = ['bytes', 'KB', 'MB', 'GB', 'TB', 'PB', 'EB', 'ZB', 'YB']
 
+// Usage is billed in decimal units. Keep the chart scale aligned with the period total.
+const getDecimalByteValue = (bytes: number) => {
+  const exponent = Math.floor(Math.log10(Math.abs(bytes)) / 3)
+  const index = Math.max(0, Math.min(exponent, sizes.length - 1))
+  return { value: bytes / 1000 ** index, unit: sizes[index] }
+}
+
 const formatBytesCompact = (bytes: number) => {
   if (bytes === 0 || bytes === undefined) return '0 bytes'
 
-  const k = 1024
-  const i = Math.floor(Math.log(bytes) / Math.log(k))
-
-  const unit = sizes[i]
+  const { value, unit } = getDecimalByteValue(bytes)
 
   let dm = 2
   if (['bytes', 'KB', 'MB'].includes(unit)) {
@@ -108,18 +112,15 @@ const formatBytesCompact = (bytes: number) => {
     dm = 1
   }
 
-  return parseFloat((bytes / Math.pow(k, i)).toFixed(dm)) + ' ' + unit
+  return parseFloat(value.toFixed(dm)) + ' ' + unit
 }
 
-const formatBytesPrecision = (bytes: any) => {
+const formatBytesPrecision = (bytes: number) => {
   if (bytes === 0 || bytes === undefined) return '0 bytes'
 
-  const k = 1024
-  const i = Math.floor(Math.log(bytes) / Math.log(k))
+  const { value, unit } = getDecimalByteValue(bytes)
 
-  const unit = sizes[i]
-
-  return parseFloat((bytes / Math.pow(k, i)).toFixed(3)) + ' ' + unit
+  return parseFloat(value.toFixed(3)) + ' ' + unit
 }
 
 export function dailyUsageToDataPoints(
