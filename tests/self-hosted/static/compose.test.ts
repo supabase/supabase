@@ -57,6 +57,26 @@ const ROWS = [{ files: [] }, ...SINGLE, ...COMBINED].map((combination) => ({
   files: [BASE_FILE, ...combination.files],
 }))
 
+const GATEWAY = 'api-gw'
+const KONG = 'docker-compose.kong.yml'
+
+/** The host ports that each service of a config publishes. Services without one are left out. */
+async function hostPorts(overrides: string[]): Promise<Record<string, string[]>> {
+  const result = await compose([BASE_FILE, ...overrides], ['config', '--format', 'json'])
+  if (result.code !== 0) {
+    throw new Error(`docker compose config ${outcome(result)}:\n${tail(result, 10)}`)
+  }
+  const { services } = JSON.parse(result.stdout) as {
+    services: Record<string, { ports?: { published?: string | number }[] }>
+  }
+  const published: Record<string, string[]> = {}
+  for (const [name, service] of Object.entries(services)) {
+    const ports = (service.ports ?? []).map((port) => String(port.published))
+    if (ports.length > 0) published[name] = ports
+  }
+  return published
+}
+
 describeWhen(staticNeed.compose())('docker compose config', () => {
   test('the directory has override files', () => {
     // Without them the rows below would cover the base file alone.
@@ -73,6 +93,28 @@ describeWhen(staticNeed.compose())('docker compose config', () => {
         }
         expect(unsetVariables(result), 'variables that .env.example does not set').toEqual([])
       })
+    }
+  })
+
+  // Caddy and nginx take ports 80 and 443 and reach the gateway inside the
+  // network of the stack. If the gateway kept its port on the host, the API
+  // and Studio would also answer there, without TLS, next to the proxy, and
+  // every test that goes through the proxy would still pass.
+  describe('a reverse proxy is the only way in from the host', () => {
+    test('without a proxy, the gateway has a port on the host', async () => {
+      // Shows that the cases below look in the right place.
+      expect((await hostPorts([]))[GATEWAY]?.length).toBeGreaterThan(0)
+    })
+
+    for (const proxy of ['caddy', 'nginx']) {
+      for (const before of [[], [KONG]]) {
+        const files = [...before, `docker-compose.${proxy}.yml`]
+        test(`with ${files.join(' and ')}, the gateway has none and ${proxy} has 80 and 443`, async () => {
+          const ports = await hostPorts(files)
+          expect(ports[GATEWAY]).toBeUndefined()
+          expect(ports[proxy]).toEqual(expect.arrayContaining(['80', '443']))
+        })
+      }
     }
   })
 })
