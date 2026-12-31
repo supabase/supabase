@@ -5,7 +5,7 @@ import { secretClient } from '../../helpers/clients.ts'
 import { psql } from '../../helpers/docker.ts'
 import { redact } from '../../helpers/env.ts'
 import { waitFor } from '../../helpers/ready.ts'
-import { describeWhen, need } from '../../helpers/services.ts'
+import { describeWhen, need, testWhen } from '../../helpers/services.ts'
 import {
   createBucket,
   filesOnDisk,
@@ -18,6 +18,10 @@ import {
 
 // What is left of files after they are deleted: nothing in the API, no row in
 // the database and, where Storage keeps files on a disk of its own, no file.
+//
+// The deletes run once, before the cases, and keep what they saw. Each case
+// checks one part of that, so a case also holds when it runs alone, and one
+// that this config can't check is reported as skipped.
 
 const message = (error: { message: string } | null) => (error ? redact(error.message) : null)
 
@@ -28,12 +32,69 @@ describeWhen(need.service('storage'), need.publicHost())('deletes', () => {
   const throughS3 = 'svc/s3.bin'
   const resumable = 'svc/tus.bin'
   const all = [...uploaded, throughS3, resumable]
+  const bulk = ['svc/a.txt', throughS3]
 
   const flatListing = async () => {
     const { data, error } = await secretClient().storage.from(bucket).listV2({})
     if (error) throw new Error(`Listing failed: ${redact(error.message)}`)
     return data.objects.map((object) => object.name).sort()
   }
+
+  // The rows of the bucket's files and of the bucket itself. `null` without
+  // the Docker tier, which the cases for it require.
+  const rowsInDatabase = async () =>
+    need.docker() === null
+      ? (
+          await psql(`
+            select count(*) from storage.objects where bucket_id = '${bucket}';
+            select count(*) from storage.buckets where id = '${bucket}';
+          `)
+        ).split('\n')
+      : null
+
+  // `null` where Storage keeps no files on a disk of its own, or without the
+  // Docker tier.
+  const filesOnOwnDisk = async () =>
+    need.docker() === null && need.storageBackend('file') === null
+      ? (await filesOnDisk(bucket)).filter((file) => !isUploadMetadata(file)).length
+      : null
+
+  async function deleteInSteps() {
+    const storage = secretClient().storage
+    const files = storage.from(bucket)
+    const before = { rows: await rowsInDatabase(), files: await filesOnOwnDisk() }
+
+    const removed = await files.remove(bulk)
+    const downloads: (number | null)[] = []
+    for (const path of bulk) downloads.push(refusal(await files.download(path)))
+    const bulkDelete = {
+      error: message(removed.error),
+      names: removed.data?.map((file) => file.name).sort(),
+      downloads,
+      listing: await flatListing(),
+    }
+
+    const emptied = message((await storage.emptyBucket(bucket)).error)
+    // Storage can be set up to empty a bucket in the background.
+    const listsNothing = await waitFor(
+      'the bucket to be empty',
+      async () => ((await flatListing()).length === 0 ? true : undefined),
+      { timeoutMs: 15_000 }
+    ).then(
+      () => true,
+      () => false
+    )
+    const deleted = message((await storage.deleteBucket(bucket)).error)
+    const lookup = refusal(await storage.getBucket(bucket))
+
+    return {
+      before,
+      bulkDelete,
+      bucketDelete: { emptied, listsNothing, deleted, lookup },
+      after: { rows: await rowsInDatabase(), files: await filesOnOwnDisk() },
+    }
+  }
+  let seen: Awaited<ReturnType<typeof deleteInSteps>>
 
   beforeAll(async () => {
     bucket = await createBucket('deletes')
@@ -49,65 +110,47 @@ describeWhen(need.service('storage'), need.publicHost())('deletes', () => {
       s3.destroy()
     }
     await tusUpload({ bucket, path: resumable }, text(resumable), 1024)
+
+    seen = await deleteInSteps()
+  }, 90_000)
+
+  // The two cases about what is there before the deletes show that the cases
+  // after them look in the right place.
+  testWhen(need.docker())('every file has a row in the database before the deletes', () => {
+    expect(seen.before.rows).toEqual([String(all.length), '1'])
   })
 
-  test(
-    'bulk delete preserves the other files, then emptying and deleting removes all traces',
-    { timeout: 60_000 },
-    async () => {
-      const docker = need.docker() === null
-      const onDisk = docker && need.storageBackend('file') === null
-      // Establish that we are checking the right database and directory first.
-      if (docker) {
-        const count = await psql(
-          `select count(*) from storage.objects where bucket_id = '${bucket}';`
-        )
-        expect(count).toBe(String(all.length))
-      }
-      if (onDisk) {
-        const files = (await filesOnDisk(bucket)).filter((file) => !isUploadMetadata(file))
-        expect(files.length).toBe(all.length)
-      }
+  testWhen(need.docker(), need.storageBackend('file'))(
+    'every file is on the disk of Storage before the deletes',
+    () => {
+      expect(seen.before.files).toBe(all.length)
+    }
+  )
 
-      const files = secretClient().storage.from(bucket)
-      const removed = await files.remove(['svc/a.txt', throughS3])
-      expect(message(removed.error)).toBeNull()
-      expect(removed.data?.map((file) => file.name).sort()).toEqual(['svc/a.txt', throughS3])
+  test('a bulk delete removes the named files and leaves the others', () => {
+    expect(seen.bulkDelete.error).toBeNull()
+    expect(seen.bulkDelete.names).toEqual([...bulk].sort())
+    expect(seen.bulkDelete.downloads).toEqual([404, 404])
+    expect(seen.bulkDelete.listing).toEqual(all.filter((path) => !bulk.includes(path)).sort())
+  })
 
-      for (const path of ['svc/a.txt', throughS3]) {
-        expect(refusal(await files.download(path)), path).toBe(404)
-      }
-      expect(await flatListing()).toEqual(
-        all.filter((path) => path !== 'svc/a.txt' && path !== throughS3).sort()
-      )
+  test('an emptied bucket lists nothing and can be deleted', () => {
+    expect(seen.bucketDelete).toEqual({
+      emptied: null,
+      listsNothing: true,
+      deleted: null,
+      lookup: 404,
+    })
+  })
 
-      const storage = secretClient().storage
-      const emptied = await storage.emptyBucket(bucket)
-      expect(message(emptied.error)).toBeNull()
+  testWhen(need.docker())('the database has no row left for the bucket', () => {
+    expect(seen.after.rows).toEqual(['0', '0'])
+  })
 
-      // Storage can be set up to empty a bucket in the background.
-      await waitFor(
-        'the bucket to be empty',
-        async () => ((await flatListing()).length === 0 ? true : undefined),
-        { timeoutMs: 15_000 }
-      )
-
-      const deleted = await storage.deleteBucket(bucket)
-      expect(message(deleted.error)).toBeNull()
-
-      expect(refusal(await storage.getBucket(bucket))).toBe(404)
-
-      if (!docker) return
-      const counts = await psql(`
-        select count(*) from storage.objects where bucket_id = '${bucket}';
-        select count(*) from storage.buckets where id = '${bucket}';
-      `)
-      expect(counts.split('\n')).toEqual(['0', '0'])
-
-      if (onDisk) {
-        const left = await filesOnDisk(bucket)
-        expect(left.filter((file) => !isUploadMetadata(file)).length).toBe(0)
-      }
+  testWhen(need.docker(), need.storageBackend('file'))(
+    'the disk of Storage has no file left for the bucket',
+    () => {
+      expect(seen.after.files).toBe(0)
     }
   )
 })
