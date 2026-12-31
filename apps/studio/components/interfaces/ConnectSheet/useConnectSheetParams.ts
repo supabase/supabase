@@ -50,7 +50,11 @@ export function useConnectSheetParams() {
   // Marketplace uses `type` for its own filter. Keep existing connection links working.
   const typeKey =
     type && !DATABASE_CONNECTION_TYPES.some(({ id }) => id === type) ? 'connectType' : 'type'
-  const [query, setQuery] = useQueryStates(['showConnect', ...CONNECT_QUERY_KEYS, typeKey])
+  const [query, setQuery] = useQueryStates([
+    'showConnect',
+    'connectType',
+    ...(typeKey === 'type' ? CONNECT_PARAM_KEYS : CONNECT_QUERY_KEYS),
+  ])
   const showConnect = query.showConnect === true
   const setShowConnect = useCallback(
     (open: boolean) => setQuery(open ? { showConnect: true } : null),

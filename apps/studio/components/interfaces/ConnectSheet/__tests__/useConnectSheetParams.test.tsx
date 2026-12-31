@@ -133,6 +133,30 @@ describe('useConnectSheetParams', () => {
     expect(result.current.storedPrefs.type).toBe('psql')
   })
 
+  test('clears the connection type if the integration filter is reset while Connect is open', async () => {
+    const { result, router } = customRenderHook(
+      () => ({
+        connect: useConnectSheetParams(),
+        setType: useSetQueryState('type'),
+      }),
+      {
+        initialUrl: '/project/default/integrations?type=wrapper&showConnect=true&connectTab=direct',
+        searchValidator: connectSearchSchema,
+      }
+    )
+
+    act(() => result.current.connect.setConnectParams({ type: 'jdbc' }))
+    await waitFor(() => expect(router.state.location.search.connectType).toBe('jdbc'))
+
+    await act(() => result.current.setType(null))
+    act(() => result.current.connect.setConnectParams({ type: 'psql' }))
+    await waitFor(() => expect(result.current.connect.params.type).toBe('psql'))
+    await act(() => result.current.connect.setShowConnect(false))
+
+    expect(router.history.location.href).toBe('/project/default/integrations')
+    expect(result.current.connect.storedPrefs.type).toBe('psql')
+  })
+
   test('clears a connection type from an existing Connect link', async () => {
     const { result, router } = customRenderHook(useConnectSheetParams, {
       initialUrl: '/project/default?showConnect=true&connectTab=direct&type=uri',
