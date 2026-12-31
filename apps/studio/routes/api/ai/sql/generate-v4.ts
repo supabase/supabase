@@ -27,6 +27,7 @@ import { getModel } from '@/lib/ai/model'
 import { ASSISTANT_CHAT_MODEL } from '@/lib/ai/model.utils'
 import { getTools } from '@/lib/ai/tools'
 import { encodeNotebookToolError } from '@/lib/ai/tools/notebook-tool-error'
+import { withOptInCardInput } from '@/lib/ai/tools/update-opt-in-level'
 import { parseJsonBody } from '@/lib/api/apiHelpers'
 import { createApiHandlers, type ApiHandlerContext } from '@/lib/api/apiWrapper'
 import { executeQuery } from '@/lib/api/self-hosted/query'
@@ -251,7 +252,16 @@ async function handlePost({ request, claims }: ApiHandlerContext) {
     // callback rebuilds the response message, which fails on approval continuations without the
     // client's original messages.
     // Bound outside the literal: TS's Transformer type doesn't declare `cancel` yet.
-    const releaseOnEnd = { flush: release, cancel: release }
+    const releaseOnEnd = {
+      flush: release,
+      cancel: release,
+      transform(
+        chunk: UIMessageChunk,
+        controller: TransformStreamDefaultController<UIMessageChunk>
+      ) {
+        controller.enqueue(withOptInCardInput(chunk, aiOptInLevel))
+      },
+    }
 
     return createUIMessageStreamResponse({
       stream: stream.pipeThrough(new TransformStream<UIMessageChunk, UIMessageChunk>(releaseOnEnd)),

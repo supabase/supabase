@@ -1,9 +1,9 @@
 import type { ToolUIPart } from 'ai'
 import { describe, expect, it } from 'vitest'
-import { z } from 'zod'
 
 import { sanitizeContractPart } from './registry'
-import { contract } from './update-opt-in-level'
+import { sanitizeMessagePart } from './tool-sanitizer'
+import { withOptInCardInput } from './update-opt-in-level'
 import { createTool } from './update-opt-in-level.server'
 
 const executeOptions = { toolCallId: 'test', messages: [], context: {} }
@@ -15,18 +15,39 @@ describe('update_opt_in_level contract', () => {
     ['schema', 'schema_and_log', 'schema_and_log'],
     ['schema', undefined, undefined],
   ] as const)('at level %s, requested %s is stored as %s', (level, requested, stored) => {
-    const parsed = contract
-      .createInputSchema({ aiOptInLevel: level })
-      .parse({ requiredLevel: requested })
-    expect(parsed).toEqual({ levelWhenAsked: level, requiredLevel: stored })
+    const chunk = withOptInCardInput(
+      {
+        type: 'tool-input-available',
+        toolCallId: 'call-1',
+        toolName: 'update_opt_in_level',
+        input: { requiredLevel: requested },
+      },
+      level
+    )
+    if (chunk.type !== 'tool-input-available') throw new Error('Expected tool input')
+    expect(chunk.input).toEqual({ levelWhenAsked: level, requiredLevel: stored })
   })
 
-  it('builds the tool with the per-request input schema', () => {
-    const tool = createTool({ aiOptInLevel: 'schema_and_log_and_data' })
-    expect(tool.inputSchema).not.toBe(contract.inputSchema)
-    const parsed = (tool.inputSchema as z.ZodType).parse({ requiredLevel: 'schema' })
-    expect(parsed).toEqual({ levelWhenAsked: 'schema_and_log_and_data' })
-  })
+  it.each([
+    ['schema', { requiredLevel: 'schema' }],
+    ['unknown', { requiredLevel: 'unknown', levelWhenAsked: 'disabled' }],
+  ] as const)(
+    'strips card metadata only for valid approval input (%s)',
+    (requiredLevel, expected) => {
+      const part = sanitizeMessagePart(
+        {
+          type: 'tool-update_opt_in_level',
+          toolCallId: 'opt-in',
+          state: 'approval-responded',
+          approval: { id: 'approval', approved: true },
+          input: { requiredLevel, levelWhenAsked: 'disabled' },
+        },
+        'schema'
+      )
+      if (part.type !== 'tool-update_opt_in_level') throw new Error('Expected an opt-in request')
+      expect(part.input).toEqual(expected)
+    }
+  )
 
   it.each([
     ['schema', 'schema_and_log_and_data', false],

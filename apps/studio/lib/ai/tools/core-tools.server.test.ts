@@ -1,5 +1,6 @@
 import { safeSql } from '@supabase/pg-meta'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import * as z from 'zod'
 
 import { createTool as createDeployEdgeFunctionTool } from './deploy-edge-function.server'
 import { createTool as createExecuteSqlTool } from './execute-sql.server'
@@ -43,7 +44,7 @@ describe('ai/tools core tools', () => {
       const tools = createStudioTools({ aiOptInLevel: 'schema' })
       const schema = tools.load_knowledge.inputSchema
 
-      if (!('safeParse' in schema)) throw new Error('inputSchema has no safeParse')
+      if (!(schema instanceof z.ZodType)) throw new Error('Expected a Zod input schema')
 
       expect(schema.safeParse({ name: 'logs' }).success).toBe(true)
       expect(schema.safeParse({ name: 'pg_best_practices' }).success).toBe(true)
@@ -81,7 +82,7 @@ describe('ai/tools core tools', () => {
       const tools = createStudioTools({ aiOptInLevel: 'schema' })
       const schema = tools.execute_sql.inputSchema
 
-      if (!('safeParse' in schema)) throw new Error('inputSchema has no safeParse')
+      if (!(schema instanceof z.ZodType)) throw new Error('Expected a Zod input schema')
 
       // Valid input
       const validInput = {
