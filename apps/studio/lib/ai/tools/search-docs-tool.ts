@@ -14,7 +14,7 @@ export async function createSearchDocsTool() {
   const tools = await client.tools()
   const { search_docs } = toolSetValidationSchema.parse(tools)
   assert(search_docs?.execute, 'MCP did not expose search_docs')
-  return search_docs
+  return { ...search_docs, strict: false }
 }
 
 export type SearchDocsTool = Awaited<ReturnType<typeof createSearchDocsTool>>
