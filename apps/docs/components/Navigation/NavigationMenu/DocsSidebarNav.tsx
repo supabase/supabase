@@ -676,12 +676,12 @@ const SidebarIcon = ({ icon }: SidebarIconProps) => {
   return Icon ? (
     <Icon
       aria-hidden
-      className="size-4 shrink-0 text-foreground-lighter group-hover/row:text-foreground group-focus-visible/row:text-foreground group-aria-[current]/row:text-foreground"
+      className="size-4 shrink-0 translate-x-px text-foreground-lighter group-hover/row:text-foreground group-focus-visible/row:text-foreground group-aria-[current]/row:text-foreground"
     />
   ) : (
     <MenuIconPicker
       icon={icon}
-      className="text-foreground-lighter group-hover/row:text-foreground group-focus-visible/row:text-foreground group-aria-[current]/row:text-foreground"
+      className="translate-x-px text-foreground-lighter group-hover/row:text-foreground group-focus-visible/row:text-foreground group-aria-[current]/row:text-foreground"
     />
   )
 }
@@ -694,7 +694,7 @@ const LevelChevron = () => (
 )
 
 const TopRowIcon = ({ children }: PropsWithChildren) => (
-  <span className="flex w-6 shrink-0 justify-center text-foreground-lighter group-hover:text-foreground group-focus-visible:text-foreground">
+  <span className="flex w-6 shrink-0 translate-x-px justify-center text-foreground-lighter group-hover:text-foreground group-focus-visible:text-foreground">
     {children}
   </span>
 )

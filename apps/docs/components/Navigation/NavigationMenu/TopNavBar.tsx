@@ -57,7 +57,7 @@ export const DesktopTopNavBar = ({ headingSlotRef, updatedAtSlotRef }: DesktopTo
       className="relative w-full z-40 flex flex-col bg-default/75 backdrop-blur-sm backdrop-filter"
     >
       <div className="w-full flex h-(--header-height) border-b">
-        <div className="flex w-(--docs-side-column-width) shrink-0 items-center pl-5.75 pr-4 border-r">
+        <div className="flex w-(--docs-side-column-width) shrink-0 items-center pl-5.5 pr-4 border-r">
           <Link
             href="/"
             aria-label="Supabase docs"
