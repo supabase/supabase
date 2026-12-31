@@ -1,0 +1,54 @@
+---
+title: "The attacks aren't slowing down. Five-minute security checks to do today"
+description: "Five-minute security checks to do today"
+categories: [product]
+tags: [security]
+date: '2027-01-01'
+toc_depth: 3
+author: bilharmer
+---
+
+Hi there,
+
+We don't need to tell you what the last year has looked like. Credential stuffing, bot-driven sign-up abuse, SMS pumping, leaked API keys turning into surprise bills — every platform has seen it, and if you run anything with a login page, you've probably seen it too. Right now we're seeing a sharp rise in automated credential attacks against applications on Supabase, so it is important that you check your settings today.
+
+Most of these attacks are automated and opportunistic, the controls that blunt them are already in your dashboard, and most take under five minutes to enable. We'd rather you spend those five minutes now than spend a weekend cleaning up later.
+
+## Lock down your own access
+
+* **Turn on MFA for your Supabase account.** If you're an org owner, require it for every member. This is the single highest-value thing on this list.  
+* **Prune your org.** Remove anyone who no longer needs access, and cut owner/admin roles down to the people who actually need them.  
+* **Rotate anything long-lived.** API keys, personal access tokens, service-role keys — especially any that have ever been pasted into a repo, a ticket, or a chat.
+
+## Protect your users
+
+* **Enable Passkeys on your projects.** This is the most effective single control against automated credential attacks.  
+* **Enable CAPTCHA** on sign-up, sign-in, and password reset. If you are unable to move to passkeys this is the next most effective way to stop automated credential attacks.  
+* **Offer MFA to your users** and enforce it for privileged or high-value accounts in your app.  
+* **Turn on leaked-password protection** so compromised passwords can't be used to sign up or reset.  
+* **Review your Auth rate limits** for sign-in, sign-up, email, and SMS, and tighten them to what your real traffic needs. This helps keep an abuser from running up your bill or locking out your real users. If you have not enabled these yet, we recommend you do.
+* **Require email verification** on sign-up unless you have a specific reason not to.
+
+## Protect your data
+
+* **Confirm RLS is on for every table exposed through the API**, and run the Security Advisor in your dashboard. It will tell you exactly what's missing.  
+* **Add network restrictions** to your database if your architecture allows it.
+
+Most of the above can be enabled from your dashboard. Passkeys, CAPTCHA, user MFA, and email verification may also require changes to your user-facing applications, such as your sign-up and sign-in flows. Please make and test those changes before enabling these features in production, so your users can continue to sign in without interruption.   
+
+Supabase also offers Security Notification Emails that can alert you to a changed password, email, or sign-in method. These are useful as alerts to unexpected changes to your configurations. We recommend you enable these as well.
+
+Step-by-step docs are here:
+
+- [https\://supabase.com/docs/guides/auth](https://supabase.com/docs/guides/auth)  
+- [https\://supabase.com/docs/guides/auth/auth-captcha](https://supabase.com/docs/guides/auth/auth-captcha)  
+- [https\://supabase.com/docs/guides/auth/passkeys](https://supabase.com/docs/guides/auth/passkeys)  
+- [https\://supabase.com/docs/guides/auth/auth-mfa](https://supabase.com/docs/guides/auth/auth-mfa)  
+- [https\://supabase.com/docs/guides/auth/auth-email-passwordless](https://supabase.com/docs/guides/auth/auth-email-passwordless)
+- [https\://supabase.com/docs/guides/auth/auth-email-templates](https://supabase.com/docs/guides/auth/auth-email-templates) 
+
+If you see something that doesn't look right on your account, tell us: [support link](https://supabase.com/support). Early is always better.
+
+Stay safe out there,
+
+The Supabase team
