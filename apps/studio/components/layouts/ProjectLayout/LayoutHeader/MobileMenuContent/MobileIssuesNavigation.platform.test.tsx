@@ -1,4 +1,4 @@
-import { useLocation } from '@tanstack/react-router'
+import { createRootRoute, createRoute, useLocation } from '@tanstack/react-router'
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { FeatureFlagContext } from 'common'
@@ -16,6 +16,8 @@ import {
 import { StudioMobileSheetNav } from '@/components/layouts/Navigation/NavigationBar/StudioMobileSheetNav'
 import type { Lint } from '@/data/lint/lint-query'
 import { getPathSegment } from '@/lib/pathname.utils'
+import { Route as IssuesRoute } from '@/routes/project/$ref/issues'
+import { Route as IssuesIndexRoute } from '@/routes/project/$ref/issues/index'
 import { createTestRouter, customRender } from '@/tests/lib/custom-render'
 import { addAPIMock } from '@/tests/lib/msw'
 import { mockProjectGrantContext } from '@/tests/lib/project-grant-mocks'
@@ -61,8 +63,35 @@ const ProjectMenu = () => {
   )
 }
 
+const createMobileIssuesRouteTree = () => {
+  const rootRoute = createRootRoute()
+  const projectRoute = createRoute({ getParentRoute: () => rootRoute, path: 'project/$ref' })
+  const issuesRoute = createRoute({
+    getParentRoute: () => projectRoute,
+    path: 'issues',
+    validateSearch: IssuesRoute.options.validateSearch,
+    search: IssuesRoute.options.search,
+  })
+  const issuesIndexRoute = createRoute({
+    getParentRoute: () => issuesRoute,
+    path: '/',
+    validateSearch: IssuesIndexRoute.options.validateSearch,
+  })
+  const issueDetailRoute = createRoute({ getParentRoute: () => issuesRoute, path: '$id' })
+  const projectSplatRoute = createRoute({ getParentRoute: () => projectRoute, path: '$' })
+  const rootSplatRoute = createRoute({ getParentRoute: () => rootRoute, path: '$' })
+
+  return rootRoute.addChildren([
+    projectRoute.addChildren([
+      issuesRoute.addChildren([issuesIndexRoute, issueDetailRoute]),
+      projectSplatRoute,
+    ]),
+    rootSplatRoute,
+  ])
+}
+
 const renderProject = (issuesInbox: boolean, initialUrl = '/project/default') => {
-  const router = createTestRouter(initialUrl)
+  const router = createTestRouter(initialUrl, createMobileIssuesRouteTree())
   customRender(
     <FeatureFlagContext.Provider
       value={{
@@ -82,13 +111,6 @@ const renderProject = (issuesInbox: boolean, initialUrl = '/project/default') =>
     </FeatureFlagContext.Provider>,
     {
       router,
-      nuqs: {
-        hasMemory: true,
-        resetUrlUpdateQueueOnMount: false,
-        onUrlUpdate: ({ queryString }) => {
-          void router.navigate({ href: `${router.state.location.pathname}${queryString}` })
-        },
-      },
     }
   )
   return router
@@ -142,11 +164,10 @@ describe('Issues navigation from the mobile project menu', () => {
     await user.keyboard('{Escape}')
     expect(issuesMenu).toBeInTheDocument()
     await user.click(within(issuesMenu).getByRole('link', { name: /RLS disabled/i }))
-    await waitFor(() =>
-      expect(router.state.location.href).toBe(
-        '/project/default/issues/rls_disabled_in_public?severity=critical&q=accounts'
-      )
-    )
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/project/default/issues/rls_disabled_in_public')
+      expect(router.state.location.search).toMatchObject({ severity: 'critical', q: 'accounts' })
+    })
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
   })
 

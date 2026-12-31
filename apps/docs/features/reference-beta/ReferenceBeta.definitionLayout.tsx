@@ -1,3 +1,4 @@
+import { NamedCodeBlock } from '~/features/directives/CodeTabs.components'
 import { CodeBlock } from '~/features/ui/CodeBlock/CodeBlock'
 import { PageCrumbs } from '~/layouts/PageCrumbs'
 import Link from 'next/link'
@@ -10,15 +11,18 @@ import {
   BreadcrumbSeparator,
   Heading,
 } from 'ui'
+import { Admonition } from 'ui-patterns/Admonition'
 
+import { FieldList, TypeText, type HiddenLabels, type TypeLinks } from './ReferenceBeta.fieldList'
 import { ReferenceBetaMarkdown } from './ReferenceBeta.markdown'
 import { ReferenceBetaPageTemplate } from './ReferenceBeta.pageTemplate'
-import type { Field, Method } from './ReferenceBeta.schema'
+import type { Method } from './ReferenceBeta.schema'
+import type { TypeInfo } from './ReferenceBeta.typeCard'
 import {
   definitionLabels,
-  parameterLabels,
-  passingLabel,
+  getDefinitions,
   referenceBetaHref,
+  splitDeprecationNotice,
   type Definition,
 } from './ReferenceBeta.utils'
 
@@ -67,74 +71,6 @@ function groupParameters({ kind, parameters }: Body) {
   ].filter((group) => group.parameters.length > 0)
 }
 
-const formatValue = (value: unknown) => (typeof value === 'string' ? value : JSON.stringify(value))
-
-type HiddenLabels = ReadonlySet<string>
-
-/** Parameters, properties and enum cases are listed the same way. */
-function FieldList({ fields, hidden }: { fields: Field[]; hidden: HiddenLabels }) {
-  return (
-    <ul>
-      {fields.map((f) => {
-        const labels = [...parameterLabels(f, hidden), passingLabel(f)].filter(Boolean).join(', ')
-        return (
-          <li key={f.name}>
-            <code>
-              {f.short ? `${f.short}, ` : ''}
-              {f.name}
-              {f.variadic ? ' …' : ''}
-            </code>
-            {f.type && <> {f.type}</>}
-            {f.value !== undefined && (
-              <>
-                {' = '}
-                <code>{formatValue(f.value)}</code>
-              </>
-            )}
-            {labels && ` — ${labels}`}
-            {f.description && <ReferenceBetaMarkdown>{f.description}</ReferenceBetaMarkdown>}
-            {f.default !== undefined && f.default !== null && (
-              <p>
-                Default: <code>{formatValue(f.default)}</code>
-              </p>
-            )}
-            {f.allowed_values && f.allowed_values.length > 0 && (
-              <p>
-                One of:{' '}
-                {f.allowed_values.map((value, i) => (
-                  <span key={String(value)}>
-                    {i > 0 && ', '}
-                    <code>{formatValue(value)}</code>
-                  </span>
-                ))}
-              </p>
-            )}
-            {f.label && (
-              <p>
-                Call-site label: <code>{f.label}</code>
-              </p>
-            )}
-            {f.env && (
-              <p>
-                Environment variable: <code>{f.env}</code>
-              </p>
-            )}
-            {f.platforms && f.platforms.length > 0 && <p>Platforms: {f.platforms.join(', ')}</p>}
-            {f.replaced_by && (
-              <p>
-                Use <code>{f.replaced_by}</code> instead.
-              </p>
-            )}
-            {f.children && f.children.length > 0 && (
-              <FieldList fields={f.children} hidden={hidden} />
-            )}
-          </li>
-        )
-      })}
-    </ul>
-  )
-}
-
 const slugify = (label: string) => label.toLowerCase().replaceAll(/[^a-z0-9]+/g, '-')
 
 /**
@@ -152,17 +88,20 @@ const PAGE_LEVEL: Level = { section: 'h2', sub: 'h3', prefix: '' }
 
 const Section = ({
   title,
+  anchor = title,
   level,
   children,
 }: {
   title: string
+  anchor?: string
   level: Level
   children: React.ReactNode
 }) => (
-  <section>
-    <Heading tag={level.section} customAnchor={level.prefix + slugify(title)}>
+  <section className="[&>h2]:mt-12 [&>h2]:text-xl!">
+    <Heading tag={level.section} customAnchor={level.prefix + slugify(anchor)}>
       {title}
     </Heading>
+    {level.section === 'h2' ? <div aria-hidden className="h-0.5 groove-page" /> : null}
     {children}
   </section>
 )
@@ -190,12 +129,14 @@ function DefinitionBody({
   body,
   library,
   hidden,
+  typeLinks,
   level,
   children,
 }: {
   body: Body
   library: Definition['library']
   hidden: HiddenLabels
+  typeLinks: TypeLinks
   level: Level
   children?: React.ReactNode
 }) {
@@ -209,7 +150,11 @@ function DefinitionBody({
       {body.http && (
         <CodeBlock lang="http" contents={`${body.http.method} ${body.http.path}`} hideControls />
       )}
-      {body.signature && <CodeBlock lang={library.meta.code_lang} contents={body.signature} />}
+      {body.signature && (
+        <Section title="Signature" level={level}>
+          <CodeBlock lang={library.meta.code_lang} contents={body.signature} />
+        </Section>
+      )}
       {body.usage && <CodeBlock lang="sh" contents={body.usage} />}
 
       {body.type_params && body.type_params.length > 0 && (
@@ -266,32 +211,34 @@ function DefinitionBody({
 
       {groupParameters(body).map(({ label, parameters }) => (
         <Section key={label} title={label} level={level}>
-          <FieldList fields={parameters} hidden={hidden} />
+          <FieldList fields={parameters} hidden={hidden} typeLinks={typeLinks} />
         </Section>
       ))}
 
       {properties.length > 0 && (
         <Section title="Properties" level={level}>
-          <FieldList fields={properties} hidden={hidden} />
+          <FieldList fields={properties} hidden={hidden} typeLinks={typeLinks} />
         </Section>
       )}
 
       {cases.length > 0 && (
         <Section title="Cases" level={level}>
-          <FieldList fields={cases} hidden={hidden} />
+          <FieldList fields={cases} hidden={hidden} typeLinks={typeLinks} />
         </Section>
       )}
 
       {body.returns && (
         <Section title="Returns" level={level}>
           <p>
-            <code>{body.returns.type}</code>
+            <TypeText type={body.returns.type} typeLinks={typeLinks} />
           </p>
           {body.returns.description && (
-            <ReferenceBetaMarkdown>{body.returns.description}</ReferenceBetaMarkdown>
+            <div className="reference-description">
+              <ReferenceBetaMarkdown>{body.returns.description}</ReferenceBetaMarkdown>
+            </div>
           )}
           {body.returns.children && body.returns.children.length > 0 && (
-            <FieldList fields={body.returns.children} hidden={hidden} />
+            <FieldList fields={body.returns.children} hidden={hidden} typeLinks={typeLinks} />
           )}
         </Section>
       )}
@@ -330,16 +277,29 @@ function DefinitionBody({
       {children}
 
       {body.examples.length > 0 && (
-        <Section title="Examples" level={level}>
+        <Section
+          title={body.examples.length === 1 ? 'Example' : 'Examples'}
+          anchor="Examples"
+          level={level}
+        >
           {body.examples.map((example) => (
             <div key={example.id}>
-              <Heading tag={level.sub} customAnchor={`${level.prefix}example-${example.id}`}>
-                {example.title}
-              </Heading>
+              <NamedCodeBlock
+                name={
+                  <Heading
+                    tag={level.sub}
+                    customAnchor={`${level.prefix}example-${example.id}`}
+                    className="scroll-mt-24 font-sans! font-normal! *:[a]:absolute *:[a]:top-0.5 *:[a]:left-full"
+                  >
+                    {example.title}
+                  </Heading>
+                }
+              >
+                <CodeBlock lang={example.lang} contents={example.code} />
+              </NamedCodeBlock>
               {example.description && (
                 <ReferenceBetaMarkdown>{example.description}</ReferenceBetaMarkdown>
               )}
-              <CodeBlock lang={example.lang} contents={example.code} />
               {example.response && (
                 <>
                   <p>Response</p>
@@ -359,11 +319,23 @@ function DefinitionBody({
 }
 
 /** A single definition: signature, parameters, returns, methods, notes and examples. */
-export function ReferenceBetaDefinitionLayout({ definition }: { definition: Definition }) {
+export async function ReferenceBetaDefinitionLayout({ definition }: { definition: Definition }) {
   const { library, meta, content } = definition
   const hidden: HiddenLabels = new Set(library.meta.hidden_labels)
+  const definitions = await getDefinitions(library)
+  const typeLinks: TypeLinks = new Map([
+    ...Object.entries(library.meta.type_links ?? {}),
+    ...definitions.map((other): [string, TypeInfo] => [
+      other.meta.title,
+      { href: referenceBetaHref(library.slug, other.meta.id), summary: other.meta.summary },
+    ]),
+  ])
   const symbolLabel = meta.symbol && meta.symbol !== meta.title
-  const labels = definitionLabels(meta, hidden)
+  const isDeprecated = meta.deprecated && !hidden.has('deprecated')
+  const labels = definitionLabels(meta, hidden).filter((label) => label !== 'deprecated')
+  const { notice, notes } = isDeprecated
+    ? splitDeprecationNotice(content)
+    : { notice: undefined, notes: content }
   // Where the definition comes from. Each entry is shown only when it has a value.
   const origin = (
     [
@@ -378,8 +350,9 @@ export function ReferenceBetaDefinitionLayout({ definition }: { definition: Defi
   return (
     <ReferenceBetaPageTemplate
       title={meta.title}
+      backdrop={isDeprecated && <div aria-hidden className="reference-deprecated-band" />}
       header={
-        <header className="mb-12">
+        <header className="mb-12 [anchor-name:--reference-header]">
           <PageCrumbs
             crumbs={[
               { name: 'Reference', url: '/reference-beta' },
@@ -438,10 +411,25 @@ export function ReferenceBetaDefinitionLayout({ definition }: { definition: Defi
               ))}
             </p>
           )}
+          {isDeprecated && (
+            <Admonition
+              type="deprecation"
+              title="Deprecated"
+              className="mt-6 wrap-anywhere [anchor-name:--reference-notice]"
+            >
+              {notice && <ReferenceBetaMarkdown>{notice}</ReferenceBetaMarkdown>}
+            </Admonition>
+          )}
         </header>
       }
     >
-      <DefinitionBody body={meta} library={library} hidden={hidden} level={PAGE_LEVEL}>
+      <DefinitionBody
+        body={meta}
+        library={library}
+        hidden={hidden}
+        typeLinks={typeLinks}
+        level={PAGE_LEVEL}
+      >
         {meta.methods.length > 0 && (
           <Section title="Methods" level={PAGE_LEVEL}>
             {meta.methods.map((method) => {
@@ -460,6 +448,7 @@ export function ReferenceBetaDefinitionLayout({ definition }: { definition: Defi
                     body={{ ...method, kind: 'method' }}
                     library={library}
                     hidden={hidden}
+                    typeLinks={typeLinks}
                     level={{ section: 'h4', sub: 'h5', prefix: `method-${id}-` }}
                   />
                 </div>
@@ -468,9 +457,9 @@ export function ReferenceBetaDefinitionLayout({ definition }: { definition: Defi
           </Section>
         )}
 
-        {content && (
+        {notes && (
           <Section title="Notes" level={PAGE_LEVEL}>
-            <ReferenceBetaMarkdown>{content}</ReferenceBetaMarkdown>
+            <ReferenceBetaMarkdown>{notes}</ReferenceBetaMarkdown>
           </Section>
         )}
       </DefinitionBody>

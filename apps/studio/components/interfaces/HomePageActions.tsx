@@ -1,9 +1,7 @@
 import { keepPreviousData, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
-import { useDebounce } from '@uidotdev/usehooks'
 import { LOCAL_STORAGE_KEYS, useParams } from 'common'
 import { GridIcon, ListIcon, Loader2Icon, PlusIcon, SearchIcon, XIcon } from 'lucide-react'
-import { parseAsArrayOf, parseAsString, parseAsStringLiteral, useQueryState } from 'nuqs'
 import { useEffect, useRef } from 'react'
 import { Button, ToggleGroup, ToggleGroupItem, Tooltip, TooltipContent, TooltipTrigger } from 'ui'
 import { Input } from 'ui-patterns/DataInputs/Input'
@@ -12,9 +10,13 @@ import { useDebouncedCallback } from 'use-debounce'
 import { FilterPopover } from '../ui/FilterPopover'
 import { SortDropdown } from '../ui/SortDropdown'
 import {
-  PROJECT_LIST_SORT_VALUES,
+  isProjectListStatus,
   type ProjectListSort,
 } from '@/components/interfaces/Home/ProjectList/ProjectListSort.utils'
+import {
+  SEARCH_DEBOUNCE_MS,
+  useProjectListFilters,
+} from '@/components/interfaces/Home/ProjectList/useProjectListFilters'
 import { Shortcut } from '@/components/ui/Shortcut'
 import { projectKeys } from '@/data/projects/keys'
 import {
@@ -28,8 +30,6 @@ import { onSearchInputEscape } from '@/lib/keyboard'
 import { useTrack } from '@/lib/telemetry/track'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 import { useShortcut } from '@/state/shortcuts/useShortcut'
-
-const SEARCH_DEBOUNCE_MS = 500
 
 const STATUS_TRACKING_VALUES: Record<string, 'active' | 'paused'> = {
   [PROJECT_STATUS.ACTIVE_HEALTHY]: 'active',
@@ -49,16 +49,7 @@ export const HomePageActions = ({ slug: _slug, hideNewProject = false }: HomePag
   const projectCreationEnabled = useIsFeatureEnabled('projects:create')
 
   const slug = _slug ?? urlSlug
-  const [search, setSearch] = useQueryState('search', parseAsString.withDefault(''))
-  const debouncedSearch = useDebounce(search, SEARCH_DEBOUNCE_MS)
-  const [filterStatus, setFilterStatus] = useQueryState(
-    'status',
-    parseAsArrayOf(parseAsString, ',').withDefault([])
-  )
-  const [sort, setSort] = useQueryState(
-    'sort',
-    parseAsStringLiteral(PROJECT_LIST_SORT_VALUES).withDefault('name_asc')
-  )
+  const { search, debouncedSearch, filterStatus, sort, setProjectFilters } = useProjectListFilters()
   const [viewMode, setViewMode] = useLocalStorageQuery(LOCAL_STORAGE_KEYS.PROJECTS_VIEW, 'grid')
 
   const [filterStatusStorage, setFilterStatusStorage, { isSuccess: isSuccessFilterStatusStorage }] =
@@ -105,7 +96,7 @@ export const HomePageActions = ({ slug: _slug, hideNewProject = false }: HomePag
   }, SEARCH_DEBOUNCE_MS)
 
   const handleSearchChange = (value: string) => {
-    setSearch(value)
+    void setProjectFilters({ search: value || null })
     if (value.length === 0) trackSearch.cancel()
     else trackSearch(value)
   }
@@ -113,12 +104,14 @@ export const HomePageActions = ({ slug: _slug, hideNewProject = false }: HomePag
   const handleSaveStatusFilter = (options: string[]) => {
     setFilterStatusStorage(options)
     if (!slug) return
+    const nextStatuses = options.filter(isProjectListStatus)
     const hasChanged =
-      options.length !== filterStatus.length || options.some((x) => !filterStatus.includes(x))
+      nextStatuses.length !== filterStatus.length ||
+      nextStatuses.some((x) => !filterStatus.includes(x))
     if (!hasChanged) return
     track('org_projects_filter_applied', {
       filterType: 'status',
-      statuses: options.flatMap((x) => STATUS_TRACKING_VALUES[x] ?? []),
+      statuses: nextStatuses.flatMap((x) => STATUS_TRACKING_VALUES[x] ?? []),
     })
   }
 
@@ -138,12 +131,16 @@ export const HomePageActions = ({ slug: _slug, hideNewProject = false }: HomePag
   })
 
   useEffect(() => {
-    if (isSuccessFilterStatusStorage && !!slug) setFilterStatus(filterStatusStorage)
-  }, [filterStatusStorage, isSuccessFilterStatusStorage, setFilterStatus, slug])
+    if (isSuccessFilterStatusStorage && !!slug) {
+      void setProjectFilters({ status: filterStatusStorage.filter(isProjectListStatus) })
+    }
+  }, [filterStatusStorage, isSuccessFilterStatusStorage, slug, setProjectFilters])
 
   useEffect(() => {
-    if (isSuccessSortStorage && slug) setSort(sortStorage)
-  }, [sortStorage, isSuccessSortStorage, setSort, slug])
+    if (isSuccessSortStorage && !!slug) {
+      void setProjectFilters({ sort: sortStorage })
+    }
+  }, [sortStorage, isSuccessSortStorage, slug, setProjectFilters])
 
   return (
     <div className="flex flex-wrap items-center justify-between gap-2 w-full">

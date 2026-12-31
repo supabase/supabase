@@ -57,7 +57,7 @@ export const IdentityProviderIcon = ({
       return <ChatgptIcon size={size + 4} />
     case 'claude':
       // [Joshen] Intentional arbitrary value for branding
-      // eslint-disable-next-line shadcn/no-arbitrary-values
+      // oxlint-disable-next-line shadcn/no-arbitrary-values
       return <ClaudeIcon size={size + 4} className="text-[#D97757]" />
     default:
       if (!display.iconPath) {

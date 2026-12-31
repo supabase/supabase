@@ -65,6 +65,13 @@ describe('useGenerateToolRoutes', () => {
     expect(result.current.every((r) => r.disabled)).toBe(true)
   })
 
+  it('keeps routes enabled while project details are still loading', () => {
+    mockUseSelectedProjectQuery.mockReturnValue({ data: undefined })
+
+    const { result } = renderHook(() => useGenerateToolRoutes())
+    expect(result.current.every((r) => !r.disabled)).toBe(true)
+  })
+
   it('points links to the building URL when project is building', () => {
     mockUseSelectedProjectQuery.mockReturnValue({ data: buildingProject })
 
@@ -81,6 +88,22 @@ describe('useGenerateToolRoutes', () => {
 })
 
 describe('generateProductRoutes', () => {
+  it('keeps routes enabled and links Database to schemas while project details are loading', () => {
+    const routes = generateProductRoutes(REF, undefined)
+    const database = routes.find((r) => r.key === 'database')
+
+    expect(routes.every((r) => !r.disabled)).toBe(true)
+    expect(database?.link).toBe(`/project/${REF}/database/schemas`)
+  })
+
+  it('disables routes and links Database to backups for an inactive project', () => {
+    const routes = generateProductRoutes(REF, inactiveProject)
+    const database = routes.find((r) => r.key === 'database')
+
+    expect(database?.disabled).toBe(true)
+    expect(database?.link).toBe(`/project/${REF}/database/backups/scheduled`)
+  })
+
   it('includes all product routes by default (features default to true)', () => {
     const routes = generateProductRoutes(REF, activeProject)
     expect(keys(routes)).toEqual(['database', 'auth', 'storage', 'functions', 'realtime'])

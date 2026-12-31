@@ -5,8 +5,6 @@ import type { components } from 'api-types'
 import { FeatureFlagContext } from 'common'
 import { mockAnimationsApi } from 'jsdom-testing-mocks'
 import { HttpResponse } from 'msw'
-import { NuqsAdapter } from 'nuqs/adapters/react'
-import { Fragment } from 'react'
 import { expect, test } from 'vitest'
 
 import { DestinationPanel } from './DestinationPanel'
@@ -15,6 +13,7 @@ import type { OrganizationsData } from '@/data/organizations/organizations-query
 import { projectKeys } from '@/data/projects/keys'
 import { replicationKeys } from '@/data/replication/keys'
 import type { ReplicationSourcesData } from '@/data/replication/sources-query'
+import { Route as PipelinesIndexRoute } from '@/routes/project/$ref/database/pipelines/index'
 import { PipelineRequestStatusProvider } from '@/state/replication-pipeline-request-status'
 import { customRender } from '@/tests/lib/custom-render'
 import { addAPIMock, type APIErrorBody } from '@/tests/lib/msw'
@@ -124,14 +123,14 @@ const mockSourceCreation = (
   return writes
 }
 
+const listPath = '/project/default/database/pipelines'
 const renderPanel = (
   clusterId?: string,
   queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } }),
-  useBrowserHistory = false
+  initialUrl = listPath + '?destinationType=BigQuery'
 ) => {
   queryClient.setQueryData<OrganizationsData>(organizationKeys.list(), [])
-  const Adapter = useBrowserHistory ? NuqsAdapter : Fragment
-  customRender(
+  return customRender(
     <FeatureFlagContext.Provider
       value={{
         hasLoaded: true,
@@ -146,12 +145,15 @@ const renderPanel = (
       }}
     >
       <PipelineRequestStatusProvider>
-        <Adapter>
-          <DestinationPanel clusterId={clusterId} />
-        </Adapter>
+        <DestinationPanel clusterId={clusterId} />
       </PipelineRequestStatusProvider>
     </FeatureFlagContext.Provider>,
-    { queryClient, nuqs: { hasMemory: true, searchParams: '?destinationType=BigQuery' } }
+    {
+      queryClient,
+      initialUrl,
+      routeId: '/project/$ref/database/pipelines/',
+      searchValidator: PipelinesIndexRoute.options.validateSearch,
+    }
   )
 }
 
@@ -234,9 +236,6 @@ test('keeps the form open when preparation cannot refresh its only enabled sourc
 })
 
 test('prepares the region again when browser history reopens a failed sheet', async () => {
-  const path = '/project/default/database/pipelines'
-  window.history.replaceState(null, '', path)
-  window.history.pushState(null, '', path + '?destinationType=BigQuery')
   mockRegions()
   mockProject(FRANKFURT.region_code)
   let regionalReads = 0
@@ -245,22 +244,14 @@ test('prepares the region again when browser history reopens a failed sheet', as
     new Set([FRANKFURT.cluster_id]),
     (cluster) => cluster === FRANKFURT.cluster_id && shouldFail && ++regionalReads > 1
   )
-  renderPanel(undefined, undefined, true)
+  const { router } = renderPanel(undefined, undefined, listPath)
+  await act(() => router.navigate({ href: listPath + '?destinationType=BigQuery' }))
   expect(await screen.findByText('Couldn’t set up your pipeline in this region')).toBeVisible()
 
-  const moveInHistory = (delta: number) =>
-    act(
-      () =>
-        new Promise<void>((resolve) => {
-          window.addEventListener('popstate', () => resolve(), { once: true })
-          window.history.go(delta)
-        })
-    )
-
-  await moveInHistory(-1)
+  await act(async () => router.history.back())
   await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
   shouldFail = false
-  await moveInHistory(1)
+  await act(async () => router.history.forward())
   expect(await screen.findByLabelText('Pipeline name')).toBeVisible()
   expect(screen.queryByText('Couldn’t set up your pipeline in this region')).not.toBeInTheDocument()
 })

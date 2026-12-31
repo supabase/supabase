@@ -16,7 +16,10 @@ vi.mock('@/lib/constants', () => ({
   },
 }))
 
-vi.mock('@/lib/frontend-metrics', () => ({ sendFrontendMetric: vi.fn() }))
+vi.mock('@/lib/frontend-metrics', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/frontend-metrics')>()),
+  sendFrontendMetric: vi.fn(),
+}))
 
 vi.mock('@tanstack/react-router', () => ({
   useLocation: ({ select }: { select: (location: typeof mocks.location) => unknown }) =>
@@ -50,6 +53,17 @@ describe('usePageviewMetric', () => {
     rerender()
     rerender()
     expect(sendFrontendMetric).toHaveBeenCalledTimes(1)
+  })
+
+  it.each([
+    ['/new/my-org', 'new_project'],
+    ['/integrations/vercel/my-org/deploy-button/new-project', 'new_project'],
+    ['/new', undefined],
+    ['/project/abc', undefined],
+  ])('tags a pageview on %s with flow %s', (pathname, flow) => {
+    setLocation(pathname)
+    renderHook(() => usePageviewMetric())
+    expect(sendFrontendMetric).toHaveBeenCalledWith('pageview', flow)
   })
 
   it('sends once on mount under StrictMode', () => {

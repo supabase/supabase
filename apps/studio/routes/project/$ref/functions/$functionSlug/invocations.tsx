@@ -5,9 +5,11 @@ import { useUnifiedLogsPreview } from '@/components/interfaces/App/FeaturePrevie
 import { useFunctionLogsMigration } from '@/components/interfaces/Functions/useFunctionLogsMigration'
 import { LogsPreviewer } from '@/components/interfaces/Settings/Logs/LogsPreviewer'
 import { useEdgeFunctionQuery } from '@/data/edge-functions/edge-function-query'
+import { legacyLogsSearchSchema } from '@/hooks/analytics/useLogsUrlState'
 
 export const Route = createFileRoute('/project/$ref/functions/$functionSlug/invocations')({
   component: LogPage,
+  validateSearch: legacyLogsSearchSchema,
   staticData: {
     edgeFunctionDetailsTitle: 'Invocations',
   },

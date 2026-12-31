@@ -15,7 +15,6 @@ on:
       - 'packages/api-types/**'
       - 'packages/config/**'
       - 'packages/tsconfig/**'
-      - 'packages/eslint-config-supabase/**'
       - 'packages/oxlint-config-supabase/**'
       - 'patches/**'
       - 'pnpm-lock.yaml'

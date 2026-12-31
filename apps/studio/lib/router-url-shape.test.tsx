@@ -2,7 +2,6 @@ import { createRootRoute, createRoute, type AnyRouter } from '@tanstack/react-ro
 import { describe, expect, it } from 'vitest'
 
 import { splitInternalUrl } from './internal-url'
-import { buildSearchUpdateArgs } from './nuqs-tanstack-adapter'
 import { parseSearch, type SearchRecord } from './router-search-params'
 import { createTestRouter } from '@/tests/lib/custom-render'
 
@@ -18,10 +17,10 @@ interface LooseNavigateArgs {
 
 // Integration guard for the family of URL-shape regressions from the
 // TanStack migration: drives a real router (with the app's custom search
-// codec) through the navigation shapes `splitInternalUrl` and the nuqs
-// adapter produce, and asserts the built hrefs are Next-shaped — no JSON
-// coercion/quoting, no dropped repeated keys, no injected trailing slash,
-// no doubled `#`, and no control characters stripped from query values.
+// codec) through `splitInternalUrl` and search-only navigations, and asserts
+// the built hrefs are Next-shaped — no JSON coercion/quoting, no dropped
+// repeated keys, no injected trailing slash, no doubled `#`, and no control
+// characters stripped from query values.
 describe('URL shape end-to-end against a real router', () => {
   function makeRouter(initialEntry: string) {
     const rootRoute = createRootRoute({})
@@ -55,27 +54,26 @@ describe('URL shape end-to-end against a real router', () => {
       '/project/abc/advisors/security?preset=WARN'
     )
 
-    // nuqs write over the whole page query — same guarantee. (The codec
-    // percent-encodes `:` as `%3A` — URLSearchParams semantics — and it
-    // re-parses losslessly.)
-    const params = new URLSearchParams(router.state.location.searchStr)
-    params.set('preset', 'perf')
-    const nuqsHref = build({
-      ...buildSearchUpdateArgs(router.state.location.pathname, params),
+    // Search-only write over the current pathname keeps the exact pathname and
+    // preserves repeated keys. (The codec percent-encodes `:` as `%3A` —
+    // URLSearchParams semantics — and it re-parses losslessly.)
+    const updatedHref = build({
+      to: router.state.location.pathname,
+      search: { preset: 'perf', filter: ['a:eq:1', 'b:eq:2'] },
       hash: (h: string | undefined) => h ?? '',
     })
-    expect(nuqsHref).toBe(
+    expect(updatedHref).toBe(
       '/project/abc/advisors/security?preset=perf&filter=a%3Aeq%3A1&filter=b%3Aeq%3A2'
     )
-    expect(parseSearch(nuqsHref.split('?')[1])).toEqual({
+    expect(parseSearch(updatedHref.split('?')[1])).toEqual({
       preset: 'perf',
       filter: ['a:eq:1', 'b:eq:2'],
     })
 
-    // nuqs clear-all keeps the exact pathname.
-    expect(
-      build(buildSearchUpdateArgs(router.state.location.pathname, new URLSearchParams()))
-    ).toBe('/project/abc/advisors/security')
+    // Clearing all search params keeps the exact pathname.
+    expect(build({ to: router.state.location.pathname, search: {} })).toBe(
+      '/project/abc/advisors/security'
+    )
 
     // A bare fragment (`splitInternalUrl`'s hash shape) produces a single '#'.
     expect(build({ to: '/org', hash: 'invoices' })).toBe('/org#invoices')
@@ -96,19 +94,13 @@ describe('URL shape end-to-end against a real router', () => {
     'limit 5',
   ].join('\n')
 
-  it('round-trips newlines in query values through the nuqs producer shape', async () => {
+  it('round-trips newlines in query values through search-only navigate', async () => {
     const router = makeRouter('/project/abc/logs/explorer')
     await router.load()
 
-    // Shape produced by the nuqs adapter's updateUrl: to = current pathname,
-    // search = full record.
-    const params = new URLSearchParams()
-    params.set('s', sql)
-    params.set('its', 'PREVIOUS')
-    const args = buildSearchUpdateArgs(router.state.location.pathname, params)
     await router.navigate<AnyRouter, string>({
-      to: args.to,
-      search: args.search,
+      to: router.state.location.pathname,
+      search: { s: sql, its: 'PREVIOUS' },
       hash: (h) => h ?? '',
       replace: true,
     })

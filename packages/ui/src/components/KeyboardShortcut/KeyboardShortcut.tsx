@@ -72,7 +72,7 @@ export const KeyboardShortcut = ({ keys, variant = 'pill', className }: Keyboard
         {resolvedKeys.map((key) => (
           <kbd
             key={key}
-            className="inline-flex h-4 min-w-4 items-center justify-center rounded border border-border-muted bg-surface-300 px-0.5 font-sans text-[11px] leading-none text-foreground-light"
+            className="inline-flex h-4 min-w-4 items-center justify-center rounded border border-border-muted bg-card dark:bg-muted px-0.5 font-sans text-[11px] leading-none text-foreground-light"
           >
             {key}
           </kbd>

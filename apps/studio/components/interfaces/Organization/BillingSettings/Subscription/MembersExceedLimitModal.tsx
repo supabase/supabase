@@ -44,7 +44,10 @@ export const MembersExceedLimitModal = ({ visible, onClose }: MembersExceedLimit
                 across all organizations.
               </p>
 
-              <ExceedFreeProjectLimitMembers membersExceededLimit={membersExceededLimit ?? []} />
+              <ExceedFreeProjectLimitMembers
+                membersExceededLimit={membersExceededLimit ?? []}
+                source="freeProjectLimitDowngradeOrgLink"
+              />
 
               <FreeProjectLimitActions
                 goal="downgrade to the Free Plan"

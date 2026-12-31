@@ -29,7 +29,10 @@ const {
 
 vi.mock('@/hooks/misc/useCheckPermissionsV2', () => ({
   useAsyncCheckPermissionsV2: mockUseAsyncCheckPermissions,
-  FGA_PERMISSIONS: { PROJECT: { REALTIME_CONFIG_WRITE: 'realtime_config_write' } },
+  FGA_PERMISSIONS: {
+    PROJECT: { REALTIME_CONFIG_WRITE: 'realtime_config_write' },
+    ORGANIZATION: { BILLING_WRITE: 'billing_write' },
+  },
 }))
 
 vi.mock('@/hooks/misc/useSelectedProject', () => ({
@@ -243,6 +246,23 @@ describe('RealtimeSettings', () => {
 
     expect(await screen.findByText('Cannot exceed 50,000 concurrent clients')).toBeInTheDocument()
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  test.each([
+    { plan: 'free', editable: false },
+    { plan: 'pro', editable: true },
+    { plan: 'team', editable: true },
+    { plan: 'enterprise', editable: true },
+  ])('max events per second editable=$editable on the $plan plan', async ({ plan, editable }) => {
+    mockUseSelectedOrganizationQuery.mockReturnValue({
+      data: { slug: 'default', plan: { id: plan } },
+      isSuccess: true,
+    })
+
+    customRender(<RealtimeSettings />)
+
+    const input = await screen.findByLabelText('Max events per second')
+    expect(input.hasAttribute('disabled')).toBe(!editable)
   })
 
   test('shows a suspension banner when Realtime has been admin-suspended', async () => {

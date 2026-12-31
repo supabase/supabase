@@ -114,6 +114,7 @@ export const AddNewFactorModal = ({
             (isRecoveryCodesStatusPending || recoveryCodesGenerateMutation.isPending))
         }
         onClose={handleClose}
+        onExpire={reset}
         onComplete={async () => {
           onComplete?.()
           if (enableAuthRecoveryCodes) {
@@ -254,6 +255,7 @@ interface SecondStepProps {
   }
   isLoading: boolean
   onClose: () => void
+  onExpire: () => void
   onComplete: () => void
 }
 
@@ -263,6 +265,7 @@ const SecondStep = ({
   factor: outerFactor,
   isLoading,
   onClose,
+  onExpire,
   onComplete,
 }: SecondStepProps) => {
   const queryClient = useQueryClient()
@@ -283,9 +286,17 @@ const SecondStep = ({
 
   const { mutate: unenroll, isPending: isUnenrolling } = useMfaUnenrollMutation({
     onSuccess: () => onClose(),
+    onError: (error) => {
+      if (error.code === 'mfa_factor_not_found') return onClose()
+      toast.error(`Failed to delete factor: ${error.message}`)
+    },
   })
   const { mutate: challengeAndVerify, isPending: isVerifying } = useMfaChallengeAndVerifyMutation({
     onError: (error) => {
+      if (error.code === 'mfa_factor_not_found') {
+        toast.error('This setup expired. Generate a new QR code to try again.')
+        return onExpire()
+      }
       toast.error(`Failed to add MFA method: ${error?.message}`)
     },
     onSuccess: async (_data, variables) => {

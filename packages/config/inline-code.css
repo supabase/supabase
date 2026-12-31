@@ -13,7 +13,7 @@
       .cm-editor *
     )
   ) {
-    @apply bg-surface-200 border border-muted rounded-sm px-1 py-0.25;
+    @apply bg-surface-200 border border-muted rounded-sm px-1 py-0.25 box-decoration-clone;
 
     word-break: normal;
     overflow-wrap: anywhere;
@@ -40,7 +40,7 @@
       .not-prose *
     )
   ) {
-    @apply bg-surface-200 border border-muted rounded-sm px-1 py-0.25;
+    @apply bg-surface-200 border border-muted rounded-sm px-1 py-0.25 box-decoration-clone;
 
     word-break: normal;
     overflow-wrap: anywhere;

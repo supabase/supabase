@@ -1,5 +1,4 @@
-import { useHydrated } from '@tanstack/react-router'
-import { useParams } from 'common'
+import { useHydrated, useSearch } from '@tanstack/react-router'
 import { useMemo } from 'react'
 
 import { useEnabledIdentityProviders } from './useEnabledIdentityProviders'
@@ -37,9 +36,17 @@ export type InboundBranding = {
  */
 export function useInboundBranding(flow: 'sign-in' | 'sign-up' = 'sign-in'): InboundBranding {
   const enabledProviders = useEnabledIdentityProviders()
-
-  const params = useParams()
-  const { destination: destinationId, method: focusId } = useHydrated() ? params : {}
+  const isHydrated = useHydrated()
+  const rawDestination = useSearch({
+    strict: false,
+    select: (search) => search.destination,
+  })
+  const rawMethod = useSearch({
+    strict: false,
+    select: (search) => search.method,
+  })
+  const destinationId = isHydrated ? rawDestination : undefined
+  const focusId = isHydrated ? rawMethod : undefined
 
   const focusProvider = useMemo(
     () =>

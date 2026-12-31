@@ -1,7 +1,5 @@
 import { useQueries } from '@tanstack/react-query'
-import { useParams } from 'common'
 import { LoaderCircleIcon, SearchIcon } from 'lucide-react'
-import { parseAsString, useQueryState } from 'nuqs'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import {
   FilterBar,
@@ -17,6 +15,7 @@ import {
   logAttributeFilterId,
   logsFilterGroupColumnFilterId,
 } from '../UnifiedLogs.filters'
+import { useUnifiedLogsUserFilter } from '../UnifiedLogs.hooks'
 import type { QuerySearchParamsType } from '../UnifiedLogs.types'
 import { isOfferedFilter } from '../UnifiedLogs.utils'
 import {
@@ -41,6 +40,7 @@ import { DataTableFilterTimerange } from '@/components/ui/DataTable/DataTableFil
 import { useDataTable } from '@/components/ui/DataTable/providers/DataTableProvider'
 import { otelLogKeysQueryOptions } from '@/data/logs/otel-log-keys-query'
 import { useUnifiedLogsBackend } from '@/data/logs/unified-logs-infinite-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { UUID_REGEX } from '@/lib/constants'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
@@ -61,7 +61,7 @@ interface LogsFilterBarProps {
 }
 
 export const LogsFilterBar = ({ offeredFilters }: LogsFilterBarProps) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const { data: project } = useSelectedProjectQuery()
   const { table, filterFields, columnFilters, isFetching, searchParameters } = useDataTable<
     unknown,
@@ -78,9 +78,9 @@ export const LogsFilterBar = ({ offeredFilters }: LogsFilterBarProps) => {
   const [freeformText, setFreeformText] = useState('')
   const [hasFocusedFilterBar, setHasFocusedFilterBar] = useState(false)
 
-  // [Joshen] We're separately declaring useQueryState for user here, as there's no "user" column
+  // [Joshen] We're separately managing URL state for user here, as there's no "user" column
   // in the Tanstack table.
-  const [user, setUser] = useQueryState(USER_PROPERTY, parseAsString)
+  const { user, setUser } = useUnifiedLogsUserFilter()
 
   // A UUID is matched exactly rather than searched (it's already a resolved id, not a keyword).
   const searchUserOptions = async (search?: string) => {

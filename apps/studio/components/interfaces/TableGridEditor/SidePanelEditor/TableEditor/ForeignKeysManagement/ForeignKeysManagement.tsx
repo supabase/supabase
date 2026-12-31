@@ -9,12 +9,12 @@ import { ForeignKeyRow } from './ForeignKeyRow'
 import { checkIfRelationChanged } from './ForeignKeysManagement.utils'
 import { AlertError } from '@/components/ui/AlertError'
 import { useForeignKeyConstraintsQuery } from '@/data/database/foreign-key-constraints-query'
-import { useQuerySchemaState } from '@/hooks/misc/useSchemaQueryState'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import type { StudioError } from '@/lib/errors/studio-errors'
 
 interface ForeignKeysManagementProps {
   table: TableField
+  schema: string
   relations: ForeignKey[]
   closePanel: () => void
   setEditorDirty: () => void
@@ -23,13 +23,13 @@ interface ForeignKeysManagementProps {
 
 export const ForeignKeysManagement = ({
   table,
+  schema,
   relations,
   closePanel,
   setEditorDirty,
   onUpdateFkRelations,
 }: ForeignKeysManagementProps) => {
   const { data: project } = useSelectedProjectQuery()
-  const { selectedSchema } = useQuerySchemaState()
 
   const [open, setOpen] = useState(false)
   const [selectedFk, setSelectedFk] = useState<ForeignKey>()
@@ -43,7 +43,7 @@ export const ForeignKeysManagement = ({
   } = useForeignKeyConstraintsQuery({
     projectRef: project?.ref,
     connectionString: project?.connectionString,
-    schema: selectedSchema,
+    schema,
   })
 
   const getRelationStatus = (fk: ForeignKey) => {
@@ -122,7 +122,7 @@ export const ForeignKeysManagement = ({
 
       <ForeignKeySelector
         visible={open}
-        table={{ id: table.id, name: table.name, columns: table.columns }}
+        table={{ id: table.id, name: table.name, schema, columns: table.columns }}
         foreignKey={selectedFk}
         onClose={() => {
           setOpen(false)

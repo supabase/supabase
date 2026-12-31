@@ -3,6 +3,45 @@ id: release-notes
 title: Release Notes
 ---
 
+## 8.19.0 - 2026-12-21
+
+**Features**
+
+- New package, [`Supabase.AspNetCore.Authentication`](https://www.nuget.org/packages/Supabase.AspNetCore.Authentication): validate Supabase Auth access tokens in an ASP.NET Core API with `AddSupabaseJwtBearer` ([#1165](https://github.com/supabase/supabase-csharp/issues/1165)), and call Supabase as the request's user with `AddSupabaseUserClient` ([#1189](https://github.com/supabase/supabase-csharp/issues/1189)).
+- Auth: verify ES384 and ES512 tokens locally in `GetClaimsAsync` ([#1190](https://github.com/supabase/supabase-csharp/issues/1190)).
+- Postgrest: generate C# types for your database schema with `supabase gen types --lang csharp` ([#1172](https://github.com/supabase/supabase-csharp/issues/1172)).
+
+**Fixes**
+
+- Auth: let a local sign-out succeed when the session or the user is already gone ([#1201](https://github.com/supabase/supabase-csharp/issues/1201)).
+- Edge Functions: honor an `HttpTimeout` above 100 seconds ([#1202](https://github.com/supabase/supabase-csharp/issues/1202)), send a header once when two of its names differ only by case ([#1204](https://github.com/supabase/supabase-csharp/issues/1204)), and use the right Functions URL for self-hosted projects ([#1205](https://github.com/supabase/supabase-csharp/issues/1205)).
+- Postgrest: name `--csharp-namespace` when `supabase-typegen` finds no namespace, say which namespace it rejects, and show `supabase gen types --lang csharp` in its usage ([#1195](https://github.com/supabase/supabase-csharp/issues/1195), [#1200](https://github.com/supabase/supabase-csharp/issues/1200), [#1196](https://github.com/supabase/supabase-csharp/issues/1196)).
+- Realtime: drop a queued message once its timeout is reported ([#1186](https://github.com/supabase/supabase-csharp/issues/1186)), notice when the server ends a channel ([#1187](https://github.com/supabase/supabase-csharp/issues/1187)), rejoin a channel after it crashes ([#1191](https://github.com/supabase/supabase-csharp/issues/1191)), and skip timed-out joins on reconnect ([#1192](https://github.com/supabase/supabase-csharp/issues/1192)).
+- Storage: infer the content type from the file extension on updates ([#1203](https://github.com/supabase/supabase-csharp/issues/1203)), and keep the original file name on a download with `DownloadOptions.UseOriginalFileName` ([#1185](https://github.com/supabase/supabase-csharp/issues/1185)).
+
+## 8.18.0 - 2026-12-16
+
+**Features**
+
+- Auth: challenge and verify WebAuthn MFA factors with `ChallengeWebAuthnFactorAsync` and `VerifyWebAuthnFactorAsync`. `ListFactors` returns the verified WebAuthn factors in `WebAuthn` ([#1168](https://github.com/supabase/supabase-csharp/issues/1168)).
+- Dependency injection: configure the client from the container with an `AddSupabase` overload whose delegate receives the `IServiceProvider` ([#1179](https://github.com/supabase/supabase-csharp/issues/1179)).
+- Postgrest: filter with `Operator.Contains`, `ContainedIn`, and `Overlap` on a string sent as a literal of the column's type, such as a `tsrange` ([#1144](https://github.com/supabase/supabase-csharp/issues/1144)).
+- Postgrest: query a table or view by name with `From<T>(tableName)`, so one model serves several tables ([#1147](https://github.com/supabase/supabase-csharp/issues/1147)), and attach a model to a table by name with `Attach(model, tableName)` ([#1156](https://github.com/supabase/supabase-csharp/issues/1156)).
+- Postgrest: record the client span and the request duration of every call ([#1127](https://github.com/supabase/supabase-csharp/issues/1127)).
+- Realtime: attach a change's models to the table the change happened in, so `Update` and `Delete` on them act on that table ([#1156](https://github.com/supabase/supabase-csharp/issues/1156)).
+- Storage: set a header on every later request of the Storage client or of a bucket's file operations with `SetHeader` ([#1150](https://github.com/supabase/supabase-csharp/issues/1150)).
+
+**Fixes**
+
+- Ask for compressed responses ([#1162](https://github.com/supabase/supabase-csharp/issues/1162)).
+- Auth: expire a session set with `SetSession` when its access token expires ([#1180](https://github.com/supabase/supabase-csharp/issues/1180)), and keep a session that changed while an MFA verification or an identity link was in flight ([#1178](https://github.com/supabase/supabase-csharp/issues/1178)).
+- Auth: mark `AdminClient.Update` obsolete. Use `UpdateUserByIdAsync` ([#1128](https://github.com/supabase/supabase-csharp/issues/1128)).
+- Postgrest: accept `double`, `decimal`, `Guid`, enum, and time values in `Filter` ([#1148](https://github.com/supabase/supabase-csharp/issues/1148)), send filter values in the invariant culture ([#1146](https://github.com/supabase/supabase-csharp/issues/1146)), and send `DateOnly` and `TimeOnly` values in ISO form ([#1153](https://github.com/supabase/supabase-csharp/issues/1153)).
+- Postgrest: negate a typed `QueryFilter` in `Not` instead of dropping it ([#1152](https://github.com/supabase/supabase-csharp/issues/1152)), quote grouped filter values that hold logic-tree delimiters ([#1151](https://github.com/supabase/supabase-csharp/issues/1151)), and reject a non-range `Adjacent` criterion instead of dropping the filter ([#1149](https://github.com/supabase/supabase-csharp/issues/1149)).
+- Postgrest: keep the caller's `Prefer` header ([#1155](https://github.com/supabase/supabase-csharp/issues/1155)), keep the join type of a nested reference ([#1167](https://github.com/supabase/supabase-csharp/issues/1167)), attach returned models to the table's own URL ([#1154](https://github.com/supabase/supabase-csharp/issues/1154)), and read a hand-built `ModeledResponse` without a request ([#1142](https://github.com/supabase/supabase-csharp/issues/1142)).
+- Realtime: keep the newer channel when an old one with the same topic is removed ([#1181](https://github.com/supabase/supabase-csharp/issues/1181)).
+- Storage: keep the bucket size limit on update ([#1160](https://github.com/supabase/supabase-csharp/issues/1160)), and send file updates, and uploads to a signed URL, with `PUT` ([#1159](https://github.com/supabase/supabase-csharp/issues/1159), [#1141](https://github.com/supabase/supabase-csharp/issues/1141)).
+
 ## 8.17.0 - 2026-12-09
 
 **Features**
@@ -11,6 +50,8 @@ title: Release Notes
 - Auth: cancel admin requests with a `CancellationToken` through new `*Async` members of `AdminClient`: `GetUserByIdAsync`, `GetUserAsync`, `InviteUserByEmailAsync`, `DeleteUserAsync`, `CreateUserAsync`, `ListUsersAsync`, `UpdateUserByIdAsync`, `GenerateLinkAsync`, `ListFactorsAsync`, and `DeleteFactorAsync`. The members without the suffix are deprecated and will be removed in v9. `InviteUserByEmailAsync` returns the invited user, and `DeleteUserAsync` returns a `Task` ([#1118](https://github.com/supabase/supabase-csharp/issues/1118)).
 - Auth: cancel stateless requests through new `StatelessClient` members `SettingsAsync`, `CreateUserAsync`, `GetUserByIdAsync`, `ListUsersAsync`, `UpdateUserByIdAsync`, and `DeleteUserAsync`. The members without the suffix are deprecated ([#1113](https://github.com/supabase/supabase-csharp/issues/1113)).
 - Postgrest: narrow the columns read from each row of a to-many relation, with `Select` inside `GetAsync(selection)` ([#1104](https://github.com/supabase/supabase-csharp/issues/1104)).
+- Postgrest: generate typed models, insert and update records, and typed function calls from your database schema with the `supabase-typegen` .NET tool, in the new [`Supabase.Typegen`](https://www.nuget.org/packages/Supabase.Typegen) package ([#1108](https://github.com/supabase/supabase-csharp/issues/1108), [#1112](https://github.com/supabase/supabase-csharp/issues/1112)).
+- Postgrest: call a database function from a typed function call with `CallFunction`, `CallFunctionAsync`, and `ExecuteFunctionAsync` ([#1105](https://github.com/supabase/supabase-csharp/issues/1105)).
 - Postgrest: write the database server's time into a date or time column with `ServerTime.Now` ([#1106](https://github.com/supabase/supabase-csharp/issues/1106), [#1114](https://github.com/supabase/supabase-csharp/issues/1114)).
 - Realtime: receive the server's system messages with `AddSystemMessageHandler()`, and ask for one when replication is ready with `BroadcastOptions.ReplicationReady` ([#1119](https://github.com/supabase/supabase-csharp/issues/1119)).
 - Storage: retry downloads that fail transiently, following `StorageClientOptions.MaxAttempts` ([#1100](https://github.com/supabase/supabase-csharp/issues/1100)).

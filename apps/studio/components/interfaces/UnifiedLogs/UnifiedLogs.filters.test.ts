@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { z } from 'zod'
 
-import { SEARCH_PARAMS_PARSER } from './UnifiedLogs.constants'
+import { parseUnifiedLogsFilterParam } from './UnifiedLogs.constants'
 import {
   addLogsColumnFilter,
   buildDefaultColumnFilters,
@@ -223,7 +223,7 @@ it.each(['comma,value:colon%percent', 'literal%2C:comma,plus+space value'])(
       filter: logsFiltersToUrlParams(original),
     })
     const params = new URL(url, 'https://example.com').searchParams
-    const parsed = SEARCH_PARAMS_PARSER.filter.parse(params.get('filter') ?? '')
+    const parsed = parseUnifiedLogsFilterParam(params.get('filter') ?? undefined)
     expect(parseLogsFilterUrlParams(parsed)).toEqual(original)
   }
 )

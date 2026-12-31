@@ -69,7 +69,7 @@ export const BucketFilePickerStateContextProvider = ({
 }: PropsWithChildren<{ bucket: Bucket; maxFiles: number; acceptedFileExtensions?: string[] }>) => {
   const state = useMemo(
     () => createBucketFilePickerState({ bucket, maxFiles, acceptedFileExtensions }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
     [bucket, maxFiles, acceptedFileExtensions?.join(',')]
   )
 

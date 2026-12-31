@@ -1,7 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useParams } from 'common'
 import { PlusIcon, ShieldCheckIcon } from 'lucide-react'
-import { parseAsString, useQueryState } from 'nuqs'
 import { useRef } from 'react'
 import { useForm, type SubmitHandler } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -27,41 +25,35 @@ import {
 import { FormItemLayout } from 'ui-patterns/form/FormItemLayout/FormItemLayout'
 import * as z from 'zod'
 
+import { API_KEY_NAME_SCHEMA } from './APIKeys.utils'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { Shortcut } from '@/components/ui/Shortcut'
 import { useAPIKeyCreateMutation } from '@/data/api-keys/api-key-create-mutation'
+import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { getWriteGrantToastMessage, getWriteGrantTooltip, useGrant } from '@/lib/grants'
 import { useTrack } from '@/lib/telemetry/track'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 
-const NAME_SCHEMA = z
-  .string()
-  .min(4, 'Name must be at least 4 characters')
-  .max(64, "Name can't be more than 64 characters long")
-  .regex(/^[a-z0-9_]+$/, 'Name can only contain lowercased letters, digits and underscore')
-  .refine((val: string) => !val.match(/^[0-9].+$/), 'Name must not start with a digit')
-  .refine(
-    (val: string) => val !== 'anon' && val !== 'service_role',
-    'Using "anon" or "service_role" for API key name is not possible'
-  )
+const { useQueryState } = createQueryHooks('/project/$ref/settings/api-keys/')
 
 const FORM_ID = 'create-secret-api-key'
 const SCHEMA = z.object({
-  name: NAME_SCHEMA,
+  name: API_KEY_NAME_SCHEMA,
   description: z.string().max(256, "Description shouldn't be too long").trim(),
 })
 
 export const CreateSecretAPIKeyDialog = () => {
-  const { ref: projectRef } = useParams()
-  const [visible, setVisible] = useQueryState('new', parseAsString)
+  const projectRef = useProjectRef()
+  const [keyType, setKeyType] = useQueryState('new')
+  const isOpen = keyType === 'secret'
   const formRef = useRef<HTMLFormElement>(null)
 
   const onOpenChange = (value: boolean) => {
-    if (value) setVisible('secret')
-    else setVisible('')
+    void setKeyType(value ? 'secret' : undefined)
   }
   const openDialog = () => {
-    if (canCreateAPIKeys) setVisible('secret')
+    if (canCreateAPIKeys) void setKeyType('secret')
   }
 
   const defaultValues = { name: '', description: '' }
@@ -108,14 +100,14 @@ export const CreateSecretAPIKeyDialog = () => {
   }
 
   return (
-    <Dialog open={visible === 'secret'} onOpenChange={onOpenChange}>
+    <Dialog open={isOpen} onOpenChange={onOpenChange}>
       <DialogTrigger asChild>
         <Shortcut
           id={SHORTCUT_IDS.API_KEYS_NEW_SECRET}
           onTrigger={openDialog}
           side="bottom"
           // Hide the shortcut hint while blocked so the permission tooltip shows instead
-          tooltipOpen={visible === 'secret' || !canCreateAPIKeys ? false : undefined}
+          tooltipOpen={isOpen || !canCreateAPIKeys ? false : undefined}
         >
           <ButtonTooltip
             className="mt-2"
@@ -208,7 +200,7 @@ export const CreateSecretAPIKeyDialog = () => {
           <Shortcut
             id={SHORTCUT_IDS.API_KEYS_CREATE_SECRET}
             onTrigger={() => formRef.current?.requestSubmit()}
-            options={{ enabled: visible === 'secret' && !isCreatingAPIKey }}
+            options={{ enabled: isOpen && !isCreatingAPIKey }}
             side="top"
           >
             <Button

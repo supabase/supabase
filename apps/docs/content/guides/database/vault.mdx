@@ -215,7 +215,7 @@ curl "https://api.supabase.com/v1/projects/$NEW_PROJECT_REF/pgsodium" \
   -X PUT --json @-
 ```
 
-See [Backup and restore using the CLI](/docs/guides/platform/migrating-within-supabase/backup-restore) for the full restore procedure.
+Dumps from `supabase db dump` leave out Vault secrets, so this key copy doesn't restore them. To export and recreate the secrets, follow [Backup and restore using the CLI](/docs/guides/platform/migrating-within-supabase/backup-restore).
 
 ### Resources
 
