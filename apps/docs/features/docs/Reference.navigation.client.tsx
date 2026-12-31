@@ -335,7 +335,10 @@ function CompoundRefLink({
   return (
     <Collapsible.Root open={open} onOpenChange={setOpen}>
       <Collapsible.Trigger asChild disabled={isActive}>
-        <button tabIndex={0} className="flex w-full cursor-pointer items-center">
+        <button
+          tabIndex={0}
+          className="flex w-full cursor-pointer items-center disabled:cursor-default"
+        >
           <span className={getLinkStyles()}>{section.title}</span>
         </button>
       </Collapsible.Trigger>
