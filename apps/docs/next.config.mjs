@@ -99,6 +99,7 @@ const nextConfig = {
     },
   },
   transpilePackages: [
+    'ai-commands',
     'ui',
     'ui-patterns',
     'common',

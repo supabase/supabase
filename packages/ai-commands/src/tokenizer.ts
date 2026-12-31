@@ -13,6 +13,10 @@ export function estimateTokenCount(text: string): number {
   return Math.ceil(text.length / CHARS_PER_TOKEN)
 }
 
+export function truncateToTokenCount(text: string, tokenBudget: number): string {
+  return text.slice(0, Math.max(0, tokenBudget) * CHARS_PER_TOKEN)
+}
+
 /**
  * Estimate the tokens for multi-message chat completion requests
  */
