@@ -33,6 +33,7 @@ import { useSchemasQuery } from '@/data/database/schemas-query'
 import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
 import { useQuerySchemaState } from '@/hooks/misc/useSchemaQueryState'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
+import { useUrlSearchInput } from '@/hooks/misc/useUrlSearchInput'
 import { useIsProtectedSchema } from '@/hooks/useProtectedSchemas'
 import { onSearchInputEscape } from '@/lib/keyboard'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
@@ -53,6 +54,7 @@ export const Indexes = () => {
     },
     [setIndexQuery]
   )
+  const [searchInput, setSearchInput] = useUrlSearchInput(search, setSearch)
   const [schemaSelectorOpen, setSchemaSelectorOpen] = useState(false)
   const searchInputRef = useRef<HTMLInputElement>(null)
   const { selectedSchema, setSelectedSchema } = useQuerySchemaState()
@@ -171,13 +173,13 @@ export const Indexes = () => {
             <Input
               ref={searchInputRef}
               size="tiny"
-              value={search}
+              value={searchInput}
               icon={<SearchIcon />}
               containerClassName="w-full lg:w-52"
               placeholder="Search for an index"
-              onChange={(e) => setSearch(e.target.value)}
-              onClear={() => setSearch('')}
-              onKeyDown={onSearchInputEscape(search, setSearch)}
+              onChange={(e) => setSearchInput(e.target.value)}
+              onClear={() => setSearchInput('')}
+              onKeyDown={onSearchInputEscape(searchInput, setSearchInput)}
             />
 
             {!isSchemaLocked && (

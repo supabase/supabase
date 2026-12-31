@@ -35,6 +35,7 @@ import { useEnumeratedTypesQuery } from '@/data/enumerated-types/enumerated-type
 import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
 import { useQuerySchemaState } from '@/hooks/misc/useSchemaQueryState'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
+import { useUrlSearchInput } from '@/hooks/misc/useUrlSearchInput'
 import { useIsProtectedSchema } from '@/hooks/useProtectedSchemas'
 import { onSearchInputEscape } from '@/lib/keyboard'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
@@ -86,6 +87,7 @@ export const EnumeratedTypes = () => {
     },
     [setTypeQuery]
   )
+  const [searchInput, setSearchInput] = useUrlSearchInput(search, setSearch)
   const showCreateTypePanel = isCreatingType === true
   const typeToEdit = data?.find((type) => type.id.toString() === selectedTypeIdToEdit)
   const typeToDelete = data?.find((type) => type.id.toString() === selectedTypeIdToDelete)
@@ -164,13 +166,13 @@ export const EnumeratedTypes = () => {
           <Input
             ref={searchInputRef}
             size="tiny"
-            value={search}
+            value={searchInput}
             icon={<SearchIcon />}
             containerClassName="w-full lg:w-52"
-            onChange={(e) => setSearch(e.target.value)}
-            onKeyDown={onSearchInputEscape(search, setSearch)}
+            onChange={(e) => setSearchInput(e.target.value)}
+            onKeyDown={onSearchInputEscape(searchInput, setSearchInput)}
             placeholder="Search for a type"
-            onClear={() => setSearch('')}
+            onClear={() => setSearchInput('')}
           />
         </div>
 

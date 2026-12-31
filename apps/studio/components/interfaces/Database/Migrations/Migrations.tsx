@@ -27,6 +27,7 @@ import { TableRowNoResults } from '@/components/ui/TableRowNoResults'
 import { DatabaseMigration, useMigrationsQuery } from '@/data/database/migrations-query'
 import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
+import { useUrlSearchInput } from '@/hooks/misc/useUrlSearchInput'
 import { DOCS_URL } from '@/lib/constants'
 import { onSearchInputEscape } from '@/lib/keyboard'
 import { formatMigrationVersionLabel, parseMigrationVersion } from '@/lib/migration-utils'
@@ -41,6 +42,7 @@ export const Migrations = () => {
     (value: string) => setQuerySearch(value || undefined),
     [setQuerySearch]
   )
+  const [searchInput, setSearchInput] = useUrlSearchInput(search, setSearch)
 
   const [selectedMigration, setSelectedMigration] = useState<DatabaseMigration>()
   const searchInputRef = useRef<HTMLInputElement>(null)
@@ -103,11 +105,11 @@ export const Migrations = () => {
                   ref={searchInputRef}
                   size="tiny"
                   placeholder="Search for a migration"
-                  value={search}
+                  value={searchInput}
                   containerClassName="w-full lg:w-52"
-                  onChange={(e) => setSearch(e.target.value)}
-                  onClear={() => setSearch('')}
-                  onKeyDown={onSearchInputEscape(search, setSearch)}
+                  onChange={(e) => setSearchInput(e.target.value)}
+                  onClear={() => setSearchInput('')}
+                  onKeyDown={onSearchInputEscape(searchInput, setSearchInput)}
                   icon={<SearchIcon />}
                 />
                 <Card>

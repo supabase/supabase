@@ -13,6 +13,7 @@ import { useDatabaseExtensionsQuery } from '@/data/database-extensions/database-
 import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
+import { useUrlSearchInput } from '@/hooks/misc/useUrlSearchInput'
 import { onSearchInputEscape } from '@/lib/keyboard'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 import { useShortcut } from '@/state/shortcuts/useShortcut'
@@ -24,6 +25,7 @@ export const Extensions = () => {
   const [filterString = '', setFilter] = useQueryState('filter')
 
   const setFilterString = useCallback((value: string) => setFilter(value || undefined), [setFilter])
+  const [searchInput, setSearchInput] = useUrlSearchInput(filterString, setFilterString)
   const searchInputRef = useRef<HTMLInputElement>(null)
 
   useShortcut(
@@ -72,10 +74,10 @@ export const Extensions = () => {
           size="tiny"
           icon={<SearchIcon />}
           placeholder="Search for an extension"
-          value={filterString}
-          onChange={(e) => setFilterString(e.target.value)}
-          onClear={() => setFilterString('')}
-          onKeyDown={onSearchInputEscape(filterString, setFilterString)}
+          value={searchInput}
+          onChange={(e) => setSearchInput(e.target.value)}
+          onClear={() => setSearchInput('')}
+          onKeyDown={onSearchInputEscape(searchInput, setSearchInput)}
         />
       </div>
 

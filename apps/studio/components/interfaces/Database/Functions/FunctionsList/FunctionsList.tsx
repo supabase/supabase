@@ -36,6 +36,7 @@ import { useSchemasQuery } from '@/data/database/schemas-query'
 import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
 import { useQuerySchemaState } from '@/hooks/misc/useSchemaQueryState'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
+import { useUrlSearchInput } from '@/hooks/misc/useUrlSearchInput'
 import { useIsProtectedSchema } from '@/hooks/useProtectedSchemas'
 import { getWriteGrantToastMessage, getWriteGrantTooltip, useGrant } from '@/lib/grants'
 import { onSearchInputEscape } from '@/lib/keyboard'
@@ -123,6 +124,7 @@ export const FunctionsList = () => {
   const setFilterString = (value: string) => {
     void setFunctionQuery({ search: value || undefined })
   }
+  const [searchInput, setSearchInput] = useUrlSearchInput(filterString, setFilterString)
 
   const [schemaSelectorOpen, setSchemaSelectorOpen] = useState(false)
   const searchInputRef = useRef<HTMLInputElement>(null)
@@ -288,11 +290,11 @@ export const FunctionsList = () => {
               placeholder="Search for a function"
               size="tiny"
               icon={<SearchIcon />}
-              value={filterString}
+              value={searchInput}
               containerClassName="w-full lg:w-52"
-              onChange={(e) => setFilterString(e.target.value)}
-              onClear={() => setFilterString('')}
-              onKeyDown={onSearchInputEscape(filterString, setFilterString)}
+              onChange={(e) => setSearchInput(e.target.value)}
+              onClear={() => setSearchInput('')}
+              onKeyDown={onSearchInputEscape(searchInput, setSearchInput)}
             />
             <ReportsSelectFilter
               label="Return Type"

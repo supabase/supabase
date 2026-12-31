@@ -33,6 +33,7 @@ import {
 import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
+import { useUrlSearchInput } from '@/hooks/misc/useUrlSearchInput'
 import { onSearchInputEscape } from '@/lib/keyboard'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 import { useShortcut } from '@/state/shortcuts/useShortcut'
@@ -58,6 +59,7 @@ export const PublicationsList = () => {
   const [filterString = '', setSearch] = useQueryState('search')
 
   const setFilterString = useCallback((value: string) => setSearch(value || undefined), [setSearch])
+  const [searchInput, setSearchInput] = useUrlSearchInput(filterString, setFilterString)
   const searchInputRef = useRef<HTMLInputElement>(null)
 
   useShortcut(
@@ -125,10 +127,10 @@ export const PublicationsList = () => {
         icon={<SearchIcon />}
         containerClassName="w-full lg:w-52"
         placeholder="Search for a publication"
-        value={filterString}
-        onChange={(e) => setFilterString(e.target.value)}
-        onClear={() => setFilterString('')}
-        onKeyDown={onSearchInputEscape(filterString, setFilterString)}
+        value={searchInput}
+        onChange={(e) => setSearchInput(e.target.value)}
+        onClear={() => setSearchInput('')}
+        onKeyDown={onSearchInputEscape(searchInput, setSearchInput)}
       />
 
       {isPermissionsLoaded && !canUpdatePublications && (

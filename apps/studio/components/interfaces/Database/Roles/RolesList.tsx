@@ -21,6 +21,7 @@ import { useMaxConnectionsQuery } from '@/data/database/max-connections-query'
 import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
+import { useUrlSearchInput } from '@/hooks/misc/useUrlSearchInput'
 import { onSearchInputEscape } from '@/lib/keyboard'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 import { useShortcut } from '@/state/shortcuts/useShortcut'
@@ -37,6 +38,7 @@ export const RolesList = () => {
     'filter',
   ])
   const setFilterString = (value: string) => void setFilters({ search: value || undefined })
+  const [searchInput, setSearchInput] = useUrlSearchInput(filterString, setFilterString)
   const setFilterType = (value: 'all' | 'active') =>
     void setFilters({ filter: value === 'all' ? undefined : value })
   const [{ new: isCreatingRoleFlag, delete: selectedRoleIdToDelete }, setRoleQuery] =
@@ -130,10 +132,10 @@ export const RolesList = () => {
             containerClassName="w-52"
             placeholder="Search for a role"
             icon={<SearchIcon />}
-            value={filterString}
-            onChange={(event) => setFilterString(event.target.value)}
-            onClear={() => setFilterString('')}
-            onKeyDown={onSearchInputEscape(filterString, setFilterString)}
+            value={searchInput}
+            onChange={(event) => setSearchInput(event.target.value)}
+            onClear={() => setSearchInput('')}
+            onKeyDown={onSearchInputEscape(searchInput, setSearchInput)}
           />
           <div className="flex items-center border border-strong rounded-full w-min h-[26px]">
             <button

@@ -64,6 +64,7 @@ import { useProjectRef } from '@/hooks/misc/routeParams'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useQuerySchemaState } from '@/hooks/misc/useSchemaQueryState'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
+import { useUrlSearchInput } from '@/hooks/misc/useUrlSearchInput'
 import { useIsProtectedSchema } from '@/hooks/useProtectedSchemas'
 import { onSearchInputEscape } from '@/lib/keyboard'
 import { navigateToUrl } from '@/lib/navigation'
@@ -110,6 +111,7 @@ export const TableList = ({
   const setFilterString = (value: string) => {
     void setTableFilters({ search: value || undefined })
   }
+  const [searchInput, setSearchInput] = useUrlSearchInput(filterString, setFilterString)
   const debouncedFilterString = useDebounce(filterString, 300)
   const [visibleTypes, setVisibleTypes] = useState<string[]>(Object.values(ENTITY_TYPE))
   const [schemaSelectorOpen, setSchemaSelectorOpen] = useState(false)
@@ -270,10 +272,10 @@ export const TableList = ({
           icon={<SearchIcon />}
           containerClassName="grow lg:grow-0 w-52"
           placeholder="Search for a table"
-          value={filterString}
-          onClear={() => setFilterString('')}
-          onChange={(e) => setFilterString(e.target.value)}
-          onKeyDown={onSearchInputEscape(filterString, setFilterString)}
+          value={searchInput}
+          onClear={() => setSearchInput('')}
+          onChange={(e) => setSearchInput(e.target.value)}
+          onKeyDown={onSearchInputEscape(searchInput, setSearchInput)}
         />
 
         {!isViewingPartitions && (

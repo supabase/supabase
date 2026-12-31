@@ -53,6 +53,7 @@ import { checkLocalPipelinesNotSetUp } from '@/data/replication/utils'
 import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
 import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
+import { useUrlSearchInput } from '@/hooks/misc/useUrlSearchInput'
 import { IS_PLATFORM } from '@/lib/constants'
 import { getErrorMessage } from '@/lib/get-error-message'
 import { onSearchInputEscape } from '@/lib/keyboard'
@@ -89,6 +90,7 @@ export const Destinations = () => {
     (value: string) => void setSearch(value || undefined),
     [setSearch]
   )
+  const [searchInput, setSearchInput] = useUrlSearchInput(filterString, setFilterString)
 
   useShortcut(
     SHORTCUT_IDS.LIST_PAGE_FOCUS_SEARCH,
@@ -288,11 +290,11 @@ export const Destinations = () => {
             placeholder="Search pipelines"
             size="tiny"
             icon={<SearchIcon />}
-            value={filterString}
+            value={searchInput}
             containerClassName="w-full lg:w-52"
-            onChange={(e) => setFilterString(e.target.value)}
-            onKeyDown={onSearchInputEscape(filterString, setFilterString)}
-            onClear={() => setFilterString('')}
+            onChange={(e) => setSearchInput(e.target.value)}
+            onKeyDown={onSearchInputEscape(searchInput, setSearchInput)}
+            onClear={() => setSearchInput('')}
           />
         </div>
         <div className="flex items-center gap-x-2">

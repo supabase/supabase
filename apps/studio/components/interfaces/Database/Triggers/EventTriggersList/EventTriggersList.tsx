@@ -23,6 +23,7 @@ import { useDatabaseEventTriggerDeleteMutation } from '@/data/database-event-tri
 import { databaseEventTriggersQueryOptions } from '@/data/database-event-triggers/database-event-triggers-query'
 import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
+import { useUrlSearchInput } from '@/hooks/misc/useUrlSearchInput'
 import { DOCS_URL } from '@/lib/constants'
 import { getWriteGrantToastMessage, useGrant } from '@/lib/grants'
 import { onSearchInputEscape } from '@/lib/keyboard'
@@ -45,6 +46,7 @@ export const EventTriggersList = () => {
   const setFilterString = (value: string) => {
     void setFilters({ search: value || undefined })
   }
+  const [searchInput, setSearchInput] = useUrlSearchInput(filterString, setFilterString)
   const [triggerToDelete, setTriggerToDelete] = useState<EventTrigger | null>(null)
   const searchInputRef = useRef<HTMLInputElement>(null)
   const { openSidebar } = useSidebarManagerSnapshot()
@@ -211,11 +213,11 @@ export const EventTriggersList = () => {
             ref={searchInputRef}
             size="tiny"
             placeholder="Search for a trigger"
-            value={filterString}
+            value={searchInput}
             icon={<SearchIcon />}
-            onChange={(e) => setFilterString(e.target.value)}
-            onClear={() => setFilterString('')}
-            onKeyDown={onSearchInputEscape(filterString, setFilterString)}
+            onChange={(e) => setSearchInput(e.target.value)}
+            onClear={() => setSearchInput('')}
+            onKeyDown={onSearchInputEscape(searchInput, setSearchInput)}
           />
           <ReportsSelectFilter
             label="Owner"

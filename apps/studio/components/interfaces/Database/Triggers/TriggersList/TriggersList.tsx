@@ -29,6 +29,7 @@ import { useTablesQuery } from '@/data/tables/tables-query'
 import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
 import { useQuerySchemaState } from '@/hooks/misc/useSchemaQueryState'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
+import { useUrlSearchInput } from '@/hooks/misc/useUrlSearchInput'
 import { useIsProtectedSchema, useProtectedSchemas } from '@/hooks/useProtectedSchemas'
 import { DOCS_URL } from '@/lib/constants'
 import { getWriteGrantToastMessage, useGrant } from '@/lib/grants'
@@ -61,6 +62,7 @@ export const TriggersList = () => {
   const setFilterString = (value: string) => {
     void setTriggerQuery({ search: value || undefined })
   }
+  const [searchInput, setSearchInput] = useUrlSearchInput(filterString, setFilterString)
 
   const [schemaSelectorOpen, setSchemaSelectorOpen] = useState(false)
   const searchInputRef = useRef<HTMLInputElement>(null)
@@ -282,11 +284,11 @@ execute function function_name();`
               ref={searchInputRef}
               size="tiny"
               placeholder="Search for a trigger"
-              value={filterString}
+              value={searchInput}
               icon={<SearchIcon />}
-              onChange={(e) => setFilterString(e.target.value)}
-              onClear={() => setFilterString('')}
-              onKeyDown={onSearchInputEscape(filterString, setFilterString)}
+              onChange={(e) => setSearchInput(e.target.value)}
+              onClear={() => setSearchInput('')}
+              onKeyDown={onSearchInputEscape(searchInput, setSearchInput)}
             />
             <ReportsSelectFilter
               label="Table"

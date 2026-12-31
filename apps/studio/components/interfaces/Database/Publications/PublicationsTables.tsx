@@ -17,6 +17,7 @@ import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useQuerySchemaState } from '@/hooks/misc/useSchemaQueryState'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
+import { useUrlSearchInput } from '@/hooks/misc/useUrlSearchInput'
 import { onSearchInputEscape } from '@/lib/keyboard'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 import { useShortcut } from '@/state/shortcuts/useShortcut'
@@ -35,6 +36,7 @@ export const PublicationsTables = () => {
     },
     [setSearch]
   )
+  const [searchInput, setSearchInput] = useUrlSearchInput(filterString, setFilterString)
   const [schemaSelectorOpen, setSchemaSelectorOpen] = useState(false)
   const searchInputRef = useRef<HTMLInputElement>(null)
 
@@ -99,10 +101,10 @@ export const PublicationsTables = () => {
           icon={<SearchIcon />}
           className="w-48"
           placeholder="Search for a table"
-          value={filterString}
-          onChange={(e) => setFilterString(e.target.value)}
-          onClear={() => setFilterString('')}
-          onKeyDown={onSearchInputEscape(filterString, setFilterString)}
+          value={searchInput}
+          onChange={(e) => setSearchInput(e.target.value)}
+          onClear={() => setSearchInput('')}
+          onKeyDown={onSearchInputEscape(searchInput, setSearchInput)}
         />
       </div>
 
