@@ -37,7 +37,6 @@ type MenuItem = {
 
 export type DropdownMenuItem = MenuItem & {
   menuItems?: MenuItem[][]
-  isOpenInSidebar?: boolean
 }
 
 export type GlobalMenuItems = DropdownMenuItem[][]

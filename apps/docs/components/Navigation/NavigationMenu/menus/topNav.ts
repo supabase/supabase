@@ -40,7 +40,6 @@ export const GLOBAL_MENU_ITEMS: GlobalMenuItems = [
     {
       label: 'Products',
       icon: 'products',
-      isOpenInSidebar: true,
       menuItems: [
         [
           {
@@ -180,7 +179,6 @@ export const GLOBAL_MENU_ITEMS: GlobalMenuItems = [
     {
       label: 'Reference',
       icon: 'reference',
-      isOpenInSidebar: true,
       menuItems: [
         [
           { label: 'Client libraries' },
