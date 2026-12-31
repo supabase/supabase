@@ -24,8 +24,7 @@ export function MobileProjectSwitcherSheetTabTrigger({
       value={value}
       className={cn(
         'group relative text-xs flex flex-col items-center gap-1.5 px-4 py-3 data-[state=active]:bg-surface-200 data-[state=active]:border-foreground-light border-b duration-0',
-        isProductionBranch &&
-          'text-warning data-[state=active]:text-warning hover:text-warning hover:opacity-70'
+        isProductionBranch && 'text-foreground hover:opacity-70'
       )}
     >
       <Icon className="shrink-0" size={16} strokeWidth={1.5} />

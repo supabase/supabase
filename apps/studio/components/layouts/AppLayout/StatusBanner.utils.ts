@@ -43,7 +43,7 @@ function earliestBy<T>(items: ReadonlyArray<T>, getTimeMs: (item: T) => number):
 
 /**
  * Picks the single highest-priority banner to show, or null when nothing qualifies.
- * Priority: incident (all relevant, undismissed incidents together) > in-progress
+ * Priority: incident (all relevant incidents together) > in-progress
  * maintenance (earliest start) > upcoming maintenance (soonest start).
  */
 export function selectBanner(args: {
@@ -68,7 +68,8 @@ export function selectBanner(args: {
 
   const undismissed = withinWindow.filter((item) => !dismissedKeys.has(getDismissalKey(item)))
 
-  const incidents = undismissed.filter((item): item is IncidentItem => item.kind === 'incident')
+  // a user who can hide a live incident has no explanation for the errors in their project
+  const incidents = withinWindow.filter((item): item is IncidentItem => item.kind === 'incident')
   if (incidents.length > 0) return { kind: 'incident', items: incidents }
 
   const maintenances = undismissed.filter(
@@ -89,11 +90,6 @@ export function selectBanner(args: {
   }
 
   return null
-}
-
-export function getKeysToDismiss(selection: BannerSelection): Array<string> {
-  if (selection.kind === 'incident') return selection.items.map(getDismissalKey)
-  return [getDismissalKey(selection.item)]
 }
 
 /**

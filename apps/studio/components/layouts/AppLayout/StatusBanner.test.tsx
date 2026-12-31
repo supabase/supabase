@@ -71,6 +71,7 @@ function buildIncident(
 }
 
 const INCIDENT_TITLE = 'We are investigating a technical issue'
+const MAINTENANCE_TITLE = 'Scheduled maintenance in progress'
 
 const mockOrgProjectEndpoints = () => {
   addAPIMock({
@@ -152,7 +153,7 @@ describe('StatusBanner', () => {
     })
   })
 
-  test('dismissing persists the incident key, and a new incident brings the banner back', async () => {
+  test('an incident has no dismiss button and leaves when it ends', async () => {
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
 
     mswServer.use(
@@ -167,30 +168,61 @@ describe('StatusBanner', () => {
     customRender(<StatusBanner />, { profileContext: createMockProfileContext(), queryClient })
 
     await screen.findByText(INCIDENT_TITLE)
-
-    fireEvent.click(screen.getByRole('button', { name: 'Dismiss banner' }))
-
-    await waitFor(() => {
-      expect(screen.queryByText(INCIDENT_TITLE)).not.toBeInTheDocument()
-    })
-    expect(JSON.parse(window.localStorage.getItem('status-banner-dismissed-keys') ?? '[]')).toEqual(
-      ['incident:inc-1']
-    )
+    expect(screen.queryByRole('button', { name: 'Dismiss banner' })).not.toBeInTheDocument()
 
     mswServer.use(
       http.get(`${BASE_PATH}/api/status-page`, () =>
-        HttpResponse.json<StatusPageResponse>(
-          buildStatusPage({
-            ongoing_incidents: [buildIncident({ id: 'inc-2', name: 'A different incident' })],
-          })
-        )
+        HttpResponse.json<StatusPageResponse>(buildStatusPage())
       )
     )
 
     await queryClient.invalidateQueries({ queryKey: platformKeys.statusPage() })
 
     await waitFor(() => {
-      expect(screen.getByText(INCIDENT_TITLE)).toBeInTheDocument()
+      expect(screen.queryByText(INCIDENT_TITLE)).not.toBeInTheDocument()
+    })
+  })
+
+  test('dismissing a maintenance persists its key, and a new maintenance brings the banner back', async () => {
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    const mockMaintenance = (id: string) =>
+      mswServer.use(
+        http.get(`${BASE_PATH}/api/status-page`, () =>
+          HttpResponse.json<StatusPageResponse>(
+            buildStatusPage({
+              in_progress_maintenances: [
+                {
+                  ...buildIncident({ id }),
+                  status: 'maintenance_in_progress',
+                  started_at: '2026-01-01T00:00:00Z',
+                },
+              ],
+            })
+          )
+        )
+      )
+    mockMaintenance('maint-1')
+    mockOrgProjectEndpoints()
+
+    customRender(<StatusBanner />, { profileContext: createMockProfileContext(), queryClient })
+
+    await screen.findByText(MAINTENANCE_TITLE)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Dismiss banner' }))
+
+    await waitFor(() => {
+      expect(screen.queryByText(MAINTENANCE_TITLE)).not.toBeInTheDocument()
+    })
+    expect(JSON.parse(window.localStorage.getItem('status-banner-dismissed-keys') ?? '[]')).toEqual(
+      ['maintenance:maint-1']
+    )
+
+    mockMaintenance('maint-2')
+
+    await queryClient.invalidateQueries({ queryKey: platformKeys.statusPage() })
+
+    await waitFor(() => {
+      expect(screen.getByText(MAINTENANCE_TITLE)).toBeInTheDocument()
     })
   })
 

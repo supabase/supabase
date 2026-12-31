@@ -17,6 +17,7 @@ import {
   projectListSearchSchema,
 } from '@/components/interfaces/Home/ProjectList/ProjectListSort.utils'
 import { HomePageActions } from '@/components/interfaces/HomePageActions'
+import { StatusNoticeBanner } from '@/components/interfaces/Notices/StatusNoticeBanner'
 import { PlanUsageCard } from '@/components/interfaces/ProjectHome/PlanUsageCard'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { useShowUpgradeCta } from '@/hooks/misc/useShowUpgradeCta'
@@ -57,6 +58,7 @@ function ProjectsPage() {
   return (
     <PageContainer>
       <PageSection>
+        {org ? <StatusNoticeBanner /> : null}
         {disableAccessMfa ? (
           <Admonition
             type="note"

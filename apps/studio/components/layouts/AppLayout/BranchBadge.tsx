@@ -8,17 +8,9 @@ interface BranchBadgeProps {
 }
 
 export function BranchBadge({ branch, isBranchingEnabled }: BranchBadgeProps) {
-  if (!isBranchingEnabled) {
+  if (!isBranchingEnabled || branch?.is_default) {
     return (
-      <Badge variant="warning" className="mt-px">
-        Production
-      </Badge>
-    )
-  }
-
-  if (branch?.is_default) {
-    return (
-      <Badge variant="warning" className="mt-px">
+      <Badge variant="default" className="mt-px bg-foreground/10 bg-clip-padding text-foreground">
         Production
       </Badge>
     )

@@ -43,7 +43,7 @@ export const MobileProjectSwitcherTrigger = forwardRef<
           <div
             className={cn(
               'flex items-center gap-0.5',
-              isBranch ? 'text-foreground-lighter' : 'text-warning'
+              isBranch ? 'text-foreground-lighter' : 'text-foreground'
             )}
           >
             <GitBranchIcon className="shrink-0 size-3" strokeWidth={1.5} />

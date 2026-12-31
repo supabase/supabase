@@ -1,10 +1,10 @@
 import dayjs from 'dayjs'
 import type { ReactNode } from 'react'
 import { Banner } from 'ui-patterns/Banners/Banner'
-import { TimestampInfo } from 'ui-patterns/TimestampInfo'
 
 import { getBannerCopy, type BannerSelection } from './StatusBanner.utils'
 import { useStatusBanner } from './useStatusBanner'
+import { NoticeDate } from '@/components/interfaces/Notices/NoticeDate'
 import { InlineLink } from '@/components/ui/InlineLink'
 
 const OVERRIDE_TITLE = 'We are investigating a technical issue'
@@ -15,7 +15,7 @@ function formatTimestampLabel(value: string): string {
   return dayjs(value).format(TIMESTAMP_FORMAT)
 }
 
-function getBannerDescription({
+export function getBannerDescription({
   selection,
   description,
   pageUrl,
@@ -42,11 +42,7 @@ function getBannerDescription({
           <>
             {' '}
             (
-            <TimestampInfo
-              utcTimestamp={scheduledEndAt}
-              label={formatTimestampLabel(scheduledEndAt)}
-            />
-            )
+            <NoticeDate date={scheduledEndAt} label={formatTimestampLabel(scheduledEndAt)} />)
           </>
         )}
       </>
@@ -60,9 +56,9 @@ function getBannerDescription({
       {startsAt !== null && endsAt !== null && (
         <>
           {' '}
-          (<TimestampInfo utcTimestamp={startsAt} label={formatTimestampLabel(startsAt)} />
+          (<NoticeDate date={startsAt} label={formatTimestampLabel(startsAt)} />
           {' – '}
-          <TimestampInfo utcTimestamp={endsAt} label={formatTimestampLabel(endsAt)} />)
+          <NoticeDate date={endsAt} label={formatTimestampLabel(endsAt)} />)
         </>
       )}
     </>
@@ -74,7 +70,7 @@ function getBannerDescription({
  * in-progress maintenance, or upcoming maintenance, in that priority order.
  */
 export const StatusBanner = ({ signedOut = false }: { signedOut?: boolean } = {}) => {
-  const state = useStatusBanner({ signedOut })
+  const state = useStatusBanner({ isDashboardOnly: signedOut })
 
   if (state.type === 'hidden') return null
 
