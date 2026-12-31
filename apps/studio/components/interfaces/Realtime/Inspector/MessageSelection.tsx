@@ -49,6 +49,7 @@ const MessageSelection = ({ log, onClose }: MessageSelectionProps) => {
   return (
     <div className={cn('relative flex h-full grow flex-col border-l overflow-y-scroll bg-200')}>
       <div
+        aria-hidden={!!log}
         className={cn(
           'absolute flex h-full w-full flex-col items-center justify-center gap-2 bg-200 text-center opacity-0 transition-all',
           log ? 'z-0 opacity-0' : 'z-10 opacity-100'
@@ -87,7 +88,7 @@ const MessageSelection = ({ log, onClose }: MessageSelectionProps) => {
           </div>
         </div>
       </div>
-      <div className="relative h-px grow">
+      <div hidden={!log} className="relative h-px grow">
         <div className="pt-4 flex flex-col gap-4">
           <div className="px-4 flex flex-row justify-between items-center">
             <div className="transition">
@@ -100,6 +101,7 @@ const MessageSelection = ({ log, onClose }: MessageSelectionProps) => {
               )}
             </div>
             <Button
+              aria-label="Close message details"
               variant="text"
               className="cursor-pointer transition hover:text-scale-1200 h-8 w-8 px-0 py-0 flex items-center justify-center"
               onClick={onClose}
