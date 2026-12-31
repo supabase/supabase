@@ -193,9 +193,7 @@ The `withSupabase` wrapper in your function returns its own codes, such as `INVA
 
 **Cause:** The Edge Function has JWT verification enabled, but the request sends an `sb_` API key that isn't a valid key for the project.
 
-**Solution:** Try each of the following:
-
-- Copy the key again from [**Settings > API Keys**](/dashboard/project/_/settings/api-keys) in the project that hosts the function
+**Solution:** Copy the key again from [**Settings > API Keys**](/dashboard/project/_/settings/api-keys) in the project that hosts the function.
 
 ### UNAUTHORIZED_ASYMMETRIC_JWT
 
