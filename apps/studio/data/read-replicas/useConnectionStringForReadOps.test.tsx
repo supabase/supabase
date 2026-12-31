@@ -3,7 +3,7 @@ import { HttpResponse } from 'msw'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { useConnectionStringForReadOps, type Database } from './replicas-query'
-import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
+import { useProjectDetailQuery } from '@/data/projects/project-detail-query'
 import { customRenderHook } from '@/tests/lib/custom-render'
 import { addAPIMock } from '@/tests/lib/msw'
 import { mockProjectGrantContext } from '@/tests/lib/project-grant-mocks'
@@ -17,7 +17,6 @@ const { mockFlags } = vi.hoisted(() => ({
 
 vi.mock('common', async (importOriginal) => ({
   ...(await importOriginal<typeof import('common')>()),
-  useParams: () => ({ ref: REF }),
   useFeatureFlags: () => ({ hasLoaded: mockFlags.hasLoaded }),
   useFlag: () => mockFlags.dashboardPreferences,
 }))
@@ -70,7 +69,7 @@ describe('useConnectionStringForReadOps', () => {
   it('returns the primary without waiting on the replica list or flags when no default database is set', async () => {
     const release = holdReplicaList()
 
-    const { result } = customRenderHook(() => useConnectionStringForReadOps())
+    const { result } = customRenderHook(() => useConnectionStringForReadOps({ projectRef: REF }))
 
     await waitFor(() =>
       expect(result.current).toEqual({
@@ -92,8 +91,8 @@ describe('useConnectionStringForReadOps', () => {
     const release = holdReplicaList()
 
     const { result } = customRenderHook(() => ({
-      readOps: useConnectionStringForReadOps(),
-      project: useSelectedProjectQuery(),
+      readOps: useConnectionStringForReadOps({ projectRef: REF }),
+      project: useProjectDetailQuery({ ref: REF }),
     }))
 
     // With the project loaded, only the held replica list is left to wait on
@@ -118,7 +117,7 @@ describe('useConnectionStringForReadOps', () => {
       mockFlags.dashboardPreferences = flagOn
       holdReplicaList()
 
-      const { result } = customRenderHook(() => useConnectionStringForReadOps())
+      const { result } = customRenderHook(() => useConnectionStringForReadOps({ projectRef: REF }))
 
       await waitFor(() => expect(result.current.type).toBe('primary'))
     }

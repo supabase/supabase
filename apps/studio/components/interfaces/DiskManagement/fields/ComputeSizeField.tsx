@@ -1,5 +1,4 @@
 import { SupportCategories } from '@supabase/shared-types/out/constants'
-import { useParams } from 'common'
 import { CpuIcon, LockIcon, MicrochipIcon } from 'lucide-react'
 import { useMemo } from 'react'
 import { UseFormReturn, useWatch } from 'react-hook-form'
@@ -30,6 +29,7 @@ import FormMessage from '../ui/FormMessage'
 import { useShowMicroUpgradeBadge } from './useShowMicroUpgradeBadge'
 import { SupportLink } from '@/components/interfaces/Support/SupportLink'
 import { useProjectAddonsQuery } from '@/data/subscriptions/project-addons-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useHighAvailability } from '@/hooks/misc/useHighAvailability'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
@@ -77,7 +77,7 @@ export function ComputeSectionBillingBadge({
 }
 
 export function ComputeSizeField({ form, disabled }: ComputeSizeFieldProps) {
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const { data: org } = useSelectedOrganizationQuery()
   const {
     project,

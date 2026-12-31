@@ -1,4 +1,3 @@
-import { useParams } from 'common'
 import dayjs from 'dayjs'
 import { ActivityIcon, BarChart2Icon, DatabaseIcon } from 'lucide-react'
 import { useMemo } from 'react'
@@ -28,6 +27,7 @@ import {
   getInfraMonitoringAttributes,
   useInfraMonitoringAttributesQuery,
 } from '@/data/analytics/infra-monitoring-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useProjectDiskLimits } from '@/hooks/misc/useProjectDiskLimits'
 import { formatBytes } from '@/lib/helpers'
 
@@ -98,7 +98,7 @@ const getUsageCardClassName = (status: UsageMetricStatus) =>
   )
 
 export const ComputeAndDiskUsageCharts = ({ className }: { className?: string }) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const { isBurstable: supportsBurstableIO } = useProjectDiskLimits()
 
   // Anchor query key dates to mount time; fetch uses a rolling 7-day window on each refetch.

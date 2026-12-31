@@ -1,6 +1,6 @@
 import { type SafeSqlFragment } from '@supabase/pg-meta'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { IS_PLATFORM, useParams } from 'common'
+import { IS_PLATFORM } from 'common'
 import { useCallback, useRef, useState } from 'react'
 import { toast } from 'sonner'
 
@@ -20,6 +20,7 @@ import { isValidConnString, unguarded } from '@/data/fetchers'
 import { lintKeys } from '@/data/lint/keys'
 import { useReadReplicasQuery } from '@/data/read-replicas/replicas-query'
 import { useExecuteSqlMutation } from '@/data/sql/execute-sql-mutation'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useOrgAiOptInLevel } from '@/hooks/misc/useOrgOptedIntoAi'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { useGrant } from '@/lib/grants'
@@ -42,7 +43,7 @@ export function useSqlEditorExecution({
   hasSelection,
   setAiTitle,
 }: UseSqlEditorExecutionArgs) {
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const { editor, clearPendingRunRefocus, refocusEditorAfterRunIfNeeded } = useSQLEditorContext()
 
   const { data: project } = useSelectedProjectQuery()

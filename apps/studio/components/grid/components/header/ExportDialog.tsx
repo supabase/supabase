@@ -1,4 +1,3 @@
-import { useParams } from 'common'
 import { useState } from 'react'
 import {
   Button,
@@ -22,6 +21,7 @@ import { Filter, Sort, SupaTable } from '@/components/grid/types'
 import { getConnectionStrings } from '@/components/interfaces/Connect/DatabaseSettings.utils'
 import { useReadReplicasQuery } from '@/data/read-replicas/replicas-query'
 import { getAllTableRowsSql } from '@/data/table-rows/table-rows-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { pluckObjectFields } from '@/lib/helpers'
 import { RoleImpersonationState, wrapWithRoleImpersonation } from '@/lib/role-impersonation'
 import { useRoleImpersonationStateSnapshot } from '@/state/role-impersonation-state'
@@ -44,7 +44,7 @@ export const ExportDialog = ({
   open,
   onOpenChange,
 }: ExportDialogProps) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const roleImpersonationState = useRoleImpersonationStateSnapshot()
 
   const [selectedTab, setSelectedTab] = useState<string>('csv')

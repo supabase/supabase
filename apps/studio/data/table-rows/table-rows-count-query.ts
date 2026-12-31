@@ -113,7 +113,7 @@ export const useTableRowsCountQuery = <TData = TableRowsCountData>(
     connectionString,
     identifier: readReplicaIdentifier,
     type,
-  } = useConnectionStringForReadOps()
+  } = useConnectionStringForReadOps({ projectRef })
   const { can: canSQLAdminWrite, isLoading: isPermissionsLoading } = useAsyncCheckPermissionsV2(
     FGA_PERMISSIONS.PROJECT.DATABASE_WRITE
   )

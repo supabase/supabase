@@ -13,12 +13,10 @@ import {
 import { customRender } from '@/tests/lib/custom-render'
 import { addAPIMock } from '@/tests/lib/msw'
 
-// The table editor reads the table id off the URL params
 vi.mock('common', async (importOriginal) => {
   const actual = await importOriginal<typeof import('common')>()
   return {
     ...actual,
-    useParams: () => ({ ref: 'default', id: '1' }),
     useFlag: () => false,
   }
 })
@@ -101,7 +99,8 @@ describe('RowEditor TextEditor - load full truncated value', () => {
           closePanel={() => {}}
           onSaveField={() => {}}
         />
-      </RoleImpersonationStateContext.Provider>
+      </RoleImpersonationStateContext.Provider>,
+      { initialUrl: '/project/default/editor/1', routeId: '/project/$ref/editor/$id' }
     )
 
     const loadButton = await screen.findByRole('button', { name: 'Load full text data' })
@@ -132,7 +131,8 @@ describe('RowEditor TextEditor - load full truncated value', () => {
           closePanel={() => {}}
           onSaveField={() => {}}
         />
-      </RoleImpersonationStateContext.Provider>
+      </RoleImpersonationStateContext.Provider>,
+      { initialUrl: '/project/default/editor/1', routeId: '/project/$ref/editor/$id' }
     )
 
     const loadButton = await screen.findByRole('button', { name: 'Load full text data' })

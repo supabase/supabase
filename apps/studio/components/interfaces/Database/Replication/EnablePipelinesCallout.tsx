@@ -1,4 +1,3 @@
-import { useParams } from 'common'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import {
@@ -19,6 +18,7 @@ import { DestinationType } from './DestinationPanel/DestinationPanel.types'
 import { InlineLink } from '@/components/ui/InlineLink'
 import { UpgradePlanButton } from '@/components/ui/UpgradePlanButton'
 import { useCreateTenantSourceMutation } from '@/data/replication/create-tenant-source-mutation'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useCheckEntitlements } from '@/hooks/misc/useCheckEntitlements'
 import { DOCS_URL } from '@/lib/constants'
 
@@ -39,7 +39,7 @@ export const EnablePipelinesModal = ({
   /** The cluster to enable Pipelines on. `undefined` (the default) means the default cluster. */
   clusterId?: string
 }) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const [_open, _setOpen] = useState(false)
 
   const open = extOpen ?? _open
@@ -62,7 +62,6 @@ export const EnablePipelinesModal = ({
 
   const onEnablePipelines = async () => {
     if (isLoading || !hasAccess) return
-    if (!projectRef) return console.error('Project ref is required')
     createTenantSource({ projectRef, clusterId })
   }
 

@@ -1,12 +1,12 @@
 import { useQuery } from '@tanstack/react-query'
-import { LOCAL_STORAGE_KEYS, useFeatureFlags, useFlag, useParams } from 'common'
+import { LOCAL_STORAGE_KEYS, useFeatureFlags, useFlag } from 'common'
 
 import { replicaKeys } from './keys'
 import { DashboardPreference } from '@/components/interfaces/Settings/General/DashboardPreferences'
 import type { components } from '@/data/api'
 import { get, handleError } from '@/data/fetchers'
+import { useProjectDetailQuery } from '@/data/projects/project-detail-query'
 import { useLocalStorageQuery } from '@/hooks/misc/useLocalStorage'
-import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import type { StudioError } from '@/lib/errors/studio-errors'
 import { arrayOrEmpty } from '@/lib/void'
 import type { UseCustomQueryOptions } from '@/types'
@@ -88,22 +88,25 @@ export const usePrimaryDatabase = ({ projectRef }: { projectRef?: string }) => {
  * If multiple read replicas available, (naively) prioritise replica in the same region as primary
  * to minimize any latency. Otherwise just use the first available read replica
  */
-export const useConnectionStringForReadOps = (): {
+export const useConnectionStringForReadOps = ({
+  projectRef,
+}: {
+  projectRef: string | undefined
+}): {
   type: 'replica' | 'primary' | undefined
   identifier: string | undefined
   connectionString: string | undefined | null
 } => {
-  const { ref: projectRef } = useParams()
   const { hasLoaded: flagsLoaded } = useFeatureFlags()
   const showDashboardPreferences = useFlag('dashboardPreferences')
 
   const [dashboardPreferences, , { isLoading: isLoadingLocalStorage }] =
     useLocalStorageQuery<DashboardPreference>(
-      LOCAL_STORAGE_KEYS.DASHBOARD_PREFERENCES(projectRef ?? '_'),
+      LOCAL_STORAGE_KEYS.DASHBOARD_PREFERENCES(projectRef ?? ''),
       {}
     )
 
-  const { data: project, isSuccess: isSuccessProject } = useSelectedProjectQuery()
+  const { data: project, isSuccess: isSuccessProject } = useProjectDetailQuery({ ref: projectRef })
   const { data: databases = [], isLoading: isLoadingDatabases } = useReadReplicasQuery({
     projectRef: project?.ref,
   })

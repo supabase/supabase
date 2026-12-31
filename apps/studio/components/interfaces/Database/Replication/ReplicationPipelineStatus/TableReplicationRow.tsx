@@ -1,5 +1,4 @@
 import { Link } from '@tanstack/react-router'
-import { useParams } from 'common'
 import { TableEditor } from 'icons'
 import { MoreVerticalIcon, RotateCcwIcon } from 'lucide-react'
 import {
@@ -18,6 +17,7 @@ import { getStatusConfig, getTableSyncLagLabel } from './ReplicationPipelineStat
 import { DropdownMenuItemTooltip } from '@/components/ui/DropdownMenuItemTooltip'
 import { StateDot } from '@/components/ui/StateDot'
 import { ReplicationPipelineTableStatus } from '@/data/replication/pipeline-replication-status-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 
 interface TableReplicationRowProps {
   table: ReplicationPipelineTableStatus
@@ -40,7 +40,7 @@ export const TableReplicationRow = ({
   onSelectRestart,
   onSelectShowError,
 }: TableReplicationRowProps) => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const statusConfig = getStatusConfig(table.state as TableState['state'])
   const tableName = `${table.schema}.${table.name}`
   const canRestart = !showDisabledState && !isRestarting && !isAnyRestartInProgress
@@ -138,7 +138,7 @@ export const TableReplicationRow = ({
                   target="_blank"
                   rel="noopener noreferrer"
                   to="/project/$ref/editor/$id"
-                  params={{ ref: ref ?? '_', id: String(table.id) }}
+                  params={{ ref, id: String(table.id) }}
                 >
                   <TableEditor size={14} />
                   <span>View in Table Editor</span>

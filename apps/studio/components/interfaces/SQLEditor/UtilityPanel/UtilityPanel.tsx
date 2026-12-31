@@ -1,4 +1,3 @@
-import { useParams } from 'common'
 import { toast } from 'sonner'
 import {
   Tabs,
@@ -15,6 +14,7 @@ import { UtilityTabResults } from './UtilityTabResults'
 import { DownloadResultsButton } from '@/components/ui/DownloadResultsButton'
 import { useContentUpsertMutation } from '@/data/content/content-upsert-mutation'
 import { Snippet } from '@/data/content/sql-folders-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useTrack } from '@/lib/telemetry/track'
 import { useSqlEditorSessionSnapshot } from '@/state/sql-editor/sql-editor-session-state'
 import { useSqlEditorV2StateSnapshot } from '@/state/sql-editor/sql-editor-state'
@@ -49,7 +49,7 @@ export const UtilityPanel = ({
   activeTab = 'results',
   onActiveTabChange,
 }: UtilityPanelProps) => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const track = useTrack()
   const snapV2 = useSqlEditorV2StateSnapshot()
   const sessionSnap = useSqlEditorSessionSnapshot()
@@ -97,7 +97,7 @@ export const UtilityPanel = ({
   const chartConfig = getChartConfig()
 
   function onConfigChange(config: ChartConfig) {
-    if (!ref || !snippet?.id) return
+    if (!snippet?.id) return
 
     upsertContent({
       projectRef: ref,

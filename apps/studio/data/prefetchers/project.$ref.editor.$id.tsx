@@ -67,7 +67,9 @@ export function usePrefetchEditorTablePage() {
   const router = useRouter()
   const queryClient = useQueryClient()
   const { data: project } = useSelectedProjectQuery()
-  const { connectionString, identifier: readReplicaIdentifier } = useConnectionStringForReadOps()
+  const { connectionString, identifier: readReplicaIdentifier } = useConnectionStringForReadOps({
+    projectRef: project?.ref,
+  })
   const roleImpersonationState = useRoleImpersonationStateSnapshot()
 
   return useCallback(

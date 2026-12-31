@@ -19,7 +19,7 @@ type ApiKeyResponse = components['schemas']['ApiKeyResponse_Output']
 
 vi.mock('common', async () => {
   const actual = await vi.importActual<Record<string, unknown>>('common')
-  return { ...actual, useIsLoggedIn: () => true, useParams: () => ({ ref: 'default' }) }
+  return { ...actual, useIsLoggedIn: () => true }
 })
 
 const requests = vi.fn()
@@ -47,7 +47,11 @@ const HTTPHeadersHarness = () => {
 }
 
 const renderHeaders = () =>
-  customRender(<HTTPHeadersHarness />, { profileContext: createMockProfileContext() })
+  customRender(<HTTPHeadersHarness />, {
+    initialUrl: '/project/default/database/hooks',
+    routeId: '/project/$ref/database/hooks',
+    profileContext: createMockProfileContext(),
+  })
 
 const permissionsWithout = (...denied: string[]): PermissionsV2Response => ({
   organizations: [

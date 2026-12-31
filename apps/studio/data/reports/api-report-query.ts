@@ -1,5 +1,5 @@
 import { useQueries } from '@tanstack/react-query'
-import { FeatureFlagContext, useFlag, useParams } from 'common'
+import { FeatureFlagContext, useFlag } from 'common'
 import isEqual from 'lodash/isEqual'
 import { useContext, useState } from 'react'
 
@@ -61,8 +61,7 @@ const fetchApiReportMetric = async ({
   return (data?.result ?? []) as LogData[]
 }
 
-export const useApiReport = () => {
-  const { ref: projectRef } = useParams()
+export const useApiReport = ({ projectRef }: { projectRef: string }) => {
   const state = useDatabaseSelectorStateSnapshot()
   const flagUseOtel = useFlag('otelReports')
   const { hasLoaded: hasLoadedFlags } = useContext(FeatureFlagContext)
@@ -77,9 +76,7 @@ export const useApiReport = () => {
 
   const identifier = state.selectedDatabaseId
   const useOtel = IS_PLATFORM && Boolean(flagUseOtel)
-  const resolvedProjectRef = IS_PLATFORM ? projectRef : (projectRef ?? 'default')
-  const areQueriesReady =
-    (!IS_PLATFORM || hasLoadedFlags === true) && resolvedProjectRef !== undefined
+  const areQueriesReady = !IS_PLATFORM || hasLoadedFlags === true
   const formattedFilters: ReportFilterItem[] = [
     ...filters,
     ...(identifier !== undefined
@@ -103,16 +100,10 @@ export const useApiReport = () => {
 
   const activeQueries = useQueries({
     queries: apiQueryNames.map((queryName) => ({
-      queryKey: reportKeys.apiMetric(
-        resolvedProjectRef,
-        queryName,
-        requestParams,
-        sql[queryName],
-        useOtel
-      ),
+      queryKey: reportKeys.apiMetric(projectRef, queryName, requestParams, sql[queryName], useOtel),
       queryFn: ({ signal }: { signal: AbortSignal }) =>
         fetchApiReportMetric({
-          projectRef: resolvedProjectRef,
+          projectRef,
           params: requestParams,
           sql: sql[queryName],
           useOtel,

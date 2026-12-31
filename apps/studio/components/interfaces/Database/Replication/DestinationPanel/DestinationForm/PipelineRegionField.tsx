@@ -1,5 +1,4 @@
 import { useQuery } from '@tanstack/react-query'
-import { useParams } from 'common'
 import { Loader2Icon } from 'lucide-react'
 import { AWS_REGIONS } from 'shared-data'
 import { Button } from 'ui'
@@ -8,6 +7,7 @@ import { FormItemLayout } from 'ui-patterns/form/FormItemLayout/FormItemLayout'
 import { AlertError } from '@/components/ui/AlertError'
 import { RegionFlag } from '@/components/ui/RegionFlag'
 import { replicationClustersQueryOptions } from '@/data/replication/clusters-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { IS_STAGING_OR_LOCAL } from '@/lib/constants'
 
 export const PIPELINE_REGION = IS_STAGING_OR_LOCAL
@@ -35,7 +35,7 @@ export const PipelineRegionField = ({
   onRetry?: () => void
   isRetrying?: boolean
 }) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const cluster = usePipelineRegion(clusterId)
 
   let description: string | undefined

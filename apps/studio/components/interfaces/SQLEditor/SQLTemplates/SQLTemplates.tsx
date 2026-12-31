@@ -1,5 +1,4 @@
 import { useNavigate } from '@tanstack/react-router'
-import { useParams } from 'common'
 import { partition } from 'lodash'
 import { toast } from 'sonner'
 import { cn, SQL_ICON } from 'ui'
@@ -7,6 +6,7 @@ import { cn, SQL_ICON } from 'ui'
 import { createSqlSnippetSkeletonV2 } from '../SQLEditor.utils'
 import { SQL_TEMPLATES } from '@/components/interfaces/SQLEditor/SQLEditor.queries'
 import { ActionCard } from '@/components/layouts/Tabs/ActionCard'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import {
   FGA_PERMISSIONS,
   useAsyncCheckUserContentPermissions,
@@ -19,7 +19,7 @@ import { useSqlEditorV2StateSnapshot } from '@/state/sql-editor/sql-editor-state
 
 const SQLTemplates = () => {
   const navigate = useNavigate()
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const { profile } = useProfile()
   const { data: project } = useSelectedProjectQuery()
   const [sql] = partition(SQL_TEMPLATES, { type: 'template' })
@@ -33,7 +33,6 @@ const SQLTemplates = () => {
   )
 
   const handleNewQuery = async (sql: string, name: string) => {
-    if (!ref) return console.error('Project ref is required')
     if (!project) return console.error('Project is required')
     if (!profile) return console.error('Profile is required')
 

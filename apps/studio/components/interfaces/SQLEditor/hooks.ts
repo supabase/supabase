@@ -1,5 +1,4 @@
 import { useNavigate } from '@tanstack/react-router'
-import { useParams } from 'common'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 
@@ -10,6 +9,7 @@ import {
   compareAsNewSnippet,
   createSqlSnippetSkeletonV2,
 } from './SQLEditor.utils'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import {
   FGA_PERMISSIONS,
   useAsyncCheckUserContentPermissions,
@@ -21,7 +21,7 @@ import { useSqlEditorV2StateSnapshot } from '@/state/sql-editor/sql-editor-state
 
 export const useNewQuery = () => {
   const navigate = useNavigate()
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const { profile } = useProfile()
   const { data: project } = useSelectedProjectQuery()
   const snapV2 = useSqlEditorV2StateSnapshot()
@@ -32,7 +32,6 @@ export const useNewQuery = () => {
   )
 
   const newQuery = async (sql: string, name: string, shouldRedirect: boolean = true) => {
-    if (!ref) return console.error('Project ref is required')
     if (!project) return console.error('Project is required')
     if (!profile) return console.error('Profile is required')
 

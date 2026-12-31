@@ -14,7 +14,6 @@ import {
 } from '@dnd-kit/sortable'
 import { THRESHOLD_COUNT } from '@supabase/pg-meta'
 import { keepPreviousData } from '@tanstack/react-query'
-import { useParams } from 'common'
 import { isEqual } from 'lodash'
 import { ChevronDownIcon, ListIcon } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -29,6 +28,7 @@ import type { Sort } from '@/components/grid/types'
 import { getColumnType } from '@/components/grid/utils/gridColumns'
 import { InlineLink } from '@/components/ui/InlineLink'
 import { useTableRowsCountQuery } from '@/data/table-rows/table-rows-count-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import {
   useRoleImpersonationStateSnapshot,
@@ -60,7 +60,7 @@ export const SortPopoverPrimitive = ({
   defaultOpen = false,
   tableQueriesEnabled = true,
 }: SortPopoverPrimitiveProps) => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const { filters } = useTableFilter()
   const { data: project } = useSelectedProjectQuery()
   const roleImpersonationState = useRoleImpersonationStateSnapshot()

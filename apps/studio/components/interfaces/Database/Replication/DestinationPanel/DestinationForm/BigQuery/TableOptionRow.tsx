@@ -1,4 +1,3 @@
-import { useParams } from 'common'
 import { RotateCcwIcon } from 'lucide-react'
 import { useState } from 'react'
 import { get, useController, useFormState, type Control, type FieldErrors } from 'react-hook-form'
@@ -18,6 +17,7 @@ import {
 } from './TableOptionFields'
 import { useReplicationSourceId } from '@/data/replication/sources-query'
 import { useReplicationTableColumnsQuery } from '@/data/replication/table-columns-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 
 type TableOption = NonNullable<DestinationPanelSchemaType['tableOptions']>[number]
 type PartitionBy = TableOption['partitionBy']
@@ -63,7 +63,7 @@ const TableOptionEditor = ({
   clusterId,
   onClear,
 }: TableOptionEditorProps) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const sourceId = useReplicationSourceId({ projectRef, clusterId })
 
   const shouldInitiallyLoadColumns =

@@ -1,6 +1,6 @@
 import { type UniqueIdentifier } from '@dnd-kit/core'
 import { arrayMove } from '@dnd-kit/sortable'
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { proxy, snapshot, useSnapshot, type Snapshot } from 'valtio'
 import { proxyMap } from 'valtio/utils'
 
@@ -8,6 +8,7 @@ import { persistNotebookDraft, readNotebookDraft, removeNotebookDraft } from './
 import type { Notebook, StateNotebook } from './types'
 import { isQueryCell } from '@/data/content/notebooks/notebook-schema'
 import type { SnippetStatus } from '@/data/content/snippet-status'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import type { Notebooks } from '@/types'
 
 function statusOnEdit(status: SnippetStatus): SnippetStatus {
@@ -337,7 +338,8 @@ export const useNotebooksStateSnapshot = (options?: Parameters<typeof useSnapsho
   useSnapshot(notebooksState, options)
 
 export const useCurrentNotebook = () => {
-  const { id, ref } = useParams()
+  const id = useParams({ strict: false, shouldThrow: false, select: (p) => p?.id })
+  const ref = useProjectRef()
   const snapshot = useNotebooksStateSnapshot()
   const currentNotebook = id ? snapshot.notebooks[id] : undefined
 

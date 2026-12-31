@@ -1,10 +1,10 @@
-import { useParams } from 'common'
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger, Badge, Card } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
 
 import { Markdown } from '@/components/interfaces/Markdown'
 import { InlineLink } from '@/components/ui/InlineLink'
 import type { ValidationFailure } from '@/data/replication/validate-destination-mutation'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 
 interface ValidationFailuresSectionProps {
   destinationFailures: readonly ValidationFailure[]
@@ -15,7 +15,7 @@ export const ValidationFailuresSection = ({
   destinationFailures,
   pipelineFailures,
 }: ValidationFailuresSectionProps) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const validationIssues = [...destinationFailures, ...pipelineFailures].sort((a, _b) =>
     a.failure_type === 'critical' ? -1 : 1
   )
@@ -44,14 +44,8 @@ export const ValidationFailuresSection = ({
       <p className="text-sm text-foreground-light mb-2!">
         Pipeline options are under <strong>Advanced settings</strong> above. Source database
         settings are under{' '}
-        {projectRef ? (
-          <InlineLink href={`/project/${projectRef}/database/settings`}>
-            Database settings
-          </InlineLink>
-        ) : (
-          <span>Database settings</span>
-        )}
-        <span>.</span>
+        <InlineLink href={`/project/${projectRef}/database/settings`}>Database settings</InlineLink>
+        .
       </p>
       <Card>
         <Accordion type="multiple">

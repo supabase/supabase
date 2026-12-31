@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { useMemo } from 'react'
 import { toast } from 'sonner'
 import {
@@ -58,7 +58,9 @@ export const BatchRestartDialog = ({
   onResetStart,
   onResetComplete,
 }: BatchRestartDialogProps) => {
-  const { ref: projectRef, pipelineId } = useParams()
+  const { ref: projectRef, pipelineId } = useParams({
+    from: '/project/$ref/database/pipelines/$pipelineId',
+  })
   const { runWithRequestStatus } = usePipelineRequestStatus({ clusterId })
   const restartRequestStatus = getRestartRequestStatus(pipelineStatusName)
   const affectedTables = useMemo(() => {
@@ -87,8 +89,6 @@ export const BatchRestartDialog = ({
   const canReset = getPipelineLifecycleActions(lifecycleState).canChange
   const handleReset = async () => {
     if (!canReset) return
-    if (!projectRef) return toast.error('Project ref is required')
-    if (!pipelineId) return
     onResetStart?.(affectedTableIds)
     try {
       await runWithRequestStatus(pipelineId, restartRequestStatus, () =>

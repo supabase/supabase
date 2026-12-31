@@ -1,4 +1,3 @@
-import { useParams } from 'common'
 import { useWatch, type Control } from 'react-hook-form'
 
 import type { DestinationPanelSchemaType } from '../DestinationPanel/DestinationForm/DestinationForm.schema'
@@ -10,6 +9,7 @@ import {
 import type { ReplicationPublicationData } from '@/data/replication/publication-query'
 import { useReplicationSourceId } from '@/data/replication/sources-query'
 import type { TableSyncCopyConfig } from '@/data/replication/types'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 
 type PipelineReviewCostsState = { isInitialCostEstimateLoading: boolean } & (
   | { status: 'missing-publication' }
@@ -44,7 +44,7 @@ export const usePipelineReviewCosts = ({
   publication?: ReplicationPublicationData
   enabled?: boolean
 }): PipelineReviewCostsState => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const sourceId = useReplicationSourceId({ projectRef, clusterId })
   const [publicationName, mode, ids] = useWatch({
     control,

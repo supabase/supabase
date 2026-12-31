@@ -1,4 +1,3 @@
-import { useParams } from 'common'
 import { useCallback, useState } from 'react'
 import { toast } from 'sonner'
 import * as z from 'zod'
@@ -20,6 +19,7 @@ import { type BatchConfig } from '@/data/replication/types'
 import { useUpdateDestinationPipelineMutation } from '@/data/replication/update-destination-pipeline-mutation'
 import type { ValidationFailure } from '@/data/replication/validate-destination-mutation'
 import { useValidatePipelineMutation } from '@/data/replication/validate-pipeline-mutation'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import type { StudioError } from '@/lib/errors/studio-errors'
 import {
   PipelineStatusRequestStatus,
@@ -34,7 +34,7 @@ export const useDestinationForm = ({
   /** The cluster this destination belongs to. `undefined` means the default cluster. */
   clusterId: string | undefined
 }) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const { runWithRequestStatus } = usePipelineRequestStatus({ clusterId })
 
   const [hasRunValidation, setHasRunValidation] = useState(false)
@@ -89,7 +89,7 @@ export const useDestinationForm = ({
     data: z.infer<typeof FormSchema>
     onValidationFail: () => void
   }) => {
-    if (!projectRef || !sourceId) return { canContinue: false, warnings: [] }
+    if (!sourceId) return { canContinue: false, warnings: [] }
 
     let tableSyncCopy
     try {
@@ -184,7 +184,6 @@ export const useDestinationForm = ({
     onSuccess: () => void
     onClose: () => void
   }) => {
-    if (!projectRef) return console.error('Project ref is required')
     if (!sourceId) return console.error('Source id is required')
 
     const editMode = !!existingDestination
