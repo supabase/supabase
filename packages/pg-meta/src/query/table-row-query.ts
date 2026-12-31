@@ -106,6 +106,30 @@ export function formatPatternMatchFilterValue(
   return value
 }
 
+// Postgres has no ordering operator for these types, or for arrays of them
+const UNSORTABLE_FORMATS = new Set([
+  'aclitem',
+  'box',
+  'cid',
+  'circle',
+  'json',
+  'line',
+  'lseg',
+  'path',
+  'pg_snapshot',
+  'point',
+  'polygon',
+  'refcursor',
+  'txid_snapshot',
+  'xid',
+  'xml',
+])
+
+export const isDefaultSortableType = (dataType: string, format: string) =>
+  !dataType.includes('json') &&
+  // a user-defined type may share its name with one of the above, e.g. an enum called "path"
+  (dataType === 'USER-DEFINED' || !UNSORTABLE_FORMATS.has(format.replace(/^_/, '')))
+
 // Return the primary key columns if exists, otherwise return the first column to use as a default sort
 export const getDefaultOrderByColumns = (
   table: Pick<PGTable, 'primary_keys' | 'columns'>,
@@ -121,7 +145,7 @@ export const getDefaultOrderByColumns = (
   }
   if (table.columns && table.columns.length > 0) {
     const eligibleColumnsForSorting = table.columns.filter(
-      (x) => !x.data_type.includes('json') && !excludedColumns.includes(x.name)
+      (x) => isDefaultSortableType(x.data_type, x.format) && !excludedColumns.includes(x.name)
     )
     if (eligibleColumnsForSorting.length > 0) return [eligibleColumnsForSorting[0].name]
     else return []

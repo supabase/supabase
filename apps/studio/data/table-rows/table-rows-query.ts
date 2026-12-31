@@ -3,6 +3,7 @@ import { Query, type QueryFilter } from '@supabase/pg-meta/src/query'
 import {
   formatPatternMatchFilterValue,
   getTableRowsSql,
+  isDefaultSortableType,
 } from '@supabase/pg-meta/src/query/table-row-query'
 import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { IS_PLATFORM } from 'common'
@@ -61,7 +62,9 @@ const getPreferredOrderByColumns = (
     cursorPaginationEligible.push(...cursorFriendlyUniqueIndexes)
   }
 
-  const eligibleColumnsForSorting = table.columns.filter((x) => !x.dataType.includes('json'))
+  const eligibleColumnsForSorting = table.columns.filter((x) =>
+    isDefaultSortableType(x.dataType, x.format)
+  )
   cursorPaginationNonEligible.push(...eligibleColumnsForSorting.map((col) => col.name))
 
   return {
