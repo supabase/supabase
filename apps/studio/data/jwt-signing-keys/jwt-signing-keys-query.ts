@@ -6,8 +6,14 @@ import { grantedQueryOptions, type GrantedQueryCallerOptions } from '@/data/gran
 import type { StudioError } from '@/lib/errors/studio-errors'
 import type { GrantFor } from '@/lib/grants'
 
-export type JWTSigningKey = components['schemas']['SigningKeyResponse_Output']
-export type JWTAlgorithm = components['schemas']['SigningKeyResponse_Output']['algorithm']
+type ApiSigningKey = components['schemas']['SigningKeyResponse_Output']
+
+// The Management API types don't list ES384 and ES512 yet. Drop the widening once
+// `api-types` is regenerated with them.
+export type JWTAlgorithm = ApiSigningKey['algorithm'] | 'ES384' | 'ES512'
+export type JWTSigningKey = Omit<ApiSigningKey, 'algorithm'> & {
+  readonly algorithm: JWTAlgorithm
+}
 
 export type JWTSigningKeysGrant = GrantFor<'get', '/v1/projects/{ref}/config/auth/signing-keys'>
 

@@ -1,4 +1,4 @@
-import { components, type FgaGuardedEndpoint } from 'api-types'
+import type { FgaGuardedEndpoint } from 'api-types'
 import dayjs from 'dayjs'
 import {
   CircleArrowDownIcon,
@@ -32,7 +32,7 @@ import { JWTSigningKey } from '@/data/jwt-signing-keys/jwt-signing-keys-query'
 import { getWriteGrantTooltip, type GrantResult } from '@/lib/grants'
 
 interface SigningKeyRowProps {
-  signingKey: components['schemas']['SigningKeyResponse_Output']
+  signingKey: JWTSigningKey
   setSelectedKey: (key?: JWTSigningKey) => void
   setShownDialog: (dialog?: 'key-details' | 'revoke' | 'delete') => void
   handlePreviouslyUsedKey: (keyId: string) => void

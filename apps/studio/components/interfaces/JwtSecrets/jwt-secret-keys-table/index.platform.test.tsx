@@ -6,7 +6,6 @@ import { HttpResponse } from 'msw'
 import { describe, expect, it, vi } from 'vitest'
 
 import { JWTSecretKeysTable } from './index'
-import type { JWTSigningKey } from '@/data/jwt-signing-keys/jwt-signing-keys-query'
 import { customRender as render } from '@/tests/lib/custom-render'
 import { addAPIMock, type APIErrorBody } from '@/tests/lib/msw'
 import {
@@ -27,7 +26,9 @@ vi.mock('common', async () => {
   return { ...actual, useIsLoggedIn: () => true, useParams: () => ({ ref: 'default' }) }
 })
 
-const LEGACY_KEY: JWTSigningKey = {
+type SigningKeyResponse = components['schemas']['SigningKeyResponse_Output']
+
+const LEGACY_KEY: SigningKeyResponse = {
   id: 'legacy-key-id',
   algorithm: 'HS256',
   status: 'previously_used',
@@ -36,7 +37,7 @@ const LEGACY_KEY: JWTSigningKey = {
   public_jwk: null,
 }
 
-const IN_USE_KEY: JWTSigningKey = {
+const IN_USE_KEY: SigningKeyResponse = {
   id: 'in-use-key-id',
   algorithm: 'ES256',
   status: 'in_use',
@@ -65,7 +66,7 @@ function mockKeys() {
   addAPIMock({
     method: 'get',
     path: '/v1/projects/:ref/config/auth/signing-keys/legacy',
-    response: () => HttpResponse.json<JWTSigningKey>(LEGACY_KEY),
+    response: () => HttpResponse.json<SigningKeyResponse>(LEGACY_KEY),
   })
 }
 

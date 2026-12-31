@@ -69,6 +69,52 @@ export const algorithmDetails: Record<string, AlgorithmDetail> = {
       },
     ],
   },
+  ES384: {
+    label: 'ECC (P-384)',
+    name: 'ECDSA with SHA-384',
+    description:
+      'JWT is signed with a private and verified with a public ECC key using the NIST P-384 curve.',
+    pros: [
+      'Compatible with SOC2 and other security compliance frameworks',
+      'Higher security margin than P-256',
+      'Public key does not need to be kept secret',
+    ],
+    cons: [
+      'Larger signatures than P-256',
+      'Slower to create and verify than P-256',
+      'Requires recent Supabase SDK versions',
+    ],
+    shortDescription: 'ECDSA with SHA-384: Stronger curve than P-256, larger signatures',
+    links: [
+      {
+        url: 'https://datatracker.ietf.org/doc/html/rfc7518#section-3.4',
+        label: 'RFC 7518 Specification Section 3.4',
+      },
+    ],
+  },
+  ES512: {
+    label: 'ECC (P-521)',
+    name: 'ECDSA with SHA-512',
+    description:
+      'JWT is signed with a private and verified with a public ECC key using the NIST P-521 curve.',
+    pros: [
+      'Compatible with SOC2 and other security compliance frameworks',
+      'Higher security margin than P-256',
+      'Public key does not need to be kept secret',
+    ],
+    cons: [
+      'Largest signatures of the ECC options, larger than P-384',
+      'Slower to create and verify than P-256',
+      'Requires recent Supabase SDK versions',
+    ],
+    shortDescription: 'ECDSA with SHA-512: Stronger curve than P-256, larger signatures',
+    links: [
+      {
+        url: 'https://datatracker.ietf.org/doc/html/rfc7518#section-3.4',
+        label: 'RFC 7518 Specification Section 3.4',
+      },
+    ],
+  },
 }
 
 export const algorithmLabels = Object.keys(algorithmDetails).reduce(
