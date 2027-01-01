@@ -72,6 +72,7 @@ import { archivedObjectNamesQueryOptions } from '@/data/storage/versioning/archi
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { PROJECT_STATUS } from '@/lib/constants'
 import type { StudioError } from '@/lib/errors/studio-errors'
+import { getErrorMessage } from '@/lib/get-error-message'
 import { lookupMime } from '@/lib/mime'
 import { createProjectSupabaseClient } from '@/lib/project-supabase-client'
 
@@ -1644,29 +1645,29 @@ export function createStorageExplorerState({
     },
 
     moveFiles: async (newPathToFile: string) => {
-      const newPaths = compact(newPathToFile.split('/'))
-      const formattedNewPathToFile = newPaths.join('/')
-      let numberOfFilesMovedFail = 0
+      const itemsToMove = state.selectedItemsToMove
+      const total = itemsToMove.length
+      if (total === 0) return
+
+      const destinationPath = compact(newPathToFile.split('/')).join('/')
+      const destination = destinationPath || 'the root of your bucket'
+      const fileLabel = total === 1 ? 'file' : 'files'
       state.clearSelectedItems()
 
-      const toastId = toast(
-        `Moving ${state.selectedItemsToMove.length} file${state.selectedItemsToMove.length > 1 ? 's' : ''}...`,
-        {
-          description: STORAGE_PROGRESS_INFO_TEXT,
-          duration: Infinity,
-        }
-      )
+      const toastId = toast(`Moving ${total} ${fileLabel}...`, {
+        description: STORAGE_PROGRESS_INFO_TEXT,
+        duration: Infinity,
+      })
 
-      await Promise.all(
-        state.selectedItemsToMove.map(async (item) => {
+      const moved = await Promise.all(
+        itemsToMove.map(async (item) => {
           const pathToFile = state.openedFolders
             .slice(0, item.columnIndex)
             .map((folder) => folder.name)
             .join('/')
 
           const fromPath = pathToFile.length > 0 ? `${pathToFile}/${item.name}` : item.name
-          const toPath =
-            newPathToFile.length > 0 ? `${formattedNewPathToFile}/${item.name}` : item.name
+          const toPath = destinationPath ? `${destinationPath}/${item.name}` : item.name
 
           try {
             await moveStorageObject({
@@ -1675,28 +1676,30 @@ export function createStorageExplorerState({
               from: fromPath,
               to: toPath,
             })
-          } catch (error: any) {
-            numberOfFilesMovedFail += 1
-            toast.error(error.message)
+            return true
+          } catch (error) {
+            toast.error(getErrorMessage(error, 'Failed to move file'))
+            return false
           }
         })
       )
 
-      if (numberOfFilesMovedFail === state.selectedItemsToMove.length) {
-        toast.error('Failed to move files')
-      } else {
-        toast(
-          `Successfully moved ${
-            state.selectedItemsToMove.length - numberOfFilesMovedFail
-          } files to ${formattedNewPathToFile.length > 0 ? formattedNewPathToFile : 'the root of your bucket'}`
-        )
-      }
-
+      const movedCount = moved.filter(Boolean).length
       toast.dismiss(toastId)
+
+      if (movedCount === 0) {
+        toast.error('Failed to move files')
+      } else if (movedCount === total) {
+        toast.success(`Successfully moved ${total} ${fileLabel} to ${destination}`)
+      } else {
+        toast.warning(`Moved ${movedCount} of ${total} files to ${destination}`, {
+          description: 'Review the move errors, then retry the remaining files.',
+        })
+      }
 
       // TODO: invalidate the file preview cache when moving files
       await state.refetchAllOpenedFolders()
-      state.setSelectedItemsToMove([])
+      if (state.selectedItemsToMove === itemsToMove) state.setSelectedItemsToMove([])
     },
 
     /**
