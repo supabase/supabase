@@ -57,7 +57,8 @@ export const useTableEditorQuery = <TData = TableEditorData>(
     enabled:
       enabled && typeof projectRef !== 'undefined' && typeof id !== 'undefined' && !isNaN(id),
     refetchOnWindowFocus: false,
-    refetchOnMount: false,
+    // Data that a mutation invalidated while nothing was showing it still has to be refetched
+    refetchOnMount: (query) => query.state.isInvalidated,
     staleTime: 5 * 60 * 1000,
     ...options,
   })

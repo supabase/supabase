@@ -2,8 +2,7 @@ import pgMeta from '@supabase/pg-meta'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 
-import { databaseExtensionsKeys } from './keys'
-import { configKeys } from '@/data/config/keys'
+import { invalidateAfterExtensionChange } from './database-extension-invalidation'
 import { unguarded } from '@/data/fetchers'
 import { executeSql } from '@/data/sql/execute-sql-mutation'
 import type { StudioError } from '@/lib/errors/studio-errors'
@@ -59,10 +58,7 @@ export const useDatabaseExtensionDisableMutation = ({
     mutationFn: (vars) => disableDatabaseExtension(vars),
     async onSuccess(data, variables, context) {
       const { projectRef } = variables
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: databaseExtensionsKeys.list(projectRef) }),
-        queryClient.invalidateQueries({ queryKey: configKeys.upgradeEligibility(projectRef) }),
-      ])
+      await invalidateAfterExtensionChange(queryClient, projectRef)
       await onSuccess?.(data, variables, context)
     },
     async onError(data, variables, context) {

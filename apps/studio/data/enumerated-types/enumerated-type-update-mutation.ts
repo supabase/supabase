@@ -3,8 +3,11 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 
 import { enumeratedTypesKeys } from './keys'
+import { databaseKeys } from '@/data/database/keys'
 import { unguarded } from '@/data/fetchers'
 import { executeSql } from '@/data/sql/execute-sql-mutation'
+import { tableEditorKeys } from '@/data/table-editor/keys'
+import { tableKeys } from '@/data/tables/keys'
 import type { StudioError } from '@/lib/errors/studio-errors'
 import type { UseCustomMutationOptions } from '@/types'
 
@@ -53,7 +56,18 @@ export const useEnumeratedTypeUpdateMutation = ({
     mutationFn: (vars) => updateEnumeratedType(vars),
     async onSuccess(data, variables, context) {
       const { projectRef } = variables
-      await queryClient.invalidateQueries({ queryKey: enumeratedTypesKeys.list(projectRef) })
+      // Renaming a type also changes the type name shown on every column that uses it
+      await Promise.all(
+        [
+          enumeratedTypesKeys.list(projectRef),
+          databaseKeys.tableColumnsPrefix(projectRef),
+          databaseKeys.databaseFunctions(projectRef),
+          databaseKeys.tableDefinitionPrefix(projectRef),
+          tableEditorKeys.tableEditor(projectRef),
+          tableKeys.list(projectRef, undefined),
+          tableKeys.retrievePrefix(projectRef),
+        ].map((queryKey) => queryClient.invalidateQueries({ queryKey }))
+      )
       await onSuccess?.(data, variables, context)
     },
     async onError(data, variables, context) {
