@@ -325,13 +325,14 @@ Use the `supabase.auth.mfa.getAuthenticatorAssuranceLevel()` method to get easy 
 You can use this Postgres snippet in RLS policies, too:
 
 ```sql
-jsonb_path_query((select auth.jwt()), '$.amr[0]')
+jsonb_path_query_first((select auth.jwt()), '$.amr[0]')
 ```
 
-- [`jsonb_path_query(json, path)`](https://www.postgresql.org/docs/current/functions-json.html#FUNCTIONS-JSON-PROCESSING-TABLE)
-  is a function that allows access to elements in a JSON object according to a
+- [`jsonb_path_query_first(json, path)`](https://www.postgresql.org/docs/current/functions-json.html#FUNCTIONS-JSON-PROCESSING-TABLE)
+  is a function that returns the first element in a JSON object that matches a
   [SQL/JSON
-  path](https://www.postgresql.org/docs/current/functions-json.html#FUNCTIONS-SQLJSON-PATH).
+  path](https://www.postgresql.org/docs/current/functions-json.html#FUNCTIONS-SQLJSON-PATH). Use it instead of `jsonb_path_query`, which
+  returns a set and can't be used in a policy.
 - `$.amr[0]` is a SQL/JSON path expression that fetches the most recent
   authentication method in the JWT.
 
