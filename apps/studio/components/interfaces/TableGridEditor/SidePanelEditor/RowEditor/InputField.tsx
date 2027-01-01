@@ -26,6 +26,11 @@ import { DATETIME_TYPES, JSON_TYPES, TEXT_TYPES } from '../SidePanelEditor.const
 import { DateTimeInput } from './DateTimeInput'
 import type { EditValue, LargeValueStatus, RowField } from './RowEditor.types'
 import { isValueTruncated } from './RowEditor.utils'
+import {
+  decodeEnumValue,
+  encodeEnumValue,
+  getEnumOptions,
+} from '@/components/grid/utils/enumSelect'
 
 const TRUNCATE_DESCRIPTION =
   'Note: Value is too large to be rendered in the dashboard. Please expand the editor to edit the value'
@@ -106,8 +111,12 @@ export const InputField = ({
           className="[&>div:first-child>span]:text-foreground-lighter"
         >
           <Select
-            value={field.value ?? ''}
-            onValueChange={(value: string) => onUpdateField({ [field.name]: value })}
+            value={field.value == null ? '' : encodeEnumValue(field.value)}
+            onValueChange={(value) =>
+              onUpdateField({
+                [field.name]: decodeEnumValue(value),
+              })
+            }
             disabled={!isEditable}
           >
             <SelectTrigger>
@@ -115,10 +124,10 @@ export const InputField = ({
             </SelectTrigger>
             <SelectContent>
               <SelectGroup>
-                <SelectItem value={null as any}>---</SelectItem>
-                {field.enums.map((value) => (
+                <SelectItem value="null">---</SelectItem>
+                {getEnumOptions(field.enums, '---').map(({ label, value }) => (
                   <SelectItem key={value} value={value}>
-                    {value}
+                    {label}
                   </SelectItem>
                 ))}
               </SelectGroup>
