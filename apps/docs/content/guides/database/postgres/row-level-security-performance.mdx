@@ -171,11 +171,11 @@ If an index on your searched column is skipped under RLS, consider these options
 
 - **Index the policy filter column.** Postgres can apply the policy through that index first and then evaluate the non-leakproof search filter on the matching rows.
 - **Filter on a leakproof condition too.** Adding an indexed equality filter (such as `user_id` or `tenant_id`) narrows the rows before the search operator runs.
-- **Use a [`security definer` function](/docs/guides/database/postgres/row-level-security#use-security-definer-functions)** only when you need to control execution order explicitly, and enforce the same authorization check inside the function body.
+- **Evaluate authorization and search together in a `security definer` function** only when you need explicit control over execution order. Note that the [`security definer` helper pattern](/docs/guides/database/postgres/row-level-security#use-security-definer-functions) calls the helper _inside_ an RLS policy, which still leaves the policy as a security qual on the table and doesn't allow an outer non-leakproof filter to use its index. A `security definer` function only bypasses RLS if its owner has `BYPASSRLS` (or owns the table without `FORCE ROW LEVEL SECURITY`).
 
 <Admonition type="caution">
 
-Marking a function `leakproof` can expose data from unauthorized rows through errors or side effects. Avoid marking built-in or custom wrapper functions as `leakproof` unless you've verified they can't leak hidden row data. On managed Postgres, altering built-in functions also requires superuser access.
+Marking a function `leakproof` can expose data from unauthorized rows through errors or side effects. Avoid marking built-in or custom wrapper functions as `leakproof` unless you've verified they can't leak hidden row data. Marking any function `leakproof`—built-in or custom—requires Postgres superuser access, which is typically unavailable on managed Postgres.
 
 </Admonition>
 
