@@ -9,6 +9,7 @@ import { generateOpenGraphImageMeta } from '~/features/seo/openGraph'
 import { BASE_PATH } from '~/lib/constants'
 import { getCustomContent } from '~/lib/custom-content/getCustomContent'
 import { GUIDES_DIRECTORY, isValidGuideFrontmatter, type GuideFrontmatter } from '~/lib/docs'
+import { getGuideToc } from '~/lib/guide-toc'
 import { getGuideLastUpdated } from '~/lib/last-changed'
 import { mdAlternate } from '~/lib/md-alternates'
 import { GuideModelLoader } from '~/resources/guide/guideModelLoader'
@@ -88,6 +89,7 @@ const getGuidesMarkdownInternal = async (slug: string[]) => {
     )
 
     const lastUpdated = await getGuideLastUpdated(slug)
+    const toc = restMeta.hideToc || restMeta.hide_table_of_contents ? [] : getGuideToc(content)
 
     return {
       pathname: `/guides/${slug.join('/')}` satisfies `/${string}`,
@@ -95,6 +97,7 @@ const getGuidesMarkdownInternal = async (slug: string[]) => {
       content,
       editLink,
       lastUpdated,
+      toc,
     }
   } catch (error: unknown) {
     // `fromFs` rethrows FileNotFoundError directly, so check the error itself

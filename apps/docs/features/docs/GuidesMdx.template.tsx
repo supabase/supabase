@@ -1,20 +1,26 @@
 import Breadcrumbs from '~/components/Breadcrumbs'
-import { GuidePageLinks, GuidesSidebar } from '~/components/GuidesSidebar'
+import { GuidePageLinks, GuideRail } from '~/components/GuidesSidebar'
+import { Footer } from '~/components/Navigation/Footer'
 import { GuideTocMenu, TocAnchorsProvider } from '~/features/docs/GuidesMdx.client'
 import { MDXRemoteBase } from '~/features/docs/MdxBase'
 import type { WithRequired } from '~/features/helpers.types'
+import { LayoutMainContent } from '~/layouts/DefaultLayout'
 import { PageTitleObserver } from '~/layouts/MobileHeaderSlots'
 import { UpdatedAtSlotPortal } from '~/layouts/UpdatedAtSlot'
 import { resolveBreadcrumbs } from '~/lib/breadcrumbs'
 import { PROD_URL } from '~/lib/constants'
 import { type GuideFrontmatter } from '~/lib/docs'
 import { breadcrumbListSchema, serializeJsonLd, techArticleSchema } from '~/lib/json-ld'
+import { type GuideTocItem } from '~/lib/guide-toc'
 import { mdToPlainText } from '~/lib/md-to-plain-text'
 import { SerializeOptions } from '~/types/next-mdx-remote-serialize'
+import { isFeatureEnabled } from 'common'
 import { Clock } from 'lucide-react'
 import { type ReactNode } from 'react'
 import ReactMarkdown from 'react-markdown'
 import { cn } from 'ui'
+
+const footerEnabled = isFeatureEnabled('docs:footer')
 
 const EDIT_LINK_SYMBOL = Symbol('edit link')
 interface EditLink {
@@ -60,6 +66,7 @@ interface BaseGuideTemplateProps {
   mdxOptions?: SerializeOptions
   pathname: `/${string}`
   lastUpdated?: string
+  toc?: GuideTocItem[]
 }
 
 type GuideTemplateProps =
@@ -82,6 +89,7 @@ const GuideTemplate = ({
   mdxOptions,
   pathname,
   lastUpdated,
+  toc,
 }: GuideTemplateProps) => {
   const hideToc = meta?.hideToc || meta?.hide_table_of_contents
   // the client sidebar gets a string, because the branded edit link cannot cross to the client
@@ -125,67 +133,77 @@ const GuideTemplate = ({
     ) : null
 
   return (
-    <TocAnchorsProvider>
-      <div className={'grid grid-cols-12 relative gap-4'}>
-        <div
-          className={cn(
-            'relative',
-            'transition-all ease-out',
-            'duration-100',
-            'col-span-12 w-full max-w-docs-content mx-auto'
-          )}
-        >
-          {techArticleJsonLd && (
-            <script
-              type="application/ld+json"
-              dangerouslySetInnerHTML={{ __html: techArticleJsonLd }}
-            />
-          )}
-          {breadcrumbJsonLd && (
-            <script
-              type="application/ld+json"
-              dangerouslySetInnerHTML={{ __html: breadcrumbJsonLd }}
-            />
-          )}
-          <div
-            className={cn(
-              'mb-12 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-sm',
-              'lg:hidden'
-            )}
-          >
-            <Breadcrumbs />
-            {pageInfo}
-          </div>
-          <UpdatedAtSlotPortal>{pageInfo}</UpdatedAtSlotPortal>
-          <article
-            // Used to get headings for the table of contents
-            id="sb-docs-guide-main-article"
-            data-testid="sb-docs-guide-main-article"
-            className="prose max-w-none"
-          >
-            <header className="mb-12">
-              <h1 className="mt-0 mb-0 [&>p]:m-0">
-                <PageTitleObserver title={mdToPlainText(meta?.title || 'Supabase Docs')} />
-                <ReactMarkdown>{meta?.title || 'Supabase Docs'}</ReactMarkdown>
-              </h1>
-              {meta?.subtitle && (
-                <div className="mt-3 not-prose [&_p]:text-xl [&_p]:leading-7 text-foreground-light [&>p]:m-0">
-                  <ReactMarkdown>{meta.subtitle}</ReactMarkdown>
-                </div>
+    <TocAnchorsProvider initialToc={toc}>
+      <div className="flex flex-1">
+        {/* the footer is in this column so the rail stays beside it, as when the layout owned the rail */}
+        <div className="flex min-w-0 flex-1 flex-col">
+          <LayoutMainContent className="w-full grow pb-0 lg:px-20">
+            <div
+              className={cn(
+                'relative',
+                'transition-all ease-out',
+                'duration-100',
+                'w-full max-w-docs-content mx-auto'
               )}
-            </header>
-            {hideToc ? null : <GuideTocMenu />}
+            >
+              {techArticleJsonLd && (
+                <script
+                  type="application/ld+json"
+                  dangerouslySetInnerHTML={{ __html: techArticleJsonLd }}
+                />
+              )}
+              {breadcrumbJsonLd && (
+                <script
+                  type="application/ld+json"
+                  dangerouslySetInnerHTML={{ __html: breadcrumbJsonLd }}
+                />
+              )}
+              <div
+                className={cn(
+                  'mb-12 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-sm',
+                  'lg:hidden'
+                )}
+              >
+                <Breadcrumbs />
+                {pageInfo}
+              </div>
+              <UpdatedAtSlotPortal>{pageInfo}</UpdatedAtSlotPortal>
+              <article
+                // Used to get headings for the table of contents
+                id="sb-docs-guide-main-article"
+                data-testid="sb-docs-guide-main-article"
+                className="prose max-w-none"
+              >
+                <header className="mb-12">
+                  <h1 className="mt-0 mb-0 [&>p]:m-0">
+                    <PageTitleObserver title={mdToPlainText(meta?.title || 'Supabase Docs')} />
+                    <ReactMarkdown>{meta?.title || 'Supabase Docs'}</ReactMarkdown>
+                  </h1>
+                  {meta?.subtitle && (
+                    <div className="mt-3 not-prose [&_p]:text-xl [&_p]:leading-7 text-foreground-light [&>p]:m-0">
+                      <ReactMarkdown>{meta.subtitle}</ReactMarkdown>
+                    </div>
+                  )}
+                </header>
+                {hideToc ? null : <GuideTocMenu />}
 
-            {content && (
-              <MDXRemoteBase source={content} options={mdxOptions} customPreprocess={(x) => x} />
-            )}
-            {children}
-          </article>
-          <footer className="mt-16 lg:hidden">
-            <GuidePageLinks editHref={editHref} className="border-t py-2 pl-3" />
-          </footer>
+                {content && (
+                  <MDXRemoteBase
+                    source={content}
+                    options={mdxOptions}
+                    customPreprocess={(x) => x}
+                  />
+                )}
+                {children}
+              </article>
+              <footer className="mt-16 lg:hidden">
+                <GuidePageLinks editHref={editHref} className="border-t py-2 pl-3" />
+              </footer>
+            </div>
+          </LayoutMainContent>
+          {footerEnabled ? <Footer className="mt-16" /> : null}
         </div>
-        <GuidesSidebar
+        <GuideRail
           video={meta?.tocVideo}
           videoTitle={meta?.title ? mdToPlainText(meta.title) : undefined}
           hideToc={hideToc}

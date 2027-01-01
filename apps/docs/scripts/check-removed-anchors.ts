@@ -15,11 +15,10 @@ import {
   getAttributeValue,
   getAttributeValueExpression,
 } from '~/features/directives/utils.server'
+import { getHeadingAnchor } from '~/lib/heading-anchor'
 import { parsePartialVariables, substitutePartialVars } from '~/lib/partials.utils'
 import type { Heading, Parent, Root } from 'mdast'
 import type { MdxJsxFlowElement } from 'mdast-util-mdx-jsx'
-import { toString } from 'mdast-util-to-string'
-import { getAnchor } from 'ui/src/components/CustomHTMLElements/CustomHTMLElements.utils'
 import { visit } from 'unist-util-visit'
 
 export type ReadContent = (path: string) => Promise<string | undefined>
@@ -138,17 +137,10 @@ async function collectAnchors(page: string, read: ReadContent) {
   const anchors = new Set<string>()
   visit(tree, 'heading', (node: Heading) => {
     if (node.depth !== 2 && node.depth !== 3) return
-    const anchor = headingAnchor(node)
+    const anchor = getHeadingAnchor(node)
     if (anchor) anchors.add(anchor)
   })
   return anchors
-}
-
-function headingAnchor(node: Heading) {
-  const children = node.children.map((child) =>
-    child.type === 'text' ? child.value : { props: { children: toString(child) } }
-  )
-  return getAnchor(children.length === 1 ? children[0] : children)
 }
 
 async function expandPartials(tree: Root, read: ReadContent) {
