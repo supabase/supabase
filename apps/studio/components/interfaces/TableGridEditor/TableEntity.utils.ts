@@ -1,4 +1,4 @@
-import { ident } from '@supabase/pg-meta'
+import { ident, literal } from '@supabase/pg-meta'
 
 import { SupaTable } from '@/components/grid/types'
 import { Lint } from '@/data/lint/lint-query'
@@ -101,6 +101,12 @@ export const formatTableRowsToSQL = (table: SupaTable, rows: any[]) => {
           const array = Array.isArray(val) ? val : JSON.parse(val as string)
           // `ARRAY[]` has no element type for Postgres to infer, an untyped literal takes the column's
           if (array.length === 0) return `'{}'`
+          // `ARRAY['1']` is typed text[], which Postgres won't assign to other array types. An untyped
+          // array literal takes the column's type, wherever the element type is defined
+          // box is the only built-in type whose array delimiter is `;`, because box values hold commas
+          if (format !== '_text') {
+            return formatArrayLiteralForSql(array as unknown[], format === '_box' ? ';' : ',')
+          }
           return `${formatArrayForSql(array as unknown[])}`
         } else if (val instanceof JsonText) {
           return `'${val.text.replaceAll("'", "''")}'`
@@ -162,6 +168,22 @@ const safeDollarQuote = (str: string): string => {
     tag = generateRandomTag()
   }
   return `${tag}${str}${tag}`
+}
+
+/**
+ * Format an array as an untyped array literal, e.g. `'{"1",NULL}'`, which Postgres casts to the
+ * column's array type
+ */
+const formatArrayLiteralForSql = (arr: unknown[], delimiter: string): string => {
+  const formatElement = (item: unknown): string => {
+    if (Array.isArray(item)) return `{${item.map(formatElement).join(delimiter)}}`
+    if (item === null || item === undefined) return 'NULL'
+    const text = typeof item === 'object' ? JSON.stringify(item) : String(item)
+    return `"${text.replaceAll('\\', '\\\\').replaceAll('"', '\\"')}"`
+  }
+  // `literal` writes an `E'...'` string when there are backslashes, so the array escapes survive
+  // `standard_conforming_strings = off`
+  return literal(formatElement(arr))
 }
 
 const formatArrayForSql = (arr: unknown[]): string => {
