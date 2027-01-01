@@ -24,17 +24,16 @@ Yes. Distance between the source, pipeline, and destination adds network latency
 
 ## What does Pipelines install in the database?
 
-Pipelines installs objects in your project's Postgres database to track replication and support schema changes:
+When you enable Pipelines, it adds two things to your project's Postgres database.
 
-- An `etl` schema containing internal tables for replication state and progress, source table schemas, destination mappings, and migration history.
-- Helper functions in `etl` that read table definitions and prepare schema-change messages.
-- A database event trigger, `supabase_etl_ddl_message_trigger`, that runs after `ALTER TABLE` and `ALTER PUBLICATION`. It writes schema-change information for published tables to the write-ahead log (WAL), so Pipelines can process supported changes alongside row changes.
+- The `etl` schema stores replication progress and table information. It also contains functions that read table definitions.
+- The `supabase_etl_ddl_message_trigger` event trigger records changes to published tables after `ALTER TABLE` and `ALTER PUBLICATION`. This lets Pipelines apply [supported schema changes](/docs/guides/database/replication/pipelines#schema-change-support) in order with your data.
 
-Each pipeline also uses replication slots to track its position in WAL. See [initial sync and table-sync slots](/docs/guides/database/replication/pipelines-monitoring#initial-sync-and-table-sync-slots) for how these retain changes during replication.
+Each pipeline also uses [replication slots](/docs/guides/database/replication/pipelines-monitoring#initial-sync-and-table-sync-slots) to keep the changes it still needs, even while the pipeline is stopped.
 
 <Admonition type="caution">
 
-The `etl` schema is reserved for Pipelines. If your application already uses a schema named `etl`, rename it and update references to it before enabling Pipelines. Do not add application objects to the Pipelines-managed schema or include it in a publication.
+The `etl` schema is reserved for Pipelines. If your application already uses a schema named `etl`, rename it and update references to it before enabling Pipelines. Keep application objects out of this schema and [exclude it from publications](/docs/guides/database/replication/pipelines#protected-schemas).
 
 </Admonition>
 
@@ -42,11 +41,21 @@ To remove the installed objects, delete all pipelines, then [disable Pipelines](
 
 ## What does Pipelines check before creating a pipeline?
 
-The Dashboard validates source access, replication capacity, publication tables, and destination connectivity and requirements. **Required** issues block creation; **Warnings** require review. See [creation checks](/docs/guides/database/replication/pipelines#creation-checks).
+The Dashboard validates source access, replication capacity, publication tables, and destination connectivity and requirements. Fix **Required** issues and review **Warnings** before starting. See [creation checks](/docs/guides/database/replication/pipelines#creation-checks).
 
 ## What schema changes are supported?
 
-Support differs by destination. Check the [schema-change guides](/docs/guides/database/replication/pipelines#schema-change-support) before changing column types, defaults, keys, or constraints.
+Support differs by destination. Wait for copying and catch-up to finish, then run supported migrations one at a time. For supported changes and maintenance steps, see [Schema change support](/docs/guides/database/replication/pipelines#schema-change-support).
+
+## Can initial sync affect my application's queries?
+
+Yes. A large copy uses database resources and can slow queries. A waiting schema migration can also block application queries, so schedule migrations after initial sync.
+
+Before starting a large copy, review [initial sync planning](/docs/guides/database/replication/pipelines#plan-for-initial-sync). If queries are blocked, follow [lock conflict recovery](/docs/guides/database/replication/pipelines-monitoring#lock-conflicts-during-initial-sync).
+
+## Does stopping a pipeline stop WAL buildup?
+
+No. Postgres keeps the write-ahead log (WAL) the pipeline needs to catch up. As writes continue, check available disk space and slot status. For storage planning and recovery, see [WAL retention during initial sync](/docs/guides/database/replication/pipelines-monitoring#wal-retention-during-initial-sync).
 
 ## Can changes be delivered more than once? [#can-data-be-processed-more-than-once]
 
@@ -76,17 +85,15 @@ During initial sync, queries can see an incomplete copy. Wait for the relevant t
 
 ## What happens if I restart during initial sync?
 
-If you restart while a table is copying or catching up after its copy, that table starts its entire initial sync again. Its partial destination data is deleted when it resumes. It does not continue from the last copied row or batch.
+Tables still copying or catching up start over. Pipelines replaces their partial copies and [bills the copied data again](/docs/guides/platform/manage-your-usage/pipelines#how-data-processed-is-measured). Tables that finished initial sync resume from saved progress.
 
-Tables that completed initial sync resume from saved replication progress. A pipeline restart does not deliberately rebuild those tables. To rebuild a completed table, use [Reset table](/docs/guides/database/replication/pipelines-monitoring#restarting-tables).
-
-Resetting a table on an active pipeline also restarts the pipeline. Other tables' unfinished initial syncs therefore start over too. Data copied again is [billed again](/docs/guides/platform/manage-your-usage/pipelines#how-data-processed-is-measured).
+Use [**Reset table**](/docs/guides/database/replication/pipelines-monitoring#restarting-tables) to rebuild a completed table. Resetting a table restarts an active pipeline, so it also interrupts other unfinished copies.
 
 ## Why is a table not being replicated?
 
 Check that:
 
-- The table is published. If you added it after starting the pipeline, [restart the pipeline to discover it](/docs/guides/database/replication/pipelines#adding-or-removing-tables).
+- The table is published. To add tables to an existing pipeline, follow [Adding or removing tables](/docs/guides/database/replication/pipelines#adding-or-removing-tables).
 - The table and published columns satisfy the destination's primary-key and replica-identity requirements.
 - [Publication row filters](/docs/guides/database/replication/pipelines#filtering-rows-with-a-predicate) include the expected rows.
 - Missing columns aren't generated; Pipelines skips generated columns.
@@ -113,7 +120,7 @@ Required WAL is gone, so replication cannot continue from that slot. Follow [slo
 
 ## What happens if a table is deleted at the destination?
 
-Deleting or modifying managed objects can stop replication and require a new initial sync. To remove one safely, [remove the source table from the publication](/docs/guides/database/replication/pipelines#removing-tables-from-replication) and restart the pipeline before deleting its destination table.
+Deleting or modifying managed objects can stop replication and require a new initial sync. Follow the [removal procedure](/docs/guides/database/replication/pipelines#removing-tables-from-replication) before deleting a destination table.
 
 ## What happens when a project becomes inactive or moves to the Free Plan?
 

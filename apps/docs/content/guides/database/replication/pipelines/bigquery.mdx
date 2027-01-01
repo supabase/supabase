@@ -77,7 +77,9 @@ Repeated ingestion can still incur charges. Query visibility depends on BigQuery
 
 ## Query replicated data
 
-Query the generated view for each source table. For names without leading or trailing underscores, its name combines the source schema and table with an underscore, doubling any existing underscores. For example, `public.orders` becomes `public_orders`, and `my_schema.orders` becomes `my__schema_orders`. Pipelines manages versioned physical tables behind the view and updates its target after a truncate. Queries tied directly to a physical table version can become stale or fail when that version is removed.
+Query the generated view for each source table. For names without leading or trailing underscores, its name combines the source schema and table with an underscore, doubling any existing underscores. For example, `public.orders` becomes `public_orders`, and `my_schema.orders` becomes `my__schema_orders`. Pipelines manages versioned physical tables behind the view.
+
+A source truncate or [table reset](/docs/guides/database/replication/pipelines-monitoring#restarting-tables) replaces the physical table. Query the view to follow the active version. A query tied to an old version can return stale data or fail when Pipelines removes that version.
 
 <$Partial path="pipelines-table-names.mdx" />
 
@@ -174,7 +176,9 @@ New scalar columns leave historical BigQuery rows `NULL`; new array columns expo
 
 Adding `NOT NULL` keeps an existing destination column nullable. Changes to published columns can require a table reset.
 
-Replication can continue after a source type change that keeps the same BigQuery column type. If the change requires a different BigQuery type, Pipelines stops replication for the whole pipeline before updating the destination table. Use [**Reset table**](/docs/guides/database/replication/pipelines-monitoring#restarting-tables) to rebuild the affected table.
+You can change a Postgres column from `integer` to `bigint` or from `real` to `double precision` without copying existing rows again. BigQuery keeps the existing `INT64` or `FLOAT64` column. Narrowing `bigint` to `integer` stops the pipeline even though both types map to `INT64`.
+
+After an unsupported type change, use [**Reset table**](/docs/guides/database/replication/pipelines-monitoring#restarting-tables) with **Initial sync** enabled to copy the affected table again.
 
 ### Column defaults
 
