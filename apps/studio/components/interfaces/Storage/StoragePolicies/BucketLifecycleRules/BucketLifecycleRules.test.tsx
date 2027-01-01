@@ -145,6 +145,21 @@ describe('BucketLifecycleRules', () => {
     )
   })
 
+  test('keeps a draft rule when the user cancels and chooses to keep editing', async () => {
+    mockLifecycle({ rules: [] })
+
+    renderRules()
+
+    const addRule = await screen.findByRole('button', { name: 'Add rule' })
+    await waitFor(() => expect(addRule).not.toHaveAttribute('aria-disabled', 'true'))
+    await userEvent.click(addRule)
+    await userEvent.type(await screen.findByLabelText('Rule ID'), 'quarterly-retention')
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Keep editing' }))
+
+    expect(screen.getByLabelText('Rule ID')).toHaveValue('quarterly-retention')
+  })
+
   test('rejects a rule ID already used in the bucket', async () => {
     mockLifecycle({ rules: [ageRule] })
 
