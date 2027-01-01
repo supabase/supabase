@@ -21,12 +21,8 @@ export const createSQLPolicy = (
   const { definition, check } = policyFormFields
   const formattedPolicyFormFields = {
     ...policyFormFields,
-    definition: definition
-      ? definition.replace(/\s+/g, ' ').trim()
-      : definition === undefined
-        ? null
-        : definition,
-    check: check ? check.replace(/\s+/g, ' ').trim() : check === undefined ? null : check,
+    definition: definition ? definition.trim() : definition === undefined ? null : definition,
+    check: check ? check.trim() : check === undefined ? null : check,
   }
 
   if (!originalPolicyFormFields || isEmpty(originalPolicyFormFields)) {
@@ -135,8 +131,8 @@ export const createPayloadForUpdatePolicy = (
   originalPolicyFormFields: PGPolicy
 ): DraftPostgresPolicyUpdatePayload => {
   const { definition, check } = policyFormFields
-  const formattedDefinition = definition ? definition.replace(/\s+/g, ' ').trim() : definition
-  const formattedCheck = check ? check.replace(/\s+/g, ' ').trim() : check
+  const formattedDefinition = definition ? definition.trim() : definition
+  const formattedCheck = check ? check.trim() : check
 
   const payload: DraftPostgresPolicyUpdatePayload = { id: originalPolicyFormFields.id }
 
