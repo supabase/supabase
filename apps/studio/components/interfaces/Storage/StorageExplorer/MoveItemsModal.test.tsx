@@ -47,8 +47,12 @@ const BUCKET_CONTENTS: Record<string, StorageObject[]> = {
     createFolder('photos'),
     createFolder('photos-old'),
     createFolder('invoices'),
+    createFolder('avatars'),
+    createFolder('Root (avatars)'),
     createFile('avatar.png'),
   ],
+  avatars: [createFolder('photos')],
+  'Root (avatars)': [createFolder('photos')],
   photos: [createFolder('2024'), createFile('beach.png')],
   'photos/2024': [createFolder('q1')],
   'photos/2024/q1': [],
@@ -159,9 +163,9 @@ describe('MoveItemsModal', () => {
     expect(screen.getByRole('button', { name: 'Move to avatars' })).toBeAriaDisabled()
   })
 
-  it('marks the destination folder in the search results', async () => {
+  it('marks only the current destination when folders share a name', async () => {
     const user = userEvent.setup()
-    renderModal()
+    const { onSelectMove } = renderModal()
 
     await user.click(await screen.findByRole('button', { name: 'photos' }))
     await screen.findByRole('button', { name: 'Move to photos' })
@@ -169,13 +173,21 @@ describe('MoveItemsModal', () => {
     await user.click(screen.getByPlaceholderText('Search folders in avatars...'))
     await user.paste('photos')
 
-    expect(await screen.findByRole('button', { name: 'photos in avatars' })).toHaveAttribute(
-      'aria-current',
-      'true'
-    )
-    expect(screen.getByRole('button', { name: 'photos-old in avatars' })).not.toHaveAttribute(
+    expect(
+      await screen.findByRole('button', { name: 'photos in Bucket root [avatars]' })
+    ).toHaveAttribute('aria-current', 'true')
+    expect(
+      screen.getByRole('button', { name: 'photos-old in Bucket root [avatars]' })
+    ).not.toHaveAttribute('aria-current')
+    expect(screen.getByRole('button', { name: 'photos in Root (avatars)' })).not.toHaveAttribute(
       'aria-current'
     )
+    const nested = screen.getByRole('button', { name: 'photos in avatars' })
+    expect(nested).not.toHaveAttribute('aria-current')
+
+    await user.click(nested)
+    await user.click(await screen.findByRole('button', { name: 'Move to photos' }))
+    expect(onSelectMove).toHaveBeenCalledWith('avatars/photos')
   })
 
   it('keeps paging until it finds folders hidden behind a page of files', async () => {

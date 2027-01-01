@@ -134,8 +134,10 @@ describe('filterFoldersBySearch', () => {
 })
 
 describe('getParentPathLabel', () => {
-  it('falls back to the bucket name for a top level folder', () => {
-    expect(getParentPathLabel('photos', 'avatars')).toBe('avatars')
+  it('distinguishes the bucket root from folders named after the bucket', () => {
+    expect(getParentPathLabel('photos', 'avatars')).toBe('Bucket root [avatars]')
+    expect(getParentPathLabel('avatars/photos', 'avatars')).toBe('avatars')
+    expect(getParentPathLabel('Root (avatars)/photos', 'avatars')).toBe('Root (avatars)')
   })
 
   it('joins the parent segments for a nested folder', () => {
