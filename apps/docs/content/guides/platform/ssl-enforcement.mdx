@@ -119,7 +119,8 @@ The strongest mode offered by Postgres is `verify-full` and this is the mode you
 Once the CA certificate has been downloaded, add it to the certificate authority list used by Postgres.
 
 ```bash
-cat {location of downloaded prod-ca-2021.crt} >> ~/.postgres/root.crt
+mkdir -p ~/.postgresql
+cat {location of downloaded prod-ca-2021.crt} >> ~/.postgresql/root.crt
 ```
 
 With the CA certificate added to the trusted certificate authorities list, use `psql` or your client library to connect to Supabase:
