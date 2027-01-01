@@ -72,6 +72,8 @@ export const BucketsPicker = ({
   const hasNoApiKeys =
     isErrorBuckets && bucketsError.message.includes('Project has no active API keys')
 
+  const hasSearchError = isErrorBuckets && !hasNoApiKeys && normalizedSearch.length > 0
+
   const handleLoadMoreBuckets = useCallback(() => {
     if (hasNextPage && !isFetchingBuckets) {
       fetchNextPage()
@@ -81,70 +83,51 @@ export const BucketsPicker = ({
   return (
     <div className="flex h-full min-h-0 w-full flex-1 flex-col gap-3">
       {isLoadingBuckets && <GenericSkeletonLoader />}
-      {isErrorBuckets && (
-        <>
-          {hasNoApiKeys ? (
-            <Admonition type="warning" title="Project has no active API keys enabled">
-              <p className="leading-normal! text-sm">
-                The Dashboard relies on having active API keys on the project to function. If you'd
-                like to use Storage through the Dashboard, create a set of API keys{' '}
-                <InlineLink href={`/project/${projectRef}/settings/api-keys/new`}>here</InlineLink>.
-              </p>
-            </Admonition>
-          ) : (
-            <AlertError error={bucketsError} subject="Failed to retrieve buckets" />
-          )}
-        </>
-      )}
-      {isSuccessBuckets && (
-        <>
-          {hasNoBuckets ? (
-            <EmptyBucketState
-              bucketType="files"
-              onCreateBucket={() => showCreateBucket(true)}
-              className="h-full justify-center"
-            />
-          ) : (
-            <>
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-x-2">
-                  <Input
-                    size="tiny"
-                    className="grow lg:grow-0 w-52"
-                    placeholder="Search for a bucket"
-                    value={filterString}
-                    onChange={(e) => setFilterString(e.target.value)}
-                    icon={<SearchIcon />}
-                  />
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button icon={<ArrowDownNarrowWideIcon />}>
-                        Sorted by{' '}
-                        {sortBucket === 'alphabetical' ? (
-                          <span>name</span>
-                        ) : (
-                          <span>created at</span>
-                        )}
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="start" className="w-40">
-                      <DropdownMenuRadioGroup
-                        value={sortBucket}
-                        onValueChange={(value) => setSortBucket(value as STORAGE_BUCKET_SORT)}
-                      >
-                        <DropdownMenuRadioItem value="alphabetical">
-                          Sort by name
-                        </DropdownMenuRadioItem>
-                        <DropdownMenuRadioItem value="created_at">
-                          Sort by created at
-                        </DropdownMenuRadioItem>
-                      </DropdownMenuRadioGroup>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                </div>
-                <CreateBucketButton onClick={() => showCreateBucket(true)} />
+      {(isSuccessBuckets || hasSearchError) &&
+        (hasNoBuckets ? (
+          <EmptyBucketState
+            bucketType="files"
+            onCreateBucket={() => showCreateBucket(true)}
+            className="h-full justify-center"
+          />
+        ) : (
+          <>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="contents sm:flex sm:items-center sm:gap-x-2">
+                <Input
+                  size="tiny"
+                  className="grow lg:grow-0 w-52"
+                  placeholder="Search for a bucket"
+                  value={filterString}
+                  onChange={(e) => setFilterString(e.target.value)}
+                  icon={<SearchIcon />}
+                />
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button icon={<ArrowDownNarrowWideIcon />}>
+                      Sorted by{' '}
+                      {sortBucket === 'alphabetical' ? <span>name</span> : <span>created at</span>}
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="start" className="w-40">
+                    <DropdownMenuRadioGroup
+                      value={sortBucket}
+                      onValueChange={(value) => setSortBucket(value as STORAGE_BUCKET_SORT)}
+                    >
+                      <DropdownMenuRadioItem value="alphabetical">
+                        Sort by name
+                      </DropdownMenuRadioItem>
+                      <DropdownMenuRadioItem value="created_at">
+                        Sort by created at
+                      </DropdownMenuRadioItem>
+                    </DropdownMenuRadioGroup>
+                  </DropdownMenuContent>
+                </DropdownMenu>
               </div>
+              <CreateBucketButton onClick={() => showCreateBucket(true)} />
+            </div>
 
+            {isSuccessBuckets && (
               <Card className="min-h-0 flex-1 overflow-hidden">
                 <BucketsTable
                   buckets={fileBuckets}
@@ -160,7 +143,21 @@ export const BucketsPicker = ({
                   }}
                 />
               </Card>
-            </>
+            )}
+          </>
+        ))}
+      {isErrorBuckets && (
+        <>
+          {hasNoApiKeys ? (
+            <Admonition type="warning" title="Project has no active API keys enabled">
+              <p className="leading-normal! text-sm">
+                The Dashboard relies on having active API keys on the project to function. If you'd
+                like to use Storage through the Dashboard, create a set of API keys{' '}
+                <InlineLink href={`/project/${projectRef}/settings/api-keys/new`}>here</InlineLink>.
+              </p>
+            </Admonition>
+          ) : (
+            <AlertError error={bucketsError} subject="Failed to retrieve buckets" />
           )}
         </>
       )}
