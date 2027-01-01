@@ -5,7 +5,13 @@
     // Regenerates the committed registry JSON (public/r) and the preview index. CI runs this
     // directly and checks `git status`, so the output has to stay deterministic.
     "build:registry": {
-      "inputs": ["$TURBO_DEFAULT$", "!public/r/**", "!__registry__/**"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/blocks/vue/index.ts",
+        "$TURBO_ROOT$/blocks/vue/registry/**",
+        "!public/r/**",
+        "!__registry__/**",
+      ],
       "outputs": ["public/r/**", "__registry__/**"],
     },
     "build:content": {
