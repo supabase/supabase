@@ -1,5 +1,6 @@
 import { Query } from '@supabase/pg-meta/src/query'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { IS_PLATFORM } from 'common'
 import { toast } from 'sonner'
 
 import { tableRowKeys } from './keys'
@@ -8,6 +9,11 @@ import { unguarded } from '@/data/fetchers'
 import { executeSql } from '@/data/sql/execute-sql-mutation'
 import type { StudioError } from '@/lib/errors/studio-errors'
 import { RoleImpersonationState, wrapWithRoleImpersonation } from '@/lib/role-impersonation'
+import {
+  getSaveAttributes,
+  measureTableEditorOperation,
+  TABLE_EDITOR_SAVE,
+} from '@/lib/table-editor-telemetry'
 import { useTrack } from '@/lib/telemetry/track'
 import { isRoleImpersonationEnabled } from '@/state/role-impersonation-state'
 import type { UseCustomMutationOptions } from '@/types'
@@ -48,18 +54,34 @@ export async function createTableRow({
     roleImpersonationState
   )
 
-  const { result } = await executeSql({
-    projectRef,
-    connectionString,
-    sqlOrigin: 'studio',
-    queryName: 'table-row-create',
-    isUserFaultSqlState: isUserFaultForValues,
-    sql,
-    isRoleImpersonationEnabled: isRoleImpersonationEnabled(roleImpersonationState?.role),
-    grant: unguarded.migrating,
-  })
+  const isRoleImpersonation = isRoleImpersonationEnabled(roleImpersonationState?.role)
 
-  return result
+  return measureTableEditorOperation(
+    {
+      name: TABLE_EDITOR_SAVE,
+      op: TABLE_EDITOR_SAVE,
+      attributes: getSaveAttributes({
+        saveMode: 'direct',
+        addRowCount: 1,
+        isRoleImpersonation,
+        isPlatform: IS_PLATFORM,
+      }),
+    },
+    async () => {
+      const { result } = await executeSql({
+        projectRef,
+        connectionString,
+        sqlOrigin: 'studio',
+        queryName: 'table-row-create',
+        isUserFaultSqlState: isUserFaultForValues,
+        sql,
+        isRoleImpersonationEnabled: isRoleImpersonation,
+        grant: unguarded.migrating,
+      })
+
+      return result
+    }
+  )
 }
 
 type TableRowCreateData = Awaited<ReturnType<typeof createTableRow>>
