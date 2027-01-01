@@ -1,0 +1,30 @@
+/* the date rolls up into place when the top bar shows it */
+@keyframes docs-updated-at-enter {
+  from {
+    transform: perspective(120px) translate3d(0, 110%, 0) rotateX(-68deg) scale(0.94);
+    opacity: 0;
+    filter: blur(2px);
+  }
+}
+
+/* the clip hides the date while it is below the bar's row, and leaves room on the sides */
+.docs-updated-at {
+  clip-path: inset(0 -100vw);
+}
+
+.docs-updated-at > * {
+  animation: docs-updated-at-enter 250ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+/* reduced motion keeps the fade and drops the movement */
+@keyframes docs-updated-at-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .docs-updated-at > * {
+    animation: docs-updated-at-fade 150ms linear backwards;
+  }
+}

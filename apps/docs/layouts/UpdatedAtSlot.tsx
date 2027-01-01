@@ -15,5 +15,5 @@ export const UpdatedAtSlotProvider = ({ value, children }: SlotProviderProps) =>
 
 export const UpdatedAtSlotPortal = ({ children }: PropsWithChildren) => {
   const target = useContext(UpdatedAtSlotContext)
-  return target ? createPortal(children, target) : null
+  return target ? createPortal(<div className="docs-updated-at">{children}</div>, target) : null
 }
