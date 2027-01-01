@@ -2,6 +2,7 @@
 
 import { useConsentState } from 'common/consent-state'
 import { FrameworkLink } from 'common/framework'
+import { useGlobalPrivacyControl } from 'common/global-privacy-control'
 import { getPrivacyLinkLabel, isUSCountry, readVisitorCountry } from 'common/visitor-country'
 import { createContext, PropsWithChildren, useContext, useEffect, useMemo, useState } from 'react'
 import {
@@ -58,6 +59,7 @@ export const PrivacySettings = ({
   const [hasReadCountry, setHasReadCountry] = useState(false)
   const isUsVisitor = isUSCountry(country)
   const { categories, updateServices } = useConsentState()
+  const isGpcDetected = useGlobalPrivacyControl()
 
   const [categoryChoices, setCategoryChoices] = useState(() => new Map<string, boolean>())
 
@@ -150,6 +152,7 @@ export const PrivacySettings = ({
         {isUsVisitor ? (
           <UsPrivacyChoices
             categories={categories}
+            isGpcDetected={isGpcDetected}
             onSave={handleSaveUsChoices}
             onCancel={closeDialog}
           />
