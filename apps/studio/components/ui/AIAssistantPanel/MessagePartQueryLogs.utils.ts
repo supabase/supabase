@@ -37,9 +37,16 @@ export function getAssistantLogsQueryTitle(sql: string): string {
 }
 
 export function getAssistantLogsTimeRange(start?: string, end?: string): TimeRange {
-  const parsedStart = start ? isoDateTimeString(start) : null
-  const parsedEnd = end ? isoDateTimeString(end) : null
-  if (parsedStart && parsedEnd && dayjs(parsedEnd).isAfter(parsedStart)) {
+  if (!start && !end) return DEFAULT_ASSISTANT_LOGS_TIME_RANGE
+
+  // Match query_logs: an omitted end means now, and an omitted start is 24 hours earlier.
+  const parsedEnd = isoDateTimeString(end ?? new Date().toISOString())
+  if (!parsedEnd) return DEFAULT_ASSISTANT_LOGS_TIME_RANGE
+
+  const parsedStart = isoDateTimeString(
+    start ?? dayjs(parsedEnd).subtract(24, 'hour').toISOString()
+  )
+  if (parsedStart && dayjs(parsedEnd).isAfter(parsedStart)) {
     return { _tag: 'absolute_time_range', start: parsedStart, end: parsedEnd }
   }
 
