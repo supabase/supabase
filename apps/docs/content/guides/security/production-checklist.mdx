@@ -26,6 +26,7 @@ The Data API exposes your tables to anyone who has your publishable key, and tha
 To secure your database:
 
 - Enable Row Level Security (RLS) on every table in the [**Database > Tables**](/dashboard/project/_/database/tables) section of the Supabase Dashboard. A table without RLS and reasonable policies lets any client read and change its data. To learn more, see [Row Level Security](/docs/guides/database/postgres/row-level-security).
+- [Test your policies as each caller](/docs/guides/database/postgres/testing-row-level-security). On a local or staging project, verify that an allowed action succeeds and a denied action leaves the protected data unchanged. Include the signed-out case for private data.
 - Enable RLS and create policies on every replicated table that holds sensitive data:
   - Go to the [**Database > Policies**](/dashboard/project/_/database/policies) section of the Dashboard to enable RLS and create policies.
   - Go to the [**Database > Publications**](/dashboard/project/_/database/publications) section of the Dashboard to add or remove replicated tables. To add or remove them with SQL, see [Postgres Changes](/docs/guides/realtime/postgres-changes#quick-start).
