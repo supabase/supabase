@@ -24,7 +24,7 @@ import InlineCodeTag from '~/components/InlineCode'
 import Quote from '~/components/Quote'
 import Tabs, { TabPanel } from '~/components/Tabs/Tabs'
 import { ArrowUpRight } from 'lucide-react'
-import type { PropsWithChildren } from 'react'
+import { Children, isValidElement, type PropsWithChildren, type ReactNode } from 'react'
 import { Badge, cn, Heading } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
 import { Image, type ImageProps } from 'ui-patterns/Image'
@@ -62,6 +62,10 @@ const LinkComponent = (props: PropsWithChildren<HTMLAnchorElement>) => (
   </a>
 )
 
+const hasImage = (node: ReactNode): boolean =>
+  isValidElement<{ src?: unknown; children?: ReactNode }>(node) &&
+  (node.props.src !== undefined || Children.toArray(node.props.children).some(hasImage))
+
 export default function mdxComponents(type?: 'blog' | 'lp' | undefined) {
   const components = {
     CodeBlock,
@@ -95,11 +99,22 @@ export default function mdxComponents(type?: 'blog' | 'lp' | undefined) {
     },
     ImageGrid,
     ImageFadeStack,
+    // a markdown image renders a figure, and a p cannot hold a figure, also when a link holds the image
+    p: ({ children, ...props }: PropsWithChildren) => {
+      const nodes = Children.toArray(children)
+      if (!nodes.some(hasImage)) return <p {...props}>{children}</p>
+      const isImageOnly = nodes.every((node) =>
+        typeof node === 'string' ? !node.trim() : hasImage(node)
+      )
+      // a div keeps the text of the line with the image
+      return isImageOnly ? <>{children}</> : <div {...props}>{children}</div>
+    },
     img: (props: any) => {
       if (props.className !== ignoreClass) {
         return (
           <Image
             fill
+            zoomable
             className={cn(
               'm-0 object-cover',
               type === 'blog' ? 'rounded-md border' : '',

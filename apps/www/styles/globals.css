@@ -927,25 +927,6 @@ launch week
   margin-top: var(--header-height) !important;
 }
 
-/* Zoomable image */
-
-[data-rmiz-modal]:focus,
-[data-rmiz-modal-overlay]:focus {
-  outline: none !important;
-}
-
-[data-rmiz-modal-overlay],
-[data-rmiz-modal-img] {
-  transition-timing-function: cubic-bezier(0.24, 0.25, 0.05, 1) !important;
-}
-[data-rmiz-modal-overlay='visible'] {
-  @apply bg-background!;
-  opacity: 0.8;
-}
-[data-rmiz-modal-img] {
-  image-rendering: high-quality;
-}
-
 /* Loader dots */
 
 .loader-dots div {

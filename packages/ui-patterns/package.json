@@ -447,13 +447,25 @@
       "import": "./src/Image/Image.tsx",
       "types": "./src/Image/Image.tsx"
     },
-    "./Image/ZoomContent": {
-      "import": "./src/Image/ZoomContent.tsx",
-      "types": "./src/Image/ZoomContent.tsx"
-    },
     "./Image": {
       "import": "./src/Image/index.tsx",
       "types": "./src/Image/index.tsx"
+    },
+    "./ImageZoom/ImageZoom": {
+      "import": "./src/ImageZoom/ImageZoom.tsx",
+      "types": "./src/ImageZoom/ImageZoom.tsx"
+    },
+    "./ImageZoom/attachImageZoom": {
+      "import": "./src/ImageZoom/attachImageZoom.ts",
+      "types": "./src/ImageZoom/attachImageZoom.ts"
+    },
+    "./ImageZoom/zoomLayer": {
+      "import": "./src/ImageZoom/zoomLayer.ts",
+      "types": "./src/ImageZoom/zoomLayer.ts"
+    },
+    "./ImageZoom/zoomSource": {
+      "import": "./src/ImageZoom/zoomSource.ts",
+      "types": "./src/ImageZoom/zoomSource.ts"
     },
     "./InnerSideMenu": {
       "import": "./src/InnerSideMenu/index.tsx",
@@ -945,7 +957,6 @@
     "react-hook-form": "^7.71.2",
     "react-intersection-observer": "^9.8.2",
     "react-markdown": "^10.1.0",
-    "react-medium-image-zoom": "^5.4.3",
     "react-syntax-highlighter": "^15.6.6",
     "react-use": "^17.5.0",
     "recharts": "catalog:",

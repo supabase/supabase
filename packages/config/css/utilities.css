@@ -454,3 +454,22 @@
     border-radius: var(--radius-md, 0.375rem);
   }
 }
+
+/* the zoom makes an image a button. each zoom button gets the focus-inset ring, with or without a frame */
+img[data-image-zoom]:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+
+@utility image-frame {
+  /* the frame is the only edge, so a prose border on the image does not show under the outline */
+  border-width: 0;
+  border-radius: var(--radius-lg);
+  outline: 1px solid hsl(var(--colors-black) / 0.1);
+  outline-offset: -1px;
+
+  @variant dark {
+    border: 3px solid hsl(var(--colors-black) / 0.4);
+    outline-color: hsl(var(--colors-white) / 0.08);
+  }
+}
