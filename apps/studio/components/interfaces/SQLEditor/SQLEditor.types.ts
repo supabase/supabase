@@ -28,6 +28,7 @@ export type EditorController = {
   getSelectionStartLine: () => number | undefined
   getSql: (snippetContent?: string) => UntrustedSqlFragment | undefined
   replaceAll: (text: string, source: string) => void
+  replaceSelectionOrAll: (text: string, source: string) => boolean
   focus: () => void
   revealLineInCenter: (line: number) => void
   /** `startLineNumber` is the 1-based editor line where the SQL that errored began. */

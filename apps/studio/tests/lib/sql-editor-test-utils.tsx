@@ -67,6 +67,19 @@ export function createInMemoryEditor(initialValue: string = ''): InMemoryEditor 
     replaceAll: (text) => {
       value = text
     },
+    replaceSelectionOrAll: (text) => {
+      if (!selectionValue) {
+        value = text
+        return true
+      }
+
+      const lines = value.split('\n')
+      const before = lines.splice(0, (selectionStartLine ?? 1) - 1)
+      const rest = lines.join('\n')
+      if (!rest.includes(selectionValue)) return false
+      value = [...before, rest.replace(selectionValue, () => text)].join('\n')
+      return true
+    },
     focus: () => {},
     revealLineInCenter: (line) => {
       revealedLine = line
