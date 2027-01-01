@@ -31,7 +31,7 @@ Pratite "izdanja" ovog repozitorija da bi bili obaviješteni o većim ažuriranj
 
 Za cjelovitu dokumentaciju, posjetite [supabase.com/docs](https://supabase.com/docs)
 
-Za informacije kako doprinijeti razvoju, posjetite [Početak rada](./DEVELOPERS.md)
+Za informacije kako doprinijeti razvoju, posjetite [Početak rada](../DEVELOPERS.md)
 
 ## Zajednica & Podrška
 
