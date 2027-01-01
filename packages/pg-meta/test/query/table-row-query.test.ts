@@ -111,7 +111,7 @@ describe('Table Row Query', () => {
                 else name::text
               end as name,status,
                 case 
-                  when octet_length(history::text) > 10240 
+                  when octet_length(history::text) > 10240 and array_length(history, 1) > 50
                   then
                     case
                       when array_ndims(history) = 1
@@ -190,7 +190,7 @@ describe('Table Row Query', () => {
                 else name::text
               end as name,status,
                 case 
-                  when octet_length(history::text) > 10240 
+                  when octet_length(history::text) > 10240 and array_length(history, 1) > 50
                   then
                     case
                       when array_ndims(history) = 1
@@ -242,7 +242,7 @@ describe('Table Row Query', () => {
                 else name::text
               end as name,status,
                 case 
-                  when octet_length(history::text) > 10240 
+                  when octet_length(history::text) > 10240 and array_length(history, 1) > 50
                   then
                     case
                       when array_ndims(history) = 1
@@ -301,7 +301,7 @@ describe('Table Row Query', () => {
                 else name::text
               end as name,
                 case 
-                  when octet_length(tags::text) > 10240 
+                  when octet_length(tags::text) > 10240 and array_length(tags, 1) > 50
                   then
                     case
                       when array_ndims(tags) = 1
@@ -397,6 +397,53 @@ describe('Table Row Query', () => {
       expect(small.cube).toEqual([[['a']]])
       expect(small.docs).toEqual([[{ k: 1 }]])
     })
+
+    withTestDatabase(
+      'should return large arrays with at most maxArraySize entries in full, without a marker',
+      async (db) => {
+        // Every array is larger than 10KB, whatever its number of entries
+        await db.executeQuery(`
+          CREATE TABLE test_large_entries_table (
+            id SERIAL PRIMARY KEY,
+            chunks TEXT[],
+            docs JSONB[],
+            grid TEXT[][]
+          );
+
+          INSERT INTO test_large_entries_table (chunks, docs, grid)
+          SELECT
+            array_fill(repeat('a', 4000), ARRAY[n]),
+            array_fill(to_jsonb(repeat('a', 4000)), ARRAY[n]),
+            array_fill(repeat('a', 4000), ARRAY[n, 2])
+          FROM unnest(ARRAY[3, ${MAX_ARRAY_SIZE}, ${MAX_ARRAY_SIZE + 1}]) AS n;
+        `)
+
+        const { sql: tablesSql, zod: tablesZod } = pgMeta.tables.list()
+        const tables = tablesZod.parse(await db.executeQuery(tablesSql))
+        const testTable = tables.find((table) => table.name === 'test_large_entries_table')
+        expect(testTable).toBeDefined()
+
+        const sql = getTableRowsSql({ table: testTable!, page: 1, limit: 10 })
+        const [few, max, overMax] = await db.executeQuery(sql)
+
+        const entry = 'a'.repeat(4000)
+        expect(few.chunks).toEqual(Array(3).fill(entry))
+        expect(few.docs).toEqual(Array(3).fill(entry))
+        expect(few.grid).toEqual(Array(3).fill([entry, entry]))
+
+        expect(max.chunks).toEqual(Array(MAX_ARRAY_SIZE).fill(entry))
+        expect(max.docs).toEqual(Array(MAX_ARRAY_SIZE).fill(entry))
+        expect(max.grid).toEqual(Array(MAX_ARRAY_SIZE).fill([entry, entry]))
+
+        // the entry over the limit is replaced by the marker
+        expect(overMax.chunks).toEqual([...Array(MAX_ARRAY_SIZE).fill(entry), '...'])
+        expect(overMax.docs).toEqual([...Array(MAX_ARRAY_SIZE).fill(entry), { truncated: true }])
+        expect(overMax.grid).toEqual([
+          ...Array(MAX_ARRAY_SIZE).fill([entry, entry]),
+          ['...', '...'],
+        ])
+      }
+    )
 
     withTestDatabase('should generate basic SELECT SQL for a table', async (db) => {
       // Create test table and insert data
@@ -500,7 +547,7 @@ describe('Table Row Query', () => {
                   else name::text
                 end as name,
                   case 
-                    when octet_length(large_array::text) > 2048 
+                    when octet_length(large_array::text) > 2048 and array_length(large_array, 1) > 10
                     then
                       case
                         when array_ndims(large_array) = 1
@@ -740,7 +787,7 @@ describe('Table Row Query', () => {
                   else name::text
                 end as name,
                   case 
-                    when octet_length(large_array_jsonb::text) > 2048 
+                    when octet_length(large_array_jsonb::text) > 2048 and array_length(large_array_jsonb, 1) > 10
                     then
                       case
                         when array_ndims(large_array_jsonb) = 1
@@ -759,7 +806,7 @@ describe('Table Row Query', () => {
                   end
                 ,
                   case 
-                    when octet_length(large_array_json::text) > 2048 
+                    when octet_length(large_array_json::text) > 2048 and array_length(large_array_json, 1) > 10
                     then
                       case
                         when array_ndims(large_array_json) = 1
@@ -1129,7 +1176,7 @@ describe('Table Row Query', () => {
                 else name::text
               end as name,
                 case 
-                  when octet_length(large_array::text) > 256 
+                  when octet_length(large_array::text) > 256 and array_length(large_array, 1) > 50
                   then
                     case
                       when array_ndims(large_array) = 1
@@ -1857,7 +1904,7 @@ describe('Table Row Query', () => {
               else subject_id::text
             end as subject_id,
               case 
-                when octet_length("timestamp"::text) > 10240 
+                when octet_length("timestamp"::text) > 10240 and array_length("timestamp", 1) > 50
                 then
                   case
                     when array_ndims("timestamp") = 1
@@ -1876,7 +1923,7 @@ describe('Table Row Query', () => {
               end
             ,
               case 
-                when octet_length("PPG"::text) > 10240 
+                when octet_length("PPG"::text) > 10240 and array_length("PPG", 1) > 50
                 then
                   case
                     when array_ndims("PPG") = 1
@@ -1895,7 +1942,7 @@ describe('Table Row Query', () => {
               end
             ,
               case 
-                when octet_length("ACC"::text) > 10240 
+                when octet_length("ACC"::text) > 10240 and array_length("ACC", 1) > 50
                 then
                   case
                     when array_ndims("ACC") = 1
