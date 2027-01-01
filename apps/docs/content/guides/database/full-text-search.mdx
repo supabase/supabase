@@ -229,7 +229,8 @@ final result = await client
 ```swift
 let response = try await supabase.from("books")
   .select()
-  .textSearch("title", value: "'Harry'")
+  .textSearch("title", query: "'Harry'")
+  .execute()
 ```
 
 </TabPanel>
@@ -310,9 +311,9 @@ final result = await client
 <TabPanel id="swift" label="Swift">
 
 ```swift
-let response = await client.from("books")
+let response = try await client.from("books")
   .select()
-  .textSearch("description", value: "'big'")
+  .textSearch("description", query: "'big'")
   .execute()
 ```
 
@@ -436,7 +437,7 @@ $$ language sql immutable;
 let response = try await client
   .from("books")
   .select()
-  .textSearch("title_description", value: "little")
+  .textSearch("title_description", query: "little")
   .execute()
 ```
 
@@ -557,7 +558,7 @@ final result = await client
 let response = try await client
   .from("books")
   .select()
-  .textSearch("description", value: "'little' & 'big'");
+  .textSearch("description", query: "'little' & 'big'")
   .execute()
 ```
 
@@ -659,7 +660,7 @@ final result = await client
 let response = try await client
   .from("books")
   .select()
-  .textSearch("description", value: "'little' | 'big'")
+  .textSearch("description", query: "'little' | 'big'")
   .execute()
 ```
 
@@ -1004,7 +1005,7 @@ final result = await client
 let response = try await client
   .from("books")
   .select()
-  .textSearch("fts", value: "'little' & 'big'")
+  .textSearch("fts", query: "'little' & 'big'")
   .execute()
 ```
 
@@ -1111,7 +1112,7 @@ final result = await client
 let response = try await client
   .from("books")
   .select()
-  .textSearch("description", value: "'big' <-> 'dreams'")
+  .textSearch("description", query: "'big' <-> 'dreams'")
   .execute()
 ```
 
@@ -1203,7 +1204,7 @@ final result = await client
 let response = try await supabase
   .from("books")
   .select()
-  .textSearch("description", value: "'year' <2> 'school'")
+  .textSearch("description", query: "'year' <2> 'school'")
   .execute()
 ```
 
@@ -1298,7 +1299,7 @@ final result = await client
 let response = try await client
   .from("books")
   .select()
-  .textSearch("description", value: "'big' & !'little'")
+  .textSearch("description", query: "'big' & !'little'")
   .execute()
 ```
 
