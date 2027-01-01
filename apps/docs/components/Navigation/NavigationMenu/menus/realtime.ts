@@ -25,10 +25,6 @@ export const realtime: NavMenuConstant = {
     {
       name: 'Tutorials',
       items: [
-        {
-          name: 'Listen to database changes',
-          url: '/guides/realtime/subscribing-to-database-changes',
-        },
         { name: 'Using Realtime with Next.js', url: '/guides/realtime/realtime-with-nextjs' },
         {
           name: 'Presence with Flutter',
