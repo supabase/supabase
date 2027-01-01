@@ -8,12 +8,6 @@ source:
 
 <ComponentPreview name="date-picker-demo" peekCode wide />
 
-## Installation
-
-The Date Picker is built using a composition of the `<Popover />`, `<Button />` and `<Calendar />` components.
-
-See installation instructions for the [Popover](/docs/components/popover#installation) and the [Calendar](/docs/components/calendar#installation) components.
-
 ## Usage
 
 ```tsx
@@ -21,7 +15,7 @@ See installation instructions for the [Popover](/docs/components/popover#install
 
 import { format } from 'date-fns'
 import * as React from 'react'
-import { Button, Calendar } from 'ui'
+import { Calendar } from 'ui'
 import {
   DatePicker,
   DatePickerButton,
@@ -73,3 +67,7 @@ See the [React DayPicker](https://react-day-picker.js.org) documentation for mor
 ### Form
 
 <ComponentPreview name="date-picker-form" />
+
+## Standalone installation
+
+Combine [Popover](./popover#standalone-installation), [Button](./button), and [Calendar](./calendar#installation).

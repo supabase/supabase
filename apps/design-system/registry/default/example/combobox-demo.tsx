@@ -3,6 +3,7 @@
 import { Check } from 'lucide-react'
 import * as React from 'react'
 import {
+  cn,
   ComboboxTrigger,
   Command,
   CommandEmpty,
@@ -14,8 +15,6 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from 'ui'
-
-import { cn } from '@/lib/utils'
 
 const frameworks = [
   {

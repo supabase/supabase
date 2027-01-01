@@ -12,7 +12,23 @@ source:
 
 <ComponentPreview name="slider-demo" peekCode wide />
 
-## Installation
+## Usage
+
+```tsx
+import { Slider } from 'ui'
+```
+
+```tsx
+<Slider defaultValue={[33]} max={100} step={1} />
+```
+
+## Examples
+
+### Min and Max Range
+
+<ComponentPreview name="slider-minMax-range" peekCode wide />
+
+## Standalone installation
 
 <Tabs defaultValue="cli">
 
@@ -49,19 +65,3 @@ npm install @radix-ui/react-slider
 </TabsContent>
 
 </Tabs>
-
-## Usage
-
-```tsx
-import { Slider } from '@/components/ui/slider'
-```
-
-```tsx
-<Slider defaultValue={[33]} max={100} step={1} />
-```
-
-## Examples
-
-### Min and Max Range
-
-<ComponentPreview name="slider-minMax-range" peekCode wide />

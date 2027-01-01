@@ -1,6 +1,4 @@
-import { Slider } from 'ui'
-
-import { cn } from '@/lib/utils'
+import { cn, Slider } from 'ui'
 
 type SliderProps = React.ComponentProps<typeof Slider>
 

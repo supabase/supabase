@@ -3,15 +3,13 @@
 import { addDays, format } from 'date-fns'
 import * as React from 'react'
 import { DateRange } from 'react-day-picker'
-import { Calendar } from 'ui'
+import { cn, Calendar } from 'ui'
 import {
   DatePicker,
   DatePickerButton,
   DatePickerContent,
   DatePickerTrigger,
 } from 'ui-patterns/DatePicker'
-
-import { cn } from '@/lib/utils'
 
 export default function DatePickerWithRange({ className }: React.HTMLAttributes<HTMLDivElement>) {
   const [date, setDate] = React.useState<DateRange | undefined>({
