@@ -95,6 +95,22 @@ describe('buildCsp', () => {
     )
     expect(sources).toContain('https://ph.example.com')
   })
+
+  it('allows path-scoped reCAPTCHA Enterprise scripts without widening origins', () => {
+    const sources = scriptSrc(buildCsp({ env: PRODUCTION_ENV }))
+    const recaptchaSources = [
+      'https://google.com/recaptcha/',
+      'https://www.google.com/recaptcha/',
+      'https://recaptcha.net/recaptcha/',
+      'https://www.recaptcha.net/recaptcha/',
+      'https://www.gstatic.com/recaptcha/',
+    ]
+
+    expect(sources).toEqual(expect.arrayContaining(recaptchaSources))
+    expect(
+      sources.filter((source) => /(?:google\.com|recaptcha\.net|gstatic\.com)/.test(source))
+    ).toEqual(recaptchaSources)
+  })
 })
 
 describe('getProxiedPathPatterns', () => {
@@ -230,6 +246,7 @@ describe('getSecurityHeaderRules', () => {
     '/launch-week/x',
     '/launch-week/ticket',
     '/launch-week/tickets/someone',
+    '/go/aws-activate-offer',
   ])('applies to the www path %s', (path) => {
     expect(headerMatches(wwwRule.source, path)).toBe(true)
   })

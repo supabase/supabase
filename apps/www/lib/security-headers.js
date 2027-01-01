@@ -68,6 +68,14 @@ function getScriptSrc(env) {
     'https://js.hsforms.net',
     'https://*.hsforms.net',
     'https://static.hsappstatic.net',
+    // reCAPTCHA Enterprise loaded by HubSpot forms (packages/marketing/src/forms/HubSpotFormEmbed.tsx).
+    // Path-scoped: these hosts serve other scripts outside /recaptcha/.
+    // HubSpot's v4 embed loader uses the apex hosts; v2.js uses the www hosts.
+    'https://google.com/recaptcha/',
+    'https://www.google.com/recaptcha/',
+    'https://recaptcha.net/recaptcha/',
+    'https://www.recaptcha.net/recaptcha/',
+    'https://www.gstatic.com/recaptcha/',
     // hCaptcha (pages/opt-out/[ref].tsx)
     'https://js.hcaptcha.com',
     'https://*.hcaptcha.com',
