@@ -1,0 +1,312 @@
+---
+title: 'Tutorial: Build a Telegram transcription bot'
+description: 'Build a Telegram bot that transcribes voice, audio, and video messages with ElevenLabs Scribe, and learn how to run background work in Supabase Edge Functions.'
+tocVideo: 'CE4iPp7kd7Q'
+---
+
+This tutorial teaches you how to build a Telegram bot that transcribes speech in 99 languages, with TypeScript and Deno in Supabase Edge Functions.
+
+Learn how to:
+
+- Handle Telegram webhook requests in an [Edge Function](/docs/guides/functions) with the [grammY framework](https://grammy.dev/).
+- Transcribe audio and video with the ElevenLabs Scribe model through the [ElevenLabs speech to text API](https://elevenlabs.io/speech-to-text).
+- Run the transcription in the background, so the bot replies to the user right away.
+- Log each transcription to a Postgres table.
+
+## What you'll build
+
+You'll build a Telegram bot that replies to a voice message, audio file, or video with a transcript of the speech in it. The bot also logs each transcription to a `transcription_logs` table in your Supabase project.
+
+To try the finished bot before you start, message [ElevenLabsScribeBot](https://t.me/ElevenLabsScribeBot) on Telegram. If you get stuck, compare your code with the [complete example on GitHub](https://github.com/elevenlabs/elevenlabs-examples/tree/main/examples/speech-to-text/telegram-transcription-bot).
+
+## Prerequisites
+
+Before you start, make sure you have:
+
+- An ElevenLabs account with an [ElevenLabs API key](https://elevenlabs.io/app/developers/api-keys).
+- A Supabase account. To create one for free, go to [database.new](https://database.new).
+- The [Supabase CLI](/docs/guides/local-development), installed on your machine.
+- The [Deno runtime](https://docs.deno.com/runtime/getting_started/installation/), installed on your machine. Optionally, [set up Deno in your IDE](https://docs.deno.com/runtime/getting_started/setup_your_environment).
+- A [Telegram](https://telegram.org) account.
+
+## 1. Register a Telegram bot [#register-a-telegram-bot]
+
+Create the bot in Telegram, and get the token your function uses to reply as the bot.
+
+1. In Telegram, open a chat with [BotFather](https://t.me/BotFather).
+2. Send the `/newbot` command, and follow the instructions to name your bot.
+3. Copy the bot token that BotFather sends at the end. Store it securely. Anyone with the token can control your bot.
+
+![A Telegram chat with BotFather. The user sends /newbot, then a display name, then a username ending in Bot. BotFather rejects one taken username, then confirms the bot and replies with its t.me link and an HTTP API token.](/docs/img/guides/functions/elevenlabs/bot-father.png)
+
+## 2. Set up the Supabase project [#set-up-the-project]
+
+Create a local Supabase project with a table for the transcription logs, an Edge Function for the bot, and the environment variables the function reads.
+
+1. Create a Supabase project locally:
+
+   ```bash
+   supabase init
+   ```
+
+2. Create a [migration file](/docs/guides/deployment/database-migrations) for the table that logs the transcription results:
+
+   ```bash
+   supabase migrations new init
+   ```
+
+   The CLI creates the file in the `supabase/migrations` directory.
+
+3. Open the migration file, and add the following SQL:
+
+   ```sql supabase/migrations/init.sql
+   create table if not exists transcription_logs (
+     id bigserial primary key,
+     file_type varchar not null,
+     duration integer not null,
+     chat_id bigint not null,
+     message_id bigint not null,
+     username varchar,
+     transcript text,
+     language_code varchar,
+     created_at timestamp with time zone default current_timestamp,
+     error text
+   );
+
+   alter table transcription_logs enable row level security;
+   ```
+
+4. Create an Edge Function to handle the Telegram webhook requests:
+
+   ```bash
+   supabase functions new scribe-bot
+   ```
+
+   If you use VS Code or Cursor, enter `y` when the CLI asks `Generate VS Code settings for Deno? [y/N]`.
+
+5. In the `supabase/functions` directory, create a `.env` file with the following variables. Replace `YOUR_ELEVENLABS_API_KEY` with your ElevenLabs API key, `YOUR_TELEGRAM_BOT_TOKEN` with the token from BotFather, and `YOUR_FUNCTION_SECRET` with a random secret that you choose:
+
+   ```dotenv supabase/functions/.env
+   # Find or create an API key at https://elevenlabs.io/app/developers/api-keys
+   ELEVENLABS_API_KEY=YOUR_ELEVENLABS_API_KEY
+
+   # The bot token you received from BotFather.
+   TELEGRAM_BOT_TOKEN=YOUR_TELEGRAM_BOT_TOKEN
+
+   # A random secret that you choose, to secure the function.
+   FUNCTION_SECRET=YOUR_FUNCTION_SECRET
+   ```
+
+## 3. Code the Telegram bot [#code-the-telegram-bot]
+
+The bot uses the following dependencies:
+
+- The open source grammY framework, to handle the Telegram webhook requests.
+- The [`supabase-js` library](/docs/reference/javascript/introduction), to write to the Supabase database.
+- The [ElevenLabs JavaScript SDK](https://github.com/elevenlabs/elevenlabs-js), to call the speech to text API.
+
+Edge Functions run on Deno, so you don't install these dependencies. The code [imports them](https://docs.deno.com/examples/npm/) with the `npm:` prefix.
+
+In the `supabase/functions/scribe-bot/index.ts` file that the CLI created, add the following code:
+
+```ts supabase/functions/scribe-bot/index.ts
+import { Bot, webhookCallback } from 'npm:grammy@^1'
+
+import 'jsr:@supabase/functions-js/edge-runtime.d.ts'
+
+import { withSupabase } from 'npm:@supabase/server@^1'
+import type { SupabaseClient } from 'npm:@supabase/supabase-js@^2'
+import { ElevenLabsClient } from 'npm:elevenlabs@^1'
+
+console.log(`Function "elevenlabs-scribe-bot" up and running!`)
+
+const elevenLabsClient = new ElevenLabsClient({
+  apiKey: Deno.env.get('ELEVENLABS_API_KEY') || '',
+})
+
+async function scribe({
+  supabaseAdmin,
+  fileURL,
+  fileType,
+  duration,
+  chatId,
+  messageId,
+  username,
+}: {
+  supabaseAdmin: SupabaseClient
+  fileURL: string
+  fileType: string
+  duration: number
+  chatId: number
+  messageId: number
+  username: string
+}) {
+  let transcript: string | null = null
+  let languageCode: string | null = null
+  let errorMsg: string | null = null
+  try {
+    const sourceFileArrayBuffer = await fetch(fileURL).then((res) => res.arrayBuffer())
+    const sourceBlob = new Blob([sourceFileArrayBuffer], {
+      type: fileType,
+    })
+
+    const scribeResult = await elevenLabsClient.speechToText.convert({
+      file: sourceBlob,
+      model_id: 'scribe_v1',
+      tag_audio_events: false,
+    })
+
+    transcript = scribeResult.text
+    languageCode = scribeResult.language_code
+
+    // Reply to the user with the transcript
+    await bot.api.sendMessage(chatId, transcript, {
+      reply_parameters: { message_id: messageId },
+    })
+  } catch (error) {
+    errorMsg = error.message
+    console.log(errorMsg)
+    await bot.api.sendMessage(chatId, 'Sorry, there was an error. Please try again.', {
+      reply_parameters: { message_id: messageId },
+    })
+  }
+  // Write log to Supabase.
+  const logLine = {
+    file_type: fileType,
+    duration,
+    chat_id: chatId,
+    message_id: messageId,
+    username,
+    language_code: languageCode,
+    error: errorMsg,
+  }
+  console.log({ logLine })
+  await supabaseAdmin.from('transcription_logs').insert({ ...logLine, transcript })
+}
+
+// Set by the request handler before delegating to grammY, so bot handlers
+// can write transcription logs with the admin client.
+let supabaseAdmin: SupabaseClient
+
+const telegramBotToken = Deno.env.get('TELEGRAM_BOT_TOKEN')
+const bot = new Bot(telegramBotToken || '')
+const startMessage = `Welcome to the ElevenLabs Scribe Bot\\! I can transcribe speech in 99 languages with super high accuracy\\!
+    \nTry it out by sending or forwarding me a voice message, video, or audio file\\!
+    \n[Learn more about Scribe](https://elevenlabs.io/speech-to-text) or [build your own bot](https://elevenlabs.io/docs/cookbooks/speech-to-text/telegram-bot)\\!
+  `
+bot.command('start', (ctx) => ctx.reply(startMessage.trim(), { parse_mode: 'MarkdownV2' }))
+
+bot.on([':voice', ':audio', ':video'], async (ctx) => {
+  try {
+    const file = await ctx.getFile()
+    const fileURL = `https://api.telegram.org/file/bot${telegramBotToken}/${file.file_path}`
+    const fileMeta = ctx.message?.video ?? ctx.message?.voice ?? ctx.message?.audio
+
+    if (!fileMeta) {
+      return ctx.reply('No video|audio|voice metadata found. Please try again.')
+    }
+
+    // Run the transcription in the background.
+    EdgeRuntime.waitUntil(
+      scribe({
+        supabaseAdmin,
+        fileURL,
+        fileType: fileMeta.mime_type!,
+        duration: fileMeta.duration,
+        chatId: ctx.chat.id,
+        messageId: ctx.message?.message_id!,
+        username: ctx.from?.username || '',
+      })
+    )
+
+    // Reply to the user immediately to let them know we received their file.
+    return ctx.reply('Received. Scribing...')
+  } catch (error) {
+    console.error(error)
+    return ctx.reply(
+      'Sorry, there was an error getting the file. Please try again with a smaller file!'
+    )
+  }
+})
+
+const handleUpdate = webhookCallback(bot, 'std/http')
+
+// Deploy with verify_jwt = false
+// The bot is called by Telegram, so we verify the request with FUNCTION_SECRET in code.
+export default {
+  fetch: withSupabase({ auth: 'none' }, async (req, ctx) => {
+    try {
+      const url = new URL(req.url)
+      if (url.searchParams.get('secret') !== Deno.env.get('FUNCTION_SECRET')) {
+        return Response.json({ error: 'not allowed' }, { status: 405 })
+      }
+
+      supabaseAdmin = ctx.supabaseAdmin
+
+      return await handleUpdate(req)
+    } catch (err) {
+      console.error(err)
+    }
+  }),
+}
+```
+
+## 4. Deploy to Supabase [#deploy-to-supabase]
+
+Create the table in your hosted project, give the function its secrets, and deploy it.
+
+1. If you don't have a Supabase project yet, create one at [database.new](https://database.new). Then link your local project to it:
+
+   ```bash
+   supabase link
+   ```
+
+2. Apply the migrations from the `supabase/migrations` directory to your hosted database:
+
+   ```bash
+   supabase db push --remote
+   ```
+
+   In the [Table Editor](/dashboard/project/_/editor) in the Supabase Dashboard, the `transcription_logs` table appears, with no rows.
+
+   ![The Supabase Table Editor with the transcription_logs table selected in the public schema. The grid shows the id, file_type, duration, chat_id, and message_id columns, and the message This table is empty.](/docs/img/guides/functions/elevenlabs/supa-empty-table.png)
+
+3. Set the variables from your `.env` file as secrets in your Supabase project:
+
+   ```bash
+   supabase secrets set --env-file supabase/functions/.env
+   ```
+
+4. Deploy the Edge Function:
+
+   ```bash
+   supabase functions deploy --no-verify-jwt scribe-bot
+   ```
+
+   Telegram calls the function without a Supabase JWT, so `--no-verify-jwt` turns off JWT verification. The function checks `FUNCTION_SECRET` instead.
+
+5. On the [Edge Functions page](/dashboard/project/_/functions) in the Supabase Dashboard, find `scribe-bot`, and copy its URL. You need the URL to set up the webhook. It looks like `https://YOUR_PROJECT_REF.supabase.co/functions/v1/scribe-bot`.
+
+   ![The Edge Functions page in the Supabase Dashboard, showing 1 function deployed. The scribe-bot row lists its URL, https://<your-project-ref>.supabase.co/functions/v1/scribe-bot, with a copy button, a last updated time, and 1 deployment.](/docs/img/guides/functions/elevenlabs/supa-edge-function-deployed.png)
+
+## 5. Set up the webhook [#set-up-the-webhook]
+
+Set your bot's webhook to your function's URL, so Telegram sends each message to the function. To do that, open the following URL in your browser. Replace `YOUR_TELEGRAM_BOT_TOKEN` with your bot token, `YOUR_PROJECT_REF` with your project reference, and `YOUR_FUNCTION_SECRET` with the `FUNCTION_SECRET` value from your `.env` file:
+
+```text
+https://api.telegram.org/botYOUR_TELEGRAM_BOT_TOKEN/setWebhook?url=https://YOUR_PROJECT_REF.supabase.co/functions/v1/scribe-bot?secret=YOUR_FUNCTION_SECRET
+```
+
+Telegram responds with `"ok": true` and `"description": "Webhook was set"`.
+
+![A browser showing the Telegram setWebhook URL in the address bar, and a JSON response with ok set to true, result set to true, and description set to Webhook was set.](/docs/img/guides/functions/elevenlabs/set-webhook.png)
+
+## 6. Test the bot [#test-the-bot]
+
+Send your bot a voice message, an audio file, or a video. The bot replies `Received. Scribing...`, then replies to your message with the transcript.
+
+![A Telegram chat with ScribeBot. The user sends /start and the bot replies with its welcome message. The user then sends a 15-second voice message, and the bot replies Received. Scribing..., followed by a reply to the voice message with its transcript.](/docs/img/guides/functions/elevenlabs/test-bot.png)
+
+In the Table Editor, the `transcription_logs` table has a new row for each file the bot transcribed.
+
+![The Supabase Table Editor with the transcription_logs table selected. The grid shows four rows, with file types audio/ogg and video/mp4, durations in seconds, and the chat_id and message_id of each message.](/docs/img/guides/functions/elevenlabs/supa-new-row.png)

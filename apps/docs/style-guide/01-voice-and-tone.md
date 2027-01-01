@@ -3,13 +3,6 @@
 Our voice and tone are clean and straightforward. Elegant prose is succinct: it brings a
 reader to understanding without spending extra words.
 
-Apply this document to every sentence you write, whether you're drafting a page or
-changing one line on an existing one.
-
-It covers the sentence level. For how a page divides into sections, see
-[`03-page-structure.md`](./03-page-structure.md). For which component renders a piece of
-information, see [`02-elements.md`](./02-elements.md).
-
 | If you're deciding                       | Read                                            |
 | ---------------------------------------- | ----------------------------------------------- |
 | How to mentally frame how you write      | [Audience](#audience)                           |
@@ -80,9 +73,6 @@ Don't use `we` to refer to the reader. Use `we` only to refer to the Supabase te
 Express one relationship at a time and avoid unnecessary compound structures. Each
 sentence gets easier to understand, localize, and interpret consistently.
 
-Aim for fewer than 26 words per sentence. Past that, a reader has to hold too much at
-once, and a listener using a screen reader has no way to scan back.
-
 ### Omit needless words
 
 Cut every word that does no work. The replacements below recur often enough to be worth
@@ -103,12 +93,6 @@ If you can remove a sentence without losing information, remove it. Watch for a 
 that restates what an earlier section established, and for three phrasings of one idea:
 `It's free`, `You won't be billed`, `No charge`.
 
-When another section of the page, or another page, already states a fact, link to it
-and leave the fact there. Text that this guide asks for at each step, such as the
-[standard SQL snippet](./02-elements.md#for-every-run-the-following-sql-step), and
-shared partials aren't repeated points. Neither is a one-sentence explanation of a term,
-or a warning or prerequisite that the task needs.
-
 ### Use the positive form
 
 State what something does. A positive sentence is shorter and tells the reader what to
@@ -117,25 +101,10 @@ do next. Double negatives and nested exceptions are the hardest version of this 
 - **Recommended**: `You can continue without a path.`
 - **Not recommended**: `A missing path won't prevent you from continuing.`
 
-- **Recommended**: `Use an admonition when a reader might otherwise miss information that affects their outcome.`
-- **Not recommended**: `Don't use an admonition unless a reader might otherwise miss information that affects their outcome.`
-
 ### Cut mannered prose
 
 Some sentences exist to sound composed. They carry nothing, and these three are the
 common shapes:
-
-- **Antithesis.** `X, not Y`, where Y is the negation of X. The negative half feels
-  balanced and adds no information, and the sentence after it usually explains the point
-  properly anyway. Delete the half after the comma and check whether anything was lost.
-- **Rhythm for its own sake.** Three examples where two would do, or a clause added to
-  balance a sentence.
-- **The aphoristic closer.** A final sentence that restates the paragraph in a
-  tidier shape. The paragraph already said it.
-
-Contrast is worth keeping when both halves are real and the reader needs the comparison.
-A recommended and not-recommended pair qualifies, as does a concrete substitution like
-`select` rather than `SELECT`.
 
 - **Recommended**: `Write alt text that describes the image. A topic name is what the nearby heading already says.`
 - **Not recommended**: `Write alt text that describes the image, not the topic.`
@@ -146,16 +115,6 @@ A vague verb makes the reader guess at the operation. Name the operation instead
 
 - **Recommended**: `Create, edit, and delete tables in the Table Editor.`
 - **Not recommended**: `Manage your tables in the Table Editor.`
-
-[`WORD_LIST.md`](./WORD_LIST.md) lists the vague verbs that come up most often. The
-principle extends past that list: if a verb could describe five different operations,
-it's the wrong verb.
-
-When two similar settings are in neighboring sentences, name the setting again instead
-of writing `it`.
-
-- **Recommended**: `The request timeout is separate from statement_timeout. To stop long queries, lower statement_timeout.`
-- **Not recommended**: `The request timeout is separate from statement_timeout. To stop long queries, lower it.`
 
 ### Keep coordinate ideas parallel
 
@@ -181,11 +140,6 @@ rather than in the middle.
 Start a new paragraph when the topic changes, or when you move between [information
 types](./03-page-structure.md). Short paragraphs are fine.
 
-Break up a dense paragraph rather than leaving it whole. A wall of text is hard to scan.
-It is harder still for a reader who is listening to it, or who has trouble keeping their
-place. When one paragraph carries several points, split it, or turn the points into a
-list.
-
 ### Use complete sentences by default
 
 They identify the actor and the action, which reduces ambiguity for readers,
@@ -203,20 +157,8 @@ the opening sentence is what confirms they're in the right place.
 
 Some readers skip anything parenthesized, so a step they need can't live there.
 
-Reach for parentheses when the content is brief and genuinely supplementary:
-
-- Introducing an acronym after spelling it out: `full-text search (FTS)`
-- Marking an item `(Optional)`
-- A short example inside a step: ``Enter a six-digit hex number (for example, `228B22`), and then select **OK**.``
-
-Rewrite as a separate sentence when the aside grows past a few words, or when it carries
-something the reader has to act on:
-
 - **Recommended**: ``Enter a six-digit hex number, and then select **OK**. For example, for forest green, enter `228B22`.``
 - **Not recommended**: ``Enter a six-digit hex number (for example, if you want the color forest green, enter `228B22`), and then select **OK**.``
-
-Don't use parentheses for optional plurals. Write `one or more tables`, not `table(s)`.
-Parentheses required by Markdown links or code syntax aren't prose parentheticals.
 
 ### Don't bound an aside with dashes where a direct sentence reads better
 
@@ -238,18 +180,9 @@ already read the instruction for nothing.
 - **Recommended**: `For more information, see [Row Level Security](/docs/guides/database/postgres/row-level-security).`
 - **Not recommended**: `See [Row Level Security](/docs/guides/database/postgres/row-level-security) for more information.`
 
-The same order applies to a procedure step that branches. Put the `if` first, so a
-reader can pass over a step that isn't theirs.
-
 ### Don't refer to the position of something on the page
 
-`Above`, `below`, and `the right-hand side` assume a reader who sees the page laid out
-the way you do. Position also changes with screen size and breaks when content moves.
-
-- **Recommended**: `In the preceding diagram, the client calls the pooler.`
-- **Not recommended**: `In the diagram above, the client calls the pooler.`
-- **Recommended**: `Paste the key that you copied when you created the API key.`
-- **Not recommended**: `Paste the key that you copied in step 3.`
+_Linted: `position`. See [Lint the page](./README.md#lint-the-page)._
 
 #### Spell out an abbreviation on first use
 

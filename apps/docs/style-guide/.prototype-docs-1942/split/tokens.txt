@@ -1,0 +1,10 @@
+baseline-1 {"guideTokens":24201,"lintTokens":0,"finalContextTokens":198926,"outputTokens":83935}
+baseline-2 {"guideTokens":22144,"lintTokens":0,"finalContextTokens":193520,"outputTokens":73220}
+v2-one-liners-1 {"guideTokens":10957,"lintTokens":1333,"finalContextTokens":179740,"outputTokens":86145}
+v2-one-liners-2 {"guideTokens":11777,"lintTokens":514,"finalContextTokens":175156,"outputTokens":80894}
+v4-lint-only-1 {"guideTokens":6342,"lintTokens":732,"finalContextTokens":182325,"outputTokens":91077}
+v6-micro-1 {"guideTokens":3262,"lintTokens":1160,"finalContextTokens":182549,"outputTokens":80663}
+v6-micro-2 {"guideTokens":2331,"lintTokens":677,"finalContextTokens":170138,"outputTokens":80586}
+v5-none-1 {"guideTokens":54,"lintTokens":0,"finalContextTokens":124287,"outputTokens":26883}
+v5-none-2 {"guideTokens":54,"lintTokens":0,"finalContextTokens":124391,"outputTokens":40464}
+v4-lint-only-2 {"guideTokens":6342,"lintTokens":737,"finalContextTokens":182187,"outputTokens":197935}

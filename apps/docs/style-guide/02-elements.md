@@ -3,9 +3,6 @@
 Once you know what kind of information you have, this is the catalog of forms it can
 take. Each entry leads with when the component is warranted, then its syntax.
 
-"Component" means the MDX components the docs app provides, such as `<Admonition>` and
-`<Tabs>`. "Element" means a plain Markdown construct, such as a list or a heading.
-
 | If you're deciding                                       | Read                                          |
 | -------------------------------------------------------- | --------------------------------------------- |
 | Which form the information should take                   | [Choosing a component](#choosing-a-component) |
@@ -30,8 +27,6 @@ Start from the information type, per [`03-page-structure.md`](./03-page-structur
 | A definition or an idea                           | Prose, a [list](#lists), or a [diagram](#diagrams) |
 | Alternative instructions per platform or language | [Tabs](#tabs)                                      |
 | A curated set of links on an index page           | A [content listing](#content-listings)             |
-
-When a phrase fits more than one category, pick the most specific one.
 
 ## Text
 
@@ -59,37 +54,12 @@ the impact is clear.
 An admonition and the paragraph next to it should cover distinct points. A risk stated
 twice reads as an editing mistake and trains readers to skip the box.
 
-Choose the `type` that matches the severity:
-
 | Type          | Use for                                                             |
 | ------------- | ------------------------------------------------------------------- |
 | `danger`      | Data loss, exposed data, or another severe, hard-to-reverse outcome |
 | `deprecation` | A deprecated feature or behavior                                    |
 | `caution`     | Bugs, failed operations, or unexpected results, short of `danger`   |
 | `note`        | A prerequisite, constraint, or clarification that carries no risk   |
-
-For `danger` and `caution`, state the consequence first, then how to avoid it. For
-`deprecation`, state how the change affects the reader, then the migration path. When a
-note is essential to completing a step, put it in the procedure instead of an
-admonition.
-
-Structure an admonition with these props:
-
-- `title` (optional): a short callout title. Don't put Markdown or HTML headings
-  inside an admonition. If the content needs a heading to structure the page, move the
-  heading and its section outside the admonition.
-- `children`: rich body content such as paragraphs, lists, links, and code.
-- `actions` (optional): standalone calls to action, kept separate from the body.
-  Contextual links and interactive examples stay in the body when they're part of the
-  explanation.
-
-```mdx
-<Admonition type="note" title="Optional title" actions={<Button>Continue</Button>}>
-
-Your content here
-
-</Admonition>
-```
 
 ### Emphasis
 
@@ -108,18 +78,6 @@ field names: `Click **Save**.` It also marks a term they can't afford to skip, a
 `**Never** commit your service role key.` The third case is the label opening a
 paragraph or list item, as in `**Recommended**:`.
 
-Use italics sparingly, and never for a UI label or for general emphasis. A title set in
-italics by convention, such as a book or a third-party product, is the other case.
-
-Code covers filenames, paths, commands, flags, environment variables, function and
-parameter names, configuration keys, and literal values.
-
-A command name is `code`, not **bold**, even though the reader also interacts with it.
-
-Don't format for emphasis beyond these three. Screen readers announce text
-modifications, so a sentence carrying several kinds of formatting is read aloud with the
-formatting narrated between the words.
-
 #### Name a control by its label
 
 An icon has no accessible name a reader can match against what you wrote. Write `Click
@@ -129,26 +87,11 @@ An icon has no accessible name a reader can match against what you wrote. Write 
 
 #### Format headings in sentence case
 
-Capitalize the first word and any proper nouns, and lowercase everything else: `Set up
-authentication` rather than `Set Up Authentication`.
-
-A heading can't carry meaning on its own. See
-[`01-voice-and-tone.md`](./01-voice-and-tone.md).
-
-Headings are also anchor targets. Other pages, `apps/www`, and Studio all deep-link into
-guide anchors, so renaming a heading breaks those links. Moving a section or changing
-its level preserves the anchor; only renaming breaks it.
+_Linted: `sentence-case`. See [Lint the page](./README.md#lint-the-page)._
 
 #### Put at least one sentence under every heading
 
-Write at least one short sentence after a heading even when followed by a subhead. This
-sentence can tell a reader what the section covers.
-
-The following examples show a section heading with and without a sentence under it:
-
-- **Recommended**: `## Status codes`, then `The following sections group the status codes
-  by whether the request succeeded.`, then `### Success responses`
-- **Not recommended**: `## Status codes` followed directly by `### Success responses`
+_Linted: `text-under-heading`. See [Lint the page](./README.md#lint-the-page)._
 
 ### Lists
 
@@ -164,8 +107,6 @@ Put a complete sentence directly before every list that says what the list holds
 heading or a bold label, such as `**Solution:**`, is not a lead-in. A reader who lands on
 the list, or an agent reading the markdown export, needs the sentence to know what the
 items are.
-
-The following examples show a bold label with and without a lead-in:
 
 - **Recommended**: `**Solution:** Try each of the following:`
 - **Not recommended**: `**Solution:**` followed directly by the list
@@ -183,28 +124,15 @@ the list, either word works.
 
 #### Prefer a paragraph to a single-item list
 
-A list of one signals content that was meant to grow and didn't. Exceptions: layout
-consistency across sibling sections, or an item that needs the visual separation.
+_Linted: `single-item-list`. See [Lint the page](./README.md#lint-the-page)._
 
 #### Don't nest lists more than two deep
-
-```md
-1. List item
-2. List item
-   1. List item
-   2. List item
-3. List item
-   - List item
-   - List item
-     <!-- DON'T ADD ANOTHER LEVEL OF NESTING -->
-     - Overly nested list item
-```
 
 ### Don't use these
 
 #### Blockquotes
 
-Use an admonition when the content needs emphasis, or prose when it doesn't.
+_Linted: `no-blockquote`. See [Lint the page](./README.md#lint-the-page)._
 
 #### Footnotes
 
@@ -235,26 +163,8 @@ Content goes here, separated from the tags by blank lines.
 
 The format makes that expectation explicit.
 
-Write sequential actions as an ordered list. **Begin each step with an imperative verb,
-or with a short location phrase followed by one, and include one action or a closely
-related set of actions per step.** When a step says where to act, put the location
-first. Give the reader enough context to know where to act.
-
 - **Recommended**: `Next to Supabase, click **Manage**, then click **Open in Supabase**.`
 - **Not recommended**: `Click **Manage** next to Supabase, then click **Open in Supabase**.`
-
-For how many steps to present at once and when to split a procedure into phases, see
-chunking in [`03-page-structure.md`](./03-page-structure.md).
-
-An apparent one-step procedure can become two steps when there's a real orientation
-action:
-
-1. Open a terminal in your project directory.
-2. Run `supabase start`.
-
-The first step establishes the operating context for both readers and agents. Don't add
-a redundant orientation step to a genuinely atomic instruction. Write `Click **Save**.`
-rather than adding `Locate the **Save** button` as a separate step.
 
 #### Pair Dashboard steps with a terminal option
 
@@ -293,13 +203,9 @@ or `$CodeSample`. A `// ...` stub won't run.
 
 Split long shell commands with `\`.
 
-The oxfmt formatter checks JavaScript and TypeScript in code blocks, and your pull
-request is blocked from merging if the check fails. Run `pnpm format` from the
-repository root, or set up automatic formatting in your editor.
-
 #### Prefer lowercase for SQL
 
-Write `select * from table` rather than `SELECT * FROM table`.
+_Linted: `lowercase-sql`. See [Lint the page](./README.md#lint-the-page)._
 
 #### Write a placeholder in uppercase with a `YOUR_` prefix
 
@@ -311,22 +217,6 @@ instead.
 
 - **Recommended**: `alter table YOUR_TABLE enable row level security;`
 - **Not recommended**: `alter table <your-table> enable row level security;`
-
-Optionally specify a filename with `name=` after the language specifier:
-
-````md
-```ts name=environment.ts
-
-```
-````
-
-Optionally highlight lines with `mark=${lineNumber}`:
-
-````md
-```js mark=12:13
-
-```
-````
 
 #### Pull code from a source file with `$CodeSample`
 
@@ -341,26 +231,14 @@ meta="name=display/path.ts"
 />
 ```
 
-For props (`convertToJs`, external repos, allowlists), see the JSDoc on
-[`CodeSample.ts`](../features/directives/CodeSample.ts).
-
 #### Group related files with `$CodeTabs`
 
 Wrap two or more code blocks in `<$CodeTabs>` to show them as tabs:
 
-````mdx
+``````mdx
 <$CodeTabs>
 
-```js name=a.js
-console.log('Hello, world!')
-```
-
-```js name=b.js
-console.log('Goodbye, world!')
-```
-
-</$CodeTabs>
-````
+`````js name=a.js
 
 #### Make JavaScript and TypeScript compile so type hints show
 
@@ -370,21 +248,6 @@ above a `// ---cut---` line. The reader doesn't see it:
 
 ````mdx
 ```js
-import { createClient } from '@supabase/supabase-js'
-
-const supabase = createClient('https://example.supabase.co', 'publishable-key')
-
-// ---cut---
-const result = supabase.auth.signInWithPassword({
-  email: 'test@example.com',
-  password: 'test1234',
-})
-```
-````
-
-When an import doesn't resolve from `apps/docs/package.json`, the block doesn't compile,
-and the page shows the setup lines and the `// ---cut---` line. Show the whole snippet
-instead. Don't use `// ---cut---` in other languages.
 
 #### Show the reader's project URL and keys with `ProjectConfigVariables`
 
@@ -394,7 +257,7 @@ signed-in reader sees their own values:
 ```mdx
 <ProjectConfigVariables variable="url" />
 <ProjectConfigVariables variable="publishable" />
-```
+`````
 
 ### Tabs
 
@@ -404,24 +267,6 @@ The same task, done differently depending on the reader's stack. Don't use tabs 
 sequential content or to hide information the reader needs either way. State a fact that
 applies to every tab once, outside the tabs.
 
-The optional `queryGroup` prop lets a reader link directly to a tab, such as
-`/docs/my-page?packagemanager=npm`.
-
-```mdx
-<Tabs scrollable size="small" type="underlined" defaultActiveId="npm" queryGroup="packagemanager">
-<TabPanel id="npm" label="npm">
-
-// ...
-
-</TabPanel>
-<TabPanel id="yarn" label="Yarn">
-
-// ...
-
-</TabPanel>
-</Tabs>
-```
-
 ## Data and diagrams
 
 ### Tables
@@ -430,9 +275,6 @@ The optional `queryGroup` prop lets a reader link directly to a tab, such as
 
 A part and its description, a type and when to use it, an if and a then. A table with
 one populated column is a list.
-
-Keep cells short. When a cell needs more than a sentence or two, the content probably
-belongs in prose with the table reduced to a summary.
 
 #### Introduce every table with a lead-in sentence
 
@@ -463,49 +305,7 @@ slow connection, and an agent reading the markdown export all depend on that sen
 
 #### Every diagram needs `accTitle` and `accDescr`
 
-Mermaid renders them into the SVG as `<title>` and `aria-labelledby`, which is what a
-screen reader announces. Without them the diagram is an unlabeled graphic. `accTitle` is
-one line naming what the diagram shows; `accDescr` describes the content, and takes a
-braced block when it runs past one line. See the [Mermaid accessibility
-options](https://mermaid.js.org/config/accessibility.html).
-
-Write a fenced code block with `mermaid` as the language. The MDX renderer routes these
-through the shared `Mermaid` component, so theming follows light and dark mode
-automatically. For the full syntax, see the [Mermaid diagram
-reference](https://mermaid.js.org/intro/syntax-reference.html).
-
-<!-- prettier-ignore -->
-````mdx
-```mermaid
-sequenceDiagram
-  accTitle: Sign-in token exchange
-  accDescr {
-    A user clicks Sign in. The browser requests authorization from Supabase,
-    and Supabase returns a token to the browser.
-  }
-
-  participant User
-  participant Browser
-  participant Supabase
-
-  User->>Browser: Clicks "Sign in"
-  Browser->>Supabase: Request authorization
-  Supabase->>Browser: Return token
-```
-````
-
-- Put a standard Mermaid keyword, such as `sequenceDiagram`, `flowchart`, or
-  `erDiagram`, on the first line. `flowchart` accepts a direction such as `LR` or `TD`.
-- Write `accDescr` for someone who can't see the diagram. Name the nodes and the
-  relationships between them. Restating the title tells that reader nothing.
-- Keep each diagram focused on a single flow or concept. Split a dense diagram into
-  smaller ones.
-- Wrap node labels containing special characters in double quotes, including `*`, `/`,
-  spaces, and punctuation: `A["content/**/*.md"]`.
-- Don't hardcode colors. The component themes the diagram for both modes.
-
-A diagram whose content can't survive being described in `accDescr` and the surrounding
-prose is carrying too much. Split it, or replace it with a table.
+_Linted: `diagram-a11y`. See [Lint the page](./README.md#lint-the-page)._
 
 ## Media
 
@@ -515,9 +315,6 @@ prose is carrying too much. Split it, or replace it with a table.
 
 A dashboard control that's hard to describe in words is the usual case. Upload images to
 `apps/docs/public/img`.
-
-Use `.svg` for vector illustrations and `.png` for screenshots and other non-vector
-graphics. Supported browsers receive `.webp` versions automatically.
 
 #### Redact sensitive information
 
@@ -531,8 +328,7 @@ carries.
 
 #### Every image needs an `alt` attribute
 
-Give a decorative image an empty one, `alt=""`, so a screen reader skips it rather than
-reading a filename.
+_Linted: `image-alt`. See [Lint the page](./README.md#lint-the-page)._
 
 #### Never put new information only in an image
 
@@ -566,10 +362,6 @@ attention than it saves. When a term needs one sentence of explanation, write th
 sentence instead of sending the reader away. Link the same destination once per page,
 unless the page is long enough that a reader is unlikely to have seen the first one.
 
-Don't let two sections each send the reader to the other for the answer. A
-cross-reference between two halves of a split section is fine, as long as each half
-gives its own part.
-
 #### Write link text that describes the destination
 
 Use the target's title, or a phrase that names what the reader gets. The text has to
@@ -587,10 +379,7 @@ section](/link)` rather than `[see the reference section](/link)`.
 
 #### Never use a bare URL as link text
 
-Name the thing instead.
-
-- **Recommended**: `[HTTP/1.1 RFC](https://www.rfc-editor.org/rfc/rfc2616)`
-- **Not recommended**: `[https://www.rfc-editor.org/rfc/rfc2616](https://www.rfc-editor.org/rfc/rfc2616)`
+_Linted: `bare-url-link`. See [Lint the page](./README.md#lint-the-page)._
 
 #### Introduce a link
 
@@ -623,10 +412,7 @@ policies](https://www.postgresql.org/docs/current/ddl-rowsecurity.html)`.
 
 #### Don't include the `https://supabase.com` origin
 
-For pages on `supabase.com`, link with a path. Use a `/docs/...` path for a page in
-Supabase docs, such as `[getting started](/docs/guides/getting-started)`. Use a
-site-root path for a page outside docs, such as `[open the Supabase
-Dashboard](/dashboard)`.
+_Linted: `link-origin`. See [Lint the page](./README.md#lint-the-page)._
 
 #### Link to a section with its anchor
 
@@ -634,9 +420,6 @@ Within a page, name the section: `see the [Links](#links) section of this docume
 Across pages, append the anchor to the path:
 `[Chunking](./03-page-structure.md#chunking)`. Anchors come from heading text, so
 renaming a heading breaks every link to it. See [Headings](#headings).
-
-For when to cross-reference a section rather than repeat it, see [Navigation and
-glue](./03-page-structure.md#navigation-and-glue).
 
 ### Partials
 
@@ -649,9 +432,6 @@ If you copy the same content across files, put it in
 <$Partial path="path/to/file.mdx" variables={{ "substitute": "this" }} />
 ```
 
-In the partial, write `{{ .substitute }}` where the value goes. Only string replacement
-is supported. For anything more complex, make a custom component.
-
 ### Content listings
 
 #### Use a content listing on an overview or index page
@@ -662,10 +442,4 @@ A content listing holds a curated set of links, such as "Get started", "Next ste
 ```mdx
 <ContentListings id="storage-get-started" />
 ```
-
-Use a partial only when the block is reused or gated with `$Show` at the partial level.
-For an individual item that depends on a feature flag, set `feature` on the item rather
-than wrapping the whole listing.
-
-For the data file, ID uniqueness rules, and the test command, see
-[CONTRIBUTING.md](../CONTRIBUTING.md).
+``````
