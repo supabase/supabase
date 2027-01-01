@@ -1,4 +1,4 @@
-/* eslint-disable no-restricted-exports */
+/* oxlint-disable no-restricted-exports */
 
 import fs from 'node:fs'
 import { createRequire } from 'node:module'
@@ -521,7 +521,7 @@ export default defineConfig(({ command, mode }) => {
       // `lodash` is CJS; its named-export interop fails in Node ESM unless bundled.
       // `tslib`'s Node ESM entry (`modules/index.js`) destructures from a
       // default-imported CJS wrapper (`tslib.js`). When consumers like
-      // `@ai-sdk/amazon-bedrock` / `configcat-common` `import … from "tslib"`
+      // `configcat-common` `import … from "tslib"`
       // and that ESM-wrapper gets picked, Rolldown botches the flattened UMD
       // body — "__extends is not a function" at SSR module evaluation time.
       // Inlining `tslib` lets the bundler reach the pure ESM entry directly.
@@ -545,6 +545,10 @@ export default defineConfig(({ command, mode }) => {
         ...(command === 'build' ? ['tslib'] : []),
         'react-use',
         'awesome-debounce-promise',
+        // Its ESM language files import `highlight.js/lib/languages/<lang>`
+        // without a `.js` extension, which Node's strict ESM resolver rejects
+        // when the package is left external in the dev SSR runner.
+        'react-syntax-highlighter',
       ],
     },
     plugins: [

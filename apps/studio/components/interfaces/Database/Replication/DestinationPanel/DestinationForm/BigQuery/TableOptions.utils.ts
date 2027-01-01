@@ -39,7 +39,7 @@ export const isPartitionColumnTypeCompatible = (
 
 export type PublicationTableConfig = {
   id: number
-  columns?: string[] | null
+  columns?: readonly string[] | null
 }
 
 export type SourceTableWithPartitionParent = {

@@ -56,6 +56,7 @@ import { isTableLike } from '@/data/table-editor/table-editor-types'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { useIsProtectedSchema } from '@/hooks/useProtectedSchemas'
+import { onSearchInputEscape } from '@/lib/keyboard'
 import type { SafePostgresColumn } from '@/lib/postgres-types'
 
 const getColumnTypeAffordancePresentation = (column: SafePostgresColumn) => {
@@ -148,10 +149,12 @@ export const ColumnList = ({
         <div className="w-full lg:w-52">
           <Input
             size="tiny"
-            placeholder="Filter columns"
+            placeholder="Search for a column"
+            icon={<SearchIcon />}
             value={filterString}
             onChange={(e) => setFilterString(e.target.value)}
-            icon={<SearchIcon />}
+            onClear={() => setFilterString('')}
+            onKeyDown={onSearchInputEscape(filterString, setFilterString)}
           />
         </div>
         {!isSchemaLocked && isTableEntity && (

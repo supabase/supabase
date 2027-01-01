@@ -80,6 +80,35 @@ Custom RPC functions and stored procedures are also worth reviewing. A PL/pgSQL 
 
 [`log_checkpoints`](/docs/guides/database/postgres/postgres-log-config#logcheckpoints), [`log_recovery_conflict_waits`](/docs/guides/database/postgres/postgres-log-config#logrecoveryconflictwaits), `log_replication_commands`, and [`log_startup_progress_interval`](/docs/guides/database/postgres/postgres-log-config#logstartupprogressinterval) are either low-volume by nature or only relevant if you use specific features such as replication. Unless you know you're using the related feature, these rarely contribute meaningfully to your total ingest.
 
+### Log volume control
+
+Log volume control is in beta, and can be accessed via feature preview.
+
+With **Errors Only** selected, Supabase keeps only Postgres errors and API gateway responses with a 4xx or 5xx status. Other Postgres and API gateway events don't count toward your Logs Ingest usage and don't appear in Logs. Logs from other services, such as Auth, Storage, Realtime, and Edge Functions, are ingested as usual.
+
+To keep only error logs:
+
+1. Open the [Log volume control feature preview](/dashboard/project/_/settings/general?featurePreviewModal=supabase-ui-log-volume-control) and click **Enable feature**.
+2. In [Project Settings](/dashboard/project/_/settings/general#logs), under **Logs**, select **Errors Only** and click **Save changes**.
+
+<Image
+  alt="Project Settings page with Log volume control set to Errors Only"
+  src={{
+    light: '/docs/img/guides/platform/log-volume-control--light.png',
+    dark: '/docs/img/guides/platform/log-volume-control--dark.png',
+  }}
+  width={2400}
+  height={1200}
+/>
+
+Changing this setting only affects events ingested afterward. Switching back to **All** doesn't restore events that **Errors Only** already excluded.
+
+<Admonition type="caution" title="You lose visibility into non-error events">
+
+With **Errors Only**, non-error Postgres and API gateway events don't reach your [log drains](/docs/guides/observability/log-drains), and slow but successful requests leave no log entry. To investigate a problem that doesn't raise an error, switch back to **All** and reproduce it.
+
+</Admonition>
+
 ## Checking your new usage baseline
 
 After you change a setting, give it a day or two, then check your ingest usage trend in the Dashboard or your log volume in the Logs Explorer, to confirm the change had the effect you expected. Volume can be uneven day-to-day depending on traffic, so look at the trend over several days before drawing conclusions. If you're not sure which setting is responsible for your current usage, check which kind of log entries make up most of your volume in the Logs Explorer before changing anything.

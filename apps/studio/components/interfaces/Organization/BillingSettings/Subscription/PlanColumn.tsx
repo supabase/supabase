@@ -10,7 +10,6 @@ export interface PlanColumnProps {
   price: ReactNode
   cta: ReactNode
   isCurrentPlan: boolean
-  liftedSide?: 'left' | 'right'
   className?: string
 }
 
@@ -24,14 +23,7 @@ const PLAN_BENEFIT_HEADLINES: Partial<Record<PricingInformation['id'], string>> 
   tier_team: 'Compliance, access controls, and priority support for teams shipping to production.',
 }
 
-export const PlanColumn = ({
-  plan,
-  price,
-  cta,
-  isCurrentPlan,
-  liftedSide,
-  className,
-}: PlanColumnProps) => {
+export const PlanColumn = ({ plan, price, cta, isCurrentPlan, className }: PlanColumnProps) => {
   const hasPopularBadge = !isCurrentPlan && !!plan.nameBadge
 
   return (
@@ -42,28 +34,15 @@ export const PlanColumn = ({
         'xl:border-r-0 xl:rounded-none',
         plan.id === 'tier_free' && 'xl:rounded-l-xl',
         plan.id === 'tier_enterprise' && 'xl:border-r xl:rounded-r-xl',
-        isCurrentPlan
-          ? 'relative z-10 bg-surface-300 codeblock-drop-shadow xl:border! xl:rounded-xl! xl:-m-1'
-          : 'bg-background dark:bg-surface-75',
-        liftedSide === 'right' &&
-          'xl:relative xl:before:absolute xl:before:-top-px xl:before:left-full xl:before:size-4 xl:before:border-t xl:before:bg-background dark:xl:before:bg-surface-75 xl:after:absolute xl:after:-bottom-px xl:after:left-full xl:after:size-4 xl:after:border-b xl:after:bg-background dark:xl:after:bg-surface-75',
-        liftedSide === 'left' &&
-          'xl:relative xl:border-l-0 xl:before:absolute xl:before:-top-px xl:before:right-full xl:before:size-4 xl:before:border-t xl:before:bg-background dark:xl:before:bg-surface-75 xl:after:absolute xl:after:-bottom-px xl:after:right-full xl:after:size-4 xl:after:border-b xl:after:bg-background dark:xl:after:bg-surface-75',
+        'bg-surface-100 dark:bg-surface-75',
         className
       )}
     >
-      <div
-        className={cn(
-          'flex flex-col px-6 pt-6',
-          isCurrentPlan && 'xl:pt-7',
-          liftedSide === 'right' && 'xl:pr-7',
-          liftedSide === 'left' && 'xl:pl-7'
-        )}
-      >
+      <div className="flex flex-col px-6 pt-6">
         <div className="flex items-center justify-between gap-2 pb-2">
           <h3 className="text-foreground text-2xl font-medium font-mono">{plan.name}</h3>
           {isCurrentPlan ? (
-            <span className="control-surface-shadows inline-flex h-6 items-center rounded-md px-2.5 shadow-(--button-shadow-default) whitespace-nowrap text-xs leading-4 font-medium text-foreground-light">
+            <span className="inline-flex h-6 items-center rounded-md bg-surface-300 px-2.5 whitespace-nowrap text-xs leading-4 font-medium text-foreground-light">
               Current plan
             </span>
           ) : null}
@@ -91,24 +70,17 @@ export const PlanColumn = ({
         {cta}
 
         {plan.footer ? (
-          <p className="mt-4 recessed-surface rounded-lg px-3 py-2.5 text-sm leading-5 text-foreground-light whitespace-pre-wrap text-pretty">
+          <p className="mt-4 border dark:recessed-surface rounded-lg px-3 py-2.5 text-sm leading-5 text-foreground-light whitespace-pre-wrap text-pretty">
             {plan.footer}
           </p>
         ) : null}
 
         <div aria-hidden="true" className="mt-auto pt-6">
-          <div className="h-0.5 groove" />
+          <div className="h-0.5 border-t dark:border-t-0 dark:groove" />
         </div>
       </div>
 
-      <div
-        className={cn(
-          'flex flex-1 flex-col px-6 py-6',
-          isCurrentPlan && 'xl:pb-7',
-          liftedSide === 'right' && 'xl:pr-7',
-          liftedSide === 'left' && 'xl:pl-7'
-        )}
-      >
+      <div className="flex flex-1 flex-col px-6 py-6">
         <p className="text-foreground-lighter text-sm mt-2 mb-4">{plan.preface}</p>
         <ul className="text-sm flex-1 text-foreground-lighter">
           {plan.features.map((feature) => (

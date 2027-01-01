@@ -1,19 +1,6 @@
-// Minimal stand-in for data/granted-query-options.ts used by the typed lint rule tests.
 import { queryOptions } from '@tanstack/react-query'
 
-export type GrantedQueryOptionsBrand = { readonly __grantedQueryOptions?: true }
-
-export function grantedQueryOptions<T>(
-  {
-    queryKey,
-    queryFn,
-  }: { queryKey: readonly (string | undefined)[]; queryFn: (() => Promise<T>) | undefined },
-  { enabled = true }: { enabled?: boolean } = {}
-) {
-  const result = queryOptions({ queryKey, queryFn, enabled: queryFn ? enabled : false })
-  const branded: typeof result & GrantedQueryOptionsBrand = result
-  return branded
-}
+import { grantedQueryOptions } from '../../../../data/granted-query-options'
 
 export const apiKeysQueryOptions = (
   { projectRef, grant }: { projectRef?: string; grant?: object },

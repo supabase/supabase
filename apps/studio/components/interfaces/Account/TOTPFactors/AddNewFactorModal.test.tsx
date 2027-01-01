@@ -56,6 +56,34 @@ describe('AddNewFactorModal completion', () => {
     expect(onComplete).not.toHaveBeenCalled()
   })
 
+  test('canceling closes setup when Auth already deleted the expired factor', async () => {
+    vi.spyOn(auth.mfa, 'unenroll').mockResolvedValue({
+      data: null,
+      error: new AuthApiError('Factor not found', 404, 'mfa_factor_not_found'),
+    })
+    const onClose = vi.fn()
+    customRender(<AddNewFactorModal visible onClose={onClose} />)
+    await enrollFactor()
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    await waitFor(() => expect(onClose).toHaveBeenCalledOnce())
+  })
+
+  test('confirming an expired factor returns to the name step', async () => {
+    vi.spyOn(auth.mfa, 'challengeAndVerify').mockResolvedValue({
+      data: null,
+      error: new AuthApiError('Factor not found', 404, 'mfa_factor_not_found'),
+    })
+    const onComplete = vi.fn()
+    customRender(<AddNewFactorModal visible onClose={() => {}} onComplete={onComplete} />)
+    await enrollFactor()
+    fireEvent.change(screen.getByRole('textbox', { name: 'Authentication code' }), {
+      target: { value: '123456' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm' }))
+    expect(await screen.findByRole('textbox', { name: 'Authenticator name' })).toHaveValue('')
+    expect(onComplete).not.toHaveBeenCalled()
+  })
+
   test('a click outside the verify step keeps the new factor enrolled', async () => {
     const unenroll = vi.spyOn(auth.mfa, 'unenroll')
     const challengeAndVerify = vi.spyOn(auth.mfa, 'challengeAndVerify').mockResolvedValue({

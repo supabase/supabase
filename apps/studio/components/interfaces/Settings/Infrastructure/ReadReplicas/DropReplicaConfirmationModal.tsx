@@ -51,7 +51,7 @@ export const DropReplicaConfirmationModal = ({
       // [Joshen] Temporarily optimistic rendering until API supports immediate status update
       queryClient.setQueriesData(
         { queryKey: replicaKeys.list(projectRef) },
-        (old: Database[] | undefined) => {
+        (old: readonly Database[] | undefined) => {
           const updatedReplicas = old?.map((x) => {
             if (x.identifier === selectedReplica?.identifier) {
               return { ...x, status: REPLICA_STATUS.GOING_DOWN }

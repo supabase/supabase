@@ -23,6 +23,10 @@ Audit every added or changed type assertion in the diff. At JSON/API/storage bou
 
 Explain any surviving type assertion's invariant in the review evidence. Do not weaken types, suppress errors, or route values through `any` to make checks pass. Static typechecking and passing runtime tests provide different evidence.
 
+## State coverage
+
+For changed UI that renders from queries, route params, or flags, write out a state matrix: each input's states (pending, error, empty, success; param present or absent; flag on or off) and the UI each reachable combination renders. Flag combinations that render nothing or the wrong thing, empty results rendered as errors, and terminal states in a blocking flow with no way forward or out. When a flag swaps in a replacement screen, compare the old screen's handled states and tests with the new one; any old state without a counterpart is a finding. Include the matrix in the report.
+
 ## Structure and readability
 
 Prefer the smallest change that clarifies the behavior. Check whether a refactor reduces states and branches or merely moves complexity behind wrappers. Keep feature logic with its owning module and reuse canonical utilities.
@@ -39,7 +43,7 @@ For Studio, follow [studio-testing](../studio-testing/SKILL.md) for test selecti
 
 Each new test should protect a meaningful behavior or plausible regression. Prefer observable outcomes and representative failures over private state, DOM structure, class names, or whole-tree snapshots. Reuse real definitions and existing fixtures when suitable, while keeping expected outcomes independent of the implementation's calculation.
 
-Actively recommend deleting low-value filler tests rather than keeping them for coverage. Flag any added test that fails these kill criteria: (1) **Static-Analysis** — `typecheck`, ESLint, Knip, or OpenAPI types already enforce it; (2) **Concrete-Regression** — cannot name a realistic runtime bug that would ship unnoticed; (3) **Mirror/Tautology** — restates literals/schemas, echoes configured mocks, or asserts a test-hardcoded flag like `enabled: false`; (4) **No-Deformation** — adds unused production props, parameters, or exports solely as test seams.
+Actively recommend deleting low-value filler tests rather than keeping them for coverage. Flag any added test that fails these kill criteria: (1) **Static-Analysis** — `typecheck`, Oxlint, Knip, or OpenAPI types already enforce it; (2) **Concrete-Regression** — cannot name a realistic runtime bug that would ship unnoticed; (3) **Mirror/Tautology** — restates literals/schemas, echoes configured mocks, or asserts a test-hardcoded flag like `enabled: false`; (4) **No-Deformation** — adds unused production props, parameters, or exports solely as test seams.
 
 Inspect changed tests and nearby coverage for duplicates, assertions that cannot fail, unawaited async checks, and mocks that replace the integration being verified. Preserve distinct boundary, error, historical-data, and safety cases. Rewrite brittle coverage around the meaningful contract before removing its only assertion. Do not add tests solely for static configuration, type guarantees, framework internals, or coverage percentages.
 

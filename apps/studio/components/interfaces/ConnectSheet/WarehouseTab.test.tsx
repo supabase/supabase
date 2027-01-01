@@ -4,11 +4,18 @@ import userEvent from '@testing-library/user-event'
 import { platformComponents as components } from 'api-types'
 import { mockAnimationsApi } from 'jsdom-testing-mocks'
 import { HttpResponse } from 'msw'
-import { describe, expect, test, vi } from 'vitest'
+import { describe, expect, test } from 'vitest'
+import { z } from 'zod'
 
+import { WAREHOUSE_QUERY_ENGINES } from './Connect.constants'
 import { WarehouseTab } from './WarehouseTab'
+import { searchEnum } from '@/lib/search-params'
 import { customRender } from '@/tests/lib/custom-render'
 import { addAPIMock, type APIErrorBody } from '@/tests/lib/msw'
+
+const warehouseSearchSchema = z.object({
+  warehouseQueryEngine: searchEnum(WAREHOUSE_QUERY_ENGINES),
+})
 
 type WarehouseSetupStatusResponse = components['schemas']['WarehouseSetupStatusResponse_Output']
 type WarehouseCatalogResponse = components['schemas']['WarehouseCatalogResponse_Output']
@@ -114,10 +121,10 @@ describe('WarehouseTab', () => {
   test('renders connection details and offers catalog access only for DuckDB', async () => {
     mockSetupStatus({ setup_status: 'complete' })
     mockCatalog({ enabled: false })
-    const onUrlUpdate = vi.fn()
 
-    const { container } = customRender(<WarehouseTab />, {
-      nuqs: { hasMemory: true, onUrlUpdate },
+    const { container, router } = customRender(<WarehouseTab />, {
+      initialUrl: '/project/default',
+      searchValidator: warehouseSearchSchema,
     })
 
     expect(await screen.findByRole('combobox', { name: 'Query engine' })).toBeInTheDocument()
@@ -142,9 +149,9 @@ describe('WarehouseTab', () => {
     expect(
       await screen.findByRole('switch', { name: 'Enable DuckDB catalog access' })
     ).not.toBeChecked()
-    expect(onUrlUpdate).toHaveBeenLastCalledWith(
-      expect.objectContaining({ queryString: '?warehouseQueryEngine=duckdb' })
-    )
+    await waitFor(() => {
+      expect(router.state.location.searchStr).toBe('?warehouseQueryEngine=duckdb')
+    })
   })
 
   test('hydrates the selected query engine from the URL', async () => {
@@ -152,7 +159,8 @@ describe('WarehouseTab', () => {
     mockCatalog({ enabled: false })
 
     customRender(<WarehouseTab />, {
-      nuqs: { searchParams: { warehouseQueryEngine: 'duckdb' } },
+      initialUrl: '/project/default?warehouseQueryEngine=duckdb',
+      searchValidator: warehouseSearchSchema,
     })
 
     expect(await screen.findByRole('combobox', { name: 'Query engine' })).toHaveTextContent(
@@ -178,7 +186,10 @@ describe('WarehouseTab', () => {
       },
     })
 
-    customRender(<WarehouseTab />, { nuqs: { hasMemory: true } })
+    customRender(<WarehouseTab />, {
+      initialUrl: '/project/default',
+      searchValidator: warehouseSearchSchema,
+    })
 
     await userEvent.click(await screen.findByRole('combobox', { name: 'Query engine' }))
     await userEvent.click(await screen.findByRole('option', { name: 'DuckDB' }))
@@ -237,7 +248,10 @@ describe('WarehouseTab', () => {
       },
     })
 
-    customRender(<WarehouseTab />, { nuqs: { hasMemory: true } })
+    customRender(<WarehouseTab />, {
+      initialUrl: '/project/default',
+      searchValidator: warehouseSearchSchema,
+    })
 
     await userEvent.click(await screen.findByRole('combobox', { name: 'Query engine' }))
     await userEvent.click(screen.getByRole('option', { name: 'DuckDB' }))

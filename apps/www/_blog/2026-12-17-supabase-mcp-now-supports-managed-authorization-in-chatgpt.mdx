@@ -1,0 +1,58 @@
+---
+title: 'Supabase MCP now supports managed authorization in ChatGPT'
+description: 'Admins can enable automatic sign-in to Supabase for their teams in ChatGPT, using OpenAI or Okta. In beta on ChatGPT Business and Enterprise.'
+author: cemal_kilic
+date: '2026-12-17'
+categories:
+  - product
+tags:
+  - ai
+  - mcp
+  - auth
+  - chatgpt
+  - integrations
+imgSocial: '2026-12-17-supabase-mcp-now-supports-managed-authorization-in-chatgpt/og.png'
+imgThumb: '2026-12-17-supabase-mcp-now-supports-managed-authorization-in-chatgpt/thumb.png'
+toc_depth: 2
+---
+
+The [Supabase MCP server](https://supabase.com/docs/guides/ai-tools/mcp) now supports managed authorization in ChatGPT, so admins can enable automatic sign-in for their teams using OpenAI or Okta. Builders query projects and inspect logs directly in ChatGPT with their existing Supabase permissions, and the separate sign-in step is gone.
+
+Managed authorization is in beta on ChatGPT Business and Enterprise, and requires a Supabase Team or Enterprise plan with SSO configured.
+
+## What this means for builders
+
+One admin approval brings Supabase to your whole team in ChatGPT, and everyone is connected the moment they sign in.
+
+- **If you build on Supabase**, you open ChatGPT and you're signed in as yourself. Query a project, inspect logs, or run a migration, scoped to the projects and roles you hold, with nothing extra to connect or approve. Actions that change your project, such as running a migration, may still ask you to confirm before they run.
+- **If you run IT or security**, you approve Supabase once, choose which roles get it, and access follows each person's existing Supabase permissions. Offboard someone and their ChatGPT access to Supabase goes with them.
+- **If your identity provider doesn't support the MCP extension yet**, you're no longer blocked. OpenAI can issue the identity assertion for your organization, so you get the same setup without waiting on your provider.
+
+## Bring your identity provider, or let OpenAI handle it
+
+Managed authorization follows the MCP [Enterprise-Managed Authorization extension](https://modelcontextprotocol.io/extensions/auth/enterprise-managed-authorization), where a trusted issuer signs a short-lived identity assertion for each member and Supabase verifies it before handing out a token. That issuer can be your identity provider or OpenAI.
+
+### Your identity provider
+
+- Okta signs the assertion and applies its own policy first
+- Restrict access to an Okta group, and offboarding in Okta removes access in ChatGPT
+
+[Set it up with Okta](https://supabase.com/docs/guides/platform/sso/okta#id-jag-issuer) →
+
+### OpenAI
+
+- ChatGPT confirms the member belongs to your workspace and OpenAI signs the assertion. Supabase runs the same checks
+- Offboarding means removing the person from both your Supabase organization and your ChatGPT workspace, since your identity provider is no longer in the loop
+- Supabase trusts one issuer per SSO provider, so switching to OpenAI replaces your provider's issuer until you restore it
+
+[Set it up with OpenAI as the issuer](https://supabase.com/docs/guides/platform/sso/enterprise-mcp-authorization#use-chatgpt-as-the-id-jag-issuer) →
+
+## Get started
+
+Managed authorization is in beta for ChatGPT Business and Enterprise workspaces, on Supabase Team and Enterprise plans with SSO configured.
+
+→ [Set up managed authorization for ChatGPT](https://supabase.com/docs/guides/platform/sso/enterprise-mcp-authorization)
+
+→ [Set up Okta as the issuer](https://supabase.com/docs/guides/platform/sso/okta#id-jag-issuer)
+
+→ [Compare plans](https://supabase.com/pricing)

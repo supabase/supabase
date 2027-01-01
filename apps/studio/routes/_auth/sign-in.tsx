@@ -1,6 +1,7 @@
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 import { Button } from 'ui'
+import { z } from 'zod'
 
 import { AuthenticationError } from '@/components/interfaces/SignIn/AuthenticationError'
 import { SignInForm } from '@/components/interfaces/SignIn/SignInForm'
@@ -13,16 +14,27 @@ import { useEnabledIdentityProviders } from '@/hooks/misc/useEnabledIdentityProv
 import { useHydratedQuery } from '@/hooks/misc/useHydratedQuery'
 import { useInboundBranding } from '@/hooks/misc/useInboundBranding'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
-import { useSiwclaudeQueryParamOptIn } from '@/hooks/misc/useSiwclaudeQueryParamOptIn'
 import { IS_PLATFORM } from '@/lib/constants'
 import { getSignUpReturnTo } from '@/lib/gotrue'
 import { buildStudioPageTitle } from '@/lib/page-title'
+import { searchString } from '@/lib/search-params'
 
 const PAGE_TITLE = buildStudioPageTitle({ section: 'Sign in', brand: 'Supabase Dashboard' })
 const PAGE_DESCRIPTION =
   'Sign into the Supabase dashboard. Build production-grade applications with a Postgres database, Authentication, instant APIs, Realtime, Functions, Storage and Vector embeddings.'
 
+const SignInSearchSchema = z.object({
+  auth_id: searchString(),
+  token: searchString(),
+  organization_slug: searchString(),
+  returnTo: searchString(),
+  destination: searchString(),
+  method: searchString(),
+  'siwclaude-enabled': searchString(),
+})
+
 export const Route = createFileRoute('/_auth/sign-in')({
+  validateSearch: SignInSearchSchema,
   head: () => ({
     meta: [{ title: PAGE_TITLE }, { name: 'description', content: PAGE_DESCRIPTION }],
   }),
@@ -46,8 +58,6 @@ function SignIn() {
 }
 
 function SignInPage() {
-  useSiwclaudeQueryParamOptIn()
-
   const navigate = useNavigate()
   const query = useHydratedQuery()
   const [showOtherOptions, setShowOtherOptions] = useState(false)

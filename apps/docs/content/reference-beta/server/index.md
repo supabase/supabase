@@ -6,6 +6,16 @@ icon: reference-javascript
 description: Authenticate requests in server-side JavaScript environments.
 code_lang: ts
 category_order: [Middleware, Primitives]
+type_links:
+  Request:
+    href: https://developer.mozilla.org/en-US/docs/Web/API/Request
+    summary: An HTTP request from the Fetch API.
+  Response:
+    href: https://developer.mozilla.org/en-US/docs/Web/API/Response
+    summary: An HTTP response from the Fetch API.
+  URL:
+    href: https://developer.mozilla.org/en-US/docs/Web/API/URL
+    summary: A parsed URL, with a property for each part.
 ---
 
 `@supabase/server` is a framework-agnostic library for authenticating requests in server-side JavaScript environments. It verifies JWTs, resolves Supabase API keys, and creates pre-configured Supabase clients — exposing everything through a single `SupabaseContext` that is identical regardless of which adapter or primitive produced it.
@@ -73,7 +83,7 @@ Add a bare import once, at the top of your entry module — no separate `deno ad
 
 Deno 2.9 and later apply a minimum dependency age to npm packages. To use a release published the same day, pass `--minimum-dependency-age 0` to `deno check`.
 
-```ts index.ts
+```ts name=index.ts
 import 'pg'
 
 import { withPostgresClient } from '@supabase/server/middleware/postgres'
@@ -122,7 +132,7 @@ export default {
 }
 ```
 
-```toml supabase/config.toml
+```toml name=supabase/config.toml
 [functions.my-function]
 verify_jwt = false
 ```
@@ -611,76 +621,4 @@ The adapters took `auth: 'user' | 'publishable' | 'secret' | 'none'` and did two
 
 Paste this, and replace `hono` in the URL with `h3`, `elysia`, or `nestjs` (`supabase.guard.ts` for NestJS).
 
-```text
-Migrate this project off @supabase/server's framework adapters
-(@supabase/server/adapters/*) onto @supabase/middleware entries. Work in the
-order below. Do not start at step 3.
-
-STEP 1: INVENTORY. Do this before editing anything.
-Grep for `@supabase/server/adapters` and list every withSupabase(...)
-registration it feeds, with that call's `auth` value. A bare withSupabase()
-with no config means auth: 'user'. Show me this list before you edit.
-
-STEP 2: DECIDE THE AUTH REPLACEMENT for each one. This is the step that can
-open an endpoint up, so do it deliberately:
-  auth: 'user' (or no config) -> withRequiredClaims() from
-      '@supabase/server/middleware/required-claims'
-  auth: 'none'                -> no gate needed
-  auth: 'publishable'/'secret' -> STOP. There is no composable gate. Leave the
-      endpoint on withSupabase and tell me about it. Do not hand-roll a key
-      check.
-The adapters REJECTED unauthenticated requests. withClaims() does NOT: it
-contributes jwtClaims: null and falls through, turning a 401 endpoint into a
-200 endpoint silently. Never use withClaims() as the replacement for
-auth: 'user'. Never compose withClaims() and withRequiredClaims() together;
-they share the jwtClaims key and that is a compile-time conflict.
-
-STEP 3: FETCH THE BRIDGE. Add @supabase/middleware as a direct dependency of
-the project; the bridge imports it. Then download
-https://raw.githubusercontent.com/supabase/server/main/examples/frameworks/hono/supabase-middleware.ts
-and save it as src/lib/supabase-middleware.ts, verbatim. Do not "improve",
-condense, or drop comments from it.
-
-STEP 4: SWAP each registration to the bridge called on an entry array, e.g.
-  toHono([withRequiredClaims(), withSupabaseClient()])
-For NestJS, call toNestGuard(entries) once, assign it to a const, and pass
-that const to every @UseGuards().
-Import the client entries from '@supabase/server/middleware/client' and
-'@supabase/server/middleware/admin-client'. Only include
-withSupabaseAdminClient() where the old code actually read supabaseAdmin.
-
-STEP 5: REWRITE call sites from the nested shape to flat keys:
-  c.var.supabaseContext.supabase       -> c.var.supabase
-  c.var.supabaseContext.supabaseAdmin  -> c.var.supabaseAdmin
-Apply the equivalent for event.context / the Elysia context / req.
-userClaims is NOT one of these. No middleware contributes that key;
-c.var.userClaims does not exist. The entries contribute jwtClaims, the RAW JWT
-payload, with different field names:
-  userClaims.id            -> jwtClaims.sub
-  userClaims.role          -> jwtClaims.role
-  userClaims.email         -> jwtClaims.email
-  userClaims.appMetadata   -> jwtClaims.app_metadata
-  userClaims.userMetadata  -> jwtClaims.user_metadata
-Rewrite each read individually. Do NOT do a blanket rename; in plain
-JavaScript that leaves .id undefined with no error.
-When finished there must be no remaining reference to `supabaseContext`.
-
-STEP 6: VERIFY. Run the typecheck. Then, for every endpoint you listed in
-step 1 as rejecting, confirm an unauthenticated request still returns 401 and
-an authenticated one still returns 200. A passing typecheck does not prove
-this; check it separately.
-
-CONSTRAINTS
-- Do NOT remove the `c.res = undefined` line in the Hono bridge or its comment.
-  It looks redundant and is not: when a response-phase entry returns a new
-  Response, Hono merges the previous response's headers over it, reverting
-  anything the entry rewrote.
-- On Hono, put a second entry array in its own sub-app mounted with
-  app.route(). A second app.use() statement leaves c.var untyped.
-- On NestJS, do not put withCors in the guard's array. CORS is
-  app.enableCors().
-
-REPORT, as a table: every adapter registration you found, its old `auth` value,
-and whether the migrated version still rejects anonymous requests. Then list
-every file you changed and anything you could not migrate.
-```
+<AiPrompt id="server-adapters-migration" includeInMarkdown />

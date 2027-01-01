@@ -27,8 +27,7 @@ import * as z from 'zod'
 
 import { SuspensionNotice } from '../Settings/SuspensionNotice'
 import { AlertError } from '@/components/ui/AlertError'
-import { ToggleSpendCapButton } from '@/components/ui/ToggleSpendCapButton'
-import { UpgradePlanButton } from '@/components/ui/UpgradePlanButton'
+import { UpgradeToPro } from '@/components/ui/UpgradeToPro'
 import { useDatabasePoliciesQuery } from '@/data/database-policies/database-policies-query'
 import { useMaxConnectionsQuery } from '@/data/database/max-connections-query'
 import { useRealtimeConfigurationUpdateMutation } from '@/data/realtime/realtime-config-mutation'
@@ -55,7 +54,7 @@ const MAX_POSTGRES_CHANGES_POOL = 20
 export const RealtimeSettings = () => {
   const { ref: projectRef } = useParams()
   const { data: project } = useSelectedProjectQuery()
-  const { data: organization, isSuccess: isSuccessOrganization } = useSelectedOrganizationQuery()
+  const { data: organization } = useSelectedOrganizationQuery()
   const { can: canUpdateConfig, isSuccess: isPermissionsLoaded } = useAsyncCheckPermissionsV2(
     FGA_PERMISSIONS.PROJECT.REALTIME_CONFIG_WRITE
   )
@@ -114,7 +113,6 @@ export const RealtimeSettings = () => {
   )
 
   const isFreePlan = organization?.plan.id === 'free'
-  const isUsageBillingEnabled = organization?.usage_billing_enabled
   const isRealtimeDisabled = data?.suspend ?? REALTIME_DEFAULT_CONFIG.suspend
   const isAdminSuspended = Boolean(data?.admin_suspended_at)
   // Check if RLS policies exist for realtime.messages table
@@ -541,7 +539,16 @@ export const RealtimeSettings = () => {
                       )}
                     />
                   </CardContent>
-                  <CardContent className="space-y-2">
+                  {isFreePlan && (
+                    <UpgradeToPro
+                      fullWidth
+                      source="realtimeSettings"
+                      featureProposition="configure Realtime limits"
+                      primaryText="Configure more Realtime limits on the Pro Plan"
+                      secondaryText="Upgrade to change the settings below."
+                    />
+                  )}
+                  <CardContent>
                     <FormField
                       control={form.control}
                       name="max_events_per_second"
@@ -558,7 +565,7 @@ export const RealtimeSettings = () => {
                                 {...field}
                                 id="max_events_per_second"
                                 type="number"
-                                disabled={!isUsageBillingEnabled || !canUpdateConfig}
+                                disabled={isFreePlan || !canUpdateConfig}
                                 value={field.value || ''}
                               />
                               <InputGroupAddon align="inline-end">
@@ -569,35 +576,8 @@ export const RealtimeSettings = () => {
                         </FormItemLayout>
                       )}
                     />
-                    {isSuccessOrganization && !isUsageBillingEnabled && (
-                      <Admonition showIcon={false} type="default">
-                        <div className="flex items-center gap-x-2">
-                          <div>
-                            <h5 className="text-foreground mb-1">
-                              Spend cap needs to be disabled to configure this value
-                            </h5>
-                            <p className="text-foreground-light">
-                              {isFreePlan
-                                ? 'Upgrade to the Pro plan first to disable spend cap'
-                                : 'You may adjust this setting in the organization billing settings'}
-                            </p>
-                          </div>
-                          <div className="grow flex items-center justify-end">
-                            {isFreePlan ? (
-                              <UpgradePlanButton
-                                source="realtimeSettings"
-                                addon="spendCap"
-                                featureProposition="configure the max events per second parameter of realtime settings"
-                              />
-                            ) : (
-                              <ToggleSpendCapButton />
-                            )}
-                          </div>
-                        </div>
-                      </Admonition>
-                    )}
                   </CardContent>
-                  <CardContent className="space-y-2">
+                  <CardContent>
                     <FormField
                       control={form.control}
                       name="max_presence_events_per_second"
@@ -614,7 +594,7 @@ export const RealtimeSettings = () => {
                                 {...field}
                                 id="max_presence_events_per_second"
                                 type="number"
-                                disabled={!isUsageBillingEnabled || !canUpdateConfig}
+                                disabled={isFreePlan || !canUpdateConfig}
                                 value={field.value || ''}
                               />
                               <InputGroupAddon align="inline-end">
@@ -625,35 +605,8 @@ export const RealtimeSettings = () => {
                         </FormItemLayout>
                       )}
                     />
-                    {isSuccessOrganization && !isUsageBillingEnabled && (
-                      <Admonition showIcon={false} type="default">
-                        <div className="flex items-center gap-x-2">
-                          <div>
-                            <h5 className="text-foreground mb-1">
-                              Spend cap needs to be disabled to configure this value
-                            </h5>
-                            <p className="text-foreground-light">
-                              {isFreePlan
-                                ? 'Upgrade to the Pro plan first to disable spend cap'
-                                : 'You may adjust this setting in the organization billing settings'}
-                            </p>
-                          </div>
-                          <div className="grow flex items-center justify-end">
-                            {isFreePlan ? (
-                              <UpgradePlanButton
-                                source="realtimeSettings"
-                                addon="spendCap"
-                                featureProposition="configure the max presence events per second parameter of realtime settings"
-                              />
-                            ) : (
-                              <ToggleSpendCapButton />
-                            )}
-                          </div>
-                        </div>
-                      </Admonition>
-                    )}
                   </CardContent>
-                  <CardContent className="space-y-2">
+                  <CardContent>
                     <FormField
                       control={form.control}
                       name="max_payload_size_in_kb"
@@ -670,7 +623,7 @@ export const RealtimeSettings = () => {
                                 {...field}
                                 id="max_payload_size_in_kb"
                                 type="number"
-                                disabled={!isUsageBillingEnabled || !canUpdateConfig}
+                                disabled={isFreePlan || !canUpdateConfig}
                                 value={field.value || ''}
                               />
                               <InputGroupAddon align="inline-end">
@@ -681,33 +634,6 @@ export const RealtimeSettings = () => {
                         </FormItemLayout>
                       )}
                     />
-                    {isSuccessOrganization && !isUsageBillingEnabled && (
-                      <Admonition showIcon={false} type="default">
-                        <div className="flex items-center gap-x-2">
-                          <div>
-                            <h5 className="text-foreground mb-1">
-                              Spend cap needs to be disabled to configure this value
-                            </h5>
-                            <p className="text-foreground-light">
-                              {isFreePlan
-                                ? 'Upgrade to the Pro plan first to disable spend cap'
-                                : 'You may adjust this setting in the organization billing settings'}
-                            </p>
-                          </div>
-                          <div className="grow flex items-center justify-end">
-                            {isFreePlan ? (
-                              <UpgradePlanButton
-                                addon="spendCap"
-                                source="realtimeSettings"
-                                featureProposition="configure the max payload size parameter of realtime settings"
-                              />
-                            ) : (
-                              <ToggleSpendCapButton />
-                            )}
-                          </div>
-                        </div>
-                      </Admonition>
-                    )}
                   </CardContent>
                 </>
               )}

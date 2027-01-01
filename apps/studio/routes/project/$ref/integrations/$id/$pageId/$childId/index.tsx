@@ -11,12 +11,28 @@ import {
 } from 'ui-patterns/PageHeader'
 import { PageSection, PageSectionContent } from 'ui-patterns/PageSection'
 import { GenericSkeletonLoader } from 'ui-patterns/ShimmeringLoader'
+import { z } from 'zod'
 
 import { Loading } from '@/components/interfaces/Integrations/Landing/Integrations.constants'
 import { useAvailableIntegrations } from '@/components/interfaces/Integrations/Landing/useAvailableIntegrations'
 import { useInstalledIntegrations } from '@/components/interfaces/Integrations/Landing/useInstalledIntegrations'
+import { searchBoolean, searchInt, searchString } from '@/lib/search-params'
+
+const integrationChildSearchSchema = z.object({
+  'child-label': searchString(),
+  'new-message': searchBoolean(),
+  messageId: searchInt(),
+  search: searchString(),
+  new: searchBoolean(),
+  edit: searchString(),
+  delete: searchString(),
+  page: searchString(),
+  resource: searchString(),
+  rpc: searchString(),
+})
 
 export const Route = createFileRoute('/project/$ref/integrations/$id/$pageId/$childId/')({
+  validateSearch: integrationChildSearchSchema,
   component: IntegrationPage,
 })
 

@@ -1,4 +1,3 @@
-import { useFlag } from 'common'
 import { AlertTriangleIcon, BarChart2Icon } from 'lucide-react'
 import { useMemo } from 'react'
 import { Button, cn, Tooltip, TooltipContent, TooltipTrigger } from 'ui'
@@ -14,6 +13,7 @@ import {
 } from '../Usage.utils'
 import UsageBarChart from '../UsageBarChart'
 import { ChartMeta } from './UsageSection'
+import { useIsLogVolumeControlEnabled } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
 import { AlertError } from '@/components/ui/AlertError'
 import { DynamicLink } from '@/components/ui/DynamicLink'
 import Panel from '@/components/ui/Panel'
@@ -56,7 +56,7 @@ const AttributeUsage = ({
   isSuccess,
   currentBillingCycleSelected,
 }: AttributeUsageProps) => {
-  const isLogVolumeControlsEnabled = useFlag('enableLogVolumeControls')
+  const isLogVolumeControlsEnabled = useIsLogVolumeControlEnabled()
   const upgradeUrl = useGetUpgradeUrl(slug ?? '', subscription, attribute.key)
   const usageRatio = (usageMeta?.usage ?? 0) / (usageMeta?.pricing_free_units ?? 0)
   const usageExcess = (usageMeta?.usage ?? 0) - (usageMeta?.pricing_free_units ?? 0)

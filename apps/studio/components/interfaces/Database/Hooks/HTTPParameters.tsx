@@ -1,12 +1,9 @@
 import { UseFormReturn } from 'react-hook-form'
+import { SheetSection } from 'ui'
+import { FormItemLayout } from 'ui-patterns/form/FormItemLayout/FormItemLayout'
 import { KeyValueFieldArray } from 'ui-patterns/form/KeyValueFieldArray/KeyValueFieldArray'
 
 import { WebhookFormValues } from './EditHookPanel.constants'
-import {
-  FormSection,
-  FormSectionContent,
-  FormSectionLabel,
-} from '@/components/ui/Forms/FormSection'
 import { uuidv4 } from '@/lib/helpers'
 
 interface HTTPParametersProps {
@@ -15,10 +12,8 @@ interface HTTPParametersProps {
 
 export const HTTPParameters = ({ form }: HTTPParametersProps) => {
   return (
-    <FormSection
-      header={<FormSectionLabel className="lg:col-span-4!">HTTP Parameters</FormSectionLabel>}
-    >
-      <FormSectionContent loading={false} className="lg:col-span-8!">
+    <SheetSection>
+      <FormItemLayout isReactForm={false} layout="horizontal" label="HTTP parameters">
         <KeyValueFieldArray
           control={form.control}
           name="httpParameters"
@@ -30,7 +25,7 @@ export const HTTPParameters = ({ form }: HTTPParametersProps) => {
           addLabel="Add parameter"
           removeLabel="Remove parameter"
         />
-      </FormSectionContent>
-    </FormSection>
+      </FormItemLayout>
+    </SheetSection>
   )
 }

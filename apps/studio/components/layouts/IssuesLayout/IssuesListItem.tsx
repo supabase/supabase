@@ -1,3 +1,4 @@
+import { Link } from '@tanstack/react-router'
 import { cn } from 'ui'
 
 import { CATEGORY_LABELS } from '@/components/interfaces/Issues/Issues.constants'
@@ -6,17 +7,16 @@ import {
   summarizeAffected,
 } from '@/components/interfaces/Issues/Issues.utils'
 import { SeverityIndicator } from '@/components/interfaces/Issues/SeverityIndicator'
-import { DynamicLink } from '@/components/ui/DynamicLink'
 import type { Issue } from '@/data/issues/issue.types'
 import { useTrack } from '@/lib/telemetry/track'
 
 type IssueRowProps = {
   issue: Issue
-  href: string
+  projectRef: string
   isActive: boolean
 }
 
-export const IssuesListItem = ({ issue, href, isActive }: IssueRowProps) => {
+export const IssuesListItem = ({ issue, projectRef, isActive }: IssueRowProps) => {
   const track = useTrack()
   const affectedSummary = summarizeAffected(issue.affected)
 
@@ -29,8 +29,11 @@ export const IssuesListItem = ({ issue, href, isActive }: IssueRowProps) => {
   }
 
   return (
-    <DynamicLink
-      href={href}
+    <Link
+      from="/project/$ref/issues"
+      to="/project/$ref/issues/$id"
+      params={{ ref: projectRef, id: issue.id }}
+      search={(prev) => ({ severity: prev.severity, category: prev.category, q: prev.q })}
       onClick={handleClick}
       aria-current={isActive ? 'page' : undefined}
       className={cn(
@@ -48,6 +51,6 @@ export const IssuesListItem = ({ issue, href, isActive }: IssueRowProps) => {
         {CATEGORY_LABELS[issue.category]}
         {affectedSummary && <span> · {affectedSummary}</span>}
       </span>
-    </DynamicLink>
+    </Link>
   )
 }

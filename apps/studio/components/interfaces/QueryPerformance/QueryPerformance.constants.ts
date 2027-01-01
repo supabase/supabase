@@ -5,6 +5,32 @@ export enum QUERY_PERFORMANCE_REPORT_TYPES {
   UNIFIED = 'unified',
 }
 
+export const QUERY_PERFORMANCE_PRESET_VALUES = [
+  QUERY_PERFORMANCE_REPORT_TYPES.MOST_TIME_CONSUMING,
+  QUERY_PERFORMANCE_REPORT_TYPES.MOST_FREQUENT,
+  QUERY_PERFORMANCE_REPORT_TYPES.SLOWEST_EXECUTION,
+  QUERY_PERFORMANCE_REPORT_TYPES.UNIFIED,
+] as const
+
+export const QUERY_PERFORMANCE_SORT_COLUMNS = [
+  'query',
+  'rolname',
+  'total_time',
+  'prop_total_time',
+  'calls',
+  'avg_rows',
+  'max_time',
+  'mean_time',
+  'min_time',
+  'rows_read',
+  'cache_hit_rate',
+  'application_name',
+] as const
+
+export const QUERY_PERFORMANCE_SORT_ORDERS = ['asc', 'desc'] as const
+
+export const QUERY_SOURCE_VALUES = ['dashboard', 'non-dashboard'] as const
+
 export const QUERY_PERFORMANCE_PRESET_MAP = {
   [QUERY_PERFORMANCE_REPORT_TYPES.MOST_TIME_CONSUMING]: 'mostTimeConsuming',
   [QUERY_PERFORMANCE_REPORT_TYPES.MOST_FREQUENT]: 'mostFrequentlyInvoked',

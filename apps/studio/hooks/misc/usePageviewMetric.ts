@@ -2,7 +2,7 @@ import { useLocation } from '@tanstack/react-router'
 import { useEffect, useRef } from 'react'
 
 import { METRICS_ENVIRONMENT } from '@/lib/constants'
-import { sendFrontendMetric } from '@/lib/frontend-metrics'
+import { getMetricFlow, sendFrontendMetric } from '@/lib/frontend-metrics'
 
 /**
  * Sends one pageview metric on hydration and on every pathname change.
@@ -17,6 +17,6 @@ export function usePageviewMetric() {
     // Guards against the StrictMode effect double-invoke
     if (lastSentPathname.current === pathname) return
     lastSentPathname.current = pathname
-    sendFrontendMetric('pageview')
+    sendFrontendMetric('pageview', getMetricFlow(pathname))
   }, [pathname])
 }

@@ -1,6 +1,5 @@
 import dayjs from 'dayjs'
 import { groupBy } from 'lodash'
-import { parseAsString } from 'nuqs'
 
 import { DataPoint } from '@/data/analytics/constants'
 import type { OrgDailyUsageResponse, PricingMetric } from '@/data/analytics/org-daily-stats-query'
@@ -8,12 +7,7 @@ import type { Branch } from '@/data/branches/branches-query'
 import type { OrgSubscription } from '@/data/subscriptions/types'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 
-export const usageFilterParsers = {
-  projectRef: parseAsString,
-  branchRef: parseAsString,
-}
-
-export function getUsageBranchOptions(branches: Branch[] | undefined) {
+export function getUsageBranchOptions(branches: readonly Branch[] | undefined) {
   const previewBranches = (branches ?? [])
     .filter((branch) => !branch.is_default)
     .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
@@ -26,9 +20,9 @@ export function getUsageBranchOptions(branches: Branch[] | undefined) {
 }
 
 export function resolveUsageProjectRef(
-  selectedProjectRef: string | null,
-  branchOptions: Branch[],
-  selectedBranchRef: string | null
+  selectedProjectRef: string | undefined,
+  branchOptions: readonly Branch[],
+  selectedBranchRef: string | undefined
 ) {
   if (!selectedProjectRef) return null
 

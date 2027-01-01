@@ -167,7 +167,7 @@ export type ComputeAddonVariant = {
 
 type AvailableAddon = {
   type: string
-  variants: Array<{
+  variants: ReadonlyArray<{
     identifier: string
     name: string
     price_description: string
@@ -204,7 +204,7 @@ const isProjectAddonVariantMeta = (meta: unknown): meta is ProjectAddonVariantMe
 }
 
 export function getAvailableComputeOptions(
-  availableAddons: AvailableAddon[],
+  availableAddons: readonly AvailableAddon[],
   projectCloudProvider?: string
 ) {
   const computeAddon = availableAddons.find((addon) => addon.type === 'compute_instance')

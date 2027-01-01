@@ -13,9 +13,9 @@ interface DetailRowProps {
   value: string | number | null | undefined
   level: ColumnSchema['level']
   filterValue?: string | number
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- matches ServiceFlow types convention
+  // oxlint-disable-next-line typescript/no-explicit-any -- matches ServiceFlow types convention
   filterFields: DataTableFilterField<any>[]
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- matches ServiceFlow types convention
+  // oxlint-disable-next-line typescript/no-explicit-any -- matches ServiceFlow types convention
   table?: Table<any>
   isLoading?: boolean
 }

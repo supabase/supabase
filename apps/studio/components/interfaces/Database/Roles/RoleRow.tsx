@@ -11,6 +11,7 @@ import {
   CollapsibleTrigger,
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
   Form,
   FormControl,
@@ -190,7 +191,7 @@ export const RoleRow = ({ role, disabled = false, onSelectDelete }: RoleRowProps
             </Tooltip>
             <DropdownMenuContent side="bottom" align="end" className="w-[160px]">
               <DropdownMenuItemTooltip
-                className="space-x-2"
+                className="gap-x-2"
                 disabled={!canResetPassword}
                 tooltip={{
                   content: {
@@ -205,11 +206,12 @@ export const RoleRow = ({ role, disabled = false, onSelectDelete }: RoleRowProps
                   setIsResetPasswordOpen(true)
                 }}
               >
-                <KeyRoundIcon size="14" strokeWidth={2} />
+                <KeyRoundIcon size={14} />
                 <p>Reset password</p>
               </DropdownMenuItemTooltip>
+              <DropdownMenuSeparator />
               <DropdownMenuItemTooltip
-                className="space-x-2"
+                className="gap-x-2"
                 disabled={isSystemRole}
                 tooltip={{
                   content: {
@@ -222,8 +224,8 @@ export const RoleRow = ({ role, disabled = false, onSelectDelete }: RoleRowProps
                   onSelectDelete(role.id.toString())
                 }}
               >
-                <TrashIcon className="text-red-800" size="14" strokeWidth={2} />
-                <p>Delete</p>
+                <TrashIcon size={14} />
+                <p>Delete role</p>
               </DropdownMenuItemTooltip>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -234,9 +236,9 @@ export const RoleRow = ({ role, disabled = false, onSelectDelete }: RoleRowProps
           <form
             id={formId}
             onSubmit={form.handleSubmit(onSaveChanges)}
-            className="group border-t border-default bg-surface-100 py-6 px-5 md:px-20 text-foreground"
+            className="group border-t border-default bg-surface-100 py-4 px-4 md:px-10 text-foreground"
           >
-            <div className="py-4 space-y-[9px]">
+            <div className="flex flex-col gap-y-2">
               {(Object.keys(ROLE_PERMISSIONS) as (keyof typeof ROLE_PERMISSIONS)[]).map(
                 (permission) => (
                   <FormField
@@ -270,7 +272,7 @@ export const RoleRow = ({ role, disabled = false, onSelectDelete }: RoleRowProps
               </div>
             )}
             {!disabled && (
-              <div className="py-4 flex items-center space-x-2 justify-end">
+              <div className="pt-4 flex items-center gap-x-2 justify-end">
                 <Button disabled={!isDirty || isUpdating} onClick={() => reset()}>
                   Cancel
                 </Button>

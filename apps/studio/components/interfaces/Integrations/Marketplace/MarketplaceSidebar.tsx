@@ -1,11 +1,11 @@
-import { Link } from '@tanstack/react-router'
-import { useParams } from 'common'
+import { Link, useParams, useSearch } from '@tanstack/react-router'
 import { ArrowUpRightIcon, BookOpenIcon, LayoutGridIcon, PlusSquareIcon } from 'lucide-react'
 import { cn } from 'ui'
 import { ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
 
 import { useInstalledIntegrations } from '@/components/interfaces/Integrations/Landing/useInstalledIntegrations'
 import { DynamicLink } from '@/components/ui/DynamicLink'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useRoutePattern } from '@/hooks/misc/useRoutePattern'
 import { DOCS_URL } from '@/lib/constants'
 
@@ -56,12 +56,17 @@ const HELP_LINKS: Array<{ icon: React.ReactNode; label: string; href: string }> 
 
 export const MarketplaceProductMenu = () => {
   const routePattern = useRoutePattern()
-  const { ref, id: activeIntegrationId, type, source } = useParams()
+  const ref = useProjectRef()
+  const activeIntegrationId = useParams({ strict: false, select: (p) => p?.id })
+  const hasTypeOrSource = useSearch({
+    strict: false,
+    select: (s) => Boolean(s.type || s.source),
+  })
 
   const { installedIntegrations, isLoading } = useInstalledIntegrations()
 
   const baseHref = `/project/${ref}/integrations`
-  const isDiscoverActive = routePattern === '/project/$ref/integrations' && !type && !source
+  const isDiscoverActive = routePattern === '/project/$ref/integrations' && !hasTypeOrSource
 
   return (
     <div className="flex flex-col gap-y-0.5 overflow-y-auto my-4 md:px-3 w-full">
@@ -90,7 +95,7 @@ export const MarketplaceProductMenu = () => {
               <Link
                 key={integration.id}
                 to="/project/$ref/integrations/$id/$pageId"
-                params={{ ref: ref ?? '_', id: integration.id, pageId: 'overview' }}
+                params={{ ref, id: integration.id, pageId: 'overview' }}
                 aria-current={isActive ? 'page' : undefined}
                 className={cn(
                   'flex items-center gap-2 rounded px-3 py-1 text-sm',

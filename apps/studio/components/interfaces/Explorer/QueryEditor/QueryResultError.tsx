@@ -1,5 +1,4 @@
 import { ExternalLinkIcon } from 'lucide-react'
-import { parseAsBoolean, useQueryState } from 'nuqs'
 import { useCallback } from 'react'
 import { Button, cn, Tooltip, TooltipContent, TooltipTrigger } from 'ui'
 
@@ -7,6 +6,7 @@ import { type SqlSnippetSource } from '../../SQLEditor/querySource'
 import { buildDebugPromptText } from '../../SQLEditor/SQLEditor.utils'
 import { useCreateChat } from '../hooks'
 import { type QueryResult } from '../types'
+import { useOpenConnectSheet } from '@/components/interfaces/ConnectSheet/useOpenConnectSheet'
 import { AiAssistantDropdown } from '@/components/ui/AiAssistantDropdown'
 import CopyButton from '@/components/ui/CopyButton'
 import { InlineLink, InlineLinkClassName } from '@/components/ui/InlineLink'
@@ -31,7 +31,7 @@ export const QueryResultError = ({
 }) => {
   const { createChat, isCreating } = useCreateChat()
 
-  const [, setShowConnect] = useQueryState('showConnect', parseAsBoolean.withDefault(false))
+  const openConnectSheet = useOpenConnectSheet()
 
   const canDebug = sql !== undefined && source !== undefined
 
@@ -82,7 +82,7 @@ export const QueryResultError = ({
                 type="button"
                 tabIndex={0}
                 className={cn(InlineLinkClassName, 'cursor-pointer')}
-                onClick={() => setShowConnect(true)}
+                onClick={() => openConnectSheet()}
               >
                 connect to your database directly
               </button>
@@ -118,7 +118,7 @@ export const QueryResultError = ({
                 <button
                   type="button"
                   tabIndex={0}
-                  onClick={() => setShowConnect(true)}
+                  onClick={() => openConnectSheet()}
                   className={cn(InlineLinkClassName, 'flex items-center gap-x-1')}
                 >
                   connecting to your database directly

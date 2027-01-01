@@ -22,7 +22,7 @@ export async function searchAuthUsers(
   const result = await queryClient.fetchQuery<
     { id: string; email: string | null; created_at: string; last_sign_in_at: string | null }[]
   >({
-    // eslint-disable-next-line @tanstack/query/exhaustive-deps
+    // oxlint-disable-next-line @tanstack/query/exhaustive-deps
     queryKey: authKeys.usersSearch(projectRef, keywords),
     queryFn: () => {
       const sql = getPaginatedUsersSQL({

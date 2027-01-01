@@ -1,9 +1,7 @@
 import { openai } from '@ai-sdk/openai'
 import { LanguageModel } from 'ai'
 
-import { checkAwsCredentials, createRoutedBedrock } from './bedrock'
 import {
-  BedrockModel,
   getDefaultModelForProvider,
   Model,
   OpenAIModelEntry,
@@ -30,17 +28,11 @@ export type ModelError = {
 
 type ModelResponse = ModelSuccess | ModelError
 
-export type GetModelParams =
-  | {
-      provider: 'openai'
-      /** Use `DEFAULT_COMPLETION_MODEL` for latency-sensitive completions. */
-      modelEntry: OpenAIModelEntry
-    }
-  | {
-      provider: 'bedrock'
-      /** Used for consistent hashing across Bedrock regions. */
-      routingKey: string
-    }
+export type GetModelParams = {
+  provider: 'openai'
+  /** Use `DEFAULT_COMPLETION_MODEL` for latency-sensitive completions. */
+  modelEntry: OpenAIModelEntry
+}
 
 /**
  * Retrieves a LanguageModel from a specific provider and model entry.
@@ -55,25 +47,11 @@ export async function getModel(params: GetModelParams): Promise<ModelResponse> {
   }
 
   const models = providerRegistry.models as Record<Model, ProviderModelConfig>
-  const modelEntry = params.provider === 'openai' ? params.modelEntry : undefined
+  const { modelEntry } = params
 
   const useDefault = !modelEntry?.id || !models[modelEntry.id]
 
   const chosenModelId = useDefault ? getDefaultModelForProvider(provider) : modelEntry?.id
-
-  if (provider === 'bedrock') {
-    const hasAwsCredentials = await checkAwsCredentials()
-    const hasAwsBedrockRoleArn = !!process.env.AWS_BEDROCK_ROLE_ARN
-    if (!hasAwsBedrockRoleArn || !hasAwsCredentials) {
-      return { error: new Error('AWS Bedrock credentials not available') }
-    }
-    const bedrock = createRoutedBedrock(params.routingKey)
-    const model = await bedrock(chosenModelId as BedrockModel)
-    const systemProviderOptions = (
-      providerRegistry.models as Record<BedrockModel, ProviderModelConfig>
-    )[chosenModelId as BedrockModel]?.systemProviderOptions
-    return { modelParams: { model }, systemProviderOptions }
-  }
 
   if (provider === 'openai') {
     if (!process.env.OPENAI_API_KEY) {

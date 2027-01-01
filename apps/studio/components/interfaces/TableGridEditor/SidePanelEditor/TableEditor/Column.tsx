@@ -25,7 +25,7 @@ import {
 import { FormItemLayout } from 'ui-patterns/form/FormItemLayout/FormItemLayout'
 
 import { ColumnDefaultValue } from '../ColumnEditor/ColumnDefaultValue'
-import ColumnType from '../ColumnEditor/ColumnType'
+import { ColumnType } from '../ColumnEditor/ColumnType'
 import { ForeignKey } from '../ForeignKeySelector/ForeignKeySelector.types'
 import type { ColumnField } from '../SidePanelEditor.types'
 import { checkIfRelationChanged } from './ForeignKeysManagement/ForeignKeysManagement.utils'

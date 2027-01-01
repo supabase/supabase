@@ -36,7 +36,10 @@ const withFlags = (ui: React.ReactElement) => (
 )
 
 const render = (ui: React.ReactElement) =>
-  customRender(withFlags(ui), { nuqs: { searchParams: '?panel=subscriptionPlan' } })
+  customRender(withFlags(ui), {
+    initialUrl: '/org/stripe-org/billing?panel=subscriptionPlan',
+    routeId: '/_app/org/$slug/billing',
+  })
 
 vi.mock('shared-data/plans', () => ({
   plans: [
@@ -366,7 +369,8 @@ describe('PlanUpdateSidePanel', () => {
     it('reads the previous plan from the URL when the success screen loads fresh', async () => {
       Object.assign(mockSubscriptionPlan, { id: 'team', name: 'Team' })
       customRender(<PlanUpdateSidePanel />, {
-        nuqs: { searchParams: '?panel=planUpgraded&upgradedFrom=free' },
+        initialUrl: '/org/stripe-org/billing?panel=planUpgraded&upgradedFrom=free',
+        routeId: '/_app/org/$slug/billing',
       })
 
       expect(await screen.findByTestId('plan-upgrade-success')).toHaveTextContent('free to team')

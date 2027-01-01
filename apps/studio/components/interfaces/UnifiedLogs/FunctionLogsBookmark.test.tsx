@@ -3,7 +3,6 @@ import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { platformComponents as components } from 'api-types'
 import { mockAnimationsApi } from 'jsdom-testing-mocks'
 import { http, HttpResponse } from 'msw'
-import { useQueryState } from 'nuqs'
 import { useLayoutEffect, useState } from 'react'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { z } from 'zod'
@@ -13,8 +12,11 @@ import {
   EDGE_FUNCTION_LOGS_VIEW,
   getEdgeFunctionLogsScope,
 } from '@/components/interfaces/Functions/EdgeFunctionOverview/EdgeFunctionOverview.utils'
+import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
 import { customRender } from '@/tests/lib/custom-render'
 import { addAPIMock, mswServer, type APIErrorBody } from '@/tests/lib/msw'
+
+const { useQueryState, useSetQueryState } = createQueryHooks()
 
 type AnalyticsResponse = components['schemas']['AnalyticsResponse_Output']
 type ProjectResponse = components['schemas']['ProjectDetailResponse_Output']
@@ -35,14 +37,14 @@ const log = (id: string, message: string) => ({
 })
 
 const BookmarkControls = () => {
-  const [id, setId] = useQueryState('id')
+  const [id, setBookmark] = useQueryState('id')
   return (
     <>
-      <output aria-label="Current bookmark">{id ?? 'none'}</output>
-      <button tabIndex={0} onClick={() => setId('second-log')}>
+      <output aria-label="Current bookmark">{id || 'none'}</output>
+      <button tabIndex={0} onClick={() => void setBookmark('second-log')}>
         Open second bookmark
       </button>
-      <button tabIndex={0} onClick={() => setId(null)}>
+      <button tabIndex={0} onClick={() => void setBookmark(null)}>
         Close bookmark
       </button>
     </>
@@ -50,13 +52,13 @@ const BookmarkControls = () => {
 }
 
 const CloseBookmarkAfterRefresh = () => {
-  const [, setId] = useQueryState('id')
+  const setBookmark = useSetQueryState('id')
   const queryClient = useQueryClient()
   const fetchingQueries = useIsFetching()
   const [shouldClose, setShouldClose] = useState(false)
   useLayoutEffect(() => {
-    if (shouldClose && fetchingQueries === 0) setId(null)
-  }, [shouldClose, fetchingQueries, setId])
+    if (shouldClose && fetchingQueries === 0) void setBookmark(null)
+  }, [shouldClose, fetchingQueries, setBookmark])
   return (
     <button
       tabIndex={0}
@@ -143,10 +145,8 @@ describe('function log bookmarks', () => {
       </>,
       {
         queryClient,
-        nuqs: {
-          hasMemory: true,
-          searchParams: '?id=older-log&filter=level:eq:success&date=1793059200000-1793145600000',
-        },
+        initialUrl:
+          '/project/default/functions/send-email/logs?id=older-log&filter=level:eq:success&date=1793059200000-1793145600000',
       }
     )
 
@@ -211,7 +211,7 @@ describe('function log bookmarks', () => {
           {...EDGE_FUNCTION_LOGS_VIEW}
         />
       </>,
-      { queryClient, nuqs: { hasMemory: true, searchParams: '?id=older-log' } }
+      { queryClient, initialUrl: '/project/default/functions/send-email/logs?id=older-log' }
     )
     expect(
       await screen.findByRole('status', { name: 'Bookmark version 1', hidden: true })
@@ -253,7 +253,7 @@ describe('function log bookmarks', () => {
           {...EDGE_FUNCTION_LOGS_VIEW}
         />
       </>,
-      { nuqs: { hasMemory: true } }
+      { initialUrl: '/project/default/functions/send-email/logs' }
     )
 
     fireEvent.click(await screen.findByText('Recent output 0'))
@@ -300,7 +300,7 @@ describe('function log bookmarks', () => {
           {...EDGE_FUNCTION_LOGS_VIEW}
         />
       </>,
-      { queryClient, nuqs: { hasMemory: true, searchParams: '?id=older-log' } }
+      { queryClient, initialUrl: '/project/default/functions/send-email/logs?id=older-log' }
     )
     if (hasError) {
       expect(await screen.findByText(/Failed to retrieve logs/)).toBeInTheDocument()

@@ -7,12 +7,19 @@ import {
   PageHeaderTitle,
 } from 'ui-patterns/PageHeader'
 import { PageSection } from 'ui-patterns/PageSection'
+import { z } from 'zod'
 
 import { PublicationsList } from '@/components/interfaces/Database/Publications/PublicationsList'
 import { NoPermission } from '@/components/ui/NoPermission'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
+import { searchString } from '@/lib/search-params'
+
+const publicationsSearchSchema = z.object({
+  search: searchString(),
+})
 
 export const Route = createFileRoute('/project/$ref/database/publications/')({
+  validateSearch: publicationsSearchSchema,
   component: DatabasePublications,
   staticData: {
     databaseLayoutTitle: 'Publications',

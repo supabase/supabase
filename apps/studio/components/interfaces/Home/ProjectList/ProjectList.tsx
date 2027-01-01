@@ -1,6 +1,4 @@
-import { useDebounce } from '@uidotdev/usehooks'
 import { LOCAL_STORAGE_KEYS, useParams } from 'common'
-import { parseAsArrayOf, parseAsString, parseAsStringLiteral, useQueryState } from 'nuqs'
 import { useMemo } from 'react'
 import {
   Card,
@@ -20,10 +18,10 @@ import { ProjectCard } from './ProjectCard'
 import {
   getNextProjectListSortForColumn,
   getProjectListAriaSort,
-  PROJECT_LIST_SORT_VALUES,
   toTableHeadSortValue,
 } from './ProjectListSort.utils'
 import { ProjectTableRow } from './ProjectTableRow'
+import { useProjectListFilters } from './useProjectListFilters'
 import { AlertError } from '@/components/ui/AlertError'
 import { NoSearchResults } from '@/components/ui/NoSearchResults'
 import { useGitHubConnectionsQuery } from '@/data/integrations/github-connections-query'
@@ -45,17 +43,7 @@ export const ProjectList = ({ organization: organization_, rewriteHref }: Projec
   const { slug: urlSlug } = useParams()
   const { data: selectedOrganization } = useSelectedOrganizationQuery()
 
-  const [search] = useQueryState('search', parseAsString.withDefault(''))
-  const debouncedSearch = useDebounce(search, 500)
-
-  const [filterStatus, setFilterStatus] = useQueryState(
-    'status',
-    parseAsArrayOf(parseAsString, ',').withDefault([])
-  )
-  const [sort, setSort] = useQueryState(
-    'sort',
-    parseAsStringLiteral(PROJECT_LIST_SORT_VALUES).withDefault('name_asc')
-  )
+  const { search, debouncedSearch, filterStatus, sort, setProjectFilters } = useProjectListFilters()
   const [viewMode] = useLocalStorageQuery(LOCAL_STORAGE_KEYS.PROJECTS_VIEW, 'grid')
 
   const organization = organization_ ?? selectedOrganization
@@ -169,7 +157,7 @@ export const ProjectList = ({ organization: organization_, rewriteHref }: Projec
                     const sortValue = sort.includes('created')
                       ? 'name_asc'
                       : getNextProjectListSortForColumn(sort)
-                    setSort(sortValue)
+                    void setProjectFilters({ sort: sortValue })
                   }}
                   className={cn(noResults && 'text-foreground-muted')}
                 >
@@ -190,7 +178,7 @@ export const ProjectList = ({ organization: organization_, rewriteHref }: Projec
                     const sortValue = sort.includes('name')
                       ? 'created_asc'
                       : getNextProjectListSortForColumn(sort)
-                    setSort(sortValue)
+                    void setProjectFilters({ sort: sortValue })
                   }}
                   className={cn(noResults && 'text-foreground-muted')}
                 >
@@ -212,7 +200,7 @@ export const ProjectList = ({ organization: organization_, rewriteHref }: Projec
                         : `No ${filterStatus[0] === 'INACTIVE' ? 'paused' : 'active'} projects found`
                     }
                     description="Your search for projects with the specified status did not return any results"
-                    onResetFilter={() => setFilterStatus([])}
+                    onResetFilter={() => void setProjectFilters({ status: null })}
                   />
                 </TableCell>
               </TableRow>
@@ -266,7 +254,7 @@ export const ProjectList = ({ organization: organization_, rewriteHref }: Projec
               : `No ${filterStatus[0] === 'INACTIVE' ? 'paused' : 'active'} projects found`
           }
           description="Your search for projects with the specified status did not return any results"
-          onResetFilter={() => setFilterStatus([])}
+          onResetFilter={() => void setProjectFilters({ status: null })}
         />
       ) : noResultsFromSearch ? (
         <NoSearchResults searchString={search} />

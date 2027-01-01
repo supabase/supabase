@@ -52,6 +52,7 @@ import { lazy, Suspense, useCallback, useEffect, type ComponentProps, type React
 import { ErrorBoundary } from 'react-error-boundary'
 import { TooltipProvider } from 'ui'
 import { TimestampInfoProvider } from 'ui-patterns/TimestampInfo'
+import { z } from 'zod'
 
 import { RecoveryReminderController } from '@/components/interfaces/Account/RecoveryReminderController'
 import { AppearanceSettingsProvider } from '@/components/interfaces/App/AppearanceSettingsProvider'
@@ -61,13 +62,13 @@ import { FeaturePreviewContextProvider } from '@/components/interfaces/App/Featu
 import { FeaturePreviewModal } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewModal'
 import { HashScrollController } from '@/components/interfaces/App/HashScrollController'
 import { IndirectTaxDeclarationModal } from '@/components/interfaces/App/IndirectTaxDeclarationModal'
-import { MonacoThemeProvider } from '@/components/interfaces/App/MonacoThemeProvider'
 import { NotFoundPage } from '@/components/interfaces/App/NotFoundPage'
 import { RouteValidationWrapper } from '@/components/interfaces/App/RouteValidationWrapper'
 import { ServerErrorPage } from '@/components/interfaces/App/ServerErrorPage'
 import { ShellFallback } from '@/components/interfaces/App/ShellFallback'
 import { StudioFrameworkProvider } from '@/components/interfaces/App/StudioFrameworkProvider'
 import { MainScrollContainerProvider } from '@/components/layouts/MainScrollContainerContext'
+import { SIDEBAR_KEY_VALUES } from '@/components/layouts/ProjectLayout/LayoutSidebar/LayoutSidebarProvider'
 import { BannerStackProvider } from '@/components/ui/BannerStack/BannerStackProvider'
 import {
   errorBoundaryHandler,
@@ -77,6 +78,7 @@ import { GlobalErrorBoundaryState } from '@/components/ui/ErrorBoundary/GlobalEr
 import { useChunkLoadReload } from '@/components/ui/ErrorBoundary/useChunkLoadReload'
 import { GlobalShortcuts } from '@/components/ui/GlobalShortcuts/GlobalShortcuts'
 import { useCustomContent } from '@/hooks/custom-content/useCustomContent'
+import { useOptionalProjectRef } from '@/hooks/misc/routeParams'
 import { usePageviewMetric } from '@/hooks/misc/usePageviewMetric'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { useSelectedOrganizationCreatedAtQuery } from '@/hooks/misc/useSelectedOrganizationCreatedAt'
@@ -88,11 +90,9 @@ import { configureMonacoLoader } from '@/lib/configure-monaco-loader'
 import { API_URL, BASE_PATH, IS_PLATFORM, useDefaultProvider } from '@/lib/constants'
 import { TimezoneProvider, useTimezone } from '@/lib/datetime'
 import { splitInternalUrl } from '@/lib/internal-url'
-// Custom adapter instead of `nuqs/adapters/tanstack-router` — the stock one
-// injects a trailing slash before the query on every nuqs write (see module).
-import { NuqsAdapter } from '@/lib/nuqs-tanstack-adapter'
 import { isPrerenderedRoute } from '@/lib/prerendered-routes'
 import { ProfileProvider } from '@/lib/profile'
+import { searchBoolean, searchEnum, searchString } from '@/lib/search-params'
 import { Telemetry } from '@/lib/telemetry'
 import { MutationTelemetry } from '@/lib/telemetry/mutation-telemetry'
 import { ToastErrorTracker } from '@/lib/toast-errors'
@@ -116,6 +116,7 @@ const FeatureFlagProviderWithOrgContext = ({
 }: ComponentProps<typeof FeatureFlagProvider>) => {
   const { data: selectedOrganization } = useSelectedOrganizationQuery({ enabled: IS_PLATFORM })
   const { data: organizationCreatedAt } = useSelectedOrganizationCreatedAtQuery()
+  const projectRef = useOptionalProjectRef()
   const cloudProvider = useDefaultProvider()
 
   const getConfigCatFlags = useCallback(
@@ -141,6 +142,7 @@ const FeatureFlagProviderWithOrgContext = ({
       {...props}
       getConfigCatFlags={getConfigCatFlags}
       organizationSlug={selectedOrganization?.slug ?? undefined}
+      projectRef={projectRef}
     >
       {children}
     </FeatureFlagProvider>
@@ -297,7 +299,17 @@ function ErrorBoundaryRoute({ error }: ErrorComponentProps) {
   return <ServerErrorPage />
 }
 
+const rootSearchSchema = z.object({
+  sidebar: searchEnum(SIDEBAR_KEY_VALUES),
+  featurePreviewModal: searchString(),
+  submit_indirect_tax_declaration: searchBoolean(),
+  orgSlug: searchString(),
+  organizationSlug: searchString(),
+  source: searchString(),
+})
+
 export const Route = createRootRouteWithContext<RouterContext>()({
+  validateSearch: rootSearchSchema,
   // Mirrors the redirect rules in `vercel.ts`. Vercel's
   // edge layer already handles these for the platform deploy; this is the
   // self-hosted (Node-server) fallback and the client-side safety net.
@@ -352,53 +364,50 @@ function RootComponent() {
   return (
     <ErrorBoundary FallbackComponent={GlobalErrorBoundaryState} onError={errorBoundaryHandler}>
       <StudioFrameworkProvider>
-        <NuqsAdapter>
-          <AuthProvider>
-            <FeatureFlagProviderWithOrgContext API_URL={API_URL} enabled={IS_PLATFORM}>
-              <ProfileProvider>
-                <TimezoneProvider>
-                  <TimestampInfoTimezoneBridge>
-                    <DynamicTitle />
-                    <TooltipProvider>
-                      <RouteValidationWrapper>
-                        <ThemeProvider>
-                          <DevToolbarProvider apiUrl={API_URL}>
-                            <AiAssistantStateContextProvider>
-                              <CommandProvider>
-                                <BannerStackProvider>
-                                  <FeaturePreviewContextProvider>
-                                    <MainScrollContainerProvider>
-                                      <HashScrollController />
-                                      <RecoveryReminderController href={location.href}>
-                                        {canRenderPage ? <Outlet /> : <ShellFallback />}
-                                      </RecoveryReminderController>
-                                    </MainScrollContainerProvider>
-                                    <GlobalShortcuts />
-                                    <StudioCommandMenu />
-                                    <FeaturePreviewModal />
-                                    <IndirectTaxDeclarationModal />
-                                  </FeaturePreviewContextProvider>
-                                </BannerStackProvider>
-                                <Toaster />
-                                <ToastErrorTracker />
-                                <MutationTelemetry />
-                                <MonacoThemeProvider />
-                                <AppearanceSettingsProvider />
-                              </CommandProvider>
-                            </AiAssistantStateContextProvider>
-                            <DevToolbar extraTabs={devToolbarExtraTabs} />
-                            <DevToolbarTrigger />
-                          </DevToolbarProvider>
-                        </ThemeProvider>
-                      </RouteValidationWrapper>
-                    </TooltipProvider>
-                    <Telemetry />
-                  </TimestampInfoTimezoneBridge>
-                </TimezoneProvider>
-              </ProfileProvider>
-            </FeatureFlagProviderWithOrgContext>
-          </AuthProvider>
-        </NuqsAdapter>
+        <AuthProvider>
+          <FeatureFlagProviderWithOrgContext API_URL={API_URL} enabled={IS_PLATFORM}>
+            <ProfileProvider>
+              <TimezoneProvider>
+                <TimestampInfoTimezoneBridge>
+                  <DynamicTitle />
+                  <TooltipProvider>
+                    <RouteValidationWrapper>
+                      <ThemeProvider>
+                        <DevToolbarProvider apiUrl={API_URL}>
+                          <AiAssistantStateContextProvider>
+                            <CommandProvider>
+                              <BannerStackProvider>
+                                <FeaturePreviewContextProvider>
+                                  <MainScrollContainerProvider>
+                                    <HashScrollController />
+                                    <RecoveryReminderController href={location.href}>
+                                      {canRenderPage ? <Outlet /> : <ShellFallback />}
+                                    </RecoveryReminderController>
+                                  </MainScrollContainerProvider>
+                                  <GlobalShortcuts />
+                                  <StudioCommandMenu />
+                                  <FeaturePreviewModal />
+                                  <IndirectTaxDeclarationModal />
+                                </FeaturePreviewContextProvider>
+                              </BannerStackProvider>
+                              <Toaster />
+                              <ToastErrorTracker />
+                              <MutationTelemetry />
+                              <AppearanceSettingsProvider />
+                            </CommandProvider>
+                          </AiAssistantStateContextProvider>
+                          <DevToolbar extraTabs={devToolbarExtraTabs} />
+                          <DevToolbarTrigger />
+                        </DevToolbarProvider>
+                      </ThemeProvider>
+                    </RouteValidationWrapper>
+                  </TooltipProvider>
+                  <Telemetry />
+                </TimestampInfoTimezoneBridge>
+              </TimezoneProvider>
+            </ProfileProvider>
+          </FeatureFlagProviderWithOrgContext>
+        </AuthProvider>
       </StudioFrameworkProvider>
       <TelemetryTagManager />
     </ErrorBoundary>

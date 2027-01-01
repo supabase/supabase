@@ -19,7 +19,7 @@ import { EMPTY_ARR } from '@/lib/void'
 
 interface FilterPopoverProps<T, ValueType extends keyof T = keyof T> {
   title?: string
-  options: T[]
+  options: readonly T[]
   activeOptions: Array<T[ValueType]>
   valueKey: ValueType
   labelKey: keyof T

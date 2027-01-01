@@ -1,6 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useParams } from 'common'
-import { parseAsString, useQueryState } from 'nuqs'
+import { useParams, useSearch } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 import { SubmitHandler, useForm } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -92,10 +91,13 @@ const buildCommand = (values: CronJobType) => {
 }
 
 export const CreateCronJobSheet = ({ open, selectedCronJob, onClose }: CreateCronJobSheetProps) => {
-  const { childId } = useParams()
+  const childId = useParams({ strict: false, select: (p) => p?.childId })
   const { data: project } = useSelectedProjectQuery()
   const track = useTrack()
-  const [searchQuery] = useQueryState('search', parseAsString.withDefault(''))
+  const searchQuery = useSearch({
+    strict: false,
+    select: (s) => (typeof s.search === 'string' ? s.search : ''),
+  })
   const [isLoadingGetCronJob, setIsLoadingGetCronJob] = useState(false)
 
   const jobId = Number(childId)
@@ -262,14 +264,14 @@ export const CreateCronJobSheet = ({ open, selectedCronJob, onClose }: CreateCro
     // Keep the stored command until a field changes
     const isStoredCommand = isEditing && command === buildCommand(cronJobValues)
     form.setValue('values.snippet', isStoredCommand ? cronJobValues.snippet : command)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
   }, [
     cronType,
     edgeFunctionName,
     endpoint,
     method,
     // for some reason, the httpHeaders are not memoized and cause the useEffect to trigger even when the value is the same
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
     JSON.stringify(httpHeaders),
     httpBody,
     timeoutMs,
@@ -280,7 +282,7 @@ export const CreateCronJobSheet = ({ open, selectedCronJob, onClose }: CreateCro
 
   useEffect(() => {
     if (open && !!pgCronExtension) form.reset(defaultValues)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
   }, [open])
 
   return (

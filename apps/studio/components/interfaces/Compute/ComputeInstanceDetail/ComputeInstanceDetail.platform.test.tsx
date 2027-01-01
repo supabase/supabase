@@ -1,20 +1,16 @@
 import { screen } from '@testing-library/react'
 import { apiV2Components, components, platformComponents } from 'api-types'
 import { HttpResponse } from 'msw'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
 import { ComputeInstanceDetail } from './ComputeInstanceDetail'
+import { Route as ComputeInstanceRoute } from '@/routes/project/$ref/compute/$name'
 import { customRender } from '@/tests/lib/custom-render'
 import { addAPIMock } from '@/tests/lib/msw'
 
 type ComputeInstanceResponse = apiV2Components['schemas']['V2ComputeInstanceResponse_Output']
 type ProjectSettingsResponse = components['schemas']['ProjectSettingsResponse_Output']
 type ProjectDetailResponse = platformComponents['schemas']['ProjectDetailResponse_Output']
-
-vi.mock('common', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('common')>()),
-  useParams: () => ({ ref: 'default', name: 'embed' }),
-}))
 
 const INSTANCE: ComputeInstanceResponse = {
   data: {
@@ -100,7 +96,12 @@ describe('ComputeInstanceDetail', () => {
       },
     })
 
-    customRender(<ComputeInstanceDetail />)
+    customRender(<ComputeInstanceDetail />, {
+      routeId: '/project/$ref/compute/$name',
+      initialUrl: '/project/default/compute/embed',
+      searchValidator: ComputeInstanceRoute.options.validateSearch,
+      searchMiddlewares: ComputeInstanceRoute.options.search?.middlewares,
+    })
 
     expect(await screen.findByText('Loading instance')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Compute' })).toHaveAttribute(
@@ -111,13 +112,20 @@ describe('ComputeInstanceDetail', () => {
     expect(screen.getByRole('heading', { name: 'Container' })).toBeVisible()
     expect(screen.queryByText('embed')).not.toBeInTheDocument()
     expect(screen.queryByText('Base image')).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Overview' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Overview' })).not.toBeInTheDocument()
 
     respond()
 
     expect(await screen.findByRole('heading', { name: 'embed', level: 1 })).toBeVisible()
     expect(screen.queryByText('Loading instance')).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Overview' })).toBeVisible()
+    expect(screen.getByRole('link', { name: 'Overview' })).toHaveAttribute(
+      'href',
+      '/project/default/compute/embed'
+    )
+    expect(screen.getByRole('link', { name: 'Logs' })).toHaveAttribute(
+      'href',
+      '/project/default/compute/embed?tab=logs'
+    )
     expect(screen.getByText('Stale')).toBeVisible()
     expect(screen.getByText('Base image')).toBeVisible()
   })

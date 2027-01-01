@@ -5,6 +5,7 @@ import { HttpResponse } from 'msw'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 
 import { DestinationTypeSelection } from './DestinationTypeSelection'
+import { Route as PipelinesIndexRoute } from '@/routes/project/$ref/database/pipelines/index'
 import { customRender } from '@/tests/lib/custom-render'
 import { addAPIMock } from '@/tests/lib/msw'
 
@@ -39,6 +40,12 @@ vi.mock('@/data/replication/utils', () => ({
   checkReplicationFeatureFlagRetry: () => false,
 }))
 
+const pipelinesRouteOptions = {
+  initialUrl: '/project/default/database/pipelines',
+  routeId: '/project/$ref/database/pipelines/',
+  searchValidator: PipelinesIndexRoute.options.validateSearch,
+}
+
 const addBackgroundMocks = () => {
   addAPIMock({
     method: 'get',
@@ -67,7 +74,7 @@ describe('DestinationTypeSelection', () => {
     mockCreationPreview.mockReturnValue(true)
     mockBigQueryEnabled.mockReturnValue(true)
     mockDucklakeEnabled.mockReturnValue(true)
-    customRender(<DestinationTypeSelection clusterId={undefined} />)
+    customRender(<DestinationTypeSelection clusterId={undefined} />, pipelinesRouteOptions)
     expect(await screen.findByRole('radiogroup', { name: 'Destination type' })).toBeInTheDocument()
     expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
     expect(screen.queryByRole('radio', { name: /Analytics Bucket/ })).not.toBeInTheDocument()
@@ -76,7 +83,7 @@ describe('DestinationTypeSelection', () => {
   })
 
   test('shows placeholder when no type is selected', async () => {
-    customRender(<DestinationTypeSelection clusterId={undefined} />)
+    customRender(<DestinationTypeSelection clusterId={undefined} />, pipelinesRouteOptions)
 
     expect(await screen.findByText('Select a destination type')).toBeInTheDocument()
   })
@@ -87,7 +94,7 @@ describe('DestinationTypeSelection', () => {
     mockSnowflakeEnabled.mockReturnValue(true)
     mockClickHouseEnabled.mockReturnValue(true)
 
-    customRender(<DestinationTypeSelection clusterId={undefined} />)
+    customRender(<DestinationTypeSelection clusterId={undefined} />, pipelinesRouteOptions)
 
     fireEvent.click(await screen.findByRole('combobox'))
 
@@ -101,7 +108,7 @@ describe('DestinationTypeSelection', () => {
   })
 
   test('hides destinations behind disabled feature flags', async () => {
-    customRender(<DestinationTypeSelection clusterId={undefined} />)
+    customRender(<DestinationTypeSelection clusterId={undefined} />, pipelinesRouteOptions)
 
     fireEvent.click(await screen.findByRole('combobox'))
 
@@ -116,7 +123,7 @@ describe('DestinationTypeSelection', () => {
       mockSnowflakeEnabled.mockReturnValue(true)
       mockClickHouseEnabled.mockReturnValue(true)
 
-      customRender(<DestinationTypeSelection clusterId={undefined} />)
+      customRender(<DestinationTypeSelection clusterId={undefined} />, pipelinesRouteOptions)
 
       fireEvent.click(await screen.findByRole('combobox'))
       fireEvent.click(await screen.findByText(destination))
@@ -155,7 +162,8 @@ describe('DestinationTypeSelection', () => {
 
       // ?edit=1 locks the type to the existing destination
       customRender(<DestinationTypeSelection clusterId={undefined} />, {
-        nuqs: { searchParams: { edit: '1' } },
+        ...pipelinesRouteOptions,
+        initialUrl: '/project/default/database/pipelines?edit=1',
       })
 
       expect(await screen.findByRole('combobox')).toBeDisabled()
