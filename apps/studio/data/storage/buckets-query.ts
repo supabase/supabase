@@ -4,9 +4,9 @@ import {
   useInfiniteQuery,
   useQuery,
   useQueryClient,
+  type QueryClient,
 } from '@tanstack/react-query'
 import { components } from 'api-types'
-import { useMemo } from 'react'
 
 import { getBucketNumberEstimate, getBucketNumberEstimateKey } from './buckets-max-size-limit-query'
 import { storageKeys } from './keys'
@@ -174,35 +174,57 @@ export const usePaginatedBucketsQuery = <TData = BucketsWithPaginationData>(
 }
 
 /**
- * Tries to get the bucket info from the cache first. If not found, fetches
- * from remote by name.
+ * Finds a bucket in any cached bucket list for the project. Lists are keyed by their sort, search
+ * and page size, so match on the list prefix rather than one exact key. Returns the most recently
+ * fetched match so callers can seed a single-bucket query without an extra GET.
+ */
+export const getCachedBucket = (
+  queryClient: QueryClient,
+  projectRef?: string,
+  bucketId?: string
+): { bucket: Bucket; updatedAt: number } | undefined => {
+  if (!projectRef || !bucketId) return undefined
+
+  let match: { bucket: Bucket; updatedAt: number } | undefined
+  for (const query of queryClient.getQueryCache().findAll({
+    queryKey: storageKeys.bucketsLists(projectRef),
+  })) {
+    // An invalidated list is known to be out of date (e.g. after an edit or delete) and keeps its
+    // old data if the refetch fails, so it must not stand in for a fresh single-bucket fetch
+    if (query.state.isInvalidated) continue
+
+    // Loading another page advances `dataUpdatedAt` without refetching the earlier pages, so only
+    // the last page's rows are known to be as fresh as that timestamp
+    const pages = (query.state.data as InfiniteData<Bucket[]> | undefined)?.pages
+    const bucket = pages?.at(-1)?.find((b) => b.id === bucketId)
+    if (bucket && (!match || query.state.dataUpdatedAt > match.updatedAt)) {
+      match = { bucket, updatedAt: query.state.dataUpdatedAt }
+    }
+  }
+  return match
+}
+
+/**
+ * Gets the bucket info, seeded from a cached bucket list when there is one. A seed is only served
+ * as-is while it is younger than `staleTime`; an older list is refreshed with a single-bucket GET.
  */
 export const useBucketInfoQueryPreferCached = (bucketId?: string, projectRef?: string) => {
   const queryClient = useQueryClient()
 
-  const cachedBucketInfo = useMemo(() => {
-    if (!bucketId) return undefined
-
-    const bucketsPages = queryClient.getQueryData(storageKeys.bucketsList(projectRef)) as
-      | InfiniteData<Bucket[]>
-      | undefined
-    const buckets = bucketsPages?.pages.flatMap((page) => page) ?? []
-    return buckets.find((b) => b.name === bucketId)
-  }, [bucketId, projectRef, queryClient])
-
-  const shouldFetchBucketInfo = !!bucketId && !cachedBucketInfo
-  const { data: remoteBucketInfo } = useBucketQuery(
+  const { data } = useBucketQuery(
     {
       projectRef,
       bucketId,
     },
     {
-      enabled: shouldFetchBucketInfo,
+      enabled: !!bucketId,
+      initialData: () => getCachedBucket(queryClient, projectRef, bucketId)?.bucket,
+      initialDataUpdatedAt: () => getCachedBucket(queryClient, projectRef, bucketId)?.updatedAt,
     }
   )
 
   if (!bucketId) return undefined
-  return cachedBucketInfo ?? remoteBucketInfo
+  return data
 }
 
 export const shouldRetryBucketsQuery = (failureCount: number, error: unknown) => {
