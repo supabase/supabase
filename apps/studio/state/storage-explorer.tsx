@@ -2076,6 +2076,17 @@ export function createStorageExplorerState({
       const lastSelectedItemId = selectedItemIds[selectedItemIds.length - 1]
       const lastSelectedItemIndex = findIndex(columnItems, { id: lastSelectedItemId })
 
+      // A selection in another column cannot anchor a range in this one.
+      if (lastSelectedItemIndex === -1) {
+        if (toItem.archived !== undefined) return
+        state.setSelectedItems(
+          selectedItemIds.includes(toItem.id)
+            ? state.selectedItems.filter((item) => item.id !== toItem.id)
+            : [...state.selectedItems, { ...toItem, columnIndex }]
+        )
+        return
+      }
+
       // Get the start and end index of the range to select
       const start = Math.min(toItemIndex, lastSelectedItemIndex)
       const end = Math.max(toItemIndex, lastSelectedItemIndex)

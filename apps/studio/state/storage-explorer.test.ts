@@ -382,6 +382,22 @@ describe('selectRangeItems', () => {
     expect(state.selectedItems.map((item) => item.id)).toEqual(['a', 'b', 'c'])
   })
 
+  it('toggles just the clicked file when the last selection is in another column', () => {
+    const items = [makeFile('a'), makeFile('b'), makeFile('c')]
+    const state = createStateWithColumn(items)
+    const other = { ...makeFile('other'), columnIndex: 1 }
+    state.setSelectedItems([other])
+
+    state.selectRangeItems(0, 'a')
+
+    expect(state.selectedItems).toEqual([other, { ...items[0], columnIndex: 0 }])
+
+    state.setSelectedItems([{ ...items[0], columnIndex: 0 }, other])
+    state.selectRangeItems(0, 'a')
+
+    expect(state.selectedItems).toEqual([other])
+  })
+
   it('ignores an id the column does not hold', () => {
     const items = [makeFile('a'), makeFile('b')]
     const state = createStateWithColumn(items)
