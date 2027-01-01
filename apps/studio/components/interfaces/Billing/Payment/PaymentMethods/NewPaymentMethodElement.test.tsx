@@ -57,13 +57,20 @@ function renderCheckout(currentTaxIds = [gst, qst]) {
   }
 }
 
+it('allows removing one of two tax IDs but keeps the last one during business checkout', async () => {
+  const { user, getFormValues } = renderCheckout()
+  await user.click(screen.getByRole('button', { name: 'Remove Canada - CA QST' }))
+  expect(screen.queryByRole('button', { name: /Remove/ })).not.toBeInTheDocument()
+  expect(await getFormValues()).toMatchObject({ taxIds: [gst] })
+})
+
 it('uses the same two IDs for the preview, billing validation and payment', async () => {
   const { getFormValues, submitPayment, onPreview, user } = renderCheckout()
-  const input = screen.getByRole('textbox', { name: 'QST number' })
+  const input = screen.getByRole('textbox', { name: 'Canada - CA QST number' })
   await user.clear(input)
   expect(await submitPayment()).toBeUndefined()
   expect(input).toHaveAccessibleDescription('Enter a valid tax ID.')
-  expect(screen.getByRole('textbox', { name: 'GST/HST number' })).not.toBeInvalid()
+  expect(screen.getByRole('textbox', { name: 'Canada - CA GST/HST number' })).not.toBeInvalid()
   expect(createPaymentMethod).not.toHaveBeenCalled()
   await user.paste(' 1234567890TQ0002 ')
   expect(input).not.toBeInvalid()
@@ -102,16 +109,16 @@ it('adds two tax IDs to a new Canadian business purchase', async () => {
   expect(onPreview).toHaveBeenLastCalledWith({ address, tax_ids: [] })
   await user.click(screen.getByRole('checkbox', { name: /purchasing as a business/i }))
   await user.click(screen.getByRole('combobox'))
-  await user.click(await screen.findByText('GST/HST'))
+  await user.click(await screen.findByText('Canada - CA GST/HST'))
   await user.click(screen.getByRole('button', { name: 'Add another tax ID' }))
-  await user.click(screen.getByRole('textbox', { name: 'GST/HST number' }))
+  await user.click(screen.getByRole('textbox', { name: 'Canada - CA GST/HST number' }))
   await user.paste(gst.value)
   const picker = screen.getByRole('combobox', { name: 'Select tax ID' })
   expect(await getFormValues()).toBeUndefined()
   expect(picker).toHaveAccessibleDescription('Select a tax ID type.')
   await user.click(picker)
-  await user.click(await screen.findByText('QST'))
-  await user.click(screen.getByRole('textbox', { name: 'QST number' }))
+  await user.click(await screen.findByText('Canada - CA QST'))
+  await user.click(screen.getByRole('textbox', { name: 'Canada - CA QST number' }))
   await user.paste(qst.value)
   expect(onPreview).toHaveBeenLastCalledWith({ address, tax_ids: [gst, qst] })
   expect(await getFormValues()).toMatchObject({ address, taxIds: [gst, qst] })

@@ -27,7 +27,7 @@ import {
   normalizeTaxIds,
 } from '@/components/interfaces/Organization/BillingSettings/BillingCustomerData/TaxID.utils'
 import {
-  CheckoutTaxIdSchema,
+  RequiredTaxIdSchema,
   TaxIdFields,
   type TaxIdFormValues,
 } from '@/components/interfaces/Organization/BillingSettings/BillingCustomerData/TaxIdFields'
@@ -112,7 +112,7 @@ export const NewPaymentMethodElement = forwardRef(
     const elements = useElements()
 
     const form = useForm<TaxIdFormValues>({
-      resolver: zodResolver(CheckoutTaxIdSchema),
+      resolver: zodResolver(RequiredTaxIdSchema),
       mode: 'onChange',
       defaultValues: { taxIds: [...(currentTaxIds ?? [])] },
     })
@@ -305,7 +305,13 @@ export const NewPaymentMethodElement = forwardRef(
 
         {showTaxIds && (
           <Form {...form}>
-            <TaxIdFields form={form} addressCountry={addressCountry} required disabled={readOnly} />
+            <TaxIdFields
+              form={form}
+              addressCountry={addressCountry}
+              required
+              showTooltip={false}
+              disabled={readOnly}
+            />
           </Form>
         )}
       </div>

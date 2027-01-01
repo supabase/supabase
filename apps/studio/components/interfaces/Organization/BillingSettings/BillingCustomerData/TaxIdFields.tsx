@@ -46,14 +46,15 @@ function createTaxIdSchema(minIds: 0 | 1) {
 }
 
 export const TaxIdSchema = createTaxIdSchema(0)
-export const CheckoutTaxIdSchema = createTaxIdSchema(1)
+export const RequiredTaxIdSchema = createTaxIdSchema(1)
 export type TaxIdFormValues = z.infer<typeof TaxIdSchema>
 
 interface TaxIdFieldsProps {
   form: UseFormReturn<TaxIdFormValues>
   disabled?: boolean
   required?: boolean
-  addressCountry?: string
+  showTooltip?: boolean
+  addressCountry: string | undefined
 }
 
 export const TaxIdFields = ({
@@ -61,23 +62,30 @@ export const TaxIdFields = ({
   disabled,
   addressCountry,
   required = false,
+  showTooltip = true,
 }: TaxIdFieldsProps) => {
   const { errors } = useFormState({ control: form.control })
   const listError = errors.taxIds?.root?.message ?? errors.taxIds?.message
+
   const { fields, append, remove, update } = useFieldArray({
     control: form.control,
     name: 'taxIds',
   })
+
   const options = TAX_IDS.filter((id) => !addressCountry || id.countryIso2 === addressCountry).sort(
     (a, b) => a.country.localeCompare(b.country)
   )
+
   const canAddAnother = addressCountry === 'CA' && fields.length === 1
+  const canRemove = !required || fields.length > 1
 
   const handleSelect = (option: TaxId, index: number) => {
     const country = getEffectiveTaxCountry(option)
     if (fields[index]?.type === option.type && fields[index]?.country === country) return
-    const row = { type: option.type, country, value: '' }
+
     form.clearErrors(`taxIds.${index}`)
+
+    const row = { type: option.type, country, value: '' }
     if (fields.length === 0) append(row)
     else update(index, row)
   }
@@ -86,7 +94,7 @@ export const TaxIdFields = ({
     <fieldset className="@container min-w-0 space-y-2" disabled={disabled}>
       <legend className="flex items-center gap-2 text-sm leading-normal text-foreground">
         <span>{fields.length > 1 ? 'Business tax IDs' : 'Business tax ID'}</span>
-        {!required && (
+        {showTooltip && (
           <Tooltip>
             <TooltipTrigger asChild>
               <button
@@ -115,10 +123,16 @@ export const TaxIdFields = ({
       )}
       {fields.map((row, index) => {
         const selected = resolveStoredTaxId(row.type, row.country, addressCountry)
-        const label = selected ? formatOption(selected) : row.type
-        const available = options.filter(
-          (option) => !fields.some((other, i) => i !== index && other.type === option.type)
-        )
+        const label = selected ? `${selected.country} - ${selected.name}` : row.type
+
+        const available = options.filter((option) => {
+          const isSelectedElsewhere = fields.some(
+            (other, i) => i !== index && other.type === option.type
+          )
+
+          return !isSelectedElsewhere
+        })
+
         const removeLabel = label ? `Remove ${label}` : 'Remove tax ID'
         return (
           <div
@@ -152,7 +166,7 @@ export const TaxIdFields = ({
                   )}
                 />
               )}
-              {(!required || fields.length > 1) && (
+              {canRemove && (
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <Button
@@ -193,12 +207,6 @@ export const TaxIdFields = ({
   )
 }
 
-function formatOption(option: TaxId) {
-  return option.countryIso2 === 'CA'
-    ? option.name.replace(/^CA /, '')
-    : `${option.country} - ${option.name}`
-}
-
 interface TaxIdPickerProps {
   label?: string
   error?: string
@@ -212,6 +220,7 @@ function TaxIdPicker({ label, error, options, selected, disabled, onSelect }: Ta
   const [open, setOpen] = useState(false)
   const listboxId = useId()
   const errorId = useId()
+
   return (
     <div className="min-w-0">
       <Popover open={open} onOpenChange={setOpen}>
@@ -255,7 +264,7 @@ function TaxIdPicker({ label, error, options, selected, disabled, onSelect }: Ta
                         selected?.name === option.name ? 'opacity-100' : 'opacity-0'
                       )}
                     />
-                    {formatOption(option)}
+                    {option.country} - {option.name}
                   </CommandItem>
                 ))}
               </CommandGroup>
