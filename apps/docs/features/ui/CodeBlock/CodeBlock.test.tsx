@@ -1,17 +1,29 @@
 import { load } from 'cheerio'
+import { PHASE_PRODUCTION_BUILD, PHASE_PRODUCTION_SERVER } from 'next/constants'
 import { type ComponentProps, type PropsWithChildren } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { highlightCode } from 'ui-patterns/CodeBlock/CodeBlock.highlight'
 import { type CodeToken } from 'ui-patterns/CodeBlock/CodeBlockFrame'
 
 import { CodeBlock } from './CodeBlock'
 
-const { twoslasher } = vi.hoisted(() => ({ twoslasher: vi.fn() }))
+const { twoslasher, createTwoslasherAsync, loadTwoslash } = vi.hoisted(() => {
+  const twoslasher = Object.assign(vi.fn(), { close: vi.fn(async () => {}) })
+  const createTwoslasherAsync = vi.fn(() => twoslasher)
+  return {
+    twoslasher,
+    createTwoslasherAsync,
+    loadTwoslash: vi.fn(),
+  }
+})
 
 vi.mock('ui-patterns/CodeBlock/CodeBlock.highlight', () => ({ highlightCode: vi.fn() }))
-vi.mock('twoslash', () => ({ createTwoslasherAsync: () => twoslasher }))
+vi.mock('twoslash', () => {
+  loadTwoslash()
+  return { createTwoslasherAsync }
+})
 vi.mock('./types/lib.deno.d.ts.include', () => ({ default: '' }))
 
 // Keep the real token renderer while isolating unrelated UI imports and tooltip portals.
@@ -37,18 +49,131 @@ function getLines(block: Awaited<ReturnType<typeof CodeBlock>>): Array<Array<Cod
   return block.props.children.props.lines
 }
 
+async function mockHighlight(code: string) {
+  return {
+    tokens: code
+      .split('\n')
+      .map((content) => (content ? [{ content, offset: 0, color: 'var(--code-foreground)' }] : [])),
+  }
+}
+
+// vitest.setup.ts replaces process.env, so vi.stubEnv(name, undefined) and
+// vi.unstubAllEnvs() do not delete NEXT_PHASE once set.
+function readNextPhase() {
+  // oxlint-disable-next-line turbo/no-undeclared-env-vars -- Next sets NEXT_PHASE inside the build.
+  return process.env.NEXT_PHASE
+}
+
+function setNextPhase(phase: string | undefined) {
+  if (phase === undefined) {
+    // oxlint-disable-next-line turbo/no-undeclared-env-vars -- Next sets NEXT_PHASE inside the build.
+    delete process.env.NEXT_PHASE
+  } else {
+    // oxlint-disable-next-line turbo/no-undeclared-env-vars -- Next sets NEXT_PHASE inside the build.
+    process.env.NEXT_PHASE = phase
+  }
+}
+
 describe('code block serialization and rendering', () => {
   const highlight = vi.mocked(highlightCode, { partial: true })
+  const initialNextPhase = readNextPhase()
 
   beforeEach(() => {
-    highlight.mockReset().mockImplementation(async (code) => ({
-      tokens: code
-        .split('\n')
-        .map((content) =>
-          content ? [{ content, offset: 0, color: 'var(--code-foreground)' }] : []
-        ),
-    }))
+    highlight.mockReset().mockImplementation(mockHighlight)
+    loadTwoslash.mockClear()
+    createTwoslasherAsync.mockClear()
+    twoslasher.close.mockClear()
     twoslasher.mockReset().mockImplementation(async (code: string) => ({ code, nodes: [] }))
+  })
+
+  afterEach(() => {
+    vi.unstubAllEnvs()
+    setNextPhase(initialNextPhase)
+    vi.useRealTimers()
+  })
+
+  it.each([
+    { name: 'production server', phase: PHASE_PRODUCTION_SERVER },
+    { name: 'production without a phase', phase: undefined },
+  ])('skips Twoslash on $name and hides setup from rendering and copying', async ({ phase }) => {
+    vi.stubEnv('NODE_ENV', 'production')
+    setNextPhase(phase)
+    vi.resetModules()
+    vi.doMock('twoslash', () => {
+      loadTwoslash()
+      return { createTwoslasherAsync }
+    })
+    const { highlightCode: freshHighlight } =
+      await import('ui-patterns/CodeBlock/CodeBlock.highlight')
+    vi.mocked(freshHighlight, { partial: true }).mockImplementation(mockHighlight)
+    const { CodeBlock: FreshCodeBlock } = await import('./CodeBlock')
+
+    const contents = 'const hidden = 0\n// ---cut---\n\nconst count = 42'
+    const block = await FreshCodeBlock({ contents, lang: 'js' })
+
+    expect(loadTwoslash).not.toHaveBeenCalled()
+    expect(createTwoslasherAsync).not.toHaveBeenCalled()
+    expect(twoslasher).not.toHaveBeenCalled()
+    const $ = load(renderToStaticMarkup(block.props.children))
+    expect($('.code-line-content').text()).toBe('const count = 42')
+    expect(block.props.controls.props.content).toBe('const count = 42')
+  })
+
+  it.each([
+    { env: 'production', phase: PHASE_PRODUCTION_BUILD },
+    { env: 'development', phase: undefined },
+    { env: 'test', phase: undefined },
+  ])('runs Twoslash in $env with phase $phase', async ({ env, phase }) => {
+    vi.stubEnv('NODE_ENV', env)
+    setNextPhase(phase)
+    const contents = 'const count = 42'
+    await CodeBlock({ contents, lang: 'ts' })
+    expect(twoslasher).toHaveBeenCalledWith(contents)
+  })
+
+  it('hides setup from rendering and copying when Twoslash fails', async () => {
+    twoslasher.mockRejectedValueOnce(new Error('Compilation failed'))
+    const contents = 'const hidden = 0\n  // ---cut---\n// @noImplicitAny: false\nconst count = 42'
+    const block = await CodeBlock({ contents, lang: 'typescript' })
+
+    expect(twoslasher).toHaveBeenCalledWith(contents)
+    const $ = load(renderToStaticMarkup(block.props.children))
+    expect($('.code-line-content').text()).toBe('const count = 42')
+    expect(block.props.controls.props.content).toBe('const count = 42')
+  })
+
+  it('falls back to raw code when Twoslash notations are malformed', async () => {
+    twoslasher.mockRejectedValueOnce(new Error('Compilation failed'))
+    highlight.mockResolvedValueOnce({
+      tokens: [
+        [{ content: 'const a = 1', offset: 0, type: 0 }],
+        [{ content: '// ---cut-start---', offset: 12, type: 1 }],
+        [{ content: 'const b = 2', offset: 31, type: 0 }],
+      ],
+    })
+    const contents = 'const a = 1\n// ---cut-start---\nconst b = 2'
+    const block = await CodeBlock({ contents, lang: 'ts' })
+
+    expect(highlight).toHaveBeenCalledWith(contents, 'ts')
+    const $ = load(renderToStaticMarkup(block.props.children))
+    expect(
+      $('.code-line-content')
+        .toArray()
+        .map((element) => $(element).text())
+    ).toEqual(['const a = 1', '// ---cut-start---', 'const b = 2'])
+    expect(block.props.controls.props.content).toBe('const a = 1\nconst b = 2')
+  })
+
+  it('handles a rejected idle close and runs Twoslash again', async () => {
+    vi.useFakeTimers()
+    twoslasher.close.mockRejectedValueOnce(new Error('Close failed'))
+    const props = { contents: 'const count = 42', lang: 'ts' }
+    await CodeBlock(props)
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(twoslasher.close).toHaveBeenCalledOnce()
+
+    await CodeBlock(props)
+    expect(twoslasher).toHaveBeenCalledTimes(2)
   })
 
   it('serializes compact classes and renders numbered, escaped source without inline styles', async () => {

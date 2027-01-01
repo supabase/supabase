@@ -1,5 +1,5 @@
 diff --git a/dist/chunks/tsgo.cjs b/dist/chunks/tsgo.cjs
-index 774dd94feba74080b07f61f962671ff3a4f0e4fa..98b31504faf07b0da9b0e119803897ea21ba751c 100644
+index 774dd94feba74080b07f61f962671ff3a4f0e4fa..4e86736c233f1fac0dda3cca4b0ccea9d04d7699 100644
 --- a/dist/chunks/tsgo.cjs
 +++ b/dist/chunks/tsgo.cjs
 @@ -4,6 +4,7 @@ const node_buffer = require('node:buffer');
@@ -23,7 +23,7 @@ index 774dd94feba74080b07f61f962671ff3a4f0e4fa..98b31504faf07b0da9b0e119803897ea
    const pending = /* @__PURE__ */ new Map();
    let lastId = 0;
    let buffer = node_buffer.Buffer.alloc(0);
-@@ -134,19 +139,77 @@ ${match[2]}`.split(/\n\n(?=\*@[^*\s]+\*(?: — | |$))/);
+@@ -134,19 +139,79 @@ ${match[2]}`.split(/\n\n(?=\*@[^*\s]+\*(?: — | |$))/);
  async function createTsgoSession(packageDirectory, root) {
    const packageRequire = node_module.createRequire(node_path.join(packageDirectory, "package.json"));
    const importFromPackage = (path) => import(node_url.pathToFileURL(path).href);
@@ -34,12 +34,14 @@ index 774dd94feba74080b07f61f962671ff3a4f0e4fa..98b31504faf07b0da9b0e119803897ea
 +      return packageRequire.resolve(unstable);
 +    }
 +  };
++  const asyncPath = resolveSubpath("typescript/async", "typescript/unstable/async");
++  const astPath = resolveSubpath("typescript/ast", "typescript/unstable/ast");
    const [{ default: getExePath }, { API }, { SyntaxKind }] = await Promise.all([
      importFromPackage(node_path.join(packageDirectory, "lib/getExePath.js")),
 -    importFromPackage(packageRequire.resolve("typescript/unstable/async")),
 -    importFromPackage(packageRequire.resolve("typescript/unstable/ast"))
-+    importFromPackage(resolveSubpath("typescript/async", "typescript/unstable/async")),
-+    importFromPackage(resolveSubpath("typescript/ast", "typescript/unstable/ast"))
++    importFromPackage(asyncPath),
++    importFromPackage(astPath)
    ]);
 -  const lsp = createLspConnection(getExePath(), root);
 +  const exePath = getExePath.length > 0 ? getExePath({ fs: node_fs, module: node_module, path: node_path, url: node_url }) : getExePath();
@@ -105,7 +107,7 @@ index 774dd94feba74080b07f61f962671ff3a4f0e4fa..98b31504faf07b0da9b0e119803897ea
          textDocument: {
            hover: { contentFormat: ["markdown"] },
            completion: { completionItem: { tagSupport: { valueSet: [1] } } }
-@@ -157,12 +220,14 @@ async function createTsgoSession(packageDirectory, root) {
+@@ -157,12 +222,14 @@ async function createTsgoSession(packageDirectory, root) {
      api = await API.fromLSPConnection(await lsp.request("custom/initializeAPISession", {}));
    } catch (err) {
      lsp.kill();
@@ -121,7 +123,7 @@ index 774dd94feba74080b07f61f962671ff3a4f0e4fa..98b31504faf07b0da9b0e119803897ea
    async function openProject(tsconfigPath, tsconfig, files) {
      const missingDirectory = files.map((i) => node_path.dirname(i.filepath)).find((i) => !node_fs.existsSync(i));
      if (missingDirectory) {
-@@ -172,26 +237,39 @@ async function createTsgoSession(packageDirectory, root) {
+@@ -172,26 +239,39 @@ async function createTsgoSession(packageDirectory, root) {
          "Create the directory, or move the file to an existing one"
        );
      }
@@ -172,7 +174,7 @@ index 774dd94feba74080b07f61f962671ff3a4f0e4fa..98b31504faf07b0da9b0e119803897ea
      const { program } = project;
      const converters = new Map(files.map((i) => [i.filepath, twoslashProtocol.createPositionConverter(i.content)]));
      return {
-@@ -203,17 +281,17 @@ async function createTsgoSession(packageDirectory, root) {
+@@ -203,17 +283,17 @@ async function createTsgoSession(packageDirectory, root) {
          return diagnostics.filter((i) => i.code >= 5e3 && i.code < 7e3).map((i) => flattenDiagnosticText(i));
        },
        async getIdentifiers(file) {
@@ -193,7 +195,7 @@ index 774dd94feba74080b07f61f962671ff3a4f0e4fa..98b31504faf07b0da9b0e119803897ea
          return (result?.items ?? []).map((item) => {
            const range = item.textEdit && ("range" in item.textEdit ? item.textEdit.range : item.textEdit.replace);
            const start = range && pc.posToIndex(range.start.line, range.start.character);
-@@ -227,9 +305,10 @@ async function createTsgoSession(packageDirectory, root) {
+@@ -227,9 +307,10 @@ async function createTsgoSession(packageDirectory, root) {
          });
        },
        async getDiagnostics(filepath) {
@@ -206,7 +208,7 @@ index 774dd94feba74080b07f61f962671ff3a4f0e4fa..98b31504faf07b0da9b0e119803897ea
          ];
          return diagnostics.map((i) => ({ start: i.pos, length: i.end - i.pos, code: i.code, category: i.category, text: flattenDiagnosticText(i) }));
        },
-@@ -249,6 +328,8 @@ async function createTsgoSession(packageDirectory, root) {
+@@ -249,6 +330,8 @@ async function createTsgoSession(packageDirectory, root) {
          await api.close();
        } finally {
          lsp.kill();
@@ -216,7 +218,7 @@ index 774dd94feba74080b07f61f962671ff3a4f0e4fa..98b31504faf07b0da9b0e119803897ea
      }
    };
 diff --git a/dist/chunks/tsgo.mjs b/dist/chunks/tsgo.mjs
-index b06b10babb0af551e2ade00c3a5666e0618a932c..aebb80e5d77940ff38b1d060ebaa3616f8bff891 100644
+index b06b10babb0af551e2ade00c3a5666e0618a932c..ddf4e7c50973218ccce295d01b6d642b84540c0c 100644
 --- a/dist/chunks/tsgo.mjs
 +++ b/dist/chunks/tsgo.mjs
 @@ -1,15 +1,24 @@
@@ -245,7 +247,7 @@ index b06b10babb0af551e2ade00c3a5666e0618a932c..aebb80e5d77940ff38b1d060ebaa3616
    const pending = /* @__PURE__ */ new Map();
    let lastId = 0;
    let buffer = Buffer.alloc(0);
-@@ -127,19 +136,77 @@ ${match[2]}`.split(/\n\n(?=\*@[^*\s]+\*(?: — | |$))/);
+@@ -127,19 +136,79 @@ ${match[2]}`.split(/\n\n(?=\*@[^*\s]+\*(?: — | |$))/);
  async function createTsgoSession(packageDirectory, root) {
    const packageRequire = createRequire(join(packageDirectory, "package.json"));
    const importFromPackage = (path) => import(pathToFileURL(path).href);
@@ -256,12 +258,14 @@ index b06b10babb0af551e2ade00c3a5666e0618a932c..aebb80e5d77940ff38b1d060ebaa3616
 +      return packageRequire.resolve(unstable);
 +    }
 +  };
++  const asyncPath = resolveSubpath("typescript/async", "typescript/unstable/async");
++  const astPath = resolveSubpath("typescript/ast", "typescript/unstable/ast");
    const [{ default: getExePath }, { API }, { SyntaxKind }] = await Promise.all([
      importFromPackage(join(packageDirectory, "lib/getExePath.js")),
 -    importFromPackage(packageRequire.resolve("typescript/unstable/async")),
 -    importFromPackage(packageRequire.resolve("typescript/unstable/ast"))
-+    importFromPackage(resolveSubpath("typescript/async", "typescript/unstable/async")),
-+    importFromPackage(resolveSubpath("typescript/ast", "typescript/unstable/ast"))
++    importFromPackage(asyncPath),
++    importFromPackage(astPath)
    ]);
 -  const lsp = createLspConnection(getExePath(), root);
 +  const exePath = getExePath.length > 0 ? getExePath({ fs: nodeFs, module: nodeModule, path: nodePath, url: nodeUrl }) : getExePath();
@@ -327,7 +331,7 @@ index b06b10babb0af551e2ade00c3a5666e0618a932c..aebb80e5d77940ff38b1d060ebaa3616
          textDocument: {
            hover: { contentFormat: ["markdown"] },
            completion: { completionItem: { tagSupport: { valueSet: [1] } } }
-@@ -150,12 +217,14 @@ async function createTsgoSession(packageDirectory, root) {
+@@ -150,12 +219,14 @@ async function createTsgoSession(packageDirectory, root) {
      api = await API.fromLSPConnection(await lsp.request("custom/initializeAPISession", {}));
    } catch (err) {
      lsp.kill();
@@ -343,7 +347,7 @@ index b06b10babb0af551e2ade00c3a5666e0618a932c..aebb80e5d77940ff38b1d060ebaa3616
    async function openProject(tsconfigPath, tsconfig, files) {
      const missingDirectory = files.map((i) => dirname(i.filepath)).find((i) => !existsSync(i));
      if (missingDirectory) {
-@@ -165,26 +234,39 @@ async function createTsgoSession(packageDirectory, root) {
+@@ -165,26 +236,39 @@ async function createTsgoSession(packageDirectory, root) {
          "Create the directory, or move the file to an existing one"
        );
      }
@@ -394,7 +398,7 @@ index b06b10babb0af551e2ade00c3a5666e0618a932c..aebb80e5d77940ff38b1d060ebaa3616
      const { program } = project;
      const converters = new Map(files.map((i) => [i.filepath, createPositionConverter(i.content)]));
      return {
-@@ -196,17 +278,17 @@ async function createTsgoSession(packageDirectory, root) {
+@@ -196,17 +280,17 @@ async function createTsgoSession(packageDirectory, root) {
          return diagnostics.filter((i) => i.code >= 5e3 && i.code < 7e3).map((i) => flattenDiagnosticText(i));
        },
        async getIdentifiers(file) {
@@ -415,7 +419,7 @@ index b06b10babb0af551e2ade00c3a5666e0618a932c..aebb80e5d77940ff38b1d060ebaa3616
          return (result?.items ?? []).map((item) => {
            const range = item.textEdit && ("range" in item.textEdit ? item.textEdit.range : item.textEdit.replace);
            const start = range && pc.posToIndex(range.start.line, range.start.character);
-@@ -220,9 +302,10 @@ async function createTsgoSession(packageDirectory, root) {
+@@ -220,9 +304,10 @@ async function createTsgoSession(packageDirectory, root) {
          });
        },
        async getDiagnostics(filepath) {
@@ -428,7 +432,7 @@ index b06b10babb0af551e2ade00c3a5666e0618a932c..aebb80e5d77940ff38b1d060ebaa3616
          ];
          return diagnostics.map((i) => ({ start: i.pos, length: i.end - i.pos, code: i.code, category: i.category, text: flattenDiagnosticText(i) }));
        },
-@@ -242,6 +325,8 @@ async function createTsgoSession(packageDirectory, root) {
+@@ -242,6 +327,8 @@ async function createTsgoSession(packageDirectory, root) {
          await api.close();
        } finally {
          lsp.kill();
