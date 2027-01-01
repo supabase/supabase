@@ -13,22 +13,23 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 
 const email = ref("")
+const password = ref("")
 const error = ref<string | null>(null)
-const success = ref(false)
 const isLoading = ref(false)
 
-const handleForgotPassword = async (e: Event) => {
-  e.preventDefault()
+const handleLogin = async () => {
   const supabase = createClient()
   isLoading.value = true
   error.value = null
 
   try {
-    const { error: supabaseError } = await supabase.auth.resetPasswordForEmail(email.value, {
-      redirectTo: "http://localhost:3000/update-password",
+    const { error: supabaseError } = await supabase.auth.signInWithPassword({
+      email: email.value,
+      password: password.value,
     })
     if (supabaseError) throw supabaseError
-    success.value = true
+    // Update this route to redirect to an authenticated route. The user already has an active session.
+    location.href = "/protected"
   } catch (err: unknown) {
     error.value = err instanceof Error ? err.message : "An error occurred"
   } finally {
@@ -39,27 +40,13 @@ const handleForgotPassword = async (e: Event) => {
 
 <template>
   <div class="flex flex-col gap-6">
-    <Card v-if="success">
+    <Card>
       <CardHeader>
-        <CardTitle class="text-2xl">Check Your Email</CardTitle>
-        <CardDescription>Password reset instructions sent</CardDescription>
+        <CardTitle class="text-2xl">Sign in</CardTitle>
+        <CardDescription>Enter your email below to sign in to your account</CardDescription>
       </CardHeader>
       <CardContent>
-        <p class="text-sm text-muted-foreground">
-          If you registered using your email and password, you will receive a password reset email.
-        </p>
-      </CardContent>
-    </Card>
-
-    <Card v-else>
-      <CardHeader>
-        <CardTitle class="text-2xl">Reset Your Password</CardTitle>
-        <CardDescription>
-          Type in your email and we&apos;ll send you a link to reset your password
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        <form @submit="handleForgotPassword">
+        <form @submit.prevent="handleLogin">
           <div class="flex flex-col gap-6">
             <div class="grid gap-2">
               <Label for="email">Email</Label>
@@ -71,14 +58,31 @@ const handleForgotPassword = async (e: Event) => {
                 v-model="email"
               />
             </div>
+            <div class="grid gap-2">
+              <div class="flex items-center">
+                <Label for="password">Password</Label>
+                <a
+                  href="/forgot-password"
+                  class="ml-auto inline-block text-sm underline-offset-4 hover:underline"
+                >
+                  Forgot your password?
+                </a>
+              </div>
+              <Input
+                id="password"
+                type="password"
+                required
+                v-model="password"
+              />
+            </div>
             <p v-if="error" class="text-sm text-red-500">{{ error }}</p>
             <Button type="submit" class="w-full" :disabled="isLoading">
-              {{ isLoading ? "Sending..." : "Send reset email" }}
+              {{ isLoading ? "Signing in..." : "Sign in" }}
             </Button>
           </div>
           <div class="mt-4 text-center text-sm">
-            Already have an account?
-            <a href="/login" class="underline underline-offset-4">Sign in</a>
+            Don&apos;t have an account?
+            <a href="/sign-up" class="underline underline-offset-4">Sign up</a>
           </div>
         </form>
       </CardContent>
