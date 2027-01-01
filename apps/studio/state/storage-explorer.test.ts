@@ -8,11 +8,12 @@ import {
   STORAGE_ROW_TYPES,
 } from '@/components/interfaces/Storage/Storage.constants'
 import type { StorageItem } from '@/components/interfaces/Storage/Storage.types'
+import { formatFolderItems } from '@/components/interfaces/Storage/StorageExplorer/StorageExplorer.utils'
 import { getQueryClient } from '@/data/query-client'
 import type { StorageObject } from '@/data/storage/bucket-objects-list-mutation'
 import type { Bucket } from '@/data/storage/buckets-query'
 import { storageKeys } from '@/data/storage/keys'
-import { addAPIMock, mswServer } from '@/tests/lib/msw'
+import { addAPIMock, type APIErrorBody, mswServer } from '@/tests/lib/msw'
 
 function makeBucket(id: string): Bucket {
   return {
@@ -58,6 +59,77 @@ function createState(bucket: Bucket, clientEndpoint = '') {
     clientEndpoint,
   })
 }
+
+describe('rename', () => {
+  function stateWithItems(items: StorageItem[]) {
+    const state = createState(makeBucket('bucket-a'))
+    state.columns = [
+      { id: null, name: 'bucket-a', path: '', status: STORAGE_ROW_STATUS.READY, items },
+    ]
+    return state
+  }
+
+  it('keeps the original file ready to retry without changing the conflicting row', async () => {
+    addAPIMock({
+      method: 'post',
+      path: '/platform/storage/:ref/buckets/:id/objects/move',
+      response: () =>
+        HttpResponse.json<APIErrorBody>({ message: 'Already exists' }, { status: 409 }),
+    })
+    const [file] = formatFolderItems(BUCKET_A_LISTING)
+    const existing = { ...file, id: 'existing', name: 'taken.png' }
+    const state = stateWithItems([file, existing])
+
+    await state.renameFile(file, existing.name, 0)
+
+    expect(state.columns[0].items).toEqual([file, existing])
+  })
+
+  it('leaves a same-named folder in another bucket busy when the original listing fails', async () => {
+    addAPIMock({
+      method: 'post',
+      path: '/platform/storage/:ref/buckets/:id/objects/list',
+      response: () => HttpResponse.json<APIErrorBody>({ message: 'Unavailable' }, { status: 503 }),
+    })
+    const [folder] = formatFolderItems(FOLDER_LISTING)
+    const state = stateWithItems([folder])
+    const rename = state.renameFolder({
+      folder: { ...folder, columnIndex: 0 },
+      newName: 'renamed',
+      columnIndex: 0,
+    })
+
+    state.selectedBucket = makeBucket('bucket-b')
+    state.columns = [
+      {
+        ...state.columns[0],
+        name: 'bucket-b',
+        items: [{ ...folder, status: STORAGE_ROW_STATUS.LOADING }],
+      },
+    ]
+    await rename
+
+    expect(state.columns[0].items[0].status).toBe(STORAGE_ROW_STATUS.LOADING)
+  })
+
+  it('keeps the folder ready to retry when listing its contents fails', async () => {
+    addAPIMock({
+      method: 'post',
+      path: '/platform/storage/:ref/buckets/:id/objects/list',
+      response: () => HttpResponse.json<APIErrorBody>({ message: 'Unavailable' }, { status: 503 }),
+    })
+    const [folder] = formatFolderItems(FOLDER_LISTING)
+    const state = stateWithItems([folder])
+
+    await state.renameFolder({
+      folder: { ...folder, columnIndex: 0 },
+      newName: 'renamed',
+      columnIndex: 0,
+    })
+
+    expect(state.columns[0].items).toEqual([folder])
+  })
+})
 
 describe('fetchFoldersByPath', () => {
   beforeEach(() => {
