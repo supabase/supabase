@@ -29,7 +29,7 @@ Edge Functions allow you to build APIs without needing separate functions for ea
 
 <Admonition type="note">
 
-HTML content is not supported. `GET` requests that return `text/html` will be rewritten to `text/plain`. Edge Functions are designed for APIs and data processing, not serving web pages. Use Supabase for your backend API and your favorite frontend framework for HTML.
+Serving HTML requires a custom domain. On the default domain, `GET` requests that return `text/html` are rewritten to `text/plain`. See [Limits](/docs/guides/functions/limits). Edge Functions are designed for APIs and data processing, not serving web pages. Use Supabase for your backend API and your favorite frontend framework for HTML.
 
 </Admonition>
 
