@@ -29,7 +29,6 @@ import {
   useAsyncCheckUserContentPermissions,
 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useLocalStorage } from '@/hooks/misc/useLocalStorage'
-import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { getErrorMessage } from '@/lib/get-error-message'
 import { navigateToUrl } from '@/lib/navigation'
 import { useProfile } from '@/lib/profile'
@@ -40,7 +39,6 @@ export const SQLEditorMenu = () => {
   const navigate = useNavigate()
   const { ref } = useParams()
   const { profile } = useProfile()
-  const { data: project } = useSelectedProjectQuery()
   const snapV2 = useSqlEditorV2StateSnapshot()
   const track = useTrack()
 
@@ -57,13 +55,14 @@ export const SQLEditorMenu = () => {
 
   const debouncedSearch = useDebounce(search, 500)
 
-  const { can: canCreateSQLSnippet } = useAsyncCheckUserContentPermissions(
-    FGA_PERMISSIONS.PROJECT.SNIPPETS_WRITE,
-    {
-      mode: 'create',
-      type: 'sql',
-    }
-  )
+  const {
+    can: canCreateSQLSnippet,
+    isLoading: isLoadingPermissions,
+    isSuccess: isPermissionsSuccess,
+  } = useAsyncCheckUserContentPermissions(FGA_PERMISSIONS.PROJECT.SNIPPETS_WRITE, {
+    mode: 'create',
+    type: 'sql',
+  })
 
   const createNewFolder = () => {
     if (!ref) return console.error('Project ref is required')
@@ -74,8 +73,10 @@ export const SQLEditorMenu = () => {
 
   const handleNewQuery = async (source: SqlSnippetSource = 'database') => {
     if (!ref) return console.error('Project ref is required')
-    if (!project) return console.error('Project is required')
     if (!profile) return console.error('Profile is required')
+    // `can` is false when the check failed (e.g. project details didn't load), which isn't a denial
+    if (!isPermissionsSuccess)
+      return toast.error('Failed to check your permissions to create queries')
     if (!canCreateSQLSnippet) {
       return toast('Your queries will not be saved as you do not have sufficient permissions')
     }
@@ -159,6 +160,7 @@ export const SQLEditorMenu = () => {
                     data-testid="sql-editor-new-query-button"
                     icon={<PlusIcon className="text-foreground" />}
                     className="w-[26px]"
+                    disabled={isLoadingPermissions}
                     aria-label="Create a new query"
                   />
                 </DropdownMenuTrigger>
