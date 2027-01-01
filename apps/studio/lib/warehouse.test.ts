@@ -112,6 +112,12 @@ describe('parseWarehouseCatalogUrl', () => {
     )
   })
 
+  test('decodes a percent-encoded database name', () => {
+    expect(
+      parseWarehouseCatalogUrl('postgres://u:p@host:5432/my%20catalog')?.database
+    ).toBe('my catalog')
+  })
+
   test('returns null for values that are not URLs', () => {
     expect(parseWarehouseCatalogUrl('')).toBeNull()
     expect(parseWarehouseCatalogUrl('not a url')).toBeNull()
@@ -148,6 +154,17 @@ describe('getDuckLakeSetupScript', () => {
 
   test('sets METADATA_SCHEMA explicitly, since DuckLake defaults it to main', () => {
     expect(script).toContain(`METADATA_SCHEMA '${CREDENTIALS.metadata_schema}'`)
+  })
+
+  test('escapes apostrophes in interpolated values', () => {
+    const escaped = getDuckLakeSetupScript({
+      credentials: { ...CREDENTIALS, data_path: "s3://o'brien/" },
+      connection: { ...CONNECTION, database: 'my catalog', user: "o'brien" },
+    })
+
+    expect(escaped).toContain("DATABASE 'my catalog',")
+    expect(escaped).toContain("USER 'o''brien',")
+    expect(escaped).toContain("DATA_PATH 's3://o''brien/',")
   })
 
   test('binds the metadata secret into the DuckLake secret', () => {

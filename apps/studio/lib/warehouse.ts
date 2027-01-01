@@ -66,7 +66,7 @@ export function parseWarehouseCatalogUrl(catalogUrl: string): WarehouseCatalogCo
       host: url.hostname.replace(/^\[|\]$/g, ''),
       ...(hostaddr ? { hostaddr } : {}),
       port: url.port || '5432',
-      database: url.pathname.replace(/^\//, '') || 'postgres',
+      database: decodeURIComponent(url.pathname.replace(/^\//, '')) || 'postgres',
       user: decodeURIComponent(url.username) || 'postgres',
       password: decodeURIComponent(url.password),
     }
@@ -101,10 +101,10 @@ export function getDuckLakeSetupScript({
   return `-- S3 credentials for reading the Warehouse data files
 CREATE OR REPLACE SECRET ducklake_s3 (
   TYPE s3,
-  KEY_ID '${credentials.s3_access_key_id}',
+  KEY_ID ${literal(credentials.s3_access_key_id)},
   SECRET getenv('${DUCKLAKE_S3_SECRET_ENV_VAR}'),
-  REGION '${credentials.s3_region}',
-  ENDPOINT '${credentials.s3_endpoint}',
+  REGION ${literal(credentials.s3_region)},
+  ENDPOINT ${literal(credentials.s3_endpoint)},
   URL_STYLE 'path'
 );
 
@@ -112,9 +112,9 @@ CREATE OR REPLACE SECRET ducklake_s3 (
 CREATE OR REPLACE SECRET ducklake_metadata (
   TYPE postgres,
   HOST ${literal(connection.host)},${connection.hostaddr ? `\n  HOSTADDR ${literal(connection.hostaddr)},` : ''}
-  PORT ${connection.port},
-  DATABASE '${connection.database}',
-  USER '${connection.user}',
+  PORT ${Number(connection.port) || 5432},
+  DATABASE ${literal(connection.database)},
+  USER ${literal(connection.user)},
   PASSWORD getenv('${DUCKLAKE_METADATA_PASSWORD_ENV_VAR}')
 );
 
@@ -122,8 +122,8 @@ CREATE OR REPLACE SECRET ducklake_metadata (
 CREATE OR REPLACE SECRET ducklake_warehouse (
   TYPE ducklake,
   METADATA_PATH '',
-  DATA_PATH '${credentials.data_path}',
-  METADATA_SCHEMA '${credentials.metadata_schema}',
+  DATA_PATH ${literal(credentials.data_path)},
+  METADATA_SCHEMA ${literal(credentials.metadata_schema)},
   METADATA_PARAMETERS MAP {
     'TYPE': 'postgres',
     'SECRET': 'ducklake_metadata'
