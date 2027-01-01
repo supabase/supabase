@@ -13,6 +13,13 @@ export function estimateTokenCount(text: string): number {
   return Math.ceil(text.length / CHARS_PER_TOKEN)
 }
 
+export function truncateToTokenCount(text: string, tokenBudget: number): string {
+  const truncated = text.slice(0, Math.max(0, tokenBudget) * CHARS_PER_TOKEN)
+  const lastCodeUnit = truncated.charCodeAt(truncated.length - 1)
+  // A trailing high surrogate means the cutoff split a UTF-16 pair.
+  return lastCodeUnit >= 0xd800 && lastCodeUnit <= 0xdbff ? truncated.slice(0, -1) : truncated
+}
+
 /**
  * Estimate the tokens for multi-message chat completion requests
  */

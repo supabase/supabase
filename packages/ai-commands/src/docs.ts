@@ -2,8 +2,14 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { codeBlock, oneLine } from 'common-tags'
 import type OpenAI from 'openai'
 
+import { MAX_QUESTION_LENGTH, QUESTION_TOO_LONG } from './docs-limits'
 import { ApplicationError, UserError } from './errors'
-import { estimateTokenCount, getChatRequestTokenCount, getMaxTokenCount } from './tokenizer'
+import {
+  estimateTokenCount,
+  getChatRequestTokenCount,
+  getMaxTokenCount,
+  truncateToTokenCount,
+} from './tokenizer'
 import type { Message } from './types'
 
 interface PageSection {
@@ -48,6 +54,10 @@ export async function clippy(
 
   if (!userMessage) {
     throw new Error("No message with role 'user'")
+  }
+
+  if (userMessage.content.length > MAX_QUESTION_LENGTH) {
+    throw new UserError(QUESTION_TOO_LONG)
   }
 
   // Moderate the content to comply with OpenAI T&C
@@ -96,36 +106,9 @@ export async function clippy(
     throw new ApplicationError('Failed to match page sections', matchError)
   }
 
-  let tokenCount = 0
-  let contextText = ''
-  const sourcesMap = new Map<string, string>() // Map of path to content for deduplication
-  let sourceIndex = 1
-
-  for (let i = 0; i < pageSections.length; i++) {
-    const pageSection = pageSections[i]
-    const content = pageSection.content
-    tokenCount += estimateTokenCount(content)
-
-    if (tokenCount >= 1500) {
-      break
-    }
-
-    const pagePath = options?.useAltSearchIndex
-      ? // @ts-ignore
-        pageSection.page_nimbus.path
-      : pageSection.page.path
-
-    // Include source reference with each section
-    contextText += `[Source ${sourceIndex}: ${pagePath}]\n${content.trim()}\n---\n`
-
-    // Track sources for later reference
-    if (!sourcesMap.has(pagePath)) {
-      sourcesMap.set(pagePath, content)
-      sourceIndex++
-    }
-  }
-
-  const initMessages: OpenAI.Chat.Completions.ChatCompletionMessageParam[] = [
+  const getInitialMessages = (
+    contextText: string
+  ): OpenAI.Chat.Completions.ChatCompletionMessageParam[] => [
     {
       role: 'system',
       content: codeBlock`
@@ -197,10 +180,71 @@ export async function clippy(
   const model = 'gpt-6-luna'
   // Allow room for reasoning and code examples while limiting cost on the public endpoint.
   const maxCompletionTokenCount = 2048
+  const maxContextTokenCount = 1500
+
+  const inputBudget = getMaxTokenCount(model) - maxCompletionTokenCount
+  // Reserve the instructions and the latest question before adding documentation, so removing
+  // earlier messages below can never drop the question the user just asked.
+  const reservedTokenCount = getChatRequestTokenCount(
+    [...getInitialMessages(''), userMessage],
+    model
+  )
+  const contextBudget = Math.max(
+    0,
+    Math.min(maxContextTokenCount, inputBudget - reservedTokenCount)
+  )
+
+  let contextText = ''
+  const sourcesMap = new Map<string, string>() // Map of path to content for deduplication
+  let sourceIndex = 1
+  let contextTokenCount = 0
+  // Highest-ranked section that did not fit whole, used when no section fits at all.
+  let bestOmittedSection: { pagePath: string; content: string } | null = null
+
+  for (let i = 0; i < pageSections.length; i++) {
+    const pageSection = pageSections[i]
+    const content = pageSection.content.trim()
+    const pagePath = options?.useAltSearchIndex
+      ? // @ts-ignore
+        pageSection.page_nimbus.path
+      : pageSection.page.path
+
+    // Include source reference with each section
+    const section = `[Source ${sourceIndex}: ${pagePath}]\n${content}\n---\n`
+    const sectionTokenCount = estimateTokenCount(section)
+
+    if (contextTokenCount + sectionTokenCount > contextBudget) {
+      // Documentation is often larger than the budget, so keep the best match to trim below.
+      bestOmittedSection ??= { pagePath, content }
+      continue
+    }
+
+    contextText += section
+    contextTokenCount += sectionTokenCount
+
+    // Track sources for later reference
+    if (!sourcesMap.has(pagePath)) {
+      sourcesMap.set(pagePath, content)
+      sourceIndex++
+    }
+  }
+
+  // Every section overflowed the budget, so send as much of the best match as fits.
+  if (contextTokenCount === 0 && bestOmittedSection) {
+    const sourceReference = `[Source ${sourceIndex}: ${bestOmittedSection.pagePath}]\n`
+    const truncatedContent = truncateToTokenCount(
+      bestOmittedSection.content,
+      contextBudget - estimateTokenCount(`${sourceReference}\n---\n`)
+    )
+
+    if (truncatedContent) {
+      contextText = `${sourceReference}${truncatedContent}\n---\n`
+    }
+  }
 
   const completionMessages: OpenAI.Chat.Completions.ChatCompletionMessageParam[] = capMessages(
-    initMessages,
-    contextMessages,
+    getInitialMessages(contextText),
+    contextMessages.slice(0, contextMessages.lastIndexOf(userMessage) + 1),
     maxCompletionTokenCount,
     model
   )
@@ -249,12 +293,17 @@ function capMessages(
     getChatRequestTokenCount([...initMessages, ...cappedContextMessages], model) +
     maxCompletionTokenCount
 
-  // Remove earlier context messages until we fit
-  while (tokenCount >= maxTotalTokenCount) {
+  // Remove earlier context messages until we fit. The last message is the latest question,
+  // so it is never removed.
+  while (tokenCount > maxTotalTokenCount && cappedContextMessages.length > 1) {
     cappedContextMessages.shift()
     tokenCount =
       getChatRequestTokenCount([...initMessages, ...cappedContextMessages], model) +
       maxCompletionTokenCount
+  }
+
+  if (tokenCount > maxTotalTokenCount) {
+    throw new UserError(QUESTION_TOO_LONG)
   }
 
   return [...initMessages, ...cappedContextMessages]

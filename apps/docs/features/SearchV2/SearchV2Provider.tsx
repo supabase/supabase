@@ -1,5 +1,6 @@
 'use client'
 
+import { MAX_QUESTION_LENGTH } from 'ai-commands/src/docs-limits'
 import type {
   DocsSearchV2AskAiClosedEvent,
   DocsSearchV2AskAiOpenedEvent,
@@ -84,7 +85,7 @@ export function SearchV2Provider({ children }: SearchV2ProviderProps) {
     if (!isAskAiOpen) {
       sendTelemetryEvent({ action: 'docs_search_v2_ask_ai_opened', properties: { triggerType } })
     }
-    if (question) {
+    if (question && question.trim().length <= MAX_QUESTION_LENGTH) {
       sendTelemetryEvent({
         action: 'docs_search_v2_ask_ai_question_submitted',
         properties: {

@@ -1,5 +1,6 @@
 'use client'
 
+import { MAX_QUESTION_LENGTH } from 'ai-commands/src/docs-limits'
 import type { DocsSearchV2AskAiQuestionSubmittedEvent } from 'common/telemetry-constants'
 import { SearchInputRow, type SearchDialogProps } from 'docs-search/components'
 import { FileText } from 'lucide-react'
@@ -8,6 +9,7 @@ import Link from 'next/link'
 import {
   useCallback,
   useEffect,
+  useId,
   useRef,
   useState,
   type ChangeEvent,
@@ -55,7 +57,11 @@ export const ASK_AI_DIALOG_LABELS: SearchDialogProps['labels'] = {
 }
 
 export function AskAiPanel({ initialQuestion }: AskAiPanelProps) {
-  const [question, setQuestion] = useState('')
+  const [question, setQuestion] = useState(
+    initialQuestion.trim().length > MAX_QUESTION_LENGTH ? initialQuestion : ''
+  )
+  const lengthErrorId = useId()
+  const isTooLong = question.trim().length > MAX_QUESTION_LENGTH
   const [isLoading, setIsLoading] = useState(false)
   const sendTelemetryEvent = useSendTelemetryEvent()
   // the question that search sent is the first one, and every later question is typed
@@ -86,7 +92,7 @@ export function AskAiPanel({ initialQuestion }: AskAiPanelProps) {
   // exception: asks the question that search sent on mount. the dialog unmounts this panel
   // on close, so the cleanup closes the answer stream
   useEffect(() => {
-    if (initialQuestion) submit(initialQuestion)
+    if (initialQuestion && !isTooLong) submit(initialQuestion)
     return reset
     // oxlint-disable-next-line react/exhaustive-deps
   }, [])
@@ -94,7 +100,7 @@ export function AskAiPanel({ initialQuestion }: AskAiPanelProps) {
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     const trimmedQuestion = question.trim()
-    if (!trimmedQuestion || isBusy) return
+    if (!trimmedQuestion || isBusy || isTooLong) return
     questionSourceRef.current = 'typed'
     submit(trimmedQuestion)
     sendTelemetryEvent({
@@ -196,6 +202,8 @@ export function AskAiPanel({ initialQuestion }: AskAiPanelProps) {
               data-lpignore="true" // LastPass
               data-form-type="other" // Dashlane
               data-bwignore // Bitwarden
+              aria-invalid={isTooLong}
+              aria-describedby={isTooLong ? lengthErrorId : undefined}
               value={question}
               onChange={handleQuestionChange}
               onKeyDown={handleKeyDown}
@@ -214,6 +222,16 @@ export function AskAiPanel({ initialQuestion }: AskAiPanelProps) {
             ) : null}
           </span>
         </SearchInputRow>
+        {isTooLong && (
+          <p
+            id={lengthErrorId}
+            role="alert"
+            className="px-3 pb-2 text-search-dialog text-destructive"
+          >
+            Shorten your question to {MAX_QUESTION_LENGTH.toLocaleString('en-US')} characters or
+            fewer.
+          </p>
+        )}
       </form>
     </section>
   )
