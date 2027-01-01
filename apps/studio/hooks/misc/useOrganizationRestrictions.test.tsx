@@ -1,14 +1,12 @@
-import { RouterContextProvider } from '@tanstack/react-router'
 import { waitFor } from '@testing-library/react'
 import { platformComponents as components } from 'api-types'
 import { HttpResponse } from 'msw'
-import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, test, vi } from 'vitest'
 
 import { useOrganizationRestrictions } from './useOrganizationRestrictions'
 import { RESTRICTION_MESSAGES } from '@/components/interfaces/Organization/restriction.constants'
 import { createMockOrganizationResponse } from '@/tests/helpers'
-import { createTestRouter, customRenderHook } from '@/tests/lib/custom-render'
+import { customRenderHook } from '@/tests/lib/custom-render'
 import { addAPIMock } from '@/tests/lib/msw'
 import { createMockProfileContext } from '@/tests/lib/profile-helpers'
 
@@ -31,11 +29,14 @@ const ORGANIZATIONS = [
   createMockOrganizationResponse({ id: 3, name: 'Acme', slug: 'acme' }),
 ]
 
-const mockEndpoints = (overdueInvoices: OverdueInvoiceCount[]) => {
+const mockEndpoints = (
+  overdueInvoices: OverdueInvoiceCount[],
+  organizations: OrganizationResponse[]
+) => {
   addAPIMock({
     method: 'get',
     path: '/platform/organizations',
-    response: () => HttpResponse.json<OrganizationResponse[]>(ORGANIZATIONS),
+    response: () => HttpResponse.json<OrganizationResponse[]>(organizations),
   })
   addAPIMock({
     method: 'get',
@@ -44,8 +45,11 @@ const mockEndpoints = (overdueInvoices: OverdueInvoiceCount[]) => {
   })
 }
 
-const renderWarnings = async (overdueInvoices: OverdueInvoiceCount[]) => {
-  mockEndpoints(overdueInvoices)
+const renderWarnings = async (
+  overdueInvoices: OverdueInvoiceCount[],
+  mine: Partial<OrganizationResponse> = {}
+) => {
+  mockEndpoints(overdueInvoices, [{ ...ORGANIZATIONS[0], ...mine }, ...ORGANIZATIONS.slice(1)])
   const { result } = customRenderHook(() => useOrganizationRestrictions(), {
     profileContext: createMockProfileContext(),
   })
@@ -54,28 +58,51 @@ const renderWarnings = async (overdueInvoices: OverdueInvoiceCount[]) => {
   return result
 }
 
-const testRouter = createTestRouter()
+type Result = Awaited<ReturnType<typeof renderWarnings>>
 
-const otherOrgsWarningMarkup = (result: {
-  current: ReturnType<typeof useOrganizationRestrictions>
-}) => {
-  const warning = result.current.warnings.find(
-    (w) => w.title === RESTRICTION_MESSAGES.OVERDUE_INVOICES_FROM_OTHER_ORGS.title
+const getTitles = (result: Result) => result.current.warnings.map(({ title }) => title)
+
+const getOtherOrgsWarning = (result: Result) =>
+  result.current.warnings.find(
+    ({ title }) => title === RESTRICTION_MESSAGES.OVERDUE_INVOICES_FROM_OTHER_ORGS.title
   )
-  return warning
-    ? renderToStaticMarkup(
-        <RouterContextProvider router={testRouter}>{warning.description}</RouterContextProvider>
-      )
-    : undefined
-}
+
+describe('useOrganizationRestrictions: order', () => {
+  test.each([
+    { status: 'grace_period' as const, title: RESTRICTION_MESSAGES.GRACE_PERIOD.title },
+    { status: 'grace_period_over' as const, title: RESTRICTION_MESSAGES.GRACE_PERIOD_OVER.title },
+  ])('ranks $status before the overdue invoices', async ({ status, title }) => {
+    const result = await renderWarnings(
+      [
+        { organization_id: 2, overdue_invoice_count: 1 },
+        { organization_id: 1, overdue_invoice_count: 1 },
+      ],
+      { restriction_status: status }
+    )
+
+    await waitFor(() =>
+      expect(getTitles(result)).toEqual([
+        title,
+        RESTRICTION_MESSAGES.OVERDUE_INVOICES.title,
+        RESTRICTION_MESSAGES.OVERDUE_INVOICES_FROM_OTHER_ORGS.title,
+      ])
+    )
+  })
+})
 
 describe('useOrganizationRestrictions: overdue invoices in other organizations', () => {
   test('names the other organization with overdue invoices', async () => {
     const result = await renderWarnings([{ organization_id: 2, overdue_invoice_count: 1 }])
 
-    await waitFor(() => expect(otherOrgsWarningMarkup(result)).toContain('Zeta'))
-    expect(otherOrgsWarningMarkup(result)).toContain('href="/org/zeta/billing#invoices"')
-    expect(otherOrgsWarningMarkup(result)).not.toContain('other')
+    await waitFor(() => expect(getOtherOrgsWarning(result)?.description).toContain('Zeta'))
+    expect(getOtherOrgsWarning(result)?.action.href).toBe('/org/zeta/billing#invoices')
+    expect(getOtherOrgsWarning(result)?.description).not.toContain('other')
+  })
+
+  test('links to the organizations list when the other organization is not in it', async () => {
+    const result = await renderWarnings([{ organization_id: 99, overdue_invoice_count: 1 }])
+
+    await waitFor(() => expect(getOtherOrgsWarning(result)?.action.href).toBe('/organizations'))
   })
 
   test('names the first organization alphabetically and counts the rest', async () => {
@@ -84,9 +111,9 @@ describe('useOrganizationRestrictions: overdue invoices in other organizations',
       { organization_id: 3, overdue_invoice_count: 1 },
     ])
 
-    await waitFor(() => expect(otherOrgsWarningMarkup(result)).toContain('Acme'))
-    expect(otherOrgsWarningMarkup(result)).toContain('and 1 other')
-    expect(otherOrgsWarningMarkup(result)).not.toContain('Zeta')
+    await waitFor(() => expect(getOtherOrgsWarning(result)?.description).toContain('Acme'))
+    expect(getOtherOrgsWarning(result)?.description).toContain('and 1 other')
+    expect(getOtherOrgsWarning(result)?.description).not.toContain('Zeta')
   })
 
   test('counts an organization once however many invoices it has overdue', async () => {
@@ -95,8 +122,8 @@ describe('useOrganizationRestrictions: overdue invoices in other organizations',
       { organization_id: 3, overdue_invoice_count: 1 },
     ])
 
-    await waitFor(() => expect(otherOrgsWarningMarkup(result)).toContain('Acme'))
-    expect(otherOrgsWarningMarkup(result)).not.toContain('other')
+    await waitFor(() => expect(getOtherOrgsWarning(result)?.description).toContain('Acme'))
+    expect(getOtherOrgsWarning(result)?.description).not.toContain('other')
   })
 
   test('does not list the current organization as an other organization', async () => {
@@ -105,23 +132,19 @@ describe('useOrganizationRestrictions: overdue invoices in other organizations',
       { organization_id: 2, overdue_invoice_count: 1 },
     ])
 
-    await waitFor(() => expect(otherOrgsWarningMarkup(result)).toContain('Zeta'))
-    expect(otherOrgsWarningMarkup(result)).not.toContain('Mine')
-    expect(otherOrgsWarningMarkup(result)).not.toContain('other')
+    await waitFor(() => expect(getOtherOrgsWarning(result)?.description).toContain('Zeta'))
+    expect(getOtherOrgsWarning(result)?.description).not.toContain('Mine')
+    expect(getOtherOrgsWarning(result)?.description).not.toContain('other')
     // The current organization's own overdue invoices get their own banner
-    expect(result.current.warnings.map((w) => w.title)).toContain(
-      RESTRICTION_MESSAGES.OVERDUE_INVOICES.title
-    )
+    expect(getTitles(result)).toContain(RESTRICTION_MESSAGES.OVERDUE_INVOICES.title)
   })
 
   test('shows no other-organizations banner when only the current organization is overdue', async () => {
     const result = await renderWarnings([{ organization_id: 1, overdue_invoice_count: 1 }])
 
     await waitFor(() =>
-      expect(result.current.warnings.map((w) => w.title)).toContain(
-        RESTRICTION_MESSAGES.OVERDUE_INVOICES.title
-      )
+      expect(getTitles(result)).toContain(RESTRICTION_MESSAGES.OVERDUE_INVOICES.title)
     )
-    expect(otherOrgsWarningMarkup(result)).toBeUndefined()
+    expect(getOtherOrgsWarning(result)).toBeUndefined()
   })
 })

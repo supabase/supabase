@@ -64,7 +64,7 @@ export function AppLayoutDropdownWithPopover({
 }: AppLayoutDropdownWithPopoverProps) {
   return (
     <Popover open={open} onOpenChange={onOpenChange} modal={false}>
-      <div className="flex items-center shrink-0">
+      <div className="flex items-center shrink-0 xl:shrink">
         <DynamicLink href={linkHref} className={linkClassName}>
           {linkContent}
         </DynamicLink>
