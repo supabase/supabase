@@ -147,6 +147,12 @@ describe('formatBytes', () => {
 
     expect(result).toEqual('1 MB')
   })
+
+  it('should format fractional values below one byte in bytes', () => {
+    const result = formatBytes(0.5)
+
+    expect(result).toEqual('0.5 bytes')
+  })
 })
 
 describe('snakeToCamel', () => {

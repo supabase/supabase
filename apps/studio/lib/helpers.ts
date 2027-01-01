@@ -125,7 +125,10 @@ export const formatBytes = (
   const isNegative = bytes < 0
   const absBytes = Math.abs(bytes)
 
-  const i = size !== undefined ? sizes.indexOf(size) : Math.floor(Math.log(absBytes) / Math.log(k))
+  const i =
+    size !== undefined
+      ? sizes.indexOf(size)
+      : Math.max(0, Math.floor(Math.log(absBytes) / Math.log(k)))
   const formattedValue = parseFloat((absBytes / Math.pow(k, i)).toFixed(dm)) + ' ' + sizes[i]
 
   return isNegative ? '-' + formattedValue : formattedValue
