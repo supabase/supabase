@@ -41,7 +41,7 @@ import { useTrack } from '@/lib/telemetry/track'
 
 // ReactFlow is scaling everything by the factor of 2
 export const TABLE_NODE_WIDTH = 320
-export const TABLE_NODE_ROW_HEIGHT = 40
+export const TABLE_NODE_ROW_HEIGHT = 44
 
 type TableNodeOwnProps = NodeProps<Node<TableNodeData>> & { placeholder?: boolean }
 
@@ -62,7 +62,7 @@ const TableNodeComponent = ({
   )
   const navigate = useNavigate()
   const track = useTrack()
-  const itemHeight = 'h-[22px]'
+  const rowStyle = { height: TABLE_NODE_ROW_HEIGHT / 2 }
 
   const hasEdgesSelected =
     schemaGraphContext.selectedEdge?.source === id || schemaGraphContext.selectedEdge?.target === id
@@ -95,10 +95,8 @@ const TableNodeComponent = ({
           style={{ width: TABLE_NODE_WIDTH / 2 }}
         >
           <header
-            className={cn(
-              'text-[0.55rem] pl-2 pr-1 bg-alternative flex gap-2 items-center justify-between',
-              itemHeight
-            )}
+            className="text-[0.55rem] pl-2 pr-1 bg-alternative flex gap-2 items-center justify-between"
+            style={rowStyle}
           >
             <div className="min-w-0 flex shrink gap-x-1 items-center">
               <Table2Icon strokeWidth={1} size={12} className="text-light" />
@@ -253,9 +251,9 @@ const TableNodeComponent = ({
                 'border-t-[0.5px]',
                 'hover:bg-scale-500 transition cursor-default',
                 'group',
-                'pr-1',
-                itemHeight
+                'pr-1'
               )}
+              style={rowStyle}
               data-testid={`${data.name}/${column.name}`}
               key={column.id}
             >
