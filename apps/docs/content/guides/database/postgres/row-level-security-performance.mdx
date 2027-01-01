@@ -149,6 +149,36 @@ If the list exceeds 1000 items, a different approach may be needed, or you may n
 
 </Admonition>
 
+## Why indexes on searched columns are skipped
+
+Even with an index on the column you search, Postgres may still apply your RLS policy first and skip that index. This happens when your query filter uses an operator or function that isn't marked `leakproof`.
+
+To prevent information from hidden rows leaking through errors or side channels, Postgres only pushes a filter before an RLS policy when its underlying function has `proleakproof = true` in `pg_proc`. Standard equality operators (such as `=`) are usually leakproof, while many search operators—including `ilike`, full-text search (`@@`), and `jsonb` containment (`@>`)—are not.
+
+To check whether the backing functions are leakproof, run the following SQL using the [SQL Editor](/dashboard/project/_/sql) in the Supabase Dashboard or with `psql` over a direct connection. To connect with `psql`, see [Direct connection](/docs/guides/database/connecting-to-postgres#direct-connection).
+
+```sql
+select oid::regprocedure, proleakproof
+from pg_proc
+where oid in (
+  'pg_catalog.texticlike(text, text)'::regprocedure,
+  'pg_catalog.ts_match_vq(tsvector, tsquery)'::regprocedure,
+  'pg_catalog.jsonb_contains(jsonb, jsonb)'::regprocedure
+);
+```
+
+If an index on your searched column is skipped under RLS, consider these options:
+
+- **Index the policy filter column.** Postgres can apply the policy through that index first and then evaluate the non-leakproof search filter on the matching rows.
+- **Filter on a leakproof condition too.** Adding an indexed equality filter (such as `user_id` or `tenant_id`) narrows the rows before the search operator runs.
+- **Evaluate authorization and search together in a `security definer` function** only when you need explicit control over execution order. Note that the [`security definer` helper pattern](/docs/guides/database/postgres/row-level-security#use-security-definer-functions) calls the helper _inside_ an RLS policy, which still leaves the policy as a security qual on the table and doesn't allow an outer non-leakproof filter to use its index. A `security definer` function only bypasses RLS if its owner has `BYPASSRLS` (or owns the table without `FORCE ROW LEVEL SECURITY`).
+
+<Admonition type="caution">
+
+Marking a function `leakproof` can expose data from unauthorized rows through errors or side effects. Avoid marking built-in or custom wrapper functions as `leakproof` unless you've verified they can't leak hidden row data. Marking any function `leakproof`—built-in or custom—requires Postgres superuser access, which is typically unavailable on managed Postgres.
+
+</Admonition>
+
 ## More resources
 
 - [Row Level Security](/docs/guides/database/postgres/row-level-security)
