@@ -40,11 +40,7 @@ The documentation embeddings generation system processes various documentation s
    - **CLI References** - Command-line interface documentation
    - Processes YAML/JSON specs and matches with common sections
 
-3. **GitHub Discussions** (`apps/docs/scripts/search/sources/github-discussion.ts`)
-   - Fetches troubleshooting discussions from GitHub using GraphQL API
-   - Uses GitHub App authentication for access
-
-4. **Partner Integrations** (`apps/docs/scripts/search/sources/partner-integrations.ts`)
+3. **Partner Integrations** (`apps/docs/scripts/search/sources/partner-integrations.ts`)
    - Fetches approved partner integration documentation from Supabase database
    - Technology integrations only (excludes agencies)
 
@@ -72,6 +68,7 @@ The documentation embeddings generation system processes various documentation s
   agents.
 - [`graphql-endpoint.md`](./graphql-endpoint.md) — the `searchDocs` query
   that reads these embeddings.
-- [`build-pipeline.md`](./build-pipeline.md) — embeddings are generated
-  offline (`pnpm run embeddings`, run by `.github/workflows/search.yml`),
-  not as part of the site build.
+- [`build-pipeline.md`](./build-pipeline.md) — run `pnpm --filter docs run embeddings`
+  to generate embeddings separately from the site build. The search v2 ingestion
+  workflow (`.github/workflows/docs-search-v2-ingest.yml`) runs
+  `pnpm run ingest:search_v2` from `apps/docs`.
