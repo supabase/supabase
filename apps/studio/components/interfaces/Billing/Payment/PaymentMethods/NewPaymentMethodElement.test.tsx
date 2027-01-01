@@ -49,34 +49,42 @@ function renderCheckout(currentTaxIds = [gst, qst]) {
     />
   )
   setAddress()
-  return { ref, onPreview, user: userEvent.setup() }
+  return {
+    onPreview,
+    user: userEvent.setup(),
+    getFormValues: () => act(async () => ref.current?.getFormValues()),
+    submitPayment: () => act(async () => ref.current?.createPaymentMethod()),
+  }
 }
 
 it('uses the same two IDs for the preview, billing validation and payment', async () => {
-  const { ref, onPreview, user } = renderCheckout()
+  const { getFormValues, submitPayment, onPreview, user } = renderCheckout()
   const input = screen.getByRole('textbox', { name: 'QST number' })
   await user.clear(input)
-  expect(await ref.current?.createPaymentMethod()).toBeUndefined()
+  expect(await submitPayment()).toBeUndefined()
+  expect(input).toHaveAccessibleDescription('Enter a valid tax ID.')
+  expect(screen.getByRole('textbox', { name: 'GST/HST number' })).not.toBeInvalid()
   expect(createPaymentMethod).not.toHaveBeenCalled()
   await user.paste(' 1234567890TQ0002 ')
+  expect(input).not.toBeInvalid()
   const taxIds = [gst, { ...qst, value: '1234567890TQ0002' }]
   expect(onPreview).toHaveBeenLastCalledWith({ address, tax_ids: taxIds })
-  expect(await ref.current?.getFormValues()).toMatchObject({ address, taxIds })
-  expect(await ref.current?.createPaymentMethod()).toMatchObject({ address, taxIds })
+  expect(await getFormValues()).toMatchObject({ address, taxIds })
+  expect(await submitPayment()).toMatchObject({ address, taxIds })
 })
 
 it('clears both IDs when opting out of a business purchase and restores them when rechecked', async () => {
-  const { ref, onPreview, user } = renderCheckout()
+  const { getFormValues, onPreview, user } = renderCheckout()
   const checkbox = screen.getByRole('checkbox', { name: /purchasing as a business/i })
   await user.click(checkbox)
   expect(onPreview).toHaveBeenLastCalledWith({ address, tax_ids: [] })
-  expect(await ref.current?.getFormValues()).toMatchObject({ taxIds: [] })
+  expect(await getFormValues()).toMatchObject({ taxIds: [] })
   await user.click(checkbox)
-  expect(await ref.current?.getFormValues()).toMatchObject({ taxIds: [gst, qst] })
+  expect(await getFormValues()).toMatchObject({ taxIds: [gst, qst] })
 })
 
 it('drops the old IDs on a country change and waits for a complete address before previewing', async () => {
-  const { ref, onPreview, user } = renderCheckout()
+  const { getFormValues, onPreview, user } = renderCheckout()
   const austria = { country: 'AT', line1: '1 Main St' }
   setAddress(austria, false)
   expect(onPreview).toHaveBeenLastCalledWith(undefined)
@@ -86,11 +94,11 @@ it('drops the old IDs on a country change and waits for a complete address befor
   await user.paste('12345678')
   const taxIds = [{ country: 'AT', type: 'eu_vat', value: 'ATU12345678' }]
   expect(onPreview).toHaveBeenLastCalledWith({ address: austria, tax_ids: taxIds })
-  expect(await ref.current?.getFormValues()).toMatchObject({ address: austria, taxIds })
+  expect(await getFormValues()).toMatchObject({ address: austria, taxIds })
 })
 
 it('adds two tax IDs to a new Canadian business purchase', async () => {
-  const { ref, onPreview, user } = renderCheckout([])
+  const { getFormValues, onPreview, user } = renderCheckout([])
   expect(onPreview).toHaveBeenLastCalledWith({ address, tax_ids: [] })
   await user.click(screen.getByRole('checkbox', { name: /purchasing as a business/i }))
   await user.click(screen.getByRole('combobox'))
@@ -98,10 +106,13 @@ it('adds two tax IDs to a new Canadian business purchase', async () => {
   await user.click(screen.getByRole('textbox', { name: 'GST/HST number' }))
   await user.paste(gst.value)
   await user.click(screen.getByRole('button', { name: 'Add another tax ID' }))
-  await user.click(screen.getByRole('combobox', { name: 'Select tax ID' }))
+  const picker = screen.getByRole('combobox', { name: 'Select tax ID' })
+  expect(await getFormValues()).toBeUndefined()
+  expect(picker).toHaveAccessibleDescription('Select a tax ID type.')
+  await user.click(picker)
   await user.click(await screen.findByText('QST'))
   await user.click(screen.getByRole('textbox', { name: 'QST number' }))
   await user.paste(qst.value)
   expect(onPreview).toHaveBeenLastCalledWith({ address, tax_ids: [gst, qst] })
-  expect(await ref.current?.getFormValues()).toMatchObject({ address, taxIds: [gst, qst] })
+  expect(await getFormValues()).toMatchObject({ address, taxIds: [gst, qst] })
 })

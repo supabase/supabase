@@ -3,6 +3,7 @@
  *
  * If Elements is on a higher level, we risk losing all form state in case a payment fails.
  */
+import { zodResolver } from '@hookform/resolvers/zod'
 import { AddressElement, PaymentElement, useElements, useStripe } from '@stripe/react-stripe-js'
 import {
   type PaymentMethod,
@@ -23,8 +24,8 @@ import {
   normalizeTaxIds,
 } from '@/components/interfaces/Organization/BillingSettings/BillingCustomerData/TaxID.utils'
 import {
+  CheckoutTaxIdSchema,
   TaxIdFields,
-  TaxIdSchema,
   type TaxIdFormValues,
 } from '@/components/interfaces/Organization/BillingSettings/BillingCustomerData/TaxIdFields'
 import type { BillingDetails, CustomerAddress, CustomerTaxId } from '@/data/organizations/types'
@@ -108,6 +109,8 @@ export const NewPaymentMethodElement = forwardRef(
     const elements = useElements()
 
     const form = useForm<TaxIdFormValues>({
+      resolver: zodResolver(CheckoutTaxIdSchema),
+      mode: 'onChange',
       defaultValues: { taxIds: [...(currentTaxIds ?? [])] },
     })
     const taxIds = useWatch({ control: form.control, name: 'taxIds' })
@@ -124,6 +127,7 @@ export const NewPaymentMethodElement = forwardRef(
       const country = event.value.address.country
       if (country && previousCountry.current !== country) {
         previousCountry.current = country
+        form.clearErrors('taxIds')
         const first = TAX_IDS.find((option) => option.countryIso2 === country)
         form.setValue(
           'taxIds',
@@ -151,18 +155,8 @@ export const NewPaymentMethodElement = forwardRef(
     const getFormValues = async (): ReturnType<PaymentMethodElementRef['getFormValues']> => {
       if (!elements) return
 
-      const result = TaxIdSchema.safeParse({ taxIds: showTaxIds ? form.getValues('taxIds') : [] })
-      if (!result.success) {
-        toast.error(result.error.issues[0].message)
-        return
-      }
-      if (
-        showTaxIds &&
-        (!result.data.taxIds.length || result.data.taxIds.some((id) => id.value.length < 2))
-      ) {
-        toast.error('Enter a valid tax ID.')
-        return
-      }
+      if (showTaxIds && !(await form.trigger())) return
+      const submittedTaxIds = showTaxIds ? form.getValues('taxIds') : []
 
       const { error } = await elements.submit()
       if (error) return
@@ -170,7 +164,7 @@ export const NewPaymentMethodElement = forwardRef(
       return {
         address: { ...value.address, line2: value.address.line2 || undefined },
         customerName: value.name,
-        taxIds: normalizeTaxIds(result.data.taxIds, value.address.country),
+        taxIds: normalizeTaxIds(submittedTaxIds, value.address.country),
       }
     }
 
@@ -311,7 +305,12 @@ export const NewPaymentMethodElement = forwardRef(
 
         {showTaxIds && (
           <Form {...form}>
-            <TaxIdFields form={form} addressCountry={addressCountry} required disabled={readOnly} />
+            <TaxIdFields
+              form={form}
+              addressCountry={addressCountry}
+              variant="checkout"
+              disabled={readOnly}
+            />
           </Form>
         )}
       </div>
