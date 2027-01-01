@@ -35,4 +35,16 @@ describe('removeJSONTrailingComma', () => {
     const expectedOutput = '[{"fruit1": "apple","fruit2": "banana"}]'
     expect(removeJSONTrailingComma(jsonString)).toEqual(expectedOutput)
   })
+
+  it('should keep commas inside strings while removing trailing commas', () => {
+    const jsonString = '{"pattern": "[a,]", "note": "say \\"hi,}\\"",}'
+    const expectedOutput = '{"pattern": "[a,]", "note": "say \\"hi,}\\""}'
+    expect(removeJSONTrailingComma(jsonString)).toEqual(expectedOutput)
+  })
+
+  // Times out if the cleanup rescans the rest of the text from every escaped quote
+  it('should handle a long unterminated string with many escaped quotes', () => {
+    const jsonString = `{"a": "${'\\"'.repeat(100_000)},}`
+    expect(removeJSONTrailingComma(jsonString) === jsonString).toBe(true)
+  })
 })
