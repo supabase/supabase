@@ -14,7 +14,7 @@ This is an advanced feature. We do not recommend using column-level privileges f
 
 <Admonition type="caution">
 
-Restricted roles cannot use the wildcard operator (`*`) on the affected table. Instead of using `SELECT * FROM <restricted_table>;` or its API equivalent, you must specify the column names explicitly.
+A role that has `select` on only some columns can't use the wildcard operator (`*`) on that table. Instead of using `SELECT * FROM <restricted_table>;` or its API equivalent, specify the column names explicitly. Restricting only `insert` or `update` doesn't affect `select *`.
 
 </Admonition>
 
@@ -52,7 +52,7 @@ There are two types of privileges in Postgres:
 
 You can have both types of privileges on the same table. If you have both, and you revoke the column-level privilege, the table-level privilege will still be in effect.
 
-By default, our table will have a table-level `UPDATE` privilege, which means that the `authenticated` role can update all the columns in the table.
+If your project [grants privileges on new tables automatically](/docs/guides/api/securing-your-api#default-privileges), the `authenticated` role has a table-level `UPDATE` privilege, which means that it can update all the columns in the table. Revoke that privilege first, then grant `UPDATE` on specific columns:
 
 ```sql
 revoke
@@ -151,6 +151,11 @@ supabase migration new create_posts_table
       update
       using ((select auth.uid()) = user_id);
 
+      -- Let signed-in users read the table
+      grant
+      select
+        on table public.posts to authenticated;
+
       -- Add column-level security
       revoke
       update
@@ -176,5 +181,8 @@ supabase migration new create_posts_table
 
 ## Considerations when using column-level privileges
 
-- If you turn off a column privilege you won't be able to use that column at all.
-- All operations (insert, update, delete) as well as using `select *` will fail.
+- Each privilege applies to its own operation. Without `UPDATE` on a column, a role can still read that column if it has `SELECT` on it.
+- An operation fails with a `permission denied` error when it uses a column that the role has no privilege on. `INSERT` and `UPDATE` need their privilege only on the columns they write.
+- A statement also needs `SELECT` on every column it reads or returns. This includes columns in a `WHERE` clause, on the right-hand side of `SET` (`set content = title`), and in `RETURNING`. In `supabase-js`, chaining `.select()` after `.insert()` or `.update()` returns columns.
+- `DELETE` has no column-level privilege. Grant or revoke it on the whole table.
+- Column-level grants don't include columns that you add later. Grant privileges on each new column that the role needs.
