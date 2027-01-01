@@ -49,7 +49,7 @@ import { useSqlEditorV2StateSnapshot } from '@/state/sql-editor/sql-editor-state
 
 // DropdownMenuCheckboxItem puts its check indicator on the left. These menus show
 // it on the right, matching the other toggle items, so move the indicator over.
-const CHECKBOX_ITEM_CHECK_ON_RIGHT =
+export const CHECKBOX_ITEM_CHECK_ON_RIGHT =
   'gap-x-2 pl-2 pr-8 [&>span:first-child]:left-auto [&>span:first-child]:right-2 [&>span:first-child_svg]:text-primary'
 
 export type UtilityActionsProps = {

@@ -22,6 +22,7 @@ import {
   QUERY_SOURCE_LABELS,
   QUERY_SOURCES,
   type QuerySourceBinding,
+  type QuerySourceTag,
 } from '@/data/query-sources/query-source-registry'
 import { type RoleImpersonationController } from '@/state/role-impersonation-state'
 
@@ -31,6 +32,8 @@ export type QuerySourceMenuProps = {
   onRowLimitChange?: (val: number) => void
   roleImpersonationState?: RoleImpersonationController
   source: QuerySourceBinding
+  /** Backends to offer. Defaults to every backend the user can query. */
+  sourceTags?: readonly QuerySourceTag[]
   onSourceChange: (source: QuerySourceBinding) => void
 }
 
@@ -49,6 +52,7 @@ export const QuerySourceMenu = ({
   onRowLimitChange,
   roleImpersonationState,
   source,
+  sourceTags,
   onSourceChange,
 }: QuerySourceMenuProps) => {
   const { ref } = useParams()
@@ -66,9 +70,10 @@ export const QuerySourceMenu = ({
 
   const availableSources = QUERY_SOURCES.filter(
     (candidate) =>
-      candidate._tag !== 'logs' ||
-      (isLogsSourceEnabled && isOtelLogsEnabled) ||
-      source._tag === 'logs'
+      (sourceTags === undefined || sourceTags.includes(candidate._tag)) &&
+      (candidate._tag !== 'logs' ||
+        (isLogsSourceEnabled && isOtelLogsEnabled) ||
+        source._tag === 'logs')
   )
 
   return (
