@@ -467,6 +467,20 @@ describe('SQLEditor.utils:isUpdateWithoutWhere', () => {
 })
 
 describe('SQLEditor.utils:getCreateTablesMissingRLS', () => {
+  it('still flags a table whose ALTER only mentions RLS in a string value', () => {
+    const result = getCreateTablesMissingRLS(
+      "create table public.todos (id int8 primary key);\nalter table public.todos\n  add column note text default 'ENABLE ROW LEVEL SECURITY';"
+    )
+    expect(result).toEqual([{ schema: 'public', tableName: 'todos' }])
+  })
+
+  it('accepts an ALTER TABLE ... ENABLE ROW LEVEL SECURITY split across lines', () => {
+    const result = getCreateTablesMissingRLS(
+      'create table public.todos (id int8 primary key);\nalter table public.todos\n  enable row level security;'
+    )
+    expect(result).toEqual([])
+  })
+
   it('flags a basic CREATE TABLE without RLS', () => {
     const result = getCreateTablesMissingRLS('create table foo (id int8 primary key);')
     expect(result).toEqual([{ schema: undefined, tableName: 'foo' }])

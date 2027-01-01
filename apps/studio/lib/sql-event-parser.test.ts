@@ -59,8 +59,61 @@ describe('SQL Event Parser', () => {
       'public',
       'users',
     ],
+    ['ALTER TABLE public.users\n  ENABLE ROW LEVEL SECURITY', TableRLSEnabled, 'public', 'users'],
+    ['alter table users\n  enable rls', TableRLSEnabled, undefined, 'users'],
+    [
+      'ALTER TABLE users\n  ADD COLUMN test INT,\n  ENABLE ROW LEVEL SECURITY',
+      TableRLSEnabled,
+      undefined,
+      'users',
+    ],
   ])('detects %s', (sql, type, schema, tableName) => {
     expect(sqlEventParser.getTableEvents(sql)).toEqual([{ type, schema, tableName }])
+  })
+
+  it.each([
+    "SELECT '--';\nCREATE TABLE public.todos (id int);\nSELECT 'done';",
+    "SELECT '/*';\nCREATE TABLE public.todos (id int);\nSELECT '*/';",
+    "-- it's a note\nCREATE TABLE public.todos (id int);\nSELECT 'done';",
+    "/* it's a note */ CREATE TABLE public.todos (id int);\nSELECT 'done';",
+    "SELECT E'\\' --';\nCREATE TABLE public.todos (id int);",
+    "-- it's a note\rCREATE TABLE public.todos (id int);",
+    "/* outer /* inner */ don't */\nCREATE TABLE public.todos (id int);\nSELECT 'x';",
+    "SELECT E'a'\n'b\\'';\nCREATE TABLE public.todos (id int);\nSELECT 'x';",
+    "SELECT '$$' AS a, $$b$$;\nCREATE TABLE public.todos (id int);\nSELECT 'x';",
+    "SELECT $é$it's$é$;\nCREATE TABLE public.todos (id int);\nSELECT 'x';",
+    '-- price $$\nCREATE TABLE public.todos (id int);\n-- $$',
+    "SELECT E'it' -- note\n'\\'s ok';\nCREATE TABLE public.todos (id int);",
+  ])('keeps a CREATE TABLE next to comment markers in strings or quotes in comments: %j', (sql) => {
+    expect(sqlEventParser.getTableEvents(sql)).toEqual([
+      { type: TableCreated, schema: 'public', tableName: 'todos' },
+    ])
+  })
+
+  it('does not read $tag$ inside a name as a dollar quote that joins statements', () => {
+    const sql = [
+      'CREATE TABLE public.todos (id int);',
+      'ALTER TABLE public.todos ADD COLUMN c$a$ int;',
+      'ALTER TABLE public.other ENABLE ROW LEVEL SECURITY;',
+      'ALTER TABLE public.other ADD COLUMN d$b$ int;',
+    ].join('\n')
+    expect(sqlEventParser.getTableEvents(sql)).toEqual([
+      { type: TableCreated, schema: 'public', tableName: 'todos' },
+      { type: TableRLSEnabled, schema: 'public', tableName: 'other' },
+    ])
+  })
+
+  it('does not read RLS from a string continued after a comment', () => {
+    const sql =
+      "CREATE TABLE public.todos (id int);\nSELECT E'a' -- c\n'\\'; ALTER TABLE public.todos ENABLE ROW LEVEL SECURITY; ';"
+    expect(sqlEventParser.getTableEvents(sql)).toEqual([
+      { type: TableCreated, schema: 'public', tableName: 'todos' },
+    ])
+  })
+
+  it('still detects RLS on a quoted table name holding an apostrophe', () => {
+    const sql = "ALTER TABLE \"My 'Table\"\n  ADD COLUMN note text DEFAULT 'x',\n  ENABLE RLS"
+    expect(sqlEventParser.getTableEvents(sql).map((event) => event.type)).toEqual([TableRLSEnabled])
   })
 
   it.each([
@@ -68,6 +121,10 @@ describe('SQL Event Parser', () => {
     'UPDATE users SET name = "John"',
     "COPY users TO '/tmp/users.csv'",
     'ALTER TABLE users DISABLE ROW LEVEL SECURITY',
+    // the clause only appears inside a string value
+    "ALTER TABLE public.todos\n  ADD COLUMN note text DEFAULT 'ENABLE ROW LEVEL SECURITY'",
+    "ALTER TABLE public.todos ADD COLUMN note text DEFAULT 'ENABLE RLS'",
+    "ALTER TABLE public.todos\n  ADD COLUMN note text DEFAULT E'it\\'s ENABLE RLS'",
   ])('returns no events for %s', (sql) => {
     expect(sqlEventParser.getTableEvents(sql)).toEqual([])
   })
@@ -133,6 +190,30 @@ describe('SQL Event Parser', () => {
         schema: undefined,
         tableName: 'users',
       })
+    })
+
+    it('handles a multi-line ALTER TABLE with many operations between', () => {
+      const manyOperations = 'ADD COLUMN test INT,\n'.repeat(1000)
+      const sql = `ALTER TABLE users\n${manyOperations}ENABLE ROW LEVEL SECURITY`
+
+      const startTime = Date.now()
+      const results = sqlEventParser.getTableEvents(sql)
+      const duration = Date.now() - startTime
+
+      expect(duration).toBeLessThan(100)
+      expect(results).toEqual([
+        { type: TABLE_EVENT_ACTIONS.TableRLSEnabled, schema: undefined, tableName: 'users' },
+      ])
+    })
+
+    it.each([
+      ['unclosed block comments', '/* '.repeat(50_000)],
+      ['unclosed dollar tags', Array.from({ length: 10_000 }, (_, i) => `$t${i}$`).join(' ')],
+      ['100 KB of ordinary SQL', "INSERT INTO t VALUES ('a', $$b$$); -- c\n".repeat(2_500)],
+    ])('reads %s in linear time', (_, sql) => {
+      const startTime = Date.now()
+      sqlEventParser.getTableEvents(sql)
+      expect(Date.now() - startTime).toBeLessThan(100)
     })
 
     it('handles mixed quotes and backticks efficiently', () => {
