@@ -70,6 +70,7 @@ import { AlertError } from '@/components/ui/AlertError'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { FilterPopover } from '@/components/ui/FilterPopover'
 import { InlineLink } from '@/components/ui/InlineLink'
+import { ShortcutTooltip } from '@/components/ui/ShortcutTooltip'
 import { useAuthConfigQuery } from '@/data/auth/auth-config-query'
 import { useAuthConfigUpdateMutation } from '@/data/auth/auth-config-update-mutation'
 import { useIndexWorkerStatusQuery } from '@/data/auth/index-worker-status-query'
@@ -90,6 +91,7 @@ import { cleanPointerEventsNoneOnBody, isAtBottom } from '@/lib/helpers'
 import { navigateToUrl } from '@/lib/navigation'
 import { useTrack } from '@/lib/telemetry/track'
 import { useRoleImpersonationStateSnapshot } from '@/state/role-impersonation-state'
+import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 
 const { useQueryStates } = createQueryHooks('/project/$ref/auth/users')
 
@@ -316,6 +318,9 @@ export const UsersV2 = () => {
     authConfig?.INDEX_WORKER_ENSURE_USER_SEARCH_INDEXES_EXIST === true &&
     indexWorkerStatus?.is_in_progress === true
 
+  const hasActiveFilters =
+    filterKeywords.length > 0 || filterUserType !== 'all' || selectedProviders.length > 0
+
   // Avoids refetching an identical query when only the filter column changes (column is part of the query key).
   const shouldUseColumnSearch =
     filterKeywords.length > 0 && (improvedSearchEnabled || specificFilterColumn !== 'freeform')
@@ -510,15 +515,16 @@ export const UsersV2 = () => {
     })
   }
 
-  const { onCellKeyDown, showDeleteModal, setShowDeleteModal } = useAuthUsersShortcuts({
-    gridRef,
-    searchInputRef,
-    users,
-    selectedUsers,
-    setSelectedUsers,
-    setSearch,
-    onRefresh: handleRefresh,
-  })
+  const { onCellKeyDown, resetFilters, showDeleteModal, setShowDeleteModal } =
+    useAuthUsersShortcuts({
+      gridRef,
+      searchInputRef,
+      users,
+      selectedUsers,
+      setSelectedUsers,
+      setSearch,
+      onRefresh: handleRefresh,
+    })
 
   useEffect(() => {
     if (
@@ -936,16 +942,19 @@ export const UsersV2 = () => {
                       <UsersIcon className="text-foreground-lighter" strokeWidth={1} />
                       <div className="text-center">
                         <p className="text-foreground">
-                          {filterUserType !== 'all' || filterKeywords.length > 0
-                            ? 'No users found'
-                            : 'No users in your project'}
+                          {hasActiveFilters ? 'No users found' : 'No users in your project'}
                         </p>
                         <p className="text-foreground-light">
-                          {filterUserType !== 'all' || filterKeywords.length > 0
-                            ? 'There are currently no users based on the filters applied'
+                          {hasActiveFilters
+                            ? 'Try a different search or adjust your filters.'
                             : 'There are currently no users who signed up to your project'}
                         </p>
                       </div>
+                      {hasActiveFilters && (
+                        <ShortcutTooltip shortcutId={SHORTCUT_IDS.LIST_PAGE_RESET_FILTERS}>
+                          <Button onClick={resetFilters}>Reset filters</Button>
+                        </ShortcutTooltip>
+                      )}
                     </div>
                   ) : null,
                 }}
