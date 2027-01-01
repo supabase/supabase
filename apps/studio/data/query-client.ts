@@ -22,7 +22,7 @@ export const SKIP_RETRY_ENDPOINTS = new Set([
 
 export const MAX_RETRY_FAILURE_COUNT = 3
 
-function isQueryEndpointStatementTimeout(error: unknown) {
+export function isQueryEndpointStatementTimeout(error: unknown) {
   return (
     isStudioError(error) &&
     error.endpoint === PG_META_QUERY_ENDPOINT &&

@@ -4,6 +4,7 @@ import { z } from 'zod'
 
 import { databaseKeys } from './keys'
 import { unguarded } from '@/data/fetchers'
+import { SCHEMA_DATA_STALE_TIME } from '@/data/schema-data-stale-time'
 import { executeSql } from '@/data/sql/execute-sql-mutation'
 import type { StudioError } from '@/lib/errors/studio-errors'
 import { EMPTY_ARR } from '@/lib/void'
@@ -49,6 +50,7 @@ export const useSchemasQuery = <TData = SchemasData>(
     queryKey: databaseKeys.schemas(projectRef),
     queryFn: ({ signal }) => getSchemas({ projectRef, connectionString }, signal),
     enabled: enabled && typeof projectRef !== 'undefined',
+    staleTime: SCHEMA_DATA_STALE_TIME,
     ...options,
   })
 
@@ -63,5 +65,6 @@ export function prefetchSchemas(
   return client.fetchQuery({
     queryKey: databaseKeys.schemas(projectRef),
     queryFn: ({ signal }) => getSchemas({ projectRef, connectionString }, signal),
+    staleTime: SCHEMA_DATA_STALE_TIME,
   })
 }

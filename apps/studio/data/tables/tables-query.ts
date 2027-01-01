@@ -6,6 +6,7 @@ import { z } from 'zod'
 
 import { tableKeys } from './keys'
 import { unguarded } from '@/data/fetchers'
+import { SCHEMA_DATA_STALE_TIME } from '@/data/schema-data-stale-time'
 import { executeSql } from '@/data/sql/execute-sql-mutation'
 import type { StudioError } from '@/lib/errors/studio-errors'
 import type { SafePostgresTable } from '@/lib/postgres-types'
@@ -70,6 +71,7 @@ export const useTablesQuery = <TData = TablesData>(
     queryKey: tableKeys.list(projectRef, schema, { includeColumns }),
     queryFn: ({ signal }) => getTables(vars, signal),
     enabled: enabled && typeof projectRef !== 'undefined',
+    staleTime: SCHEMA_DATA_STALE_TIME,
     ...options,
   })
 }
@@ -86,6 +88,7 @@ export function usePrefetchTables({
         queryKey: tableKeys.list(projectRef, schema, { includeColumns }),
         queryFn: ({ signal }) =>
           getTables({ projectRef, connectionString, schema, includeColumns }, signal),
+        staleTime: SCHEMA_DATA_STALE_TIME,
       })
     },
     [connectionString, projectRef, queryClient]
@@ -176,6 +179,7 @@ export const useInfiniteTablesQuery = <TData = InfiniteData<SafePostgresTable[]>
         signal
       ),
     enabled: enabled && typeof projectRef !== 'undefined',
+    staleTime: SCHEMA_DATA_STALE_TIME,
     initialPageParam: 0,
     getNextPageParam: (lastPage) =>
       lastPage.length < pageSize ? undefined : lastPage[lastPage.length - 1].id,

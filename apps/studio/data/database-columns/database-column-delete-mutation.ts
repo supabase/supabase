@@ -52,7 +52,7 @@ export const useDatabaseColumnDeleteMutation = ({
   return useMutation<DatabaseColumnDeleteData, StudioError, DatabaseColumnDeleteVariables>({
     mutationFn: (vars) => deleteDatabaseColumn(vars),
     async onSuccess(data, variables, context) {
-      const { projectRef, column } = variables
+      const { projectRef, column, cascade } = variables
       await Promise.all([
         // refetch all entities in the sidebar because deleting a column may regenerate a view (and change its id)
         invalidateTableMetadata(queryClient, {
@@ -62,6 +62,7 @@ export const useDatabaseColumnDeleteMutation = ({
           tableName: column.table,
           includeRows: true,
           includeLint: true,
+          cascade,
         }),
         // invalidate all views from this schema, not sure if this is needed since you can't actually delete a column
         // which has a view dependent on it

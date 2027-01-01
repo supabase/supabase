@@ -56,7 +56,7 @@ export const useTableDeleteMutation = ({
   return useMutation<TableDeleteData, StudioError, TableDeleteVariables>({
     mutationFn: (vars) => deleteTable(vars),
     async onSuccess(data, variables, context) {
-      const { id, projectRef, schema, name } = variables
+      const { id, projectRef, schema, name, cascade } = variables
       await Promise.all([
         invalidateTableMetadata(queryClient, {
           projectRef,
@@ -64,6 +64,7 @@ export const useTableDeleteMutation = ({
           tableId: id,
           tableName: name,
           includeLint: true,
+          cascade,
         }),
         // invalidate all views from this schema
         queryClient.invalidateQueries({ queryKey: viewKeys.listBySchema(projectRef, [schema]) }),

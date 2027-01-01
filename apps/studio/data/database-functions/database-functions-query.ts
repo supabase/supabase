@@ -3,6 +3,7 @@ import { z } from 'zod'
 
 import { databaseKeys } from '@/data/database/keys'
 import { grantedQueryOptions, type GrantedQueryCallerOptions } from '@/data/granted-query-options'
+import { SCHEMA_DATA_STALE_TIME } from '@/data/schema-data-stale-time'
 import { executeSql } from '@/data/sql/execute-sql-mutation'
 import type { StudioError } from '@/lib/errors/studio-errors'
 import type { GrantFor } from '@/lib/grants'
@@ -87,6 +88,6 @@ export const databaseFunctionsQueryOptions = <TData = DatabaseFunctionsData>(
               getDatabaseFunctions({ projectRef, connectionString, schema, grant }, signal)
           : undefined,
     },
-    options
+    { staleTime: SCHEMA_DATA_STALE_TIME, ...options }
   )
 }

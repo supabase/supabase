@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 
 import { viewKeys } from './keys'
+import { databaseKeys } from '@/data/database/keys'
 import { entityTypeKeys } from '@/data/entity-types/keys'
 import { unguarded } from '@/data/fetchers'
 import { executeSql } from '@/data/sql/execute-sql-mutation'
@@ -62,6 +63,7 @@ export const useViewDeleteMutation = ({
         queryClient.invalidateQueries({ queryKey: tableEditorKeys.tableEditor(projectRef, id) }),
         queryClient.invalidateQueries({ queryKey: viewKeys.listBySchema(projectRef, [schema]) }),
         queryClient.invalidateQueries({ queryKey: entityTypeKeys.list(projectRef) }),
+        queryClient.invalidateQueries({ queryKey: databaseKeys.tableColumnsPrefix(projectRef) }),
       ])
 
       await onSuccess?.(data, variables, context)
