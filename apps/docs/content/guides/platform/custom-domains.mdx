@@ -138,6 +138,17 @@ Similarly, your Edge Functions will now be available at `https://api.example.com
 
 Your custom domain supports the same TLS versions and cipher suites as your project's default domain. For details, see [TLS for project APIs](/docs/guides/security/tls).
 
+### Using Cloudflare's proxy
+
+If you route custom domain traffic through Cloudflare's proxy, custom domain verification can fail if the domain is proxied during setup. Supabase services also see Cloudflare's edge IP addresses instead of your users' IP addresses unless you forward the real client IP.
+
+To configure a proxied setup:
+
+1. In your Cloudflare DNS settings, set your custom domain's CNAME record to **DNS only** (gray cloud) before you configure the domain in the Supabase Dashboard.
+2. Keep the `_acme-challenge.<your-domain>` TXT record in your Cloudflare zone. Supabase uses DNS validation for automated SSL certificate renewals.
+3. After Supabase reports the custom domain as active and the certificate is issued, switch the CNAME record to **Proxied** (orange cloud).
+4. In the Supabase Dashboard, go to [**Authentication** > **Rate Limits**](/dashboard/project/_/auth/rate-limits) and turn on **Enable IP address forwarding**. Then configure your Cloudflare edge rules or Workers to send the real client IP in the `sb-forwarded-for` request header, using your secret API key. For details, see [Forward end-user IP addresses](/docs/guides/auth/rate-limits/ip-forwarding).
+
 ### Remove a custom domain
 
 Removing a custom domain may cause some issues when using Supabase Auth with OAuth or SAML. You may have to reverse the changes made in the _[Prepare to activate your domain](#prepare-to-activate-your-domain)_ step above.
