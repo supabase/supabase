@@ -229,6 +229,11 @@ describe('parseCronJobCommand', () => {
       method: 'GET',
     },
     {
+      case: 'a GET request with headers before the url',
+      command: `select net.http_get( headers:=jsonb_build_object(), url:='https://example.com/api/endpoint', timeout_milliseconds:=5000 );`,
+      method: 'GET',
+    },
+    {
       case: 'a JSON body',
       command: `select net.http_post( url:='https://example.com/api/endpoint', headers:=jsonb_build_object(), body:='{"key": "value"}', timeout_milliseconds:=5000 );`,
       httpBody: '{"key": "value"}',

@@ -190,8 +190,8 @@ export const parseCronJobCommand = (
     command.toLocaleLowerCase().match(/^select\s+net\./) &&
     isFormRepresentableHttpCommand(command)
   ) {
-    const methodMatch = command.match(/select\s+net\.([^']+)\(\s*url:=/i)
-    const method = methodMatch?.[1] || ''
+    const methodMatch = command.match(/^select\s+net\.(http_get|http_post)\s*\(/i)
+    const method = methodMatch?.[1]?.toLowerCase() || ''
 
     const urlMatch = command.match(/url:=(E)?'((?:''|[^'])*)'/i)
     const url = unescapeSqlLiteral(urlMatch?.[2], Boolean(urlMatch?.[1]))
