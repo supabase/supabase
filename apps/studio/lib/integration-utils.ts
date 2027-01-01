@@ -40,11 +40,10 @@ export async function getInitialMigrationSQLFromGitHubRepo(
   const path = pathSegments.join('/')
 
   const baseGitHubUrl = `https://api.github.com/repos/${owner}/${repo}/contents/${path}`
-  const supabaseFolderUrl = `${baseGitHubUrl}/supabase?ref=${branch}`
+  const refParam = branch ? `?ref=${branch}` : ''
+  const supabaseFolderUrl = `${baseGitHubUrl}/supabase${refParam}`
   const supabaseMigrationsPath = `supabase/migrations` // TODO: read this from the `supabase/config.toml` file
-  const migrationsFolderUrl = `${baseGitHubUrl}/${supabaseMigrationsPath}${
-    branch ? `?ref=${branch}` : ``
-  }`
+  const migrationsFolderUrl = `${baseGitHubUrl}/${supabaseMigrationsPath}${refParam}`
 
   const [supabaseFilesResponse, migrationFilesResponse] = await Promise.all([
     fetchGitHub<File[]>(supabaseFolderUrl),
