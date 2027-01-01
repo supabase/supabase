@@ -116,10 +116,17 @@ Postgres supports [multiple SSL modes](https://www.postgresql.org/docs/current/l
 
 The strongest mode offered by Postgres is `verify-full` and this is the mode you most likely want to use when SSL enforcement is enabled. To use `verify-full` you will need to download the Supabase CA certificate for your database. The certificate is available through the dashboard under the SSL Configuration section in the [Database Settings page](/dashboard/project/_/database/settings).
 
-Once the CA certificate has been downloaded, add it to the certificate authority list used by Postgres.
+<Admonition type="caution">
+
+The next step adds the certificate to `~/.postgresql/root.crt`, which can break connections to other Postgres servers. `psql` and other clients built on libpq read this file for every connection, and while it exists, `sslmode=require` also checks the server certificate against it, the same as `verify-ca`. A connection to a server whose certificate isn't signed by a CA in that file then fails. To leave your other connections unchanged, keep the downloaded certificate in its own file and pass that path in the `sslrootcert` connection parameter instead.
+
+</Admonition>
+
+Once the CA certificate has been downloaded, add it to the certificate authority list used by Postgres. These commands create the directory if it doesn't exist, keep any certificates already in `root.crt`, and write nothing if the downloaded file can't be read:
 
 ```bash
-cat {location of downloaded prod-ca-2021.crt} >> ~/.postgres/root.crt
+mkdir -p ~/.postgresql
+cert=$(cat {location of downloaded prod-ca-2021.crt}) && printf '\n%s\n' "$cert" >> ~/.postgresql/root.crt
 ```
 
 With the CA certificate added to the trusted certificate authorities list, use `psql` or your client library to connect to Supabase:
