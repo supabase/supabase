@@ -172,7 +172,7 @@ Library defaults are too high for serverless. [Postgres.js](https://github.com/p
 
 Raise the pool above 1 only when you have evidence that concurrent invocations on one instance are queuing for the connection.
 
-If you use Prisma, [Prisma troubleshooting](/docs/guides/database/prisma/prisma-troubleshooting) covers the equivalent `connection_limit` setting.
+If you use Prisma ORM 8, pass `poolOptions: { max: 1 }` to `postgres()`. For Prisma ORM 7, [Prisma troubleshooting](/docs/guides/database/prisma/prisma-troubleshooting) covers the equivalent `connection_limit` setting.
 
 ### Transaction mode limitations
 
@@ -183,7 +183,8 @@ If you use Prisma, [Prisma troubleshooting](/docs/guides/database/prisma/prisma-
 | Driver               | Setting                                   |
 | -------------------- | ----------------------------------------- |
 | Postgres.js, Drizzle | `prepare: false`                          |
-| Prisma               | `pgbouncer=true` on the connection string |
+| Prisma ORM 8         | Nothing to set. Don't use `db.prepare()`  |
+| Prisma ORM 7         | `pgbouncer=true` on the connection string |
 | asyncpg              | `statement_cache_size=0`                  |
 | JDBC                 | `prepareThreshold=0`                      |
 
