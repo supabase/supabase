@@ -114,13 +114,14 @@ export const LifecycleRuleSheet = ({
     resolver: zodResolver(schema),
     defaultValues: toFormValues(index === null ? undefined : rules[index]),
   })
+  const { isDirty } = form.formState
 
   const {
     confirmOnClose,
     handleOpenChange,
     modalProps: closeConfirmationModalProps,
   } = useConfirmOnClose({
-    checkIsDirty: () => form.formState.isDirty,
+    checkIsDirty: () => isDirty,
     onClose,
   })
 
