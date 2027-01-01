@@ -9,10 +9,18 @@ export const isDuplicateViewName = (name: string, existingNames: string[]): bool
 
 const MAX_VIEW_NAME_IN_COPY = 32
 
-export const truncateViewName = (name: string): string =>
-  name.length <= MAX_VIEW_NAME_IN_COPY
-    ? name
-    : `${name.slice(0, MAX_VIEW_NAME_IN_COPY - 1).trimEnd()}…`
+export const truncateViewName = (name: string): string => {
+  if (name.length <= MAX_VIEW_NAME_IN_COPY) return name
+
+  const graphemes = Array.from(
+    new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(name),
+    ({ segment }) => segment
+  )
+  if (graphemes.length <= MAX_VIEW_NAME_IN_COPY) return name
+
+  const prefix = graphemes.slice(0, MAX_VIEW_NAME_IN_COPY - 1).join('')
+  return `${prefix.trimEnd()}…`
+}
 
 export const getFilterCombinationKey = (filter: string[] | null | undefined): string => {
   if (!filter || filter.length === 0) return ''

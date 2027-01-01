@@ -7,6 +7,16 @@ describe('truncateViewName', () => {
     expect(truncateViewName('Errors only')).toBe('Errors only')
   })
 
+  it('leaves names that fit in 32 displayed characters intact', () => {
+    const name = 'Production API gateway errors 🇯🇵'
+    expect(truncateViewName(name)).toBe(name)
+  })
+
+  it.each(['🚨', '🇯🇵', 'e\u0301'])('keeps %s intact at the truncation boundary', (character) => {
+    const prefix = `Production API gateway errors ${character}`
+    expect(truncateViewName(`${prefix} in Asia`)).toBe(`${prefix}…`)
+  })
+
   it('truncates a long name with an ellipsis', () => {
     const truncated = truncateViewName('a'.repeat(64))
     expect(truncated).toBe(`${'a'.repeat(31)}…`)
