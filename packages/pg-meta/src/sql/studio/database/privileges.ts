@@ -1,3 +1,4 @@
+import { getDoBlockDelimiter } from '../../../helpers'
 import { ident, joinSqlFragments, literal, safeSql, type SafeSqlFragment } from '../../../pg-format'
 
 /**
@@ -366,8 +367,14 @@ export const buildFunctionPrivilegesSql = (
       ? safeSql`grant execute on function %I.%I(%s) to anon, authenticated, service_role`
       : safeSql`revoke all on function %I.%I(%s) from anon, authenticated, service_role`
 
+  // The schema and function names flow into the DO block body as string
+  // literals, so the delimiter must not appear in any of them (e.g. a
+  // function named `weird$$fn` would otherwise terminate a `$$`-quoted block
+  // early).
+  const doBlockDelimiter = getDoBlockDelimiter(schemaNames)
+
   return safeSql`
-    do $$
+    do ${doBlockDelimiter}
     declare
       nspname name;
       proname name;
@@ -381,6 +388,6 @@ export const buildFunctionPrivilegesSql = (
       loop
         execute format('${privilegeClause}', nspname, proname, arg_types);
       end loop;
-    end $$;
+    end ${doBlockDelimiter};
   `
 }
