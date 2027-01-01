@@ -564,7 +564,13 @@ SMTP_PASS=your-smtp-password
 SMTP_SENDER_NAME=your-sender-name
 ```
 
-We recommend using [AWS SES](https://aws.amazon.com/ses/). It's affordable and reliable. Restart all services to pick up the new configuration.
+We recommend using [AWS SES](https://aws.amazon.com/ses/). It's affordable and reliable.
+
+Recreate the Auth service to apply the new configuration. A restart doesn't apply changes made in `.env`:
+
+```sh
+sh run.sh recreate auth
+```
 
 ### Configuring S3 Storage
 By default, when using self-hosted Storage service, all files are stored locally on your server filesystem (via a bind mount in `docker-compose.yml`). You can connect Storage to an S3-compatible backend (AWS S3, RustFS, MinIO, Cloudflare R2), enable the S3 protocol endpoint for tools like `rclone`, or both. These are independent features.
