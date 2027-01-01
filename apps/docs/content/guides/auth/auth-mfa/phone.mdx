@@ -89,7 +89,7 @@ export function EnrollMFA({
   const onEnableClicked = () => {
     setError('')
     ;(async () => {
-      const verify = await auth.mfa.verify({
+      const verify = await supabase.auth.mfa.verify({
         factorId,
         challengeId,
         code: verifyCode,
@@ -105,7 +105,7 @@ export function EnrollMFA({
   const onEnrollClicked = async () => {
     setError('')
     try {
-      const factor = await auth.mfa.enroll({
+      const factor = await supabase.auth.mfa.enroll({
         phone: phoneNumber,
         factorType: 'phone',
       })
@@ -123,7 +123,7 @@ export function EnrollMFA({
   const onSendOTPClicked = async () => {
     setError('')
     try {
-      const challenge = await auth.mfa.challenge({ factorId })
+      const challenge = await supabase.auth.mfa.challenge({ factorId })
       if (challenge.error) {
         setError(challenge.error.message)
         throw challenge.error
@@ -268,7 +268,7 @@ function AuthMFA() {
     }
   }
 
-  const verifyCode = async () => {
+  const onVerifyClicked = async () => {
     setError('')
     try {
       const verify = await supabase.auth.mfa.verify({
@@ -298,7 +298,7 @@ function AuthMFA() {
       {!challengeId ? (
         <input type="button" value="Start Challenge" onClick={startChallenge} />
       ) : (
-        <input type="button" value="Verify Code" onClick={verifyCode} />
+        <input type="button" value="Verify Code" onClick={onVerifyClicked} />
       )}
     </>
   )
