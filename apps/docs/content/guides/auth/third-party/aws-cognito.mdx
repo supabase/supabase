@@ -20,24 +20,27 @@ Amazon Cognito User Pools (via AWS Amplify or on its own) can be used as a third
 <TabPanel id="ts" label="TypeScript (Amplify)">
 
 ```typescript
-import { fetchAuthSession, Hub } from 'aws-amplify/auth'
+import { fetchAuthSession } from 'aws-amplify/auth'
+import { Hub } from 'aws-amplify/utils'
 
 const supabase = createClient(
   'https://<supabase-project>.supabase.co',
   'SUPABASE_PUBLISHABLE_KEY',
   {
     accessToken: async () => {
-      const tokens = await fetchAuthSession()
+      const { tokens } = await fetchAuthSession()
 
       // Alternatively you can use tokens?.idToken instead.
-      return tokens?.accessToken
+      return tokens?.accessToken.toString() ?? null
     },
   }
 )
 
 // if you're using Realtime you also need to set up a listener for Cognito auth changes
 Hub.listen('auth', () => {
-  fetchAuthSession().then((tokens) => supabase.realtime.setAuth(tokens?.accessToken))
+  fetchAuthSession().then(({ tokens }) =>
+    supabase.realtime.setAuth(tokens?.accessToken.toString() ?? null)
+  )
 })
 ```
 
