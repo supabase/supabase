@@ -51,24 +51,21 @@ export type UploadContext = {
   projectRef: string
   resumableUploadUrl: string
   getSelectedBucket: () => Bucket
-  /** `undefined` when no such column is open. */
-  getColumnItems: (columnIndex: number) => StorageItem[] | undefined
+  /** The column's rows as rendered, pending ones included; `undefined` when no such column is open. */
+  getColumnItems: (path: string) => StorageItem[] | undefined
   /** The column's own path; `undefined` when no such column is open. */
   getColumnPath: (columnIndex: number) => string | undefined
   /** The opened-folder path leading to a column, which is where its objects live in the bucket. */
   getOpenedFolderPath: (columnIndex: number) => string
+  /** Rows are addressed by the folder path captured at the start, so navigating mid-upload can't retarget them. */
   addTempRow: (args: {
     type: STORAGE_ROW_TYPES
     name: string
     status: STORAGE_ROW_STATUS
-    columnIndex: number
+    path: string
     metadata: StorageItemMetadata | null
   }) => void
-  updateRowStatus: (args: {
-    name: string
-    status: STORAGE_ROW_STATUS
-    columnIndex?: number
-  }) => void
+  updateRowStatus: (args: { name: string; status: STORAGE_ROW_STATUS; path: string }) => void
   refetch: () => Promise<void>
 }
 
@@ -220,7 +217,7 @@ export async function uploadFiles(
 
   // If we're uploading a folder which name already exists in the same folder that we're uploading to
   // We sanitize the folder name and let all file uploads through. (This is only via drag drop)
-  const topLevelFolders: string[] = (ctx.getColumnItems(columnIndex) ?? [])
+  const topLevelFolders: string[] = (ctx.getColumnItems(destinationPath) ?? [])
     .filter((item) => !item.id)
     .map((item) => item.name)
   const formattedFilesToUpload = filesWithinUploadLimit
@@ -233,10 +230,13 @@ export async function uploadFiles(
       const path = file.path.split('/')
       const topLevelFolder = path.length > 1 ? path[0] : null
       if (topLevelFolders.includes(topLevelFolder as string)) {
-        const newTopLevelFolder = sanitizeNameForDuplicate(ctx.getColumnItems(columnIndex) ?? [], {
-          name: topLevelFolder as string,
-          autofix,
-        })
+        const newTopLevelFolder = sanitizeNameForDuplicate(
+          ctx.getColumnItems(destinationPath) ?? [],
+          {
+            name: topLevelFolder as string,
+            autofix,
+          }
+        )
         path[0] = newTopLevelFolder as string
         file.path = path.join('/')
       }
@@ -251,7 +251,7 @@ export async function uploadFiles(
   const topLevelFileNames = formattedFilesToUpload
     .filter((file) => (file.path ?? '').split('/').length <= 1)
     .map((file) => file.name)
-  const existingFileNames = (ctx.getColumnItems(columnIndex) ?? [])
+  const existingFileNames = (ctx.getColumnItems(destinationPath) ?? [])
     .filter(
       (item) => item.type === STORAGE_ROW_TYPES.FILE && item.status !== STORAGE_ROW_STATUS.EDITING
     )
@@ -259,7 +259,7 @@ export async function uploadFiles(
 
   const versioningState = getBucketVersioningState(ctx.getSelectedBucket())
   const replaceableNames = getReplaceableFileNames({
-    items: ctx.getColumnItems(columnIndex) ?? [],
+    items: ctx.getColumnItems(destinationPath) ?? [],
     versioningState,
   })
   const liveNames = getUploadNameConflicts({
@@ -341,7 +341,7 @@ export async function uploadFiles(
 
     const getUploadName = () => {
       if (isWithinFolder || isReplacingExisting) return file.name
-      return sanitizeNameForDuplicate(ctx.getColumnItems(columnIndex) ?? [], {
+      return sanitizeNameForDuplicate(ctx.getColumnItems(destinationPath) ?? [], {
         name: file.name,
         autofix,
         reservedNames: archivedFolderNames,
@@ -370,7 +370,7 @@ export async function uploadFiles(
           type: STORAGE_ROW_TYPES.FOLDER,
           name: topLevelFolder,
           status: STORAGE_ROW_STATUS.LOADING,
-          columnIndex: columnIndex,
+          path: destinationPath,
           metadata,
         })
         uploadedTopLevelFolders.push(topLevelFolder)
@@ -381,7 +381,7 @@ export async function uploadFiles(
       ctx.updateRowStatus({
         name: fileName!,
         status: STORAGE_ROW_STATUS.LOADING,
-        columnIndex: columnIndex,
+        path: destinationPath,
       })
     } else {
       // An archived row lives in the rendered overlay rather than the column, so it needs
@@ -392,7 +392,7 @@ export async function uploadFiles(
         type: STORAGE_ROW_TYPES.FILE,
         name: fileName!,
         status: STORAGE_ROW_STATUS.LOADING,
-        columnIndex: columnIndex,
+        path: destinationPath,
         metadata,
       })
     }
@@ -670,11 +670,13 @@ export async function replaceFile(
     : { loading: `Replacing ${item.name}...`, success: `Replaced ${item.name}` }
   const toastId = toast.loading(copy.loading)
 
-  ctx.updateRowStatus({
-    name: item.name,
-    status: STORAGE_ROW_STATUS.LOADING,
-    columnIndex: item.columnIndex,
-  })
+  // Captured once: the column may be navigated away from while the upload runs.
+  const columnPath = ctx.getColumnPath(item.columnIndex)
+  const setRowStatus = (status: STORAGE_ROW_STATUS) => {
+    if (columnPath !== undefined) ctx.updateRowStatus({ name: item.name, status, path: columnPath })
+  }
+
+  setRowStatus(STORAGE_ROW_STATUS.LOADING)
 
   try {
     await new Promise<void>((resolve, reject) => {
@@ -730,10 +732,6 @@ export async function replaceFile(
       allowedMimeTypes: ctx.getSelectedBucket().allowed_mime_types,
     })
     toast.error(`Failed to upload a new version of ${item.name}: ${reason}`, { id: toastId })
-    ctx.updateRowStatus({
-      name: item.name,
-      status: STORAGE_ROW_STATUS.READY,
-      columnIndex: item.columnIndex,
-    })
+    setRowStatus(STORAGE_ROW_STATUS.READY)
   }
 }
