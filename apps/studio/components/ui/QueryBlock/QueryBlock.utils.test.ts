@@ -48,6 +48,27 @@ describe('formatYAxisTick', () => {
     expect(formatYAxisTick(-0.123)).toBe('-0.12')
   })
 
+  it('keeps nonzero ticks distinct from zero on a small linear scale', () => {
+    expect([0, 0.001, 0.002, 0.003, 0.004].map(formatYAxisTick)).toEqual([
+      '0',
+      '0.001',
+      '0.002',
+      '0.003',
+      '0.004',
+    ])
+  })
+
+  it('keeps the sign and rounds small ticks to two significant digits', () => {
+    expect(formatYAxisTick(-0.00256)).toBe('-0.0026')
+    expect(formatYAxisTick(0.00999)).toBe('0.01')
+    expect(formatYAxisTick(0.01)).toBe('0.01')
+  })
+
+  it('keeps very small labels short with scientific notation', () => {
+    expect(formatYAxisTick(0.00001234)).toBe('1.2e-5')
+    expect(formatYAxisTick(1e-16)).toBe('1e-16')
+  })
+
   it('rounds non-integer values between 1 and 1000 to 1 decimal place', () => {
     expect(formatYAxisTick(1.25)).toBe('1.3')
     expect(formatYAxisTick(99.9)).toBe('99.9')
@@ -73,20 +94,42 @@ describe('computeYAxisWidth', () => {
     expect(computeYAxisWidth([], 'val')).toBe(36)
   })
 
+  it.each([
+    { values: [-0.0025, 0.01], label: '-0.0025', width: 64 },
+    { values: [-0.01, 0], label: '-0.0025', width: 64 },
+    { values: [0, 0.01], label: '0.0025', width: 56 },
+    { values: [0.0025], label: '0.00065', width: 64 },
+    { values: [-0.0047, -0.0015], label: '-0.00095', width: 72 },
+    { values: [100, 5_000, 200], label: '1.5K', width: 40 },
+    { values: [-1_000], label: '-1.0K', width: 48 },
+  ])('reserves space for $label on a scale with $values', ({ values, width }) => {
+    expect(computeYAxisWidth(values.map(row), 'val')).toBe(width)
+  })
+
+  it('reserves space for -28.5K on the shared axis of two series', () => {
+    const data = [
+      { losses: -28_000, gains: 0 },
+      { losses: 0, gains: 1_100 },
+    ]
+
+    expect(computeYAxisWidth(data, ['losses', 'gains'])).toBe(56)
+  })
+
+  it('keeps the data label when the tick step underflows to zero', () => {
+    expect(computeYAxisWidth([row(Number.MIN_VALUE)], 'val')).toBe(56)
+  })
+
   it('widens for large values', () => {
     // formatYAxisTick(55_300) = "55.3K" (5 chars) → (5+1)*8 = 48
     expect(computeYAxisWidth([row(55_300)], 'val')).toBe(48)
   })
 
-  it('uses absolute magnitude so negative data is handled correctly', () => {
-    const negWidth = computeYAxisWidth([row(-55_300)], 'val')
-    const posWidth = computeYAxisWidth([row(55_300)], 'val')
-    expect(negWidth).toBe(posWidth)
+  it('includes the minus sign when sizing abbreviated labels', () => {
+    expect(computeYAxisWidth([row(-55_300)], 'val')).toBe(56)
   })
 
-  it('picks the largest magnitude across all rows', () => {
-    const data = [row(100), row(5_000), row(200)]
-    // max is 5000 → "5K" (2 chars) → (2+1)*8 = 24, floor at 36
-    expect(computeYAxisWidth(data, 'val')).toBe(36)
+  it('accounts for long labels even when the largest value is short', () => {
+    const data = [row(100), row(5_000), row(-0.00025)]
+    expect(computeYAxisWidth(data, 'val')).toBe(72)
   })
 })

@@ -1503,6 +1503,9 @@ importers:
       recharts:
         specifier: 'catalog:'
         version: 2.15.4(react-dom@19.2.6(react@19.2.6))(react@19.2.6)
+      recharts-scale:
+        specifier: 0.4.5
+        version: 0.4.5
       remark-gfm:
         specifier: ^4.0.0
         version: 4.0.1(supports-color@8.1.1)
@@ -1627,6 +1630,9 @@ importers:
       '@types/react-simple-maps':
         specifier: ^3.0.1
         version: 3.0.4
+      '@types/recharts-scale':
+        specifier: ^1.0.3
+        version: 1.0.3
       '@types/zxcvbn':
         specifier: ^4.4.1
         version: 4.4.2
@@ -10368,6 +10374,9 @@ packages:
 
   '@types/react@19.2.14':
     resolution: {integrity: sha512-ilcTH/UniCkMdtexkoCN0bI7pMcJDvmQFPvuPvmEaYA/NSfFTAgdUSLAoVjaRJm7+6PvcM+q1zYOwS4wTYMF9w==}
+
+  '@types/recharts-scale@1.0.3':
+    resolution: {integrity: sha512-viLNg2MJdZig9m5eXjKqhdVazoh+s0hibce6HiwWEnRvwjTT76ZWA0thdgu0k2wv6rVrMIT1shPYVFctWjYjdw==}
 
   '@types/resolve@1.20.2':
     resolution: {integrity: sha512-60BCwRFOZCQhDncwQdxxeOEEkbc5dIMccYLwbxsS4TUNeVECQ/pBJ0j09mrHOl/JJvpRPGwO9SvE4nR2Nb/a4Q==}
@@ -26673,6 +26682,8 @@ snapshots:
   '@types/react@19.2.14':
     dependencies:
       csstype: 3.2.3
+
+  '@types/recharts-scale@1.0.3': {}
 
   '@types/resolve@1.20.2': {}
 

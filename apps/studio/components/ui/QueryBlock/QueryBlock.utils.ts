@@ -1,18 +1,29 @@
+import { getNiceTickValues } from 'recharts-scale'
+
 export const checkHasNonPositiveValues = (
   data: readonly Record<string, unknown>[],
   key: string
 ): boolean => data.some((row) => (row[key] as number) <= 0)
 
 export const formatYAxisTick = (value: number): string => {
-  if (Math.abs(value) >= 1_000_000) {
+  const magnitude = Math.abs(value)
+  if (magnitude >= 1_000_000) {
     const n = value / 1_000_000
     return `${Number.isInteger(n) ? n : n.toFixed(1)}M`
   }
-  if (Math.abs(value) >= 1_000) {
+  if (magnitude >= 1_000) {
     const n = value / 1_000
     return `${Number.isInteger(n) ? n : n.toFixed(1)}K`
   }
-  if (value !== 0 && Math.abs(value) < 1) {
+  if (magnitude > 0 && magnitude < 0.01) {
+    // Two fixed decimal places can turn an entire axis into zeroes.
+    const rounded = Number(value.toPrecision(2))
+    if (Math.abs(rounded) < 0.0001) {
+      return rounded.toExponential()
+    }
+    return rounded.toString()
+  }
+  if (magnitude < 1) {
     return parseFloat(value.toFixed(2)).toString()
   }
   if (!Number.isInteger(value)) {
@@ -22,8 +33,8 @@ export const formatYAxisTick = (value: number): string => {
 }
 
 export const computeYAxisWidth = (
-  data: Record<string, unknown>[],
-  key: string,
+  data: readonly Record<string, unknown>[],
+  keys: string | readonly string[],
   {
     isLogScale = false,
     isPercentage = false,
@@ -32,11 +43,32 @@ export const computeYAxisWidth = (
   if (isLogScale) return 52
   if (isPercentage) return Math.max(36, (3 + 1) * 8) // max tick is "100"
 
-  const maxMagnitude = data.reduce((max, d) => {
-    const magnitude = Math.abs(Number(d[key]) || 0)
-    return magnitude > max ? magnitude : max
-  }, 0)
-  return Math.max(36, (formatYAxisTick(maxMagnitude).length + 1) * 8)
+  const seriesKeys = typeof keys === 'string' ? [keys] : keys
+  let min = 0
+  let max = -Infinity
+  let longest = 0
+  for (const row of data) {
+    for (const key of seriesKeys) {
+      const value = Number(row[key])
+      if (!Number.isFinite(value)) continue
+
+      min = Math.min(min, value)
+      max = Math.max(max, value)
+      longest = Math.max(longest, formatYAxisTick(value).length)
+    }
+  }
+
+  // Match Recharts' default [0, 'auto'] domain and five ticks, including labels between rows.
+  const tickCount = 5
+  const step = (max - min) / (tickCount - 1)
+  // Equal bounds have their own ticks, but an underflowing step would cause division by zero.
+  if (min === max || (Number.isFinite(step) && step > 0)) {
+    for (const tick of getNiceTickValues([min, max], tickCount)) {
+      longest = Math.max(longest, formatYAxisTick(tick).length)
+    }
+  }
+
+  return Math.max(36, (longest + 1) * 8)
 }
 
 export const formatLogTick = (value: number): string => {
