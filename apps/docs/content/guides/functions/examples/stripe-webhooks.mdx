@@ -12,3 +12,50 @@ path="edge-functions/supabase/functions/stripe-webhooks/index.ts"
 lines={[[1, -1]]}
 meta="index.ts"
 />
+
+## Handle duplicate deliveries
+
+Stripe can [send the same event more than once](https://docs.stripe.com/webhooks#handle-duplicate-events). If your handler writes to the database, save the event ID and make the change in the same transaction. If you save the ID separately and the change fails, a retry would skip it.
+
+This example awards points and assumes a `profiles` table with `id` and `points` columns. The unique constraint on the store and order IDs covers two different events for the same purchase.
+
+1. Create the tables and the function. Run the following SQL using the [SQL Editor](/dashboard/project/_/sql) in the Supabase Dashboard or with `psql` over a direct connection. To connect with `psql`, see [Direct connection](/docs/guides/database/connecting-to-postgres#direct-connection).
+
+   ```sql
+   create table processed_events (event_id text primary key);
+   alter table processed_events enable row level security;
+
+   create table point_awards (
+     store_id text not null,
+     order_id text not null,
+     unique (store_id, order_id)
+   );
+   alter table point_awards enable row level security;
+
+   create function award_points(
+     p_event_id text,
+     p_store_id text,
+     p_order_id text,
+     p_user_id uuid,
+     p_points int
+   ) returns void language plpgsql as $$
+   begin
+     insert into processed_events values (p_event_id) on conflict do nothing;
+     if not found then return; end if;
+
+     insert into point_awards values (p_store_id, p_order_id) on conflict do nothing;
+     if not found then return; end if;
+
+     update profiles set points = coalesce(points, 0) + p_points where id = p_user_id;
+     if not found then raise exception 'profile not found'; end if;
+   end;
+   $$;
+
+   revoke execute on function award_points from public, anon, authenticated;
+   grant execute on function award_points to service_role;
+   grant insert on processed_events, point_awards to service_role;
+   grant select, update on profiles to service_role;
+   ```
+
+2. In your function, change the handler from `async (req)` to `async (req, ctx)`.
+3. Call `award_points` with `ctx.supabaseAdmin.rpc()` for the event that confirms payment. If it returns an error, respond with a `500` status so Stripe retries the delivery.
