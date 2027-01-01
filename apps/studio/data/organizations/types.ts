@@ -5,7 +5,9 @@ export type CustomerAddress = NonNullable<
 >
 export type CustomerTaxId = components['schemas']['TaxIdResponse_Output']['tax_ids'][number]
 
-export type BillingDetails = {
+export type BillingPreviewDetails = {
   address: CustomerAddress
   tax_ids: readonly CustomerTaxId[]
 }
+
+export type BillingDetails = BillingPreviewDetails & { billing_name: string }

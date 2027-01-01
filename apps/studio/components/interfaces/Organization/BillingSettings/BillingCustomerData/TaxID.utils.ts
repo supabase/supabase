@@ -1,6 +1,10 @@
 import { TAX_IDS, TaxId } from './TaxID.constants'
 import type { CustomerTaxId } from '@/data/organizations/types'
 
+export function getTaxIdOptionsForCountry(country: string) {
+  return TAX_IDS.filter((option) => option.countryIso2 === country)
+}
+
 /**
  * Returns the country code to send to Orb for tax validation.
  *

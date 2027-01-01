@@ -24,7 +24,11 @@ import { FormItemLayout } from 'ui-patterns/form/FormItemLayout/FormItemLayout'
 import { z } from 'zod'
 
 import { TAX_ID_TOOLTIP, TAX_IDS, type TaxId } from './TaxID.constants'
-import { getEffectiveTaxCountry, resolveStoredTaxId } from './TaxID.utils'
+import {
+  getEffectiveTaxCountry,
+  getTaxIdOptionsForCountry,
+  resolveStoredTaxId,
+} from './TaxID.utils'
 
 function createTaxIdSchema(minIds: 0 | 1) {
   return z.object({
@@ -72,9 +76,9 @@ export const TaxIdFields = ({
     name: 'taxIds',
   })
 
-  const options = TAX_IDS.filter((id) => !addressCountry || id.countryIso2 === addressCountry).sort(
-    (a, b) => a.country.localeCompare(b.country)
-  )
+  const options = addressCountry
+    ? getTaxIdOptionsForCountry(addressCountry)
+    : [...TAX_IDS].sort((a, b) => a.country.localeCompare(b.country))
 
   const canAddAnother = addressCountry === 'CA' && fields.length === 1
   const canRemove = !required || fields.length > 1

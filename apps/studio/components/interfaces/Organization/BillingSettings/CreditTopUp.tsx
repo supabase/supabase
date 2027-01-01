@@ -42,7 +42,7 @@ import { SupportLink } from '@/components/interfaces/Support/SupportLink'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { useOrganizationCreditTopUpMutation } from '@/data/organizations/organization-credit-top-up-mutation'
 import { useCreditTopUpPreview } from '@/data/organizations/organization-credit-top-up-preview'
-import type { BillingDetails } from '@/data/organizations/types'
+import type { BillingPreviewDetails } from '@/data/organizations/types'
 import { subscriptionKeys } from '@/data/subscriptions/keys'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { STRIPE_PUBLIC_KEY } from '@/lib/constants'
@@ -95,7 +95,7 @@ export const CreditTopUp = ({ slug }: { slug: string | undefined }) => {
   const [useAsDefaultBillingAddress, setUseAsDefaultBillingAddress] = useState(true)
   const [paymentConfirmationLoading, setPaymentConfirmationLoading] = useState(false)
 
-  const [billingDetails, setBillingDetails] = useState<BillingDetails>()
+  const [billingDetails, setBillingDetails] = useState<BillingPreviewDetails>()
   const previewDetails = useAsDefaultBillingAddress ? billingDetails : undefined
   const debouncedDetails = useDebounce(previewDetails, 1000)
 

@@ -30,7 +30,7 @@ import {
 } from '@/components/interfaces/Billing/Subscription/Subscription.utils'
 import { AlertError } from '@/components/ui/AlertError'
 import { type OrganizationBillingSubscriptionPreviewQueryResult } from '@/data/organizations/organization-billing-subscription-preview'
-import type { BillingDetails } from '@/data/organizations/types'
+import type { BillingPreviewDetails } from '@/data/organizations/types'
 import { OrgProject } from '@/data/projects/org-projects-infinite-query'
 import { useConfirmPendingSubscriptionChangeMutation } from '@/data/subscriptions/org-subscription-confirm-pending-change'
 import { useOrgSubscriptionQuery } from '@/data/subscriptions/org-subscription-query'
@@ -52,7 +52,7 @@ interface Props {
   currentPlanMeta?: Partial<OrgPlan> & { features: (string | string[])[] }
   subscriptionPreviewQueryResult: OrganizationBillingSubscriptionPreviewQueryResult
   projects: OrgProject[]
-  onBillingDetailsChange?: (details: BillingDetails | undefined) => void
+  onBillingDetailsChange?: (details: BillingPreviewDetails | undefined) => void
   /** The billing address was edited and the plan preview has not caught up with it yet. */
   isBillingPreviewPending?: boolean
   useAsDefaultBillingAddress: boolean

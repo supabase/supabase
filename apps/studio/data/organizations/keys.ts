@@ -1,4 +1,4 @@
-import type { BillingDetails } from './types'
+import type { BillingPreviewDetails } from './types'
 
 export const organizationKeys = {
   list: () => ['organizations'] as const,
@@ -19,7 +19,7 @@ export const organizationKeys = {
   subscriptionPreview: (
     slug: string | undefined,
     tier: string | undefined,
-    billingDetails?: BillingDetails
+    billingDetails?: BillingPreviewDetails
   ) => ['organizations', slug, 'subscription', 'preview', tier, billingDetails] as const,
   taxIds: (slug: string | undefined) => ['organizations', slug, 'tax-ids'] as const,
   tokenValidation: (slug: string | undefined, token: string | undefined) =>
@@ -32,12 +32,12 @@ export const organizationKeys = {
     size?: string,
     highAvailability?: boolean
   ) => ['organizations', slug, 'available-regions', cloudProvider, size, highAvailability] as const,
-  creationPreview: (tier: string | undefined, billingDetails?: BillingDetails) =>
+  creationPreview: (tier: string | undefined, billingDetails?: BillingPreviewDetails) =>
     ['organizations', 'creation-preview', tier, billingDetails] as const,
   previewCreditCode: (slug: string | undefined, code: string) =>
     ['organizations', slug, 'preview-credit-code', code] as const,
   creditTopUpPreview: (
     slug: string | undefined,
-    params: { amount?: number; billingDetails?: BillingDetails }
+    params: { amount?: number; billingDetails?: BillingPreviewDetails }
   ) => ['organizations', slug, 'credits', 'preview', params] as const,
 }

@@ -27,15 +27,17 @@ import {
   STRIPE_ELEMENT_FONTS,
 } from '@/components/interfaces/Billing/Payment/Payment.utils'
 import { BillingCustomerDataForm } from '@/components/interfaces/Organization/BillingSettings/BillingCustomerData/BillingCustomerDataForm'
-import {
-  useBillingCustomerDataForm,
-  type BillingAddressPayload,
-} from '@/components/interfaces/Organization/BillingSettings/BillingCustomerData/useBillingCustomerDataForm'
+import { useBillingCustomerDataForm } from '@/components/interfaces/Organization/BillingSettings/BillingCustomerData/useBillingCustomerDataForm'
 import { organizationKeys } from '@/data/organizations/keys'
 import type { OrganizationCustomerProfileData } from '@/data/organizations/organization-customer-profile-query'
 import { useOrganizationCustomerProfileUpdateMutation } from '@/data/organizations/organization-customer-profile-update-mutation'
 import type { OrganizationTaxIdsData } from '@/data/organizations/organization-tax-ids-query'
-import type { BillingDetails, CustomerAddress, CustomerTaxId } from '@/data/organizations/types'
+import type {
+  BillingDetails,
+  BillingPreviewDetails,
+  CustomerAddress,
+  CustomerTaxId,
+} from '@/data/organizations/types'
 import { STRIPE_PUBLIC_KEY } from '@/lib/constants'
 
 const stripePromise = loadStripe(STRIPE_PUBLIC_KEY)
@@ -46,7 +48,7 @@ interface BillingAddressEditFormProps {
   taxIds: readonly CustomerTaxId[] | undefined
   /** The form starts from an edit that failed to save, so there is something to retry. */
   isRetry: boolean
-  onSave: (data: BillingAddressPayload) => Promise<void>
+  onSave: (data: BillingDetails) => Promise<void>
   onCancel: () => void
 }
 
@@ -164,7 +166,7 @@ interface PaymentBillingAddressProps {
    * The address and tax IDs the plan preview should price against: the edit as soon as it
    * is made, and the previous ones again if saving it fails.
    */
-  onChange?: (billing: BillingDetails) => void
+  onChange?: (billing: BillingPreviewDetails) => void
 }
 
 /**
@@ -188,13 +190,13 @@ export const PaymentBillingAddress = ({
   const { slug } = useParams()
   const queryClient = useQueryClient()
   const [isEditing, setIsEditing] = useState(false)
-  const [failedEdit, setFailedEdit] = useState<BillingAddressPayload | null>(null)
+  const [failedEdit, setFailedEdit] = useState<BillingDetails | null>(null)
 
   const { mutateAsync: updateCustomerProfile } = useOrganizationCustomerProfileUpdateMutation({
     onError: () => {},
   })
 
-  const saveBillingAddress = async (data: BillingAddressPayload) => {
+  const saveBillingAddress = async (data: BillingDetails) => {
     const profileKey = organizationKeys.customerProfile(slug)
     const taxIdsKey = organizationKeys.taxIds(slug)
 

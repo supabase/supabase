@@ -40,7 +40,7 @@ import { useOrganizationCustomerProfileUpdateMutation } from '@/data/organizatio
 import { useOrganizationPaymentMethodSetupIntent } from '@/data/organizations/organization-payment-method-setup-intent-mutation'
 import { useOrganizationPaymentMethodsQuery } from '@/data/organizations/organization-payment-methods-query'
 import { useOrganizationTaxIdsQuery } from '@/data/organizations/organization-tax-ids-query'
-import type { BillingDetails } from '@/data/organizations/types'
+import type { BillingPreviewDetails } from '@/data/organizations/types'
 import { SetupIntentResponse } from '@/data/stripe/setup-intent-mutation'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { STRIPE_PUBLIC_KEY } from '@/lib/constants'
@@ -75,7 +75,7 @@ export interface PaymentMethodSelectionProps {
   onSelectPaymentMethod: (id: string) => void
   layout?: 'vertical' | 'horizontal'
   readOnly: boolean
-  onBillingDetailsChange?: (details: BillingDetails | undefined) => void
+  onBillingDetailsChange?: (details: BillingPreviewDetails | undefined) => void
   useAsDefaultBillingAddress: boolean
   onUseAsDefaultBillingAddressChange: (useAsDefault: boolean) => void
   onClose?: () => void

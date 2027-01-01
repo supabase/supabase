@@ -1,7 +1,7 @@
 import { keepPreviousData, useQuery, UseQueryResult } from '@tanstack/react-query'
 
 import { organizationKeys } from './keys'
-import type { BillingDetails } from './types'
+import type { BillingPreviewDetails } from './types'
 import { handleError, post } from '@/data/fetchers'
 import type { SubscriptionTier } from '@/data/subscriptions/types'
 import type { StudioError } from '@/lib/errors/studio-errors'
@@ -10,7 +10,7 @@ import type { UseCustomQueryOptions } from '@/types'
 export type OrganizationBillingSubscriptionPreviewVariables = {
   organizationSlug?: string
   tier?: SubscriptionTier
-  billingDetails?: BillingDetails
+  billingDetails?: BillingPreviewDetails
 }
 
 export async function previewOrganizationBillingSubscription({

@@ -3,6 +3,7 @@ import { describe, expect, test } from 'vitest'
 import { TAX_IDS } from '@/components/interfaces/Organization/BillingSettings/BillingCustomerData/TaxID.constants'
 import {
   getEffectiveTaxCountry,
+  getTaxIdOptionsForCountry,
   resolveStoredTaxId,
   sanitizeTaxIdValue,
 } from '@/components/interfaces/Organization/BillingSettings/BillingCustomerData/TaxID.utils'
@@ -53,6 +54,11 @@ describe('TaxID utils: sanitizeTaxID', () => {
     const sanitizedID = sanitizeTaxIdValue(unitedStatesID)
     expect(sanitizedID).toBe('12-3456789')
   })
+})
+
+test('offers Isle of Man VAT for an IM address even though the tax country is GB', () => {
+  const options = getTaxIdOptionsForCountry('IM')
+  expect(options.map((option) => option.name)).toEqual(['IM VAT'])
 })
 
 describe('TaxID utils: getEffectiveTaxCountry', () => {

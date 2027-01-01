@@ -19,7 +19,7 @@ import { isPartnerBillingOrganization } from '@/data/organizations/managed-by-ut
 import { useOrganizationBillingSubscriptionPreview } from '@/data/organizations/organization-billing-subscription-preview'
 import { useOrganizationQuery } from '@/data/organizations/organization-query'
 import type { Organization } from '@/data/organizations/organizations-query'
-import type { BillingDetails } from '@/data/organizations/types'
+import type { BillingPreviewDetails } from '@/data/organizations/types'
 import { useOrgProjectsInfiniteQuery } from '@/data/projects/org-projects-infinite-query'
 import { useOrgPlansQuery } from '@/data/subscriptions/org-plans-query'
 import { useOrgSubscriptionQuery } from '@/data/subscriptions/org-subscription-query'
@@ -133,7 +133,7 @@ export const PlanUpdateSidePanel = () => {
   const [selectedTier, setSelectedTier] = useState<'tier_free' | 'tier_pro' | 'tier_team'>()
   /** The plan the organization was on when the user picked a new one. */
   const [planIdBeforeChange, setPlanIdBeforeChange] = useState<string>()
-  const [billingDetails, setBillingDetails] = useState<BillingDetails>()
+  const [billingDetails, setBillingDetails] = useState<BillingPreviewDetails>()
   const [useAsDefaultBillingAddress, setUseAsDefaultBillingAddress] = useState(true)
 
   const previewDetails = useAsDefaultBillingAddress ? billingDetails : undefined

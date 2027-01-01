@@ -52,7 +52,11 @@ import { useOnboardingSurveyMutation } from '@/data/organizations/onboarding-sur
 import { useOrganizationCreateMutation } from '@/data/organizations/organization-create-mutation'
 import { useOrganizationCreationPreview } from '@/data/organizations/organization-creation-preview'
 import { useOrganizationsQuery } from '@/data/organizations/organizations-query'
-import type { BillingDetails, CustomerAddress, CustomerTaxId } from '@/data/organizations/types'
+import type {
+  BillingPreviewDetails,
+  CustomerAddress,
+  CustomerTaxId,
+} from '@/data/organizations/types'
 import { useProjectsInfiniteQuery } from '@/data/projects/projects-infinite-query'
 import { SetupIntentResponse } from '@/data/stripe/setup-intent-mutation'
 import { useConfirmPendingSubscriptionCreateMutation } from '@/data/subscriptions/org-subscription-confirm-pending-create'
@@ -197,7 +201,7 @@ export const NewOrgForm = ({
     track('organization_creation_form_exposed')
   }, [user.isSuccess, track])
 
-  const [billingDetails, setBillingDetails] = useState<BillingDetails>()
+  const [billingDetails, setBillingDetails] = useState<BillingPreviewDetails>()
   const debouncedDetails = useDebounce(billingDetails, 1000)
 
   const selectedPlan = useWatch({ control: form.control, name: 'plan' })

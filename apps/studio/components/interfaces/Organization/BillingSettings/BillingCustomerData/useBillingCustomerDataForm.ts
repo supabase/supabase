@@ -21,10 +21,8 @@ interface UseBillingCustomerDataFormProps {
     billing_name?: string
   } | null
   taxIds?: readonly CustomerTaxId[]
-  onCustomerDataChange: (data: BillingAddressPayload) => Promise<void>
+  onCustomerDataChange: (data: BillingDetails) => Promise<void>
 }
-
-export type BillingAddressPayload = BillingDetails & { billing_name: string }
 
 type SubmittedBillingFormState = {
   addressValue: StripeAddressValue

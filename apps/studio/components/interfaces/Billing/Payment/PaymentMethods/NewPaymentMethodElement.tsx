@@ -18,12 +18,10 @@ import { useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
 import { Checkbox, Form, Tooltip, TooltipContent, TooltipTrigger } from 'ui'
 
-import {
-  TAX_ID_TOOLTIP,
-  TAX_IDS,
-} from '@/components/interfaces/Organization/BillingSettings/BillingCustomerData/TaxID.constants'
+import { TAX_ID_TOOLTIP } from '@/components/interfaces/Organization/BillingSettings/BillingCustomerData/TaxID.constants'
 import {
   getEffectiveTaxCountry,
+  getTaxIdOptionsForCountry,
   normalizeTaxIds,
 } from '@/components/interfaces/Organization/BillingSettings/BillingCustomerData/TaxID.utils'
 import {
@@ -31,7 +29,11 @@ import {
   TaxIdFields,
   type TaxIdFormValues,
 } from '@/components/interfaces/Organization/BillingSettings/BillingCustomerData/TaxIdFields'
-import type { BillingDetails, CustomerAddress, CustomerTaxId } from '@/data/organizations/types'
+import type {
+  BillingPreviewDetails,
+  CustomerAddress,
+  CustomerTaxId,
+} from '@/data/organizations/types'
 import { getURL } from '@/lib/helpers'
 
 export type PaymentMethodElementRef = {
@@ -104,7 +106,7 @@ export const NewPaymentMethodElement = forwardRef(
       currentAddress?: CustomerAddress | null
       currentTaxIds?: readonly CustomerTaxId[]
       customerName?: string | undefined
-      onBillingDetailsChange?: (details: BillingDetails | undefined) => void
+      onBillingDetailsChange?: (details: BillingPreviewDetails | undefined) => void
     },
     ref
   ) => {
@@ -122,7 +124,7 @@ export const NewPaymentMethodElement = forwardRef(
     const [addressEvent, setAddressEvent] = useState<StripeAddressElementChangeEvent>()
     const stripeAddress = addressEvent?.value
     const addressCountry = stripeAddress?.address.country || currentAddress?.country
-    const hasTaxIdOptions = TAX_IDS.some((option) => option.countryIso2 === addressCountry)
+    const hasTaxIdOptions = !!addressCountry && getTaxIdOptionsForCountry(addressCountry).length > 0
     const showTaxIds = purchasingAsBusiness && (hasTaxIdOptions || taxIds.length > 0)
     const previousCountry = useRef(currentTaxIds?.length ? currentAddress?.country : undefined)
 
@@ -131,7 +133,7 @@ export const NewPaymentMethodElement = forwardRef(
       if (country && previousCountry.current !== country) {
         previousCountry.current = country
         form.clearErrors('taxIds')
-        const first = TAX_IDS.find((option) => option.countryIso2 === country)
+        const first = getTaxIdOptionsForCountry(country)[0]
         form.setValue(
           'taxIds',
           first ? [{ type: first.type, country: getEffectiveTaxCountry(first), value: '' }] : []
