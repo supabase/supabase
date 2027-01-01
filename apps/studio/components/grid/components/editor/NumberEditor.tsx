@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 import type { RenderEditCellProps } from 'react-data-grid'
 
 function autoFocusAndSelect(input: HTMLInputElement | null) {
@@ -11,12 +12,18 @@ export function NumberEditor<TRow, TSummaryRow = unknown>({
   onRowChange,
   onClose,
 }: RenderEditCellProps<TRow, TSummaryRow>) {
+  const originalRow = useRef(row)
   const value = row[column.key as keyof TRow] as unknown as string
 
-  function onChange(event: React.ChangeEvent<HTMLInputElement>) {
-    const _value = event.target.value
-    if (_value === '') onRowChange({ ...row, [column.key]: null })
-    else onRowChange({ ...row, [column.key]: _value })
+  function handleInput(event: React.InputEvent<HTMLInputElement>) {
+    const { validity, value } = event.currentTarget
+    if (validity.badInput) {
+      // The grid skips the commit only if it gets the original row object back.
+      onRowChange(originalRow.current)
+      return
+    }
+
+    onRowChange({ ...row, [column.key]: value === '' ? null : value })
   }
 
   function onBlur() {
@@ -27,8 +34,8 @@ export function NumberEditor<TRow, TSummaryRow = unknown>({
     <input
       className="h-full w-full px-2"
       ref={autoFocusAndSelect}
-      value={value ?? ''}
-      onChange={onChange}
+      defaultValue={value ?? ''}
+      onInput={handleInput}
       onBlur={onBlur}
       type="number"
       aria-label={`${column.name} value`}
