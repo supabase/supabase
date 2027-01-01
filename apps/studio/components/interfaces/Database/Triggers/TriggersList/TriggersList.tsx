@@ -1,19 +1,10 @@
 import { safeSql } from '@supabase/pg-meta'
 import { useQuery } from '@tanstack/react-query'
-import { DatabaseZapIcon, SearchIcon } from 'lucide-react'
+import { DatabaseZapIcon, SearchIcon, XIcon } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
-import {
-  Card,
-  InputGroup,
-  InputGroupAddon,
-  InputGroupInput,
-  Table,
-  TableBody,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from 'ui'
+import { Card, Table, TableBody, TableHead, TableHeader, TableRow } from 'ui'
+import { Input } from 'ui-patterns/DataInputs/Input'
 import { EmptyStatePresentational } from 'ui-patterns/EmptyStatePresentational'
 import { GenericSkeletonLoader } from 'ui-patterns/ShimmeringLoader'
 
@@ -26,6 +17,7 @@ import { TriggerSheet } from '@/components/interfaces/Database/Triggers/TriggerS
 import { ReportsSelectFilter } from '@/components/interfaces/Reports/v2/ReportsSelectFilter'
 import { SIDEBAR_KEYS } from '@/components/layouts/ProjectLayout/LayoutSidebar/LayoutSidebarProvider'
 import { AlertError } from '@/components/ui/AlertError'
+import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { DocsButton } from '@/components/ui/DocsButton'
 import { NoPermission } from '@/components/ui/NoPermission'
 import { SchemaSelector } from '@/components/ui/SchemaSelector'
@@ -37,6 +29,7 @@ import { useTablesQuery } from '@/data/tables/tables-query'
 import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
 import { useQuerySchemaState } from '@/hooks/misc/useSchemaQueryState'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
+import { useUrlSearchInput } from '@/hooks/misc/useUrlSearchInput'
 import { useIsProtectedSchema, useProtectedSchemas } from '@/hooks/useProtectedSchemas'
 import { DOCS_URL } from '@/lib/constants'
 import { getWriteGrantToastMessage, useGrant } from '@/lib/grants'
@@ -69,6 +62,7 @@ export const TriggersList = () => {
   const setFilterString = (value: string) => {
     void setTriggerQuery({ search: value || undefined })
   }
+  const [searchInput, setSearchInput] = useUrlSearchInput(filterString, setFilterString)
 
   const [schemaSelectorOpen, setSchemaSelectorOpen] = useState(false)
   const searchInputRef = useRef<HTMLInputElement>(null)
@@ -217,9 +211,13 @@ execute function function_name();`
     { enabled: canAddTriggers, label: 'Create new trigger' }
   )
 
-  useShortcut(SHORTCUT_IDS.LIST_PAGE_RESET_FILTERS, () => {
+  const hasFiltersApplied = filterString.length > 0 || tablesFilter.length > 0
+
+  const resetFilters = () => {
     void setTriggerQuery({ search: undefined, tables: undefined })
-  })
+  }
+
+  useShortcut(SHORTCUT_IDS.LIST_PAGE_RESET_FILTERS, resetFilters)
 
   useEffect(() => {
     if (isSuccess && !!triggerIdToEdit && !triggerToEdit) {
@@ -281,19 +279,17 @@ execute function function_name();`
                 onOpenChange={setSchemaSelectorOpen}
               />
             </Shortcut>
-            <InputGroup className="w-full lg:w-52">
-              <InputGroupInput
-                ref={searchInputRef}
-                size="tiny"
-                placeholder="Search for a trigger"
-                value={filterString}
-                onChange={(e) => setFilterString(e.target.value)}
-                onKeyDown={onSearchInputEscape(filterString, setFilterString)}
-              />
-              <InputGroupAddon>
-                <SearchIcon />
-              </InputGroupAddon>
-            </InputGroup>
+            <Input
+              containerClassName="w-full lg:w-52"
+              ref={searchInputRef}
+              size="tiny"
+              placeholder="Search for a trigger"
+              value={searchInput}
+              icon={<SearchIcon />}
+              onChange={(e) => setSearchInput(e.target.value)}
+              onClear={() => setSearchInput('')}
+              onKeyDown={onSearchInputEscape(searchInput, setSearchInput)}
+            />
             <ReportsSelectFilter
               label="Table"
               options={tables.map((type) => ({ label: type, value: type }))}
@@ -303,6 +299,18 @@ execute function function_name();`
               }
               showSearch
             />
+            {hasFiltersApplied && (
+              <ButtonTooltip
+                variant="text"
+                className="px-1"
+                icon={<XIcon />}
+                onClick={resetFilters}
+                aria-label="Reset filters"
+                // Tooltip repeats the label; screen readers would read it twice
+                aria-describedby={undefined}
+                tooltip={{ content: { side: 'bottom', text: 'Reset filters' } }}
+              />
+            )}
           </div>
           <div className="flex items-center gap-2">
             <DocsButton href={`${DOCS_URL}/guides/database/postgres/triggers`} />

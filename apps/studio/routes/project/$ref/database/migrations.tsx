@@ -9,12 +9,19 @@ import {
   PageHeaderTitle,
 } from 'ui-patterns/PageHeader'
 import { PageSection, PageSectionContent } from 'ui-patterns/PageSection'
+import { z } from 'zod'
 
 import { Migrations } from '@/components/interfaces/Database/Migrations/Migrations'
 import { DocsButton } from '@/components/ui/DocsButton'
 import { DOCS_URL } from '@/lib/constants'
+import { searchString } from '@/lib/search-params'
+
+const databaseMigrationsSearchSchema = z.object({
+  search: searchString(),
+})
 
 export const Route = createFileRoute('/project/$ref/database/migrations')({
+  validateSearch: databaseMigrationsSearchSchema,
   component: MigrationsPage,
   staticData: {
     databaseLayoutTitle: 'Migrations',

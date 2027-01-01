@@ -1,5 +1,5 @@
 import { Edit2Icon, MoreVerticalIcon, SearchIcon, TrashIcon } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import {
   Button,
@@ -35,6 +35,7 @@ import { useEnumeratedTypesQuery } from '@/data/enumerated-types/enumerated-type
 import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
 import { useQuerySchemaState } from '@/hooks/misc/useSchemaQueryState'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
+import { useUrlSearchInput } from '@/hooks/misc/useUrlSearchInput'
 import { useIsProtectedSchema } from '@/hooks/useProtectedSchemas'
 import { onSearchInputEscape } from '@/lib/keyboard'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
@@ -44,7 +45,6 @@ const { useQueryStates } = createQueryHooks('/project/$ref/database/types')
 
 export const EnumeratedTypes = () => {
   const { data: project } = useSelectedProjectQuery()
-  const [search, setSearch] = useState('')
   const [schemaSelectorOpen, setSchemaSelectorOpen] = useState(false)
   const searchInputRef = useRef<HTMLInputElement>(null)
   const { selectedSchema, setSelectedSchema } = useQuerySchemaState()
@@ -72,9 +72,22 @@ export const EnumeratedTypes = () => {
   })
 
   const [
-    { new: isCreatingType, edit: selectedTypeIdToEdit, delete: selectedTypeIdToDelete },
+    {
+      search = '',
+      new: isCreatingType,
+      edit: selectedTypeIdToEdit,
+      delete: selectedTypeIdToDelete,
+    },
     setTypeQuery,
-  ] = useQueryStates(['new', 'edit', 'delete'])
+  ] = useQueryStates(['search', 'new', 'edit', 'delete'])
+
+  const setSearch = useCallback(
+    (value: string) => {
+      void setTypeQuery({ search: value || undefined })
+    },
+    [setTypeQuery]
+  )
+  const [searchInput, setSearchInput] = useUrlSearchInput(search, setSearch)
   const showCreateTypePanel = isCreatingType === true
   const typeToEdit = data?.find((type) => type.id.toString() === selectedTypeIdToEdit)
   const typeToDelete = data?.find((type) => type.id.toString() === selectedTypeIdToDelete)
@@ -153,12 +166,13 @@ export const EnumeratedTypes = () => {
           <Input
             ref={searchInputRef}
             size="tiny"
-            value={search}
-            className="w-full lg:w-52"
-            onChange={(e) => setSearch(e.target.value)}
-            onKeyDown={onSearchInputEscape(search, setSearch)}
-            placeholder="Search for a type"
+            value={searchInput}
             icon={<SearchIcon />}
+            containerClassName="w-full lg:w-52"
+            onChange={(e) => setSearchInput(e.target.value)}
+            onKeyDown={onSearchInputEscape(searchInput, setSearchInput)}
+            placeholder="Search for a type"
+            onClear={() => setSearchInput('')}
           />
         </div>
 

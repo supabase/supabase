@@ -414,7 +414,7 @@ export const SchemaGraph = () => {
               >
                 <SchemaSelector
                   data-attr="schema-selector"
-                  className="w-[180px]"
+                  className="w-44"
                   size="tiny"
                   showError={false}
                   selectedSchemaName={selectedSchema}

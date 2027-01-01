@@ -535,7 +535,7 @@ test.describe('Database', () => {
       ).toBeVisible()
 
       // test filtering columns
-      await page.getByRole('textbox', { name: 'Filter columns' }).fill('id')
+      await page.getByRole('textbox', { name: 'Search for a column' }).fill('id')
       await expect(page.getByRole('row', { name: 'id' })).toBeVisible()
       await expect(page.getByRole('row', { name: databaseColumnName })).not.toBeVisible()
     })

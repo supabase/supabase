@@ -1,6 +1,6 @@
 import { safeSql } from '@supabase/pg-meta'
 import { useQuery } from '@tanstack/react-query'
-import { DatabaseIcon, PlusIcon, SearchIcon } from 'lucide-react'
+import { DatabaseIcon, PlusIcon, SearchIcon, XIcon } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import {
@@ -36,6 +36,7 @@ import { useSchemasQuery } from '@/data/database/schemas-query'
 import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
 import { useQuerySchemaState } from '@/hooks/misc/useSchemaQueryState'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
+import { useUrlSearchInput } from '@/hooks/misc/useUrlSearchInput'
 import { useIsProtectedSchema } from '@/hooks/useProtectedSchemas'
 import { getWriteGrantToastMessage, getWriteGrantTooltip, useGrant } from '@/lib/grants'
 import { onSearchInputEscape } from '@/lib/keyboard'
@@ -123,6 +124,7 @@ export const FunctionsList = () => {
   const setFilterString = (value: string) => {
     void setFunctionQuery({ search: value || undefined })
   }
+  const [searchInput, setSearchInput] = useUrlSearchInput(filterString, setFilterString)
 
   const [schemaSelectorOpen, setSchemaSelectorOpen] = useState(false)
   const searchInputRef = useRef<HTMLInputElement>(null)
@@ -150,13 +152,14 @@ export const FunctionsList = () => {
     { label: 'Search functions' }
   )
 
-  useShortcut(SHORTCUT_IDS.LIST_PAGE_RESET_FILTERS, () => {
-    void setFunctionQuery({
-      search: undefined,
-      return_type: undefined,
-      security: undefined,
-    })
-  })
+  const hasFiltersApplied =
+    filterString.length > 0 || returnTypeFilter.length > 0 || securityFilter.length > 0
+
+  const resetFilters = () => {
+    void setFunctionQuery({ search: undefined, return_type: undefined, security: undefined })
+  }
+
+  useShortcut(SHORTCUT_IDS.LIST_PAGE_RESET_FILTERS, resetFilters)
 
   // [Joshen] This is to preload the data for the Schema Selector
   useSchemasQuery({
@@ -287,10 +290,11 @@ export const FunctionsList = () => {
               placeholder="Search for a function"
               size="tiny"
               icon={<SearchIcon />}
-              value={filterString}
-              className="w-full lg:w-52"
-              onChange={(e) => setFilterString(e.target.value)}
-              onKeyDown={onSearchInputEscape(filterString, setFilterString)}
+              value={searchInput}
+              containerClassName="w-full lg:w-52"
+              onChange={(e) => setSearchInput(e.target.value)}
+              onClear={() => setSearchInput('')}
+              onKeyDown={onSearchInputEscape(searchInput, setSearchInput)}
             />
             <ReportsSelectFilter
               label="Return Type"
@@ -312,6 +316,18 @@ export const FunctionsList = () => {
                 void setFunctionQuery({ security: values.length > 0 ? values : undefined })
               }
             />
+            {hasFiltersApplied && (
+              <ButtonTooltip
+                variant="text"
+                className="px-1"
+                icon={<XIcon />}
+                onClick={resetFilters}
+                aria-label="Reset filters"
+                // Tooltip repeats the label; screen readers would read it twice
+                aria-describedby={undefined}
+                tooltip={{ content: { side: 'bottom', text: 'Reset filters' } }}
+              />
+            )}
           </div>
 
           <div className="flex items-center gap-x-2">
@@ -415,9 +431,9 @@ export const FunctionsList = () => {
         text={
           <>
             <span>This will delete the function</span>{' '}
-            <span className="text-bold text-foreground">{functionToDelete?.name}</span>{' '}
+            <span className="font-bold text-foreground">{functionToDelete?.name}</span>{' '}
             <span>from the schema</span>{' '}
-            <span className="text-bold text-foreground">{functionToDelete?.schema}</span>
+            <span className="font-bold text-foreground">{functionToDelete?.schema}</span>
           </>
         }
         alert={{ title: 'You cannot recover this function once deleted.' }}

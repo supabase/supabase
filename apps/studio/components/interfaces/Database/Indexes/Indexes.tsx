@@ -33,6 +33,7 @@ import { useSchemasQuery } from '@/data/database/schemas-query'
 import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
 import { useQuerySchemaState } from '@/hooks/misc/useSchemaQueryState'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
+import { useUrlSearchInput } from '@/hooks/misc/useUrlSearchInput'
 import { useIsProtectedSchema } from '@/hooks/useProtectedSchemas'
 import { onSearchInputEscape } from '@/lib/keyboard'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
@@ -53,6 +54,7 @@ export const Indexes = () => {
     },
     [setIndexQuery]
   )
+  const [searchInput, setSearchInput] = useUrlSearchInput(search, setSearch)
   const [schemaSelectorOpen, setSchemaSelectorOpen] = useState(false)
   const searchInputRef = useRef<HTMLInputElement>(null)
   const { selectedSchema, setSelectedSchema } = useQuerySchemaState()
@@ -167,15 +169,17 @@ export const Indexes = () => {
                 />
               </Shortcut>
             )}
+
             <Input
               ref={searchInputRef}
               size="tiny"
-              value={search}
-              className="w-full lg:w-52"
-              onChange={(e) => setSearch(e.target.value)}
-              onKeyDown={onSearchInputEscape(search, setSearch)}
-              placeholder="Search for an index"
+              value={searchInput}
               icon={<SearchIcon />}
+              containerClassName="w-full lg:w-52"
+              placeholder="Search for an index"
+              onChange={(e) => setSearchInput(e.target.value)}
+              onClear={() => setSearchInput('')}
+              onKeyDown={onSearchInputEscape(searchInput, setSearchInput)}
             />
 
             {!isSchemaLocked && (
@@ -203,7 +207,7 @@ export const Indexes = () => {
           {isLoadingIndexes && <GenericSkeletonLoader />}
 
           {isErrorIndexes && (
-            <AlertError error={indexesError as any} subject="Failed to retrieve database indexes" />
+            <AlertError error={indexesError} subject="Failed to retrieve database indexes" />
           )}
 
           {isSuccessIndexes && (

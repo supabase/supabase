@@ -64,6 +64,7 @@ import { useProjectRef } from '@/hooks/misc/routeParams'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useQuerySchemaState } from '@/hooks/misc/useSchemaQueryState'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
+import { useUrlSearchInput } from '@/hooks/misc/useUrlSearchInput'
 import { useIsProtectedSchema } from '@/hooks/useProtectedSchemas'
 import { onSearchInputEscape } from '@/lib/keyboard'
 import { navigateToUrl } from '@/lib/navigation'
@@ -110,6 +111,7 @@ export const TableList = ({
   const setFilterString = (value: string) => {
     void setTableFilters({ search: value || undefined })
   }
+  const [searchInput, setSearchInput] = useUrlSearchInput(filterString, setFilterString)
   const debouncedFilterString = useDebounce(filterString, 300)
   const [visibleTypes, setVisibleTypes] = useState<string[]>(Object.values(ENTITY_TYPE))
   const [schemaSelectorOpen, setSchemaSelectorOpen] = useState(false)
@@ -203,16 +205,20 @@ export const TableList = ({
     { label: 'Search tables' }
   )
 
-  useShortcut(SHORTCUT_IDS.LIST_PAGE_RESET_FILTERS, () => {
+  const resetFilters = () => {
     setVisibleTypes(Object.values(ENTITY_TYPE))
     setFilterString('')
-  })
+  }
+
+  useShortcut(SHORTCUT_IDS.LIST_PAGE_RESET_FILTERS, resetFilters)
 
   const isError = isErrorEntities && !hasNoTypesSelected
   const isLoading = isPendingEntities && !hasNoTypesSelected
   const isSuccess = isSuccessEntities || hasNoTypesSelected
 
-  const hasFiltersApplied = visibleTypes.length !== 5
+  const hasTypeFilter = visibleTypes.length !== Object.values(ENTITY_TYPE).length
+  // The entity type filter is hidden in the partition view, so it doesn't count there
+  const hasFiltersApplied = filterString.length > 0 || (!isViewingPartitions && hasTypeFilter)
 
   const formatTooltipText = (entityType: string) => {
     const text =
@@ -263,12 +269,13 @@ export const TableList = ({
         <Input
           ref={searchInputRef}
           size="tiny"
+          icon={<SearchIcon />}
           containerClassName="grow lg:grow-0 w-52"
           placeholder="Search for a table"
-          value={filterString}
-          onChange={(e) => setFilterString(e.target.value)}
-          onKeyDown={onSearchInputEscape(filterString, setFilterString)}
-          icon={<SearchIcon />}
+          value={searchInput}
+          onClear={() => setSearchInput('')}
+          onChange={(e) => setSearchInput(e.target.value)}
+          onKeyDown={onSearchInputEscape(searchInput, setSearchInput)}
         />
 
         {!isViewingPartitions && (
@@ -276,7 +283,7 @@ export const TableList = ({
             <PopoverTrigger asChild>
               <Button
                 size="tiny"
-                variant={hasFiltersApplied ? 'default' : 'dashed'}
+                variant={hasTypeFilter ? 'default' : 'dashed'}
                 iconRight={<ChevronDownIcon />}
               >
                 Entity Type
@@ -318,6 +325,19 @@ export const TableList = ({
               </div>
             </PopoverContent>
           </Popover>
+        )}
+
+        {hasFiltersApplied && (
+          <ButtonTooltip
+            variant="text"
+            className="px-1"
+            icon={<XIcon />}
+            onClick={resetFilters}
+            aria-label="Reset filters"
+            // Tooltip repeats the label; screen readers would read it twice
+            aria-describedby={undefined}
+            tooltip={{ content: { side: 'bottom', text: 'Reset filters' } }}
+          />
         )}
 
         {!isSchemaLocked &&

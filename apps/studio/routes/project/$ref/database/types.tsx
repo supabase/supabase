@@ -17,6 +17,7 @@ import { DOCS_URL } from '@/lib/constants'
 import { searchBoolean, searchString } from '@/lib/search-params'
 
 const databaseTypesSearchSchema = z.object({
+  search: searchString(),
   new: searchBoolean(),
   edit: searchString(),
   delete: searchString(),

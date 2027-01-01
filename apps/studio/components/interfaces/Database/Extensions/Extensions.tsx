@@ -1,19 +1,8 @@
-import { getRouteApi } from '@tanstack/react-router'
 import { isNull, partition } from 'lodash'
 import { AlertCircleIcon, SearchIcon } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
-import {
-  Card,
-  InputGroup,
-  InputGroupAddon,
-  InputGroupInput,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from 'ui'
+import { useCallback, useRef } from 'react'
+import { Card, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from 'ui'
+import { Input } from 'ui-patterns/DataInputs/Input'
 import { GenericSkeletonLoader } from 'ui-patterns/ShimmeringLoader'
 
 import { ExtensionRow } from './ExtensionRow'
@@ -21,18 +10,22 @@ import { HIDDEN_EXTENSIONS, SEARCH_TERMS } from './Extensions.constants'
 import InformationBox from '@/components/ui/InformationBox'
 import { NoSearchResults } from '@/components/ui/NoSearchResults'
 import { useDatabaseExtensionsQuery } from '@/data/database-extensions/database-extensions-query'
+import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
+import { useUrlSearchInput } from '@/hooks/misc/useUrlSearchInput'
 import { onSearchInputEscape } from '@/lib/keyboard'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 import { useShortcut } from '@/state/shortcuts/useShortcut'
 
-const extensionsRoute = getRouteApi('/project/$ref/database/extensions')
+const { useQueryState } = createQueryHooks('/project/$ref/database/extensions')
 
 export const Extensions = () => {
-  const filter = extensionsRoute.useSearch({ select: (search) => search.filter })
   const { data: project } = useSelectedProjectQuery()
-  const [filterString, setFilterString] = useState<string>('')
+  const [filterString = '', setFilter] = useQueryState('filter')
+
+  const setFilterString = useCallback((value: string) => setFilter(value || undefined), [setFilter])
+  const [searchInput, setSearchInput] = useUrlSearchInput(filterString, setFilterString)
   const searchInputRef = useRef<HTMLInputElement>(null)
 
   useShortcut(
@@ -73,26 +66,19 @@ export const Extensions = () => {
     FGA_PERMISSIONS.PROJECT.DATABASE_WRITE
   )
 
-  useEffect(() => {
-    if (filter !== undefined) setFilterString(filter)
-  }, [filter])
-
   return (
     <>
-      <div className="mb-4">
-        <InputGroup className="w-52">
-          <InputGroupInput
-            ref={searchInputRef}
-            size="tiny"
-            placeholder="Search for an extension"
-            value={filterString}
-            onChange={(e) => setFilterString(e.target.value)}
-            onKeyDown={onSearchInputEscape(filterString, setFilterString)}
-          />
-          <InputGroupAddon>
-            <SearchIcon />
-          </InputGroupAddon>
-        </InputGroup>
+      <div className="w-full lg:w-56 mb-4">
+        <Input
+          ref={searchInputRef}
+          size="tiny"
+          icon={<SearchIcon />}
+          placeholder="Search for an extension"
+          value={searchInput}
+          onChange={(e) => setSearchInput(e.target.value)}
+          onClear={() => setSearchInput('')}
+          onKeyDown={onSearchInputEscape(searchInput, setSearchInput)}
+        />
       </div>
 
       {isPermissionsLoaded && !canUpdateExtensions && (

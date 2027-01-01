@@ -1,5 +1,5 @@
 import { partition, sortBy } from 'lodash'
-import { PlusIcon, SearchIcon, XIcon } from 'lucide-react'
+import { PlusIcon, SearchIcon } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import { toast } from 'sonner'
 import { Badge, Button, cn, Tooltip, TooltipContent, TooltipTrigger } from 'ui'
@@ -21,6 +21,7 @@ import { useMaxConnectionsQuery } from '@/data/database/max-connections-query'
 import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
+import { useUrlSearchInput } from '@/hooks/misc/useUrlSearchInput'
 import { onSearchInputEscape } from '@/lib/keyboard'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 import { useShortcut } from '@/state/shortcuts/useShortcut'
@@ -37,6 +38,7 @@ export const RolesList = () => {
     'filter',
   ])
   const setFilterString = (value: string) => void setFilters({ search: value || undefined })
+  const [searchInput, setSearchInput] = useUrlSearchInput(filterString, setFilterString)
   const setFilterType = (value: 'all' | 'active') =>
     void setFilters({ filter: value === 'all' ? undefined : value })
   const [{ new: isCreatingRoleFlag, delete: selectedRoleIdToDelete }, setRoleQuery] =
@@ -127,25 +129,13 @@ export const RolesList = () => {
           <Input
             ref={searchInputRef}
             size="tiny"
-            className="w-52"
+            containerClassName="w-52"
             placeholder="Search for a role"
             icon={<SearchIcon />}
-            value={filterString}
-            onChange={(event) => setFilterString(event.target.value)}
-            onKeyDown={onSearchInputEscape(filterString, setFilterString)}
-            actions={
-              filterString && (
-                <Button
-                  size="tiny"
-                  variant="text"
-                  aria-label="Clear filter"
-                  onClick={() => setFilterString('')}
-                  className="p-0 h-5 w-5"
-                >
-                  <XIcon size={12} strokeWidth={2} />
-                </Button>
-              )
-            }
+            value={searchInput}
+            onChange={(event) => setSearchInput(event.target.value)}
+            onClear={() => setSearchInput('')}
+            onKeyDown={onSearchInputEscape(searchInput, setSearchInput)}
           />
           <div className="flex items-center border border-strong rounded-full w-min h-[26px]">
             <button

@@ -43,6 +43,7 @@ import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useLocalStorageQuery } from '@/hooks/misc/useLocalStorage'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
+import { useUrlSearchInput } from '@/hooks/misc/useUrlSearchInput'
 import { useIsProtectedSchema } from '@/hooks/useProtectedSchemas'
 import { DOCS_URL } from '@/lib/constants'
 import { onSearchInputEscape } from '@/lib/keyboard'
@@ -126,6 +127,7 @@ function DatabasePoliciesPage() {
     },
     [setPolicyQuery]
   )
+  const [searchInput, setSearchInput] = useUrlSearchInput(searchString, setSearchString)
 
   const { ref: projectRef } = Route.useParams()
   const { data: project } = useSelectedProjectQuery()
@@ -324,16 +326,13 @@ function DatabasePoliciesPage() {
               <Input
                 ref={searchInputRef}
                 size="tiny"
-                placeholder="Filter tables and policies"
-                className="block w-full lg:w-52"
-                value={searchString || ''}
+                placeholder="Search for a table or policy"
+                containerClassName="w-full lg:w-56"
+                value={searchInput}
                 icon={<SearchIcon size={14} />}
-                onChange={(e) => {
-                  const str = e.target.value
-                  setSearchString(str)
-                }}
-                onKeyDown={onSearchInputEscape(searchString || '', setSearchString)}
-                onClear={() => setSearchString('')}
+                onChange={(e) => setSearchInput(e.target.value)}
+                onKeyDown={onSearchInputEscape(searchInput, setSearchInput)}
+                onClear={() => setSearchInput('')}
               />
             </div>
 
