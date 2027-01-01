@@ -17,6 +17,10 @@ export interface StorageColumn {
   hiddenItemsCount?: number
   hasMoreItems?: boolean
   isLoadingMoreItems?: boolean
+  // Set when fetching the next page failed or was cancelled. While set, the column
+  // stops auto-loading on scroll (so a persistent failure cannot retry in a loop)
+  // and offers a manual retry instead.
+  loadMoreError?: string
 }
 
 export interface StorageItem {

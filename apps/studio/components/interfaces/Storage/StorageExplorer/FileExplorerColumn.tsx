@@ -11,6 +11,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import {
+  Button,
   Checkbox,
   cn,
   ContextMenu,
@@ -297,11 +298,28 @@ export const FileExplorerColumn = ({
                 getItemSize={(index) => (index !== 0 && index === columnItems.length ? 85 : 37)}
                 ItemComponent={FileExplorerRow}
                 LoaderComponent={LoaderForIconMenuItems}
-                hasNextPage={column.status !== STORAGE_ROW_STATUS.LOADING && column.hasMoreItems}
+                hasNextPage={
+                  column.status !== STORAGE_ROW_STATUS.LOADING &&
+                  column.hasMoreItems &&
+                  !column.loadMoreError
+                }
                 isLoadingNextPage={column.isLoadingMoreItems}
                 onLoadNextPage={() => onColumnLoadMore(index, column)}
               />
             </FileExplorerRowContextMenuProvider>
+          )}
+
+          {/* A failed next page stops scroll-triggered loading; retry manually */}
+          {column.loadMoreError && (
+            <div
+              className="flex shrink-0 items-center justify-between gap-2 border-t border-overlay px-2.5 py-2"
+              onClick={(event) => event.stopPropagation()}
+            >
+              <p className="text-xs text-foreground-light">Failed to load more items</p>
+              <Button type="default" size="tiny" onClick={() => onColumnLoadMore(index, column)}>
+                Retry
+              </Button>
+            </div>
           )}
 
           {/* Drag drop upload CTA for when column is empty */}

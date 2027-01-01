@@ -225,7 +225,7 @@ export function createStorageExplorerState({
 
     setColumnIsLoadingMore: (index: number, isLoadingMoreItems: boolean = true) => {
       state.columns = state.columns.map((col, idx) => {
-        return idx === index ? { ...col, isLoadingMoreItems } : col
+        return idx === index ? { ...col, isLoadingMoreItems, loadMoreError: undefined } : col
       })
     },
 
@@ -412,19 +412,40 @@ export function createStorageExplorerState({
       // `column` may be an overlaid copy (archived rows merged in for display), whose item
       // count the live listing never had, so count from the column held in state.
       const liveColumn = state.columns[index] ?? column
+      const bucketId = state.selectedBucket.id
+      const requestedOffset = liveColumn.items.length + (liveColumn.hiddenItemsCount ?? 0)
       const options = {
         limit: LIMIT,
         // items.length alone undercounts: formatFolderItems hides the .emptyFolderPlaceholder
-        offset: liveColumn.items.length + (liveColumn.hiddenItemsCount ?? 0),
+        offset: requestedOffset,
         search: searchString,
         sortBy: getSortOptions(),
       }
+
+      // The column at `index` can be replaced while the request is in flight (another
+      // folder opened, a refresh, a bucket switch). Only settle the request against the
+      // column it was issued for, and only append when that column still ends where the
+      // requested page starts.
+      const settleColumn = (settle: (col: StorageColumn) => StorageColumn) => {
+        const current = state.columns[index]
+        if (
+          !current ||
+          state.selectedBucket.id !== bucketId ||
+          current.path !== column.path ||
+          current.id !== liveColumn.id
+        ) {
+          return
+        }
+        state.columns = state.columns.map((col, idx) => (idx === index ? settle(col) : col))
+      }
+      const endsAtRequestedOffset = (col: StorageColumn) =>
+        col.items.length + (col.hiddenItemsCount ?? 0) === requestedOffset
 
       try {
         const data = await listBucketObjects(
           {
             projectRef: state.projectRef,
-            bucketId: state.selectedBucket.id,
+            bucketId,
             path: column.path,
             options,
           },
@@ -433,19 +454,36 @@ export function createStorageExplorerState({
 
         // Add items to column
         const formattedItems = formatFolderItems(data, column.path)
-        state.columns = state.columns.map((col, idx) => {
-          if (idx === index) {
-            return {
-              ...col,
-              items: col.items.concat(formattedItems),
-              hiddenItemsCount: (col.hiddenItemsCount ?? 0) + data.length - formattedItems.length,
-              isLoadingMoreItems: false,
-              hasMoreItems: data.length === LIMIT,
-            }
-          }
-          return col
-        })
+        settleColumn((col) =>
+          endsAtRequestedOffset(col)
+            ? {
+                ...col,
+                items: col.items.concat(formattedItems),
+                hiddenItemsCount:
+                  (col.hiddenItemsCount ?? 0) + data.length - formattedItems.length,
+                isLoadingMoreItems: false,
+                loadMoreError: undefined,
+                hasMoreItems: data.length === LIMIT,
+              }
+            : {
+                // The column changed under the request, so this page no longer continues
+                // it. Drop the page and let the user retry from the current end.
+                ...col,
+                isLoadingMoreItems: false,
+                loadMoreError: 'Folder contents changed while loading more items',
+              }
+        )
       } catch (error: any) {
+        // Clear the loading flag so the column is not stuck: hasMoreItems stays set and
+        // loadMoreError switches the column from scroll-triggered loading to a manual
+        // retry, so a persistent failure cannot loop while the last row stays visible.
+        settleColumn((col) => ({
+          ...col,
+          isLoadingMoreItems: false,
+          loadMoreError: isRequestAborted(error)
+            ? 'Loading more items was cancelled'
+            : error?.message?.trim() || 'Failed to load more items',
+        }))
         if (!isRequestAborted(error)) {
           toast.error(`Failed to retrieve more folder contents: ${error.message}`)
         }
