@@ -1,5 +1,5 @@
 import type { ReactNode, SVGProps } from 'react'
-import { cn } from 'ui'
+import { cn, WarningIcon as StatusWarningIcon } from 'ui'
 
 import type { AdmonitionType } from './Admonition.types'
 
@@ -61,7 +61,16 @@ export const SuccessIcon = (props: AdmonitionIconProps) => (
   </AdmonitionIcon>
 )
 
-export const WarningIcon = (props: AdmonitionIconProps) => (
+export const WarningIcon = ({ className, ...props }: AdmonitionIconProps) => (
+  <StatusWarningIcon
+    hideBackground
+    aria-hidden="true"
+    className={cn('w-6 h-6 text-current', className)}
+    {...props}
+  />
+)
+
+const DangerIcon = (props: AdmonitionIconProps) => (
   <AdmonitionIcon viewBox="0 0 22 20" {...props}>
     <path
       fillRule="evenodd"
@@ -74,7 +83,8 @@ export const WarningIcon = (props: AdmonitionIconProps) => (
 function getGlyph(type: AdmonitionType) {
   const visual = getIconVisual(type)
   if (visual === 'success') return <SuccessIcon />
-  if (visual === 'warning' || visual === 'destructive') return <WarningIcon />
+  if (visual === 'warning') return <WarningIcon />
+  if (visual === 'destructive') return <DangerIcon />
   return <InfoIcon />
 }
 
