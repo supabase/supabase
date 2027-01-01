@@ -1,6 +1,84 @@
-import { describe, expect, test } from 'vitest'
+import type { PGTable } from '@supabase/pg-meta'
+import { safeLocalStorage } from 'common'
+import { describe, expect, test, vi } from 'vitest'
 
-import { getEnumsAsMarkdown, getPoliciesAsMarkdown, getSchemaAsMarkdown } from './Schemas.utils'
+import {
+  getEnumsAsMarkdown,
+  getGraphDataFromTables,
+  getPoliciesAsMarkdown,
+  getSchemaAsMarkdown,
+} from './Schemas.utils'
+import { TABLE_NODE_ROW_HEIGHT, TABLE_NODE_WIDTH } from './SchemaTableNode'
+
+describe('getGraphDataFromTables', () => {
+  const clients: PGTable = {
+    id: 1,
+    name: 'clients',
+    schema: 'public',
+    rls_enabled: true,
+    rls_forced: false,
+    replica_identity: 'DEFAULT',
+    bytes: 0,
+    size: '0 bytes',
+    live_rows_estimate: 0,
+    dead_rows_estimate: 0,
+    comment: null,
+    primary_keys: [],
+    relationships: [],
+  }
+  const orders = { ...clients, id: 2, name: 'orders' }
+
+  test('keeps a newly loaded table clear of a saved table', async ({ onTestFinished }) => {
+    const invoices = { ...clients, id: 3, name: 'invoices' }
+    const getItem = vi.spyOn(safeLocalStorage, 'getItem')
+    onTestFinished(() => getItem.mockRestore())
+
+    getItem.mockReturnValueOnce(JSON.stringify({ [clients.id]: { x: 0, y: 0 } }))
+    const firstPage = await getGraphDataFromTables('ref', undefined, [clients, orders])
+    const saved = Object.fromEntries(firstPage.nodes.map((node) => [node.id, node.position]))
+
+    getItem.mockReturnValueOnce(JSON.stringify(saved))
+    const { nodes } = await getGraphDataFromTables('ref', undefined, [clients, orders, invoices])
+
+    expect(nodes[1].position).toEqual(saved[orders.id])
+    expect(Math.abs(nodes[2].position.x - nodes[1].position.x)).toBeGreaterThanOrEqual(
+      TABLE_NODE_WIDTH / 2
+    )
+  })
+
+  test('places new tables below saved cross-schema labels of unknown width', async ({
+    onTestFinished,
+  }) => {
+    const target = 'incoming_international_payment_reconciliation_transactions'
+    const reference = `accounting.${target}.id`
+    const source = {
+      ...clients,
+      relationships: [
+        {
+          id: 1,
+          constraint_name: 'clients_payment_id_fkey',
+          source_schema: clients.schema,
+          source_table_name: clients.name,
+          source_column_name: 'payment_id',
+          target_table_schema: 'accounting',
+          target_table_name: target,
+          target_column_name: 'id',
+        },
+      ],
+    }
+    const saved = { [clients.id]: { x: 0, y: 0 }, [reference]: { x: 400, y: 0 } }
+    const getItem = vi.spyOn(safeLocalStorage, 'getItem')
+    onTestFinished(() => getItem.mockRestore())
+    getItem.mockReturnValueOnce(JSON.stringify(saved))
+
+    const { nodes } = await getGraphDataFromTables('ref', undefined, [source, orders])
+
+    expect(nodes[2].position).toEqual(saved[reference])
+    expect(nodes[1].position.y).toBeGreaterThanOrEqual(
+      saved[reference].y + TABLE_NODE_ROW_HEIGHT / 2
+    )
+  })
+})
 
 describe('Schemas.utils', () => {
   // getSchemaAsMarkdown composes getTableDefinitionAsMarkdown per table, so this covers both

@@ -216,31 +216,32 @@ const getLayoutedElementsViaLocalStorage = (
   edges: Edge[],
   positions: { [key: string]: { x: number; y: number } }
 ) => {
-  // [Joshen] Potentially look into auto fitting new nodes?
-  // https://github.com/xyflow/xyflow/issues/1113
-
-  const nodesWithNoSavedPositons = nodes.filter((n) => !(n.id in positions))
-  let newNodeCount = 0
-  let basePosition = {
-    x: 0,
-    y: -(NODE_SEP + TABLE_NODE_ROW_HEIGHT + nodesWithNoSavedPositons.length * 10),
-  }
+  const newNodes: Node<TableNodeData>[] = []
+  let startX = 0
+  let startY = 0
 
   nodes.forEach((node) => {
-    const existingPosition = positions?.[node.id]
-
     node.targetPosition = Position.Left
     node.sourcePosition = Position.Right
 
-    if (existingPosition) {
-      node.position = existingPosition
-    } else {
-      node.position = {
-        x: basePosition.x + newNodeCount * 10,
-        y: basePosition.y + newNodeCount * 10,
-      }
-      newNodeCount += 1
+    const saved = positions[node.id]
+    if (!saved) {
+      newNodes.push(node)
+      return
     }
+
+    node.position = saved
+    // Cross-schema references have a single row whose width depends on the label.
+    if (node.data.isForeign) {
+      startY = Math.max(startY, saved.y + TABLE_NODE_ROW_HEIGHT / 2 + NODE_SEP)
+    } else {
+      startX = Math.max(startX, saved.x + TABLE_NODE_WIDTH / 2 + NODE_SEP)
+    }
+  })
+
+  newNodes.forEach((node, index) => {
+    const offset = index * 10
+    node.position = { x: startX + offset, y: startY + offset }
   })
   return { nodes, edges }
 }
