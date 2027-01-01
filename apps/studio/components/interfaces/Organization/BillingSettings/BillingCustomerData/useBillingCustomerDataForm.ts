@@ -1,3 +1,4 @@
+import { zodResolver } from '@hookform/resolvers/zod'
 import type {
   StripeAddressElement,
   StripeAddressElementChangeEvent,
@@ -31,6 +32,7 @@ type SubmittedBillingFormState = {
 }
 
 type BillingFormSubmitResult =
+  | { status: 'invalid_tax_ids' }
   | {
       status: 'error'
       message: string
@@ -75,7 +77,11 @@ export function useBillingCustomerDataForm({
   )
 
   const initialTaxIdValues = useMemo(() => ({ taxIds: [...(taxIds ?? [])] }), [taxIds])
-  const form = useForm<TaxIdFormValues>({ values: initialTaxIdValues })
+  const form = useForm<TaxIdFormValues>({
+    values: initialTaxIdValues,
+    resolver: zodResolver(TaxIdSchema),
+    mode: 'onChange',
+  })
   const { isDirty: areTaxIdsDirty } = form.formState
 
   const stripeAddressRef = useRef<StripeAddressValue>(initialStripeAddressValue)
@@ -103,6 +109,7 @@ export function useBillingCustomerDataForm({
       const country = result.value.address.country
       if (country) {
         if (addressCountry && addressCountry !== country) {
+          form.clearErrors('taxIds')
           form.setValue('taxIds', [], { shouldDirty: true })
         }
         setAddressCountry(country)
@@ -145,31 +152,23 @@ export function useBillingCustomerDataForm({
       return { status: 'error', message: 'Please enter a valid billing address.' }
     }
 
-    const result = TaxIdSchema.safeParse(form.getValues())
-    if (!result.success) {
-      return { status: 'error', message: result.error.issues[0].message }
-    }
-    const taxIdValues = result.data
-
-    const payload = {
-      address: {
-        line1: address.address.line1.trim(),
-        line2: address.address.line2?.trim() || undefined,
-        city: address.address.city.trim(),
-        state: address.address.state?.trim() || undefined,
-        postal_code: address.address.postal_code.trim(),
-        country: address.address.country.trim(),
-      },
-      billing_name: address.name.trim(),
-      tax_ids: normalizeTaxIds(taxIdValues.taxIds, address.address.country),
-    }
-
-    await onCustomerDataChange(payload)
-
-    return {
-      status: 'success',
-      submittedState: { addressValue: address, taxIdValues },
-    }
+    let result: BillingFormSubmitResult = { status: 'invalid_tax_ids' }
+    await form.handleSubmit(async (taxIdValues) => {
+      await onCustomerDataChange({
+        address: {
+          line1: address.address.line1.trim(),
+          line2: address.address.line2?.trim() || undefined,
+          city: address.address.city.trim(),
+          state: address.address.state?.trim() || undefined,
+          postal_code: address.address.postal_code.trim(),
+          country: address.address.country.trim(),
+        },
+        billing_name: address.name.trim(),
+        tax_ids: normalizeTaxIds(taxIdValues.taxIds, address.address.country),
+      })
+      result = { status: 'success', submittedState: { addressValue: address, taxIdValues } }
+    })()
+    return result
   }
 
   const markCurrentValuesAsSaved = (

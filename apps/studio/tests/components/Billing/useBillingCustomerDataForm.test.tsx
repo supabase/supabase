@@ -599,7 +599,13 @@ describe('useBillingCustomerDataForm', () => {
         { shouldDirty: true }
       )
     })
-    expect(await submitHook(result.current.handleSubmit)).toMatchObject({ status: 'error' })
+    expect(await submitHook(result.current.handleSubmit)).toEqual({ status: 'invalid_tax_ids' })
     expect(onCustomerDataChange).not.toHaveBeenCalled()
+    expect(result.current.form.getFieldState('taxIds.1.value').invalid).toBe(true)
+
+    act(() =>
+      result.current.onAddressChange(makeAddressChangeEvent({ address: { country: 'US' } }))
+    )
+    expect(result.current.form.getFieldState('taxIds.1.value').invalid).toBe(false)
   })
 })

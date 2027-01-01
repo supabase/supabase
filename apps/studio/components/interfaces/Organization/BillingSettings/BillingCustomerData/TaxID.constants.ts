@@ -9,6 +9,9 @@ export interface TaxId {
   taxCountryIso2?: string
 }
 
+export const TAX_ID_TOOLTIP =
+  'Enter your business tax IDs (e.g. US EIN, VAT, GST) if you need them to appear on your invoices. If you don’t have a tax ID or don’t need one shown, you’ll still receive a receipt.'
+
 // Commented out countries are not currently supported by Orb API
 
 export const TAX_IDS: TaxId[] = [

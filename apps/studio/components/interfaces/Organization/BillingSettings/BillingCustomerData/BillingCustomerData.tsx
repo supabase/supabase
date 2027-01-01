@@ -143,14 +143,13 @@ export const BillingCustomerData = () => {
         applyAddressElementValue(addressResult)
       }
       const result = await handleSubmit()
-      if (result.status === 'error') {
-        toast.error(result.message)
-        return
+      if (result.status === 'error') toast.error(result.message)
+      if (result.status === 'success') {
+        markCurrentValuesAsSaved(
+          result.submittedState.addressValue,
+          result.submittedState.taxIdValues
+        )
       }
-      markCurrentValuesAsSaved(
-        result.submittedState.addressValue,
-        result.submittedState.taxIdValues
-      )
     } catch {
       // Save failure toasts are handled inside onCustomerDataChange.
     }

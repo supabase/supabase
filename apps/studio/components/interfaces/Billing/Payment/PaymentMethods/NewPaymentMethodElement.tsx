@@ -18,7 +18,10 @@ import { useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
 import { Checkbox, Form, Tooltip, TooltipContent, TooltipTrigger } from 'ui'
 
-import { TAX_IDS } from '@/components/interfaces/Organization/BillingSettings/BillingCustomerData/TaxID.constants'
+import {
+  TAX_ID_TOOLTIP,
+  TAX_IDS,
+} from '@/components/interfaces/Organization/BillingSettings/BillingCustomerData/TaxID.constants'
 import {
   getEffectiveTaxCountry,
   normalizeTaxIds,
@@ -275,10 +278,7 @@ export const NewPaymentMethodElement = forwardRef(
                 />
               </TooltipTrigger>
               <TooltipContent side="top" className="w-72">
-                Check this only if you need a tax ID (e.g. US EIN, VAT, GST) on your invoice. You’ll
-                be asked to enter it, and it’ll appear on a compliant business invoice. If you don’t
-                have a tax ID, or don’t need one shown, leave this unchecked. You’ll still receive a
-                receipt.
+                {TAX_ID_TOOLTIP}
               </TooltipContent>
             </Tooltip>
           </div>
@@ -305,12 +305,7 @@ export const NewPaymentMethodElement = forwardRef(
 
         {showTaxIds && (
           <Form {...form}>
-            <TaxIdFields
-              form={form}
-              addressCountry={addressCountry}
-              variant="checkout"
-              disabled={readOnly}
-            />
+            <TaxIdFields form={form} addressCountry={addressCountry} required disabled={readOnly} />
           </Form>
         )}
       </div>

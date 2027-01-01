@@ -1,6 +1,6 @@
 import { CheckIcon, ChevronsUpDownIcon, InfoIcon, PlusIcon, XIcon } from 'lucide-react'
 import { useId, useState } from 'react'
-import { useFieldArray, useFormState, useWatch, type UseFormReturn } from 'react-hook-form'
+import { useFieldArray, useFormState, type UseFormReturn } from 'react-hook-form'
 import {
   Button,
   cn,
@@ -23,26 +23,20 @@ import {
 import { FormItemLayout } from 'ui-patterns/form/FormItemLayout/FormItemLayout'
 import { z } from 'zod'
 
-import { TAX_IDS, type TaxId } from './TaxID.constants'
+import { TAX_ID_TOOLTIP, TAX_IDS, type TaxId } from './TaxID.constants'
 import { getEffectiveTaxCountry, resolveStoredTaxId } from './TaxID.utils'
 
-type TaxIdVariant = 'settings' | 'checkout'
-
-function createTaxIdSchema(variant: TaxIdVariant) {
-  const isCheckout = variant === 'checkout'
+function createTaxIdSchema(minIds: 0 | 1) {
   return z.object({
     taxIds: z
       .array(
         z.object({
           type: z.string().min(1, 'Select a tax ID type.'),
           country: z.string(),
-          value: z
-            .string()
-            .trim()
-            .min(isCheckout ? 2 : 1, isCheckout ? 'Enter a valid tax ID.' : 'Enter a tax ID.'),
+          value: z.string().trim().min(2, 'Enter a valid tax ID.'),
         })
       )
-      .min(isCheckout ? 1 : 0, 'Select a tax ID type.')
+      .min(minIds, 'Select a tax ID type.')
       .max(2, 'You can add up to two tax IDs.')
       .refine(
         (ids) => new Set(ids.map((id) => id.type)).size === ids.length,
@@ -51,14 +45,14 @@ function createTaxIdSchema(variant: TaxIdVariant) {
   })
 }
 
-export const TaxIdSchema = createTaxIdSchema('settings')
-export const CheckoutTaxIdSchema = createTaxIdSchema('checkout')
+export const TaxIdSchema = createTaxIdSchema(0)
+export const CheckoutTaxIdSchema = createTaxIdSchema(1)
 export type TaxIdFormValues = z.infer<typeof TaxIdSchema>
 
 interface TaxIdFieldsProps {
   form: UseFormReturn<TaxIdFormValues>
   disabled?: boolean
-  variant?: TaxIdVariant
+  required?: boolean
   addressCountry?: string
 }
 
@@ -66,20 +60,18 @@ export const TaxIdFields = ({
   form,
   disabled,
   addressCountry,
-  variant = 'settings',
+  required = false,
 }: TaxIdFieldsProps) => {
-  const isCheckout = variant === 'checkout'
   const { errors } = useFormState({ control: form.control })
   const listError = errors.taxIds?.root?.message ?? errors.taxIds?.message
   const { fields, append, remove, update } = useFieldArray({
     control: form.control,
     name: 'taxIds',
   })
-  const firstValue = useWatch({ control: form.control, name: 'taxIds.0.value' })
   const options = TAX_IDS.filter((id) => !addressCountry || id.countryIso2 === addressCountry).sort(
     (a, b) => a.country.localeCompare(b.country)
   )
-  const canAddAnother = addressCountry === 'CA' && fields.length === 1 && !!firstValue?.trim()
+  const canAddAnother = addressCountry === 'CA' && fields.length === 1
 
   const handleSelect = (option: TaxId, index: number) => {
     const country = getEffectiveTaxCountry(option)
@@ -94,7 +86,7 @@ export const TaxIdFields = ({
     <fieldset className="@container min-w-0 space-y-2" disabled={disabled}>
       <legend className="flex items-center gap-2 text-sm leading-normal text-foreground">
         <span>{fields.length > 1 ? 'Business tax IDs' : 'Business tax ID'}</span>
-        {!isCheckout && (
+        {!required && (
           <Tooltip>
             <TooltipTrigger asChild>
               <button
@@ -107,13 +99,13 @@ export const TaxIdFields = ({
               </button>
             </TooltipTrigger>
             <TooltipContent side="right" className="max-w-xs text-left">
-              Leave this blank if you’re an individual or your business doesn’t have a tax ID.
+              {TAX_ID_TOOLTIP}
             </TooltipContent>
           </Tooltip>
         )}
       </legend>
       {fields.length === 0 && (
-        <div className={cn('grid @md:grid-cols-2', isCheckout ? 'gap-x-2' : 'gap-x-6')}>
+        <div className="grid gap-x-2 @md:grid-cols-2">
           <TaxIdPicker
             options={options}
             onSelect={(option) => handleSelect(option, 0)}
@@ -131,10 +123,7 @@ export const TaxIdFields = ({
         return (
           <div
             key={row.id}
-            className={cn(
-              'grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 @md:grid-cols-2',
-              isCheckout ? '@md:items-start' : '@md:items-end @md:gap-x-6'
-            )}
+            className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 @md:grid-cols-2 @md:items-start"
           >
             <TaxIdPicker
               label={label}
@@ -144,18 +133,13 @@ export const TaxIdFields = ({
               onSelect={(option) => handleSelect(option, index)}
               disabled={disabled}
             />
-            <div
-              className={cn(
-                'contents min-w-0 gap-2 @md:flex [&>div]:w-full',
-                isCheckout ? 'items-start' : 'items-center'
-              )}
-            >
+            <div className="contents min-w-0 items-start gap-2 @md:flex [&>div]:w-full">
               {row.type && (
                 <FormField
                   name={`taxIds.${index}.value`}
                   control={form.control}
                   render={({ field }) => (
-                    <FormItemLayout hideMessage={!isCheckout}>
+                    <FormItemLayout>
                       <FormControl>
                         <Input
                           {...field}
@@ -168,17 +152,14 @@ export const TaxIdFields = ({
                   )}
                 />
               )}
-              {(!isCheckout || fields.length > 1) && (
+              {(!required || fields.length > 1) && (
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <Button
                       type="button"
                       variant="text"
                       aria-label={removeLabel}
-                      className={cn(
-                        'col-start-2 row-span-2 row-start-1 px-1',
-                        isCheckout && '@md:h-[34px]'
-                      )}
+                      className="col-start-2 row-span-2 row-start-1 px-1 @md:h-[34px]"
                       icon={<XIcon />}
                       disabled={disabled}
                       onClick={() => remove(index)}
