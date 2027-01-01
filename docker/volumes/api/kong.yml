@@ -500,6 +500,87 @@ services:
   #       config:
   #         hide_credentials: true
 
+  ## Customer observability ingest into the customer-analytics.* Logflare sources.
+  ## Logflare authenticates the gateway, not the caller, so the caller's keys are
+  ## swapped for the ingest token. Needs docker-compose.logs.yml.
+  - name: observability-events
+    _comment: 'Observability: /observability/events -> http://analytics:4000/api/logs'
+    url: http://analytics:4000/api/logs
+    routes:
+      - name: observability-events
+        strip_path: true
+        paths:
+          - /observability/events$
+    plugins:
+      - name: cors
+      - name: key-auth
+        config:
+          hide_credentials: true
+      - name: acl
+        config:
+          hide_groups_header: true
+          allow:
+            - admin
+      - name: request-transformer
+        config:
+          remove:
+            headers:
+              - Authorization
+              - x-api-key
+              - lf-enrich-fields
+          add:
+            headers:
+              - x-api-key:$LOGFLARE_PUBLIC_ACCESS_TOKEN
+              - lf-enrich-fields:project=default
+            querystring:
+              - source_name:customer-analytics.logs
+      # Kong forwards the caller's query string even after request-transformer
+      # sets source_name, so requests with one are refused.
+      - name: post-function
+        config:
+          access:
+            - &reject_query_string |
+              if kong.request.get_path_with_query():find("?", 1, true) then
+                return kong.response.exit(400, { message = "Query parameters are not supported" })
+              end
+  - name: observability-otlp
+    _comment: 'Observability: /observability/otlp/v1/<signal> -> http://analytics:4000/v1/<signal>'
+    url: http://analytics:4000/
+    routes:
+      - name: observability-otlp
+        strip_path: true
+        paths:
+          - /observability/otlp/v1/(?<signal>logs|traces|metrics)$
+    plugins:
+      - name: cors
+      - name: key-auth
+        config:
+          hide_credentials: true
+      - name: acl
+        config:
+          hide_groups_header: true
+          allow:
+            - admin
+      - name: request-transformer
+        config:
+          replace:
+            uri: /v1/$(uri_captures.signal)
+          remove:
+            headers:
+              - Authorization
+              - x-api-key
+              - lf-enrich-fields
+          add:
+            headers:
+              - x-api-key:$LOGFLARE_PUBLIC_ACCESS_TOKEN
+              - lf-enrich-fields:project=default
+            querystring:
+              - source_name:customer-analytics.$(uri_captures.signal)
+      - name: post-function
+        config:
+          access:
+            - *reject_query_string
+
   ## Secure Database routes
   - name: meta
     _comment: 'pg-meta: /pg/* -> http://pg-meta:8080/*'
