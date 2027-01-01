@@ -39,7 +39,7 @@ export async function updateOrgSubscription({
       payment_method: payload.payment_method,
       tier: payload.tier,
       address: address ?? undefined,
-      tax_ids: address ? tax_ids : undefined,
+      tax_ids,
       billing_name,
     },
     params: { path: { slug } },

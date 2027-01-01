@@ -38,7 +38,7 @@ export async function createOrganization({
       tier,
       payment_method,
       billing_name: billing_name ?? undefined,
-      tax_ids: address ? tax_ids : undefined,
+      tax_ids,
       address: address ?? undefined,
     },
   })

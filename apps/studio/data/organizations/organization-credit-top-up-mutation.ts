@@ -48,7 +48,7 @@ export async function topUpCredits({
       amount,
       hcaptcha_token: hcaptchaToken,
       address: address ?? undefined,
-      tax_ids: address ? tax_ids : undefined,
+      tax_ids,
       billing_name: billing_name ?? undefined,
     },
   })
