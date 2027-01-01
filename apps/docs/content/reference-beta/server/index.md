@@ -16,6 +16,8 @@ type_links:
   URL:
     href: https://developer.mozilla.org/en-US/docs/Web/API/URL
     summary: A parsed URL, with a property for each part.
+type_summaries:
+  'string | string[]': one or more strings
 ---
 
 `@supabase/server` is a framework-agnostic library for authenticating requests in server-side JavaScript environments. It verifies JWTs, resolves Supabase API keys, and creates pre-configured Supabase clients — exposing everything through a single `SupabaseContext` that is identical regardless of which adapter or primitive produced it.

@@ -10,6 +10,8 @@ export type HiddenLabels = ReadonlySet<string>
 
 export type TypeLinks = ReadonlyMap<string, TypeInfo>
 
+export type SummaryOf = (type: string) => string | undefined
+
 // an empty string keeps its quotes, or it shows as nothing
 const formatValue = (value: unknown) =>
   typeof value === 'string' && value !== '' ? value : JSON.stringify(value)
@@ -19,11 +21,13 @@ export function FieldList({
   fields,
   hidden,
   typeLinks,
+  summaryOf,
   path = [],
 }: {
   fields: Field[]
   hidden: HiddenLabels
   typeLinks: TypeLinks
+  summaryOf: SummaryOf
   path?: string[]
 }) {
   const depth = path.length
@@ -74,7 +78,12 @@ export function FieldList({
             {f.type ? (
               <>
                 {' '}
-                <TypeText type={f.type} typeLinks={typeLinks} className="ms-1" />
+                <TypeText
+                  type={f.type}
+                  summary={summaryOf(f.type)}
+                  typeLinks={typeLinks}
+                  className="ms-1"
+                />
               </>
             ) : null}
             {f.value !== undefined && (
@@ -142,6 +151,7 @@ export function FieldList({
                 fields={f.children}
                 hidden={hidden}
                 typeLinks={typeLinks}
+                summaryOf={summaryOf}
                 path={[...path, f.name]}
               />
             ) : null}
@@ -156,24 +166,44 @@ export function FieldList({
 
 export function TypeText({
   type,
+  summary,
   typeLinks,
   className,
 }: {
   type: string
+  summary?: string
   typeLinks: TypeLinks
   className?: string
 }) {
+  const nameOf = (name: string, key: number) => {
+    const info = typeLinks.get(name)
+    return info ? <TypeCard key={key} name={name} {...info} /> : name
+  }
+
+  if (summary) {
+    // backticks mark the type names in a summary
+    return (
+      <span data-detail={type} className={cn('text-sm text-tertiary-foreground', className)}>
+        {[...summary.matchAll(/`([^`]+)`|[^`]+/g)].map((match) =>
+          match[1] ? (
+            <span key={match.index} className="font-mono">
+              {nameOf(match[1], match.index)}
+            </span>
+          ) : (
+            match[0]
+          )
+        )}
+        <span className="sr-only">{` (${type})`}</span>
+      </span>
+    )
+  }
+
   // names and the text between them, so each name in a compound type like `Claims | null` can link
   const parts = [...type.matchAll(/[A-Za-z_$][\w$.]*|[^A-Za-z_$]+/g)]
 
   return (
     <span className={cn('text-sm text-tertiary-foreground', className)}>
-      <span className="font-mono">
-        {parts.map((match) => {
-          const info = typeLinks.get(match[0])
-          return info ? <TypeCard key={match.index} name={match[0]} {...info} /> : match[0]
-        })}
-      </span>
+      <span className="font-mono">{parts.map((match) => nameOf(match[0], match.index))}</span>
     </span>
   )
 }
