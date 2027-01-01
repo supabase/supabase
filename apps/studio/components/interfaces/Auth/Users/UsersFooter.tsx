@@ -56,7 +56,7 @@ export const UsersFooter = ({
     if (isSuccessCount && specificFilterColumn === 'freeform') {
       setForceExactCount(countData.is_estimate && countData.count <= THRESHOLD_COUNT)
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
   }, [isSuccessCount, specificFilterColumn])
 
   return (

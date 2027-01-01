@@ -10,11 +10,11 @@ export function getLegacyApiKeyType(tags: string | undefined) {
 }
 
 export function getLastUsedAPIKeys(
-  apiKeys: {
+  apiKeys: ReadonlyArray<{
     tags: string
     api_key: string
-  }[],
-  logData: ApiKeyLastUsed[] | null | undefined
+  }>,
+  logData: readonly ApiKeyLastUsed[] | null | undefined
 ) {
   if (apiKeys.length < 1 || !logData || logData.length < 1) {
     return {}

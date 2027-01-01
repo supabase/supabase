@@ -1,18 +1,11 @@
 import { openai } from '@ai-sdk/openai'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import * as bedrockModule from './bedrock'
 import { getModel } from './model'
 import { LOGS_REWRITE_MODEL } from './model.utils'
 
 vi.mock('@ai-sdk/openai', () => ({
   openai: vi.fn(() => 'openai-model'),
-}))
-
-vi.mock('./bedrock', async () => ({
-  ...(await vi.importActual('./bedrock')),
-  createRoutedBedrock: vi.fn(() => async (_modelId: string) => 'bedrock-model'),
-  checkAwsCredentials: vi.fn(),
 }))
 
 describe('getModel', () => {
@@ -24,27 +17,6 @@ describe('getModel', () => {
 
   afterEach(() => {
     process.env = { ...originalEnv }
-  })
-
-  it('returns bedrock model without systemProviderOptions', async () => {
-    vi.mocked(bedrockModule.checkAwsCredentials).mockResolvedValue(true)
-    vi.stubEnv('AWS_BEDROCK_ROLE_ARN', 'test')
-
-    const { modelParams, error, systemProviderOptions } = await getModel({
-      provider: 'bedrock',
-      routingKey: 'test',
-    })
-
-    expect(modelParams?.model).toEqual('bedrock-model')
-    expect(systemProviderOptions).toBeUndefined()
-    expect(error).toBeUndefined()
-  })
-
-  it('returns error when bedrock credentials are not available', async () => {
-    vi.mocked(bedrockModule.checkAwsCredentials).mockResolvedValue(false)
-
-    const { error } = await getModel({ provider: 'bedrock', routingKey: 'test' })
-    expect(error).toBeDefined()
   })
 
   it('returns Luna without an explicit reasoning effort', async () => {

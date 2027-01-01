@@ -1,4 +1,4 @@
-import { Tooltip, TooltipContent, TooltipTrigger } from 'ui'
+import { Separator, Tooltip, TooltipContent, TooltipTrigger } from 'ui'
 
 import type { InvoiceAmounts } from './InvoicesSettings.utils'
 import { formatCurrency } from '@/lib/helpers'
@@ -69,7 +69,7 @@ export const InvoiceAmountCell = ({ amounts }: InvoiceAmountCellProps) => {
               />
             )}
             {taxCents > 0 && <BreakdownLine label="Tax" value={`+${formatCents(taxCents)}`} />}
-            <div role="separator" className="border-t border-default" />
+            <Separator decorative={false} className="bg-border" />
             <BreakdownLine emphasized label="Invoice total" value={formatCents(totalCents)} />
           </div>
         </TooltipContent>

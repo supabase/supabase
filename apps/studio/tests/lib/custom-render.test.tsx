@@ -5,7 +5,6 @@ import {
   Outlet,
   stripSearchParams,
   useLoaderData,
-  useParams,
   useSearch,
 } from '@tanstack/react-router'
 import { act, screen, waitFor } from '@testing-library/react'
@@ -13,8 +12,16 @@ import { describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 
 import { createTestRouter, customRender, customRenderHook } from './custom-render'
-import { useUpdateSearch } from '@/hooks/misc/useUpdateSearch'
+import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
+import {
+  useOptionalOrganizationSlug,
+  useOptionalProjectRef,
+  useOrganizationSlug,
+  useProjectRef,
+} from '@/hooks/misc/routeParams'
 import { searchString } from '@/lib/search-params'
+
+const { useSetQueryStates } = createQueryHooks()
 
 const DemoSearchSchema = z.object({
   next: searchString(),
@@ -27,17 +34,17 @@ const demoMiddlewares = [
 ]
 
 describe('customRender / customRenderHook router support', () => {
-  it('supports synchronous useSearch and useUpdateSearch with raw Zod Standard Schema and middlewares', async () => {
+  it('supports synchronous search reads and writes with raw Zod Standard Schema and middlewares', async () => {
     function SearchProbe() {
       const search = useSearch({ strict: false })
-      const updateSearch = useUpdateSearch()
+      const setAccount = useSetQueryStates(['access_app', 'buyer_id'])
       return (
         <>
           <output aria-label="search">{JSON.stringify(search)}</output>
           <button
             type="button"
             tabIndex={0}
-            onClick={() => void updateSearch({ access_app: 'app-3', buyer_id: 'buyer-1' })}
+            onClick={() => void setAccount({ access_app: 'app-3', buyer_id: 'buyer-1' })}
           >
             Update
           </button>
@@ -45,7 +52,7 @@ describe('customRender / customRenderHook router support', () => {
             type="button"
             tabIndex={0}
             onClick={() =>
-              void updateSearch({ access_app: 'default-app', buyer_id: 'default-buyer' })
+              void setAccount({ access_app: 'default-app', buyer_id: 'default-buyer' })
             }
           >
             Reset
@@ -91,33 +98,28 @@ describe('customRender / customRenderHook router support', () => {
     })
   })
 
-  it('matches native useParams({ from }) for project, org, and root fallback routes', () => {
+  it('reads project and organization params on nested routes and handles the root route', () => {
     // Bare customRenderHook defaults to `/project/default`.
-    const { result: defaultProject } = customRenderHook(() =>
-      useParams({ from: '/project/$ref', select: (p) => p.ref })
-    )
+    const { result: defaultProject } = customRenderHook(useProjectRef)
     expect(defaultProject.current).toBe('default')
 
     // Nested project URL matches `/project/$ref`.
-    const { result: nestedProject } = customRenderHook(
-      () => useParams({ from: '/project/$ref', select: (p) => p.ref }),
-      { initialUrl: '/project/my-proj/auth/users' }
-    )
+    const { result: nestedProject } = customRenderHook(useProjectRef, {
+      initialUrl: '/project/my-proj/auth/users',
+    })
     expect(nestedProject.current).toBe('my-proj')
 
     // Org URL matches `/_app/org/$slug`.
-    const { result: orgResult } = customRenderHook(
-      () => useParams({ from: '/_app/org/$slug', select: (p) => p.slug }),
-      { initialUrl: '/org/acme-inc/team' }
-    )
+    const { result: orgResult } = customRenderHook(useOrganizationSlug, {
+      initialUrl: '/org/acme-inc/team',
+    })
     expect(orgResult.current).toBe('acme-inc')
 
-    // Root fallback leaves project/org params undefined for strict: false readers.
     const { result: rootResult } = customRenderHook(
-      () => useParams({ strict: false, select: (p) => p?.ref }),
+      () => ({ ref: useOptionalProjectRef(), slug: useOptionalOrganizationSlug() }),
       { initialUrl: '/' }
     )
-    expect(rootResult.current).toBeUndefined()
+    expect(rootResult.current).toStrictEqual({ ref: undefined, slug: undefined })
   })
 
   it('supports optional routeId so strict getRouteApi(routeId).useSearch() works in customRender', () => {
@@ -125,7 +127,7 @@ describe('customRender / customRenderHook router support', () => {
     const OrgAppsSearchSchema = z.object({ access_app: searchString() })
 
     function StrictOrgAppsProbe() {
-      const slug = useParams({ from: '/_app/org/$slug', select: (p) => p.slug })
+      const slug = useOrganizationSlug()
       const { access_app } = orgAppsRoute.useSearch()
       return <output aria-label="probe">{JSON.stringify({ slug, access_app })}</output>
     }
@@ -142,18 +144,66 @@ describe('customRender / customRenderHook router support', () => {
     })
   })
 
+  it('unmounts strict routeId content when navigating away from the matched route', async () => {
+    const orgAppsRoute = getRouteApi('/_app/org/$slug/apps')
+
+    function StrictOrgAppsProbe() {
+      const { access_app } = orgAppsRoute.useSearch()
+      return <output aria-label="probe">{access_app ?? 'none'}</output>
+    }
+
+    const { router } = customRender(<StrictOrgAppsProbe />, {
+      routeId: '/_app/org/$slug/apps',
+      initialUrl: '/org/acme/apps?access_app=oauth-9',
+      searchValidator: z.object({ access_app: searchString() }),
+    })
+
+    expect(screen.getByLabelText('probe')).toHaveTextContent('oauth-9')
+
+    await act(() => router.navigate({ to: '/org/$slug/team', params: { slug: 'acme' } }))
+
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/org/acme/team')
+      expect(screen.queryByLabelText('probe')).not.toBeInTheDocument()
+    })
+  })
+
+  it('unmounts strict routeId content when navigating to an ancestor route', async () => {
+    const orgAppsRoute = getRouteApi('/_app/org/$slug/apps')
+
+    function StrictOrgAppsProbe() {
+      const { access_app } = orgAppsRoute.useSearch()
+      return <output aria-label="probe">{access_app ?? 'none'}</output>
+    }
+
+    const { router } = customRender(<StrictOrgAppsProbe />, {
+      routeId: '/_app/org/$slug/apps',
+      initialUrl: '/org/acme/apps?access_app=oauth-9',
+      searchValidator: z.object({ access_app: searchString() }),
+    })
+
+    expect(screen.getByLabelText('probe')).toHaveTextContent('oauth-9')
+
+    await act(() => router.navigate({ to: '/org/$slug', params: { slug: 'acme' } }))
+
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/org/acme')
+      expect(screen.queryByLabelText('probe')).not.toBeInTheDocument()
+    })
+  })
+
   it('preserves nested pathname on search-only updates in customRenderHook', async () => {
     const { result, router } = customRenderHook(
       () => ({
         search: useSearch({ strict: false }),
-        updateSearch: useUpdateSearch(),
+        setAccount: useSetQueryStates(['access_app']),
       }),
       { initialUrl: '/project/abc/editor/99?next=public' }
     )
 
     expect(result.current.search).toEqual({ next: 'public' })
 
-    await act(() => result.current.updateSearch({ access_app: 'definition' }))
+    await act(() => result.current.setAccount({ access_app: 'definition' }))
 
     await waitFor(() => {
       expect(router.state.location.pathname).toBe('/project/abc/editor/99')

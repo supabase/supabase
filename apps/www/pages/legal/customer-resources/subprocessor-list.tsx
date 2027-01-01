@@ -18,6 +18,10 @@ import { Badge } from 'ui'
  */
 const SUBPROCESSOR_LIST_VERSIONS = [
   {
+    file: 'December-30-2026.pdf',
+    displayDate: 'December 30, 2026',
+  },
+  {
     file: 'October-12-2026.pdf',
     displayDate: 'October 12, 2026',
   },

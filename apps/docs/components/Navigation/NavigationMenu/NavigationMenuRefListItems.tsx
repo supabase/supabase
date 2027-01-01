@@ -17,12 +17,7 @@ import { SidebarGroupLabel } from './SidebarGroupLabel'
 
 const HeaderLink = memo(function HeaderLink(props: any) {
   return (
-    <span
-      className={[
-        'text-base text-brand-600 layout-v2:text-foreground ',
-        !props.title && 'capitalize',
-      ].join(' ')}
-    >
+    <span className={['text-base text-foreground', !props.title && 'capitalize'].join(' ')}>
       {props.title ?? props.id}
     </span>
   )
@@ -77,7 +72,7 @@ const FunctionLink = memo(function FunctionLink({
         className={cn(
           'cursor-pointer transition text-sm hover:text-foreground gap-3 relative',
           isParent ? 'flex justify-between' : 'leading-3',
-          active ? 'text-primary layout-v2:text-foreground' : 'text-foreground-lighter'
+          active ? 'text-foreground' : 'text-foreground-lighter'
         )}
       >
         {icon && <Image width={16} height={16} alt={icon} src={`${BASE_PATH}${icon}`} />}
@@ -157,20 +152,9 @@ const RenderLink = memo(function RenderLink({ section, basePath }: RenderLinkPro
   )
 })
 
-const SideMenuTitle = ({ title }: { title: string }) => {
-  return (
-    <>
-      <span className="font-mono text-xs uppercase text-foreground font-medium tracking-wider layout-v2:hidden">
-        {title}
-      </span>
-      <SidebarGroupLabel className="hidden mt-1 layout-v2:flex pb-1.5">{title}</SidebarGroupLabel>
-    </>
-  )
-}
-
-const Divider = () => {
-  return <div className="h-px w-full bg-control my-3 layout-v2:hidden"></div>
-}
+const SideMenuTitle = ({ title }: { title: string }) => (
+  <SidebarGroupLabel className="flex mt-1 pb-1.5">{title}</SidebarGroupLabel>
+)
 
 interface NavigationMenuRefListItemsProps {
   id: string
@@ -194,7 +178,7 @@ const NavigationMenuRefListItems = ({
 
   return (
     <div className={'w-full flex flex-col gap-0 sticky top-8'}>
-      <div className="flex items-center gap-3 my-3 layout-v2:lg:hidden">
+      <div className="flex items-center gap-3 my-3 lg:hidden">
         <MenuIconPicker icon={menu.icon} width={21} height={21} />
         <HeaderLink title={menu.title} url={menu.url} id={id} />
       </div>
@@ -204,7 +188,6 @@ const NavigationMenuRefListItems = ({
             <Fragment key={section.title}>
               {section.type === 'category' ? (
                 <>
-                  <Divider />
                   <SideMenuTitle title={section.title} />
                   {section.items.map((item) => (
                     <RenderLink key={item.id} section={item} basePath={basePath} />

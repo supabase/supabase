@@ -1,9 +1,10 @@
 import { useQuery } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
-import { IS_PLATFORM, useParams } from 'common'
+import { IS_PLATFORM } from 'common'
 import { useMemo } from 'react'
 import { Separator } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
+import { z } from 'zod'
 
 import { ApiKeysCreateCallout } from '@/components/interfaces/APIKeys/ApiKeysIllustrations'
 import { LegacyAPIKeysRetirementNotice } from '@/components/interfaces/APIKeys/LegacyAPIKeysRetirementNotice'
@@ -15,14 +16,22 @@ import { apiKeysQueryOptions } from '@/data/api-keys/api-keys-query'
 import { useDeploymentMode } from '@/hooks/misc/useDeploymentMode'
 import { DOCS_URL } from '@/lib/constants'
 import { useGrant } from '@/lib/grants'
+import { searchEnum, searchString } from '@/lib/search-params'
+
+const apiKeysSearchSchema = z.object({
+  new: searchEnum(['publishable', 'secret']),
+  deletePublishableKey: searchString(),
+  deleteSecretKey: searchString(),
+})
 
 export const Route = createFileRoute('/project/$ref/settings/api-keys/')({
+  validateSearch: apiKeysSearchSchema,
   component: ApiKeysNewPage,
   staticData: { settingsLayoutTitle: 'API Keys' },
 })
 
 function ApiKeysNewPage() {
-  const { ref: projectRef } = useParams()
+  const { ref: projectRef } = Route.useParams()
   const { isCli, isSelfHosted } = useDeploymentMode()
   const apiKeysGrant = useGrant('GET /v1/projects/{ref}/api-keys', { projectRef })
   const { data: apiKeysData = [], isSuccess: isSuccessAPIKeys } = useQuery(

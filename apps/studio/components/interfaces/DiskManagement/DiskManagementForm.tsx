@@ -382,7 +382,7 @@ export function DiskManagementForm({
     if (isDiskAttributesSuccess || isSuccess || isHighAvailability) {
       form.reset(defaultValues, {})
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
   }, [isSuccess, isDiskAttributesSuccess, isHighAvailability])
 
   // Apply the recommendation only after the sheet's close lifecycle has completed.

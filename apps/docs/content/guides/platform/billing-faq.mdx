@@ -132,9 +132,11 @@ The Fair Use Policy is applied through service restrictions. This could mean:
 - Pausing projects
 - Switching databases to read-only mode
 - Disabling new project launches/transfers
-- Responding with a [402 status code](/kb/troubleshooting/http-status-codes#402-service-restriction) for all API requests
+- Responding with a [402 status code](/kb/troubleshooting/http-status-codes#402-service-restriction) for API requests
 
 The Fair Use Policy is generally applied to all projects of the restricted organization.
+
+If your organization is restricted for exceeding its Storage size, egress, or cached egress quota, you can still list and delete objects and buckets through the Storage API and S3 protocol. Downloads, uploads, and requests to other services return a 402 status code. Storage size is averaged over the billing cycle, so deleting objects lowers it gradually. For more information, see [Delete objects](/docs/guides/storage/management/delete-objects) and [Manage Storage size usage](/docs/guides/platform/manage-your-usage/storage-size).
 
 ### How can I remove restrictions applied from the Fair Use Policy?
 
@@ -222,7 +224,9 @@ You can be overdue when
 - You had insufficient funds
 - There was no card on record
 
-Check your payment methods in your [organization’s billing page](/dashboard/org/_/billing) to ensure there are no expired payment methods and the correct payment method is marked as default.
+Check your payment methods in your [organization’s billing page](/dashboard/org/_/billing) to ensure there are no expired payment methods and the correct payment method is set as active. To change it, see [Set a payment method as active](/docs/guides/platform/manage-your-subscription#set-a-payment-method-as-active).
+Then click **Pay now** next to the unpaid invoice on the [organization's invoices page](/dashboard/org/_/billing#invoices).
+If the invoice shows **Processing** instead, your card provider is still processing the payment.
 If you are still facing issues, raise a [support ticket](https://supabase.help).
 
 Payments are always in USD and may show up as coming from Singapore, given our payment entity is in Singapore. Make sure you allow payments from Singapore and in USD

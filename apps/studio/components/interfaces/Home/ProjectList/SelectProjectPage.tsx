@@ -85,7 +85,7 @@ function SelectProject() {
     } else if (isSuccessOrganizations) {
       setSlug(organizations[0]?.slug)
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
   }, [lastVisitedOrganization, isSuccessOrganizations])
 
   return (

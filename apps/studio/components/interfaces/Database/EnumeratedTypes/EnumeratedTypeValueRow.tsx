@@ -1,19 +1,10 @@
 import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { GripVerticalIcon, TrashIcon } from 'lucide-react'
+import { GripVerticalIcon, XIcon } from 'lucide-react'
 import type { Control, FieldPath, FieldValues } from 'react-hook-form'
-import {
-  Button,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-  Input,
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from 'ui'
+import { FormControl, FormField, FormItem, FormLabel, FormMessage, Input } from 'ui'
+
+import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 
 interface EnumeratedTypeValueRowProps<
   TFieldValues extends FieldValues = FieldValues,
@@ -27,7 +18,7 @@ interface EnumeratedTypeValueRowProps<
   onRemoveValue: () => void
 }
 
-const EnumeratedTypeValueRow = <TFieldValues extends FieldValues>({
+export const EnumeratedTypeValueRow = <TFieldValues extends FieldValues>({
   control,
   index,
   id,
@@ -51,10 +42,10 @@ const EnumeratedTypeValueRow = <TFieldValues extends FieldValues>({
       control={control}
       name={name}
       render={({ field: inputField }) => (
-        <FormItem ref={setNodeRef} style={style}>
+        <FormItem ref={setNodeRef} style={style} className="pb-2">
           <FormLabel className="sr-only">Value {index}</FormLabel>
           <FormControl>
-            <div className="flex items-center space-x-2 space-y-2">
+            <div className="flex items-center gap-x-2">
               <button
                 ref={setActivatorNodeRef}
                 {...attributes}
@@ -69,21 +60,16 @@ const EnumeratedTypeValueRow = <TFieldValues extends FieldValues>({
                 <GripVerticalIcon size={16} strokeWidth={1.5} />
               </button>
               <Input {...inputField} className="w-full" />
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Button
-                    size="small"
-                    disabled={isDisabled}
-                    icon={<TrashIcon strokeWidth={1.5} size={16} />}
-                    className="px-2"
-                    onClick={() => onRemoveValue()}
-                    aria-label="Remove value"
-                    // Tooltip repeats the label; screen readers would read it twice
-                    aria-describedby={undefined}
-                  />
-                </TooltipTrigger>
-                <TooltipContent side="bottom">Remove value</TooltipContent>
-              </Tooltip>
+              <ButtonTooltip
+                disabled={isDisabled}
+                icon={<XIcon />}
+                className="px-1 shrink-0"
+                onClick={() => onRemoveValue()}
+                aria-label="Remove value"
+                // Tooltip repeats the label; screen readers would read it twice
+                aria-describedby={undefined}
+                tooltip={{ content: { side: 'bottom', text: 'Remove value' } }}
+              />
             </div>
           </FormControl>
           <FormMessage className="ml-6" />
@@ -92,5 +78,3 @@ const EnumeratedTypeValueRow = <TFieldValues extends FieldValues>({
     />
   )
 }
-
-export default EnumeratedTypeValueRow

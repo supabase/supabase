@@ -23,9 +23,12 @@ export async function createOrganizationInvitation({
   projects,
   requireSso,
 }: OrganizationCreateInvitationVariables) {
-  const payload: components['schemas']['CreateInvitationBody'] = { emails, role_id: roleId }
-  if (projects !== undefined) payload.role_scoped_projects = projects
-  if (requireSso !== undefined) payload.require_sso = requireSso
+  const payload: components['schemas']['CreateInvitationBody'] = {
+    emails,
+    role_id: roleId,
+    ...(projects !== undefined ? { role_scoped_projects: projects } : {}),
+    ...(requireSso !== undefined ? { require_sso: requireSso } : {}),
+  }
 
   const { data, error } = await post('/platform/organizations/{slug}/members/invitations', {
     params: { path: { slug } },

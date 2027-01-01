@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import type { components } from 'api-types'
 import { toast } from 'sonner'
 
 import { networkRestrictionKeys } from './keys'
@@ -9,9 +10,9 @@ import type { UseCustomMutationOptions } from '@/types'
 
 export type NetworkRestrictionsApplyVariables = {
   projectRef: string
-  dbAllowedCidrs: string[]
-  dbAllowedCidrsV6: string[]
-}
+} & Required<
+  Pick<components['schemas']['NetworkRestrictionsRequest'], 'dbAllowedCidrs' | 'dbAllowedCidrsV6'>
+>
 
 export async function applyNetworkRestrictions({
   projectRef,

@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { LOCAL_STORAGE_KEYS, useParams } from 'common'
+import { LOCAL_STORAGE_KEYS } from 'common'
 import { AlertCircleIcon, XIcon } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
@@ -15,6 +15,7 @@ import {
 } from 'ui-patterns/PageHeader'
 import { PageSection } from 'ui-patterns/PageSection'
 import { GenericSkeletonLoader } from 'ui-patterns/ShimmeringLoader'
+import { z } from 'zod'
 
 import {
   useFeaturePreviewModal,
@@ -41,8 +42,14 @@ import { useQuerySchemaState } from '@/hooks/misc/useSchemaQueryState'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { useIsProtectedSchema } from '@/hooks/useProtectedSchemas'
 import { DOCS_URL } from '@/lib/constants'
+import { searchString } from '@/lib/search-params'
+
+const columnPrivilegesSearchSchema = z.object({
+  table: searchString(),
+})
 
 export const Route = createFileRoute('/project/$ref/database/column-privileges')({
+  validateSearch: columnPrivilegesSearchSchema,
   component: PrivilegesPage,
   staticData: {
     databaseLayoutTitle: 'Column Privileges',
@@ -53,7 +60,7 @@ const EDITABLE_ROLES = ['authenticated', 'anon', 'service_role']
 
 function PrivilegesPage() {
   const { ref } = Route.useParams()
-  const { table: paramTable } = useParams()
+  const paramTable = Route.useSearch({ select: (search) => search.table })
   const { data: project } = useSelectedProjectQuery()
   const { toggleFeaturePreviewModal } = useFeaturePreviewModal()
   const isEnabled = useIsColumnLevelPrivilegesEnabled()

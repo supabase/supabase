@@ -133,7 +133,7 @@ API:
 ## Testing functions
 
 ```sql
-prepare hello_expr as select 'hello'
+prepare hello_expr as select 'hello';
 
 begin;
 select plan(3);
@@ -144,6 +144,8 @@ select results_eq('select * from hello_world()', 'hello_expr');          -- test
 
 select * from finish();
 rollback;
+
+deallocate hello_expr;
 ```
 
 API:

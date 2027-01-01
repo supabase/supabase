@@ -6,8 +6,10 @@ import { type MemberWithFreeProjectLimit } from '@/data/organizations/free-proje
 
 export const ExceedFreeProjectLimitMembers = ({
   membersExceededLimit,
+  source,
 }: {
-  membersExceededLimit: MemberWithFreeProjectLimit[]
+  membersExceededLimit: readonly MemberWithFreeProjectLimit[]
+  source: string
 }) => {
   return (
     <>
@@ -32,7 +34,7 @@ export const ExceedFreeProjectLimitMembers = ({
                 {member.free_plan_organizations.map((org) => (
                   <div key={org.slug || org.organization_name}>
                     <InlineLink
-                      href={`/org/${org.slug ?? '_'}/billing`}
+                      href={`/org/${org.slug ?? '_'}/billing?source=${source}`}
                       className="flex items-center gap-x-2"
                     >
                       <BoxesIcon size={14} />

@@ -10,14 +10,21 @@ import {
 } from 'ui-patterns/PageHeader'
 import { PageSection, PageSectionContent } from 'ui-patterns/PageSection'
 import { ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
+import { z } from 'zod'
 
 import { PublicationsTables } from '@/components/interfaces/Database/Publications/PublicationsTables'
 import { NoPermission } from '@/components/ui/NoPermission'
 import { useDatabasePublicationsQuery } from '@/data/database-publications/database-publications-query'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
+import { searchString } from '@/lib/search-params'
+
+const publicationsSearchSchema = z.object({
+  search: searchString(),
+})
 
 export const Route = createFileRoute('/project/$ref/database/publications/$id')({
+  validateSearch: publicationsSearchSchema,
   component: DatabasePublications,
   staticData: {
     databaseLayoutTitle: 'Publications',

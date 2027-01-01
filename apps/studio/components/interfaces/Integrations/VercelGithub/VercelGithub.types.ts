@@ -19,7 +19,7 @@ export interface ForeignProject {
 export interface ProjectLinkerProps {
   slug?: string
   organizationIntegrationId?: string
-  foreignProjects: ForeignProject[]
+  foreignProjects: readonly ForeignProject[]
   onCreateConnections: (variables: IntegrationConnectionsCreateVariables) => void
   installedConnections?: IntegrationProjectConnection[]
   isLoading?: boolean

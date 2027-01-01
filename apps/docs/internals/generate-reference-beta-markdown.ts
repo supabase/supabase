@@ -15,6 +15,7 @@ import {
 import { addBaseUrlPrefix, withDocsBasePath } from './internal-links'
 import { applySchema, parseMdx, serializeMdx, type ComponentSchema } from './markdown-ast'
 import { Admonition } from './markdown-schema/Admonition'
+import { AiPrompt } from './markdown-schema/AiPrompt'
 import { Image } from './markdown-schema/Image'
 import { Link } from './markdown-schema/Link'
 import { TabPanel } from './markdown-schema/TabPanel'
@@ -32,7 +33,7 @@ import { TabPanel } from './markdown-schema/TabPanel'
 const OUTPUT_ROOT = path.join(process.cwd(), 'public', 'markdown', 'reference-beta')
 
 // Components an index.md may use. Any other component is unwrapped.
-const SCHEMA: ComponentSchema = { Admonition, Image, Link, TabPanel }
+const SCHEMA: ComponentSchema = { Admonition, AiPrompt, Image, Link, TabPanel }
 
 const text = (value: string): Text => ({ type: 'text', value })
 

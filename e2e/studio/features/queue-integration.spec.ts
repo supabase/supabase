@@ -58,10 +58,10 @@ const sendMessageViaAPI = async (
 
 // Asserts a queue exists in the UI after creation. CreateQueueSheet calls
 // `navigateToUrl` to `/queues/{queueName}` and immediately invokes `onClose()`,
-// which clears `?new=true` via nuqs's TanStack adapter. Because both trigger
+// which clears `?new=true` via a search-param navigation. Because both trigger
 // router navigations, two end-states are possible:
 //   - Navigation wins: the URL ends with /queues/{queueName}.
-//   - nuqs's `?new=true` cleanup runs against the list pathname first:
+//   - The `?new=true` cleanup runs against the list pathname first:
 //     the URL stays on the list page, where the new row is visible instead.
 // Either signal counts as success — poll until one of them lands.
 const expectQueueCreated = async (page: Page, queueName: string) => {

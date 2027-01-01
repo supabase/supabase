@@ -1,4 +1,4 @@
-import HomePageCover from '~/components/HomePageCover'
+import { HomePageCover } from '~/components/HomePageCover'
 import { setupCommands } from '~/components/HomePageCover.constants'
 import { CodeBlock } from '~/features/ui/CodeBlock/CodeBlock'
 import { type PropsWithChildren } from 'react'

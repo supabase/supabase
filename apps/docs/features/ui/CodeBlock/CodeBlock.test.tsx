@@ -11,7 +11,7 @@ import { CodeBlock } from './CodeBlock'
 const { twoslasher } = vi.hoisted(() => ({ twoslasher: vi.fn() }))
 
 vi.mock('ui-patterns/CodeBlock/CodeBlock.highlight', () => ({ highlightCode: vi.fn() }))
-vi.mock('twoslash', () => ({ createTwoslasher: () => twoslasher }))
+vi.mock('twoslash', () => ({ createTwoslasherAsync: () => twoslasher }))
 vi.mock('./types/lib.deno.d.ts.include', () => ({ default: '' }))
 
 // Keep the real token renderer while isolating unrelated UI imports and tooltip portals.
@@ -48,7 +48,7 @@ describe('code block serialization and rendering', () => {
           content ? [{ content, offset: 0, color: 'var(--code-foreground)' }] : []
         ),
     }))
-    twoslasher.mockReset().mockImplementation((code: string) => ({ code, nodes: [] }))
+    twoslasher.mockReset().mockImplementation(async (code: string) => ({ code, nodes: [] }))
   })
 
   it('serializes compact classes and renders numbered, escaped source without inline styles', async () => {
@@ -119,7 +119,7 @@ describe('code block serialization and rendering', () => {
     const source = 'const hidden = 0\n// ---cut---\nconst count = 42\ncount'
     const edited = 'const count = 42\ncount'
     const annotation = { text: 'const count: 42', docs: 'The current count.', tags: undefined }
-    twoslasher.mockReturnValueOnce({
+    twoslasher.mockResolvedValueOnce({
       code: edited,
       nodes: [
         { type: 'hover', line: 0, character: 6, ...annotation },

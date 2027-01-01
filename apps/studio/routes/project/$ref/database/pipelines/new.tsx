@@ -1,10 +1,12 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
-import { useFeatureFlags, useParams } from 'common'
+import { useFeatureFlags } from 'common'
 import { useEffect, useState } from 'react'
 import { Button } from 'ui'
+import { z } from 'zod'
 
 import { usePipelineCreationPreview } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
 import { PipelineCreationFlow } from '@/components/interfaces/Database/Replication/CreatePipeline/PipelineCreationFlow'
+import { PIPELINE_CREATION_STEP_IDS } from '@/components/interfaces/Database/Replication/CreatePipeline/PipelineCreationFlow.constants'
 import { PipelineCreationHeader } from '@/components/interfaces/Database/Replication/CreatePipeline/PipelineCreationHeader'
 import { PipelineCreationSkeleton } from '@/components/interfaces/Database/Replication/CreatePipeline/PipelineCreationSkeleton'
 import { usePipelineCreationSourceAvailability } from '@/components/interfaces/Database/Replication/CreatePipeline/usePipelineCreationSourceAvailability'
@@ -20,8 +22,14 @@ import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { withAuth } from '@/hooks/misc/withAuth'
 import { isAbsoluteUrl, splitInternalUrl } from '@/lib/internal-url'
+import { searchEnum } from '@/lib/search-params'
+
+const pipelineCreationSearchSchema = z.object({
+  step: searchEnum(PIPELINE_CREATION_STEP_IDS),
+})
 
 export const Route = createFileRoute('/project/$ref/database/pipelines/new')({
+  validateSearch: pipelineCreationSearchSchema,
   staticData: { skipProjectLayout: true, skipDatabaseLayout: true },
   component: PipelineCreationRoute,
 })
@@ -33,7 +41,7 @@ function PipelineCreationRoute() {
 }
 
 function PipelineCreationPage() {
-  const { ref } = useParams()
+  const { ref } = Route.useParams()
   const navigate = useNavigate()
   const { hasLoaded } = useFeatureFlags()
   const { isPending: isOrganizationPending } = useSelectedOrganizationQuery()
@@ -62,17 +70,17 @@ function PipelineCreationPage() {
     retry: retrySourceAvailability,
   } = usePipelineCreationSourceAvailability({
     projectRef: ref,
-    enabled: !!ref && !isProjectAccessLoading && canAccessFlow,
+    enabled: !isProjectAccessLoading && canAccessFlow,
   })
 
-  const isAccessLoading = !ref || isProjectAccessLoading || isSourceAvailabilityPending
+  const isAccessLoading = isProjectAccessLoading || isSourceAvailabilityPending
   const canOpenFlow = canAccessFlow && hasSource
 
   // A project lookup retry must not discard an open wizard's form.
   if (canOpenFlow && ref !== admittedProjectRef) setAdmittedProjectRef(ref)
 
   useEffect(() => {
-    if (!isAccessLoading && !canOpenFlow && !sourceAvailabilityError && ref) {
+    if (!isAccessLoading && !canOpenFlow && !sourceAvailabilityError) {
       void navigate({
         to: '/project/$ref/database/pipelines',
         params: { ref },
@@ -83,7 +91,6 @@ function PipelineCreationPage() {
   }, [isAccessLoading, canOpenFlow, sourceAvailabilityError, isEnabled, ref, navigate])
 
   const handleClose = () => {
-    if (!ref) return
     void navigate({
       to: '/project/$ref/database/pipelines',
       params: { ref },

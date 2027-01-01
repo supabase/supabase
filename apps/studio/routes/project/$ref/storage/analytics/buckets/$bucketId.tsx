@@ -18,13 +18,20 @@ import {
   PageHeaderSummary,
   PageHeaderTitle,
 } from 'ui-patterns/PageHeader'
+import { z } from 'zod'
 
 import { AnalyticBucketDetails } from '@/components/interfaces/Storage/AnalyticsBuckets/AnalyticsBucketDetails'
 import { useSelectedAnalyticsBucket } from '@/components/interfaces/Storage/AnalyticsBuckets/useSelectedAnalyticsBucket'
 import { BUCKET_TYPES } from '@/components/interfaces/Storage/Storage.constants'
 import { DocsButton } from '@/components/ui/DocsButton'
+import { searchBoolean } from '@/lib/search-params'
+
+const analyticsBucketDetailsSearchSchema = z.object({
+  delete: searchBoolean(),
+})
 
 export const Route = createFileRoute('/project/$ref/storage/analytics/buckets/$bucketId')({
+  validateSearch: analyticsBucketDetailsSearchSchema,
   component: AnalyticsBucketPage,
   staticData: {
     storageLayoutTitle: 'Buckets',
@@ -43,7 +50,7 @@ function AnalyticsBucketPage() {
       toast.info(`Bucket "${bucketId}" does not exist in your project`)
       void navigate({ to: '/project/$ref/storage/analytics', params: { ref } })
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
   }, [isSuccess])
 
   return (
