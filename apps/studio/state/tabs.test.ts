@@ -1,7 +1,15 @@
 // @vitest-environment jsdom
+import { render } from '@testing-library/react'
+import { createElement } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { createTabId, createTabsState, type Tab, type TabRouter } from './tabs'
+import {
+  createTabId,
+  createTabsState,
+  TabsStateContextProvider,
+  type Tab,
+  type TabRouter,
+} from './tabs'
 import { ENTITY_TYPE } from '@/data/entity-types/entity-type-constants'
 
 const fakeRouter = (): TabRouter => ({ query: { ref: 'default' }, push: vi.fn() })
@@ -115,6 +123,149 @@ describe('tabs recent items', () => {
     expect(store.tabsMap['r-1'].label).toBe('routines')
     expect(store.recentItems[0].label).toBe('routines')
     expect(store.recentItems[0].metadata?.name).toBe('routines')
+  })
+
+  it('caps recent items per editor group for sql, explorer, and table tabs', () => {
+    const store = createTabsState('default')
+
+    for (let i = 1; i <= 10; i++) {
+      store.addRecentItem(sqlTab(`sql-${i}`))
+    }
+
+    expect(store.getRecentItemsByType('sql')).toHaveLength(8)
+    expect(store.getRecentItemsByType('sql').map((item) => item.id)).toEqual([
+      'sql-sql-10',
+      'sql-sql-9',
+      'sql-sql-8',
+      'sql-sql-7',
+      'sql-sql-6',
+      'sql-sql-5',
+      'sql-sql-4',
+      'sql-sql-3',
+    ])
+
+    for (let i = 1; i <= 10; i++) {
+      store.addRecentItem({
+        id: `query-${i}`,
+        type: i % 2 === 0 ? 'chat' : 'query',
+        label: `Explorer ${i}`,
+        metadata: i % 2 === 0 ? { chatId: `${i}` } : { queryId: `${i}` },
+      })
+    }
+
+    const explorerRecents = store.recentItems.filter((item) =>
+      ['notebook', 'query', 'chat'].includes(item.type)
+    )
+    expect(explorerRecents).toHaveLength(8)
+    expect(explorerRecents[0].id).toBe('query-10')
+    expect(explorerRecents[7].id).toBe('query-3')
+
+    // SQL recent items remain untouched when explorer items are added
+    expect(store.getRecentItemsByType('sql')).toHaveLength(8)
+
+    // Adding a table item keeps newest items first and caps table group independently
+    for (let i = 1; i <= 9; i++) {
+      store.addRecentItem({
+        id: `r-${i}`,
+        type: i === 9 ? ENTITY_TYPE.VIEW : ENTITY_TYPE.TABLE,
+        label: `table_${i}`,
+        metadata: { schema: 'public', name: `table_${i}`, tableId: i },
+      })
+    }
+
+    const tableRecents = store.recentItems.filter((item) =>
+      [ENTITY_TYPE.TABLE, ENTITY_TYPE.VIEW].includes(item.type as ENTITY_TYPE)
+    )
+    expect(tableRecents).toHaveLength(8)
+    expect(store.recentItems[0].id).toBe('r-9')
+    expect(store.getRecentItemsByType('sql')).toHaveLength(8)
+  })
+
+  it('moves revisited recent items to the front so least recently used items are pruned on overflow', () => {
+    const store = createTabsState('default')
+
+    for (let i = 1; i <= 8; i++) {
+      store.addRecentItem(sqlTab(`sql-${i}`))
+    }
+
+    // Revisit item 1
+    store.addRecentItem(sqlTab('sql-1'))
+
+    // Open item 9
+    store.addRecentItem(sqlTab('sql-9'))
+
+    const recentSqlIds = store.getRecentItemsByType('sql').map((item) => item.id)
+    expect(recentSqlIds).toHaveLength(8)
+    expect(recentSqlIds).toContain('sql-sql-1')
+    expect(recentSqlIds).toContain('sql-sql-9')
+    expect(recentSqlIds).not.toContain('sql-sql-2')
+    expect(recentSqlIds[0]).toBe('sql-sql-9')
+    expect(recentSqlIds[1]).toBe('sql-sql-1')
+  })
+
+  it('keeps valid recent items in timestamp order when storage contains invalid entries', () => {
+    const older = { id: 'sql-1', type: 'sql', label: 'Older', timestamp: 1 }
+    const newer = { id: 'sql-2', type: 'sql', label: 'Newer', timestamp: 2 }
+    localStorage.setItem(
+      'supabase_recent_items_default',
+      JSON.stringify({
+        items: [
+          older,
+          null,
+          'invalid',
+          [],
+          { ...older, timestamp: '123' },
+          { ...older, timestamp: { toString: null, valueOf: null } },
+          newer,
+        ],
+      })
+    )
+
+    expect(createTabsState('default').recentItems).toEqual([newer, older])
+  })
+
+  it('caps each legacy group on mount and persists the result without a new visit', () => {
+    const key = 'supabase_recent_items_default'
+    const items = Array.from({ length: 10 }, (_, i) =>
+      ['sql', i % 2 ? 'query' : 'chat'].map((type) => ({
+        id: `${type}-${i}`,
+        type,
+        label: String(i),
+        timestamp: i,
+      }))
+    ).flat()
+    const table = { id: 'r-1', type: 'r', label: 'Table', timestamp: 0 }
+    localStorage.setItem(key, JSON.stringify({ items: [table, ...items] }))
+
+    const expected = [...items].sort((a, b) => b.timestamp - a.timestamp).slice(0, 16)
+    expected.push(table)
+    expect(createTabsState('default').recentItems).toEqual(expected)
+    const view = render(createElement(TabsStateContextProvider, { projectRef: 'default' }))
+    expect(JSON.parse(localStorage.getItem(key) ?? '{}').items).toEqual(expected)
+    view.unmount()
+  })
+
+  it('orders legacy restored items by timestamp before capping so recently visited items are not dropped', () => {
+    // Legacy storage could have item 1 at the end of the array with a newer timestamp
+    const legacyItems = Array.from({ length: 9 }, (_, i) => {
+      const num = 9 - i
+      return {
+        id: `sql-sql-${num}`,
+        type: 'sql',
+        label: `Snippet ${num}`,
+        timestamp: num === 1 ? 2000 : 1000 + num,
+      }
+    })
+
+    localStorage.setItem('supabase_recent_items_default', JSON.stringify({ items: legacyItems }))
+
+    const store = createTabsState('default')
+    store.addRecentItem(sqlTab('sql-10'))
+
+    const recentIds = store.getRecentItemsByType('sql').map((item) => item.id)
+    expect(recentIds).toHaveLength(8)
+    expect(recentIds).toContain('sql-sql-1')
+    expect(recentIds).not.toContain('sql-sql-2')
   })
 })
 
