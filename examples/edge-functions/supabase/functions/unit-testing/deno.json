@@ -4,6 +4,6 @@
     "@supabase/server": "npm:@supabase/server@^1"
   },
   "tasks": {
-    "test": "deno test supabase/functions/tests/ --allow-env"
+    "test": "deno test functions/tests/ --allow-env"
   }
 }

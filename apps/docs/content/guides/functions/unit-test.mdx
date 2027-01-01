@@ -146,10 +146,10 @@ meta="supabase/functions/tests/process-ticket/index.test.ts"
 language="typescript"
 />
 
-Run the integration tests:
+Run the integration tests using the function's `deno.json` so Deno resolves its imports:
 
 ```bash
-deno test supabase/functions/tests/process-ticket/index.test.ts --allow-env
+deno test --config supabase/functions/process-ticket/deno.json supabase/functions/tests/process-ticket/index.test.ts --allow-env
 ```
 
 ---
@@ -169,20 +169,19 @@ This pattern fits great in higher-level helpers that you can control inner code,
 
 ## Running all tests
 
-Add the `test` task to `supabase/deno.json` while keeping each function's dependencies in its own `supabase/functions/YOUR_FUNCTION_NAME/deno.json`:
+Add the `test` task to `supabase/deno.json` to run tests across functions. Because Deno does not automatically load a sibling function's `deno.json`, include the imported mappings in `supabase/deno.json` as well:
 
 <$CodeSample
 path="/edge-functions/supabase/functions/unit-testing/deno.json"
 title="deno.json file"
 meta="supabase/deno.json"
 language="json"
-lines={[[1,1], [6,-1]]}
 />
 
-Then:
+Then, from your project root:
 
 ```bash
-deno task test
+deno task --config supabase/deno.json test
 ```
 
 ---
