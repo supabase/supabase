@@ -1,11 +1,24 @@
-import OpenAI from 'npm:openai@^6'
 import { withSupabase } from 'npm:@supabase/server@^1'
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@^2'
 
-const client = new OpenAI({ apiKey: Deno.env.get('OPENAI_API_KEY')! })
-
 type StorageFileApi = ReturnType<SupabaseClient['storage']['from']>
 type StorageUploadPromise = ReturnType<StorageFileApi['upload']>
+
+// A small deterministic byte stream, so the example can exercise both
+// branches of the tee without depending on an external speech API.
+function textStream(text: string) {
+  const bytes = new TextEncoder().encode(text)
+  const chunkSize = 16
+
+  return new ReadableStream<Uint8Array>({
+    start(controller) {
+      for (let offset = 0; offset < bytes.length; offset += chunkSize) {
+        controller.enqueue(bytes.slice(offset, offset + chunkSize))
+      }
+      controller.close()
+    },
+  })
+}
 
 class MyBackgroundTaskEvent extends Event {
   readonly taskPromise: StorageUploadPromise
@@ -33,16 +46,7 @@ export default {
     }
 
     try {
-      const response = await client.audio.speech.create({
-        model: 'tts-1',
-        voice: 'nova',
-        input: text,
-      })
-
-      const stream = response.body
-      if (!stream) {
-        throw new Error('No stream')
-      }
+      const stream = textStream(text)
 
       // Branch stream to Supabase Storage
       const [browserStream, storageStream] = stream.tee()
@@ -50,20 +54,23 @@ export default {
       // Upload to Supabase Storage
       const storageUploadPromise = ctx.supabaseAdmin.storage
         .from('videos')
-        .upload(`audio-stream_${Date.now()}.mp3`, storageStream, {
-          contentType: 'audio/mp3',
+        .upload(`text-stream_${Date.now()}.txt`, storageStream, {
+          contentType: 'text/plain; charset=utf-8',
         })
       const event = new MyBackgroundTaskEvent(storageUploadPromise)
       globalThis.dispatchEvent(event)
 
       return new Response(browserStream, {
         headers: {
-          'Content-Type': 'audio/mp3',
+          'Content-Type': 'text/plain; charset=utf-8',
         },
       })
     } catch (error) {
       console.log('error', { error })
-      return Response.json({ error: error.message }, { status: 500 })
+      return Response.json(
+        { error: error instanceof Error ? error.message : 'Unknown error' },
+        { status: 500 }
+      )
     }
   }),
 }
