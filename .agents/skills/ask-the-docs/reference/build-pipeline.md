@@ -18,7 +18,7 @@ flowchart TB
     GQL["codegen:graphql"]
     EX["codegen:examples<br/>copy ../../examples → apps/docs/examples"]
     CR["codegen:references<br/>legacy + new (ensure, dart)<br/>→ features/docs/generated/**, content/reference/**"]
-    MD["build:markdown<br/>build:guides-markdown (after build:federated-content, codegen:examples)<br/>+ build:reference-markdown"]
+    MD["build:markdown<br/>build:guides-markdown (after build:federated-content, codegen:examples)<br/>+ build:reference-markdown + build:reference-beta-markdown"]
     GZ["build:gz-archive"]
     SM["build:sitemap"]
     RD["redirects:generate"]
@@ -56,8 +56,9 @@ built before `docs`.
 `apps/docs/turbo.jsonc` **extends** that and tightens the docs tasks:
 
 - **`build` also depends on** `codegen:graphql`, `codegen:examples`,
-  `codegen:references`, `build:markdown`, `build:gz-archive`, `build:sitemap`
-  and `redirects:generate`.
+  `codegen:references`, `build:federated-reference`, `build:markdown`,
+  `build:markdown-sitemap`, `build:markdown-full`, `build:gz-archive`,
+  `build:sitemap` and `redirects:generate`.
 - **`dev`** depends on `codegen:graphql`, `codegen:examples` and
   `codegen:references`. `typecheck` depends on `codegen:graphql`, `test` on
   `codegen:examples`, `test:smoke` / `embeddings` on `codegen:references`,
@@ -67,8 +68,8 @@ built before `docs`.
 - `codegen:references` has no script of its own: it groups
   `codegen:references:legacy` and `codegen:references:new`, and the latter
   depends on `codegen:references:new:ensure` and `codegen:references:dart`.
-  `build:markdown` likewise groups `build:guides-markdown` and
-  `build:reference-markdown`.
+  `build:markdown` likewise groups `build:guides-markdown`,
+  `build:reference-markdown`, and `build:reference-beta-markdown`.
 - It lists **env vars** and `inputs` / `outputs` that affect caching for the
   docs app. Tasks that fetch remote content (`build:federated-content`,
   `codegen:references:new:ensure`) are uncached. `build:sitemap` is also
