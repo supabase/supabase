@@ -334,7 +334,8 @@ database.new and run the instruments table SQL. Then:
 1. Run \`npx sv create my-app\` to scaffold the app.
 2. Run \`npm install @supabase/supabase-js\`.
 3. Create \`.env\` and set \`PUBLIC_SUPABASE_URL\` and
-   \`PUBLIC_SUPABASE_PUBLISHABLE_KEY\`.
+   \`PUBLIC_SUPABASE_PUBLISHABLE_KEY\`. Declare both in \`src/env.js\` with
+   \`defineEnvVars\` and import them from \`$app/env/public\`.
 4. Create \`src/lib/supabaseClient.js\` to initialize the Supabase client.
 5. Create \`src/routes/+page.server.js\` with a \`load\` function that fetches and
    returns the instruments table.
