@@ -25,7 +25,7 @@ const handleForgotPassword = async (e: Event) => {
 
   try {
     const { error: supabaseError } = await supabase.auth.resetPasswordForEmail(email.value, {
-      redirectTo: "http://localhost:3000/update-password",
+      redirectTo: `${window.location.origin}/auth/update-password`,
     })
     if (supabaseError) throw supabaseError
     success.value = true

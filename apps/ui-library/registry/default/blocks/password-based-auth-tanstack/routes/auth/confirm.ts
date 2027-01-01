@@ -29,13 +29,7 @@ const confirmFn = createServerFn({ method: 'GET' })
     const searchParams = ctx.data
     const token_hash = searchParams['token_hash'] as string
     const type = searchParams['type'] as EmailOtpType | null
-    const _next = searchParams['next'] as string
-    const origin = new URL(request.url).origin
-    const next = safeNextPath(
-      _next?.startsWith(`${origin}/`) ? _next.slice(origin.length) : _next,
-      '/',
-      origin
-    )
+    const next = safeNextPath(searchParams['next'], '/', new URL(request.url).origin)
 
     if (token_hash && type) {
       const supabase = createClient()
