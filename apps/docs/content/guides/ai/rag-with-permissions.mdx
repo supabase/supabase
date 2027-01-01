@@ -67,14 +67,16 @@ For example, executing:
 select * from document_sections;
 ```
 
-as an authenticated user will only return rows that they are the owner of (as determined by the linked document). More importantly, semantic search over these sections (or any additional filtering for that matter) will continue to respect these RLS policies:
+as an authenticated user will only return rows that they are the owner of (as determined by the linked document). More importantly, semantic search over these sections (or any additional filtering for that matter) will continue to respect these RLS policies.
+
+In the following query, replace `YOUR_QUERY_EMBEDDING` with the embedding of the search text, such as `[0.1, 0.2, ...]`. It needs the same number of dimensions as the `embedding` column:
 
 ```sql
--- Perform inner product similarity based on a match_threshold
+-- Perform inner product similarity with a match threshold of 0.8
 select *
 from document_sections
-where document_sections.embedding <#> embedding < -match_threshold
-order by document_sections.embedding <#> embedding;
+where document_sections.embedding <#> 'YOUR_QUERY_EMBEDDING' < -0.8
+order by document_sections.embedding <#> 'YOUR_QUERY_EMBEDDING';
 ```
 
 The above example only configures `select` access to users. If you wanted, you could create more RLS policies for inserts, updates, and deletes in order to apply the same permission logic for those other operations. See [Row Level Security](/docs/guides/database/postgres/row-level-security) for a more in-depth guide on RLS policies.
@@ -223,8 +225,8 @@ Then all subsequent queries will inherit the permission of that user:
 -- Only document sections owned by the user are returned
 select *
 from document_sections
-where document_sections.embedding <#> embedding < -match_threshold
-order by document_sections.embedding <#> embedding;
+where document_sections.embedding <#> 'YOUR_QUERY_EMBEDDING' < -0.8
+order by document_sections.embedding <#> 'YOUR_QUERY_EMBEDDING';
 ```
 
 <Admonition type="caution">
@@ -264,8 +266,8 @@ All subsequent queries will inherit the permission of that user:
 -- Only document sections owned by the user are returned
 select *
 from document_sections
-where document_sections.embedding <#> embedding < -match_threshold
-order by document_sections.embedding <#> embedding;
+where document_sections.embedding <#> 'YOUR_QUERY_EMBEDDING' < -0.8
+order by document_sections.embedding <#> 'YOUR_QUERY_EMBEDDING';
 ```
 
 ### Other scenarios
