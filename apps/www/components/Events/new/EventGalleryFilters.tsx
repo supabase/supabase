@@ -23,6 +23,7 @@ export function EventGalleryFilters() {
       <div className="relative">
         <SearchIcon className="absolute left-3 top-[9px] size-4 text-foreground-muted" />
         <Input
+          aria-label="Search events"
           placeholder="Search events"
           className="pl-9"
           value={searchQuery}
