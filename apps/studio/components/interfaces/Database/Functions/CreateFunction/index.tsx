@@ -559,11 +559,13 @@ const FormFieldArgs = ({ readonly }: FormFieldConfigParamsProps) => {
                           </SelectTrigger>
                           <SelectContent>
                             <ScrollArea className="h-52">
-                              {['integer', ...POSTGRES_DATA_TYPES].map((option) => (
-                                <SelectItem value={option} key={option}>
-                                  {option}
-                                </SelectItem>
-                              ))}
+                              {[...new Set(['integer', ...POSTGRES_DATA_TYPES, field.value])].map(
+                                (option) => (
+                                  <SelectItem value={option} key={option}>
+                                    {option}
+                                  </SelectItem>
+                                )
+                              )}
                             </ScrollArea>
                           </SelectContent>
                         </Select>
