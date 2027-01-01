@@ -204,7 +204,7 @@ If Caddy or Certbot fails to obtain a certificate:
 If Realtime subscriptions fail to connect:
 
 - **Caddy** handles WebSocket upgrades automatically - check that the API gateway is healthy
-- **Nginx** requires explicit `Upgrade` and `Connection` headers on the `/realtime/v1/` location. Verify your `nginx.conf` includes these headers as shown above
+- **Nginx** requires explicit `Upgrade` and `Connection` headers on the `/realtime/v1/` location. The bundled template sets them, so if you edited `volumes/proxy/nginx/supabase-nginx.conf.tpl`, verify that it still includes these headers. Nginx reads the template at startup, so run `sh run.sh recreate nginx` after you correct it.
 
 ### OAuth callback URL mismatch
 
