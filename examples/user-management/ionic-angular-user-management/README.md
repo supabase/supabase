@@ -1,14 +1,14 @@
 # Supabase Ionic Angular User Management
 
-> This project is based on the Supabase Ionic Angular user management [Quickstart](https://supabase.io/docs/guides/with-ionic-angular)
+> This project is based on the Supabase Ionic Angular user management [Quickstart](https://supabase.com/docs/guides/getting-started/tutorials/with-ionic-angular)
 > To keep it in sync with this Quickstart, architecture choices have been made to facilitate the comparison
 
 This example will set you up for a very common situation: users can sign up with a magic link and then update their account with profile information, including a profile image.
 
 This demonstrates how to use:
 
-- User signups using Supabase [Auth](https://supabase.io/auth).
-- User avatar images using Supabase [Storage](https://supabase.io/storage).
+- User signups using Supabase [Auth](https://supabase.com/auth).
+- User avatar images using Supabase [Storage](https://supabase.com/storage).
 - Frontend using [Angular](https://angular.io).
 
 ## Technologies used
@@ -17,21 +17,21 @@ This demonstrates how to use:
   - [Ionic](https://ionicframework.com)
   - [Capacitor](https://capacitorjs.com)
   - [Angular](https://angular.io)
-  - [Supabase.js](https://supabase.io/docs/library/getting-started) for user management and realtime data syncing.
+  - [Supabase.js](https://supabase.com/docs/guides/getting-started) for user management and realtime data syncing.
 - Backend:
-  - [app.supabase.io](https://app.supabase.io/): hosted Postgres database with restful API for usage with Supabase.js.
+  - [Supabase Dashboard](https://supabase.com/dashboard): hosted Postgres database with restful API for usage with Supabase.js.
 
 ## Instant deploy
 
 The Vercel deployment will guide you through creating a Supabase account and project. After installation of the Supabase integration, all relevant environment variables will be set up so that the project is usable immediately after deployment 🚀.
 
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?project-name=supabase-ionic-angular&repo-name=supabase-ionic-angular&envDescription=Find%20the%20Supabase%20URL%20and%20key%20in%20the%20your%20auto-generated%20docs%20at%20app.supabase.io&repository-url=https%3A%2F%2Fgithub.com%2Fmhartington%2Fsupabase-ionic-angular%2Ftree%2Fmain)
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?project-name=supabase-ionic-angular&repo-name=supabase-ionic-angular&envDescription=Find%20the%20Supabase%20URL%20and%20key%20in%20the%20your%20auto-generated%20docs%20at%20supabase.com&repository-url=https%3A%2F%2Fgithub.com%2Fmhartington%2Fsupabase-ionic-angular%2Ftree%2Fmain)
 
 ## Build from scratch
 
 ### 1. Create new project
 
-Sign up to Supabase - [https://app.supabase.io](https://app.supabase.io) and create a new project. Wait for your database to start.
+Sign up to Supabase - [https://supabase.com/dashboard](https://supabase.com/dashboard) and create a new project. Wait for your database to start.
 
 ### 2. Run "User Management" Quickstart
 
@@ -126,7 +126,7 @@ create policy "Signed-in users can upload an avatar."
 
 ## Authors
 
-- [Supabase](https://supabase.io)
+- [Supabase](https://supabase.com)
 - [Mike Hartington](https://github.com/mhartington)
 
 Supabase is open source. We'd love for you to follow along and get involved at https://github.com/supabase/supabase
