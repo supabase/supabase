@@ -130,13 +130,152 @@ export function checkDestructiveQuery(sql: string) {
   return destructiveSqlRegex.some((regex) => regex.test(cleanedSql))
 }
 
-// Replace the contents of single-quoted string literals and double-quoted
-// identifiers with empty quotes, so a downstream `where` scan can't be fooled
-// by tokens like `UPDATE "where table" SET ...` or `SET name = 'where x'`.
-// Postgres uses doubled quotes to escape, so `''` and `""` are matched as
-// part of the same span rather than terminating it.
-const stripQuotedSpans = (sql: string) =>
-  sql.replace(/'(?:''|[^'])*'/g, "''").replace(/"(?:""|[^"])*"/g, '""')
+// As in the Postgres lexer, any non-ASCII character counts as a letter in
+// identifiers and dollar-quote tags.
+const IDENTIFIER_CHAR = /[A-Za-z0-9_$\u0080-\uFFFF]/
+const DOLLAR_QUOTE_TAG = /\$(?:[A-Za-z_\u0080-\uFFFF][A-Za-z0-9_\u0080-\uFFFF]*)?\$/y
+const WHERE_KEYWORD = /(?<![A-Za-z0-9_$\u0080-\uFFFF])where(?![A-Za-z0-9_$\u0080-\uFFFF])/gi
+const RETURNING_KEYWORD = /(?<![A-Za-z0-9_$\u0080-\uFFFF])returning(?![A-Za-z0-9_$\u0080-\uFFFF])/gi
+
+// A word after a dot is a field name (`t.where`, `(t).where`), unless the dot
+// ends a number (`1. WHERE`, `1_000. WHERE`): a token that starts with a digit.
+const isFieldName = (text: string, index: number) => {
+  let i = index - 1
+  while (i >= 0 && /\s/.test(text[i])) i--
+  if (text[i] !== '.') return false
+  let start = i
+  while (start > 0 && IDENTIFIER_CHAR.test(text[start - 1])) start--
+  const token = text.slice(start, i)
+  return !/^[0-9][0-9_]*$/.test(token)
+}
+
+const keywordIndex = (text: string, keyword: RegExp) => {
+  for (const match of text.matchAll(keyword)) {
+    if (!isFieldName(text, match.index)) return match.index
+  }
+  return -1
+}
+
+const lineEnd = (sql: string, start: number) => {
+  for (let i = start; i < sql.length; i++) {
+    if (sql[i] === '\n' || sql[i] === '\r') return i
+  }
+  return sql.length
+}
+
+// 'a'<newline>'b' is one string in Postgres, and an E'' string keeps its
+// backslash escapes in the continuation. Returns the continuation's opening
+// quote, or -1.
+const continuationQuote = (sql: string, start: number) => {
+  let i = start
+  let hasNewline = false
+  while (i < sql.length) {
+    const char = sql[i]
+    if (char === '\n' || char === '\r') {
+      hasNewline = true
+      i++
+    } else if (char === ' ' || char === '\t' || char === '\f' || char === '\v') {
+      i++
+    } else if (sql.startsWith('--', i)) {
+      i = lineEnd(sql, i)
+    } else {
+      break
+    }
+  }
+  return hasNewline && sql[i] === "'" ? i : -1
+}
+
+const skipQuoted = (sql: string, start: number, quote: string, backslashEscapes: boolean) => {
+  let i = start + 1
+  while (i < sql.length) {
+    if (backslashEscapes && sql[i] === '\\') {
+      i += 2
+    } else if (sql[i] === quote) {
+      if (sql[i + 1] === quote) {
+        i += 2
+        continue
+      }
+      const next = quote === "'" ? continuationQuote(sql, i + 1) : -1
+      if (next === -1) return i + 1
+      i = next + 1
+    } else {
+      i++
+    }
+  }
+  return i
+}
+
+const skipBlockComment = (sql: string, start: number) => {
+  let nesting = 0
+  let i = start
+  while (i < sql.length) {
+    if (sql.startsWith('/*', i)) {
+      nesting++
+      i += 2
+    } else if (sql.startsWith('*/', i)) {
+      nesting--
+      i += 2
+      if (nesting === 0) return i
+    } else {
+      i++
+    }
+  }
+  return i
+}
+
+// Keeps only the top-level text of a statement, in one pass: quoted strings and
+// identifiers, dollar-quoted bodies, comments and anything inside parentheses
+// (a subquery's `where` does not limit the update) become spaces, so they can
+// neither hide nor join the keywords around them.
+const topLevelSql = (sql: string) => {
+  let out = ''
+  let depth = 0
+  let i = 0
+  while (i < sql.length) {
+    const char = sql[i]
+    const previous = sql[i - 1] ?? ''
+    let end = i + 1
+
+    if (sql.startsWith('--', i)) {
+      end = lineEnd(sql, i)
+    } else if (sql.startsWith('/*', i)) {
+      end = skipBlockComment(sql, i)
+    } else if (char === "'") {
+      const isEscapeString = /[eE]/.test(previous) && !IDENTIFIER_CHAR.test(sql[i - 2] ?? '')
+      end = skipQuoted(sql, i, "'", isEscapeString)
+    } else if (char === '"') {
+      end = skipQuoted(sql, i, '"', false)
+    } else if (char === '$' && !IDENTIFIER_CHAR.test(previous)) {
+      DOLLAR_QUOTE_TAG.lastIndex = i
+      const tag = DOLLAR_QUOTE_TAG.exec(sql)?.[0]
+      if (tag) {
+        const close = sql.indexOf(tag, i + tag.length)
+        end = close === -1 ? sql.length : close + tag.length
+      }
+    } else if (char === '(') {
+      depth++
+    } else if (char === ')') {
+      depth = Math.max(0, depth - 1)
+    } else if (depth === 0) {
+      out += char
+      i++
+      continue
+    }
+
+    out += ' '
+    i = end
+  }
+  return out
+}
+
+// `$` is part of an unquoted identifier in Postgres, so `where$x` is not
+// `where`. The update's own WHERE always comes before RETURNING, where
+// `AS where` is only an output label.
+const hasTopLevelWhere = (statement: string) => {
+  const text = topLevelSql(statement)
+  const returning = keywordIndex(text, RETURNING_KEYWORD)
+  return keywordIndex(returning === -1 ? text : text.slice(0, returning), WHERE_KEYWORD) !== -1
+}
 
 // Function to check for UPDATE queries without WHERE clause
 export function isUpdateWithoutWhere(sql: string): boolean {
@@ -144,8 +283,7 @@ export function isUpdateWithoutWhere(sql: string): boolean {
     .split(';')
     .filter((statement) => statement.trim().toLowerCase().startsWith('update'))
   return updateStatements.some(
-    (statement) =>
-      updateWithoutWhereRegex.test(statement) && !/where\s/i.test(stripQuotedSpans(statement))
+    (statement) => updateWithoutWhereRegex.test(statement) && !hasTopLevelWhere(statement)
   )
 }
 

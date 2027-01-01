@@ -452,6 +452,34 @@ describe('SQLEditor.utils:isUpdateWithoutWhere', () => {
     `UPDATE "where table" SET id = 1;`,
     `UPDATE messages SET name = 'where x';`,
     `delete from countries; update countries set name = 'hello';`,
+    // a where clause inside a subquery does not limit the update
+    `UPDATE orders SET total = (SELECT sum(amount) FROM items WHERE items.order_id = orders.id);`,
+    `UPDATE products SET price = 0 FROM (SELECT id FROM promo WHERE active) p;`,
+    `UPDATE t SET somewhere = 1;`,
+    // comments, dollar-quoted bodies and identifiers that only contain `where`
+    `UPDATE t SET x = 1 -- where: all rows\n;`,
+    `UPDATE t SET x = 1 /* where */;`,
+    `UPDATE t SET x = (SELECT 1 /* ) */ WHERE true);`,
+    `UPDATE t SET where$foo = 1;`,
+    `UPDATE t SET x = $$where$$;`,
+    `UPDATE t SET x = $body$ where $body$;`,
+    // Postgres identifiers and dollar tags may hold non-ASCII letters
+    `UPDATE t SET caféwhere = 1;`,
+    `UPDATE t SET x = $é$ where true $é$;`,
+    // an E'' string continued on the next line keeps its backslash escapes
+    `UPDATE t SET x = E'a'\n'b\\'c where';`,
+    `UPDATE t SET x = E'a'\n\v'b\\'c where';`,
+    `UPDATE t SET x = E'a' -- c\n'b\\' where ';`,
+    `UPDATE t SET x = E'a'-- c\n'\\' WHERE ';`,
+    `UPDATE t SET a = t1.where;`,
+    `UPDATE t SET a = a_1.where;`,
+    `UPDATE t SET a = _1.where;`,
+    // `where` as a column label or a field name is not a where clause
+    `UPDATE t SET a = 1 RETURNING a AS where;`,
+    `UPDATE t SET a = 1 RETURNING id, a AS where, x;`,
+    `UPDATE t SET a = t.where;`,
+    `UPDATE t SET a = (t).where;`,
+    `UPDATE t SET a = 1 FROM t AS s RETURNING s.where;`,
   ])('flags update without a where clause: %s', (sql) => {
     expect(isUpdateWithoutWhere(sql)).toBe(true)
   })
@@ -461,8 +489,35 @@ describe('SQLEditor.utils:isUpdateWithoutWhere', () => {
     `UPDATE "public"."countries" SET name = 'New Name' WHERE id = 1;`,
     `UPDATE "messages" SET id = 1 WHERE id = 2;`,
     `UPDATE messages SET name = 'where x' WHERE id = 1;`,
+    `UPDATE t SET x = (SELECT 1 WHERE true) WHERE id = 1;`,
+    `UPDATE t SET x = 1 WHERE id IN (SELECT id FROM s WHERE y);`,
+    `UPDATE t SET x = 1 WHERE(id = 1);`,
+    `UPDATE t SET x = abs(1)WHERE id = 1;`,
+    `UPDATE t SET x = 'it''s' WHERE id = 1;`,
+    `UPDATE t SET x = E'a\\'b' WHERE id = 1;`,
+    `UPDATE t SET x = 1 /* note */ WHERE id = 1;`,
+    `UPDATE t SET x = 1 /* outer /* inner */ still comment */ WHERE id = 1;`,
+    `UPDATE t SET x = $é$'$é$ WHERE id = 1;`,
+    `UPDATE t SET café$tag$ = 1 WHERE id = 1;`,
+    `UPDATE t SET x = 1 -- note\rWHERE id = 1;`,
+    `UPDATE t SET x = E'a'\n'b\\'c' WHERE id = 1;`,
+    `UPDATE t SET x = E'a'\n  -- note\n'b\\'c' WHERE id = 1;`,
+    `UPDATE t SET x = 'a'\n'b\\' WHERE id = 1;`,
+    `UPDATE t SET a = 1 WHERE id = 1 RETURNING a AS where;`,
+    // `1.` is a number, so the WHERE after it is the update's own
+    `UPDATE t SET a = 1. WHERE id = 1;`,
+    `UPDATE t SET a = 1./**/WHERE id = 1;`,
+    `UPDATE t SET a = 1_000. WHERE id = 1;`,
   ])('does not flag update with a where clause: %s', (sql) => {
     expect(isUpdateWithoutWhere(sql)).toBe(false)
+  })
+
+  it('scans deeply nested parentheses in linear time', () => {
+    const depth = 20000
+    const sql = `UPDATE t SET x = ${'('.repeat(depth)}1${')'.repeat(depth)} WHERE id = 1;`
+    const startTime = Date.now()
+    expect(isUpdateWithoutWhere(sql)).toBe(false)
+    expect(Date.now() - startTime).toBeLessThan(100)
   })
 })
 
