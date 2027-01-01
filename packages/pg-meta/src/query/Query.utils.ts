@@ -183,10 +183,38 @@ export function updateQuery(
 // Filter Utils
 //============================================================
 
+// Runtime allowlist for filter operators. The FilterOperator type constrains
+// this at compile time, but filters can arrive as deserialized data (Studio
+// state, API payloads), where the type no longer applies. Every operator is
+// interpolated into SQL verbatim below, so anything outside this set must be
+// rejected here rather than emitted. Keep in sync with FilterOperator in
+// ./types.ts.
+const VALID_FILTER_OPERATORS: ReadonlySet<string> = new Set([
+  '=',
+  '<>',
+  '>',
+  '<',
+  '>=',
+  '<=',
+  '~~',
+  '~~*',
+  '!~~',
+  '!~~*',
+  'in',
+  'is',
+])
+
+function assertValidFilterOperator(operator: string): void {
+  if (!VALID_FILTER_OPERATORS.has(operator)) {
+    throw new Error(`Invalid filter operator: ${operator}`)
+  }
+}
+
 function applyFilters(query: SafeSqlFragment, filters: Filter[]) {
   if (filters.length === 0) return query
   query = safeSql`${query} where ${joinSqlFragments(
     filters.map((filter) => {
+      assertValidFilterOperator(filter.operator)
       // Handle composite values
       if (Array.isArray(filter.column)) {
         switch (filter.operator) {
