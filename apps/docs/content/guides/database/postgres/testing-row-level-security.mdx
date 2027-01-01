@@ -110,10 +110,16 @@ The example tests a `todos` table whose policy lets each user access only their 
      'User 2 sees only their 1 todo'
    );
 
+   -- no where or returning, so the select policy can't hide rows from the update
+   update todos set task = 'Hacked!';
+
+   -- postgres bypasses RLS, so it sees any row the update changed
+   reset role;
+
    select is_empty(
-     $$update todos set task = 'Hacked!'
+     $$select 1 from todos
        where user_id = '123e4567-e89b-12d3-a456-426614174000'::uuid
-       returning 1$$,
+       and task = 'Hacked!'$$,
      'User 2 cannot modify User 1 todos'
    );
 
@@ -122,6 +128,8 @@ The example tests a `todos` table whose policy lets each user access only their 
    ```
 
    The file runs in one transaction that rolls back at the end, so the test data never persists. `set local role` and `request.jwt.claim.sub` set the role and user each assertion runs as, the way a signed-in user's request does.
+
+   The update leaves out `where` and `returning` on purpose. When an update reads a column, Postgres also applies the table's `select` policies. An update filtered by `user_id` then changes no rows even if an `update` policy allows every row, and the test passes while the policy is wrong.
 
 5. Run the tests:
 
@@ -291,7 +299,7 @@ Check the documented response for each request and read back the record as user 
 Give the following rules to the agent that writes your tests. Each rule keeps the suite focused on the mistakes a policy test exists to catch.
 
 - **Agree on the rules first.** List each role and operation the policy must allow or block, such as "a signed-in user can't read another user's todo." Write one test per rule. A rule with no test is a gap, however many assertions the file has.
-- **Test the cross-user case.** RLS exists to stop one user from reaching another user's rows. For each table that holds user data, assert that a second user can't read, update, or delete the first user's rows.
+- **Test the cross-user case.** RLS exists to stop one user from reaching another user's rows. For each table that holds user data, assert that a second user can't read, update, or delete the first user's rows. In pgTAP, write the update and delete without `where` or `returning`, then run `reset role` and check the first user's rows.
 - **Break each policy and watch the suite fail.** For a policy that already exists, add a temporary policy on the same table that uses `using (true)`, run `supabase test db`, and check that a test fails. Then drop the temporary policy. Dropping the real policy instead proves nothing, because with no policy every read is denied and denial tests still pass.
 - **Don't change a policy to make a test pass.** When a test and a policy disagree, report which assertion failed and which policy it covers, and let the owner decide which one is wrong.
 - **Test through roles.** Run each assertion as `anon` or `authenticated` with `request.jwt.claim.sub` set, and check the rows returned or the error raised. A check on `pg_policies` passes while the policy is still wrong.
