@@ -9,7 +9,6 @@ import { ContentListings } from '~/components/ContentListings'
 import { CustomContent } from '~/components/CustomContent'
 import { DatabaseAdvisorsIndex } from '~/components/DatabaseAdvisorsIndex'
 import { Extensions } from '~/components/Extensions'
-import Image, { type ImageProps } from '~/components/Image'
 import { McpCiConfigBlock } from '~/components/McpCiConfigBlock'
 import { Mermaid } from '~/components/Mermaid'
 import { MetricsStackCards } from '~/components/MetricsStackCards'
@@ -35,6 +34,7 @@ import { type ComponentPropsWithoutRef } from 'react'
 import { Badge, Button, Heading, Table } from 'ui'
 import { Admonition, type AdmonitionProps } from 'ui-patterns/Admonition'
 import { GlassPanel } from 'ui-patterns/GlassPanel'
+import { Image, type ImageProps } from 'ui-patterns/Image'
 import SqlToRest from 'ui-patterns/SqlToRest'
 
 import { GettingStartedStepper } from '../getting-started/GettingStartedStepper'
@@ -96,7 +96,7 @@ const components = {
   IconArrowDown: ArrowDown,
   IconCheck: Check,
   IconX: X,
-  Image: (props: ImageProps) => <Image className="rounded-md w-full" {...props} />,
+  Image: (props: ImageProps) => <Image zoomable className="rounded-md w-full" {...props} />,
   Link,
   McpCiConfigBlock,
   McpConfigPanel,
@@ -134,6 +134,9 @@ const components = {
       {props.children}
     </Heading>
   ),
+  // a markdown image opts in to the zoom that the root layout mounts
+  // oxlint-disable-next-line nextjs/no-img-element
+  img: (props: ComponentPropsWithoutRef<'img'>) => <img alt="" data-zoomable {...props} />,
   pre: Pre,
   table: (props: ComponentPropsWithoutRef<'table'>) => <Table prose {...props} />,
   /**
