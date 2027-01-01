@@ -125,9 +125,272 @@ export const createSqlSnippetSkeletonV2 = ({
   }
 }
 
+// Postgres allows non-ASCII letters in identifiers and dollar-quote tags.
+const IDENT_REGEX = /[A-Za-z_\u0080-\uFFFF][\w$\u0080-\uFFFF]*/y
+const DOLLAR_TAG_REGEX = /\$(?:[A-Za-z_\u0080-\uFFFF][\w\u0080-\uFFFF]*)?\$/y
+const NUMBER_REGEX = /\d\w*/y
+const QUOTE_START_REGEX = /(?:e(?=')|u&)?(['"])/iy
+const QUOTED_TOKEN_REGEX = /^(?:e|u&)?(['"])([\s\S]*)\1$/
+
+const matchAt = (regex: RegExp, sql: string, index: number) => {
+  regex.lastIndex = index
+  return regex.exec(sql)
+}
+
+// Index just past the closing quote of the string or quoted identifier that
+// opens at `openIndex`, or -1 if it never closes.
+function findQuoteEnd(sql: string, openIndex: number, hasBackslashEscapes: boolean): number {
+  const quote = sql[openIndex]
+  for (let i = openIndex + 1; i < sql.length; i += 1) {
+    if (hasBackslashEscapes && sql[i] === '\\') i += 1
+    else if (sql[i] === quote) {
+      if (sql[i + 1] !== quote) return i + 1
+      i += 1
+    }
+  }
+  return -1
+}
+
+// Index just past the `*/` that closes the comment at `openIndex`. Postgres
+// block comments nest.
+function findBlockCommentEnd(sql: string, openIndex: number): number {
+  let depth = 1
+  let i = openIndex + 2
+  while (i < sql.length && depth > 0) {
+    if (sql.startsWith('/*', i)) {
+      depth += 1
+      i += 2
+    } else if (sql.startsWith('*/', i)) {
+      depth -= 1
+      i += 2
+    } else {
+      i += 1
+    }
+  }
+  return i
+}
+
+// Split the SQL into statements of lowercase tokens. A single pass over the
+// original text is needed because comments, strings and dollar quotes can each
+// contain the markers of the others. Quoted spans become one token that keeps
+// its quotes, so its contents never read as a keyword.
+function tokenizeSqlStatements(sql: string): string[][] {
+  const statements: string[][] = []
+  let tokens: string[] = []
+  let i = 0
+
+  const pushQuoted = (token: string) => {
+    // UESCAPE '!' belongs to the U&"..." before it. Drop it so that a name is
+    // always one token.
+    if (tokens.at(-1) === 'uescape' && tokens.at(-2)?.startsWith('u&')) tokens.pop()
+    else tokens.push(token.toLowerCase())
+  }
+
+  while (i < sql.length) {
+    const ch = sql[i]
+
+    if (/\s/.test(ch)) {
+      i += 1
+      continue
+    }
+
+    if (sql.startsWith('--', i)) {
+      while (i < sql.length && sql[i] !== '\n' && sql[i] !== '\r') i += 1
+      continue
+    }
+
+    if (sql.startsWith('/*', i)) {
+      i = findBlockCommentEnd(sql, i)
+      continue
+    }
+
+    if (ch === ';') {
+      statements.push(tokens)
+      tokens = []
+      i += 1
+      continue
+    }
+
+    const quoteStart = matchAt(QUOTE_START_REGEX, sql, i)
+    if (quoteStart) {
+      const openIndex = i + quoteStart[0].length - 1
+      // 'a' 'b' on separate lines is one string, so a piece that follows an
+      // E'...' string has backslash escapes too.
+      const hasBackslashEscapes =
+        /^e/i.test(quoteStart[0]) || (ch === "'" && !!tokens.at(-1)?.startsWith("e'"))
+      const end = findQuoteEnd(sql, openIndex, hasBackslashEscapes)
+      if (end === -1) {
+        i = openIndex + 1
+        continue
+      }
+      const prefix = hasBackslashEscapes ? 'e' : quoteStart[0].slice(0, -1)
+      pushQuoted(prefix + sql.slice(openIndex, end))
+      i = end
+      continue
+    }
+
+    const dollarTag = matchAt(DOLLAR_TAG_REGEX, sql, i)?.[0]
+    if (dollarTag) {
+      const bodyStart = i + dollarTag.length
+      const bodyEnd = sql.indexOf(dollarTag, bodyStart)
+      if (bodyEnd === -1) {
+        i = bodyStart
+        continue
+      }
+      pushQuoted(`'${sql.slice(bodyStart, bodyEnd)}'`)
+      i = bodyEnd + dollarTag.length
+      continue
+    }
+
+    const word = (matchAt(IDENT_REGEX, sql, i) ?? matchAt(NUMBER_REGEX, sql, i))?.[0] ?? ch
+    tokens.push(word.toLowerCase())
+    i += word.length
+  }
+
+  statements.push(tokens)
+  return statements
+}
+
+// Returns the explained statement when EXPLAIN would run it, or null when it
+// only plans it.
+function getExecutedExplainStatement(tokens: string[]): string[] | null {
+  if (tokens[1] === 'analyze' || tokens[1] === 'analyse') {
+    return tokens.slice(tokens[2] === 'verbose' ? 3 : 2)
+  }
+  if (tokens[1] !== '(') return null
+
+  const optionsEnd = tokens.indexOf(')')
+  // Option names and values may be quoted: ("analyze"), (analyze 'off').
+  const unquote = (token: string) => QUOTED_TOKEN_REGEX.exec(token)?.[2] ?? token
+
+  let isAnalyzing = false
+  for (let i = 2; i < optionsEnd; i += 1) {
+    const isOptionName = i === 2 || tokens[i - 1] === ','
+    // A U&"..." name can spell `analyze` with escapes, so assume that it does.
+    const isAnalyze = unquote(tokens[i]) === 'analyze' || tokens[i].startsWith('u&')
+    if (!isOptionName || !isAnalyze) continue
+
+    const isSigned = tokens[i + 1] === '+' || tokens[i + 1] === '-'
+    const value = unquote(tokens[isSigned ? i + 2 : i + 1])
+    // Only a value that is clearly off counts as off. Anything else, such as a
+    // string with escapes, is better off with a warning too many.
+    isAnalyzing = !/^(?:false|off|0[xob]?[0_]*)$/.test(value)
+  }
+  return isAnalyzing ? tokens.slice(optionsEnd + 1) : null
+}
+
+// Index just past the `)` that closes the `(` at `openIndex`, or -1.
+function skipParens(tokens: string[], openIndex: number): number {
+  let depth = 0
+  for (let i = openIndex; i < tokens.length; i += 1) {
+    if (tokens[i] === '(') depth += 1
+    else if (tokens[i] === ')') {
+      depth -= 1
+      if (depth === 0) return i + 1
+    }
+  }
+  return -1
+}
+
+// MERGE deletes only through `WHEN [NOT] MATCHED ... THEN DELETE`. Skip
+// parentheses and CASE ... END, where `then delete` is a column named delete.
+function isMergeWithDelete(tokens: string[]): boolean {
+  let caseDepth = 0
+  for (let i = 1; i < tokens.length; i += 1) {
+    if (tokens[i] === '(') {
+      const end = skipParens(tokens, i)
+      if (end === -1) return false
+      i = end - 1
+    } else if (tokens[i - 1] === '.') {
+      // `s.end` and `s.case` are columns
+      continue
+    } else if (tokens[i] === 'case') caseDepth += 1
+    else if (tokens[i] === 'end') caseDepth -= 1
+    else if (caseDepth === 0 && tokens[i] === 'then' && tokens[i + 1] === 'delete') return true
+  }
+  return false
+}
+
+// Walk `WITH [RECURSIVE] name [(cols)] AS [[NOT] MATERIALIZED] (body), ...`
+// and check each CTE body and the main statement on their own, so `delete`
+// only counts where a statement can start.
+function isDestructiveWith(tokens: string[]): boolean {
+  // `recursive` is the keyword unless it is itself the CTE name.
+  let i = tokens[1] === 'recursive' && tokens[2] !== 'as' && tokens[2] !== '(' ? 2 : 1
+  while (i < tokens.length) {
+    i += 1 // CTE name
+    if (tokens[i] === '(') i = skipParens(tokens, i)
+    if (i === -1 || tokens[i] !== 'as') return false
+    i += 1
+    if (tokens[i] === 'not') i += 1
+    if (tokens[i] === 'materialized') i += 1
+    if (tokens[i] !== '(') return false
+    const bodyEnd = skipParens(tokens, i)
+    if (bodyEnd === -1) return false
+    if (isDestructiveStatement(tokens.slice(i + 1, bodyEnd - 1))) return true
+    i = bodyEnd
+    // Skip the clauses a recursive CTE may have. They are read by position, as
+    // a column can be named `set`:
+    //   SEARCH {BREADTH | DEPTH} FIRST BY col [, ...] SET col
+    //   CYCLE col [, ...] SET col [TO value DEFAULT value] USING col
+    while (tokens[i] === 'search' || tokens[i] === 'cycle') {
+      i += tokens[i] === 'search' ? 4 : 1 // past `search ... first by` or `cycle`
+      i += 1 // first column
+      while (tokens[i] === ',') i += 2
+      i += 2 // `set` and its column
+      // DEFAULT and USING are reserved words, so the marker values can be
+      // skipped up to them whatever form the constants take.
+      if (tokens[i] === 'to') {
+        while (i < tokens.length && tokens[i] !== 'using') i += 1
+      }
+      if (tokens[i] === 'using') i += 2
+    }
+    if (tokens[i] !== ',') return isDestructiveStatement(tokens.slice(i))
+    i += 1
+  }
+  return false
+}
+
+function isDestructiveStatement(tokens: string[]): boolean {
+  switch (tokens[0]) {
+    case '(': {
+      const start = tokens.findIndex((token) => token !== '(')
+      return start !== -1 && isDestructiveStatement(tokens.slice(start))
+    }
+    case 'delete':
+      return tokens[1] === 'from'
+    case 'truncate':
+      return true
+    case 'with':
+      return isDestructiveWith(tokens)
+    case 'merge':
+      return isMergeWithDelete(tokens)
+    case 'copy':
+      return tokens[1] === '(' && isDestructiveStatement(tokens.slice(1))
+    case 'create': {
+      // CREATE [TEMP | UNLOGGED | ...] TABLE name AS query
+      const asIndex = tokens.indexOf('as')
+      return (
+        tokens.slice(1, 4).includes('table') &&
+        asIndex !== -1 &&
+        isDestructiveStatement(tokens.slice(asIndex + 1))
+      )
+    }
+    case 'explain': {
+      const explained = getExecutedExplainStatement(tokens)
+      return explained !== null && isDestructiveStatement(explained)
+    }
+    default:
+      return false
+  }
+}
+
 export function checkDestructiveQuery(sql: string) {
   const cleanedSql = removeCommentsFromSql(sql)
-  return destructiveSqlRegex.some((regex) => regex.test(cleanedSql))
+  if (destructiveSqlRegex.some((regex) => regex.test(cleanedSql))) {
+    return true
+  }
+  return tokenizeSqlStatements(sql).some(isDestructiveStatement)
 }
 
 // Replace the contents of single-quoted string literals and double-quoted

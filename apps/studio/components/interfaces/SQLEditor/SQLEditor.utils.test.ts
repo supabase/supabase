@@ -420,6 +420,57 @@ describe('SQLEditor.utils.ts:checkDestructiveQuery', () => {
   })
 
   test.each([
+    // main statement after WITH, and deletes inside a CTE
+    'with stale as (select id from orders where created_at < now()) delete from orders where id in (select id from stale);',
+    'with d as (delete from t returning *) select count(*) from d;',
+    'with a as (select 1), d as (delete from t returning *) select 1;',
+    'with d (id) as not materialized (delete from t returning id) select * from d;',
+    'with recursive (id) as (select 1) delete from t;',
+    'with "my cte" as (select 1) delete from t;',
+    'with U&"d!0061" UESCAPE \'!\' as (select 1) delete from t;',
+    'select 1; with stale as (select id from orders) delete from orders where id in (select id from stale);',
+    // SEARCH and CYCLE clauses, including a column named set
+    'with recursive r(set) as (select 1 union all select r.set + 1 from r) search depth first by set set ord delete from t;',
+    "with recursive r(id, parent) as (select 1, 0 union all select id + 1, id from r) cycle id, parent set mark to 'Y' default 'N' using path, d as (delete from t returning *) select 1;",
+    // MERGE, with columns named like CASE ... END keywords
+    'merge into t using s on t.id = s.id when matched then delete;',
+    'merge into t using s on t.id = s.id when matched and s.gone then delete when not matched then insert values (s.id);',
+    'merge into t using s on t.id = s.id when not matched by source then/*comment*/delete;',
+    'merge into t using (select 1 as id, 2 as end) s on t.id = s.id when matched then delete;',
+    'merge into t using s on t.id = s.id when matched and s.end < now() then delete;',
+    'with s as (select 1 as id) merge into t using s on t.id = s.id when matched then delete;',
+    // statements that run a query they wrap
+    '(with d as (delete from t returning *) select * from d);',
+    'create table archive as with d as (delete from t returning *) select * from d;',
+    'create temp table archive (id) on commit drop as (with d as (delete from t returning *) select * from d);',
+    'copy (delete from t returning *) to stdout;',
+    // comments, strings and dollar quotes that hold each other's markers
+    "with x as (select '--') delete from t;",
+    "with x as (select 'a;b') delete from t;",
+    'with x as (select $tag$a; b$tag$) delete from t;',
+    'with x as (select $é$a$é$) delete from t;',
+    'with x as (select 1 as a$tag$), d as (delete from t returning *) select 1 as b$tag$;',
+    "with x as (select E'it\\'s') delete from t;",
+    "with x as (select E'a'\n'\\'') delete from t;",
+    '/* a /* b */ c */ with d as (delete from t returning *) select 1;',
+    '-- c\rwith d as (delete from t returning *) select 1;',
+    // EXPLAIN that runs the statement
+    'explain analyze delete from t;',
+    'explain analyse verbose with d as (delete from t returning *) select 1;',
+    'explain analyze (with d as (delete from t returning *) select 1);',
+    'explain (analyze) with d as (delete from t returning *) select 1;',
+    'explain (analyze true, buffers) with d as (delete from t returning *) select 1;',
+    'explain (analyze off, analyze) with d as (delete from t returning *) select 1;',
+    'explain (analyze +0x1) with d as (delete from t returning *) select 1;',
+    'explain ("analyze" \'on\') with d as (delete from t returning *) select 1;',
+    'explain (analyze $$true$$) with d as (delete from t returning *) select 1;',
+    "explain (analyze E't\\162ue') with d as (delete from t returning *) select 1;",
+    'explain (U&"an\\0061lyze") with d as (delete from t returning *) select 1;',
+  ])('flags delete outside the start of a statement: %s', (sql) => {
+    expect(checkDestructiveQuery(sql)).toBe(true)
+  })
+
+  test.each([
     stripIndent`
       create policy "Users can delete their own files"
       on storage.objects for delete to authenticated using (
@@ -434,6 +485,35 @@ describe('SQLEditor.utils.ts:checkDestructiveQuery', () => {
     `sql := 'SELECT * FROM users';`,
     `OPEN ref FOR EXECUTE 'SELECT * FROM users';`,
     `RETURN QUERY EXECUTE 'SELECT * FROM users';`,
+    // empty statements
+    '',
+    ';\r\n',
+    // delete only as text, a comment or a name
+    "with x as (select 'delete from t') select * from x;",
+    'with x as (select $tag$delete from t$tag$) select * from x;',
+    "with x as (select E'it\\'s delete from t') select * from x;",
+    "with x as (select U&'delete from t') select * from x;",
+    'with x as (select 1 /* delete from t */) select * from x;',
+    'with x as (select 1) -- delete from t\rselect * from x;',
+    'with "delete" as (select 1) select * from "delete";',
+    'with delete as (select 1) select * from delete;',
+    'with x as (select delete from t) select * from x;',
+    'with x as (select t.delete as delete from t) select * from x;',
+    'with delete$log as (select 1) select * from delete$log;',
+    'with recursive r(id) as (select 1 union all select id + 1 from r) search depth first by id set ord select * from r;',
+    'create table archive as with x as (select 1) select * from x;',
+    // MERGE that never deletes
+    'merge into t using s on t.id = s.id when matched then update set name = s.name;',
+    "merge into t using s on t.id = s.id when matched then update set note = 'then delete';",
+    'merge into t using s on true when matched then update set a = case when s.x then delete else 0 end;',
+    // EXPLAIN that only plans
+    'explain delete from t;',
+    'explain verbose with d as (delete from t returning *) select 1;',
+    'explain (verbose, format json) with d as (delete from t returning *) select 1;',
+    'explain (analyze false) with d as (delete from t returning *) select 1;',
+    "explain (analyze 'off') with d as (delete from t returning *) select 1;",
+    'explain (analyze -0) with d as (delete from t returning *) select 1;',
+    'explain (analyze, analyze off) with d as (delete from t returning *) select 1;',
   ])('does not flag: %s', (sql) => {
     expect(checkDestructiveQuery(sql)).toBe(false)
   })
