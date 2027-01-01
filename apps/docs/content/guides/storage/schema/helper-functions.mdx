@@ -77,6 +77,8 @@ Storage normalizes operation names before comparing them, so both of the followi
 
 The comparison remains exact after normalization. Partial values such as `object` do not match `object.list`. If the current operation is not set, or the input is empty, the function returns `false`.
 
+On the hosted platform, a download from a private bucket is also checked under `object.get_authenticated_info`. A `SELECT` policy that uses only `storage.allow_only_operation('storage.object.get_authenticated')` does not allow a download there. To allow downloads without listing, use `storage.allow_any_operation(array['object.get_authenticated_info', 'object.get_authenticated'])`.
+
 **Usage**
 
 This example lets authenticated users list only their own objects:

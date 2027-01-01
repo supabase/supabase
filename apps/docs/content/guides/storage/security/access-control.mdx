@@ -90,6 +90,8 @@ using (
 );
 ```
 
+The policy lists both `object.get_authenticated_info` and `object.get_authenticated` because the hosted platform also checks a download under `object.get_authenticated_info` before serving the file. A policy limited to `object.get_authenticated` alone does not allow downloads on hosted projects.
+
 A public bucket doesn't need this policy, because it serves downloads without one.
 
 ### Allow uploads shared across users
