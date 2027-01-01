@@ -557,10 +557,10 @@ Regenerate it with one of the commands in [Step 1](#step-1-generate-an-rsa-priva
 - Check that the API gateway routes for `/auth/v1/sso/saml/acs` and `/auth/v1/sso/saml/metadata` are configured as open (no `key-auth` plugin).
 - Check the Auth container logs: `docker compose logs auth`
 
-### "No SSO provider found for this domain"
+### "No SSO provider assigned for this domain"
 
 - Verify the domain is registered: list providers and check the `domains` array
-- Domain matching is exact and case-insensitive - `Example.com` matches `example.com`
+- Domain matching is exact and case-sensitive - `Example.com` doesn't match `example.com`. Register domains in lowercase, and convert the domain to lowercase before you pass it to `signInWithSSO()` or `POST /auth/v1/sso`
 
 ### Assertion validation fails
 
