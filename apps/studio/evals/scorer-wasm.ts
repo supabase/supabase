@@ -5,11 +5,12 @@ import { AssistantEvalScorer } from './scorer'
 import { getParsedToolSpans } from './trace-utils'
 import { contract as createNotebookContract } from '@/lib/ai/tools/create-notebook'
 import { contract as executeSqlContract } from '@/lib/ai/tools/execute-sql'
+import { contract as updateNotebookContract } from '@/lib/ai/tools/update-notebook'
 import { extractIdentifiers, isQuotedInSql, needsQuoting } from '@/lib/sql-identifier-quoting'
 
 /**
- * Extracts SQL strings from `execute_sql` tool spans and from every database cell inside
- * `create_notebook` tool spans. Log cells are excluded — their SQL targets ClickHouse, and
+ * Score SQL from `execute_sql` and database cells authored during notebook creation or edits.
+ * Log cells are excluded — their SQL targets ClickHouse, and
  * libpg-query only understands Postgres syntax.
  */
 async function getSqlQueries(trace: Trace): Promise<string[]> {
@@ -19,12 +20,23 @@ async function getSqlQueries(trace: Trace): Promise<string[]> {
   const createNotebookSpans = await getParsedToolSpans(trace, 'create_notebook', {
     inputSchema: createNotebookContract.inputSchema,
   })
+  const updateNotebookSpans = await getParsedToolSpans(trace, 'update_notebook', {
+    inputSchema: updateNotebookContract.inputSchema,
+  })
 
   const notebookCellSql = createNotebookSpans.flatMap((s) =>
     s.input.content.cells.filter((cell) => cell._tag === 'database_cell').map((cell) => cell.sql)
   )
 
-  return [...executeSqlSpans.map((s) => s.input.sql), ...notebookCellSql]
+  const updatedCellSql = updateNotebookSpans.flatMap((s) =>
+    s.input.operations.flatMap((op) =>
+      (op._tag === 'insert_cell' || op._tag === 'replace_cell') && op.cell._tag === 'database_cell'
+        ? [op.cell.sql]
+        : []
+    )
+  )
+
+  return [...executeSqlSpans.map((s) => s.input.sql), ...notebookCellSql, ...updatedCellSql]
 }
 
 export const sqlSyntaxScorer: AssistantEvalScorer = async ({ trace }) => {
