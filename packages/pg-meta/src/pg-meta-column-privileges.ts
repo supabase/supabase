@@ -8,6 +8,7 @@ import {
   safeSql,
   type SafeSqlFragment,
 } from './pg-format'
+import { getDoBlockDelimiter } from './helpers'
 import { getScopedColumnPrivilegesSql } from './sql/column-privileges'
 
 const pgColumnPrivilegeGrant = z.object({
@@ -113,8 +114,12 @@ function granteeSql(grantee: string): SafeSqlFragment {
 
 type ColumnPrivilegesGrant = z.infer<typeof privilegeGrant>
 function grant(grants: ColumnPrivilegesGrant[]): { sql: SafeSqlFragment } {
+  // The grantees flow into the DO block body, so the delimiter must not
+  // appear in any of them (e.g. a role named `weird$$role` would otherwise
+  // terminate a `$$`-quoted block early).
+  const doBlockDelimiter = getDoBlockDelimiter(grants.map((g) => g.grantee))
   const sql = safeSql`
-do $$
+do ${doBlockDelimiter}
 declare
   col record;
 begin
@@ -135,15 +140,19 @@ execute format(${literal(
   }),
   '\n'
 )}
-end $$;
+end ${doBlockDelimiter};
 `
   return { sql }
 }
 
 type ColumnPrivilegesRevoke = Omit<ColumnPrivilegesGrant, 'isGrantable'>
 function revoke(revokes: ColumnPrivilegesRevoke[]): { sql: SafeSqlFragment } {
+  // The grantees flow into the DO block body, so the delimiter must not
+  // appear in any of them (e.g. a role named `weird$$role` would otherwise
+  // terminate a `$$`-quoted block early).
+  const doBlockDelimiter = getDoBlockDelimiter(revokes.map((r) => r.grantee))
   const sql = safeSql`
-do $$
+do ${doBlockDelimiter}
 declare
   col record;
 begin
@@ -162,7 +171,7 @@ execute format(${literal(
   }),
   '\n'
 )}
-end $$;
+end ${doBlockDelimiter};
 `
   return { sql }
 }
