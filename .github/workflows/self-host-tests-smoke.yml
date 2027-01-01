@@ -111,3 +111,11 @@ jobs:
           set -euo pipefail
           cd docker
           sh tests/test-s3.sh
+
+      # Restarts the pooler, so it runs after the other tests
+      - name: Run pooler settings tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd docker
+          sh tests/test-pooler-settings.sh
