@@ -465,6 +465,26 @@ describe('Logs.utils', () => {
       }
     )
 
+    test('applies the pg_cron filters to every legacy query', () => {
+      const params = {
+        iso_timestamp_start: '2026-10-30T10:00:00Z',
+        iso_timestamp_end: '2026-10-30T11:00:00Z',
+      }
+      const build = (filters: Filters) => [
+        genDefaultQuery(LogsTableName.PG_CRON, filters),
+        genCountQuery(LogsTableName.PG_CRON, filters),
+        genChartQuery(LogsTableName.PG_CRON, params, filters),
+      ]
+
+      for (const sql of build({ search_query: 'vacuum' })) {
+        expect(sql).toMatch(/where \( parsed\.application_name = 'pg_cron' or .+ \) and .*vacuum/)
+      }
+      for (const sql of build({})) {
+        expect(sql).toContain("parsed.application_name = 'pg_cron'")
+        expect(sql).not.toContain('vacuum')
+      }
+    })
+
     // Regression: an unparseable iso_timestamp_start used to reach
     // startOffset.toISOString() as an Invalid Date and throw RangeError.
     test('falls back to minute buckets for an unparseable time range without throwing', () => {
