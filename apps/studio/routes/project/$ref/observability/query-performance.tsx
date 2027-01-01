@@ -15,7 +15,10 @@ import {
   QUERY_SOURCE_VALUES,
 } from '@/components/interfaces/QueryPerformance/QueryPerformance.constants'
 import { type QuerySource } from '@/components/interfaces/QueryPerformance/QueryPerformance.types'
-import { useQueryPerformanceInfiniteQuery } from '@/components/interfaces/QueryPerformance/useQueryPerformanceQuery'
+import {
+  useQueryPerformanceInfiniteQuery,
+  useQueryPerformanceQuery,
+} from '@/components/interfaces/QueryPerformance/useQueryPerformanceQuery'
 import { PRESET_CONFIG } from '@/components/interfaces/Reports/Reports.constants'
 import { Presets } from '@/components/interfaces/Reports/Reports.types'
 import { queriesFactory } from '@/components/interfaces/Reports/Reports.utils'
@@ -84,7 +87,7 @@ function QueryPerformanceReport() {
   const config = PRESET_CONFIG[Presets.QUERY_PERFORMANCE]
   const hooks = queriesFactory(config.queries, ref)
   const queryHitRate = hooks.queryHitRate()
-  const queryMetrics = hooks.queryMetrics()
+  const queryMetrics = useQueryPerformanceQuery({ preset: 'queryMetrics' })
 
   const queryPerformanceQuery = useQueryPerformanceInfiniteQuery({
     searchQuery,
