@@ -373,7 +373,7 @@ ROLLBACK;
 
 Replace the `sub` value with the ID of a user who has rows in the table. Then repeat the test with another user's ID.
 
-Or use the Supabase Dashboard's [RLS policy tester](/dashboard/project/_/database/policies).
+To run these checks on every change, write them as pgTAP tests. See [Test Row Level Security policies with pgTAP](/docs/guides/database/postgres/testing-row-level-security).
 
 ## Troubleshooting
 
