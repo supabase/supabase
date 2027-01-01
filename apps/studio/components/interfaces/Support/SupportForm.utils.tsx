@@ -5,7 +5,11 @@ import dayjs from 'dayjs'
 import { partition } from 'lodash'
 import { z } from 'zod'
 
-import { CATEGORY_OPTIONS, type ExtendedSupportCategories } from './Support.constants'
+import {
+  CATEGORY_OPTIONS,
+  MFA_RESET_SECURITY_ISSUE,
+  type ExtendedSupportCategories,
+} from './Support.constants'
 import type { Organization } from '@/data/organizations/organizations-query'
 import { getProjectDetail } from '@/data/projects/project-detail-query'
 import { parseSearch, searchParamsToRecord, stringifySearch } from '@/lib/router-search-params'
@@ -19,6 +23,42 @@ export const DISABLE_SUPPORT_ACCESS_CATEGORIES: ExtendedSupportCategories[] = [
   SupportCategories.SALES_ENQUIRY,
   SupportCategories.REFUND,
 ]
+
+export function formatSubject({
+  subject,
+  category,
+  securityIssueType,
+  mfaResetMemberEmail,
+}: {
+  subject: string
+  category: ExtendedSupportCategories
+  securityIssueType?: string
+  mfaResetMemberEmail?: string
+}): string {
+  if (
+    category === 'Security' &&
+    securityIssueType === MFA_RESET_SECURITY_ISSUE &&
+    mfaResetMemberEmail
+  ) {
+    return `[Security: ${MFA_RESET_SECURITY_ISSUE} for ${mfaResetMemberEmail}] ${subject}`
+  }
+  if (category === 'Security' && securityIssueType) {
+    return `[Security: ${securityIssueType}] ${subject}`
+  }
+  return subject
+}
+
+// General security questions go to Support for triage, so they keep the "Others" type
+export function formatCategory({
+  category,
+  securityIssueType,
+}: {
+  category: ExtendedSupportCategories
+  securityIssueType?: string
+}): ExtendedSupportCategories {
+  if (category === 'Security' && securityIssueType === 'Other') return 'Others'
+  return category
+}
 
 export function canAllowSupportAccess(
   category: ExtendedSupportCategories | undefined,
