@@ -188,12 +188,12 @@ grant usage on schema public to supabase_auth_admin;
 
 ```
 
-Also revoke permissions from the `authenticated` and `anon` roles to ensure the function is not accessible by Supabase Serverless APIs.
+Also revoke permissions from the `authenticated`, `anon`, and `public` roles to ensure the function is not accessible by Supabase Serverless APIs.
 
 ```sql
 revoke execute
   on function public.custom_access_token_hook
-  from authenticated, anon;
+  from authenticated, anon, public;
 
 ```
 
