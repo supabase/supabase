@@ -129,12 +129,22 @@ export function useLiveLogBatches<T extends { id: string }>({
   const fetchLiveLogs = useCallback(() => fetchLogs('live'), [fetchLogs])
   const refreshLogs = useCallback(() => fetchLogs('manual'), [fetchLogs])
 
-  return {
-    rows: orderedRows,
-    batches: currentSession.batches,
-    olderBatches: currentSession.olderBatches,
-    loadOlderLogs,
-    fetchLiveLogs,
-    refreshLogs,
-  }
+  return useMemo(
+    () => ({
+      rows: orderedRows,
+      batches: currentSession.batches,
+      olderBatches: currentSession.olderBatches,
+      loadOlderLogs,
+      fetchLiveLogs,
+      refreshLogs,
+    }),
+    [
+      orderedRows,
+      currentSession.batches,
+      currentSession.olderBatches,
+      loadOlderLogs,
+      fetchLiveLogs,
+      refreshLogs,
+    ]
+  )
 }
