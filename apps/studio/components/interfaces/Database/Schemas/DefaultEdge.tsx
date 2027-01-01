@@ -142,11 +142,9 @@ const EdgeRelationInfo = ({
     <EdgeLabelRenderer>
       <Badge
         ref={checkIfShouldBeDisplayed}
-        className={cn(
-          'absolute pointer-events-auto z-50 p-1 rounded-[4px] gap-1 outline outline-1 outline-primary-bright',
-          show ? 'opacity-100' : 'opacity-0'
-        )}
+        className="absolute pointer-events-auto z-50 p-1 rounded-[4px] gap-1 outline outline-1 outline-primary-bright"
         style={{
+          visibility: show ? 'visible' : 'hidden',
           transform: `translate(-50%, -50%) translate(${labelX}px, ${labelY}px)`,
         }}
       >
