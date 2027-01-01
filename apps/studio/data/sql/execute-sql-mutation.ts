@@ -37,6 +37,9 @@ const INVALIDATION_KEYS_IGNORE = ['branches', 'settings-v2', 'addons', 'custom-d
 const COST_THRESHOLD = 200_000
 export const COST_THRESHOLD_ERROR = 'Query cost exceeds threshold'
 
+// [Joshen] I think the limit is around 1MB from testing, but its not exactly 1MB it seems
+export const MAX_QUERY_SIZE = 0.98 * MB
+
 export type QueryResponseError = {
   code: string
   message: string
@@ -161,8 +164,7 @@ export async function executeSql<T = any>(
   if (!projectRef) throw new Error('projectRef is required')
 
   const sqlSize = new Blob([sql]).size
-  // [Joshen] I think the limit is around 1MB from testing, but its not exactly 1MB it seems
-  if (sqlSize > 0.98 * MB) {
+  if (sqlSize > MAX_QUERY_SIZE) {
     throw new Error('Query is too large to be run via the SQL Editor')
   }
 

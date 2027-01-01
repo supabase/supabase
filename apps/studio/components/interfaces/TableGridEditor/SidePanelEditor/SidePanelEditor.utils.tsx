@@ -35,7 +35,7 @@ import { ForeignKeyConstraint } from '@/data/database/foreign-key-constraints-qu
 import { unguarded } from '@/data/fetchers'
 import { prefetchEditorTablePage } from '@/data/prefetchers/project.$ref.editor.$id'
 import { getQueryClient } from '@/data/query-client'
-import { executeSql } from '@/data/sql/execute-sql-mutation'
+import { executeSql, MAX_QUERY_SIZE } from '@/data/sql/execute-sql-mutation'
 import { prefetchTableEditor } from '@/data/table-editor/table-editor-query'
 import { executeWithRetry } from '@/data/table-rows/table-rows-query'
 import { tableKeys } from '@/data/tables/keys'
@@ -1248,6 +1248,30 @@ export const formatRowsForInsert = ({
   })
 }
 
+// FileReader instead of `file.text()`, which ignores the byte order mark of UTF-16 files
+const readFileAsText = (file: File) =>
+  new Promise<string>((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(String(reader.result))
+    reader.onerror = () => reject(reader.error)
+    reader.readAsText(file)
+  })
+
+/** Returns a single INSERT for the rows, or several if it would be too large to run */
+const getInsertQueries = (
+  rows: Record<string, unknown>[],
+  getQuery: (rows: Record<string, unknown>[]) => SafeSqlFragment
+): SafeSqlFragment[] => {
+  const query = getQuery(rows)
+  if (rows.length === 1 || new Blob([query]).size <= MAX_QUERY_SIZE) return [query]
+
+  const middle = Math.ceil(rows.length / 2)
+  return [
+    ...getInsertQueries(rows.slice(0, middle), getQuery),
+    ...getInsertQueries(rows.slice(middle), getQuery),
+  ]
+}
+
 export async function insertRowsViaSpreadsheet({
   projectRef,
   connectionString,
@@ -1270,15 +1294,28 @@ export async function insertRowsViaSpreadsheet({
   let chunkNumber = 0
   let insertError: unknown = undefined
   const t1 = new Date()
+
+  // Papa Parse decodes each slice of a file on its own, which corrupts multi-byte characters that are
+  // split between two slices (mholt/PapaParse#1132). Decode the whole file first and chunk the text.
+  let text: string
+  try {
+    text = await readFileAsText(file)
+  } catch (error) {
+    return { error }
+  }
+
   return new Promise((resolve) => {
-    Papa.parse(file, {
+    Papa.parse(text, {
       header: true,
       // dynamicTyping has to be disabled so that "00001" doesn't get parsed as 1.
       dynamicTyping: false,
       skipEmptyLines: true,
       chunkSize: CHUNK_SIZE,
       quoteChar: file.type === 'text/tab-separated-values' ? '' : '"',
-      chunk: async (results, parser) => {
+      chunk: async (results: Papa.ParseResult<unknown>, parser: Papa.Parser) => {
+        // A row that is longer than a chunk leaves that chunk without any complete rows to insert
+        if (results.data.length === 0) return
+
         parser.pause()
 
         const formattedData = formatRowsForInsert({
@@ -1288,22 +1325,28 @@ export async function insertRowsViaSpreadsheet({
           emptyStringAsNullHeaders,
         })
 
-        const insertQuery = wrapWithRoleImpersonation(
-          new Query().from(table.name, table.schema).insert(formattedData).toSql(),
-          roleImpersonationState
-        )
         try {
-          await executeWithRetry(() =>
-            executeSql({
-              projectRef,
-              connectionString,
-              sqlOrigin: 'studio',
-              queryName: 'table-rows-spreadsheet-import',
-              sql: insertQuery,
-              isRoleImpersonationEnabled: isRoleImpersonationEnabled(roleImpersonationState?.role),
-              grant: unguarded.migrating,
-            })
+          const insertQueries = getInsertQueries(formattedData, (rows) =>
+            wrapWithRoleImpersonation(
+              new Query().from(table.name, table.schema).insert(rows).toSql(),
+              roleImpersonationState
+            )
           )
+          for (const insertQuery of insertQueries) {
+            await executeWithRetry(() =>
+              executeSql({
+                projectRef,
+                connectionString,
+                sqlOrigin: 'studio',
+                queryName: 'table-rows-spreadsheet-import',
+                sql: insertQuery,
+                isRoleImpersonationEnabled: isRoleImpersonationEnabled(
+                  roleImpersonationState?.role
+                ),
+                grant: unguarded.migrating,
+              })
+            )
+          }
         } catch (error) {
           console.warn(error)
           insertError = error
@@ -1311,7 +1354,7 @@ export async function insertRowsViaSpreadsheet({
         }
 
         chunkNumber += 1
-        const progress = (chunkNumber * CHUNK_SIZE) / file.size
+        const progress = (chunkNumber * CHUNK_SIZE) / text.length
         const progressPercentage = progress > 1 ? 100 : progress * 100
         onProgressUpdate(progressPercentage)
         parser.resume()
