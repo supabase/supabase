@@ -1,0 +1,244 @@
+{
+  "AWSTemplateFormatVersion": "2010-09-09",
+  "Description": "GameLift baseline: an S3 bucket for builds, a role GameLift uses to read builds, and a role the game server runs as.",
+  "Parameters": {
+    "BuildBucketName": {
+      "Type": "String",
+      "Default": "supabase-game-build",
+      "Description": "Globally unique name for the build bucket. Create the stack in the same region as your GameLift fleets."
+    },
+    "GameLiftEventsLambdaBucketName": {
+      "Type": "String",
+      "Default": "supabase-gamelift-events-lambda",
+      "Description": "Globally unique name for the game lift events lambda build bucket. Create the stack in the same region as your GameLift fleets."
+    },
+    "BuildKeyPrefix": {
+      "Type": "String",
+      "Default": "builds/",
+      "Description": "Key prefix builds are uploaded under, e.g. builds/fakegame.zip."
+    },
+    "EventsQueueName": {
+      "Type": "String",
+      "Default": "eventbridge-gamelift-events-queue",
+      "Description": "SQS queue the gamelift-events Lambda consumes, created by the eventbridge stack (<stack name>-gamelift-events-queue)."
+    },
+    "EventsLambdaFunctionName": {
+      "Type": "String",
+      "Default": "gamelift-events",
+      "Description": "Name of the gamelift-events Lambda; its log group is /aws/lambda/<name>."
+    }
+  },
+  "Resources": {
+    "BuildBucket": {
+      "Type": "AWS::S3::Bucket",
+      "DeletionPolicy": "Retain",
+      "UpdateReplacePolicy": "Retain",
+      "Properties": {
+        "BucketName": {
+          "Ref": "BuildBucketName"
+        },
+        "PublicAccessBlockConfiguration": {
+          "BlockPublicAcls": true,
+          "BlockPublicPolicy": true,
+          "IgnorePublicAcls": true,
+          "RestrictPublicBuckets": true
+        },
+        "OwnershipControls": {
+          "Rules": [
+            {
+              "ObjectOwnership": "BucketOwnerEnforced"
+            }
+          ]
+        },
+        "BucketEncryption": {
+          "ServerSideEncryptionConfiguration": [
+            {
+              "ServerSideEncryptionByDefault": {
+                "SSEAlgorithm": "AES256"
+              }
+            }
+          ]
+        },
+        "VersioningConfiguration": {
+          "Status": "Enabled"
+        }
+      }
+    },
+    "GameLiftEventsLambdaBucket": {
+      "Type": "AWS::S3::Bucket",
+      "DeletionPolicy": "Retain",
+      "UpdateReplacePolicy": "Retain",
+      "Properties": {
+        "BucketName": {
+          "Ref": "GameLiftEventsLambdaBucketName"
+        },
+        "PublicAccessBlockConfiguration": {
+          "BlockPublicAcls": true,
+          "BlockPublicPolicy": true,
+          "IgnorePublicAcls": true,
+          "RestrictPublicBuckets": true
+        },
+        "OwnershipControls": {
+          "Rules": [
+            {
+              "ObjectOwnership": "BucketOwnerEnforced"
+            }
+          ]
+        },
+        "BucketEncryption": {
+          "ServerSideEncryptionConfiguration": [
+            {
+              "ServerSideEncryptionByDefault": {
+                "SSEAlgorithm": "AES256"
+              }
+            }
+          ]
+        },
+        "VersioningConfiguration": {
+          "Status": "Enabled"
+        }
+      }
+    },
+    "GameLiftStorageRole": {
+      "Type": "AWS::IAM::Role",
+      "Properties": {
+        "Description": "Assumed by GameLift to read build files from the build bucket (CreateBuild StorageLocation.RoleArn).",
+        "AssumeRolePolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "gamelift.amazonaws.com"
+              },
+              "Action": "sts:AssumeRole"
+            }
+          ]
+        },
+        "Policies": [
+          {
+            "PolicyName": "read-builds",
+            "PolicyDocument": {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Sid": "ReadBuilds",
+                  "Effect": "Allow",
+                  "Action": ["s3:GetObject", "s3:GetObjectVersion"],
+                  "Resource": {
+                    "Fn::Sub": "${BuildBucket.Arn}/${BuildKeyPrefix}*"
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "GameLiftServerExecutionRole": {
+      "Type": "AWS::IAM::Role",
+      "Properties": {
+        "Description": "Assumed by the game server on GameLift fleet instances (CreateFleet InstanceRoleArn). Add the permissions the server needs.",
+        "AssumeRolePolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "gamelift.amazonaws.com"
+              },
+              "Action": "sts:AssumeRole"
+            }
+          ]
+        }
+      }
+    },
+    "GameLiftEventsLambdaRole": {
+      "Type": "AWS::IAM::Role",
+      "Properties": {
+        "RoleName": "gamelift-events-lambda-role",
+        "Description": "Execution role for the gamelift-events Lambda: consumes the eventbridge stack's GameLift events queue and writes the function's CloudWatch logs. The gamelift-events-lambda stack adds read-supabase-secret.",
+        "AssumeRolePolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com"
+              },
+              "Action": "sts:AssumeRole"
+            }
+          ]
+        },
+        "Policies": [
+          {
+            "PolicyName": "consume-gamelift-events-queue",
+            "PolicyDocument": {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Sid": "ConsumeEventsQueue",
+                  "Effect": "Allow",
+                  "Action": ["sqs:ReceiveMessage", "sqs:DeleteMessage", "sqs:GetQueueAttributes"],
+                  "Resource": {
+                    "Fn::Sub": "arn:${AWS::Partition}:sqs:${AWS::Region}:${AWS::AccountId}:${EventsQueueName}"
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "PolicyName": "write-function-logs",
+            "PolicyDocument": {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Sid": "CreateLogGroup",
+                  "Effect": "Allow",
+                  "Action": "logs:CreateLogGroup",
+                  "Resource": {
+                    "Fn::Sub": "arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/${EventsLambdaFunctionName}:*"
+                  }
+                },
+                {
+                  "Sid": "WriteLogs",
+                  "Effect": "Allow",
+                  "Action": ["logs:CreateLogStream", "logs:PutLogEvents"],
+                  "Resource": {
+                    "Fn::Sub": "arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/${EventsLambdaFunctionName}:log-stream:*"
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  "Outputs": {
+    "BuildBucketName": {
+      "Description": "Bucket for StorageLocation.Bucket",
+      "Value": {
+        "Ref": "BuildBucket"
+      }
+    },
+    "GameLiftStorageRoleArn": {
+      "Description": "Role for StorageLocation.RoleArn when creating a build",
+      "Value": {
+        "Fn::GetAtt": ["GameLiftStorageRole", "Arn"]
+      }
+    },
+    "GameLiftServerExecutionRoleArn": {
+      "Description": "Role for InstanceRoleArn when creating a fleet",
+      "Value": {
+        "Fn::GetAtt": ["GameLiftServerExecutionRole", "Arn"]
+      }
+    },
+    "GameLiftEventsLambdaRoleArn": {
+      "Description": "Role for --role when creating the gamelift-events Lambda",
+      "Value": {
+        "Fn::GetAtt": ["GameLiftEventsLambdaRole", "Arn"]
+      }
+    }
+  }
+}

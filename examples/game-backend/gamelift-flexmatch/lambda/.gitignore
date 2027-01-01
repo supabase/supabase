@@ -1,0 +1,4 @@
+# Supabase URL + service role key for 'aws secretsmanager put-secret-value' (see ../deployment.md)
+secret.json
+# Build output (npm run package)
+dist/

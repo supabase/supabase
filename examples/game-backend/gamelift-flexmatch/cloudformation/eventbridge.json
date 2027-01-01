@@ -1,0 +1,204 @@
+{
+  "AWSTemplateFormatVersion": "2010-09-09",
+  "Description": "Event-driven pipeline: Amazon GameLift -> EventBridge Rule -> SNS Topic -> SQS Queue (with a dead-letter queue)",
+  "Parameters": {
+    "GameName": {
+      "Type": "String",
+      "Default": "fakegame",
+      "Description": "Must match GameName in gamelift-matchmaking.json. The rule only forwards events for the matchmaking configuration <GameName> and the game session queue <GameName>-queue, so other GameLift workloads in the account aren't collected."
+    },
+    "MaxReceiveCount": {
+      "Type": "Number",
+      "Default": 3,
+      "MinValue": 1,
+      "MaxValue": 1000,
+      "Description": "Times a message can be received (and fail) before SQS moves it to the dead-letter queue."
+    }
+  },
+  "Resources": {
+    "GameLiftEventsDeadLetterQueue": {
+      "Type": "AWS::SQS::Queue",
+      "Properties": {
+        "QueueName": {
+          "Fn::Sub": "${AWS::StackName}-gamelift-events-dlq"
+        },
+        "MessageRetentionPeriod": 1209600,
+        "RedriveAllowPolicy": {
+          "redrivePermission": "byQueue",
+          "sourceQueueArns": [
+            {
+              "Fn::Sub": "arn:${AWS::Partition}:sqs:${AWS::Region}:${AWS::AccountId}:${AWS::StackName}-gamelift-events-queue"
+            }
+          ]
+        }
+      }
+    },
+    "GameLiftEventsQueue": {
+      "Type": "AWS::SQS::Queue",
+      "Properties": {
+        "QueueName": {
+          "Fn::Sub": "${AWS::StackName}-gamelift-events-queue"
+        },
+        "MessageRetentionPeriod": 345600,
+        "VisibilityTimeout": 60,
+        "RedrivePolicy": {
+          "deadLetterTargetArn": {
+            "Fn::GetAtt": ["GameLiftEventsDeadLetterQueue", "Arn"]
+          },
+          "maxReceiveCount": {
+            "Ref": "MaxReceiveCount"
+          }
+        }
+      }
+    },
+    "GameLiftEventsTopic": {
+      "Type": "AWS::SNS::Topic",
+      "Properties": {
+        "TopicName": {
+          "Fn::Sub": "${AWS::StackName}-gamelift-events-topic"
+        }
+      }
+    },
+    "GameLiftTopicToQueueSubscription": {
+      "Type": "AWS::SNS::Subscription",
+      "Properties": {
+        "Protocol": "sqs",
+        "TopicArn": {
+          "Ref": "GameLiftEventsTopic"
+        },
+        "Endpoint": {
+          "Fn::GetAtt": ["GameLiftEventsQueue", "Arn"]
+        },
+        "RawMessageDelivery": true
+      }
+    },
+    "GameLiftQueuePolicy": {
+      "Type": "AWS::SQS::QueuePolicy",
+      "Properties": {
+        "Queues": [
+          {
+            "Ref": "GameLiftEventsQueue"
+          }
+        ],
+        "PolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Sid": "AllowSNSPublishToSQS",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "sns.amazonaws.com"
+              },
+              "Action": "sqs:SendMessage",
+              "Resource": {
+                "Fn::GetAtt": ["GameLiftEventsQueue", "Arn"]
+              },
+              "Condition": {
+                "ArnEquals": {
+                  "aws:SourceArn": {
+                    "Ref": "GameLiftEventsTopic"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "GameLiftEventBridgeRule": {
+      "Type": "AWS::Events::Rule",
+      "Properties": {
+        "Name": {
+          "Fn::Sub": "${AWS::StackName}-gamelift-filter-rule"
+        },
+        "Description": "Sends this example's GameLift matchmaking and queue placement events to SNS",
+        "State": "ENABLED",
+        "EventPattern": {
+          "source": ["aws.gamelift"],
+          "detail-type": ["GameLift Matchmaking Event", "GameLift Queue Placement Event"],
+          "resources": [
+            {
+              "Fn::Sub": "arn:${AWS::Partition}:gamelift:${AWS::Region}:${AWS::AccountId}:matchmakingconfiguration/${GameName}"
+            },
+            {
+              "Fn::Sub": "arn:${AWS::Partition}:gamelift:${AWS::Region}:${AWS::AccountId}:gamesessionqueue/${GameName}-queue"
+            }
+          ]
+        },
+        "Targets": [
+          {
+            "Arn": {
+              "Ref": "GameLiftEventsTopic"
+            },
+            "Id": "GameLiftSNSTarget"
+          }
+        ]
+      }
+    },
+    "GameLiftTopicPolicy": {
+      "Type": "AWS::SNS::TopicPolicy",
+      "Properties": {
+        "Topics": [
+          {
+            "Ref": "GameLiftEventsTopic"
+          }
+        ],
+        "PolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Sid": "AllowEventBridgePublishToSNS",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "events.amazonaws.com"
+              },
+              "Action": "sns:Publish",
+              "Resource": {
+                "Ref": "GameLiftEventsTopic"
+              },
+              "Condition": {
+                "ArnEquals": {
+                  "aws:SourceArn": {
+                    "Fn::GetAtt": ["GameLiftEventBridgeRule", "Arn"]
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    }
+  },
+  "Outputs": {
+    "SQSQueueURL": {
+      "Description": "URL of the SQS Queue receiving GameLift events",
+      "Value": {
+        "Ref": "GameLiftEventsQueue"
+      }
+    },
+    "SQSQueueARN": {
+      "Description": "ARN of the SQS Queue",
+      "Value": {
+        "Fn::GetAtt": ["GameLiftEventsQueue", "Arn"]
+      }
+    },
+    "DeadLetterQueueURL": {
+      "Description": "URL of the dead-letter queue holding GameLift events that failed MaxReceiveCount times",
+      "Value": {
+        "Ref": "GameLiftEventsDeadLetterQueue"
+      }
+    },
+    "DeadLetterQueueARN": {
+      "Description": "ARN of the dead-letter queue",
+      "Value": {
+        "Fn::GetAtt": ["GameLiftEventsDeadLetterQueue", "Arn"]
+      }
+    },
+    "SNSTopicARN": {
+      "Description": "ARN of the SNS Topic",
+      "Value": {
+        "Ref": "GameLiftEventsTopic"
+      }
+    }
+  }
+}

@@ -1,0 +1,19 @@
+{
+  // Type-check only: Node runs the .ts files directly (type stripping), so there's no build step.
+  // erasableSyntaxOnly keeps out syntax Node can't strip (enums, parameter properties, namespaces).
+  "compilerOptions": {
+    "target": "es2024",
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "lib": ["es2024"],
+    "types": ["node"],
+    "strict": true,
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true,
+    "verbatimModuleSyntax": true,
+    "resolveJsonModule": true,
+    "skipLibCheck": true
+  },
+  "include": ["src", "test"]
+}

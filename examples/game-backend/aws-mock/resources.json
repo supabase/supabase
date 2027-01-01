@@ -1,0 +1,54 @@
+{
+  "account": "000000000000",
+  "region": "us-east-1",
+
+  "queues": [
+    {
+      "name": "eventbridge-gamelift-events-dlq",
+      "visibilityTimeout": 30,
+      "messageRetentionPeriod": 1209600
+    },
+    {
+      "name": "eventbridge-gamelift-events-queue",
+      "visibilityTimeout": 60,
+      "messageRetentionPeriod": 345600,
+      "redrive": { "deadLetterQueue": "eventbridge-gamelift-events-dlq", "maxReceiveCount": 3 }
+    }
+  ],
+
+  "topics": [
+    {
+      "name": "eventbridge-gamelift-events-topic",
+      "subscriptions": [{ "queue": "eventbridge-gamelift-events-queue", "rawMessageDelivery": true }]
+    }
+  ],
+
+  "gamelift": {
+    "eventsTopic": "eventbridge-gamelift-events-topic",
+    "matchmakingConfigurations": [
+      { "name": "fakegame", "requestTimeoutSeconds": 180, "acceptanceRequired": false, "teams": ["red", "blue"] }
+    ],
+    "gameSession": { "fleetId": "fleet-00000000-0000-0000-0000-000000000000", "ipAddress": "127.0.0.1", "dnsName": "localhost", "port": 37016 },
+    "locations": [
+      { "name": "us-east-1", "udpDomain": "gamelift-ping.us-east-1.api.aws", "udpPort": 7770 },
+      { "name": "us-west-2", "udpDomain": "gamelift-ping.us-west-2.api.aws", "udpPort": 7770 },
+      { "name": "eu-west-1", "udpDomain": "gamelift-ping.eu-west-1.api.aws", "udpPort": 7770 },
+      { "name": "eu-west-2", "udpDomain": "gamelift-ping.eu-west-2.api.aws", "udpPort": 7770 },
+      { "name": "ap-southeast-2", "udpDomain": "gamelift-ping.ap-southeast-2.api.aws", "udpPort": 7770 }
+    ],
+    "errorRules": [
+      { "operation": "StartMatchmaking", "whenLatencyRegion": "af-south-1", "status": 400, "type": "ThrottlingException", "message": "Mock: rate exceeded" },
+      { "operation": "StartMatchmaking", "whenLatencyRegion": "me-south-1", "status": 400, "type": "InvalidRequestException", "message": "Mock: invalid player attributes" },
+      { "operation": "StartMatchmaking", "whenLatencyRegion": "il-central-1", "status": 500, "type": "InternalServiceException", "message": "Mock: internal service error" }
+    ]
+  },
+
+  "scenario": {
+    "autoProgress": true,
+    "publishEvents": true,
+    "outcomes": { "COMPLETED": 90, "TIMED_OUT": 5, "FAILED": 5, "CANCELLED": 0 },
+    "stepDelayMs": { "min": 1000, "max": 3000 },
+    "matchSize": 2,
+    "relaxAfterMs": 10000
+  }
+}

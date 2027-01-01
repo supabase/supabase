@@ -1,0 +1,24 @@
+# Game server wrapper config for a Windows build of fakegame.
+#
+# On a managed EC2 Windows fleet the build is installed to C:\game, and the fleet's runtime
+# configuration starts the wrapper with:
+#   LaunchPath: C:\game\wrapper.exe
+#   Parameters: --port 37016 --config C:\game\config.windows.yaml
+# (or name this file config.yaml in the Windows build and drop --config).
+#
+# Paths use forward slashes: Go accepts them on Windows, and in YAML they need no escaping
+# (a backslash inside "double quotes" starts an escape sequence).
+log-config:
+  wrapper-log-level: debug
+  # Uploaded when a game session ends; fetch with 'aws gamelift get-game-session-log-url'.
+  game-server-logs-dir: ./game-server-logs
+ports:
+  # Only used when the wrapper isn't started with --port (e.g. running it locally).
+  # On a fleet, --port in the runtime configuration wins.
+  gamePort: 7777
+game-server-details:
+  executable-file-path: ./gameserver/fakegame.exe
+  game-server-args:
+    - arg: '-port'
+      val: '{{.GamePort}}'
+      pos: 0
