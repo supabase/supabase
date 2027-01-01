@@ -15,6 +15,22 @@ describe('formatFunctionBodyToFiles', () => {
     expect(result).toEqual([])
   })
 
+  it('keeps nested paths in multipart ZIPs after opening the code editor', () => {
+    const files = [
+      { name: 'functions/hello/index.ts', content: 'main' },
+      { name: 'functions/hello/hello/index.ts', content: 'nested' },
+    ]
+    const displayed = formatFunctionBodyToFiles({
+      functionBody: { files, metadata: { deno2_entrypoint_path: 'functions/hello/index.ts' } },
+    })
+
+    expect(displayed.map((file) => file.name)).toEqual(['hello/index.ts', 'index.ts'])
+    expect(getFunctionZipEntries({ files, slug: 'hello', source: 'multipart' })).toEqual([
+      { path: 'index.ts', content: 'main' },
+      { path: 'hello/index.ts', content: 'nested' },
+    ])
+  })
+
   it('rewrites nested file paths relative to a nested entrypoint', () => {
     const files = [
       { name: 'functions/hello/index.ts', content: 'a' },
