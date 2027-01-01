@@ -1,3 +1,6 @@
+import remarkGfm from 'remark-gfm'
+import remarkParse from 'remark-parse'
+import { unified } from 'unified'
 import { describe, expect, it } from 'vitest'
 
 import {
@@ -54,6 +57,30 @@ describe('Results.utils', () => {
     it('escapes backslashes so an escaped pipe cannot be forged', () => {
       expect(convertResultsToMarkdown([{ id: 1, name: 'a\\|b' }])).toContain('a\\\\\\|b')
     })
+
+    it('keeps literal markup distinct from line breaks in headers and cells', () => {
+      const md = convertResultsToMarkdown([{ '<status>': 'A<br>B &amp; C\nD' }])
+
+      expect(md).toContain('&lt;status&gt;')
+      expect(md).toContain('A&lt;br&gt;B &amp;amp; C<br>D')
+    })
+
+    it('preserves backticks around text that needs escaping', () => {
+      const md = convertResultsToMarkdown([{ name: '`A&B`' }])
+
+      expect(md).toContain('&#96;A&amp;B&#96;')
+    })
+
+    it.each(['`*x*`', '`_x_`', '`~~x~~`', '`[label](path)`'])(
+      'preserves %s as literal text in a rendered Markdown table',
+      (value) => {
+        const markdown = convertResultsToMarkdown([{ name: value }])!
+        const table = unified().use(remarkParse).use(remarkGfm).parse(markdown).children[0]
+
+        if (table.type !== 'table') throw new Error('Expected a Markdown table')
+        expect(table.children[1].children[0].children).toMatchObject([{ type: 'text', value }])
+      }
+    )
 
     it('replaces newlines with <br> so a multiline value cannot create extra table rows', () => {
       const md = convertResultsToMarkdown([
