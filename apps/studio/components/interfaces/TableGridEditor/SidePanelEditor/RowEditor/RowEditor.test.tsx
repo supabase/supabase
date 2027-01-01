@@ -119,6 +119,58 @@ describe('RowEditor', () => {
   })
 
   describe('duplicating a row', () => {
+    it('preserves the original timestamps and time offsets when only another field changes', async () => {
+      const saveChanges = vi.fn()
+      const times = {
+        recorded: '2026-05-01T10:00:00.987654+00:00',
+        historical: '0099-01-01T00:00:00',
+        opening: '08:30:00-08',
+      }
+      const column = table.columns![1]
+      renderRowEditor({
+        selectedTable: {
+          ...table,
+          columns: [
+            ...table.columns!,
+            { ...column, id: '1.4', name: 'recorded', format: 'timestamptz' },
+            { ...column, id: '1.5', name: 'historical', format: 'timestamp' },
+            { ...column, id: '1.6', name: 'opening', format: 'timetz' },
+          ],
+        },
+        duplicateFrom: { idx: 0, id: 7, title: 'Original', ...times },
+        saveChanges,
+      })
+
+      fireEvent.change(await getInput('title'), { target: { value: 'Copy' } })
+      expect(screen.getByDisplayValue(/^0099-01-01T00:00/)).toBeInTheDocument()
+      fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+      expect(saveChanges.mock.calls[0][0]).toEqual({ title: 'Copy', ...times })
+    })
+
+    it('saves an edited timestamp instead of the original when duplicating', async () => {
+      const saveChanges = vi.fn()
+      renderRowEditor({
+        selectedTable: {
+          ...table,
+          columns: [{ ...table.columns![1], name: 'start', format: 'timestamp' }],
+        },
+        duplicateFrom: { idx: 0, start: '2026-05-01T10:00:00.987654' },
+        saveChanges,
+      })
+
+      const input = await screen.findByDisplayValue(/^2026-05-01T10:00/)
+      const notice = screen.getByRole('status')
+      expect(notice).toHaveTextContent('2026-05-01T10:00:00.987654')
+
+      fireEvent.change(input, { target: { value: '2026-05-02T12:34:56' } })
+      expect(screen.getByRole('status')).toBe(notice)
+      expect(notice).toHaveTextContent('The original value will no longer be copied.')
+      fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+      expect(saveChanges.mock.calls[0][0]).toEqual({ start: '2026-05-02T12:34:56' })
+    })
+
     it('opens as a new record seeded from the row, with the identity primary key cleared', async () => {
       renderRowEditor({ duplicateFrom: { idx: 0, id: 7, title: 'Hello world' } })
 

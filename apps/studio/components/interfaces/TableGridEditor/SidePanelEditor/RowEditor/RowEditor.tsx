@@ -126,6 +126,7 @@ export const RowEditor = ({
     setRowFields(
       generateReusedRowFields({
         fields: sourceFields,
+        duplicateFrom,
         blankFields: generateRowFields(undefined, selectedTable, foreignKeys),
       })
     )
@@ -139,7 +140,11 @@ export const RowEditor = ({
     const updatedProperties = Object.keys(changes)
     const updatedFields = rowFields.map((field) => {
       if (updatedProperties.includes(field.name)) {
-        return { ...field, value: changes[field.name] }
+        return {
+          ...field,
+          value: changes[field.name],
+          dateTimeCopy: field.dateTimeCopy && { ...field.dateTimeCopy, edited: true },
+        }
       } else {
         return field
       }

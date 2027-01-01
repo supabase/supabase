@@ -183,12 +183,29 @@ export const mergeLargeValues = ({
 export const generateReusedRowFields = ({
   fields,
   blankFields,
+  duplicateFrom,
 }: {
+  duplicateFrom?: SupaRow
   fields: RowField[]
   blankFields: RowField[]
 }): RowField[] =>
   fields.map((field) => {
-    if (!shouldClearFieldOnReuse(field)) return field
+    if (!shouldClearFieldOnReuse(field)) {
+      // HTML date/time inputs cannot represent Postgres microseconds or UTC offsets.
+      if (duplicateFrom && DATETIME_TYPES.includes(field.format)) {
+        const copiedDateTime = duplicateFrom[field.name]
+        // A timestamp without a time zone is already in wall time. Parsing it as a JS Date
+        // can turn years 0001–0099 into 1901–1999.
+        const value =
+          field.format === 'timestamp' && typeof copiedDateTime === 'string'
+            ? copiedDateTime.slice(0, 19).replace(' ', 'T')
+            : field.value
+        if (copiedDateTime !== undefined) {
+          return { ...field, value, dateTimeCopy: { original: copiedDateTime, edited: false } }
+        }
+      }
+      return field
+    }
     // A blank boolean holds its default expression as a string, which would be saved as `false`
     // instead of letting the database evaluate the default, so leave the value unset
     if (field.format === 'bool' && isGeneratedDefault(field.defaultValue)) {
@@ -328,7 +345,9 @@ export const generateRowObjectFromFields = ({
       (field.isIdentity || field.defaultValue !== null) &&
       !TEXT_TYPES.includes(field.format)
 
-    if (shouldUseDefaultValue) {
+    if (field.dateTimeCopy && !field.dateTimeCopy.edited) {
+      rowObject[field.name] = field.dateTimeCopy.original
+    } else if (shouldUseDefaultValue) {
       rowObject[field.name] = undefined
     } else if (isArray && value !== null) {
       rowObject[field.name] = tryParseJson(value)
