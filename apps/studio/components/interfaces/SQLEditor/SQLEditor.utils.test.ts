@@ -507,6 +507,14 @@ describe('SQLEditor.utils:getCreateTablesMissingRLS', () => {
     expect(getCreateTablesMissingRLS(sql)).toEqual([])
   })
 
+  it('does not flag INSERT INTO after a CTE', () => {
+    const sql = stripIndent`
+      with fixture as (select 1 as id)
+      insert into public.example_fixture(id) select id from fixture;
+    `
+    expect(getCreateTablesMissingRLS(sql)).toEqual([])
+  })
+
   it('does not flag when ENABLE ROW LEVEL SECURITY is in the same SQL', () => {
     const sql = stripIndent`
       create table foo (id int8 primary key);

@@ -25,7 +25,10 @@ export class SQLEventParser {
         /CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?(?<schema>(?:"[^"]+"|[\w]+)\.)?(?<table>(?:"(?:[^"]|"")+"|`(?:[^`]|``)+`|[\w]+))/i,
         /CREATE\s+TEMP(?:ORARY)?\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?(?<schema>(?:"[^"]+"|[\w]+)\.)?(?<table>(?:"(?:[^"]|"")+"|`(?:[^`]|``)+`|[\w]+))/i,
         /CREATE\s+UNLOGGED\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?(?<schema>(?:"[^"]+"|[\w]+)\.)?(?<table>(?:"(?:[^"]|"")+"|`(?:[^`]|``)+`|[\w]+))/i,
-        /SELECT\s+.*?\s+INTO\s+(?<schema>(?:"[^"]+"|[\w]+)\.)?(?<table>(?:"(?:[^"]|"")+"|`(?:[^`]|``)+`|[\w]+))/is,
+        // Stop at INSERT INTO / MERGE INTO so a SELECT in a leading CTE isn't paired with their INTO.
+        // Quoted strings and identifiers are skipped whole, so text inside them can't stop the match.
+        // The clause follows a parenthesis, or DO in a rule. Anywhere else it's a column or an alias.
+        /SELECT\s+(?:'[^']*'|"[^"]*"|(?!(?:INSERT|MERGE)(?<=(?:[()]\s*|\bDO\s+(?:ALSO\s+|INSTEAD\s+)?)\w{5,6})\s+INTO\s)[^'"])*?\s+INTO\s+(?<schema>(?:"[^"]+"|[\w]+)\.)?(?<table>(?:"(?:[^"]|"")+"|`(?:[^`]|``)+`|[\w]+))/is,
         /CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?(?<schema>(?:"[^"]+"|[\w]+)\.)?(?<table>(?:"(?:[^"]|"")+"|`(?:[^`]|``)+`|[\w]+))\s+AS\s+SELECT/i,
       ],
     },
@@ -122,18 +125,30 @@ export class SQLEventParser {
     })
   }
 
-  private removeComments(sql: string): string {
-    return sql
-      .replace(/--.*?$/gm, '') // line comments
-      .replace(/\/\*[\s\S]*?\*\//g, '') // block comments
+  // Remove comments and empty '...' and E'...' strings, so SQL quoted in a string
+  // isn't scanned and \' in E'...' isn't read as the end of it.
+  //
+  // Everything is matched in one pass because each can contain the others: `--`
+  // inside a string isn't a comment, and a quote inside a comment doesn't start
+  // a string. Quoted identifiers are matched only so they can be kept as they are.
+  private stripCommentsAndStrings(sql: string): string {
+    return sql.replace(
+      /--.*|\/\*[\s\S]*?\*\/|(?<![\w$\u0080-\uffff])E'(?:[^'\\]|\\[\s\S]|'')*'|'(?:[^']|'')*'|"(?:[^"]|"")*"/gi,
+      (text) => {
+        if (text.startsWith('--') || text.startsWith('/*')) return ''
+        return text.startsWith('"') ? text : "''"
+      }
+    )
   }
 
   getTableEvents(sql: string): TableEventDetails[] {
     // Order matters: strip dollar-quote bodies first so comment syntax inside
     // a function body (which is just literal text in Postgres) isn't treated
-    // as a comment by removeComments, and so inner semicolons inside the body
+    // as a comment, and so inner semicolons inside the body
     // can't confuse splitStatements.
-    const statements = this.splitStatements(this.removeComments(this.stripDollarQuoteBodies(sql)))
+    const statements = this.splitStatements(
+      this.stripCommentsAndStrings(this.stripDollarQuoteBodies(sql))
+    )
     const results: TableEventDetails[] = []
 
     for (const stmt of statements) {
