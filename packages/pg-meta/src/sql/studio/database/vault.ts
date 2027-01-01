@@ -31,9 +31,8 @@ export const getUpdateVaultSecretSQL = ({
 }): SafeSqlFragment => {
   const secretPart = secret ? safeSql`, new_secret := ${literal(secret)}` : safeSql``
   const namePart = name ? safeSql`, new_name := ${literal(name)}` : safeSql``
-  const descriptionPart = description
-    ? safeSql`, new_description := ${literal(description)}`
-    : safeSql``
+  const descriptionPart =
+    description !== undefined ? safeSql`, new_description := ${literal(description)}` : safeSql``
   return safeSql`select vault.update_secret(
     secret_id := ${literal(id)}${secretPart}${namePart}${descriptionPart}
   )`
