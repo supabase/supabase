@@ -1,4 +1,5 @@
 import { act, waitFor } from '@testing-library/react'
+import type { platformComponents } from 'api-types'
 import { HttpResponse } from 'msw'
 import { beforeEach, describe, expect, it } from 'vitest'
 
@@ -95,6 +96,33 @@ describe('useLogsSqlExecution', () => {
     })
 
     await waitFor(() => expect(sqlEditorSessionState.results[SNIPPET_ID]?.[0]?.error).toBeDefined())
+    expect(sqlEditorSessionState.results[SNIPPET_ID][0].error.message).toBe('Missing column')
+  })
+
+  it('keeps a logs error with the snippet that started the query after switching tabs', async () => {
+    const response = Promise.withResolvers<void>()
+    addAPIMock({
+      method: 'post',
+      path: '/platform/projects/:ref/analytics/endpoints/logs.all.otel',
+      response: async () => {
+        await response.promise
+        return HttpResponse.json<platformComponents['schemas']['AnalyticsResponse_Output']>({
+          error: 'Missing column',
+        })
+      },
+    })
+    const { result, rerender } = renderSqlEditorHook(
+      (id: string) => useLogsSqlExecution({ id, hasSelection: false }),
+      { initialProps: SNIPPET_ID, flags: { otelLegacyLogs: true } }
+    )
+
+    act(() => result.current.executeLogsQuery(logsSql('select missing from logs')))
+    await waitFor(() => expect(result.current.isExecuting).toBe(true))
+    rerender('other-snippet')
+    response.resolve()
+
+    await waitFor(() => expect(result.current.isExecuting).toBe(false))
+    expect(sqlEditorSessionState.results['other-snippet']).toBeUndefined()
     expect(sqlEditorSessionState.results[SNIPPET_ID][0].error.message).toBe('Missing column')
   })
 

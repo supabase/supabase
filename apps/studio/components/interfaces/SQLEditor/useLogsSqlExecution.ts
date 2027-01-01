@@ -1,5 +1,5 @@
 import { useFlag, useParams } from 'common'
-import { useCallback } from 'react'
+import { useCallback, useMemo } from 'react'
 
 import { getResultSize } from './SQLEditor.utils'
 import { resolveLogTimeRange } from '@/components/interfaces/QuerySources/LogTimeRange.utils'
@@ -28,23 +28,28 @@ export function useLogsSqlExecution({ id, hasSelection }: UseLogsSqlExecutionArg
   const track = useTrack()
   const sessionSnap = useSqlEditorSessionSnapshot()
 
-  const { mutate, isPending: isExecuting } = useExecuteLogsSqlMutation({
-    onSuccess: (data, vars) => {
+  const {
+    mutate,
+    isPending: isExecuting,
+    context: executingSnippetId,
+  } = useExecuteLogsSqlMutation({
+    onMutate: () => id,
+    onSuccess: (data, vars, snippetId) => {
       track(
         'sql_editor_query_completed',
         { source: 'logs', result: 'success', resultSize: getResultSize(data.rows.length) },
         { project: vars.projectRef }
       )
-      sessionSnap.addResult(id, data.rows)
+      if (typeof snippetId === 'string') sessionSnap.addResult(snippetId, data.rows)
     },
-    onError: (error, vars) => {
+    onError: (error, vars, snippetId) => {
       // The logs mutation normalizes every failure to a message, so there is no finer category.
       track(
         'sql_editor_query_completed',
         { source: 'logs', result: 'error', errorType: 'logs_query_error' },
         { project: vars.projectRef }
       )
-      sessionSnap.addResultError(id, error)
+      if (typeof snippetId === 'string') sessionSnap.addResultError(snippetId, error)
     },
   })
 
@@ -72,5 +77,9 @@ export function useLogsSqlExecution({ id, hasSelection }: UseLogsSqlExecutionArg
     [id, hasSelection, isExecuting, isOtelLogsEnabled, mutate, projectRef, track]
   )
 
-  return { executeLogsQuery, isExecuting }
+  const isExecutingCurrentSnippet = isExecuting && executingSnippetId === id
+  return useMemo(
+    () => ({ executeLogsQuery, isExecuting, isExecutingCurrentSnippet }),
+    [executeLogsQuery, isExecuting, isExecutingCurrentSnippet]
+  )
 }

@@ -1,7 +1,7 @@
 import { type SafeSqlFragment } from '@supabase/pg-meta'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { IS_PLATFORM, useParams } from 'common'
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 
 import type { PotentialIssues } from './SQLEditor.types'
@@ -80,8 +80,14 @@ export function useSqlEditorExecution({
   // back the user may have moved the selection, and Postgres reports `LINE` relative to what ran.
   const runStartLineRef = useRef(1)
 
-  const { mutate: execute, isPending: isExecuting } = useExecuteSqlMutation({
-    onSuccess(data, vars) {
+  const {
+    mutate: execute,
+    isPending: isExecuting,
+    context: executingSnippetId,
+  } = useExecuteSqlMutation({
+    // The active snippet can change before the request finishes.
+    onMutate: () => id,
+    onSuccess(data, vars, snippetId) {
       const rowCount = Array.isArray(data.result) ? data.result.length : 0
       track(
         'sql_editor_query_completed',
@@ -93,24 +99,24 @@ export function useSqlEditorExecution({
         { project: vars.projectRef }
       )
 
-      if (id) {
-        sessionSnap.addResult(id, data.result, vars.autoLimit)
+      if (typeof snippetId === 'string') {
+        sessionSnap.addResult(snippetId, data.result, vars.autoLimit)
       }
 
       // revalidate lint query
       queryClient.invalidateQueries({ queryKey: lintKeys.lint(ref) })
       refocusEditorAfterRunIfNeeded()
     },
-    onError(error, vars) {
+    onError(error, vars, snippetId) {
       track(
         'sql_editor_query_completed',
         { source: 'database', result: 'error', ...getQueryErrorTelemetry(error) },
         { project: vars.projectRef }
       )
 
-      if (id) {
-        editor.highlightErrorLine(error, runStartLineRef.current)
-        sessionSnap.addResultError(id, error, vars.autoLimit)
+      if (typeof snippetId === 'string') {
+        if (snippetId === id) editor.highlightErrorLine(error, runStartLineRef.current)
+        sessionSnap.addResultError(snippetId, error, vars.autoLimit)
       }
 
       refocusEditorAfterRunIfNeeded()
@@ -201,5 +207,15 @@ export function useSqlEditorExecution({
 
   const resetPotentialIssues = useCallback(() => setPotentialIssues(undefined), [])
 
-  return { executeQuery, isExecuting, potentialIssues, resetPotentialIssues }
+  const isExecutingCurrentSnippet = isExecuting && executingSnippetId === id
+  return useMemo(
+    () => ({
+      executeQuery,
+      isExecuting,
+      isExecutingCurrentSnippet,
+      potentialIssues,
+      resetPotentialIssues,
+    }),
+    [executeQuery, isExecuting, isExecutingCurrentSnippet, potentialIssues, resetPotentialIssues]
+  )
 }
