@@ -175,6 +175,7 @@ const getSmsOtpPhoneProviderSchema = (optional = false) =>
       z.coerce
         .number({ required_error: 'This is required', invalid_type_error: 'This is required' })
         .min(6, 'Must be 6 or larger')
+        .max(10, 'Must be 10 or smaller')
     ),
     SMS_TEMPLATE: optional ? z.string() : z.string().min(1, 'SMS Template is required'),
   })
@@ -251,6 +252,12 @@ const smsProviderDisabledSchema = z
   .merge(getMessagebirdPhoneProviderSchema(true).partial())
   .merge(getVonagePhoneProviderSchema(true).partial())
   .merge(getTextlocalPhoneProviderSchema(true).partial())
+  // A previously saved out-of-range length must not block disabling phone login.
+  .merge(
+    z.object({
+      SMS_OTP_LENGTH: preprocessEmptyNumberInput(z.coerce.number().optional()),
+    })
+  )
 
 // When the SMS hook is enabled, the validation for the SMS provider selected should be disabled
 // as the SMS hook will be used in place of the configured SMS provider
@@ -362,9 +369,12 @@ export const getPhoneProviderValidationSchema = (config: ProjectAuthConfigData) 
         smsProviderEnabledSchema.passthrough(),
       ])
       // Trick: use superRefine to conditionally parse the enabled schema
-      .superRefine((values) => {
+      .superRefine((values, ctx) => {
         if (values.EXTERNAL_PHONE_ENABLED === true) {
-          return enabledSchema.parse(values)
+          const result = enabledSchema.safeParse(values)
+          if (!result.success) {
+            result.error.issues.forEach((issue) => ctx.addIssue(issue))
+          }
         }
       })
       // Trick: use transform to ensure the correct shape when EXTERNAL_PHONE_ENABLED is true.
@@ -372,7 +382,10 @@ export const getPhoneProviderValidationSchema = (config: ProjectAuthConfigData) 
       // to keep the flag in the submitted payload.
       .transform((values) => {
         if (values.EXTERNAL_PHONE_ENABLED === true) {
-          return { ...enabledSchema.parse(values), EXTERNAL_PHONE_ENABLED: true as const }
+          const result = enabledSchema.safeParse(values)
+          return result.success
+            ? { ...result.data, EXTERNAL_PHONE_ENABLED: true as const }
+            : values
         }
         return values
       })
@@ -548,7 +561,7 @@ export const PROVIDER_PHONE = {
     SMS_OTP_LENGTH: {
       title: 'SMS OTP Length',
       type: 'number',
-      description: 'Number of digits in OTP',
+      description: 'Number of digits in OTP (6 to 10)',
       units: 'digits',
       show: {
         key: 'SMS_PROVIDER',
