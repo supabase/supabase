@@ -47,22 +47,46 @@ PUBLIC_SUPABASE_PUBLISHABLE_KEY=<SUBSTITUTE_SUPABASE_PUBLISHABLE_KEY>
 
 <$Partial path="api_settings.mdx" variables={{ "framework": "sveltekit", "tab": "frameworks" }} />
 
+SvelteKit only exposes the environment variables that you declare. Create a `src/env.js` file. For TypeScript, create `src/env.ts` instead.
+
+<$CodeTabs>
+
+```js name=src/env.js
+import { defineEnvVars } from '@sveltejs/kit/env'
+
+export const variables = defineEnvVars({
+  PUBLIC_SUPABASE_URL: { public: true, static: true },
+  PUBLIC_SUPABASE_PUBLISHABLE_KEY: { public: true, static: true },
+})
+```
+
+```ts name=src/env.ts
+import { defineEnvVars } from '@sveltejs/kit/env'
+
+export const variables = defineEnvVars({
+  PUBLIC_SUPABASE_URL: { public: true, static: true },
+  PUBLIC_SUPABASE_PUBLISHABLE_KEY: { public: true, static: true },
+})
+```
+
+</$CodeTabs>
+
 ## 7. Create the Supabase client [#create-the-client]
 
-In your SvelteKit app, create a `src/lib` directory, create a file called `supabaseClient.js`, and add the following code to initialize the Supabase client:
+In your SvelteKit app, create a `src/lib` directory, create a file called `supabaseClient.js`, and add the following code to initialize the Supabase client. For TypeScript, name the file `supabaseClient.ts` instead.
 
 <$CodeTabs>
 
 ```js name=src/lib/supabaseClient.js
 import { createClient } from '@supabase/supabase-js'
-import { PUBLIC_SUPABASE_PUBLISHABLE_KEY, PUBLIC_SUPABASE_URL } from '$env/static/public'
+import { PUBLIC_SUPABASE_PUBLISHABLE_KEY, PUBLIC_SUPABASE_URL } from '$app/env/public'
 
 export const supabase = createClient(PUBLIC_SUPABASE_URL, PUBLIC_SUPABASE_PUBLISHABLE_KEY)
 ```
 
 ```ts name=src/lib/supabaseClient.ts
 import { createClient } from '@supabase/supabase-js'
-import { PUBLIC_SUPABASE_PUBLISHABLE_KEY, PUBLIC_SUPABASE_URL } from '$env/static/public'
+import { PUBLIC_SUPABASE_PUBLISHABLE_KEY, PUBLIC_SUPABASE_URL } from '$app/env/public'
 
 export const supabase = createClient(PUBLIC_SUPABASE_URL, PUBLIC_SUPABASE_PUBLISHABLE_KEY)
 ```
@@ -78,7 +102,7 @@ In the `src/routes` directory, create a `+page.server.js` file with the followin
 <$CodeTabs>
 
 ```js name=src/routes/+page.server.js
-import { supabase } from '$lib/supabaseClient'
+import { supabase } from '#lib/supabaseClient.js'
 
 export async function load() {
   const { data, error } = await supabase.from('instruments').select()
@@ -96,7 +120,7 @@ export async function load() {
 ```
 
 ```ts name=src/routes/+page.server.ts
-import { supabase } from '$lib/supabaseClient'
+import { supabase } from '#lib/supabaseClient.ts'
 
 import type { PageServerLoad } from './$types'
 
