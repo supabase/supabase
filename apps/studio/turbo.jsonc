@@ -92,6 +92,7 @@
         "EDGE_FUNCTIONS_MANAGEMENT_FOLDER",
         "S3_PROTOCOL_ACCESS_KEY_ID",
         "S3_PROTOCOL_ACCESS_KEY_SECRET",
+        "POSTGRES_PASSWORD_READ_ONLY",
       ],
       "outputs": [
         // TanStack Start via Nitro: node server and Vercel Build Output.

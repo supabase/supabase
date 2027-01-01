@@ -12,8 +12,8 @@
 # - POSIX shell compatibility
 # - No hardcoded values for database service and admin user
 # - Use .env for the admin user and database service port
-# - Does _not_ set password for supabase_read_only_user (this role is not
-#   supposed to have a password)
+# - Change the password of supabase_read_only_user only if the role already has
+#   one and POSTGRES_PASSWORD_READ_ONLY is not empty in .env
 # - Print all values and confirm before updating
 # - Stop on any errors
 #
@@ -108,6 +108,28 @@ esac
 echo "Updating passwords..."
 echo "Connecting to the database service container..."
 
+# Without a password the read-only role can't log in. Don't turn that on here.
+# Check after the prompt: the password could be removed while it waits.
+read_only_role_has_passwd=$(docker compose exec -T "$db_srv_name" \
+  psql -U "$db_admin_user" -d "_supabase" -tAc \
+  "select 1 from pg_authid where rolname = 'supabase_read_only_user' and rolpassword is not null" \
+  < /dev/null)
+
+read_only_sql=""
+env_updates="s|^POSTGRES_PASSWORD=.*$|POSTGRES_PASSWORD=$new_passwd|"
+if [ "$read_only_role_has_passwd" = "1" ]; then
+    if grep -q "^POSTGRES_PASSWORD_READ_ONLY=[\"']*[^\"']" .env; then
+        new_read_only_passwd="$(openssl rand -hex 16)"
+        read_only_sql="alter user supabase_read_only_user with password '${new_read_only_passwd}';"
+        env_updates="$env_updates
+s|^POSTGRES_PASSWORD_READ_ONLY=.*$|POSTGRES_PASSWORD_READ_ONLY=$new_read_only_passwd|"
+        echo "New read-only role password: $new_read_only_passwd"
+    else
+        echo "Not changing the password of supabase_read_only_user:"
+        echo "POSTGRES_PASSWORD_READ_ONLY is not set in .env. See CONFIG.md."
+    fi
+fi
+
 docker compose exec -T "$db_srv_name" psql -U "$db_admin_user" -d "_supabase" -v ON_ERROR_STOP=1 <<EOF
 alter user anon with password '${new_passwd}';
 alter user authenticated with password '${new_passwd}';
@@ -121,6 +143,7 @@ alter user supabase_auth_admin with password '${new_passwd}';
 alter user supabase_functions_admin with password '${new_passwd}';
 alter user supabase_replication_admin with password '${new_passwd}';
 alter user supabase_storage_admin with password '${new_passwd}';
+${read_only_sql}
 
 DROP SCHEMA _supavisor CASCADE;
 create schema if not exists _supavisor;
@@ -147,8 +170,8 @@ END
 \$\$;
 EOF
 
-echo "Updating POSTGRES_PASSWORD in .env..."
-sed -i.old "s|^POSTGRES_PASSWORD=.*$|POSTGRES_PASSWORD=$new_passwd|" .env
+echo "Updating database passwords in .env..."
+sed -i.old "$env_updates" .env
 
 echo ""
 echo "Success. To update and restart containers use:"

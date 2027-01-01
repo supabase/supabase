@@ -89,8 +89,9 @@ The image tags below are pinned in `docker-compose.yml` at the time of this docu
 | `POSTGRES_DB` | string | Self-hosted | Postgres database name used for Studio's internal connections. | Default: `postgres`. |
 | `POSTGRES_HOST` | string | Self-hosted | Postgres host (service name in compose network). | Default: `db`. |
 | `POSTGRES_PASSWORD` | string | Both | Postgres password for the `POSTGRES_USER_READ_WRITE` role. | Supports `_FILE` suffix for Docker secrets. |
+| `POSTGRES_PASSWORD_READ_ONLY` | string | Self-hosted | Postgres password for the `POSTGRES_USER_READ_ONLY` role. | Default: value of `POSTGRES_PASSWORD`. Supports `_FILE` suffix for Docker secrets. |
 | `POSTGRES_PORT` | integer | Self-hosted | Postgres TCP port. | Default: `5432`. |
-| `POSTGRES_USER_READ_ONLY` | string | | Postgres role used by the local MCP server when running in read-only mode. | Default: `supabase_read_only_user`. This role has no password by default, so read-only MCP will fail to connect. To enable, assign a password matching `POSTGRES_PASSWORD`. |
+| `POSTGRES_USER_READ_ONLY` | string | | Postgres role used by the local MCP server for read-only queries, including `list_tables` and `list_extensions` in any mode. | Default: `supabase_read_only_user`. This role has no password by default, so read-only MCP will fail to connect. To enable, set `POSTGRES_PASSWORD_READ_ONLY`. |
 | `POSTGRES_USER_READ_WRITE` | string | Both | Postgres role used for read/write queries from the SQL editor. | Default: `postgres`. |
 | `STUDIO_PG_META_URL` | URL | Both | URL of the `postgres-meta` service used for schema introspection. | E.g. `http://meta:8080`. Required. |
 | `SUPABASE_PUBLIC_URL` | URL | Both | Public URL of the Supabase stack (Kong gateway) as seen by end users. | Used to construct REST API URLs and connection strings shown in the dashboard. |
@@ -1383,6 +1384,7 @@ Limits marked *per client* are counted separately for each client, after a burst
 | Variable | Type | Set by | Description | Notes |
 |---|---|---|---|---|
 | `POSTGRES_PASSWORD` | string | Both | Password for the `POSTGRES_USER` superuser. Set on first boot during `initdb`. | Required unless `POSTGRES_HOST_AUTH_METHOD=trust` |
+| `POSTGRES_PASSWORD_READ_ONLY` | string | Self-hosted | Password for the `supabase_read_only_user` role. Set on first boot by `volumes/db/roles.sql`. | Optional. This role can read all tables, regardless of RLS. When empty on first boot, the role gets no password and can't log in. On an existing database, set the same value with `docker compose exec db psql -U supabase_admin -d postgres -c '\password supabase_read_only_user'`, then run `sh run.sh recreate studio`. Clearing the variable later doesn't remove the password. To stop new logins, run `docker compose exec db psql -U supabase_admin -d postgres -c 'alter role supabase_read_only_user password null'` |
 | `POSTGRES_USER` | string | | Username for the initial superuser. The Supabase image overrides this. | Default: `supabase_admin` (Supabase image) |
 | `POSTGRES_DB` | string | Self-hosted | Name of the first database to create. | Default: `postgres` |
 | `POSTGRES_HOST` | string | Both | Unix socket directory or hostname Postgres listens on. The Supabase image hardcodes the socket path. | Default: `/var/run/postgresql` (Supabase image) |

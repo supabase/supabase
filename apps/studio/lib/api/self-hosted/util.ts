@@ -5,6 +5,7 @@ import {
   POSTGRES_DATABASE,
   POSTGRES_HOST,
   POSTGRES_PASSWORD,
+  POSTGRES_PASSWORD_READ_ONLY,
   POSTGRES_PORT,
   POSTGRES_USER_READ_ONLY,
   POSTGRES_USER_READ_WRITE,
@@ -26,6 +27,7 @@ export function encryptString(stringToEncrypt: string): string {
 
 export function getConnectionString({ readOnly }: { readOnly: boolean }) {
   const postgresUser = readOnly ? POSTGRES_USER_READ_ONLY : POSTGRES_USER_READ_WRITE
+  const postgresPassword = readOnly ? POSTGRES_PASSWORD_READ_ONLY : POSTGRES_PASSWORD
 
-  return `postgresql://${postgresUser}:${POSTGRES_PASSWORD}@${POSTGRES_HOST}:${POSTGRES_PORT}/${POSTGRES_DATABASE}`
+  return `postgresql://${postgresUser}:${postgresPassword}@${POSTGRES_HOST}:${POSTGRES_PORT}/${POSTGRES_DATABASE}`
 }

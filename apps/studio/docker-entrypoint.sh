@@ -25,6 +25,7 @@ file_env() {
 
 # load secrets either from environment variables or files
 file_env 'POSTGRES_PASSWORD'
+file_env 'POSTGRES_PASSWORD_READ_ONLY'
 file_env 'SUPABASE_ANON_KEY'
 file_env 'SUPABASE_SERVICE_KEY'
 
