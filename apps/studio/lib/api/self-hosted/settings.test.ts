@@ -81,6 +81,7 @@ describe('api/self-hosted/settings', () => {
       vi.stubEnv('DEFAULT_PROJECT_NAME', 'My Custom Project')
       vi.stubEnv('SUPABASE_SERVICE_KEY', 'custom-service-key')
       vi.stubEnv('SUPABASE_ANON_KEY', 'custom-anon-key')
+      vi.stubEnv('POSTGRES_PUBLIC_PORT', '54322')
 
       // Need to re-import to pick up new env vars
       vi.resetModules()
@@ -90,6 +91,7 @@ describe('api/self-hosted/settings', () => {
 
       expect(settings.jwt_secret).toBe('custom-jwt-secret-with-at-least-32-chars')
       expect(settings.name).toBe('My Custom Project')
+      expect(settings.db_port).toBe(54322)
       expect(settings.service_api_keys[0].api_key).toBe('custom-anon-key')
       expect(settings.service_api_keys[1].api_key).toBe('custom-service-key')
     })

@@ -33,6 +33,29 @@ describe('api/self-hosted/constants', () => {
     })
   })
 
+  describe('POSTGRES_PUBLIC_PORT', () => {
+    it('should use POSTGRES_PUBLIC_PORT when set', async () => {
+      vi.stubEnv('POSTGRES_PORT', '5433')
+      vi.stubEnv('POSTGRES_PUBLIC_PORT', '54322')
+      const { POSTGRES_PUBLIC_PORT } = await import('./constants')
+      expect(POSTGRES_PUBLIC_PORT).toBe(54322)
+    })
+
+    it('should fall back to POSTGRES_PORT when invalid', async () => {
+      vi.stubEnv('POSTGRES_PORT', '5433')
+      vi.stubEnv('POSTGRES_PUBLIC_PORT', '54322abc')
+      const { POSTGRES_PUBLIC_PORT } = await import('./constants')
+      expect(POSTGRES_PUBLIC_PORT).toBe(5433)
+    })
+
+    it('should default to POSTGRES_PORT', async () => {
+      vi.stubEnv('POSTGRES_PORT', '5433')
+      vi.stubEnv('POSTGRES_PUBLIC_PORT', '')
+      const { POSTGRES_PUBLIC_PORT } = await import('./constants')
+      expect(POSTGRES_PUBLIC_PORT).toBe(5433)
+    })
+  })
+
   describe('POSTGRES_HOST', () => {
     it('should use POSTGRES_HOST when set', async () => {
       vi.stubEnv('POSTGRES_HOST', 'my-db-host.example.com')

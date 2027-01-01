@@ -74,6 +74,7 @@ describe('api/self-hosted/util', () => {
     it('should build connection string with read-write user', async () => {
       vi.stubEnv('POSTGRES_HOST', 'localhost')
       vi.stubEnv('POSTGRES_PORT', '5432')
+      vi.stubEnv('POSTGRES_PUBLIC_PORT', '54322')
       vi.stubEnv('POSTGRES_DB', 'testdb')
       vi.stubEnv('POSTGRES_PASSWORD', 'testpass')
       vi.stubEnv('POSTGRES_USER_READ_WRITE', 'admin_user')
