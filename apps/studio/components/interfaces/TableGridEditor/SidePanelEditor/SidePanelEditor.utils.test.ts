@@ -30,7 +30,7 @@ describe('SidePanelEditor.utils.test.ts', () => {
     expect(formattedRows).toEqual(rows)
   })
 
-  test('formatRowsForInsert should handle nullable columns if value is an empty string', () => {
+  test('formatRowsForInsert should use the first matching column when converting empty strings to null', () => {
     const rows = [
       { id: 1, text: 'A' },
       { id: 2, text: '' },
@@ -40,6 +40,7 @@ describe('SidePanelEditor.utils.test.ts', () => {
     const columns = [
       { id: '1', name: 'id', data_type: 'bigint', format: 'int8', is_nullable: false },
       { id: '2', name: 'text', data_type: 'text', format: 'text', is_nullable: true },
+      { id: '3', name: 'text', data_type: 'text', format: 'text', is_nullable: false },
     ]
 
     const formattedRows = formatRowsForInsert({ rows, headers, columns: columns as any })
