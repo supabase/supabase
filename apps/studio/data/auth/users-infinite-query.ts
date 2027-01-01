@@ -67,6 +67,7 @@ export const useUsersInfiniteQuery = <TData = UsersData>(
       sort,
       order,
       column,
+      improvedSearchEnabled,
     }),
     queryFn: ({ signal, pageParam }) => {
       return executeSql(

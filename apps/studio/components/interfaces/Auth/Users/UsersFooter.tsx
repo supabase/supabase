@@ -16,6 +16,7 @@ interface UsersFooterProps {
   filterKeywords: string
   selectedProviders: string[]
   specificFilterColumn: SpecificFilterColumn
+  improvedSearchEnabled: boolean
 }
 
 export const UsersFooter = ({
@@ -23,6 +24,7 @@ export const UsersFooter = ({
   filterKeywords,
   selectedProviders,
   specificFilterColumn,
+  improvedSearchEnabled,
 }: UsersFooterProps) => {
   const { ref: projectRef } = useParams()
   const { data: project } = useSelectedProjectQuery()
@@ -43,6 +45,7 @@ export const UsersFooter = ({
       filter: filter === 'all' ? undefined : filter,
       providers: selectedProviders,
       forceExactCount,
+      improvedSearchEnabled,
       // Use optimized search when filtering by specific column
       ...(specificFilterColumn !== 'freeform'
         ? { column: specificFilterColumn as OptimizedSearchColumns }

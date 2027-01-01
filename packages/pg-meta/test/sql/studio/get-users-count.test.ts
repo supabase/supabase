@@ -2,10 +2,103 @@ import { randomUUID } from 'crypto'
 import { afterAll, expect, test } from 'vitest'
 
 import { getUsersCountSQL } from '../../../src/sql/studio/auth/get-users-count'
+import { getPaginatedUsersSQL } from '../../../src/sql/studio/auth/get-users-paginated'
 import { cleanupRoot, createDatabaseWithAuthSchema, createTestDatabase } from '../../db/utils'
 
 afterAll(async () => {
   await cleanupRoot()
+})
+
+test('improved email search count uses plain email and raw bounds', () => {
+  const sql = getUsersCountSQL({
+    keywords: 'John',
+    column: 'email',
+    improvedSearchEnabled: true,
+    forceExactCount: true,
+  })
+  expect(sql).toContain(`email >= 'John'`)
+  expect(sql).toContain(`email < 'Joho'`)
+  expect(sql).not.toContain('lower(email)')
+})
+
+test('improved email search count includes verification and provider filters', () => {
+  const sql = getUsersCountSQL({
+    keywords: 'John',
+    column: 'email',
+    improvedSearchEnabled: true,
+    filter: 'verified',
+    providers: ['google'],
+    forceExactCount: true,
+  })
+  expect(sql).toContain(`email >= 'John'`)
+  expect(sql).toContain(`email < 'Joho'`)
+  expect(sql).toContain(`email_confirmed_at IS NOT NULL or phone_confirmed_at IS NOT NULL`)
+  expect(sql).toContain(`(raw_app_meta_data->>'providers')::jsonb ?| array['google']`)
+})
+
+test.each([
+  ['phone', '123', "phone >= '123'", "phone < '124'"],
+  ['name', 'Jo', "raw_user_meta_data->>'name' >= 'Jo'", "raw_user_meta_data->>'name' < 'Jp'"],
+  [
+    'id',
+    'E004F96C-273A-483C-BB73-6A3061643DB1',
+    "id = 'E004F96C-273A-483C-BB73-6A3061643DB1'",
+    null,
+  ],
+] as const)(
+  'improved %s count matches its listing and applies filters',
+  (column, keywords, lower, upper) => {
+    const sql = getUsersCountSQL({
+      column,
+      keywords,
+      improvedSearchEnabled: true,
+      filter: 'verified',
+      providers: ['google'],
+      forceExactCount: true,
+    })
+    const listing = getPaginatedUsersSQL({
+      column,
+      keywords,
+      improvedSearchEnabled: true,
+      verified: 'verified',
+      providers: ['google'],
+      sort: 'created_at',
+      order: 'desc',
+    }).toLowerCase()
+    expect(sql).toContain(lower)
+    expect(listing).toContain(lower.toLowerCase())
+    if (upper) {
+      expect(sql).toContain(upper)
+      expect(listing).toContain(upper.toLowerCase())
+    }
+    expect(listing).toContain('email_confirmed_at is not null or phone_confirmed_at is not null')
+    expect(listing).toContain("(raw_app_meta_data->>'providers')::jsonb ?| array['google']")
+    expect(sql).toContain('email_confirmed_at IS NOT NULL or phone_confirmed_at IS NOT NULL')
+    expect(sql).toContain("(raw_app_meta_data->>'providers')::jsonb ?| array['google']")
+  }
+)
+
+test('legacy email search count uses lower(email) and lowercased bounds', () => {
+  const sql = getUsersCountSQL({
+    keywords: 'John',
+    column: 'email',
+    forceExactCount: true,
+  })
+  expect(sql).toContain(`lower(email) >= 'john'`)
+  expect(sql).toContain(`lower(email) < 'joho'`)
+})
+
+test('legacy optimized email count ignores verification and provider filters', () => {
+  const sql = getUsersCountSQL({
+    keywords: 'John',
+    column: 'email',
+    filter: 'verified',
+    providers: ['google'],
+    forceExactCount: true,
+  })
+  expect(sql).toContain(`lower(email) >= 'john'`)
+  expect(sql).not.toContain('email_confirmed_at')
+  expect(sql).not.toContain('raw_app_meta_data')
 })
 
 const withTestDatabase = (
@@ -255,4 +348,23 @@ withTestDatabase('handles SAML provider filtering', async ({ executeQuery }) => 
   const samlSql = getUsersCountSQL({ providers: ['saml 2.0'], forceExactCount: true })
   const result = await executeQuery<Array<{ count: number }>>(samlSql)
   expect(result[0].count).toBe(2)
+})
+
+// Pure SQL-string tests: no database needed. The optimized email search
+// compares lower(email) against the keyword range, so the bounds must be
+// lowercased too: an uppercase letter in the keyword made the range empty
+// under bytewise collation (lower(email) starts lowercase, the upper bound
+// starts with the same uppercase letter).
+test('optimized email search lowercases the keyword bounds', () => {
+  const sql = getUsersCountSQL({ column: 'email', keywords: 'John', forceExactCount: true })
+  expect(sql).toContain("lower(email) >= 'john'")
+  expect(sql).toContain("lower(email) < 'joho'")
+  expect(sql).not.toContain("'John'")
+})
+
+test('optimized id search lowercases an uppercase hex prefix', () => {
+  const sql = getUsersCountSQL({ column: 'id', keywords: 'AB12', forceExactCount: true })
+  expect(sql).toContain("id >= 'ab120000-0000-4000-8000-000000000000'")
+  expect(sql).toContain("id < 'ab12ffff-ffff-4fff-bfff-ffffffffffff'")
+  expect(sql).not.toContain("'AB12")
 })

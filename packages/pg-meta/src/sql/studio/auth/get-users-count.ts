@@ -11,6 +11,7 @@ export const getUsersCountSQL = ({
   providers,
   forceExactCount = false,
   column,
+  improvedSearchEnabled = false,
 }: {
   filter?: 'verified' | 'unverified' | 'anonymous'
   keywords?: string
@@ -18,6 +19,8 @@ export const getUsersCountSQL = ({
   forceExactCount?: boolean
   /** If set, uses optimized prefix search for the specified column */
   column?: OptimizedSearchColumns
+  /** Matches the improved listing predicate instead of the legacy one */
+  improvedSearchEnabled?: boolean
 }): SafeSqlFragment => {
   const hasValidKeywords = keywords && keywords !== ''
 
@@ -27,8 +30,30 @@ export const getUsersCountSQL = ({
 
   const optimizedSearchMode = column && hasValidKeywords
   if (optimizedSearchMode) {
-    if (column === 'email') {
+    if (improvedSearchEnabled && column === 'id') {
+      conditions.push(safeSql`id = ${literal(keywords)}`)
+    } else if (
+      improvedSearchEnabled &&
+      (column === 'email' || column === 'phone' || column === 'name')
+    ) {
       const range = stringRange(keywords)
+      const lowerBound = literal(range[0])
+      const upperBound = range[1] ? literal(range[1]) : null
+      const fields = {
+        email: safeSql`email`,
+        phone: safeSql`phone`,
+        name: safeSql`raw_user_meta_data->>'name'`,
+      }
+      const field = fields[column]
+      conditions.push(
+        safeSql`${field} >= ${lowerBound}${upperBound ? safeSql` and ${field} < ${upperBound}` : safeSql``}`
+      )
+    } else if (column === 'email') {
+      // The column is lowercased in the comparison, so the search bounds must
+      // be too: an uppercase letter in the keyword makes the range empty under
+      // bytewise collation (lower(email) starts lowercase, the upper bound
+      // starts with the same uppercase letter).
+      const range = stringRange(keywords.toLowerCase())
       const lowerBound = literal(range[0])
       const upperBound = range[1] ? literal(range[1]) : null
       conditions.push(
@@ -42,12 +67,15 @@ export const getUsersCountSQL = ({
         safeSql`phone >= ${lowerBound}${upperBound ? safeSql` and phone < ${upperBound}` : safeSql``}`
       )
     } else if (column === 'id') {
-      const lowerUUID = prefixToUUID(keywords, false)
-      const isMatchingUUIDValue = lowerUUID === keywords
+      // UUIDs are stored lowercase, so an uppercase hex prefix needs the same
+      // lowercasing as the email bounds above, or the range is empty.
+      const searchKeywords = keywords.toLowerCase()
+      const lowerUUID = prefixToUUID(searchKeywords, false)
+      const isMatchingUUIDValue = lowerUUID === searchKeywords
       if (isMatchingUUIDValue) {
-        conditions.push(safeSql`id = ${literal(keywords)}`)
+        conditions.push(safeSql`id = ${literal(searchKeywords)}`)
       } else {
-        const upperUUID = prefixToUUID(keywords, true)
+        const upperUUID = prefixToUUID(searchKeywords, true)
         conditions.push(safeSql`id >= ${literal(lowerUUID)} and id < ${literal(upperUUID)}`)
       }
     }
@@ -59,7 +87,11 @@ export const getUsersCountSQL = ({
         safeSql`id::text ilike ${escapedFilterKeywords} or email ilike ${escapedFilterKeywords} or phone ilike ${escapedFilterKeywords}`
       )
     }
+  }
 
+  // Improved searches can combine the selected column with verification and provider filters.
+  // Legacy optimized searches deliberately ignore those filters, just like their listing.
+  if (!optimizedSearchMode || improvedSearchEnabled) {
     if (filter === 'verified') {
       conditions.push(safeSql`email_confirmed_at IS NOT NULL or phone_confirmed_at IS NOT NULL`)
     } else if (filter === 'anonymous') {
