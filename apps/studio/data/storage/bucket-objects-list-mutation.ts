@@ -43,6 +43,20 @@ type ListBucketObjectsV2Params = {
   options?: Omit<components['schemas']['GetObjectsV2Body'], 'prefix' | 'cursor' | 'with_delimiter'>
 }
 
+/**
+ * A trailing slash is required to browse a folder's contents with v2's `with_delimiter: true` —
+ * without it, v2 treats e.g. "docs" as a partial name match against siblings like "docs-old"
+ * rather than descending into the folder. Folding `search` onto the end turns the browse into
+ * a prefix search within that folder (v2 has no separate `search` field yet).
+ *
+ * Slashes are stripped from `search`: "docs/" would list nested objects, which the UI would show
+ * under the current folder's path, so Delete/Download could hit a different object.
+ */
+export const toListV2Prefix = (path: string, search?: string) => {
+  const browsePrefix = path ? `${path}/` : ''
+  return `${browsePrefix}${search?.replaceAll('/', '') ?? ''}`
+}
+
 export const listBucketObjectsV2 = async (
   { projectRef, bucketId, prefix, cursor, options }: ListBucketObjectsV2Params,
   signal?: AbortSignal

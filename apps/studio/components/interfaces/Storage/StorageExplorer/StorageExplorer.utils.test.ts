@@ -6,12 +6,16 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   STORAGE_ROW_STATUS,
   STORAGE_ROW_TYPES,
+  STORAGE_SORT_BY,
+  STORAGE_SORT_BY_ORDER,
 } from '@/components/interfaces/Storage/Storage.constants'
 import type { StorageItem } from '@/components/interfaces/Storage/Storage.types'
 import {
   copyStorageExplorerUrl,
   copyStoragePath,
   describeUploadFailure,
+  formatFolderItemsV2,
+  getListV2EntryName,
   getPathAlongFoldersToIndex,
   getPathAlongOpenedFolders,
   getReplaceableFileNames,
@@ -22,6 +26,7 @@ import {
   parseStoragePath,
   sanitizeNameForDuplicateInColumn,
   serializeStoragePath,
+  sortStorageItems,
   validateFolderName,
 } from '@/components/interfaces/Storage/StorageExplorer/StorageExplorer.utils'
 
@@ -148,6 +153,7 @@ describe('sanitizeNameForDuplicateInColumn', () => {
         name: `col-${i}`,
         path: `col-${i}`,
         status: STORAGE_ROW_STATUS.READY,
+        cursor: null,
         items: columnItems.map((overrides) => ({
           id: 'file-id',
           name: 'file.txt',
@@ -638,5 +644,251 @@ describe('getReplaceableFileNames', () => {
         versioningState: 'enabled',
       })
     ).toEqual(['a.txt'])
+  })
+})
+
+describe('getListV2EntryName', () => {
+  it('returns a bare file name unchanged', () => {
+    expect(getListV2EntryName('file.png')).toBe('file.png')
+  })
+
+  it('strips the trailing slash off a folder and takes the last segment', () => {
+    expect(getListV2EntryName('outer/inner/')).toBe('inner')
+  })
+
+  it('takes the last segment of a full-path file name', () => {
+    expect(getListV2EntryName('a/b/file.png')).toBe('file.png')
+  })
+})
+
+describe('sortStorageItems', () => {
+  function makeSortable(
+    name: string,
+    date: string | null = null,
+    type: STORAGE_ROW_TYPES = STORAGE_ROW_TYPES.FILE
+  ) {
+    return { name, type, created_at: date, updated_at: date, last_accessed_at: date }
+  }
+
+  function sortNames(
+    items: ReturnType<typeof makeSortable>[],
+    column: STORAGE_SORT_BY,
+    order = STORAGE_SORT_BY_ORDER.ASC
+  ) {
+    return sortStorageItems(items, { column, order }).map((item) => item.name)
+  }
+
+  it('sorts by name ascending by default direction', () => {
+    const items = [makeSortable('zebra'), makeSortable('apple')]
+    expect(
+      sortStorageItems(items, {
+        column: STORAGE_SORT_BY.NAME,
+        order: STORAGE_SORT_BY_ORDER.ASC,
+      }).map((i) => i.name)
+    ).toEqual(['apple', 'zebra'])
+  })
+
+  it('sorts descending when requested', () => {
+    const items = [makeSortable('apple'), makeSortable('zebra')]
+    expect(
+      sortStorageItems(items, {
+        column: STORAGE_SORT_BY.NAME,
+        order: STORAGE_SORT_BY_ORDER.DESC,
+      }).map((i) => i.name)
+    ).toEqual(['zebra', 'apple'])
+  })
+
+  it('sorts by created_at, treating a null value as empty', () => {
+    const items = [makeSortable('has-date', '2024-01-01T00:00:00Z'), makeSortable('no-date', null)]
+    expect(
+      sortStorageItems(items, {
+        column: STORAGE_SORT_BY.CREATED_AT,
+        order: STORAGE_SORT_BY_ORDER.ASC,
+      }).map((i) => i.name)
+    ).toEqual(['no-date', 'has-date'])
+  })
+
+  it('orders names by code point, like the server, rather than by locale or UTF-16 unit', () => {
+    // U+FF21 is below U+1F600, although the latter's surrogate pair compares lower with `<`
+    const items = ['\u{1F600}', 'apple', '\uFF21', 'Zebra'].map((name) => makeSortable(name))
+
+    expect(sortNames(items, STORAGE_SORT_BY.NAME)).toEqual([
+      'Zebra',
+      'apple',
+      '\uFF21',
+      '\u{1F600}',
+    ])
+  })
+
+  it('compares a folder as its key, which ends in a slash', () => {
+    const items = [
+      makeSortable('a0'),
+      makeSortable('a', null, STORAGE_ROW_TYPES.FOLDER),
+      makeSortable('a.txt'),
+    ]
+
+    expect(sortNames(items, STORAGE_SORT_BY.NAME)).toEqual(['a.txt', 'a', 'a0'])
+  })
+
+  it('breaks a time tie by name, in the same direction', () => {
+    // The same instant to the millisecond, written two ways
+    const items = [
+      makeSortable('b', '2024-01-01T00:00:00.000+00:00'),
+      makeSortable('a', '2024-01-01T00:00:00Z'),
+    ]
+
+    expect(sortNames(items, STORAGE_SORT_BY.UPDATED_AT)).toEqual(['a', 'b'])
+    expect(sortNames(items, STORAGE_SORT_BY.UPDATED_AT, STORAGE_SORT_BY_ORDER.DESC)).toEqual([
+      'b',
+      'a',
+    ])
+  })
+
+  it('compares timestamps as instants rather than as strings', () => {
+    const items = [
+      makeSortable('later', '2024-01-01T00:00:00Z'),
+      makeSortable('earlier', '2024-01-01T01:00:00+02:00'),
+    ]
+
+    expect(sortNames(items, STORAGE_SORT_BY.CREATED_AT)).toEqual(['earlier', 'later'])
+  })
+
+  it('does not mutate the input array', () => {
+    const items = [makeSortable('zebra'), makeSortable('apple')]
+    sortStorageItems(items, { column: STORAGE_SORT_BY.NAME, order: STORAGE_SORT_BY_ORDER.ASC })
+    expect(items.map((i) => i.name)).toEqual(['zebra', 'apple'])
+  })
+})
+
+describe('formatFolderItemsV2', () => {
+  const NAME_ASC = { column: STORAGE_SORT_BY.NAME, order: STORAGE_SORT_BY_ORDER.ASC }
+
+  it('tags folders with id: null', () => {
+    const items = formatFolderItemsV2({ folders: [{ name: 'a/inner/' }], objects: [] }, NAME_ASC)
+
+    expect(items).toEqual([
+      expect.objectContaining({ name: 'inner', type: STORAGE_ROW_TYPES.FOLDER, id: null }),
+    ])
+  })
+
+  it('sorts folders and files together by the given column, interleaving rather than grouping folders first', () => {
+    const items = formatFolderItemsV2(
+      {
+        folders: [{ name: 'banana/' }],
+        objects: [
+          {
+            id: 'apple-id',
+            name: 'apple.png',
+            created_at: '2024-01-01T00:00:00Z',
+            updated_at: '2024-01-01T00:00:00Z',
+            last_accessed_at: '2024-01-01T00:00:00Z',
+            metadata: null,
+          },
+          {
+            id: 'cherry-id',
+            name: 'cherry.png',
+            created_at: '2024-01-01T00:00:00Z',
+            updated_at: '2024-01-01T00:00:00Z',
+            last_accessed_at: '2024-01-01T00:00:00Z',
+            metadata: null,
+          },
+        ],
+      },
+      NAME_ASC
+    )
+
+    expect(items.map((item) => ({ name: item.name, type: item.type }))).toEqual([
+      { name: 'apple.png', type: STORAGE_ROW_TYPES.FILE },
+      { name: 'banana', type: STORAGE_ROW_TYPES.FOLDER },
+      { name: 'cherry.png', type: STORAGE_ROW_TYPES.FILE },
+    ])
+  })
+
+  it('sorts descending when requested', () => {
+    const items = formatFolderItemsV2(
+      {
+        folders: [{ name: 'apple/' }],
+        objects: [
+          {
+            id: 'banana-id',
+            name: 'banana.png',
+            created_at: '2024-01-01T00:00:00Z',
+            updated_at: '2024-01-01T00:00:00Z',
+            last_accessed_at: '2024-01-01T00:00:00Z',
+            metadata: null,
+          },
+        ],
+      },
+      { column: STORAGE_SORT_BY.NAME, order: STORAGE_SORT_BY_ORDER.DESC }
+    )
+
+    expect(items.map((item) => item.name)).toEqual(['banana.png', 'apple'])
+  })
+
+  it('places a folder by its own timestamp in a date sort', () => {
+    const makeObject = (name: string, date: string) => ({
+      id: `id-${name}`,
+      name,
+      created_at: date,
+      updated_at: date,
+      last_accessed_at: date,
+      metadata: null,
+    })
+    // Not declared on the API's folder type, but returned by the server for time sorts
+    const folder = {
+      name: 'folder/',
+      created_at: '2024-02-01T00:00:00Z',
+      updated_at: '2024-02-01T00:00:00Z',
+    }
+
+    const items = formatFolderItemsV2(
+      {
+        folders: [folder],
+        objects: [
+          makeObject('old.png', '2024-01-01T00:00:00Z'),
+          makeObject('new.png', '2024-03-01T00:00:00Z'),
+        ],
+      },
+      { column: STORAGE_SORT_BY.CREATED_AT, order: STORAGE_SORT_BY_ORDER.ASC }
+    )
+
+    expect(items.map((item) => item.name)).toEqual(['old.png', 'folder', 'new.png'])
+    expect(items[1]).toMatchObject({
+      created_at: folder.created_at,
+      updated_at: folder.updated_at,
+      last_accessed_at: null,
+    })
+  })
+
+  it('drops the empty-folder placeholder and builds path from the given prefix', () => {
+    const items = formatFolderItemsV2(
+      {
+        folders: [],
+        objects: [
+          {
+            id: 'placeholder-id',
+            name: 'a/b/.emptyFolderPlaceholder',
+            created_at: '2024-01-01T00:00:00Z',
+            updated_at: '2024-01-01T00:00:00Z',
+            last_accessed_at: '2024-01-01T00:00:00Z',
+            metadata: null,
+          },
+          {
+            id: 'file-id',
+            name: 'a/b/file.png',
+            created_at: '2024-01-01T00:00:00Z',
+            updated_at: '2024-01-01T00:00:00Z',
+            last_accessed_at: '2024-01-01T00:00:00Z',
+            metadata: { size: 1, mimetype: 'image/png' },
+          },
+        ],
+      },
+      NAME_ASC,
+      'a/b'
+    )
+
+    expect(items.map((item) => ({ name: item.name, path: item.path }))).toEqual([
+      { name: 'file.png', path: 'a/b/file.png' },
+    ])
   })
 })
