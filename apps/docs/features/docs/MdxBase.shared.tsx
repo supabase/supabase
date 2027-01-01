@@ -31,7 +31,7 @@ import { YouTube } from '~/features/ui/YouTube'
 import { ArrowDown, Check, X } from 'lucide-react'
 import Link from 'next/link'
 import { type ComponentPropsWithoutRef } from 'react'
-import { Badge, Button, Heading, Table } from 'ui'
+import { Badge, Button, cn, Heading, Table } from 'ui'
 import { Admonition, type AdmonitionProps } from 'ui-patterns/Admonition'
 import { GlassPanel } from 'ui-patterns/GlassPanel'
 import { Image, type ImageProps } from 'ui-patterns/Image'
@@ -96,7 +96,10 @@ const components = {
   IconArrowDown: ArrowDown,
   IconCheck: Check,
   IconX: X,
-  Image: (props: ImageProps) => <Image zoomable className="rounded-md w-full" {...props} />,
+  // an author class replaces the w-full default, so the image keeps the width of its width attribute
+  Image: ({ className, ...props }: ImageProps) => (
+    <Image zoomable className={cn('image-frame', className ?? 'w-full')} {...props} />
+  ),
   Link,
   McpCiConfigBlock,
   McpConfigPanel,
@@ -135,8 +138,10 @@ const components = {
     </Heading>
   ),
   // a markdown image opts in to the zoom that the root layout mounts
-  // oxlint-disable-next-line nextjs/no-img-element
-  img: (props: ComponentPropsWithoutRef<'img'>) => <img alt="" data-zoomable {...props} />,
+  img: (props: ComponentPropsWithoutRef<'img'>) => (
+    // oxlint-disable-next-line nextjs/no-img-element
+    <img alt="" data-zoomable className="image-frame" {...props} />
+  ),
   pre: Pre,
   table: (props: ComponentPropsWithoutRef<'table'>) => <Table prose {...props} />,
   /**

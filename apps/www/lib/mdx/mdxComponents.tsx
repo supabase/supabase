@@ -117,7 +117,7 @@ export default function mdxComponents(type?: 'blog' | 'lp' | undefined) {
             zoomable
             className={cn(
               'm-0 object-cover',
-              type === 'blog' ? 'rounded-md border' : '',
+              type === 'blog' ? 'image-frame' : '',
               props.wide && 'wide',
               props.className
             )}
@@ -132,7 +132,7 @@ export default function mdxComponents(type?: 'blog' | 'lp' | undefined) {
       <Image
         fill
         containerClassName={cn(props.wide && 'wide')}
-        className={cn('m-0 object-cover', type === 'blog' ? 'rounded-md border' : '', className)}
+        className={cn('m-0 object-cover', type === 'blog' ? 'image-frame' : '', className)}
         zoomable={zoomable}
         {...props}
       />
