@@ -429,10 +429,3 @@ export function isObject(
 ): maybeObject is Record<string | symbol | number, unknown> {
   return maybeObject !== null && typeof maybeObject === 'object' && !Array.isArray(maybeObject)
 }
-
-export function isObjectContainingKeys<T extends string | symbol | number>(
-  maybeObject: unknown,
-  keys: Array<T>
-): maybeObject is { [K in T]: unknown } {
-  return isObject(maybeObject) && keys.every((key) => key in maybeObject)
-}

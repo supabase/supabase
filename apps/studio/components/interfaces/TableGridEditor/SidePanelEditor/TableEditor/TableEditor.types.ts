@@ -19,5 +19,5 @@ export interface ImportContent {
   columnTypeMap: Record<string, InferredColumnType>
   selectedHeaders: Array<string>
   emptyStringAsNullHeaders?: Array<string>
-  resolve: () => void
+  skipConflictingRows?: boolean
 }

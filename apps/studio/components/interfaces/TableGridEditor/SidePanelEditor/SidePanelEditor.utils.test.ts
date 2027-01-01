@@ -5,11 +5,11 @@ import {
   applyRenamesToForeignKey,
   findAmbiguousForeignKeyColumn,
   findRenameConflict,
-  formatRowsForInsert,
   getPrimaryKeyChange,
   getRenamedColumns,
   getRowFromSidePanel,
 } from './SidePanelEditor.utils'
+import { formatRowsForInsert } from './SpreadsheetImport/SpreadsheetImportInsert.utils'
 import type { SupaRow } from '@/components/grid/types'
 import type { SidePanel } from '@/state/table-editor'
 
