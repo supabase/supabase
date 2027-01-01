@@ -93,6 +93,10 @@ export const auth: NavMenuConstant = {
           ],
         },
         { name: 'Sign-out', url: '/guides/auth/signout', enabled: authFlowsEnabled },
+        {
+          name: 'Password hashes',
+          url: '/guides/auth/password-hashes',
+        },
       ],
     },
     {
