@@ -3,6 +3,7 @@
  * Extracted for testability
  */
 
+import { isEqual } from 'lodash'
 import { getKeyValueFieldArrayValidationIssues } from 'ui-patterns/form/KeyValueFieldArray/validation'
 import { z } from 'zod'
 
@@ -91,3 +92,18 @@ export const logDrainHeaderEntriesSchema = z
       })
     })
   })
+
+/**
+ * Keeps only the config fields that differ from the saved config, for updating a log drain.
+ * Saved secrets come back from the API redacted, so sending an unchanged field would save the
+ * placeholder over the secret. A changed headers map is sent whole: the API restores the
+ * header values that are still redacted.
+ */
+export function pickEditedConfig(
+  config: Record<string, unknown>,
+  savedConfig: Record<string, unknown> = {}
+): Record<string, unknown> {
+  return Object.fromEntries(
+    Object.entries(config).filter(([key, value]) => !isEqual(value, savedConfig[key]))
+  )
+}

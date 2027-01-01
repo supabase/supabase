@@ -7,6 +7,7 @@ import {
   headerRecordToRows,
   headerRowsToRecord,
   logDrainHeaderEntriesSchema,
+  pickEditedConfig,
 } from './LogDrains.utils'
 
 describe('getHeadersSectionDescription', () => {
@@ -141,5 +142,40 @@ describe('logDrainHeaderEntriesSchema', () => {
         ])
       )
     }
+  })
+})
+
+describe('pickEditedConfig', () => {
+  it('leaves out fields that match the saved config, including redacted secrets', () => {
+    expect(
+      pickEditedConfig(
+        { api_key: 'REDACTED', region: 'EU' },
+        { api_key: 'REDACTED', region: 'US1' }
+      )
+    ).toEqual({ region: 'EU' })
+  })
+
+  it('keeps a retyped secret', () => {
+    expect(pickEditedConfig({ api_key: 'new-key' }, { api_key: 'REDACTED' })).toEqual({
+      api_key: 'new-key',
+    })
+  })
+
+  it('sends an edited headers map whole, with unchanged secret values still redacted', () => {
+    expect(
+      pickEditedConfig(
+        { url: 'https://example.com', headers: { authorization: 'REDACTED', 'x-new': '1' } },
+        { url: 'https://example.com', headers: { authorization: 'REDACTED' } }
+      )
+    ).toEqual({ headers: { authorization: 'REDACTED', 'x-new': '1' } })
+  })
+
+  it('leaves out an unchanged headers map', () => {
+    expect(
+      pickEditedConfig(
+        { headers: { authorization: 'REDACTED' } },
+        { headers: { authorization: 'REDACTED' } }
+      )
+    ).toEqual({})
   })
 })
