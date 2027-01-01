@@ -115,6 +115,7 @@ export const getTableEditorSql = ({ id }: { id?: number }): SafeSqlFragment => {
         join pg_attribute a on a.attrelid = c.oid
             and a.attnum = any(i.indkey)
         where i.indisunique
+            and i.indisvalid and i.indpred is null and i.indexprs is null
             and i.indisprimary = false
             and i.indrelid = ${literal(id)}
         group by i.indrelid, i.indkey
