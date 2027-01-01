@@ -1,13 +1,17 @@
+const COUNT_UNITS = ['', 'K', 'M', 'B', 'T']
+const UNIT_SIZE = 1_000
+
 export const formatEstimatedCount = (value: number) => {
-  const sizes = ['', 'K', 'M', 'B', 'T']
-  if (value === 0) return '0'
+  if (value < UNIT_SIZE) return String(value)
 
-  const k = 1000
-  const i = Math.floor(Math.log(value) / Math.log(k))
+  let unit = 1
+  let rounded = (value / UNIT_SIZE).toFixed(1)
 
-  const unit = i > 4 ? 'T' : sizes[i]
+  // Rounding can push a count over the boundary, e.g. 999,950 becomes 1000.0K.
+  while (Number(rounded) >= UNIT_SIZE && unit < COUNT_UNITS.length - 1) {
+    unit += 1
+    rounded = (value / UNIT_SIZE ** unit).toFixed(1)
+  }
 
-  const formattedValue = value / Math.pow(k, i > 4 ? 4 : i)
-
-  return unit === '' ? `${formattedValue}` : `${formattedValue.toFixed(1)}${unit}`
+  return `${rounded}${COUNT_UNITS[unit]}`
 }
