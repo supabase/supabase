@@ -66,7 +66,8 @@ export function filterFoldersBySearch(
 
 export function getParentPathLabel(folderPath: string, bucketName: string): string {
   const parentSegments = folderPath.split('/').slice(0, -1)
-  return parentSegments.length > 0 ? parentSegments.join('/') : bucketName
+  // Studio folder names can't contain brackets, so the root label can't match a folder path.
+  return parentSegments.length > 0 ? parentSegments.join('/') : `Bucket root [${bucketName}]`
 }
 
 export const BREADCRUMB_ITEMS_TO_DISPLAY = 3
