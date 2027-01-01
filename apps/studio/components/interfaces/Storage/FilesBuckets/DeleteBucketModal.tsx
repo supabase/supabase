@@ -23,7 +23,7 @@ export const DeleteBucketModal = ({ visible, bucket, onClose }: DeleteBucketModa
   const { ref: projectRef, bucketId } = useParams()
   const { data: project } = useSelectedProjectQuery()
 
-  const { data: policies } = useDatabasePoliciesQuery({
+  const { refetch: refetchPolicies } = useDatabasePoliciesQuery({
     projectRef: project?.ref,
     connectionString: project?.connectionString,
     schemas: ['storage'],
@@ -45,18 +45,20 @@ export const DeleteBucketModal = ({ visible, bucket, onClose }: DeleteBucketModa
 
       if (!project) return console.error('Project is required')
 
-      // Clean up policies that target only the bucket that was deleted. Policies that also
-      // cover other buckets (or negate the bucket condition) are left in place.
-      const bucketPolicies = (policies ?? []).filter((policy) => {
-        if (policy.table !== 'objects') return false
-
-        const policyBuckets = getPolicyBucketNames(policy)
-        return policyBuckets.length === 1 && policyBuckets[0] === bucket.name
-      })
-
-      if (bucketPolicies.length === 0) return
-
       try {
+        // Cached definitions can be out of date, and dropping a policy that has since been
+        // extended to another bucket would remove its access to that bucket too
+        const { data: policies = [] } = await refetchPolicies({ throwOnError: true })
+
+        // Clean up policies that target only the bucket that was deleted. Policies that also
+        // cover other buckets (or negate the bucket condition) are left in place.
+        const bucketPolicies = policies.filter((policy) => {
+          if (policy.table !== 'objects') return false
+
+          const policyBuckets = getPolicyBucketNames(policy)
+          return policyBuckets.length === 1 && policyBuckets[0] === bucket.name
+        })
+
         await Promise.all(
           bucketPolicies.map((policy) =>
             deletePolicy({

@@ -1,6 +1,7 @@
-import type { QueryClient } from '@tanstack/react-query'
+import { QueryClient } from '@tanstack/react-query'
 import { describe, expect, test, vi } from 'vitest'
 
+import { databasePoliciesKeys } from '@/data/database-policies/keys'
 import { databaseKeys } from '@/data/database/keys'
 import { entityTypeKeys } from '@/data/entity-types/keys'
 import { lintKeys } from '@/data/lint/keys'
@@ -48,6 +49,20 @@ describe('invalidateTableMetadata', () => {
     )
     expect(queryKeys).not.toContainEqual(lintKeys.lint('project-ref'))
     expect(queryKeys).not.toContainEqual(tableRowKeys.tableRowsAndCount('project-ref', 1))
+  })
+
+  test('marks policies listed for a schema stale', async () => {
+    const queryClient = new QueryClient()
+    const queryKey = databasePoliciesKeys.list('project-ref', ['public'])
+    queryClient.setQueryData(queryKey, [])
+
+    await invalidateTableMetadata(queryClient, {
+      projectRef: 'project-ref',
+      schema: 'public',
+      tableName: 'todos',
+    })
+
+    expect(queryClient.getQueryState(queryKey)?.isInvalidated).toBe(true)
   })
 
   test('invalidates old and new schema and table keys when a table is moved or renamed', async () => {

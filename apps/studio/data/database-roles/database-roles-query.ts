@@ -4,6 +4,7 @@ import { z } from 'zod'
 
 import { databaseRoleKeys } from './keys'
 import { unguarded } from '@/data/fetchers'
+import { SCHEMA_DATA_STALE_TIME } from '@/data/schema-data-stale-time'
 import { executeSql } from '@/data/sql/execute-sql-mutation'
 import type { StudioError } from '@/lib/errors/studio-errors'
 import { UseCustomQueryOptions } from '@/types'
@@ -51,6 +52,7 @@ export const useDatabaseRolesQuery = <TData = DatabaseRolesData>(
     queryKey: databaseRoleKeys.databaseRoles(projectRef),
     queryFn: ({ signal }) => getDatabaseRoles({ projectRef, connectionString }, signal),
     enabled: enabled && typeof projectRef !== 'undefined',
+    staleTime: SCHEMA_DATA_STALE_TIME,
     ...options,
   })
 

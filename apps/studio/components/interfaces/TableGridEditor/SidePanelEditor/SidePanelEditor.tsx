@@ -524,8 +524,20 @@ export const SidePanelEditor = ({
       })
     }
 
+    // Saving a column runs several statements, so some can have committed even when one fails
+    const refreshTableMetadata = () =>
+      invalidateTableMetadata(queryClient, {
+        projectRef: project?.ref,
+        schema: selectedTable?.schema,
+        tableId: selectedTable?.id,
+        tableName: selectedTable?.name,
+        includeRows: true,
+        includeLint: true,
+      })
+
     if (response?.error) {
       toast.error(response.error.message)
+      await refreshTableMetadata()
     } else {
       if (
         !isNewRecord &&
@@ -536,14 +548,7 @@ export const SidePanelEditor = ({
         reAddRenamedColumnSortAndFilter(selectedColumnToEdit.name, payload.name)
       }
 
-      await invalidateTableMetadata(queryClient, {
-        projectRef: project?.ref,
-        schema: selectedTable?.schema,
-        tableId: selectedTable?.id,
-        tableName: selectedTable?.name,
-        includeRows: true,
-        includeLint: true,
-      })
+      await refreshTableMetadata()
 
       setIsEdited(false)
       if (!configuration.createMore) snap.closeSidePanel()

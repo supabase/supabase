@@ -1,5 +1,6 @@
 import type { QueryClient } from '@tanstack/react-query'
 
+import { databasePoliciesKeys } from '@/data/database-policies/keys'
 import { databaseKeys } from '@/data/database/keys'
 import { entityTypeKeys } from '@/data/entity-types/keys'
 import { lintKeys } from '@/data/lint/keys'
@@ -54,6 +55,8 @@ export const invalidateTableMetadata = async (
     queryClient.invalidateQueries({ queryKey: tableKeys.names(projectRef) }),
     queryClient.invalidateQueries({ queryKey: entityTypeKeys.list(projectRef) }),
     queryClient.invalidateQueries({ queryKey: databaseKeys.tableColumnsPrefix(projectRef) }),
+    // Policies are listed by table and column name, so renames and drops change them
+    queryClient.invalidateQueries({ queryKey: databasePoliciesKeys.list(projectRef) }),
     ...(includeLint
       ? [queryClient.invalidateQueries({ queryKey: lintKeys.lint(projectRef) })]
       : []),
