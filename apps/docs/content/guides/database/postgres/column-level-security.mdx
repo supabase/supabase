@@ -182,7 +182,7 @@ supabase migration new create_posts_table
 ## Considerations when using column-level privileges
 
 - Each privilege applies to its own operation. Without `UPDATE` on a column, a role can still read that column if it has `SELECT` on it.
-- An operation fails with a `permission denied` error when it uses a column that the role has no privilege on. `INSERT` and `UPDATE` statements that name only permitted columns succeed.
-- An `UPDATE` or `DELETE` with a `WHERE` clause also needs `SELECT` on the columns in that clause.
+- An operation fails with a `permission denied` error when it uses a column that the role has no privilege on. `INSERT` and `UPDATE` need their privilege only on the columns they write.
+- A statement also needs `SELECT` on every column it reads or returns. This includes columns in a `WHERE` clause, on the right-hand side of `SET` (`set content = title`), and in `RETURNING`. In `supabase-js`, chaining `.select()` after `.insert()` or `.update()` returns columns.
 - `DELETE` has no column-level privilege. Grant or revoke it on the whole table.
 - Column-level grants don't include columns that you add later. Grant privileges on each new column that the role needs.
