@@ -46,8 +46,10 @@ export const getTablesPaginatedSql = ({
           )`
       : safeSql``
 
+  // Materialize so PostgreSQL 12+ doesn't inline the single-reference CTE into
+  // coalesceRowsToArray()'s correlated subquery and re-run it once per table.
   const columnsCte = includeColumns
-    ? safeSql`, columns as (${getColumnsSql({
+    ? safeSql`, columns as materialized (${getColumnsSql({
         filter: { column: 'oid', predicate: safeSql`in (select oid from page)` },
       })})`
     : safeSql``
