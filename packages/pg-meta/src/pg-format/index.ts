@@ -117,6 +117,9 @@ export function ident(value?: unknown): SafeSqlFragment {
   } else if (value instanceof Date) {
     return safeSql`"${formatDate(value.toISOString() as SafeSqlFragment)}"`
   } else if (Array.isArray(value)) {
+    if (value.length === 0) {
+      throw new Error('SQL identifier cannot be empty')
+    }
     const temporary: string[] = []
     for (const element of value) {
       if (Array.isArray(element) === true) {
@@ -133,6 +136,16 @@ export function ident(value?: unknown): SafeSqlFragment {
   }
 
   const tident = String(value).slice(0) // create copy
+
+  // Postgres rejects zero-length delimited identifiers, and identifiers
+  // cannot contain a null byte, so fail here instead of emitting SQL
+  // that only errors when it reaches the database.
+  if (tident.length === 0) {
+    throw new Error('SQL identifier cannot be empty')
+  }
+  if (tident.includes('\0')) {
+    throw new Error('SQL identifier cannot contain a null byte')
+  }
 
   // do not quote a valid, unquoted identifier
   if (/^[_a-z][\d$_a-z]*$/.test(tident) === true && isReserved(tident) === false) {
