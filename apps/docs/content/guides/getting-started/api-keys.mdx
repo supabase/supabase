@@ -334,10 +334,16 @@ Exposing a secret key puts all of your project's data at risk. The rules below a
 
 **Limiting the damage of a leak**
 
-- Use a separate secret key for each backend component. If one component leaks its key, you only rotate that one.
+- Use a separate secret key for each backend component. If one component leaks its key, you only rotate that one. See [Project API key limits](#project-api-key-limits) when planning key allocation.
 - Rotate a leaked key as soon as you fix the cause of the leak. The browser block returns HTTP 401 Unauthorized, but an attacker can still use the key from other tools. For the steps, see [Rotate a leaked or compromised API key](/docs/guides/security/rotate-leaked-api-keys).
 
 Handle secret keys using [secure coding practices](https://owasp.github.io/www-project-secure-coding-practices-quick-reference-guide/stable-en/).
+
+### Project API key limits
+
+A hosted project can have up to 30 publishable keys and 30 secret keys. Supabase counts each type separately and excludes legacy `anon` and `service_role` keys from both limits.
+
+Keep at least one secret key slot available so you can create and deploy a replacement before deleting an existing key.
 
 ### Known limitations
 
