@@ -10,11 +10,21 @@ SELECT
     WHEN pg_t.tgenabled = 'R' THEN 'REPLICA'
     WHEN pg_t.tgenabled = 'A' THEN 'ALWAYS'
   END AS enabled_mode,
-  (
-    STRING_TO_ARRAY(
-      ENCODE(pg_t.tgargs, 'escape'), '\\000'
-    )
-  )[:pg_t.tgnargs] AS function_args,
+  -- Arguments are stored NUL-separated in a bytea. Once every backslash is
+  -- written as \\134, a \\000 can only be a separator, and decoding each part
+  -- restores the exact text in the database encoding, including non-ASCII
+  -- characters and backslashes.
+  ARRAY(
+    SELECT CONVERT_FROM(DECODE(arg, 'escape'), GETDATABASEENCODING())
+    FROM UNNEST(
+      (
+        STRING_TO_ARRAY(
+          REPLACE(ENCODE(pg_t.tgargs, 'escape'), '\\\\', '\\134'), '\\000'
+        )
+      )[:pg_t.tgnargs]
+    ) WITH ORDINALITY AS args(arg, n)
+    ORDER BY n
+  ) AS function_args,
   is_t.trigger_name AS name,
   is_t.event_object_table AS table,
   is_t.event_object_schema AS schema,

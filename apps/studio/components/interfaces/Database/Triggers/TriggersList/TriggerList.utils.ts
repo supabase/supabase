@@ -1,12 +1,15 @@
-import { ident, joinSqlFragments, keyword, safeSql, type SafeSqlFragment } from '@supabase/pg-meta'
+import {
+  ident,
+  joinSqlFragments,
+  keyword,
+  literal,
+  safeSql,
+  type SafeSqlFragment,
+} from '@supabase/pg-meta'
 
 import type { DatabaseTriggersData } from '@/data/database-triggers/database-triggers-query'
 
-export type PostgresTrigger = Omit<
-  DatabaseTriggersData[number],
-  'function_args' | 'condition' | 'events'
-> & {
-  function_args: SafeSqlFragment[]
+export type PostgresTrigger = Omit<DatabaseTriggersData[number], 'condition' | 'events'> & {
   condition: SafeSqlFragment | null
   events: SafeSqlFragment[]
 }
@@ -15,7 +18,10 @@ export const generateTriggerCreateSQL = (trigger: PostgresTrigger): SafeSqlFragm
   const events = joinSqlFragments(trigger.events, ' OR ')
   const args =
     trigger.function_args.length > 0
-      ? safeSql`(${joinSqlFragments(trigger.function_args, ', ')})`
+      ? safeSql`(${joinSqlFragments(
+          trigger.function_args.map((arg) => literal(arg)),
+          ', '
+        )})`
       : safeSql`()`
 
   // Note: CREATE OR REPLACE is not supported for triggers
