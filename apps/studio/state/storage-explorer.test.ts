@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
+import { Blob as NodeBlob } from 'node:buffer'
 import { http, HttpResponse } from 'msw'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { createStorageExplorerState } from './storage-explorer'
 import {
@@ -345,6 +346,79 @@ describe('fetchMoreFolderContents', () => {
     expect(names).toEqual(files.map((f) => f.name))
     expect(requestedOffsets).toEqual([0, PAGE_SIZE, PAGE_SIZE * 2])
   })
+})
+
+describe('downloadFolder', () => {
+  const clientEndpoint = 'http://storage.test'
+
+  beforeEach(() => {
+    // jsdom's Blob has no stream(), which zip.js reads entries through
+    vi.stubGlobal('Blob', NodeBlob)
+    // jsdom has no object URLs or downloads; the zip is handed to the browser through both
+    vi.stubGlobal(
+      'URL',
+      class extends URL {
+        static createObjectURL = () => 'blob:folder.zip'
+      }
+    )
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+  })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+    vi.unstubAllGlobals()
+  })
+
+  it.each([
+    { fileName: 'report?.txt', expectedKey: 'docs/report%3F.txt' },
+    { fileName: 'my report.txt', expectedKey: 'docs/my%20report.txt' },
+  ])(
+    'requests $fileName from a public bucket by its full object key',
+    async ({ fileName, expectedKey }) => {
+      addAPIMock({
+        method: 'post',
+        path: '/platform/storage/:ref/buckets/:id/objects/list',
+        response: [
+          {
+            id: 'file-id',
+            name: fileName,
+            created_at: '2024-01-01T00:00:00Z',
+            updated_at: '2024-01-01T00:00:00Z',
+            last_accessed_at: '2024-01-01T00:00:00Z',
+            metadata: { size: 4, mimetype: 'text/plain' },
+          },
+        ],
+      })
+      addAPIMock({
+        method: 'post',
+        path: '/platform/projects/:ref/api-keys/temporary',
+        response: { api_key: 'sb_temp_nonce1234567890ab_payload1' },
+      })
+      const requestedPaths: string[] = []
+      mswServer.use(
+        http.get(`${clientEndpoint}/storage/v1/object/public/*`, ({ request }) => {
+          requestedPaths.push(new URL(request.url).pathname)
+          return HttpResponse.text('test')
+        })
+      )
+
+      const state = createState({ ...makeBucket('bucket-a'), public: true }, clientEndpoint)
+      await state.downloadFolder({
+        id: null,
+        name: 'docs',
+        type: STORAGE_ROW_TYPES.FOLDER,
+        status: STORAGE_ROW_STATUS.READY,
+        metadata: null,
+        created_at: null,
+        updated_at: null,
+        last_accessed_at: null,
+        isCorrupted: false,
+        columnIndex: 0,
+      })
+
+      expect(requestedPaths).toEqual([`/storage/v1/object/public/bucket-a/${expectedKey}`])
+    }
+  )
 })
 
 describe('selectRangeItems', () => {
