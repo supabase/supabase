@@ -1,4 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
+import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useMemo, useState } from 'react'
 import { SubmitHandler, useForm } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -27,6 +28,7 @@ import {
   DatabaseExtension,
   useDatabaseExtensionsQuery,
 } from '@/data/database-extensions/database-extensions-query'
+import { invalidateSchemaData } from '@/data/database/schema-data-invalidation'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import type { StudioError } from '@/lib/errors/studio-errors'
 import { useTrack } from '@/lib/telemetry/track'
@@ -112,6 +114,7 @@ export const InstallIntegrationSheet = ({ integration }: InstallIntegrationSheet
       ),
     [requiredExtensionNames, extensions]
   )
+  const queryClient = useQueryClient()
   const [extensionsSchema, setExtensionsSchema] =
     useState<ExtensionsSchema>(defaultExtensionsSchema)
 
@@ -141,6 +144,7 @@ export const InstallIntegrationSheet = ({ integration }: InstallIntegrationSheet
       if (installationCommand) {
         toast.loading(`Installing ${name}`, { id: toastId })
         await installationCommand({ ref: project.ref, track, ...values })
+        await invalidateSchemaData(queryClient, project.ref)
       }
 
       if (!!checkInstallationStatus) {
@@ -149,6 +153,7 @@ export const InstallIntegrationSheet = ({ integration }: InstallIntegrationSheet
             const { ref: projectRef, connectionString } = project || {}
             const status = await checkInstallationStatus({ projectRef, connectionString })
             if (status === 'installed') {
+              invalidateSchemaData(queryClient, project.ref)
               toast.success(`Successfully installed ${name}`, { id: toastId })
               setOpen(false)
               setIsInstalling(false)

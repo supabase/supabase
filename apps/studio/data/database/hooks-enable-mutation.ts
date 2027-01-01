@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 
+import { databaseKeys } from './keys'
 import { invalidateSchemasQuery } from './schemas-query'
 import { handleError, post } from '@/data/fetchers'
 import type { StudioError } from '@/lib/errors/studio-errors'
@@ -34,7 +35,10 @@ export const useHooksEnableMutation = ({
     async onSuccess(data, variables, context) {
       const { ref } = variables
       await onSuccess?.(data, variables, context)
-      await invalidateSchemasQuery(queryClient, ref)
+      await Promise.all([
+        invalidateSchemasQuery(queryClient, ref),
+        queryClient.invalidateQueries({ queryKey: databaseKeys.databaseFunctions(ref) }),
+      ])
     },
     async onError(data, variables, context) {
       if (onError === undefined) {

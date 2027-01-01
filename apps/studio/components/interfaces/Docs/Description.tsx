@@ -1,10 +1,12 @@
 import { ident, literal, safeSql, type SafeSqlFragment } from '@supabase/pg-meta/src/pg-format'
+import { useQueryClient } from '@tanstack/react-query'
 import { noop } from 'lodash'
 import { LoaderIcon } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { Button, ExpandingTextArea } from 'ui'
 
+import { invalidateSchemaData } from '@/data/database/schema-data-invalidation'
 import { unguarded } from '@/data/fetchers'
 import { executeSql } from '@/data/sql/execute-sql-mutation'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
@@ -36,6 +38,7 @@ const Description = ({ content, metadata, onChange = noop }: DescrptionProps) =>
   const [value, setValue] = useState(contentText)
   const [isUpdating, setIsUpdating] = useState(false)
   const { data: project } = useSelectedProjectQuery()
+  const queryClient = useQueryClient()
 
   const { table, column, rpc } = metadata
 
@@ -67,6 +70,8 @@ const Description = ({ content, metadata, onChange = noop }: DescrptionProps) =>
           sql: query,
           grant: unguarded.migrating,
         })
+        // Comments show as descriptions on tables, columns and functions
+        if (project) await invalidateSchemaData(queryClient, project.ref)
         // [Joshen] Temp fix, immediately refreshing the docs fetches stale state
         await timeout(500)
         toast.success(`Successfully updated description`)

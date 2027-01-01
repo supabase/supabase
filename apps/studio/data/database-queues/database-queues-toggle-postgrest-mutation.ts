@@ -74,6 +74,7 @@ export const useDatabaseQueueToggleExposeMutation = ({
       })
       // [Joshen] Schemas can be invalidated without waiting
       queryClient.invalidateQueries({ queryKey: databaseKeys.schemas(projectRef) })
+      queryClient.invalidateQueries({ queryKey: databaseKeys.databaseFunctions(projectRef) })
       await onSuccess?.(data, variables, context)
     },
     async onError(data, variables, context) {
