@@ -30,7 +30,8 @@ const applyAndTrackMigrationsQuery = (query: string, name?: string) => {
     begin;
 
     -- apply sql from post body
-    ${query};
+    ${query}
+    ;
 
     -- track statements in history table
     insert into supabase_migrations.schema_migrations (version, name, statements)
