@@ -84,7 +84,7 @@ const LogSelection = ({ log, onClose, queryType, isLoading, error }: LogSelectio
         }
         return <DefaultPreviewSelectionRenderer log={postgresLog} />
       default:
-        return <DefaultPreviewSelectionRenderer log={log} />
+        return <DefaultPreviewSelectionRenderer log={log} isCustomQuery={!queryType} />
     }
   }
 
