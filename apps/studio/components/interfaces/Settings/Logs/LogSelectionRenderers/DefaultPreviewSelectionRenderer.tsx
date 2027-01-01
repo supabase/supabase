@@ -14,7 +14,7 @@ import {
 import { TimestampInfo } from 'ui-patterns/TimestampInfo'
 
 import { ErrorCodeDialog } from '../ErrorCodeDialog'
-import type { LogSearchCallback, PreviewLogData } from '../Logs.types'
+import type { PreviewLogData } from '../Logs.types'
 import { ResponseCodeFormatter } from '../LogsFormatters'
 import { ErrorCodeTooltip } from '@/components/ui/ErrorCodeTooltip/ErrorCodeTooltip'
 import { useLogsUrlState } from '@/hooks/analytics/useLogsUrlState'
@@ -37,20 +37,17 @@ const PropertyRow = ({
   value,
   dataTestId,
   path,
+  onSearch,
 }: {
   keyName: string
   value: any
   dataTestId?: string
   path?: string
+  onSearch?: (value: string) => void
 }) => {
-  const { setSearch } = useLogsUrlState()
   const [showErrorInfo, setShowErrorInfo] = useState(false)
 
   const service = path?.startsWith('/auth/') ? 'AUTH' : undefined
-
-  const handleSearch: LogSearchCallback = async (_event: string, { query }: { query?: string }) => {
-    setSearch(query || '')
-  }
 
   const isTimestamp =
     keyName === 'timestamp' || keyName === 'created_at' || keyName === 'updated_at'
@@ -196,23 +193,12 @@ const PropertyRow = ({
               {isExpanded ? <span>Collapse</span> : <span>Expand</span>} <span>value</span>
             </DropdownMenuItem>
           )}
-          {(isMethod || isUserAgent || isStatus || isPath) && (
-            <DropdownMenuItem
-              onClick={() => {
-                handleSearch('search-input-change', { query: value })
-              }}
-            >
-              Search by {keyName}
-            </DropdownMenuItem>
+          {onSearch && (isMethod || isUserAgent || isStatus || isPath) && (
+            <DropdownMenuItem onClick={() => onSearch(value)}>Search by {keyName}</DropdownMenuItem>
           )}
-          {isSearch
+          {onSearch && isSearch
             ? getSearchPairs().map((pair) => (
-                <DropdownMenuItem
-                  key={pair}
-                  onClick={() => {
-                    handleSearch('search-input-change', { query: pair })
-                  }}
-                >
+                <DropdownMenuItem key={pair} onClick={() => onSearch(pair)}>
                   Search by {pair}
                 </DropdownMenuItem>
               ))
@@ -232,7 +218,16 @@ const PropertyRow = ({
   )
 }
 
-const DefaultPreviewSelectionRenderer = ({ log }: { log: PreviewLogData }) => {
+const DefaultPreviewSelectionRenderer = ({
+  log,
+  isCustomQuery,
+}: {
+  log: PreviewLogData
+  isCustomQuery?: boolean
+}) => {
+  const { setSearch } = useLogsUrlState()
+  // Logs Explorer uses the search parameter for the SQL it saves.
+  const onSearch = isCustomQuery ? undefined : setSearch
   const { timestamp, event_message, metadata, id, status, ...rest } = log
   const path = typeof log.path === 'string' ? log.path : undefined
   const log_file = log?.metadata?.[0]?.log_file
@@ -242,12 +237,14 @@ const DefaultPreviewSelectionRenderer = ({ log }: { log: PreviewLogData }) => {
       {log?.id && (
         <PropertyRow dataTestId="log-selection-id" key={'id'} keyName={'id'} value={log.id} />
       )}
-      {log?.status && <PropertyRow key={'status'} keyName={'status'} value={log.status} />}
+      {log?.status && (
+        <PropertyRow key={'status'} keyName={'status'} value={log.status} onSearch={onSearch} />
+      )}
       {log?.timestamp && (
         <PropertyRow key={'timestamp'} keyName={'timestamp'} value={log.timestamp} />
       )}
       {Object.entries(rest).map(([key, value]) => {
-        return <PropertyRow key={key} keyName={key} value={value} path={path} />
+        return <PropertyRow key={key} keyName={key} value={value} path={path} onSearch={onSearch} />
       })}
 
       {log?.event_message && (
