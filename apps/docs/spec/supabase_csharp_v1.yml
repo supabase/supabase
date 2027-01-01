@@ -1475,7 +1475,7 @@ functions:
     notes: |
       - Policy permissions required:
         - `buckets` permissions: none
-        - `objects` permissions: `update` and `select`
+        - `objects` permissions: `select`, `insert`, and `update`
     examples:
       - id: update-file
         name: Update file
