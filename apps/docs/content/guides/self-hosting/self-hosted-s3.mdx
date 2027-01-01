@@ -17,6 +17,8 @@ The S3 protocol endpoint at `/storage/v1/s3` allows standard S3 clients to inter
 
 Make sure to check that `REGION`, `S3_PROTOCOL_ACCESS_KEY_ID` and `S3_PROTOCOL_ACCESS_KEY_SECRET` are properly configured in your `.env` file. Read more about the secrets and passwords in [Configuring and securing Supabase](/docs/guides/self-hosting/docker#configuring-and-securing-supabase).
 
+S3 clients must use `SUPABASE_PUBLIC_URL` from your `.env` file, followed by `/storage/v1/s3`, as the endpoint URL. Storage checks the signature of each request against the host and port of `SUPABASE_PUBLIC_URL`. A request to another address of the same server, such as `http://localhost:8000` when `SUPABASE_PUBLIC_URL` is `https://<your-domain>`, fails with `SignatureDoesNotMatch`. The test commands below read the endpoint URL from `.env`.
+
 ```yaml name=docker-compose.yml
 storage:
   environment:
@@ -35,7 +37,7 @@ echo "" && \
 AWS_ACCESS_KEY_ID=$S3_PROTOCOL_ACCESS_KEY_ID \
 AWS_SECRET_ACCESS_KEY=$S3_PROTOCOL_ACCESS_KEY_SECRET \
 aws s3 ls \
---endpoint-url http://localhost:8000/storage/v1/s3 \
+--endpoint-url "$SUPABASE_PUBLIC_URL/storage/v1/s3" \
 --region $REGION \
 s3://your-storage-bucket )
 ```
@@ -47,7 +49,7 @@ s3://your-storage-bucket )
 source .env > /dev/null 2>&1 && \
 echo "" && \
 rclone ls \
---s3-endpoint http://localhost:8000/storage/v1/s3 \
+--s3-endpoint "$SUPABASE_PUBLIC_URL/storage/v1/s3" \
 --s3-region $REGION \
 --s3-provider Other \
 --s3-access-key-id "$S3_PROTOCOL_ACCESS_KEY_ID" \
@@ -182,6 +184,8 @@ const client = new S3Client({
 ### Signature mismatch errors
 
 S3 clients sign requests using the access key ID and secret. If you see `SignatureDoesNotMatch`, verify that the `REGION`, `S3_PROTOCOL_ACCESS_KEY_ID` and `S3_PROTOCOL_ACCESS_KEY_SECRET` in your `.env` file match what your S3 client is using.
+
+Also check the endpoint URL of your S3 client. Its host and port must be the same as in `SUPABASE_PUBLIC_URL`. With correct keys, a request to `http://localhost:8000/storage/v1/s3` or to the IP address of the server still fails with `SignatureDoesNotMatch` when `SUPABASE_PUBLIC_URL` has another host or port.
 
 **If you use a custom reverse proxy**: with the [new API keys and auth](/docs/guides/self-hosting/self-hosted-auth-keys) configuration, requests to Storage should be forwarded to the API gateway for proper handling. If you are still using legacy API keys and proxy directly to Storage, make sure your proxy sets the `X-Forwarded-Prefix` header to `/storage/v1` so that signed URLs are generated correctly. In both cases, `STORAGE_PUBLIC_URL` must be [set properly](https://github.com/supabase/supabase/blob/a5f4a59e0e262394b345600e8d8a2241d6ac3b64/docker/docker-compose.yml#L369) in `docker-compose.yml`.
 
