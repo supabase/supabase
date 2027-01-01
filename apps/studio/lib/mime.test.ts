@@ -19,4 +19,11 @@ describe('lookupMime', () => {
   it('is case insensitive', () => {
     expect(lookupMime('JPG')).toBe(lookupMime('jpg'))
   })
+
+  it('returns undefined for Object.prototype property names', () => {
+    expect(lookupMime('constructor')).toBeUndefined()
+    expect(lookupMime('toString')).toBeUndefined()
+    expect(lookupMime('__proto__')).toBeUndefined()
+    expect(lookupMime('valueOf')).toBeUndefined()
+  })
 })

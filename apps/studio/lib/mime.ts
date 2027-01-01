@@ -16,5 +16,6 @@ export function lookupMime(extension?: string): string | undefined {
     return undefined
   }
 
-  return MIME_TYPES_BY_EXTENSION[extension.toLowerCase()]
+  const key = extension.toLowerCase()
+  return Object.hasOwn(MIME_TYPES_BY_EXTENSION, key) ? MIME_TYPES_BY_EXTENSION[key] : undefined
 }
