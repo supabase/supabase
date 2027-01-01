@@ -81,6 +81,18 @@ describe('pg-format', () => {
       test('should throw error for objects', () => {
         expect(() => ident({ name: 'test' })).toThrow('SQL identifier cannot be an object')
       })
+
+      test('should throw error for empty identifiers', () => {
+        // Postgres rejects zero-length delimited identifiers (""), so an
+        // empty name must fail here rather than produce invalid SQL.
+        expect(() => ident('')).toThrow('SQL identifier cannot be empty')
+        expect(() => ident([])).toThrow('SQL identifier cannot be empty')
+        expect(() => ident(['col1', ''])).toThrow('SQL identifier cannot be empty')
+      })
+
+      test('should throw error for identifiers containing a null byte', () => {
+        expect(() => ident('col\0umn')).toThrow('SQL identifier cannot contain a null byte')
+      })
     })
   })
 
