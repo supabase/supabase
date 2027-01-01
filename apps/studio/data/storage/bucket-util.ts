@@ -1,4 +1,4 @@
-import { listBucketObjects } from './bucket-objects-list-mutation'
+import { listBucketObjectsV2 } from './bucket-objects-list-mutation'
 
 const DEFAULT_INTERVAL_MS = 3000
 const DEFAULT_MAX_ATTEMPTS = 60
@@ -15,16 +15,14 @@ export async function pollUntilBucketEmpty({
   maxAttempts?: number
 }): Promise<void> {
   for (let attempt = 0; attempt < maxAttempts; attempt++) {
-    const objects = await listBucketObjects({
+    const { objects, folders } = await listBucketObjectsV2({
       projectRef,
       bucketId,
-      path: '',
-      options: {
-        limit: 10,
-      },
+      prefix: '',
+      options: { limit: 10 },
     })
 
-    if (objects.length === 0) {
+    if (objects.length === 0 && folders.length === 0) {
       return
     }
 
