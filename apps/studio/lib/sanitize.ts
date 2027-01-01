@@ -195,7 +195,44 @@ export function sanitizeArrayOfObjects(
         return out
       }
 
-      if (value instanceof URL) return value.toString()
+      if (value instanceof URL) {
+        const sanitizedUrl = new URL(value.toString())
+        if (sanitizedUrl.username) sanitizedUrl.username = redaction
+        if (sanitizedUrl.password) sanitizedUrl.password = redaction
+        // An IP-literal hostname is PII the string patterns would redact;
+        // the hostname setter rejects the redaction placeholder, so swap
+        // in a reserved invalid host instead of leaking the address.
+        const hostname = sanitizedUrl.hostname
+        const isIpLiteral =
+          /^\[(?:[0-9a-fA-F:]+)\]$/.test(hostname) ||
+          /^(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)$/.test(
+            hostname
+          )
+        if (isIpLiteral) {
+          sanitizedUrl.hostname = 'redacted.invalid'
+        }
+        if (sanitizedUrl.pathname.length > 0 && sanitizedUrl.pathname.length <= 2048) {
+          sanitizedUrl.pathname = sanitizedUrl.pathname
+            .split('/')
+            .map((segment) => (segment.length <= 512 ? redactString(segment) : redaction))
+            .join('/')
+        } else if (sanitizedUrl.pathname.length > 2048) {
+          sanitizedUrl.pathname = `/${redaction}`
+        }
+        const newSearchParams = new URLSearchParams()
+        for (const [k, v] of sanitizedUrl.searchParams.entries()) {
+          newSearchParams.append(
+            k.length > 512 ? redaction : redactString(k),
+            shouldRedactByKey(k) || v.length > 2048 ? redaction : redactString(v)
+          )
+        }
+        sanitizedUrl.search = newSearchParams.toString()
+        if (sanitizedUrl.hash) {
+          sanitizedUrl.hash =
+            sanitizedUrl.hash.length > 2048 ? `#${redaction}` : redactString(sanitizedUrl.hash)
+        }
+        return sanitizedUrl.toString()
+      }
       if (value instanceof Error) {
         const o = {
           name: value.name,

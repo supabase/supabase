@@ -26,6 +26,10 @@ export function parseSemver(version: string): SemverVersion | null {
     return null
   }
 
+  if (parts.some((p) => !/^\d+$/.test(p))) {
+    return null
+  }
+
   const numbers = parts.map((p) => parseInt(p, 10))
 
   if (numbers.some(isNaN)) {
