@@ -20,6 +20,7 @@ import { PROVIDERS_SCHEMAS } from '../AuthProvidersFormValidation'
 import { BanUserModal } from './BanUserModal'
 import { DeleteUserModal } from './DeleteUserModal'
 import { UserFields } from './UserFields'
+import { getOtpExpiryMessage } from './UserOverview.utils'
 import { PANEL_PADDING } from './Users.constants'
 import { isUserBanned, providerIconMap } from './Users.utils'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
@@ -99,10 +100,12 @@ export const UserOverview = ({ user, onDeleteSuccess }: UserOverviewProps) => {
 
   const { data } = useAuthConfigQuery({ projectRef })
 
-  const mailerOtpExpiry = data?.MAILER_OTP_EXP ?? 0
-  const minutes = Math.floor(mailerOtpExpiry / 60)
-  const seconds = Math.floor(mailerOtpExpiry % 60)
-  const formattedExpiry = `${mailerOtpExpiry > 60 ? `${minutes} minute${minutes > 1 ? 's' : ''} ${seconds > 0 ? 'and' : ''} ` : ''}${seconds > 0 ? `${seconds} second${seconds > 1 ? 's' : ''}` : ''}`
+  const emailExpiryMessage = getOtpExpiryMessage('The link in the email', data?.MAILER_OTP_EXP)
+  // Twilio Verify uses its own expiry, which is not part of the auth config
+  const smsExpiryMessage = getOtpExpiryMessage(
+    'The link in the OTP SMS',
+    data?.SMS_PROVIDER === 'twilio_verify' ? undefined : data?.SMS_OTP_EXP
+  )
 
   const { mutate: resetPassword, isPending: isResettingPassword } = useUserResetPasswordMutation({
     onSuccess: (_, vars) => {
@@ -294,7 +297,7 @@ export const UserOverview = ({ user, onDeleteSuccess }: UserOverviewProps) => {
                   successAction === 'send_recovery'
                     ? {
                         title: 'Password recovery sent',
-                        description: `The link in the email is valid for ${formattedExpiry}`,
+                        description: emailExpiryMessage,
                       }
                     : undefined
                 }
@@ -320,7 +323,7 @@ export const UserOverview = ({ user, onDeleteSuccess }: UserOverviewProps) => {
                     ? {
                         title: isVerified ? 'Magic link sent' : 'Confirmation email sent',
                         description: isVerified
-                          ? `The link in the email is valid for ${formattedExpiry}`
+                          ? emailExpiryMessage
                           : 'The confirmation email has been sent to the user',
                       }
                     : undefined
@@ -345,7 +348,7 @@ export const UserOverview = ({ user, onDeleteSuccess }: UserOverviewProps) => {
                 successAction === 'send_otp'
                   ? {
                       title: 'OTP sent',
-                      description: `The link in the OTP SMS is valid for ${formattedExpiry}`,
+                      description: smsExpiryMessage,
                     }
                   : undefined
               }
@@ -522,7 +525,7 @@ export const RowAction = ({
   }
   success?: {
     title: string
-    description: string
+    description?: string
   }
   className?: string
 }) => {
