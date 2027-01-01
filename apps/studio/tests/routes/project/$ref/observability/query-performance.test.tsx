@@ -21,7 +21,9 @@ test('Refresh updates the metrics above the query list', async () => {
     path: '/platform/pg-meta/:ref/query',
     response: async ({ request }) => {
       const { query } = (await request.json()) as { query: string }
-      return HttpResponse.json(query.includes('reports-query-performance-metrics') ? [metrics] : [])
+      return HttpResponse.json<(typeof metrics)[]>(
+        query.includes('reports-query-performance-metrics') ? [metrics] : []
+      )
     },
   })
 
