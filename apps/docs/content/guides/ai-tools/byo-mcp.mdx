@@ -105,7 +105,6 @@ npx -y @modelcontextprotocol/inspector
 
 ```bash
 supabase link --project-ref <your-project-ref>
-supabase config push
 supabase functions deploy mcp
 ```
 
@@ -319,10 +318,16 @@ Run `/mcp` in Claude Code and authenticate. The same sign-in and consent flow ru
 
 ### Step 4: Deploy
 
-Link your project, push the Auth settings from your config file, and deploy the function:
+Link your project and pull its settings into your config file. `supabase config push` sends the whole file, so skipping the pull resets your project's other Auth settings to local defaults:
 
 ```bash
 supabase link --project-ref <your-project-ref>
+supabase config pull
+```
+
+Set `site_url` to the origin that serves your consent screen, and set `[auth.oauth_server]` as in [Step 1](#step-1-configure-supabase-auth). Then push the settings and deploy the function:
+
+```bash
 supabase config push
 supabase functions deploy mcp
 ```
