@@ -936,3 +936,225 @@ describe('uploadFiles name conflicts', () => {
     )
   })
 })
+
+describe('temp rows', () => {
+  function makeFile(name: string): StorageItem {
+    return {
+      id: name,
+      name,
+      type: STORAGE_ROW_TYPES.FILE,
+      status: STORAGE_ROW_STATUS.READY,
+      metadata: null,
+      isCorrupted: false,
+      created_at: null,
+      updated_at: null,
+      last_accessed_at: null,
+    }
+  }
+
+  function makeColumn(items: StorageItem[]): StorageColumn {
+    return {
+      id: null,
+      name: 'bucket-a',
+      path: '',
+      status: STORAGE_ROW_STATUS.READY,
+      items,
+      cursor: null,
+    }
+  }
+
+  function createStateWithColumns(...columns: StorageItem[][]) {
+    const state = createState(makeBucket('bucket-a'))
+    state.columns = columns.map(makeColumn)
+    return state
+  }
+
+  const names = (state: ReturnType<typeof createState>, columnIndex: number) =>
+    state.columns[columnIndex]?.items.map((item) => item.name)
+
+  describe('addTempRow', () => {
+    const tempRow = {
+      type: STORAGE_ROW_TYPES.FOLDER,
+      name: 'new-folder',
+      status: STORAGE_ROW_STATUS.EDITING,
+      metadata: null,
+    }
+
+    it('appends to the targeted column only', () => {
+      const state = createStateWithColumns([makeFile('a.png')], [makeFile('b.png')])
+      state.addTempRow({ ...tempRow, columnIndex: 0 })
+
+      expect(names(state, 0)).toEqual(['a.png', 'new-folder'])
+      expect(names(state, 1)).toEqual(['b.png'])
+    })
+
+    it('puts the row first when prepending', () => {
+      const state = createStateWithColumns([makeFile('a.png')])
+      state.addTempRow({ ...tempRow, columnIndex: 0, isPrepend: true })
+
+      expect(names(state, 0)).toEqual(['new-folder', 'a.png'])
+    })
+
+    it('adds a row without an id, which is what marks it as not yet on the server', () => {
+      const state = createStateWithColumns([])
+      state.addTempRow({ ...tempRow, columnIndex: 0 })
+
+      expect(state.columns[0]?.items[0]).not.toHaveProperty('id')
+      expect(state.columns[0]?.items[0]).toMatchObject({
+        type: STORAGE_ROW_TYPES.FOLDER,
+        status: STORAGE_ROW_STATUS.EDITING,
+      })
+    })
+  })
+
+  describe('addNewFolderPlaceholder', () => {
+    it('prepends an editing folder row named "Untitled folder"', () => {
+      const state = createStateWithColumns([makeFile('a.png')])
+      state.addNewFolderPlaceholder(0)
+
+      expect(state.columns[0]?.items[0]).toMatchObject({
+        name: 'Untitled folder',
+        type: STORAGE_ROW_TYPES.FOLDER,
+        status: STORAGE_ROW_STATUS.EDITING,
+      })
+      expect(names(state, 0)).toEqual(['Untitled folder', 'a.png'])
+    })
+
+    it('targets the deepest column for index -1', () => {
+      const state = createStateWithColumns([makeFile('a.png')], [makeFile('b.png')])
+      state.addNewFolderPlaceholder(-1)
+
+      expect(names(state, 0)).toEqual(['a.png'])
+      expect(names(state, 1)).toEqual(['Untitled folder', 'b.png'])
+    })
+  })
+
+  describe('removeTempRows', () => {
+    it('drops rows without an id from the targeted column and keeps saved rows', () => {
+      const state = createStateWithColumns([makeFile('a.png')], [makeFile('b.png')])
+      state.addTempRow({
+        type: STORAGE_ROW_TYPES.FOLDER,
+        name: 'draft-0',
+        status: STORAGE_ROW_STATUS.EDITING,
+        columnIndex: 0,
+        metadata: null,
+      })
+      state.addTempRow({
+        type: STORAGE_ROW_TYPES.FILE,
+        name: 'draft-1',
+        status: STORAGE_ROW_STATUS.LOADING,
+        columnIndex: 1,
+        metadata: null,
+      })
+      state.removeTempRows(0)
+
+      expect(names(state, 0)).toEqual(['a.png'])
+      expect(names(state, 1)).toEqual(['b.png', 'draft-1'])
+    })
+
+    it('keeps a row whose id is null, since that is a folder that was just created', () => {
+      const state = createStateWithColumns([])
+      state.addNewFolderPlaceholder(0)
+      state.updateFolderAfterEdit({ folderName: 'docs', columnIndex: 0 })
+      state.removeTempRows(0)
+
+      expect(names(state, 0)).toEqual(['docs'])
+    })
+  })
+
+  describe('updateRowStatus', () => {
+    it('changes the status of the row with that name in the targeted column', () => {
+      const state = createStateWithColumns(
+        [makeFile('a.png'), makeFile('b.png')],
+        [makeFile('a.png')]
+      )
+      state.updateRowStatus({ name: 'a.png', status: STORAGE_ROW_STATUS.LOADING, columnIndex: 0 })
+
+      expect(state.columns[0]?.items.map((item) => item.status)).toEqual([
+        STORAGE_ROW_STATUS.LOADING,
+        STORAGE_ROW_STATUS.READY,
+      ])
+      expect(state.columns[1]?.items[0]?.status).toBe(STORAGE_ROW_STATUS.READY)
+    })
+
+    it('renames the row when given an updatedName', () => {
+      const state = createStateWithColumns([makeFile('a.png')])
+      state.updateRowStatus({
+        name: 'a.png',
+        status: STORAGE_ROW_STATUS.READY,
+        columnIndex: 0,
+        updatedName: 'renamed.png',
+      })
+
+      expect(names(state, 0)).toEqual(['renamed.png'])
+    })
+
+    it('keeps the name when updatedName is empty', () => {
+      const state = createStateWithColumns([makeFile('a.png')])
+      state.updateRowStatus({
+        name: 'a.png',
+        status: STORAGE_ROW_STATUS.LOADING,
+        columnIndex: 0,
+        updatedName: '',
+      })
+
+      expect(names(state, 0)).toEqual(['a.png'])
+    })
+
+    it('targets the deepest column when no column index is given', () => {
+      const state = createStateWithColumns([makeFile('a.png')], [makeFile('a.png')])
+      state.updateRowStatus({ name: 'a.png', status: STORAGE_ROW_STATUS.LOADING })
+
+      expect(state.columns[0]?.items[0]?.status).toBe(STORAGE_ROW_STATUS.READY)
+      expect(state.columns[1]?.items[0]?.status).toBe(STORAGE_ROW_STATUS.LOADING)
+    })
+  })
+
+  describe('updateFolderAfterEdit', () => {
+    it('turns the editing row into a saved folder and leaves other rows alone', () => {
+      const state = createStateWithColumns([makeFile('a.png')])
+      state.addNewFolderPlaceholder(0)
+      state.updateFolderAfterEdit({ folderName: 'docs', columnIndex: 0 })
+
+      const [folder, file] = state.columns[0]!.items
+      expect(folder).toMatchObject({
+        name: 'docs',
+        type: STORAGE_ROW_TYPES.FOLDER,
+        status: STORAGE_ROW_STATUS.READY,
+        id: null,
+        metadata: null,
+      })
+      expect(folder?.created_at).toEqual(expect.any(String))
+      expect(folder?.updated_at).toBe(folder?.created_at)
+      expect(file).toEqual(makeFile('a.png'))
+    })
+
+    it('applies the status it is given', () => {
+      const state = createStateWithColumns([])
+      state.addNewFolderPlaceholder(0)
+      state.updateFolderAfterEdit({
+        folderName: 'docs',
+        columnIndex: 0,
+        status: STORAGE_ROW_STATUS.LOADING,
+      })
+
+      expect(state.columns[0]?.items[0]?.status).toBe(STORAGE_ROW_STATUS.LOADING)
+    })
+
+    it('targets the deepest column when no column index is given', () => {
+      const state = createStateWithColumns([], [])
+      state.addNewFolderPlaceholder(0)
+      state.addNewFolderPlaceholder(1)
+      state.updateFolderAfterEdit({ folderName: 'docs' })
+
+      expect(state.columns[0]?.items[0]).toMatchObject({
+        name: 'Untitled folder',
+        status: STORAGE_ROW_STATUS.EDITING,
+      })
+      expect(state.columns[1]?.items[0]).toMatchObject({
+        name: 'docs',
+        status: STORAGE_ROW_STATUS.READY,
+      })
+    })
+  })
+})
