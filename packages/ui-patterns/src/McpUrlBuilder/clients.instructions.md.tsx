@@ -50,7 +50,44 @@ export const calloutVariant = (data: unknown): McpCalloutVariant | undefined =>
 
 const GEMINI_EXTENSION_URL = 'https://github.com/supabase-community/gemini-extension'
 
+const AGENT_FOUNDATION_YAML = `schema_version: "2"
+kind: mcp_server
+id: mcp-supabase
+name: Supabase
+transport:
+  url: https://mcp.supabase.com/mcp?project_ref=YOUR_PROJECT_REF&read_only=true&features=database,docs
+  oauth:
+    registration: dcr`
+
 export const MCP_CLIENT_INSTRUCTIONS: Record<string, McpClientInstructions> = {
+  'agent-foundation': {
+    primary: ({ isPlatform }) => (
+      <>
+        {!isPlatform && (
+          <paragraph>The following steps use the hosted Supabase MCP server.</paragraph>
+        )}
+        <paragraph>
+          In the Service Console, open <strong>Connections → New connection</strong> and select the{' '}
+          <strong>Supabase</strong> preset. Set its URL to the project-scoped endpoint and complete
+          the browser OAuth flow.
+        </paragraph>
+        <paragraph>
+          For Harness UI, save this YAML as <inlineCode value="mcp/supabase.yaml" /> alongside{' '}
+          <inlineCode value="a13n-harness-ui.yaml" />. Replace{' '}
+          <inlineCode value="YOUR_PROJECT_REF" /> with your project reference. If you configured
+          different options for the hosted server, use the builder's server URL for{' '}
+          <inlineCode value="transport.url" />.
+        </paragraph>
+        <code lang="yaml" value={AGENT_FOUNDATION_YAML} />
+        <paragraph>
+          In Harness UI, open <strong>Settings → Connections → MCP servers</strong>, select{' '}
+          <strong>Supabase</strong>, and click <strong>Connect</strong> to authorize access. See the{' '}
+          <link url="https://a13n.dev/integrations/supabase/">Agent Foundation Supabase setup</link>{' '}
+          for more details.
+        </paragraph>
+      </>
+    ),
+  },
   'claude-code': {
     primary: ({ url }) => (
       <>
