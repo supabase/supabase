@@ -24,14 +24,10 @@ import { Input } from 'ui-patterns/DataInputs/Input'
 import { FormItemLayout } from 'ui-patterns/form/FormItemLayout/FormItemLayout'
 import z from 'zod'
 
+import { parseEnvText, type SecretPair } from './AddNewSecretForm.utils'
 import { DuplicateSecretWarningModal } from './DuplicateSecretWarningModal'
 import { useSecretsCreateMutation } from '@/data/secrets/secrets-create-mutation'
 import { useSecretsQuery } from '@/data/secrets/secrets-query'
-
-type SecretPair = {
-  name: string
-  value: string
-}
 
 const FormSchema = z.object({
   secrets: z.array(
@@ -49,13 +45,6 @@ const FormSchema = z.object({
 
 const defaultValues = {
   secrets: [{ name: '', value: '' }],
-}
-
-const removeWrappingQuotes = (str: string): string => {
-  if ((str.startsWith('"') && str.endsWith('"')) || (str.startsWith("'") && str.endsWith("'"))) {
-    return str.slice(1, -1)
-  }
-  return str
 }
 
 export const AddNewSecretForm = () => {
@@ -83,23 +72,25 @@ export const AddNewSecretForm = () => {
     const text = e.clipboardData?.getData('text')
     if (!text) return
 
-    // If text doesn't contain '=' and is being pasted into a specific field, handle as single value
-    if (!text.includes('=')) {
+    const pasteIntoField = () => {
       const inputName = (e.target as HTMLInputElement).name
-      if (inputName?.includes('secrets')) {
-        const [_, indexStr, field] = inputName.match(/secrets\.(\d+)\.(\w+)/) || []
-        if (indexStr && field) {
-          const index = parseInt(indexStr)
-          form.setValue(
-            `secrets.${index}.${field}` as `secrets.${number}.name` | `secrets.${number}.value`,
-            text.trim()
-          )
-          return
-        }
-      }
+      if (!inputName?.includes('secrets')) return false
+      const [_, indexStr, field] = inputName.match(/secrets\.(\d+)\.(\w+)/) || []
+      if (!indexStr || !field) return false
+      const index = parseInt(indexStr)
+      form.setValue(
+        `secrets.${index}.${field}` as `secrets.${number}.name` | `secrets.${number}.value`,
+        text.trim(),
+        // The native paste is prevented, so this update must clear a stale error itself
+        { shouldValidate: true }
+      )
+      return true
     }
 
-    const pairs: Array<SecretPair> = []
+    // If text doesn't contain '=' and is being pasted into a specific field, handle as single value
+    if (!text.includes('=') && pasteIntoField()) return
+
+    let pairs: Array<SecretPair> = []
 
     try {
       const jsonData = JSON.parse(text)
@@ -107,18 +98,7 @@ export const AddNewSecretForm = () => {
         pairs.push({ name: key, value: String(value) })
       })
     } catch {
-      // Try KEY=VALUE format (multiple lines)
-      const lines = text.split(/\n/)
-      lines.forEach((line) => {
-        const [key, ...valueParts] = line.split('=')
-        if (key && valueParts.length) {
-          const valueStr = valueParts.join('=').trim()
-          pairs.push({
-            name: key.trim(),
-            value: removeWrappingQuotes(valueStr),
-          })
-        }
-      })
+      pairs = parseEnvText(text)
     }
 
     if (pairs.length) {
@@ -126,6 +106,9 @@ export const AddNewSecretForm = () => {
       // Filter out any empty pairs before combining
       const nonEmptySecrets = currentSecrets.filter((secret) => secret.name || secret.value)
       form.setValue('secrets', [...nonEmptySecrets, ...pairs])
+    } else {
+      // The default paste was prevented, so text that holds no pair must still land in the field
+      pasteIntoField()
     }
   }
 
