@@ -14,7 +14,7 @@ import '@xyflow/react/dist/style.css'
 import type { SupabasePersistenceOptions } from '@supabase-labs/y-supabase'
 
 import { RealtimeFlowOverlay } from './realtime-flow-overlay'
-import { useRealtimeFlow } from '../hooks/use-realtime-flow'
+import { useRealtimeFlow } from '@/registry/default/blocks/realtime-flow/hooks/use-realtime-flow'
 
 type RealtimeFlowProps = {
   channel: string
