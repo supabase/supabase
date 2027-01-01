@@ -124,6 +124,8 @@ ask_url() {
 OS_FAMILY=""
 OS_ID=""
 OS_CODENAME=""
+OS_UBUNTU_CODENAME=""
+OS_DEBIAN_CODENAME=""
 
 detect_os() {
     [ -f /etc/os-release ] || die "Cannot detect OS: /etc/os-release missing. Linux only."
@@ -131,6 +133,8 @@ detect_os() {
     . /etc/os-release
     OS_ID="$ID"
     OS_CODENAME="${VERSION_CODENAME:-}"
+    OS_UBUNTU_CODENAME="${UBUNTU_CODENAME:-}"
+    OS_DEBIAN_CODENAME="${DEBIAN_CODENAME:-}"
     case "$ID" in
         ubuntu|debian) OS_FAMILY="debian" ;;
         centos|rhel|fedora|rocky|almalinux|ol|amzn) OS_FAMILY="rhel" ;;
@@ -185,12 +189,29 @@ install_docker() {
 
     log "Installing Docker Engine and Compose plugin"
     if [ "$OS_FAMILY" = "debian" ]; then
+        # Docker only has packages for these distributions; derivatives use the
+        # ones of the release they are based on.
+        repo_distro="$OS_ID"
+        codename="${OS_CODENAME:-$(lsb_release -cs 2>/dev/null || echo stable)}"
+        case "$OS_ID" in
+            ubuntu|debian|raspbian) ;;
+            *)
+                if [ -n "$OS_UBUNTU_CODENAME" ]; then
+                    repo_distro="ubuntu"
+                    codename="$OS_UBUNTU_CODENAME"
+                elif [ -n "$OS_DEBIAN_CODENAME" ]; then
+                    repo_distro="debian"
+                    codename="$OS_DEBIAN_CODENAME"
+                else
+                    die "Docker has no packages for $OS_ID. Install Docker Engine and the Compose plugin manually, then run this script again."
+                fi
+                ;;
+        esac
         $SUDO install -m 0755 -d /etc/apt/keyrings
-        curl -fsSL "https://download.docker.com/linux/${OS_ID}/gpg" \
+        curl -fsSL "https://download.docker.com/linux/${repo_distro}/gpg" \
             | $SUDO gpg --dearmor --yes -o /etc/apt/keyrings/docker.gpg
         $SUDO chmod a+r /etc/apt/keyrings/docker.gpg
-        codename="${OS_CODENAME:-$(lsb_release -cs 2>/dev/null || echo stable)}"
-        echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.gpg] https://download.docker.com/linux/${OS_ID} ${codename} stable" \
+        echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.gpg] https://download.docker.com/linux/${repo_distro} ${codename} stable" \
             | $SUDO tee /etc/apt/sources.list.d/docker.list >/dev/null
         $SUDO apt-get update -y
         pkg_install docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
