@@ -12,7 +12,7 @@ import { organizationKeys } from '@/data/organizations/keys'
 import { useOrganizationCustomerProfileQuery } from '@/data/organizations/organization-customer-profile-query'
 import { useOrganizationCustomerProfileUpdateMutation } from '@/data/organizations/organization-customer-profile-update-mutation'
 import { useOrganizationPaymentMethodMarkAsDefaultMutation } from '@/data/organizations/organization-payment-method-default-mutation'
-import { useOrganizationTaxIdQuery } from '@/data/organizations/organization-tax-id-query'
+import { useOrganizationTaxIdsQuery } from '@/data/organizations/organization-tax-ids-query'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 
 interface AddPaymentMethodFormProps {
@@ -46,7 +46,7 @@ const AddPaymentMethodForm = ({ onCancel, onConfirm }: AddPaymentMethodFormProps
     data: taxIds,
     isPending: isCustomerTaxIdLoading,
     isError: isTaxIdError,
-  } = useOrganizationTaxIdQuery({
+  } = useOrganizationTaxIdsQuery({
     slug: selectedOrganization?.slug,
   })
 

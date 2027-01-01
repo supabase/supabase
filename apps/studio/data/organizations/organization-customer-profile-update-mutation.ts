@@ -113,7 +113,7 @@ export const useOrganizationCustomerProfileUpdateMutation = ({
       )
 
       if (tax_ids !== undefined) {
-        queryClient.setQueryData(organizationKeys.taxId(slug), tax_ids)
+        queryClient.setQueryData(organizationKeys.taxIds(slug), tax_ids)
       }
 
       if (indirect_tax_registration_declaration !== undefined) {
@@ -134,7 +134,7 @@ export const useOrganizationCustomerProfileUpdateMutation = ({
         })
         if (tax_ids !== undefined) {
           queryClient.invalidateQueries({
-            queryKey: organizationKeys.taxId(slug),
+            queryKey: organizationKeys.taxIds(slug),
           })
         }
       }, 3000)

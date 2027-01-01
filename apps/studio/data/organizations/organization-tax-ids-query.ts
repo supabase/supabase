@@ -6,12 +6,12 @@ import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useChe
 import type { StudioError } from '@/lib/errors/studio-errors'
 import type { UseCustomQueryOptions } from '@/types'
 
-export type OrganizationTaxIdVariables = {
+export type OrganizationTaxIdsVariables = {
   slug?: string
 }
 
-export async function getOrganizationTaxId(
-  { slug }: OrganizationTaxIdVariables,
+export async function getOrganizationTaxIds(
+  { slug }: OrganizationTaxIdsVariables,
   signal?: AbortSignal
 ) {
   if (!slug) throw new Error('slug is required')
@@ -25,23 +25,23 @@ export async function getOrganizationTaxId(
   return data.tax_ids
 }
 
-export type OrganizationTaxIdData = Awaited<ReturnType<typeof getOrganizationTaxId>>
-export type OrganizationTaxIdError = StudioError
+export type OrganizationTaxIdsData = Awaited<ReturnType<typeof getOrganizationTaxIds>>
+export type OrganizationTaxIdsError = StudioError
 
-export const useOrganizationTaxIdQuery = <TData = OrganizationTaxIdData>(
-  { slug }: OrganizationTaxIdVariables,
+export const useOrganizationTaxIdsQuery = <TData = OrganizationTaxIdsData>(
+  { slug }: OrganizationTaxIdsVariables,
   {
     enabled = true,
     ...options
-  }: UseCustomQueryOptions<OrganizationTaxIdData, OrganizationTaxIdError, TData> = {}
+  }: UseCustomQueryOptions<OrganizationTaxIdsData, OrganizationTaxIdsError, TData> = {}
 ) => {
   const { can: canReadSubscriptions } = useAsyncCheckPermissionsV2(
     FGA_PERMISSIONS.ORGANIZATION.BILLING_READ
   )
 
-  return useQuery<OrganizationTaxIdData, OrganizationTaxIdError, TData>({
-    queryKey: organizationKeys.taxId(slug),
-    queryFn: ({ signal }) => getOrganizationTaxId({ slug }, signal),
+  return useQuery<OrganizationTaxIdsData, OrganizationTaxIdsError, TData>({
+    queryKey: organizationKeys.taxIds(slug),
+    queryFn: ({ signal }) => getOrganizationTaxIds({ slug }, signal),
     enabled: enabled && typeof slug !== 'undefined' && canReadSubscriptions,
     ...options,
   })

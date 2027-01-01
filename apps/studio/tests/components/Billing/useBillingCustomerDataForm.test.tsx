@@ -599,7 +599,7 @@ describe('useBillingCustomerDataForm', () => {
         { shouldDirty: true }
       )
     })
-    expect(await submitHook(result.current.handleSubmit)).toEqual({ status: 'invalid_tax_ids' })
+    expect(await submitHook(result.current.handleSubmit)).toEqual({ status: 'error' })
     expect(onCustomerDataChange).not.toHaveBeenCalled()
     expect(result.current.form.getFieldState('taxIds.1.value').invalid).toBe(true)
 

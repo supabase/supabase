@@ -45,6 +45,11 @@ export const sanitizeTaxIdValue = (taxId: { name: string; value: string }) => {
   return taxId.value
 }
 
+/**
+ * Trims each tax ID value and adds any missing VAT prefix before submission.
+ * The billing country helps identify the correct prefix when multiple countries
+ * share a tax ID type, such as eu_vat.
+ */
 export function normalizeTaxIds(taxIds: readonly CustomerTaxId[], billingCountry: string) {
   return taxIds.map((taxId) => {
     const option = resolveStoredTaxId(taxId.type, taxId.country, billingCountry)

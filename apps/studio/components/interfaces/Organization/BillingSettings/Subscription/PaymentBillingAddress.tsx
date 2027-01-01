@@ -34,7 +34,7 @@ import {
 import { organizationKeys } from '@/data/organizations/keys'
 import type { OrganizationCustomerProfileData } from '@/data/organizations/organization-customer-profile-query'
 import { useOrganizationCustomerProfileUpdateMutation } from '@/data/organizations/organization-customer-profile-update-mutation'
-import type { OrganizationTaxIdData } from '@/data/organizations/organization-tax-id-query'
+import type { OrganizationTaxIdsData } from '@/data/organizations/organization-tax-ids-query'
 import type { BillingDetails, CustomerAddress, CustomerTaxId } from '@/data/organizations/types'
 import { STRIPE_PUBLIC_KEY } from '@/lib/constants'
 
@@ -107,7 +107,7 @@ const BillingAddressEditForm = ({
       }
 
       const result = await handleSubmit()
-      if (result.status === 'error') toast.error(result.message)
+      if (result.status === 'error' && result.message) toast.error(result.message)
     } catch {
       // A failed save is reported by `onSave`.
     } finally {
@@ -196,15 +196,15 @@ export const PaymentBillingAddress = ({
 
   const saveBillingAddress = async (data: BillingAddressPayload) => {
     const profileKey = organizationKeys.customerProfile(slug)
-    const taxIdKey = organizationKeys.taxId(slug)
+    const taxIdsKey = organizationKeys.taxIds(slug)
 
     // A refetch already in flight would land with the old address and overwrite the edit.
     await Promise.all([
       queryClient.cancelQueries({ queryKey: profileKey }),
-      queryClient.cancelQueries({ queryKey: taxIdKey }),
+      queryClient.cancelQueries({ queryKey: taxIdsKey }),
     ])
     const previousProfile = queryClient.getQueryData<OrganizationCustomerProfileData>(profileKey)
-    const previousTaxIds = queryClient.getQueryData<OrganizationTaxIdData>(taxIdKey) ?? taxIds
+    const previousTaxIds = queryClient.getQueryData<OrganizationTaxIdsData>(taxIdsKey) ?? taxIds
     if (!previousTaxIds) return
 
     queryClient.setQueryData<OrganizationCustomerProfileData>(profileKey, (previous) =>
@@ -216,7 +216,7 @@ export const PaymentBillingAddress = ({
           }
         : previous
     )
-    queryClient.setQueryData<OrganizationTaxIdData>(taxIdKey, data.tax_ids)
+    queryClient.setQueryData<OrganizationTaxIdsData>(taxIdsKey, data.tax_ids)
 
     setFailedEdit(null)
     setIsEditing(false)
@@ -234,7 +234,7 @@ export const PaymentBillingAddress = ({
       queryClient.invalidateQueries({ queryKey: organizationKeys.list() })
     } catch (error) {
       queryClient.setQueryData(profileKey, previousProfile)
-      queryClient.setQueryData(taxIdKey, previousTaxIds)
+      queryClient.setQueryData(taxIdsKey, previousTaxIds)
       onChange?.({
         address: previousProfile?.address ?? address,
         tax_ids: previousTaxIds,

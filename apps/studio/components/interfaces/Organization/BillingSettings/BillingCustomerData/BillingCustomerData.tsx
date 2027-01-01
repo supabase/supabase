@@ -30,7 +30,7 @@ import { organizationKeys } from '@/data/organizations/keys'
 import { isPartnerBillingOrganization } from '@/data/organizations/managed-by-utils'
 import { useOrganizationCustomerProfileQuery } from '@/data/organizations/organization-customer-profile-query'
 import { useOrganizationCustomerProfileUpdateMutation } from '@/data/organizations/organization-customer-profile-update-mutation'
-import { useOrganizationTaxIdQuery } from '@/data/organizations/organization-tax-id-query'
+import { useOrganizationTaxIdsQuery } from '@/data/organizations/organization-tax-ids-query'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { STRIPE_PUBLIC_KEY } from '@/lib/constants'
@@ -69,7 +69,7 @@ export const BillingCustomerData = () => {
     error: errorLoadingTaxId,
     isPending: isLoadingTaxId,
     isSuccess: loadedTaxId,
-  } = useOrganizationTaxIdQuery({ slug }, { enabled: inView })
+  } = useOrganizationTaxIdsQuery({ slug }, { enabled: inView })
 
   const { mutateAsync: updateCustomerProfile } = useOrganizationCustomerProfileUpdateMutation({
     onError: () => {},
@@ -143,7 +143,7 @@ export const BillingCustomerData = () => {
         applyAddressElementValue(addressResult)
       }
       const result = await handleSubmit()
-      if (result.status === 'error') toast.error(result.message)
+      if (result.status === 'error' && result.message) toast.error(result.message)
       if (result.status === 'success') {
         markCurrentValuesAsSaved(
           result.submittedState.addressValue,

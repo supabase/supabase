@@ -39,7 +39,7 @@ import { useOrganizationCustomerProfileQuery } from '@/data/organizations/organi
 import { useOrganizationCustomerProfileUpdateMutation } from '@/data/organizations/organization-customer-profile-update-mutation'
 import { useOrganizationPaymentMethodSetupIntent } from '@/data/organizations/organization-payment-method-setup-intent-mutation'
 import { useOrganizationPaymentMethodsQuery } from '@/data/organizations/organization-payment-methods-query'
-import { useOrganizationTaxIdQuery } from '@/data/organizations/organization-tax-id-query'
+import { useOrganizationTaxIdsQuery } from '@/data/organizations/organization-tax-ids-query'
 import type { BillingDetails } from '@/data/organizations/types'
 import { SetupIntentResponse } from '@/data/stripe/setup-intent-mutation'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
@@ -120,7 +120,7 @@ const PaymentMethodSelection = forwardRef(function PaymentMethodSelection(
     isPending: isCustomerTaxIdLoading,
     isError: isTaxIdError,
     refetch: refetchTaxId,
-  } = useOrganizationTaxIdQuery({ slug })
+  } = useOrganizationTaxIdsQuery({ slug })
   const { mutateAsync: updateCustomerProfile } = useOrganizationCustomerProfileUpdateMutation({
     onError: () => {},
   })

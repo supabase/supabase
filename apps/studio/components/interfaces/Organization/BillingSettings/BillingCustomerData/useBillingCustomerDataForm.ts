@@ -32,15 +32,8 @@ type SubmittedBillingFormState = {
 }
 
 type BillingFormSubmitResult =
-  | { status: 'invalid_tax_ids' }
-  | {
-      status: 'error'
-      message: string
-    }
-  | {
-      status: 'success'
-      submittedState: SubmittedBillingFormState
-    }
+  | { status: 'error'; message?: string }
+  | { status: 'success'; submittedState: SubmittedBillingFormState }
 
 export function useBillingCustomerDataForm({
   customerProfile,
@@ -152,7 +145,8 @@ export function useBillingCustomerDataForm({
       return { status: 'error', message: 'Please enter a valid billing address.' }
     }
 
-    let result: BillingFormSubmitResult = { status: 'invalid_tax_ids' }
+    // React Hook Form displays tax ID errors inline, so they don't need a toast message.
+    let result: BillingFormSubmitResult = { status: 'error' }
     await form.handleSubmit(async (taxIdValues) => {
       await onCustomerDataChange({
         address: {
