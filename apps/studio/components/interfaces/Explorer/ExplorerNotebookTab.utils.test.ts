@@ -44,6 +44,68 @@ describe('isMutatingSql', () => {
     expect(isMutatingSql('-- delete this table later\nselect 1')).toBe(false)
     expect(isMutatingSql('/* create table foo */\nselect 1')).toBe(false)
   })
+
+  it.each([
+    'with stale as (select id from orders) delete from orders where id in (select id from stale)',
+    'with archived as (delete from orders returning *) insert into orders_archive select * from archived',
+    'WITH new_rows AS (SELECT 1 AS id) UPDATE orders SET status = 1 FROM new_rows',
+    'explain analyze delete from orders',
+    'explain (analyze, buffers) update orders set status = 1',
+    'do $$ begin delete from orders; end $$',
+    'call archive_orders()',
+    `with t as (select 1 as "it's") delete from orders where status = 'old'`,
+    "with t as (select '--') delete from orders",
+    "with t as (select 'x;y') delete from orders",
+    "with t as (select E'it\\'s') delete from orders",
+    'explain (analyze true) delete from orders',
+    'explain (buffers, analyze) update orders set status = 1',
+    "select 'x;y'; delete from orders",
+    'explain(analyze) delete from orders',
+    'select 1 as é$$; delete from orders',
+    'with t as (select $é$--$é$) delete from orders',
+    'select 1; -- comment\rdelete from orders',
+    "select E'a'\n'\\'';\ndelete from orders",
+    'select * into new_orders from orders',
+    'with recent as (select 1) select * into recent_orders from recent',
+    'refresh materialized view order_totals',
+    'select 1 as as into new_orders',
+    'with t as (select 1) select 1 as as into new_orders from t',
+    'explain analyze create table orders_copy as select * from orders',
+    'explain (analyze) create materialized view order_totals as select count(*) from orders',
+    "select E'a' -- note\n'x\\'y'; delete from orders",
+  ])('returns true for a statement that writes data: %s', (sql) => {
+    expect(isMutatingSql(sql)).toBe(true)
+  })
+
+  it.each([
+    'with recent as (select * from orders) select * from recent',
+    "with labels as (select 'delete' as action) select * from labels",
+    'with locked as (select * from orders for update) select * from locked',
+    'with locked as (select * from orders for no key update) select * from locked',
+    'explain delete from orders',
+    'explain analyze select * from orders',
+    'with t as (select $$delete$$ as v) select * from t',
+    'with t as (select $note$delete; drop table orders$note$ as v) select * from t',
+    "select 'it''s; delete from orders'",
+    "select E'it\\'s; delete from orders'",
+    "select '--'; select 1",
+    'select 1 /* outer /* inner */ delete from orders */',
+    'explain (analyze false) delete from orders',
+    'explain (analyze off, buffers) update orders set status = 1',
+    'select $1::int',
+    'explain(analyze false) delete from orders',
+    'copy orders to stdout',
+    'select 1 as into',
+    'with t as (select 1 as into) select * from t',
+    'select x$as as into from (select 1 as x$as) t',
+    'with t as (select 1 as x$as) select x$as as into from t',
+    'with t as (select 1 as create) select * from t',
+    'explain analyze select 1 as create',
+    'explain (analyze f) delete from orders',
+    'explain (analyze of) delete from orders',
+  ])('returns false for a read-only statement: %s', (sql) => {
+    expect(isMutatingSql(sql)).toBe(false)
+  })
 })
 
 describe('findMutatingQueryCells', () => {
