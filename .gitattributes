@@ -1,0 +1,15 @@
+# Store and check out text files with LF on every platform. Git for Windows defaults
+# to core.autocrlf=true, which checks out CRLF and makes `pnpm format:check` fail
+# against oxfmt's endOfLine: "lf".
+* text=auto eol=lf
+
+# Stored with CRLF and uploaded byte-for-byte by table-editor.spec.ts.
+e2e/studio/features/files/table-editor-import-file.csv -text
+
+# Stored with CRLF; keep the existing bytes instead of rewriting them here.
+apps/docs/public/img/icons/facebook-icon.svg -text
+apps/studio/public/img/icons/facebook-icon.svg -text
+packages/ui/src/static/icons/facebook-icon.svg -text
+
+# Batch scripts keep CRLF line endings.
+*.bat text eol=crlf
