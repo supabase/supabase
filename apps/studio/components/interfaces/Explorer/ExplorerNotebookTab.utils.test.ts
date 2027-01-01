@@ -44,6 +44,29 @@ describe('isMutatingSql', () => {
     expect(isMutatingSql('-- delete this table later\nselect 1')).toBe(false)
     expect(isMutatingSql('/* create table foo */\nselect 1')).toBe(false)
   })
+
+  it.each([
+    [
+      'a data-modifying CTE in the main statement',
+      "with stale as (select id from orders) delete from orders where id in (select id from stale)",
+    ],
+    [
+      'a data-modifying CTE inside the WITH clause',
+      'with removed as (delete from orders returning id) select count(*) from removed',
+    ],
+    ['EXPLAIN ANALYZE', 'explain analyze delete from orders'],
+    ['EXPLAIN with the ANALYZE option', 'explain (analyze, buffers) update orders set status = 1'],
+    ['a DO block', 'do $$ begin delete from orders; end $$'],
+    ['CALL', 'call cleanup_orders()'],
+  ])('returns true for %s', (_name, sql) => {
+    expect(isMutatingSql(sql)).toBe(true)
+  })
+
+  it('returns false for read-only CTEs and plain EXPLAIN', () => {
+    expect(isMutatingSql('with recent as (select * from orders) select * from recent')).toBe(false)
+    expect(isMutatingSql("with x as (select 'delete' as action) select * from x")).toBe(false)
+    expect(isMutatingSql('explain delete from orders')).toBe(false)
+  })
 })
 
 describe('findMutatingQueryCells', () => {

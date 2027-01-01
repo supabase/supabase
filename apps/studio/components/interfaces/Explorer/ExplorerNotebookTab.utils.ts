@@ -8,7 +8,11 @@ import { removeCommentsFromSql } from '@/lib/helpers'
 import { getCodeFence } from '@/lib/markdown'
 
 const MUTATING_STATEMENT_REGEX =
-  /^\s*(insert|update|delete|create|alter|drop|truncate|grant|revoke|merge)\b/i
+  /^\s*(insert|update|delete|create|alter|drop|truncate|grant|revoke|merge|do|call)\b/i
+
+// A statement starting with WITH can write through a data-modifying CTE or after
+// its CTEs (e.g. `WITH stale AS (...) DELETE FROM orders ...`).
+const MUTATING_IN_WITH_REGEX = /\b(insert|update|delete|merge)\b/i
 
 export type QueryCellSummary = { id: string; title: string }
 
@@ -62,7 +66,47 @@ export function findQueryCellsMatchingSql<T extends SqlMatchers>({
  */
 export function isMutatingSql(sql: string): boolean {
   const cleanedSql = removeCommentsFromSql(sql)
-  return cleanedSql.split(';').some((statement) => MUTATING_STATEMENT_REGEX.test(statement))
+  return cleanedSql.split(';').some(isMutatingStatement)
+}
+
+/**
+ * Returns the statement executed by `EXPLAIN`, or null when the statement is not an
+ * `EXPLAIN` or does not use `ANALYZE` (plain `EXPLAIN` only plans and does not run anything).
+ */
+function unwrapExplainAnalyze(statement: string): string | null {
+  const explain = /^\s*explain\s+/i.exec(statement)
+  if (!explain) return null
+  const rest = statement.slice(explain[0].length)
+
+  const options = /^\(([^)]*)\)\s*/.exec(rest)
+  if (options) {
+    return /\banaly[sz]e\b/i.test(options[1]) ? rest.slice(options[0].length) : null
+  }
+
+  // Legacy form: EXPLAIN [ANALYZE] [VERBOSE] statement
+  let remaining = rest
+  let executes = false
+  for (;;) {
+    const modifier = /^(analy[sz]e|verbose)\b\s*/i.exec(remaining)
+    if (!modifier) break
+    if (modifier[1].toLowerCase().startsWith('analy')) executes = true
+    remaining = remaining.slice(modifier[0].length)
+  }
+  return executes ? remaining : null
+}
+
+function isMutatingStatement(statement: string): boolean {
+  if (MUTATING_STATEMENT_REGEX.test(statement)) return true
+
+  const explained = unwrapExplainAnalyze(statement)
+  if (explained !== null) return isMutatingStatement(explained)
+
+  if (/^\s*with\b/i.test(statement)) {
+    // Strip single-quoted literals so a value like 'delete' does not count as a write.
+    return MUTATING_IN_WITH_REGEX.test(statement.replace(/'(?:[^']|'')*'/g, "''"))
+  }
+
+  return false
 }
 
 /**
