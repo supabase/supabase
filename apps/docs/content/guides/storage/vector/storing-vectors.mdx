@@ -69,6 +69,7 @@ if (error) {
 <TabPanel id="python" label="Python">
 
 ```python
+from storage3.types import VectorObject
 from supabase import create_client
 
 supabase = create_client('https://your-project-id.supabase.co', 'your-service-key')
@@ -79,22 +80,22 @@ index = bucket.index('documents-openai')
 
 # Insert vectors
 index.put([
-    {
-        'key': 'doc-1',
-        'data': {'float32': [0.1, 0.2, 0.3]},  # ... rest of embedding
-        'metadata': {
+    VectorObject(
+        key='doc-1',
+        data={'float32': [0.1, 0.2, 0.3]},  # ... rest of embedding
+        metadata={
             'title': 'Getting Started with Vector Buckets',
             'source': 'documentation',
         },
-    },
-    {
-        'key': 'doc-2',
-        'data': {'float32': [0.4, 0.5, 0.6]},  # ... rest of embedding
-        'metadata': {
+    ),
+    VectorObject(
+        key='doc-2',
+        data={'float32': [0.4, 0.5, 0.6]},  # ... rest of embedding
+        metadata={
             'title': 'Advanced Vector Search',
             'source': 'blog',
         },
-    },
+    ),
 ])
 
 print('✓ Vectors stored successfully')
@@ -201,9 +202,12 @@ for (let i = 0; i < vectors.length; i += 500) {
 <TabPanel id="python" label="Python">
 
 ```python
-from supabase import create_client
-from openai import OpenAI
+import os
 from datetime import datetime
+
+from openai import OpenAI
+from storage3.types import VectorObject
+from supabase import create_client
 
 supabase = create_client('https://your-project-id.supabase.co', 'your-service-key')
 openai = OpenAI(api_key=os.environ.get('OPENAI_API_KEY'))
@@ -224,15 +228,15 @@ embeddings_response = openai.embeddings.create(
 # Prepare vectors for storage
 vectors = []
 for doc, embedding_data in zip(documents, embeddings_response.data):
-    vectors.append({
-        'key': doc['id'],
-        'data': {'float32': embedding_data.embedding},
-        'metadata': {
+    vectors.append(VectorObject(
+        key=doc['id'],
+        data={'float32': embedding_data.embedding},
+        metadata={
             'title': doc['title'],
             'source': 'knowledge_base',
             'created_at': datetime.now().isoformat(),
         },
-    })
+    ))
 
 # Store vectors in batches (max 500 per request)
 bucket = supabase.storage.vectors().from_('embeddings')
@@ -318,14 +322,14 @@ index = bucket.index('documents-openai')
 
 # Update a vector (same key)
 index.put([
-    {
-        'key': 'doc-1',
-        'data': {'float32': [0.15, 0.25, 0.35]},  # ... updated embedding
-        'metadata': {
+    VectorObject(
+        key='doc-1',
+        data={'float32': [0.15, 0.25, 0.35]},  # ... updated embedding
+        metadata={
             'title': 'Getting Started with Vector Buckets - Updated',
             'updated_at': datetime.now().isoformat(),
         },
-    },
+    ),
 ])
 
 print('✓ Vector updated successfully')
@@ -507,8 +511,10 @@ console.log('✓ All vectors stored successfully')
 <TabPanel id="python" label="Python">
 
 ```python
-from supabase import create_client
 import json
+
+from storage3.types import VectorObject
+from supabase import create_client
 
 supabase = create_client(...)
 index = supabase.storage.vectors().from_('embeddings').index('documents-openai')
@@ -520,11 +526,11 @@ with open('embeddings.jsonl', 'r') as f:
 vectors = []
 for line in lines:
     data = json.loads(line)
-    vectors.append({
-        'key': data['key'],
-        'data': {'float32': data['embedding']},
-        'metadata': data.get('metadata', {})
-    })
+    vectors.append(VectorObject(
+        key=data['key'],
+        data={'float32': data['embedding']},
+        metadata=data.get('metadata', {}),
+    ))
 
 # Process in batches
 BATCH_SIZE = 500

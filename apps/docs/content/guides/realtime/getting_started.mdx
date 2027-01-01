@@ -148,11 +148,23 @@ let supabase = SupabaseClient(
 <TabPanel id="python" label="Python">
 
 ```python
-from supabase import create_client, Client
+import asyncio
+from datetime import datetime
+from supabase import acreate_client, AsyncClient
 
 url: str = "https://<project>.supabase.co"
 key: str = "<sb_publishable_key>"
-supabase: Client = create_client(url, key)
+
+# Realtime needs the async client, so the examples run inside an async function.
+async def main():
+    supabase: AsyncClient = await acreate_client(url, key)
+
+    # Add the examples below here
+
+    # Keep the program running to receive messages
+    await asyncio.Event().wait()
+
+asyncio.run(main())
 ```
 
 </TabPanel>
@@ -349,16 +361,24 @@ await channel.sendBroadcastMessage(
 <TabPanel id="python" label="Python">
 
 ```python
+# Sign in first. The policies above only allow authenticated users.
+await supabase.auth.sign_in_with_password(
+    {"email": "email@example.com", "password": "example-password"}
+)
+
 # Listen for messages
 def message_handler(payload):
     print(f"New message: {payload['payload']}")
 
-channel.on_broadcast(event="message_sent", callback=message_handler).subscribe()
+await channel.on_broadcast(event="message_sent", callback=message_handler).subscribe()
+
+if not channel.is_joined:
+    raise RuntimeError("Could not join the channel")
 
 # Send a message
-channel.send_broadcast_message(
-    event="message_sent",
-    payload={
+await channel.send_broadcast(
+    "message_sent",
+    {
         "text": "Hello, world!",
         "user": "john_doe",
         "timestamp": datetime.now().isoformat()
@@ -718,16 +738,16 @@ class RealtimeManager:
     def __init__(self):
         self.channel = None
 
-    def __enter__(self):
+    async def __aenter__(self):
         self.channel = supabase.channel('room:123:messages')
         return self.channel
 
-    def __exit__(self, exc_type, exc_val, exc_tb):
+    async def __aexit__(self, exc_type, exc_val, exc_tb):
         if self.channel:
-            self.channel.unsubscribe()
+            await self.channel.unsubscribe()
 
 # Usage
-with RealtimeManager() as channel:
+async with RealtimeManager() as channel:
     # Use channel here
     pass
 ```
