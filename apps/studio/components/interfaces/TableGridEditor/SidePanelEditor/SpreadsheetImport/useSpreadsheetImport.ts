@@ -167,12 +167,24 @@ export function useSpreadsheetImport({
         toast.error(csvParseErrorMessage)
       }
 
+      const data = { headers, rows: previewRows, rowCount, columnTypeMap }
+
+      // A setting is only passed when a parsed file is parsed again. Keep the user's column
+      // choices, and update the file where it is, as another tab may be open by now.
+      if (emptyStringAsNullHeaders) {
+        const refresh = (prev: FileUploadState): FileUploadState =>
+          prev._tag === 'file_parsed' && prev.file === file ? { ...prev, data, errors } : prev
+        setState(refresh)
+        setHistoricalState((prev) => prev && refresh(prev))
+        return
+      }
+
       setState({
         _tag: 'file_parsed',
         file,
         selectedHeaders: headers,
         emptyStringAsNullHeaders: resolvedEmptyStringAsNullHeaders,
-        data: { headers, rows: previewRows, rowCount, columnTypeMap },
+        data,
         errors,
       })
     },
@@ -201,13 +213,19 @@ export function useSpreadsheetImport({
         toast.error(csvParseErrorMessage)
       }
 
-      setState({
-        _tag: 'text_parsed',
-        text,
-        selectedHeaders: headers,
-        emptyStringAsNullHeaders: resolvedEmptyStringAsNullHeaders,
-        data: { headers, rows, rowCount: rows.length, columnTypeMap },
-        errors,
+      setState((prev) => {
+        // New input moves to a parsing state first. If this text is already parsed, only the
+        // empty cell setting changed, so keep the user's column choices.
+        const current = prev._tag === 'text_parsed' && prev.text === text ? prev : undefined
+        return {
+          _tag: 'text_parsed',
+          text,
+          selectedHeaders: current?.selectedHeaders ?? headers,
+          emptyStringAsNullHeaders:
+            current?.emptyStringAsNullHeaders ?? resolvedEmptyStringAsNullHeaders,
+          data: { headers, rows, rowCount: rows.length, columnTypeMap },
+          errors,
+        }
       })
     },
     [resetAbortController]
@@ -299,16 +317,20 @@ export function useSpreadsheetImport({
       if (state._tag === 'file_parsed' || state._tag === 'text_parsed') {
         if (!state.data.headers.includes(header)) return
 
-        const selectedHeaders = state.selectedHeaders.includes(header)
+        const isSelected = state.selectedHeaders.includes(header)
+        const selectedHeaders = isSelected
           ? state.selectedHeaders.filter((h) => h !== header)
           : [...state.selectedHeaders, header]
         const emptyStringAsNullHeaders = state.emptyStringAsNullHeaders.filter((h) =>
           selectedHeaders.includes(h)
         )
+        // Excluding a column removed it from the NULL setting, but the parsed rows can still
+        // hold its converted cells, so parse again when it's included
+        if (!isSelected) processSpreadsheet({ emptyStringAsNullHeaders })
         setState({ ...state, selectedHeaders, emptyStringAsNullHeaders })
       }
     },
-    [state]
+    [processSpreadsheet, state]
   )
 
   const handleSetEmptyStringAsNullHeaders = useCallback(
