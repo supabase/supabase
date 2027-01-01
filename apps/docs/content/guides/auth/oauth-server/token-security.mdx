@@ -352,22 +352,26 @@ GROUP BY oc.id, oc.client_name, oc.created_at;
 
 ## Testing your policies
 
-Always test your RLS policies before deploying to production:
+Always test your RLS policies before deploying to production. Switch to the `authenticated` role as well as setting the claims. The SQL Editor connects as `postgres`, which bypasses RLS, so a query that only sets the claims returns every row:
 
 ```sql
 -- Test as a specific OAuth client
-SET request.jwt.claims = '{
-  "sub": "test-user-uuid",
+BEGIN;
+SET LOCAL ROLE authenticated;
+SET LOCAL request.jwt.claims = '{
+  "sub": "11111111-1111-1111-1111-111111111111",
   "role": "authenticated",
   "client_id": "test-client-id"
 }';
 
--- Test queries
-SELECT * FROM user_data WHERE user_id = 'test-user-uuid';
+-- Test queries. Leave out the user filter, so that only the policies limit the rows.
+SELECT * FROM user_data;
 
--- Reset
-RESET request.jwt.claims;
+-- Undo the role, the claims, and any test writes
+ROLLBACK;
 ```
+
+Replace the `sub` value with the ID of a user who has rows in the table. Then repeat the test with another user's ID.
 
 Or use the Supabase Dashboard's [RLS policy tester](/dashboard/project/_/database/policies).
 
@@ -389,8 +393,10 @@ Or use the Supabase Dashboard's [RLS policy tester](/dashboard/project/_/databas
 SELECT auth.jwt() ->> 'client_id';
 
 -- Debug: Test without RLS
-SET LOCAL role = service_role;
+BEGIN;
+SET LOCAL ROLE service_role;
 SELECT * FROM your_table;
+ROLLBACK;
 ```
 
 ### Policy too permissive
