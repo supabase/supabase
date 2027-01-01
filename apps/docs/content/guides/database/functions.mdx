@@ -483,6 +483,18 @@ By default, any role can run a database function. You can restrict execution in 
 
     The first statement applies to every function your role creates later, in every schema. Grant `execute` on each new function to the roles that call it, including helper functions that your [Row Level Security](/docs/guides/database/postgres/row-level-security) policies call.
 
+<Admonition type="caution" title="Custom exposed API schemas and role scope">
+
+- **Custom exposed schemas**: The global `public` revoke above is also required for custom exposed API schemas (such as `api`). Running `alter default privileges in schema api revoke execute on functions from public, anon, authenticated;` alone leaves new functions in `api` callable by `anon` and `authenticated`.
+- **Creator role scope**: `alter default privileges` applies only to functions created by the role running the statement, or the role named with `for role <role_name>`.
+- **Verify access**: After creating a function, confirm `anon` cannot execute it:
+
+```sql
+select has_function_privilege('anon', 'api.my_function()', 'execute');
+```
+
+</Admonition>
+
 You can then regrant permissions for a specific function to a specific role:
 
 ```sql
