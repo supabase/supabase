@@ -523,7 +523,7 @@ test('foreign table diffing: moving a table to a new schema emits SET SCHEMA bef
   expect(sql.indexOf('set schema')).toBeLessThan(sql.indexOf('rename to'))
 })
 
-test('foreign table diffing: retyping a column drops and re-adds it, since ALTER COLUMN TYPE is unsupported for foreign tables', () => {
+test('foreign table diffing: retypes a column in place and only drops or adds changed columns', () => {
   const sql = getUpdateFDWSql({
     wrapper: {
       id: 42,
@@ -535,7 +535,11 @@ test('foreign table diffing: retyping a column drops and re-adds it, since ALTER
           id: 1,
           schema: 'public',
           name: 'orders',
-          columns: [{ name: 'amount', type: 'integer' }],
+          columns: [
+            { name: 'amount', type: 'integer' },
+            { name: 'obsolete', type: 'text' },
+            { name: 'unchanged', type: 'text' },
+          ],
           options: [],
         },
       ],
@@ -555,14 +559,21 @@ test('foreign table diffing: retyping a column drops and re-adds it, since ALTER
         id: 1,
         schema_name: 'public',
         table_name: 'orders',
-        columns: [{ name: 'amount', type: 'numeric' }],
+        columns: [
+          { name: 'amount', type: 'numeric' },
+          { name: 'fresh', type: 'text' },
+          { name: 'unchanged', type: 'text' },
+        ],
         is_new_schema: false,
       },
     ],
   })
 
-  expect(sql).toContain('alter foreign table public.orders\n          drop column amount')
-  expect(sql).toContain('alter foreign table public.orders\n          add column amount numeric')
+  expect(sql.replace(/\s+/g, ' ').trim()).toBe(
+    'alter foreign table public.orders drop column obsolete; ' +
+      'alter foreign table public.orders add column fresh text; ' +
+      'alter foreign table public.orders alter column amount type numeric;'
+  )
 })
 
 test('editing an existing foreign table excludes catalog fields from its options', () => {
@@ -599,4 +610,117 @@ test('editing an existing foreign table excludes catalog fields from its options
   expect(sql).toContain("location 'US'")
   expect(sql).not.toContain('id 171639')
   expect(sql).not.toContain("schema 'qa_bq'")
+})
+
+test('creating a foreign table accepts parameterized and multi-word column types', () => {
+  // Column types come from pg_catalog.format_type(), which spells them with
+  // typmods and multi-word names. keyword() rejected all of these, so
+  // creating a foreign table with a varchar(255) column threw before any SQL
+  // was emitted.
+  const sql = getCreateFDWSql({
+    ...baseArgs,
+    wrapperMeta: {
+      name: 'wasm_fdw',
+      handlerName: 'wasm_fdw_handler',
+      validatorName: 'wasm_fdw_validator',
+      server: { options: [] },
+    },
+    formState: { wrapper_name: 'my_wrapper', server_name: 'my_server' },
+    mode: 'tables',
+    tables: [
+      {
+        schema_name: 'public',
+        table_name: 'orders',
+        columns: [
+          { name: 'id', type: 'integer' },
+          { name: 'name', type: 'character varying(255)' },
+          { name: 'amount', type: 'numeric(10,2)' },
+          { name: 'score', type: 'double precision' },
+          { name: 'created_at', type: 'timestamp with time zone' },
+          { name: 'tags', type: 'text[]' },
+        ],
+        is_new_schema: false,
+      },
+    ],
+  })
+
+  expect(sql).toContain('create foreign table public.orders')
+  expect(sql).toContain('name character varying(255)')
+  expect(sql).toContain('amount numeric(10,2)')
+  expect(sql).toContain('score double precision')
+  expect(sql).toContain('created_at timestamp with time zone')
+  expect(sql).toContain('tags text[]')
+})
+
+test('retyping a column to a parameterized type preserves the column', () => {
+  const buildSql = (type: string) =>
+    getUpdateFDWSql({
+      wrapper: {
+        id: 42,
+        name: 'bigquery_fdw',
+        server_name: 'bigquery_server',
+        server_options: [],
+        tables: [
+          {
+            id: 1,
+            schema: 'public',
+            name: 'orders',
+            columns: [{ name: 'name', type: 'text' }],
+            options: [],
+          },
+        ],
+      },
+      wrapperMeta: {
+        name: 'bigquery_fdw',
+        handlerName: 'big_query_fdw_handler',
+        validatorName: 'big_query_fdw_validator',
+        server: { options: [] },
+      },
+      formState: {
+        wrapper_name: 'bigquery_fdw',
+        server_name: 'bigquery_server',
+      },
+      tables: [
+        {
+          id: 1,
+          schema_name: 'public',
+          table_name: 'orders',
+          columns: [{ name: 'name', type }],
+          is_new_schema: false,
+        },
+      ],
+    })
+
+  const sql = buildSql('character varying(100)')
+  expect(sql.replace(/\s+/g, ' ').trim()).toBe(
+    'alter foreign table public.orders alter column name type character varying(100);'
+  )
+  expect(buildSql('"MyEnum"').replace(/\s+/g, ' ').trim()).toBe(
+    'alter foreign table public.orders alter column name type "MyEnum";'
+  )
+  expect(() => buildSql('text NOT NULL')).toThrow('Not a valid type name')
+})
+
+test('a column type that is not a valid type spelling is rejected', () => {
+  expect(() =>
+    getCreateFDWSql({
+      ...baseArgs,
+      wrapperMeta: {
+        name: 'wasm_fdw',
+        handlerName: 'wasm_fdw_handler',
+        validatorName: 'wasm_fdw_validator',
+        server: { options: [] },
+      },
+      formState: { wrapper_name: 'my_wrapper', server_name: 'my_server' },
+      mode: 'tables',
+      tables: [
+        {
+          schema_name: 'public',
+          table_name: 'orders',
+          columns: [{ name: 'id', type: 'text; DROP TABLE orders' }],
+          is_new_schema: false,
+        },
+      ],
+    })
+  ).toThrow('Not a valid type name')
 })

@@ -1,9 +1,9 @@
 import {
   ident,
   joinSqlFragments,
-  keyword,
   literal,
   safeSql,
+  sqlTypeName,
   type SafeSqlFragment,
   type SqlFragmentSeparator,
 } from '../../../pg-format'
@@ -123,7 +123,7 @@ function buildCreateForeignTableSql(
   return safeSql`
     create foreign table ${ident(table.schema_name)}.${ident(table.table_name)} (
       ${joinSqlFragments(
-        table.columns.map((column) => safeSql`${ident(column.name)} ${keyword(column.type)}`),
+        table.columns.map((column) => safeSql`${ident(column.name)} ${sqlTypeName(column.type)}`),
         ','
       )}
     )
@@ -157,8 +157,8 @@ function buildRenameForeignTableSql(
   return joinNonEmptyFragments([setSchemaSql, renameSql])
 }
 
-// ALTER FOREIGN TABLE doesn't support changing a column's type in place, so a
-// retyped column is dropped and re-added with the new type.
+// Retype existing columns in place to preserve their FDW options, grants,
+// constraints, and comments.
 function diffTableColumns(
   currentColumns: { name: string; type: string }[],
   desiredColumns: { name: string; type: string }[]
@@ -166,14 +166,13 @@ function diffTableColumns(
   const currentByName = new Map(currentColumns.map((column) => [column.name, column.type]))
   const desiredByName = new Map(desiredColumns.map((column) => [column.name, column.type]))
 
-  const columnsToAdd = desiredColumns.filter(
-    (column) => currentByName.get(column.name) !== column.type
-  )
-  const columnsToDrop = currentColumns.filter(
-    (column) => desiredByName.get(column.name) !== column.type
+  const columnsToAdd = desiredColumns.filter((column) => !currentByName.has(column.name))
+  const columnsToDrop = currentColumns.filter((column) => !desiredByName.has(column.name))
+  const columnsToRetype = desiredColumns.filter(
+    (column) => currentByName.has(column.name) && currentByName.get(column.name) !== column.type
   )
 
-  return { columnsToAdd, columnsToDrop }
+  return { columnsToAdd, columnsToDrop, columnsToRetype }
 }
 
 function buildOptionsDiffClauses(
@@ -204,7 +203,10 @@ function buildAlterForeignTableSql(
   current: WrapperExistingTable,
   desired: WrapperFormTable
 ): SafeSqlFragment {
-  const { columnsToAdd, columnsToDrop } = diffTableColumns(current.columns, desired.columns)
+  const { columnsToAdd, columnsToDrop, columnsToRetype } = diffTableColumns(
+    current.columns,
+    desired.columns
+  )
 
   const dropColumnsSql =
     columnsToDrop.length > 0
@@ -223,7 +225,21 @@ function buildAlterForeignTableSql(
           alter foreign table ${ident(schema)}.${ident(table)}
           ${joinSqlFragments(
             columnsToAdd.map(
-              (column) => safeSql`add column ${ident(column.name)} ${keyword(column.type)}`
+              (column) => safeSql`add column ${ident(column.name)} ${sqlTypeName(column.type)}`
+            ),
+            ', '
+          )};
+        `
+      : safeSql``
+
+  const retypeColumnsSql =
+    columnsToRetype.length > 0
+      ? safeSql`
+          alter foreign table ${ident(schema)}.${ident(table)}
+          ${joinSqlFragments(
+            columnsToRetype.map(
+              (column) =>
+                safeSql`alter column ${ident(column.name)} type ${sqlTypeName(column.type)}`
             ),
             ', '
           )};
@@ -242,7 +258,7 @@ function buildAlterForeignTableSql(
         `
       : safeSql``
 
-  return joinNonEmptyFragments([dropColumnsSql, addColumnsSql, optionsSql])
+  return joinNonEmptyFragments([dropColumnsSql, addColumnsSql, retypeColumnsSql, optionsSql])
 }
 
 export const getFDWsSql = (): SafeSqlFragment => {
