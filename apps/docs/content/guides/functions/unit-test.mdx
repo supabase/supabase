@@ -146,6 +146,17 @@ meta="supabase/functions/tests/process-ticket/index.test.ts"
 language="typescript"
 />
 
+Make sure `supabase/functions/process-ticket/deno.json` includes the function's `imports` mappings:
+
+```json
+{
+  "imports": {
+    "@supabase/functions-js": "jsr:@supabase/functions-js@^2",
+    "@supabase/server": "npm:@supabase/server@^1"
+  }
+}
+```
+
 Run the integration tests using the function's `deno.json` so Deno resolves its imports:
 
 ```bash
