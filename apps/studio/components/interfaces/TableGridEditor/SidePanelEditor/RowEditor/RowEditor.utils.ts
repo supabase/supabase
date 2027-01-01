@@ -390,6 +390,14 @@ export const generateUpdateRowPayload = (originalRow: any, fields: RowField[]) =
   return payload
 }
 
+const isTruncationMarker = (entry: unknown) => {
+  // `every` is vacuously true for empty arrays (e.g. `[[1],[]]`), so require at least one marker
+  const flattened = [entry].flat(Infinity)
+  return (
+    flattened.length > 0 && flattened.every((x) => x === '...' || isEqual(x, { truncated: true }))
+  )
+}
+
 /**
  * Truncated multi-dimensional arrays are cut to their first MAX_ARRAY_SIZE entries, with an extra last entry
  * filled with the "..." (or {"truncated":true} for json) marker, see getTableRowsSql
@@ -401,13 +409,7 @@ const isTruncatedMultiDimArray = (value: string) => {
     if (!Array.isArray(parsed) || !Array.isArray(parsed[0])) return false
 
     const lastEntry: unknown = parsed[parsed.length - 1]
-    if (!Array.isArray(lastEntry)) return false
-
-    // `every` is vacuously true for empty arrays (e.g. `[[1],[]]`), so require at least one marker
-    const flattened = lastEntry.flat(Infinity)
-    return (
-      flattened.length > 0 && flattened.every((x) => x === '...' || isEqual(x, { truncated: true }))
-    )
+    return Array.isArray(lastEntry) && isTruncationMarker(lastEntry)
   } catch {
     return false
   }
@@ -416,9 +418,26 @@ const isTruncatedMultiDimArray = (value: string) => {
 const getByteLength = (value: string) => new TextEncoder().encode(value).length
 
 /**
+ * Truncated arrays get the marker as an extra last entry, see getTableRowsSql. A "..." entry can also be genuine, so
+ * it only counts right after the MAX_ARRAY_SIZE entries that are kept, or if fewer entries exceed MAX_CHARACTERS.
+ */
+const isTruncatedArray = (value: readonly unknown[]) => {
+  const lastEntry = value[value.length - 1]
+  if (!isTruncationMarker(lastEntry)) return false
+
+  return (
+    value.length === MAX_ARRAY_SIZE + 1 ||
+    ![lastEntry].flat(Infinity).includes('...') ||
+    getByteLength(JSON.stringify(value)) > MAX_CHARACTERS
+  )
+}
+
+/**
  * Checks if the value is truncated. The JSON types are usually truncated if they're too big to show in the editor.
  */
-export const isValueTruncated = (value: string | null | undefined, format?: string | null) => {
+export const isValueTruncated = (value: unknown, format?: string | null) => {
+  if (Array.isArray(value)) return isTruncatedArray(value)
+
   const isArrayColumn = typeof format === 'string' && format.startsWith('_')
 
   return (

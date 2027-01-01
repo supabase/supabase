@@ -227,7 +227,7 @@ const RowHeader = ({ rows: visibleRows, tableQueriesEnabled = true }: RowHeaderP
     const selected = allRows.filter((x) => snap.selectedRows.has(x.idx))
 
     const hasTruncated = selected.some((row) =>
-      Object.values(row).some((v) => typeof v === 'string' && isValueTruncated(v))
+      Object.values(row).some((value) => isValueTruncated(value))
     )
     if (hasTruncated && (!snap.table.primaryKey || snap.table.primaryKey.length === 0)) {
       return toast(
