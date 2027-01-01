@@ -12,7 +12,7 @@ import { organizationKeys } from '@/data/organizations/keys'
 import { useOrganizationCustomerProfileQuery } from '@/data/organizations/organization-customer-profile-query'
 import { useOrganizationCustomerProfileUpdateMutation } from '@/data/organizations/organization-customer-profile-update-mutation'
 import { useOrganizationPaymentMethodMarkAsDefaultMutation } from '@/data/organizations/organization-payment-method-default-mutation'
-import { useOrganizationTaxIdQuery } from '@/data/organizations/organization-tax-id-query'
+import { useOrganizationTaxIdsQuery } from '@/data/organizations/organization-tax-ids-query'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 
 interface AddPaymentMethodFormProps {
@@ -43,10 +43,10 @@ const AddPaymentMethodForm = ({ onCancel, onConfirm }: AddPaymentMethodFormProps
     onError: () => {},
   })
   const {
-    data: taxId,
+    data: taxIds,
     isPending: isCustomerTaxIdLoading,
     isError: isTaxIdError,
-  } = useOrganizationTaxIdQuery({
+  } = useOrganizationTaxIdsQuery({
     slug: selectedOrganization?.slug,
   })
 
@@ -91,7 +91,7 @@ const AddPaymentMethodForm = ({ onCancel, onConfirm }: AddPaymentMethodFormProps
           slug: selectedOrganization?.slug,
           address: formValues.address,
           billing_name: formValues.customerName,
-          tax_id: formValues.taxId,
+          tax_ids: formValues.taxIds,
           dry_run: true,
         })
       } catch (error) {
@@ -117,7 +117,7 @@ const AddPaymentMethodForm = ({ onCancel, onConfirm }: AddPaymentMethodFormProps
             slug: selectedOrganization?.slug,
             address: formValues.address,
             billing_name: formValues.customerName,
-            tax_id: formValues.taxId,
+            tax_ids: formValues.taxIds,
           })
         } catch {
           toast.error(
@@ -200,7 +200,7 @@ const AddPaymentMethodForm = ({ onCancel, onConfirm }: AddPaymentMethodFormProps
           email={selectedOrganization?.billing_email}
           currentAddress={customerProfile?.address}
           customerName={customerProfile?.billing_name}
-          currentTaxId={taxId}
+          currentTaxIds={taxIds}
           ref={paymentRef}
         />
 

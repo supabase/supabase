@@ -1,7 +1,7 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 
 import { organizationKeys } from './keys'
-import type { CustomerAddress, CustomerTaxId } from './types'
+import type { BillingPreviewDetails } from './types'
 import { handleError, post } from '@/data/fetchers'
 import type { StudioError } from '@/lib/errors/studio-errors'
 import type { UseCustomQueryOptions } from '@/types'
@@ -9,15 +9,13 @@ import type { UseCustomQueryOptions } from '@/types'
 export type CreditTopUpPreviewVariables = {
   slug?: string
   amount?: number
-  address?: CustomerAddress
-  taxId?: CustomerTaxId
+  billingDetails?: BillingPreviewDetails
 }
 
 export async function previewCreditTopUp({
   slug,
   amount,
-  address,
-  taxId,
+  billingDetails,
 }: CreditTopUpPreviewVariables) {
   if (!slug) throw new Error('slug is required')
   if (!amount) throw new Error('amount is required')
@@ -26,8 +24,7 @@ export async function previewCreditTopUp({
     params: { path: { slug } },
     body: {
       amount,
-      ...(address && { address }),
-      ...(taxId && { tax_id: taxId }),
+      ...billingDetails,
     },
   })
 
@@ -39,7 +36,7 @@ export async function previewCreditTopUp({
 export type CreditTopUpPreviewData = Awaited<ReturnType<typeof previewCreditTopUp>>
 
 export const useCreditTopUpPreview = <TData = CreditTopUpPreviewData>(
-  { slug, amount, address, taxId }: CreditTopUpPreviewVariables,
+  { slug, amount, billingDetails }: CreditTopUpPreviewVariables,
   {
     enabled = true,
     ...options
@@ -48,10 +45,9 @@ export const useCreditTopUpPreview = <TData = CreditTopUpPreviewData>(
   useQuery<CreditTopUpPreviewData, StudioError, TData>({
     queryKey: organizationKeys.creditTopUpPreview(slug, {
       amount,
-      address: address as Record<string, unknown> | undefined,
-      taxId: taxId as Record<string, unknown> | undefined,
+      billingDetails,
     }),
-    queryFn: () => previewCreditTopUp({ slug, amount, address, taxId }),
+    queryFn: () => previewCreditTopUp({ slug, amount, billingDetails }),
     enabled: enabled && typeof slug !== 'undefined' && typeof amount !== 'undefined',
     placeholderData: keepPreviousData,
     ...options,

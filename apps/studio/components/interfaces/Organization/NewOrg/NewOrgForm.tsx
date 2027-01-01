@@ -6,10 +6,10 @@ import { useQueryClient } from '@tanstack/react-query'
 import { getRouteApi, useNavigate } from '@tanstack/react-router'
 import { useDebounce } from '@uidotdev/usehooks'
 import { LOCAL_STORAGE_KEYS } from 'common'
-import { groupBy } from 'lodash'
+import { groupBy, isEqual } from 'lodash'
 import { HelpCircleIcon } from 'lucide-react'
 import { useTheme } from 'next-themes'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { SubmitHandler, useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
 import {
@@ -52,7 +52,11 @@ import { useOnboardingSurveyMutation } from '@/data/organizations/onboarding-sur
 import { useOrganizationCreateMutation } from '@/data/organizations/organization-create-mutation'
 import { useOrganizationCreationPreview } from '@/data/organizations/organization-creation-preview'
 import { useOrganizationsQuery } from '@/data/organizations/organizations-query'
-import type { CustomerAddress, CustomerTaxId } from '@/data/organizations/types'
+import type {
+  BillingPreviewDetails,
+  CustomerAddress,
+  CustomerTaxId,
+} from '@/data/organizations/types'
 import { useProjectsInfiniteQuery } from '@/data/projects/projects-infinite-query'
 import { SetupIntentResponse } from '@/data/stripe/setup-intent-mutation'
 import { useConfirmPendingSubscriptionCreateMutation } from '@/data/subscriptions/org-subscription-confirm-pending-create'
@@ -197,26 +201,9 @@ export const NewOrgForm = ({
     track('organization_creation_form_exposed')
   }, [user.isSuccess, track])
 
-  const [latestAddress, setLatestAddress] = useState<CustomerAddress>()
-  const [latestTaxId, setLatestTaxId] = useState<CustomerTaxId | null>()
-
-  const billingAddress = useDebounce(latestAddress, 1000)
-  const billingTaxId = useDebounce(latestTaxId, 1000)
-
-  const handleAddressChange = useCallback((address: CustomerAddress) => {
-    setLatestAddress({
-      ...address,
-      line2: address.line2 || undefined,
-    })
-  }, [])
-
-  const handleAddressIncomplete = useCallback(() => {
-    setLatestAddress(undefined)
-  }, [])
-
-  const handleTaxIdChange = useCallback((taxId: CustomerTaxId | null) => {
-    setLatestTaxId(taxId)
-  }, [])
+  const [billingDetails, setBillingDetails] = useState<BillingPreviewDetails>()
+  const debouncedDetails = useDebounce(billingDetails, 1000)
+  const isBillingPreviewPending = !isEqual(billingDetails, debouncedDetails)
 
   const selectedPlan = useWatch({ control: form.control, name: 'plan' })
   const selectedSpendCap = useWatch({
@@ -226,8 +213,7 @@ export const NewOrgForm = ({
 
   useEffect(() => {
     if (selectedPlan === 'FREE' || !setupIntent) {
-      setLatestAddress(undefined)
-      setLatestTaxId(null)
+      setBillingDetails(undefined)
     }
   }, [selectedPlan, setupIntent])
 
@@ -244,10 +230,9 @@ export const NewOrgForm = ({
   } = useOrganizationCreationPreview(
     {
       tier: previewTier,
-      address: billingAddress,
-      taxId: billingTaxId ?? undefined,
+      billingDetails: debouncedDetails,
     },
-    { enabled: !!previewTier && !!billingAddress }
+    { enabled: !!previewTier && !!debouncedDetails }
   )
 
   const [newOrgLoading, setNewOrgLoading] = useState(false)
@@ -438,7 +423,7 @@ export const NewOrgForm = ({
     customerData?: {
       address: CustomerAddress | null
       billing_name: string | null
-      tax_id: CustomerTaxId | null
+      tax_ids?: readonly CustomerTaxId[]
     }
   ) {
     const dbTier = formValues.plan === 'PRO' && !formValues.spend_cap ? 'PAYG' : formValues.plan
@@ -455,7 +440,7 @@ export const NewOrgForm = ({
       payment_method: paymentMethodId,
       billing_name: dbTier === 'FREE' ? undefined : customerData?.billing_name,
       address: dbTier === 'FREE' ? null : customerData?.address,
-      tax_id: dbTier === 'FREE' ? undefined : (customerData?.tax_id ?? undefined),
+      tax_ids: dbTier === 'FREE' ? undefined : customerData?.tax_ids,
     })
   }
 
@@ -480,7 +465,7 @@ export const NewOrgForm = ({
     createOrg(formValues, result.paymentMethod.id, {
       address: result.address,
       billing_name: result.customerName,
-      tax_id: result.taxId,
+      tax_ids: result.taxIds,
     })
   }
 
@@ -527,7 +512,11 @@ export const NewOrgForm = ({
                 type="submit"
                 variant="primary"
                 loading={newOrgLoading}
-                disabled={newOrgLoading || creationPreviewIsFetching}
+                disabled={
+                  newOrgLoading ||
+                  creationPreviewIsFetching ||
+                  (!!previewTier && isBillingPreviewPending)
+                }
               >
                 Create organization
               </Button>
@@ -658,13 +647,11 @@ export const NewOrgForm = ({
                     ref={paymentRef}
                     email={user.profile?.primary_email}
                     readOnly={newOrgLoading || paymentConfirmationLoading}
-                    onAddressChange={handleAddressChange}
-                    onAddressIncomplete={handleAddressIncomplete}
-                    onTaxIdChange={handleTaxIdChange}
+                    onBillingDetailsChange={setBillingDetails}
                   />
                 </Elements>
 
-                {!!billingAddress && !creationPreviewInitialized && (
+                {!!debouncedDetails && !creationPreviewInitialized && (
                   <div className="space-y-2 mt-4">
                     <ShimmeringLoader />
                     <ShimmeringLoader className="w-3/4" />
@@ -672,7 +659,7 @@ export const NewOrgForm = ({
                   </div>
                 )}
 
-                {creationPreviewInitialized && !!billingAddress && (
+                {creationPreviewInitialized && !!debouncedDetails && (
                   <div className="mt-4">
                     <ChargeBreakdown
                       subtotal={creationPreview.plan_price}

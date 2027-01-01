@@ -30,7 +30,7 @@ import { organizationKeys } from '@/data/organizations/keys'
 import { isPartnerBillingOrganization } from '@/data/organizations/managed-by-utils'
 import { useOrganizationCustomerProfileQuery } from '@/data/organizations/organization-customer-profile-query'
 import { useOrganizationCustomerProfileUpdateMutation } from '@/data/organizations/organization-customer-profile-update-mutation'
-import { useOrganizationTaxIdQuery } from '@/data/organizations/organization-tax-id-query'
+import { useOrganizationTaxIdsQuery } from '@/data/organizations/organization-tax-ids-query'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { STRIPE_PUBLIC_KEY } from '@/lib/constants'
@@ -65,11 +65,11 @@ export const BillingCustomerData = () => {
   )
 
   const {
-    data: taxId,
+    data: taxIds,
     error: errorLoadingTaxId,
     isPending: isLoadingTaxId,
     isSuccess: loadedTaxId,
-  } = useOrganizationTaxIdQuery({ slug }, { enabled: inView })
+  } = useOrganizationTaxIdsQuery({ slug }, { enabled: inView })
 
   const { mutateAsync: updateCustomerProfile } = useOrganizationCustomerProfileUpdateMutation({
     onError: () => {},
@@ -91,7 +91,7 @@ export const BillingCustomerData = () => {
     addressOptions,
   } = useBillingCustomerDataForm({
     customerProfile,
-    taxId,
+    taxIds,
     onCustomerDataChange: async (data) => {
       setIsSubmitting(true)
 
@@ -100,7 +100,7 @@ export const BillingCustomerData = () => {
           slug,
           address: data.address,
           billing_name: data.billing_name,
-          tax_id: data.tax_id,
+          tax_ids: data.tax_ids,
         })
 
         toast.success('Successfully updated billing data')
@@ -113,10 +113,8 @@ export const BillingCustomerData = () => {
               org.slug === slug
                 ? {
                     ...org,
-                    ...(data.address !== undefined ? { organization_missing_address: false } : {}),
-                    ...(data.tax_id !== undefined
-                      ? { organization_missing_tax_id: data.tax_id == null }
-                      : {}),
+                    organization_missing_address: false,
+                    organization_missing_tax_id: data.tax_ids.length === 0,
                   }
                 : org
             )
@@ -145,14 +143,13 @@ export const BillingCustomerData = () => {
         applyAddressElementValue(addressResult)
       }
       const result = await handleSubmit()
-      if (result.status === 'error') {
-        toast.error(result.message)
-        return
+      if (result.status === 'error' && result.message) toast.error(result.message)
+      if (result.status === 'success') {
+        markCurrentValuesAsSaved(
+          result.submittedState.addressValue,
+          result.submittedState.taxIdValues
+        )
       }
-      markCurrentValuesAsSaved(
-        result.submittedState.addressValue,
-        result.submittedState.taxIdValues
-      )
     } catch {
       // Save failure toasts are handled inside onCustomerDataChange.
     }
@@ -178,12 +175,12 @@ export const BillingCustomerData = () => {
     <PageSection ref={ref} orientation="horizontal">
       <PageSectionMeta>
         <PageSectionSummary>
-          <PageSectionTitle>Billing Address &amp; Tax ID</PageSectionTitle>
+          <PageSectionTitle>Billing address &amp; tax IDs</PageSectionTitle>
           <PageSectionDescription className="space-y-2">
             <p>
               Changes will be reflected in every upcoming invoice, past invoices are not affected
             </p>
-            <p>A Tax ID is only required for registered businesses.</p>
+            <p>A tax ID is only required for registered businesses.</p>
           </PageSectionDescription>
         </PageSectionSummary>
       </PageSectionMeta>
@@ -223,7 +220,7 @@ export const BillingCustomerData = () => {
                       <BillingCustomerDataForm
                         className="p-8"
                         form={form}
-                        disabled={!canUpdateBillingCustomerData}
+                        disabled={!canUpdateBillingCustomerData || isSubmitting}
                         addressOptions={addressOptions}
                         resetKey={resetKey}
                         onAddressChange={onAddressChange}

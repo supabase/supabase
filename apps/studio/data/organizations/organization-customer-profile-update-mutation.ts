@@ -12,8 +12,8 @@ export type OrganizationCustomerProfileUpdateVariables = {
   slug?: string
   address?: CustomerAddress
   billing_name?: string
-  /** Pass a tax ID object to set/update, `null` to clear, or `undefined` to leave unchanged */
-  tax_id?: CustomerTaxId | null
+  /** An empty list clears all tax IDs. Omit to leave them unchanged. */
+  tax_ids?: readonly CustomerTaxId[]
   email?: string
   additional_emails?: string[]
   indirect_tax_registration_declaration?: 'yes' | 'no'
@@ -25,7 +25,7 @@ export async function updateOrganizationCustomerProfile({
   slug,
   address,
   billing_name,
-  tax_id,
+  tax_ids,
   email,
   additional_emails,
   indirect_tax_registration_declaration,
@@ -42,11 +42,7 @@ export async function updateOrganizationCustomerProfile({
     body: {
       address: address != null ? address : undefined,
       billing_name,
-      ...(tax_id === null
-        ? { clear_tax_id: true as const }
-        : tax_id !== undefined
-          ? { tax_id }
-          : {}),
+      tax_ids,
       email,
       additional_emails,
       indirect_tax_registration_declaration,
@@ -86,7 +82,7 @@ export const useOrganizationCustomerProfileUpdateMutation = ({
         address,
         slug,
         billing_name,
-        tax_id,
+        tax_ids,
         email,
         additional_emails,
         indirect_tax_registration_declaration,
@@ -116,8 +112,8 @@ export const useOrganizationCustomerProfileUpdateMutation = ({
         }
       )
 
-      if (tax_id !== undefined) {
-        queryClient.setQueryData(organizationKeys.taxId(slug), tax_id)
+      if (tax_ids !== undefined) {
+        queryClient.setQueryData(organizationKeys.taxIds(slug), tax_ids)
       }
 
       if (indirect_tax_registration_declaration !== undefined) {
@@ -136,9 +132,9 @@ export const useOrganizationCustomerProfileUpdateMutation = ({
         queryClient.invalidateQueries({
           queryKey: organizationKeys.customerProfile(slug),
         })
-        if (tax_id !== undefined) {
+        if (tax_ids !== undefined) {
           queryClient.invalidateQueries({
-            queryKey: organizationKeys.taxId(slug),
+            queryKey: organizationKeys.taxIds(slug),
           })
         }
       }, 3000)

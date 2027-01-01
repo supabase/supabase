@@ -12,7 +12,7 @@ export type OrganizationCreditTopUpVariables = {
   slug?: string
   hcaptchaToken?: string | null
   address?: CustomerAddress | null
-  tax_id?: CustomerTaxId | null
+  tax_ids?: readonly CustomerTaxId[]
   billing_name?: string | null
 }
 
@@ -22,7 +22,7 @@ export async function topUpCredits({
   slug,
   hcaptchaToken,
   address,
-  tax_id,
+  tax_ids,
   billing_name,
 }: OrganizationCreditTopUpVariables) {
   if (!payment_method_id) {
@@ -48,7 +48,7 @@ export async function topUpCredits({
       amount,
       hcaptcha_token: hcaptchaToken,
       address: address ?? undefined,
-      tax_id: tax_id ?? undefined,
+      tax_ids,
       billing_name: billing_name ?? undefined,
     },
   })

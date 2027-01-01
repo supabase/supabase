@@ -7,10 +7,9 @@ import type {
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
 
-import { TaxIdFormValues, TaxIdSchema } from './BillingCustomerDataForm'
-import { TAX_IDS } from './TaxID.constants'
-import { getEffectiveTaxCountry, resolveStoredTaxId, sanitizeTaxIdValue } from './TaxID.utils'
-import type { CustomerAddress, CustomerTaxId } from '@/data/organizations/types'
+import { normalizeTaxIds } from './TaxID.utils'
+import { TaxIdSchema, type TaxIdFormValues } from './TaxIdFields'
+import type { BillingDetails, CustomerAddress, CustomerTaxId } from '@/data/organizations/types'
 
 type StripeAddressValue = StripeAddressElementChangeEvent['value']
 type StripeAddressValidationState = 'unknown' | 'complete' | 'incomplete'
@@ -21,14 +20,8 @@ interface UseBillingCustomerDataFormProps {
     address?: CustomerAddress | null
     billing_name?: string
   } | null
-  taxId?: CustomerTaxId | null
-  onCustomerDataChange: (data: BillingAddressPayload) => Promise<void>
-}
-
-export type BillingAddressPayload = {
-  address: CustomerAddress | undefined
-  billing_name: string
-  tax_id: CustomerTaxId | null
+  taxIds?: readonly CustomerTaxId[]
+  onCustomerDataChange: (data: BillingDetails) => Promise<void>
 }
 
 type SubmittedBillingFormState = {
@@ -37,18 +30,12 @@ type SubmittedBillingFormState = {
 }
 
 type BillingFormSubmitResult =
-  | {
-      status: 'error'
-      message: string
-    }
-  | {
-      status: 'success'
-      submittedState: SubmittedBillingFormState
-    }
+  | { status: 'error'; message?: string }
+  | { status: 'success'; submittedState: SubmittedBillingFormState }
 
 export function useBillingCustomerDataForm({
   customerProfile,
-  taxId,
+  taxIds,
   onCustomerDataChange,
 }: UseBillingCustomerDataFormProps) {
   const initialStripeAddressValue: StripeAddressValue = useMemo(
@@ -80,22 +67,13 @@ export function useBillingCustomerDataForm({
     [initialStripeAddressValue]
   )
 
-  const initialTaxIdValues = useMemo(
-    () => ({
-      tax_id_type: taxId?.type || '',
-      tax_id_value: taxId?.value || '',
-      tax_id_name: taxId
-        ? (resolveStoredTaxId(taxId.type, taxId.country, customerProfile?.address?.country)?.name ??
-          '')
-        : '',
-    }),
-    [customerProfile, taxId]
-  )
-
+  const initialTaxIdValues = useMemo(() => ({ taxIds: [...(taxIds ?? [])] }), [taxIds])
   const form = useForm<TaxIdFormValues>({
+    values: initialTaxIdValues,
     resolver: zodResolver(TaxIdSchema),
-    defaultValues: initialTaxIdValues,
+    mode: 'onChange',
   })
+  const { isDirty: areTaxIdsDirty } = form.formState
 
   const stripeAddressRef = useRef<StripeAddressValue>(initialStripeAddressValue)
   const savedStripeAddressRef = useRef<StripeAddressValue>(initialStripeAddressValue)
@@ -110,30 +88,31 @@ export function useBillingCustomerDataForm({
   useEffect(() => {
     savedStripeAddressRef.current = initialStripeAddressValue
     savedTaxIdValuesRef.current = initialTaxIdValues
-    form.reset(initialTaxIdValues)
     stripeAddressRef.current = initialStripeAddressValue
     stripeAddressValidationRef.current = 'unknown'
     setIsAddressDirty(false)
     setAddressCountry(initialStripeAddressValue.address.country || undefined)
     setResetKey((c) => c + 1)
-    // oxlint-disable-next-line react/exhaustive-deps
   }, [initialStripeAddressValue, initialTaxIdValues])
 
-  const onAddressChange = useCallback((evt: StripeAddressElementChangeEvent) => {
-    stripeAddressRef.current = evt.value
-    stripeAddressValidationRef.current = evt.complete ? 'complete' : 'incomplete'
-    setAddressCountry(evt.value.address.country || undefined)
-    setIsAddressDirty(!isAddressEqual(evt.value, savedStripeAddressRef.current))
-  }, [])
+  const applyAddressElementValue = useCallback(
+    (result: StripeAddressElementValueResult) => {
+      const country = result.value.address.country
+      if (country) {
+        if (addressCountry && addressCountry !== country) {
+          form.clearErrors('taxIds')
+          form.setValue('taxIds', [], { shouldDirty: true })
+        }
+        setAddressCountry(country)
+      }
+      stripeAddressRef.current = result.value
+      stripeAddressValidationRef.current = result.complete ? 'complete' : 'incomplete'
+      setIsAddressDirty(!isAddressEqual(result.value, savedStripeAddressRef.current))
+    },
+    [addressCountry, form]
+  )
 
-  const applyAddressElementValue = useCallback((result: StripeAddressElementValueResult) => {
-    stripeAddressRef.current = result.value
-    stripeAddressValidationRef.current = result.complete ? 'complete' : 'incomplete'
-    setAddressCountry(result.value.address.country || undefined)
-    setIsAddressDirty(!isAddressEqual(result.value, savedStripeAddressRef.current))
-  }, [])
-
-  const isDirty = isAddressDirty || form.formState.isDirty
+  const isDirty = isAddressDirty || areTaxIdsDirty
 
   const syncCurrentState = useCallback(
     (addressValue: StripeAddressValue, taxIdValues: TaxIdFormValues) => {
@@ -164,39 +143,24 @@ export function useBillingCustomerDataForm({
       return { status: 'error', message: 'Please enter a valid billing address.' }
     }
 
-    const taxIdValues = form.getValues()
-    const selectedTaxId = TAX_IDS.find((option) => option.name === taxIdValues.tax_id_name)
-    const taxIdValue = taxIdValues.tax_id_value?.trim() ?? ''
-
-    const payload = {
-      address: {
-        line1: address.address.line1.trim(),
-        line2: address.address.line2?.trim() || undefined,
-        city: address.address.city.trim(),
-        state: address.address.state?.trim() || undefined,
-        postal_code: address.address.postal_code.trim(),
-        country: address.address.country.trim(),
-      },
-      billing_name: address.name.trim(),
-      tax_id:
-        selectedTaxId && taxIdValues.tax_id_type?.length && taxIdValue.length
-          ? {
-              type: taxIdValues.tax_id_type,
-              value: sanitizeTaxIdValue({
-                value: taxIdValue,
-                name: taxIdValues.tax_id_name,
-              }),
-              country: getEffectiveTaxCountry(selectedTaxId),
-            }
-          : null,
-    }
-
-    await onCustomerDataChange(payload)
-
-    return {
-      status: 'success',
-      submittedState: { addressValue: address, taxIdValues },
-    }
+    // React Hook Form displays tax ID errors inline, so they don't need a toast message.
+    let result: BillingFormSubmitResult = { status: 'error' }
+    await form.handleSubmit(async (taxIdValues) => {
+      await onCustomerDataChange({
+        address: {
+          line1: address.address.line1.trim(),
+          line2: address.address.line2?.trim() || undefined,
+          city: address.address.city.trim(),
+          state: address.address.state?.trim() || undefined,
+          postal_code: address.address.postal_code.trim(),
+          country: address.address.country.trim(),
+        },
+        billing_name: address.name.trim(),
+        tax_ids: normalizeTaxIds(taxIdValues.taxIds, address.address.country),
+      })
+      result = { status: 'success', submittedState: { addressValue: address, taxIdValues } }
+    })()
+    return result
   }
 
   const markCurrentValuesAsSaved = (
@@ -219,7 +183,7 @@ export function useBillingCustomerDataForm({
     handleReset,
     isDirty,
     resetKey,
-    onAddressChange,
+    onAddressChange: applyAddressElementValue,
     applyAddressElementValue,
     markCurrentValuesAsSaved,
     addressCountry,

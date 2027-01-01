@@ -1,3 +1,5 @@
+import type { BillingPreviewDetails } from './types'
+
 export const organizationKeys = {
   list: () => ['organizations'] as const,
   detail: (slug?: string) => ['organizations', slug] as const,
@@ -17,9 +19,9 @@ export const organizationKeys = {
   subscriptionPreview: (
     slug: string | undefined,
     tier: string | undefined,
-    params?: { address?: Record<string, unknown>; taxId?: Record<string, unknown> }
-  ) => ['organizations', slug, 'subscription', 'preview', tier, params] as const,
-  taxId: (slug: string | undefined) => ['organizations', slug, 'tax-ids'] as const,
+    billingDetails?: BillingPreviewDetails
+  ) => ['organizations', slug, 'subscription', 'preview', tier, billingDetails] as const,
+  taxIds: (slug: string | undefined) => ['organizations', slug, 'tax-ids'] as const,
   tokenValidation: (slug: string | undefined, token: string | undefined) =>
     ['organizations', slug, 'validate-token', token] as const,
   projectClaim: (slug: string, token: string) =>
@@ -30,14 +32,12 @@ export const organizationKeys = {
     size?: string,
     highAvailability?: boolean
   ) => ['organizations', slug, 'available-regions', cloudProvider, size, highAvailability] as const,
-  creationPreview: (
-    tier: string | undefined,
-    params?: { address?: Record<string, unknown>; taxId?: Record<string, unknown> }
-  ) => ['organizations', 'creation-preview', tier, params] as const,
+  creationPreview: (tier: string | undefined, billingDetails?: BillingPreviewDetails) =>
+    ['organizations', 'creation-preview', tier, billingDetails] as const,
   previewCreditCode: (slug: string | undefined, code: string) =>
     ['organizations', slug, 'preview-credit-code', code] as const,
   creditTopUpPreview: (
     slug: string | undefined,
-    params?: { amount?: number; address?: Record<string, unknown>; taxId?: Record<string, unknown> }
+    params: { amount?: number; billingDetails?: BillingPreviewDetails }
   ) => ['organizations', slug, 'credits', 'preview', params] as const,
 }

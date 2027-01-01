@@ -19,7 +19,7 @@ import { isPartnerBillingOrganization } from '@/data/organizations/managed-by-ut
 import { useOrganizationBillingSubscriptionPreview } from '@/data/organizations/organization-billing-subscription-preview'
 import { useOrganizationQuery } from '@/data/organizations/organization-query'
 import type { Organization } from '@/data/organizations/organizations-query'
-import type { CustomerAddress, CustomerTaxId } from '@/data/organizations/types'
+import type { BillingPreviewDetails } from '@/data/organizations/types'
 import { useOrgProjectsInfiniteQuery } from '@/data/projects/org-projects-infinite-query'
 import { useOrgPlansQuery } from '@/data/subscriptions/org-plans-query'
 import { useOrgSubscriptionQuery } from '@/data/subscriptions/org-subscription-query'
@@ -133,25 +133,13 @@ export const PlanUpdateSidePanel = () => {
   const [selectedTier, setSelectedTier] = useState<'tier_free' | 'tier_pro' | 'tier_team'>()
   /** The plan the organization was on when the user picked a new one. */
   const [planIdBeforeChange, setPlanIdBeforeChange] = useState<string>()
-  const [latestAddress, setLatestAddress] = useState<CustomerAddress>()
-  const [latestTaxId, setLatestTaxId] = useState<CustomerTaxId | null>()
+  const [billingDetails, setBillingDetails] = useState<BillingPreviewDetails>()
   const [useAsDefaultBillingAddress, setUseAsDefaultBillingAddress] = useState(true)
 
-  const billingAddress = useAsDefaultBillingAddress ? latestAddress : undefined
-  const billingTaxId = useAsDefaultBillingAddress ? latestTaxId : null
-  const debouncedAddress = useDebounce(billingAddress, 1000)
-  const debouncedTaxId = useDebounce(billingTaxId, 1000)
-  // Until the debounce settles the preview prices an older address than the one on screen,
-  // and submitting would charge an amount the customer never reviewed.
-  const isBillingPreviewPending =
-    !isEqual(billingAddress, debouncedAddress) || !isEqual(billingTaxId, debouncedTaxId)
-
-  const handleAddressChange = useCallback(
-    (address: CustomerAddress | null) => setLatestAddress(address ?? undefined),
-    []
-  )
-
-  const handleTaxIdChange = useCallback((taxId: CustomerTaxId | null) => setLatestTaxId(taxId), [])
+  const previewDetails = useAsDefaultBillingAddress ? billingDetails : undefined
+  const debouncedDetails = useDebounce(previewDetails, 1000)
+  // Until the debounce settles, submitting could charge an amount the customer never reviewed.
+  const isBillingPreviewPending = !isEqual(previewDetails, debouncedDetails)
 
   const handleUseAsDefaultBillingAddressChange = useCallback(
     (useAsDefault: boolean) => setUseAsDefaultBillingAddress(useAsDefault),
@@ -208,8 +196,7 @@ export const PlanUpdateSidePanel = () => {
   const subscriptionPreviewData = useOrganizationBillingSubscriptionPreview({
     tier: selectedTier,
     organizationSlug: slug,
-    address: debouncedAddress,
-    taxId: debouncedTaxId ?? undefined,
+    billingDetails: debouncedDetails,
   })
 
   const availablePlans: readonly OrgPlan[] = plans?.plans ?? []
@@ -219,8 +206,7 @@ export const PlanUpdateSidePanel = () => {
   useEffect(() => {
     if (visible) {
       setSelectedTier(undefined)
-      setLatestAddress(undefined)
-      setLatestTaxId(undefined)
+      setBillingDetails(undefined)
       setUseAsDefaultBillingAddress(true)
     }
   }, [visible])
@@ -293,8 +279,7 @@ export const PlanUpdateSidePanel = () => {
     subscriptionPreviewQueryResult: subscriptionPreviewData,
     projects: orgProjects,
     currentPlanMeta,
-    onAddressChange: handleAddressChange,
-    onTaxIdChange: handleTaxIdChange,
+    onBillingDetailsChange: setBillingDetails,
     isBillingPreviewPending,
     useAsDefaultBillingAddress,
     onUseAsDefaultBillingAddressChange: handleUseAsDefaultBillingAddressChange,

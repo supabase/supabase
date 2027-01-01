@@ -5,6 +5,7 @@ import { loadStripe, PaymentIntentResult } from '@stripe/stripe-js'
 import { SupportCategories } from '@supabase/shared-types/out/constants'
 import { useQueryClient } from '@tanstack/react-query'
 import { useDebounce } from '@uidotdev/usehooks'
+import { isEqual } from 'lodash'
 import { AlertCircleIcon, InfoIcon } from 'lucide-react'
 import { useTheme } from 'next-themes'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -42,7 +43,7 @@ import { SupportLink } from '@/components/interfaces/Support/SupportLink'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { useOrganizationCreditTopUpMutation } from '@/data/organizations/organization-credit-top-up-mutation'
 import { useCreditTopUpPreview } from '@/data/organizations/organization-credit-top-up-preview'
-import type { CustomerAddress, CustomerTaxId } from '@/data/organizations/types'
+import type { BillingPreviewDetails } from '@/data/organizations/types'
 import { subscriptionKeys } from '@/data/subscriptions/keys'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { STRIPE_PUBLIC_KEY } from '@/lib/constants'
@@ -95,13 +96,10 @@ export const CreditTopUp = ({ slug }: { slug: string | undefined }) => {
   const [useAsDefaultBillingAddress, setUseAsDefaultBillingAddress] = useState(true)
   const [paymentConfirmationLoading, setPaymentConfirmationLoading] = useState(false)
 
-  const [latestAddress, setLatestAddress] = useState<CustomerAddress>()
-  const [latestTaxId, setLatestTaxId] = useState<CustomerTaxId | null>()
-
-  const billingAddress = useAsDefaultBillingAddress ? latestAddress : undefined
-  const billingTaxId = useAsDefaultBillingAddress ? latestTaxId : null
-  const debouncedAddress = useDebounce(billingAddress, 1000)
-  const debouncedTaxId = useDebounce(billingTaxId, 1000)
+  const [billingDetails, setBillingDetails] = useState<BillingPreviewDetails>()
+  const previewDetails = useAsDefaultBillingAddress ? billingDetails : undefined
+  const debouncedDetails = useDebounce(previewDetails, 1000)
+  const isBillingPreviewPending = !isEqual(previewDetails, debouncedDetails)
 
   const watchedAmount = useWatch({ control: form.control, name: 'amount' })
   const debouncedAmount = useDebounce(watchedAmount, 1000)
@@ -114,18 +112,7 @@ export const CreditTopUp = ({ slug }: { slug: string | undefined }) => {
       ? parsedAmount
       : undefined
 
-  const isPreviewStale =
-    watchedAmount !== debouncedAmount ||
-    billingAddress !== debouncedAddress ||
-    billingTaxId !== debouncedTaxId
-
-  const handleAddressChange = useCallback((address: CustomerAddress | null) => {
-    setLatestAddress(address ?? undefined)
-  }, [])
-
-  const handleTaxIdChange = useCallback((taxId: CustomerTaxId | null) => {
-    setLatestTaxId(taxId)
-  }, [])
+  const isPreviewStale = watchedAmount !== debouncedAmount || isBillingPreviewPending
 
   const {
     data: creditPreview,
@@ -135,8 +122,7 @@ export const CreditTopUp = ({ slug }: { slug: string | undefined }) => {
     {
       slug,
       amount: validAmount,
-      address: debouncedAddress,
-      taxId: debouncedTaxId ?? undefined,
+      billingDetails: debouncedDetails,
     },
     { enabled: topUpModalVisible && !!validAmount }
   )
@@ -198,7 +184,7 @@ export const CreditTopUp = ({ slug }: { slug: string | undefined }) => {
         payment_method_id: paymentMethodResult.paymentMethod.id,
         hcaptchaToken: token,
         address: paymentMethodResult.address,
-        tax_id: paymentMethodResult.taxId ?? undefined,
+        tax_ids: paymentMethodResult.taxIds,
         billing_name: paymentMethodResult.customerName,
       },
       {
@@ -228,8 +214,7 @@ export const CreditTopUp = ({ slug }: { slug: string | undefined }) => {
       setCaptchaRef(null)
       setPaymentIntentConfirmation(undefined)
       setPaymentIntentSecret('')
-      setLatestAddress(undefined)
-      setLatestTaxId(null)
+      setBillingDetails(undefined)
     }
   }
 
@@ -346,8 +331,7 @@ export const CreditTopUp = ({ slug }: { slug: string | undefined }) => {
                     readOnly={executingTopUp || paymentConfirmationLoading}
                     useAsDefaultBillingAddress={useAsDefaultBillingAddress}
                     onUseAsDefaultBillingAddressChange={setUseAsDefaultBillingAddress}
-                    onAddressChange={handleAddressChange}
-                    onTaxIdChange={handleTaxIdChange}
+                    onBillingDetailsChange={setBillingDetails}
                   />
                 )}
               />
