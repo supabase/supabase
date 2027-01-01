@@ -230,12 +230,12 @@ export const SignInLayout = ({
                 <DynamicLink href={logoLinkToMarketingSite ? marketingSiteUrl : '/organizations'}>
                   <img
                     src={`${BASE_PATH}/img/supabase-light.svg`}
-                    alt="Supabase Logo"
+                    alt="Supabase Home"
                     className={cn('dark:hidden', largeLogo ? 'h-[48px]' : 'h-[24px]')}
                   />
                   <img
                     src={`${BASE_PATH}/img/supabase-dark.svg`}
-                    alt="Supabase Logo"
+                    alt="Supabase Home"
                     className={cn('hidden dark:block', largeLogo ? 'h-[48px]' : 'h-[24px]')}
                   />
                 </DynamicLink>
