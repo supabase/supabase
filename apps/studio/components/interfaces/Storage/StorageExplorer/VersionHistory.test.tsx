@@ -68,6 +68,8 @@ const renderHistory = (props: Partial<ComponentProps<typeof VersionHistory>> = {
     />
   )
 
+const listing = (objects: unknown[]) => Response.json({ objects, folders: [], hasNext: false })
+
 const mockPublicUrl = () =>
   addAPIMock({
     method: 'post',
@@ -79,8 +81,8 @@ describe('VersionHistory', () => {
   it('refreshes the listing after a restore, so the row stops showing the old size', async () => {
     addAPIMock({
       method: 'post',
-      path: '/platform/storage/:ref/buckets/:id/objects/list',
-      response: () => Response.json(VERSIONS),
+      path: '/platform/storage/:ref/buckets/:id/objects/list-v2',
+      response: () => listing(VERSIONS),
     })
     addAPIMock({
       method: 'post',
@@ -106,8 +108,8 @@ describe('VersionHistory', () => {
     const mockEmptyListing = () =>
       addAPIMock({
         method: 'post',
-        path: '/platform/storage/:ref/buckets/:id/objects/list',
-        response: () => Response.json([]),
+        path: '/platform/storage/:ref/buckets/:id/objects/list-v2',
+        response: () => listing([]),
       })
 
     it('promises retention on an enabled bucket', async () => {
@@ -133,9 +135,9 @@ describe('VersionHistory', () => {
     const archivedAt = new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString()
     addAPIMock({
       method: 'post',
-      path: '/platform/storage/:ref/buckets/:id/objects/list',
+      path: '/platform/storage/:ref/buckets/:id/objects/list-v2',
       response: () =>
-        Response.json([
+        listing([
           ...VERSIONS.slice(0, 1),
           { ...VERSIONS[1], created_at: '2020-01-01T00:00:00Z', archived_at: archivedAt },
         ]),
@@ -160,8 +162,8 @@ describe('VersionHistory', () => {
   it('explains when a version is retained by the current lifecycle policy', async () => {
     addAPIMock({
       method: 'post',
-      path: '/platform/storage/:ref/buckets/:id/objects/list',
-      response: () => Response.json(VERSIONS),
+      path: '/platform/storage/:ref/buckets/:id/objects/list-v2',
+      response: () => listing(VERSIONS),
     })
     mockPublicUrl()
 
@@ -175,9 +177,9 @@ describe('VersionHistory', () => {
     const archivedAt = new Date().toISOString()
     addAPIMock({
       method: 'post',
-      path: '/platform/storage/:ref/buckets/:id/objects/list',
+      path: '/platform/storage/:ref/buckets/:id/objects/list-v2',
       response: () =>
-        Response.json([
+        listing([
           VERSIONS[0],
           { ...VERSIONS[1], archived_at: archivedAt },
           { ...VERSIONS[1], version: 'v-oldest', archived_at: archivedAt },
@@ -201,8 +203,8 @@ describe('VersionHistory', () => {
     it('promises one last retained version for a file that predates the suspension', async () => {
       addAPIMock({
         method: 'post',
-        path: '/platform/storage/:ref/buckets/:id/objects/list',
-        response: () => Response.json(VERSIONS),
+        path: '/platform/storage/:ref/buckets/:id/objects/list-v2',
+        response: () => listing(VERSIONS),
       })
       mockPublicUrl()
       renderHistory({ versioningState: 'suspended', willRetainVersionOnWrite: true })
@@ -215,8 +217,8 @@ describe('VersionHistory', () => {
     it('says the file is overwritten in place once the one-shot retention is spent', async () => {
       addAPIMock({
         method: 'post',
-        path: '/platform/storage/:ref/buckets/:id/objects/list',
-        response: () => Response.json(VERSIONS),
+        path: '/platform/storage/:ref/buckets/:id/objects/list-v2',
+        response: () => listing(VERSIONS),
       })
       mockPublicUrl()
       renderHistory({ versioningState: 'suspended', willRetainVersionOnWrite: false })

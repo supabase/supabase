@@ -15,7 +15,6 @@ import {
   type BucketVersioningState,
 } from '../StorageVersioning.constants'
 import type { StorageObjectsPage } from '@/data/storage/bucket-objects-infinite-query'
-import type { StorageObject } from '@/data/storage/bucket-objects-list-mutation'
 import { BASE_PATH } from '@/lib/constants'
 import type { StorageExplorerState } from '@/state/storage-explorer'
 
@@ -96,7 +95,7 @@ export function validateFolderName(name: string): string | null {
 }
 
 /**
- * Checks whether `name` already exists in the column (case-insensitive).
+ * Checks whether `name` already exists in the column. Case-sensitive, like object keys.
  * - When `autofix` is false and a duplicate is found, shows an error toast and returns null.
  * - When `autofix` is true and a duplicate is found, appends a numeric suffix and returns the new name.
  * - Returns the original name when there is no conflict.
@@ -129,12 +128,7 @@ export function sanitizeNameForDuplicateInColumn(
   // One list, so the suffix counter sees everything the clash check does. Counting only
   // column items would hand back a ` (1)` that an archived object already holds.
   const takenNames = currentColumnItems.map((item) => item.name).concat(reservedNames)
-  // [Joshen] JFYI storage does support folders of the same name with different casing
-  // but its an issue with the List V1 endpoint that's causing an issue with fetching contents
-  // for folders of the same name with different casing
-  // We should remove this check once all projects are on the List V2 endpoint
-  const hasSameNameInColumn =
-    takenNames.filter((takenName) => takenName.toLowerCase() === name.toLowerCase()).length > 0
+  const hasSameNameInColumn = takenNames.includes(name)
 
   if (hasSameNameInColumn) {
     if (autofix) {
@@ -143,9 +137,7 @@ export function sanitizeNameForDuplicateInColumn(
       const fileExt = fileNameSegments[fileNameSegments.length - 1]
 
       const dupeNameRegex = new RegExp(
-        `^${escapeRegExp(fileName)} \\((?<number>\\d+)\\)${fileExt ? '\\.' + escapeRegExp(fileExt) : ''}$`,
-        // The clash check above ignores case, so the suffix scan has to as well.
-        'i'
+        `^${escapeRegExp(fileName)} \\((?<number>\\d+)\\)${fileExt ? '\\.' + escapeRegExp(fileExt) : ''}$`
       )
       const namesWithSuffix = takenNames
         .map((takenName) => takenName.match(dupeNameRegex))
@@ -181,8 +173,8 @@ export function getUploadNameConflicts({
   fileNames: string[]
   existingNames: string[]
 }): string[] {
-  const takenNames = new Set(existingNames.map((name) => name.toLowerCase()))
-  return Array.from(new Set(fileNames.filter((name) => takenNames.has(name.toLowerCase()))))
+  const takenNames = new Set(existingNames)
+  return Array.from(new Set(fileNames.filter((name) => takenNames.has(name))))
 }
 
 export const getReplaceableFileNames = ({
@@ -287,43 +279,6 @@ export const calculateTotalRemainingTime = (progresses: UploadProgress[]) => {
   return totalRemainingTime
 }
 
-const formatFolderItems = (
-  items: readonly StorageObject[] = [],
-  prefix?: string
-): StorageItem[] => {
-  const formattedItems =
-    (items ?? [])
-      ?.filter((item) => item.name !== EMPTY_FOLDER_PLACEHOLDER_FILE_NAME)
-      .map((item) => {
-        const type = item.id ? STORAGE_ROW_TYPES.FILE : STORAGE_ROW_TYPES.FOLDER
-
-        const durationSinceCreated =
-          Number(new Date()) - Number(item.created_at ? new Date(item.created_at) : new Date())
-        const isCorrupted =
-          type === STORAGE_ROW_TYPES.FILE &&
-          !item.metadata &&
-          durationSinceCreated >= CORRUPTED_THRESHOLD_MS
-
-        const status =
-          type === STORAGE_ROW_TYPES.FILE &&
-          !item.metadata &&
-          durationSinceCreated <= CORRUPTED_THRESHOLD_MS
-            ? STORAGE_ROW_STATUS.LOADING
-            : STORAGE_ROW_STATUS.READY
-
-        const itemObj = {
-          ...item,
-          metadata: item.metadata as any as StorageItemMetadata,
-          type,
-          status,
-          isCorrupted,
-          path: !!prefix ? `${prefix}/${item.name}` : item.name,
-        }
-        return itemObj
-      }) ?? []
-  return formattedItems
-}
-
 /**
  * v2's `name` is the full key/prefix from the bucket root (folders end with a trailing slash),
  * not the bare file/folder name — strips the slash and takes the last path segment.
@@ -398,11 +353,9 @@ type ListV2Folder = StorageObjectsPage['folders'][number] & {
 }
 
 /**
- * v2 returns folders and files as two separate arrays; merges them into a single list, tagging
- * folders with `id: null` per the v1-derived convention `formatFolderItems` expects.
- * Re-sorted by the given column rather than left folders-first: v1's listing put folders first
- * because its single query was a `UNION ALL` of a folders CTE then objects, but a chosen sort
- * (e.g. by created_at) should interleave folders and files, not group all folders up front.
+ * v2 returns folders and files as two separate arrays; merges them into a single list, marking
+ * folders with `id: null`. Sorted across both, since a chosen sort (e.g. by created_at) should
+ * interleave folders and files rather than group all folders up front.
  */
 export function formatFolderItemsV2(
   page: { folders: readonly ListV2Folder[]; objects: StorageObjectsPage['objects'] },
@@ -421,8 +374,36 @@ export function formatFolderItemsV2(
     ...object,
     name: getListV2EntryName(object.name),
   }))
+  const items = [...folders, ...objects]
+    .filter((item) => item.name !== EMPTY_FOLDER_PLACEHOLDER_FILE_NAME)
+    .map((item) => {
+      const type = item.id ? STORAGE_ROW_TYPES.FILE : STORAGE_ROW_TYPES.FOLDER
+
+      const durationSinceCreated =
+        Number(new Date()) - Number(item.created_at ? new Date(item.created_at) : new Date())
+      const isCorrupted =
+        type === STORAGE_ROW_TYPES.FILE &&
+        !item.metadata &&
+        durationSinceCreated >= CORRUPTED_THRESHOLD_MS
+
+      const status =
+        type === STORAGE_ROW_TYPES.FILE &&
+        !item.metadata &&
+        durationSinceCreated <= CORRUPTED_THRESHOLD_MS
+          ? STORAGE_ROW_STATUS.LOADING
+          : STORAGE_ROW_STATUS.READY
+
+      return {
+        ...item,
+        metadata: item.metadata as any as StorageItemMetadata,
+        type,
+        status,
+        isCorrupted,
+        path: !!prefix ? `${prefix}/${item.name}` : item.name,
+      }
+    })
   // Formatted before sorting, since the sort needs each row's type
-  return sortStorageItems(formatFolderItems([...folders, ...objects], prefix), sortBy)
+  return sortStorageItems(items, sortBy)
 }
 
 export const getFile = async (fileEntry: FileSystemFileEntry): Promise<File | undefined> => {
