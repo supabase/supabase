@@ -1,6 +1,5 @@
 import { visit } from 'unist-util-visit'
 
-import { BASE_PATH } from '../src/lib/constants.ts'
 import type { MarkdownTree } from './generate-markdown.ts'
 
 /**
@@ -20,17 +19,17 @@ export function stripHeadingCustomIds(tree: MarkdownTree) {
 }
 
 /**
- * Prefixes every root-relative link with the KB base path (unless it already
- * has it) and the given absolute base URL — the AST equivalent of apps/docs'
- * `addBaseUrlPrefix()`.
+ * Prefixes every root-relative link with the given absolute base URL — the AST
+ * equivalent of apps/docs' `addBaseUrlPrefix()`.
+ *
+ * A root-relative link in KB content is relative to the site root, as on the
+ * rendered page: `/docs/guides/api` is the docs page, `/kb/guides/foo` is a KB
+ * guide. Do not add the KB base path, or links to the docs and the dashboard
+ * become `/kb/docs/...` and `/kb/dashboard/...`, which do not exist.
  */
 export function addBaseUrlPrefix(tree: MarkdownTree, baseUrl: string) {
   visit(tree, 'link', (node) => {
     if (!node.url.startsWith('/') || node.url.startsWith('//')) return
-    const withBase =
-      node.url === BASE_PATH || node.url.startsWith(`${BASE_PATH}/`)
-        ? node.url
-        : `${BASE_PATH}${node.url}`
-    node.url = `${baseUrl}${withBase}`
+    node.url = `${baseUrl}${node.url}`
   })
 }
