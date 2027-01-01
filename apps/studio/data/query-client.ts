@@ -1,5 +1,10 @@
 import { MutationCache, onlineManager, QueryCache, QueryClient } from '@tanstack/react-query'
 
+import {
+  getProjectRefFromQueryKey,
+  getProjectRefFromVariables,
+  recordProjectQuarantine,
+} from './projects/project-quarantine'
 import { IS_PLATFORM } from '@/lib/constants'
 import { reportQueryError } from '@/lib/errors/report-studio-error'
 import { isStudioError } from '@/lib/errors/studio-errors'
@@ -33,16 +38,22 @@ function isQueryEndpointStatementTimeout(error: unknown) {
 let queryClient: QueryClient | undefined
 
 export function getQueryClient() {
-  const _queryClient =
+  const _queryClient: QueryClient =
     queryClient ??
     new QueryClient({
       // Report once per failed fetch, after retries are exhausted
-      queryCache: new QueryCache({ onError: (error) => reportQueryError(error) }),
+      queryCache: new QueryCache({
+        onError: (error, query) => {
+          reportQueryError(error)
+          recordProjectQuarantine(_queryClient, error, getProjectRefFromQueryKey(query.queryKey))
+        },
+      }),
       mutationCache: new MutationCache({
         onSuccess: (_data, variables, _context, mutation) =>
           trackResourceAction(mutation, variables, { result: 'success' }),
         onError: (error, variables, _context, mutation) => {
           reportQueryError(error)
+          recordProjectQuarantine(_queryClient, error, getProjectRefFromVariables(variables))
           trackResourceAction(mutation, variables, { result: 'error', error })
         },
       }),

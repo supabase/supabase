@@ -58,6 +58,8 @@ export const ERROR_ROUTING = {
   },
   DbConnectionTimeout: { platform: { sentrySampleRate: SAMPLE_OTHER } },
   SupavisorSessionPool: { user: { sentrySampleRate: SAMPLE_USER_FAULT } },
+  // Deliberate state with its own page, not a failure
+  ProjectQuarantined: { platform: { sentrySampleRate: SAMPLE_NEVER } },
   UserSqlError: { user: { sentrySampleRate: SAMPLE_NEVER } },
   StudioSqlError: {
     user: { sentrySampleRate: SAMPLE_USER_FAULT }, // reason `user_input`

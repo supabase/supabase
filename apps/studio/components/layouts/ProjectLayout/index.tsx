@@ -35,6 +35,7 @@ import { getSectionKeyFromPathname, MobileMenuContent } from './LayoutHeader/Mob
 import { ProjectPausedState } from './PausedState/ProjectPausedState'
 import { PauseFailedState } from './PauseFailedState'
 import { PausingState } from './PausingState'
+import { QuarantinedState } from './QuarantinedState'
 import { ResizingState } from './ResizingState'
 import RestartingState from './RestartingState'
 import { RestoreFailedState } from './RestoreFailedState'
@@ -133,8 +134,8 @@ export const ProjectLayout = forwardRef<HTMLDivElement, PropsWithChildren<Projec
       isBlocking = true,
       product = '',
       productMenuBadge,
-      productMenuHeader,
-      productMenu,
+      productMenuHeader: productMenuHeaderProp,
+      productMenu: productMenuProp,
       browserTitle,
       children,
       selectedTable,
@@ -148,7 +149,12 @@ export const ProjectLayout = forwardRef<HTMLDivElement, PropsWithChildren<Projec
     const routePattern = useRoutePattern()
     const { data: selectedOrganization } = useSelectedOrganizationQuery()
     const { data: selectedProject } = useSelectedProjectQuery()
+    const isQuarantined = selectedProject?.is_quarantined ?? false
     const { addBanner, dismissBanner } = useBannerStack()
+
+    // Every page the menu links to is replaced during a quarantine
+    const productMenu = isQuarantined ? undefined : productMenuProp
+    const productMenuHeader = isQuarantined ? undefined : productMenuHeaderProp
 
     useCollationCheckToast()
 
@@ -230,7 +236,8 @@ export const ProjectLayout = forwardRef<HTMLDivElement, PropsWithChildren<Projec
       routePattern.includes('/project/$ref/settings') ||
       routePattern.includes('/project/$ref/functions') ||
       routePattern.includes('/project/$ref/logs')
-    const showPausedState = isPaused && !ignorePausedState
+    const quarantinedProject = isQuarantined ? selectedProject : undefined
+    const showPausedState = isPaused && !ignorePausedState && !quarantinedProject
     const showStripeProjectBanner =
       selectedProject?.integration_source === 'stripe_projects' &&
       !isProjectIntegrationBannerDismissed
@@ -310,6 +317,10 @@ export const ProjectLayout = forwardRef<HTMLDivElement, PropsWithChildren<Projec
       <>
         <title>{pageTitle}</title>
         <meta name="description" content="Supabase Studio" />
+        {/* Always mounted, as screen readers only announce changes to an existing region */}
+        <p role="status" className="sr-only">
+          {quarantinedProject ? 'This project is quarantined' : ''}
+        </p>
         <div className="flex flex-row h-full w-full">
           <ResizablePanelGroup orientation="horizontal">
             {productMenu && sideBarIsOpen && (
@@ -388,13 +399,20 @@ export const ProjectLayout = forwardRef<HTMLDivElement, PropsWithChildren<Projec
                     />
                   </Alert>
                 )}
-                {showPausedState ? (
+                {quarantinedProject && (
+                  <QuarantinedState
+                    projectRef={quarantinedProject.ref}
+                    projectName={quarantinedProject.name}
+                  />
+                )}
+                {showPausedState && (
                   <div className="mx-auto my-16 w-full h-full max-w-7xl flex items-center px-4">
                     <div className="w-full">
                       <ProjectPausedState product={product} />
                     </div>
                   </div>
-                ) : (
+                )}
+                {!quarantinedProject && !showPausedState && (
                   <ContentWrapper>
                     <ResourceExhaustionWarningBanner />
                     {children}

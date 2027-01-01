@@ -153,6 +153,15 @@ export class SupavisorSessionPoolError extends studioError('SupavisorSessionPool
   retryable: () => false,
 }) {}
 
+// Supabase isolated the project, so the API refuses anything that reaches its database or instance.
+// Retrying can't help until the quarantine is lifted.
+export class ProjectQuarantinedError extends studioError('ProjectQuarantined', {
+  fault: 'platform',
+  classifiedBy: 'rule',
+  reasons: ['project_quarantined'],
+  retryable: () => false,
+}) {}
+
 // Postgres rejected SQL the user (or an AI agent acting for them) wrote. The message can echo
 // the user's SQL and data, so this error is never sent to Sentry (see `ERROR_ROUTING` and
 // `isNeverReportedError`).
@@ -192,6 +201,7 @@ export type StudioError =
   | UnclassifiedApiError
   | ConnectionTimeoutError
   | SupavisorSessionPoolError
+  | ProjectQuarantinedError
   | UserSqlError
   | StudioSqlError
   | UnexpectedError
@@ -199,7 +209,10 @@ export type StudioError =
 export type StudioErrorTag = StudioError['_tag']
 export type StudioErrorReason = StudioError['reason']
 
-export type ClassifiedError = ConnectionTimeoutError | SupavisorSessionPoolError
+export type ClassifiedError =
+  | ConnectionTimeoutError
+  | SupavisorSessionPoolError
+  | ProjectQuarantinedError
 
 // A Record (not a Set) so a new tag fails typecheck until it is listed here.
 const STUDIO_ERROR_TAGS: Record<StudioErrorTag, true> = {
@@ -210,6 +223,7 @@ const STUDIO_ERROR_TAGS: Record<StudioErrorTag, true> = {
   UnclassifiedApiError: true,
   DbConnectionTimeout: true,
   SupavisorSessionPool: true,
+  ProjectQuarantined: true,
   UserSqlError: true,
   StudioSqlError: true,
   UnexpectedError: true,

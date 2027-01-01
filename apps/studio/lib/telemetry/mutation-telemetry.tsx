@@ -22,6 +22,7 @@ const MUTATION_ERROR_TYPES: Record<StudioErrorReason, MutationErrorType> = {
   empty_body: 'server',
   // The pooler ran out of client slots, which is a capacity limit on our side, not a bad request
   session_pool_limit: 'server',
+  project_quarantined: 'server',
   studio_sql: 'unknown',
   unexpected: 'unknown',
 }

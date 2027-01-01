@@ -35,7 +35,11 @@ export const useBannedIPsQuery = <TData = IPData>(
     { enabled: enabled && IS_PLATFORM }
   )
   const isSupported =
-    !!project && !project.high_availability && project.cloud_provider !== PROVIDERS.AWS_K8S.id
+    !!project &&
+    // The bans are read from the project's instance, which can't be reached during a quarantine
+    !project.is_quarantined &&
+    !project.high_availability &&
+    project.cloud_provider !== PROVIDERS.AWS_K8S.id
 
   return useQuery<IPData, IPError, TData>({
     queryKey: BannedIPKeys.list(projectRef),

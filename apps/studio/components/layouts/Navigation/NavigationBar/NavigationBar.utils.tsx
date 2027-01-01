@@ -79,6 +79,13 @@ function getRouteContext(ref?: string, project?: Project): RouteContext {
   }
 }
 
+/**
+ * Disables every route during a quarantine, whatever the project's status. Project Overview isn't
+ * passed through here, as it leads to the quarantine page.
+ */
+export const applyQuarantine = (routes: readonly Route[], isQuarantined: boolean): Route[] =>
+  routes.map((route) => ({ ...route, disabled: route.disabled || isQuarantined }))
+
 export const useGenerateToolRoutes = (): Route[] => {
   const { ref } = useParams()
   const { data: project } = useSelectedProjectQuery()

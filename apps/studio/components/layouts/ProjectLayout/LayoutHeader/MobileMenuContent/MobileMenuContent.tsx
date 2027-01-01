@@ -12,6 +12,7 @@ import { TopLevelRouteItem } from './TopLevelRouteItem'
 import { routeHasSubmenu, useMobileMenuNavigation } from './useMobileMenuNavigation'
 import { ICON_SIZE, ICON_STROKE_WIDTH } from '@/components/interfaces/Sidebar'
 import {
+  applyQuarantine,
   generateProductRoutes,
   generateSettingsRoutes,
   useGenerateOtherRoutes,
@@ -41,16 +42,23 @@ export function MobileMenuContent({
   const pathname = useLocation({ select: (location) => location.pathname })
   const { ref } = useParams()
   const { data: project } = useSelectedProjectQuery()
+  const isQuarantined = project?.is_quarantined ?? false
   const isIssuesInboxEnabled = useFlag('issuesInbox')
   const sectionKey = getPathSegment(pathname, 3)
   const activeRoute = sectionKey === 'advisors' && isIssuesInboxEnabled ? 'issues' : sectionKey
 
-  const { viewLevel, selectedSectionKey, handleTopLevelClick, handleBackToTop } =
-    useMobileMenuNavigation({
-      currentSectionKey,
-      hasCurrentProductMenu: !!currentProductMenu,
-      onCloseSheet,
-    })
+  const {
+    viewLevel: requestedViewLevel,
+    selectedSectionKey,
+    handleTopLevelClick,
+    handleBackToTop,
+  } = useMobileMenuNavigation({
+    currentSectionKey,
+    hasCurrentProductMenu: !!currentProductMenu,
+    onCloseSheet,
+  })
+  // A submenu can already be open when the quarantine is detected
+  const viewLevel = isQuarantined ? 'top' : requestedViewLevel
 
   const {
     projectAuthAll: authEnabled,
@@ -163,7 +171,7 @@ export function MobileMenuContent({
           <nav className="flex flex-col gap-2 p-1" aria-label="Project menu">
             <SidebarMenu>
               <SidebarGroup className="gap-0.5">
-                {[homeRoute, ...toolRoutes].map((route) =>
+                {[homeRoute, ...applyQuarantine(toolRoutes, isQuarantined)].map((route) =>
                   renderRoute(
                     route,
                     activeRoute === route.key || (route.key === 'HOME' && activeRoute === undefined)
@@ -172,15 +180,21 @@ export function MobileMenuContent({
               </SidebarGroup>
               <Separator className="mx-2 w-auto bg-sidebar-border" />
               <SidebarGroup className="gap-0.5">
-                {productRoutes.map((route) => renderRoute(route, activeRoute === route.key))}
+                {applyQuarantine(productRoutes, isQuarantined).map((route) =>
+                  renderRoute(route, activeRoute === route.key)
+                )}
               </SidebarGroup>
               <Separator className="mx-2 w-auto bg-sidebar-border" />
               <SidebarGroup className="gap-0.5">
-                {otherRoutes.map((route) => renderRoute(route, activeRoute === route.key))}
+                {applyQuarantine(otherRoutes, isQuarantined).map((route) =>
+                  renderRoute(route, activeRoute === route.key)
+                )}
               </SidebarGroup>
               <Separator className="mx-2 w-auto bg-sidebar-border" />
               <SidebarGroup className="gap-0.5">
-                {settingsRoutes.map((route) => renderRoute(route, activeRoute === route.key))}
+                {applyQuarantine(settingsRoutes, isQuarantined).map((route) =>
+                  renderRoute(route, activeRoute === route.key)
+                )}
               </SidebarGroup>
             </SidebarMenu>
           </nav>
