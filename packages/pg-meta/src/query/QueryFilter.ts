@@ -24,7 +24,7 @@ export class QueryFilter implements IQueryFilter, IQueryModifier {
 
   match(criteria: Dictionary<any>) {
     Object.entries(criteria).map(([column, value]) => {
-      this.filters.push({ column, operator: '=', value })
+      this.filters.push({ column, operator: value === null ? 'is' : '=', value })
     })
     return this
   }
