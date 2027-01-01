@@ -2,7 +2,7 @@ import { Link } from '@tanstack/react-router'
 import { LOCAL_STORAGE_KEYS, useParams } from 'common'
 import dayjs from 'dayjs'
 import { ArrowUpDownIcon, XIcon } from 'lucide-react'
-import { useMemo } from 'react'
+import { useId, useMemo } from 'react'
 import {
   Badge,
   Button,
@@ -57,6 +57,8 @@ export const ChartConfig = ({
 }: ChartConfigProps) => {
   const { ref } = useParams()
   const track = useTrack()
+  const xAxisId = useId()
+  const yAxisId = useId()
 
   const [acknowledged, setAcknowledged] = useLocalStorageQuery(
     LOCAL_STORAGE_KEYS.SQL_EDITOR_SQL_BLOCK_ACKNOWLEDGED(ref as string),
@@ -195,10 +197,15 @@ export const ChartConfig = ({
           <Admonition showIcon={false} type="note" className="p-2 relative group">
             <Tooltip>
               <TooltipTrigger
+                type="button"
+                tabIndex={0}
                 onClick={() => setAcknowledged(true)}
-                className="absolute top-3 right-3 opacity-30 group-hover:opacity-100 transition-opacity"
+                aria-label="Dismiss"
+                // Tooltip repeats the label; screen readers would read it twice
+                aria-describedby={undefined}
+                className="absolute top-3 right-3 opacity-30 group-hover:opacity-100 focus-visible:opacity-100 focus-ring transition-opacity"
               >
-                <XIcon size={14} className="text-foreground-light" />
+                <XIcon size={14} className="text-foreground-light" aria-hidden="true" />
               </TooltipTrigger>
               <TooltipContent side="bottom">Dismiss</TooltipContent>
             </Tooltip>
@@ -218,7 +225,9 @@ export const ChartConfig = ({
         )}
 
         <div>
-          <Label className="text-xs text-foreground-light">X Axis</Label>
+          <Label htmlFor={xAxisId} className="text-xs text-foreground-light">
+            X Axis
+          </Label>
           <Select
             value={config.xKey}
             onValueChange={(value) => {
@@ -226,7 +235,7 @@ export const ChartConfig = ({
               track('sql_editor_chart_config_updated', { setting: 'x_axis' })
             }}
           >
-            <SelectTrigger>{config.xKey || 'Select X Axis'}</SelectTrigger>
+            <SelectTrigger id={xAxisId}>{config.xKey || 'Select X Axis'}</SelectTrigger>
             <SelectContent>
               <SelectGroup>
                 {resultKeys.map((key) => (
@@ -240,7 +249,9 @@ export const ChartConfig = ({
         </div>
 
         <div>
-          <Label className="text-xs text-foreground-light">Y Axis</Label>
+          <Label htmlFor={yAxisId} className="text-xs text-foreground-light">
+            Y Axis
+          </Label>
           <Select
             value={config.yKey}
             onValueChange={(value) => {
@@ -248,7 +259,7 @@ export const ChartConfig = ({
               track('sql_editor_chart_config_updated', { setting: 'y_axis' })
             }}
           >
-            <SelectTrigger>{config.yKey || 'Select Y Axis'}</SelectTrigger>
+            <SelectTrigger id={yAxisId}>{config.yKey || 'Select Y Axis'}</SelectTrigger>
             <SelectContent>
               <SelectGroup>
                 {yAxisKeys.map((key) => (
