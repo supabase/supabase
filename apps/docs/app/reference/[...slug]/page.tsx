@@ -9,17 +9,14 @@ import {
   generateReferenceMetadata,
   generateReferenceStaticParams,
   parseReferencePath,
-  redirectNonexistentReferenceSection,
 } from '~/features/docs/Reference.utils'
 
 export const dynamicParams = false
 
 export default async function ReferencePage(props: { params: Promise<{ slug: Array<string> }> }) {
-  const params = await props.params
+  const { slug } = await props.params
 
-  const { slug } = params
-
-  if (!Object.keys(REFERENCES).includes(slug[0].replaceAll('-', '_'))) {
+  if (!slug[0] || !Object.keys(REFERENCES).includes(slug[0].replaceAll('-', '_'))) {
     notFound()
   }
 
@@ -30,7 +27,7 @@ export default async function ReferencePage(props: { params: Promise<{ slug: Arr
   const isSelfHostingReference = parsedPath.__type === 'self-hosting'
 
   if (isClientSdkReference) {
-    const { sdkId, maybeVersion, path } = parsedPath
+    const { sdkId, maybeVersion } = parsedPath
 
     const sdkData = REFERENCES[sdkId]
     if (sdkData.enabled === false) {
@@ -39,8 +36,6 @@ export default async function ReferencePage(props: { params: Promise<{ slug: Arr
 
     const latestVersion = sdkData.versions[0]
     const version = maybeVersion ?? latestVersion
-
-    await redirectNonexistentReferenceSection(sdkId, version, path, version === latestVersion)
 
     return <ClientSdkReferencePage sdkId={sdkId} libVersion={version} />
   } else if (isCliReference) {
