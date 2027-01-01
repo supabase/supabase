@@ -1,9 +1,5 @@
-import dayjs from 'dayjs'
-import customParseFormat from 'dayjs/plugin/customParseFormat'
-import * as React from 'react'
+import { useRef } from 'react'
 import type { RenderEditCellProps } from 'react-data-grid'
-
-dayjs.extend(customParseFormat)
 
 function autoFocusAndSelect(input: HTMLInputElement | null) {
   input?.focus()
@@ -14,38 +10,38 @@ interface TimeEditorProps<TRow, TSummaryRow = unknown> extends RenderEditCellPro
   TRow,
   TSummaryRow
 > {
-  format: string
+  hasTimeZone?: boolean
 }
 
 function BaseEditor<TRow, TSummaryRow = unknown>({
   row,
   column,
-  format,
+  hasTimeZone,
   onRowChange,
   onClose,
 }: TimeEditorProps<TRow, TSummaryRow>) {
-  const value = row[column.key as keyof TRow] as unknown as string
+  const value = (row[column.key as keyof TRow] as string | null) ?? ''
+  const clockTime = hasTimeZone ? value.split(/[.+-]/, 1)[0] : value
+  // Keep the original fraction and offset even if the user clears the field mid-edit.
+  const suffix = useRef(value.slice(clockTime.length))
 
-  function onChange(event: React.ChangeEvent<HTMLInputElement>) {
-    const _value = event.target.value
-
-    if (_value == '') {
+  function handleChange(event: React.ChangeEvent<HTMLInputElement>) {
+    const input = event.currentTarget.value
+    if (input === '') {
       onRowChange({ ...row, [column.key]: null })
-    } else {
-      const dayJsValue = dayjs(_value, format)
-      if (dayJsValue.isValid()) {
-        const _timeValue = dayJsValue.format(format)
-        onRowChange({ ...row, [column.key]: _timeValue })
-      }
+      return
     }
+
+    const time = input.length === 5 ? `${input}:00` : input
+    onRowChange({ ...row, [column.key]: time + suffix.current })
   }
 
   return (
     <input
       className="h-full w-full px-2"
       ref={autoFocusAndSelect}
-      defaultValue={value ?? ''}
-      onChange={onChange}
+      defaultValue={clockTime}
+      onChange={handleChange}
       onBlur={() => onClose(true)}
       type="time"
       step="1"
@@ -56,11 +52,11 @@ function BaseEditor<TRow, TSummaryRow = unknown>({
 export function TimeEditor<TRow, TSummaryRow = unknown>(
   props: RenderEditCellProps<TRow, TSummaryRow>
 ) {
-  return <BaseEditor {...props} format="HH:mm:ss" />
+  return <BaseEditor {...props} />
 }
 
 export function TimeWithTimezoneEditor<TRow, TSummaryRow = unknown>(
   props: RenderEditCellProps<TRow, TSummaryRow>
 ) {
-  return <BaseEditor {...props} format="HH:mm:ssZZ" />
+  return <BaseEditor {...props} hasTimeZone />
 }
