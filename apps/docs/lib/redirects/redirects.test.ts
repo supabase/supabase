@@ -1,4 +1,5 @@
-import { existsSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
+import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
@@ -92,5 +93,32 @@ describe('docs redirects', () => {
 
     expect(invalid).toEqual([])
     expect(anchorSources).toEqual([])
+  })
+
+  it('only appends .md to generated variants whose destination serves markdown', () => {
+    const script = join(
+      import.meta.dirname,
+      '..',
+      '..',
+      'scripts',
+      'generate-static-redirects-md-variants.mjs'
+    )
+    execFileSync(process.execPath, [script])
+    const generated: Redirect[] = JSON.parse(
+      readFileSync(
+        join(import.meta.dirname, 'generated', 'static-redirects-md-variants.json'),
+        'utf8'
+      )
+    )
+    const bySource = new Map(generated.map((r) => [r.source, r.destination]))
+
+    // /features has no .md form, so the variant must not invent /features.md (which 404s)
+    expect(bySource.get('/docs/guides/getting-started/features.md')).toBe('/features')
+    expect(bySource.get('/docs/guides/integrations/clerk.md')).toBe('/partners/catalog/clerk')
+    // Docs and KB destinations do serve markdown, so their variants keep the .md form
+    expect(bySource.get('/docs/guides/auth/troubleshooting.md')).toBe(
+      '/kb/topics/troubleshooting.md?troubleshooting=auth'
+    )
+    expect(bySource.get('/docs/guides/ai/mcp.md')).toBe('/docs/guides/ai-tools/mcp.md')
   })
 })
