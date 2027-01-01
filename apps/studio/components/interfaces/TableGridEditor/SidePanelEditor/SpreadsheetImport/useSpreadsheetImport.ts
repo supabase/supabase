@@ -45,13 +45,9 @@ interface TextParsedState {
   errors: Array<Papa.ParseError & { data: unknown }>
 }
 
-type FileUploadState =
-  | NoFileState
-  | ParsingFileState
-  | FileParsedState
-  | NoInputState
-  | ParsingTextState
-  | TextParsedState
+type FileTabState = NoFileState | ParsingFileState | FileParsedState
+type TextTabState = NoInputState | ParsingTextState | TextParsedState
+type FileUploadState = FileTabState | TextTabState
 
 export function isFileTab(
   state: FileUploadState
@@ -89,8 +85,10 @@ export function isParsedState(state: FileUploadState): state is FileParsedState 
   return state._tag === 'file_parsed' || state._tag === 'text_parsed'
 }
 
-const csvParseErrorMessage =
-  'Some issues have been detected. More details below the content preview.'
+const csvFileParseErrorMessage =
+  'Some issues have been detected in the uploaded file. See the Upload CSV tab for details.'
+const csvTextParseErrorMessage =
+  'Some issues have been detected in the pasted text. See the Paste text tab for details.'
 
 interface UseSpreadsheetImportParameters {
   markDirty?: (dirty: boolean) => void
@@ -101,49 +99,35 @@ export function useSpreadsheetImport({
   markDirty = noop,
   debounceDuration = 250,
 }: UseSpreadsheetImportParameters) {
-  const abortControllerRef = useRef<AbortController>(new AbortController())
-  const resetAbortController = useCallback(function resetAbortController() {
-    abortControllerRef.current.abort()
-    abortControllerRef.current = new AbortController()
-    return abortControllerRef.current.signal
+  // Each tab owns its parse lifecycle. Switching tabs does not cancel the other tab's input.
+  const fileAbortRef = useRef(new AbortController())
+  const textAbortRef = useRef(new AbortController())
+  const resetFileParse = useCallback(() => {
+    fileAbortRef.current.abort()
+    fileAbortRef.current = new AbortController()
+    return fileAbortRef.current.signal
+  }, [])
+  const resetTextParse = useCallback(() => {
+    textAbortRef.current.abort()
+    textAbortRef.current = new AbortController()
+    return textAbortRef.current.signal
   }, [])
 
   const tableEditorSnap = useTableEditorStateSnapshot()
   const fileFromGlobalState =
     tableEditorSnap.sidePanel?.type === 'csv-import' ? tableEditorSnap.sidePanel.file : undefined
 
-  const [historicalState, setHistoricalState] = useState<FileUploadState>()
-  const [state, setState] = useState<FileUploadState>(function initializeState() {
-    if (fileFromGlobalState) {
-      return {
-        _tag: 'parsing_file',
-        file: fileFromGlobalState,
-        progress: 0,
-      }
-    } else {
-      return { _tag: 'no_selected_file' }
-    }
-  })
-
-  const handleSwitchTab = useCallback(
-    function switchTab() {
-      if (isFileTab(state)) {
-        setState(historicalState ?? { _tag: 'no_pasted_text' })
-      } else {
-        setState(historicalState ?? { _tag: 'no_selected_file' })
-      }
-      setHistoricalState(state)
-    },
-    [state, historicalState]
+  const [activeTab, setActiveTab] = useState<'file' | 'text'>('file')
+  const [fileState, setFileState] = useState<FileTabState>(() =>
+    fileFromGlobalState
+      ? { _tag: 'parsing_file', file: fileFromGlobalState, progress: 0 }
+      : { _tag: 'no_selected_file' }
   )
+  const [textState, setTextState] = useState<TextTabState>({ _tag: 'no_pasted_text' })
+  const state = activeTab === 'file' ? fileState : textState
 
-  const setParseProgress = useCallback(function setParseProgress(progress: number) {
-    setState((prev) => {
-      if (prev._tag === 'parsing_file' || prev._tag === 'parsing_text') {
-        return { ...prev, progress }
-      }
-      return prev
-    })
+  const handleSwitchTab = useCallback(() => {
+    setActiveTab((tab) => (tab === 'file' ? 'text' : 'file'))
   }, [])
 
   const processFile = useCallback(
@@ -151,7 +135,7 @@ export function useSpreadsheetImport({
       file: File,
       { emptyStringAsNullHeaders }: { emptyStringAsNullHeaders?: Array<string> }
     ) {
-      const currentSignal = resetAbortController()
+      const currentSignal = resetFileParse()
 
       const {
         headers,
@@ -160,14 +144,23 @@ export function useSpreadsheetImport({
         columnTypeMap,
         errors,
         previewRows,
-      } = await parseSpreadsheet(file, setParseProgress, emptyStringAsNullHeaders)
+      } = await parseSpreadsheet(
+        file,
+        (progress) => {
+          if (currentSignal.aborted) return
+          setFileState((prev) =>
+            prev._tag === 'parsing_file' && prev.file === file ? { ...prev, progress } : prev
+          )
+        },
+        emptyStringAsNullHeaders
+      )
       if (currentSignal.aborted) return
 
       if (errors.length > 0) {
-        toast.error(csvParseErrorMessage)
+        toast.error(csvFileParseErrorMessage)
       }
 
-      setState({
+      setFileState({
         _tag: 'file_parsed',
         file,
         selectedHeaders: headers,
@@ -176,7 +169,7 @@ export function useSpreadsheetImport({
         errors,
       })
     },
-    [resetAbortController, setParseProgress]
+    [resetFileParse]
   )
 
   const processText = useCallback(
@@ -184,7 +177,7 @@ export function useSpreadsheetImport({
       text: string,
       { emptyStringAsNullHeaders }: { emptyStringAsNullHeaders: Array<string> | undefined }
     ) {
-      const currentSignal = resetAbortController()
+      const currentSignal = resetTextParse()
       const {
         headers,
         emptyStringAsNullHeaders: resolvedEmptyStringAsNullHeaders,
@@ -198,10 +191,10 @@ export function useSpreadsheetImport({
       if (currentSignal.aborted) return
 
       if (errors.length > 0) {
-        toast.error(csvParseErrorMessage)
+        toast.error(csvTextParseErrorMessage)
       }
 
-      setState({
+      setTextState({
         _tag: 'text_parsed',
         text,
         selectedHeaders: headers,
@@ -210,7 +203,7 @@ export function useSpreadsheetImport({
         errors,
       })
     },
-    [resetAbortController]
+    [resetTextParse]
   )
   const processTextRef = useLatest(processText)
   const processTextDebounced = useMemo(
@@ -224,7 +217,8 @@ export function useSpreadsheetImport({
 
   const cleanup = useEffectEvent(function cleanup() {
     processTextDebounced.cancel()
-    abortControllerRef.current.abort()
+    fileAbortRef.current.abort()
+    textAbortRef.current.abort()
   })
   useEffect(() => {
     return cleanup
@@ -235,8 +229,8 @@ export function useSpreadsheetImport({
   // the actual parse. Kick it off here. useEffectEvent ensures we always read the
   // latest state/treatEmptyAsNull without re-triggering the effect.
   const processOnMount = useEffectEvent(async function processOnMount() {
-    if (state._tag === 'parsing_file') {
-      await processFile(state.file, { emptyStringAsNullHeaders: undefined })
+    if (fileState._tag === 'parsing_file') {
+      await processFile(fileState.file, { emptyStringAsNullHeaders: undefined })
     }
   })
   useEffect(() => {
@@ -261,7 +255,7 @@ export function useSpreadsheetImport({
   const handleUploadFile = useCallback(
     async function uploadFile(file: File) {
       markDirty(true)
-      setState({ _tag: 'parsing_file', file, progress: 0 })
+      setFileState({ _tag: 'parsing_file', file, progress: 0 })
       await processFile(file, { emptyStringAsNullHeaders: undefined })
     },
     [markDirty, processFile]
@@ -269,29 +263,32 @@ export function useSpreadsheetImport({
 
   const handleInputText = useCallback(
     async function inputText(text: string) {
+      // Invalidate the previous text parse immediately, not after the debounce delay.
+      resetTextParse()
       if (text.length === 0) {
-        resetAbortController()
-        markDirty(false)
-        return setState({ _tag: 'no_pasted_text' })
-      } else {
-        markDirty(true)
-        setState({ _tag: 'parsing_text', text, progress: 0 })
-        await processTextDebounced(text, {
-          emptyStringAsNullHeaders:
-            state._tag === 'text_parsed' ? state.emptyStringAsNullHeaders : undefined,
-        })
+        processTextDebounced.cancel()
+        markDirty(hasAttachedFile(fileState))
+        setTextState({ _tag: 'no_pasted_text' })
+        return
       }
+
+      markDirty(true)
+      setTextState({ _tag: 'parsing_text', text, progress: 0 })
+      await processTextDebounced(text, {
+        emptyStringAsNullHeaders:
+          textState._tag === 'text_parsed' ? textState.emptyStringAsNullHeaders : undefined,
+      })
     },
-    [state, resetAbortController, markDirty, processTextDebounced]
+    [fileState, textState, resetTextParse, markDirty, processTextDebounced]
   )
 
   const handleRemoveFile = useCallback(
     function removeFile() {
-      resetAbortController()
-      markDirty(false)
-      setState({ _tag: 'no_selected_file' })
+      resetFileParse()
+      markDirty(hasAttachedText(textState))
+      setFileState({ _tag: 'no_selected_file' })
     },
-    [resetAbortController, markDirty]
+    [resetFileParse, markDirty, textState]
   )
 
   const handleToggleSelectedHeader = useCallback(
@@ -305,7 +302,11 @@ export function useSpreadsheetImport({
         const emptyStringAsNullHeaders = state.emptyStringAsNullHeaders.filter((h) =>
           selectedHeaders.includes(h)
         )
-        setState({ ...state, selectedHeaders, emptyStringAsNullHeaders })
+        if (state._tag === 'file_parsed') {
+          setFileState({ ...state, selectedHeaders, emptyStringAsNullHeaders })
+        } else {
+          setTextState({ ...state, selectedHeaders, emptyStringAsNullHeaders })
+        }
       }
     },
     [state]
@@ -316,7 +317,11 @@ export function useSpreadsheetImport({
       if (state._tag === 'file_parsed' || state._tag === 'text_parsed') {
         const nextHeaders = headers.filter((header) => state.selectedHeaders.includes(header))
         processSpreadsheet({ emptyStringAsNullHeaders: nextHeaders })
-        setState({ ...state, emptyStringAsNullHeaders: nextHeaders })
+        if (state._tag === 'file_parsed') {
+          setFileState({ ...state, emptyStringAsNullHeaders: nextHeaders })
+        } else {
+          setTextState({ ...state, emptyStringAsNullHeaders: nextHeaders })
+        }
       }
     },
     [processSpreadsheet, state]
