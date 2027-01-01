@@ -155,7 +155,7 @@ height={625}
 
 ## Rate of Channel Joins
 
-The Rate of Channel Joins report helps you monitor how fast clients are joining Realtime channels over time. This metric is essential for understanding your application's channel subscription patterns and identifying when you're approaching your plan's channel join rate limits.
+The Rate of Channel Joins report helps you monitor how fast clients are joining Realtime channels over time. This metric is essential for understanding your application's channel subscription patterns and identifying when you're approaching the [channel join limits](/docs/guides/realtime/limits#channel-join-limits).
 
 The report displays the rate of channel joins per second, showing how frequently clients subscribe to channels throughout the selected time period. A channel join occurs whenever a client subscribes to a channel topic to receive real-time updates. Each client connection can join multiple channels (up to 100 per connection for most plans), and the join rate measures how many of these subscriptions happen per second across your entire project.
 
@@ -173,13 +173,13 @@ height={625}
 
 ### Actions you can take [#rate-of-channel-joins-actions-you-can-take]
 
-| Action               | Description                                                                                                                                | More information                                                                              |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------- |
-| Review quotas        | Understand channel joins per second limits (Free: 100, Pro/Team/Enterprise: 2,500) and channels per connection limits (100 for most plans) | [Realtime Quotas Reference](/docs/guides/realtime/limits)                                     |
-| Check logs           | Investigate `too_many_joins` errors or channel join failures in your project dashboard                                                     | [Realtime Logs Dashboard](/dashboard/project/_/database/realtime-logs)                        |
-| Fix channel errors   | Learn how to properly manage channel lifecycle and prevent channel leaks in your application                                               | [TooManyChannels Error Troubleshooting](/kb/troubleshooting/realtime-too-many-channels-error) |
-| Learn channel basics | Understand how Realtime channels work and best practices for channel management                                                            | [Realtime Channels Concepts](/docs/guides/realtime/concepts#channels)                         |
-| Contact support      | Request custom quota increases for Enterprise plans or discuss high-volume channel join requirements                                       | [Support Portal](/dashboard/support/new)                                                      |
+| Action               | Description                                                                                                                        | More information                                                                              |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| Review quotas        | Understand the channel join limits, which scale with connected clients, and the channels per connection limit (100 for most plans) | [Realtime Quotas Reference](/docs/guides/realtime/limits)                                     |
+| Check logs           | Investigate `JoinsRateLimitReached` errors or channel join failures in your project dashboard                                      | [Realtime Logs Dashboard](/dashboard/project/_/database/realtime-logs)                        |
+| Fix channel errors   | Learn how to properly manage channel lifecycle and prevent channel leaks in your application                                       | [TooManyChannels Error Troubleshooting](/kb/troubleshooting/realtime-too-many-channels-error) |
+| Learn channel basics | Understand how Realtime channels work and best practices for channel management                                                    | [Realtime Channels Concepts](/docs/guides/realtime/concepts#channels)                         |
+| Contact support      | Request custom quota increases for Enterprise plans or discuss high-volume channel join requirements                               | [Support Portal](/dashboard/support/new)                                                      |
 
 ## Message Payload Size
 
@@ -367,7 +367,7 @@ height={645}
 | Learn HTTP status codes | Learn about HTTP status codes including 4XX client errors and 5XX server errors                                             | [HTTP Status Codes Troubleshooting](/kb/troubleshooting/http-status-codes)                               |
 | Fix timeout errors      | Resolve WebSocket timeout errors caused by Node.js version incompatibility                                                  | [TIMED_OUT Connection Errors Troubleshooting](/kb/troubleshooting/realtime-connections-timed_out-status) |
 | Understand heartbeats   | Monitor heartbeat status to detect connection issues and handle timeouts                                                    | [Realtime Heartbeats Guide](/kb/troubleshooting/realtime-heartbeat-messages)                             |
-| Review quotas           | Check if errors are related to quota limits (e.g., `too_many_connections`, `too_many_joins`)                                | [Realtime Quotas Reference](/docs/guides/realtime/limits)                                                |
+| Review quotas           | Check if errors are related to quota limits (e.g., `too_many_connections`, `JoinsRateLimitReached`)                         | [Realtime Quotas Reference](/docs/guides/realtime/limits)                                                |
 | Learn authorization     | Troubleshoot authorization-related errors for private channels                                                              | [Realtime Authorization Guide](/docs/guides/realtime/authorization)                                      |
 | Contact support         | Get assistance with persistent errors or investigate service-level issues                                                   | [Support Portal](/dashboard/support/new)                                                                 |
 

@@ -942,7 +942,7 @@ One exception: the `UnknownErrorOnChannel` code arrives as the bare human-readab
 | -------------------- | ------------------------------------------------------------------------------------------------------------------ | ------------------------------- |
 | Auth — expired token | `InvalidJWTExpiration` (message contains `"expired"`)                                                              | Refresh token, rejoin           |
 | Auth — invalid token | `MalformedJWT`, `JwtSignatureError`, `Unauthorized`                                                                | Do not retry; surface to caller |
-| Rate limit           | `ConnectionRateLimitReached`, `ClientJoinRateLimitReached`, `ChannelRateLimitReached`                              | Backoff, reduce join frequency  |
+| Rate limit           | `ConnectionRateLimitReached`, `JoinsRateLimitReached`, `SocketJoinRateLimitReached`, `ChannelRateLimitReached`     | Backoff, reduce join frequency  |
 | Database             | `InitializingProjectConnection`, `IncreaseConnectionPool`, `DatabaseLackOfConnections`, `UnableToConnectToProject` | Retry with exponential backoff  |
 | Config               | `TopicNameRequired`, `TenantNotFound`, `RealtimeDisabledForTenant`, `RealtimeDisabledForConfiguration`             | Do not retry                    |
 | Transient            | `RealtimeRestarting`                                                                                               | Retry with backoff              |
