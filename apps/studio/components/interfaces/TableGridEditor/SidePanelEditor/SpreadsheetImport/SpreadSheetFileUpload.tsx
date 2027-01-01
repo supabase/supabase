@@ -88,17 +88,21 @@ function DropZone({ onDrop: onDropFromParent, onClickUpload }: DropZoneProps) {
       className={cn(
         'flex h-48 items-center justify-center',
         'rounded-md border border-dashed border-strong',
-        'cursor-pointer',
         isDraggedOver && 'bg-gray-500'
       )}
       onDragOver={onDragOver}
       onDragLeave={onDragOver}
       onDrop={onDrop}
-      onClick={onClickUpload}
     >
-      <p className="text-sm">
+      <Button
+        block
+        variant="text"
+        size="medium"
+        className="h-full font-normal hover:bg-transparent"
+        onClick={onClickUpload}
+      >
         Drag and drop, or <span className="text-primary">browse</span> your files
-      </p>
+      </Button>
     </div>
   )
 }
