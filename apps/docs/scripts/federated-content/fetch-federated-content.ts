@@ -1,7 +1,7 @@
 import '../utils/dotenv'
 
 import { mkdir, readdir, writeFile } from 'node:fs/promises'
-import { dirname, isAbsolute, join, relative } from 'node:path'
+import { dirname, isAbsolute, join, posix } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { BASE_PATH } from '~/lib/constants'
 import { GENERATED_DIRECTORY, GUIDES_DIRECTORY } from '~/lib/docs'
@@ -143,7 +143,7 @@ function transformUrl(source: FederatedContentSource, url: string): string {
       pathname.endsWith('.md')
         ? pathname.replace(/\.md$/, '')
         : isAbsolute(url)
-          ? relative(new URL(source.externalSite).pathname, pathname)
+          ? posix.relative(new URL(source.externalSite).pathname, pathname)
           : pathname
     ).replace(/^\//, '')
     const docsRelative = relativePath.replace(new RegExp(`^${source.docsDir}/`), '')
