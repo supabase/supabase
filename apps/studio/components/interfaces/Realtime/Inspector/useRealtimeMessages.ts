@@ -118,11 +118,14 @@ export const useRealtimeMessages = (
   }, [enabled, bearer, host, logLevel, token])
 
   useEffect(() => {
-    if (!client) {
+    if (!channelName || client) {
+      dispatch({ type: 'clear' })
+    }
+    if (!client || !channelName) {
       return
     }
-    dispatch({ type: 'clear' })
-    const newChannel = client?.channel(channelName, {
+
+    const newChannel = client.channel(channelName, {
       config: { broadcast: { self: true }, private: isChannelPrivate },
     })
     // Hack to confirm Postgres is subscribed
