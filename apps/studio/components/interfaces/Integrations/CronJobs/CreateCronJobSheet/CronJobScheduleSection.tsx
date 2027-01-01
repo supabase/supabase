@@ -17,7 +17,6 @@ import {
   SheetSection,
   Switch,
 } from 'ui'
-import { useDebounce } from 'use-debounce'
 
 import { formatScheduleString, getScheduleMessage } from '../CronJobs.utils'
 import CronSyntaxChart from '../CronSyntaxChart'
@@ -35,7 +34,6 @@ export const CronJobScheduleSection = ({ form, supportsSeconds }: CronJobSchedul
   const { data: project } = useSelectedProjectQuery()
 
   const [inputValue, setInputValue] = useState('')
-  const [debouncedValue] = useDebounce(inputValue, 750)
   const [useNaturalLanguage, setUseNaturalLanguage] = useState(false)
 
   const PRESETS = [
@@ -47,30 +45,44 @@ export const CronJobScheduleSection = ({ form, supportsSeconds }: CronJobSchedul
     { name: 'Every Monday at 2 AM', expression: '0 2 * * 1' },
   ] as const
 
-  const { mutate: generateCronSyntax, isPending: isGeneratingCron } = useSqlCronGenerateMutation({
-    onSuccess: (expression) => {
-      form.setValue('schedule', expression, {
-        shouldValidate: true,
-        shouldDirty: true,
-        shouldTouch: true,
-      })
-    },
-  })
+  const {
+    mutate: generateCronSyntax,
+    isPending: isGeneratingCron,
+    reset,
+  } = useSqlCronGenerateMutation()
 
   const { data: timezone } = useCronTimezoneQuery({
     projectRef: project?.ref,
     connectionString: project?.connectionString,
   })
 
-  useEffect(() => {
-    if (useNaturalLanguage && debouncedValue) {
-      generateCronSyntax({ prompt: debouncedValue })
-    }
-    // oxlint-disable-next-line react/exhaustive-deps
-  }, [debouncedValue, useNaturalLanguage])
-
   const schedule = useWatch({ control: form.control, name: 'schedule' })
   const scheduleString = formatScheduleString(schedule)
+
+  useEffect(() => {
+    if (!useNaturalLanguage || !inputValue) return
+
+    const timer = setTimeout(() => {
+      generateCronSyntax(
+        { prompt: inputValue },
+        {
+          onSuccess: (expression) => {
+            form.setValue('schedule', expression, {
+              shouldValidate: true,
+              shouldDirty: true,
+              shouldTouch: true,
+            })
+          },
+        }
+      )
+    }, 750)
+
+    return () => {
+      clearTimeout(timer)
+      // Detach the form from a request that has already started.
+      reset()
+    }
+  }, [form, generateCronSyntax, inputValue, reset, useNaturalLanguage])
 
   return (
     <SheetSection>
