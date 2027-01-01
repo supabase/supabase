@@ -6,9 +6,14 @@ import {
   type SafeSqlFragment,
   type WriteSqlFragment,
 } from '@supabase/pg-meta'
+import { QueryClient } from '@tanstack/react-query'
 import { describe, expect, it } from 'vitest'
 
-import { executeSql, useExecuteSqlMutation } from './execute-sql-mutation'
+import {
+  executeSql,
+  invalidateProjectQueriesAfterSql,
+  useExecuteSqlMutation,
+} from './execute-sql-mutation'
 import { unguarded } from '@/data/guarded-fetch'
 import { testGrant } from '@/tests/lib/test-grant'
 
@@ -157,5 +162,22 @@ describe('executeSql error lines with role impersonation', () => {
     { type: 'custom' as const, role: 'my_role' },
   ])('reports the line in the user SQL for a $type role', async (role) => {
     expect(await runWrapped(role)).toContain('LINE 1:')
+  })
+})
+
+describe('invalidateProjectQueriesAfterSql', () => {
+  it.each([
+    ['alter table t add column c int', true],
+    ['CREATE\nTABLE t ()', true],
+    ["comment on table t is 'x'", true],
+    ['select created_at from t', false],
+  ])('refetches cached data for %j: %s', async (sql, expected) => {
+    const queryClient = new QueryClient()
+    const queryKey = ['projects', 'proj', 'schemas']
+    queryClient.setQueryData(queryKey, [])
+
+    await invalidateProjectQueriesAfterSql(queryClient, 'proj', sql)
+
+    expect(queryClient.getQueryState(queryKey)?.isInvalidated).toBe(expected)
   })
 })

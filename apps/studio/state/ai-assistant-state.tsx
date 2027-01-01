@@ -14,10 +14,12 @@ import {
 import { v4 as uuidv4 } from 'uuid'
 import { proxy, ref, snapshot, subscribe, useSnapshot } from 'valtio'
 
+import { collectExecutedSql } from './ai-assistant-sql-effects'
 import type { SqlSnippetSource } from '@/components/interfaces/SQLEditor/querySource'
 import type { AiSupportStatus } from '@/data/feedback/ai-chat-front-sync'
 import { constructHeaders } from '@/data/fetchers'
 import { getQueryClient } from '@/data/query-client'
+import { invalidateProjectQueriesAfterSql } from '@/data/sql/execute-sql-mutation'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { prepareMessagesForAPI } from '@/lib/ai/message-utils'
 import {
@@ -284,6 +286,10 @@ function createChatInstance(
     )
   )
 
+  const processedSqlToolCallIds = new Set<string>(
+    collectExecutedSql(options.initialMessages, new Set()).map((call) => call.toolCallId)
+  )
+
   // The project a pending request's tool calls actually ran against — captured when the
   // request is sent, not re-read from (mutable) state.context in onFinish, since the user
   // can switch projects while the request is still in flight.
@@ -389,6 +395,11 @@ function createChatInstance(
           if (effects.length > 0) {
             void applyNotebookCacheEffects({ queryClient: getQueryClient(), projectRef, effects })
           }
+
+          collectExecutedSql(messages, processedSqlToolCallIds).forEach(({ toolCallId, sql }) => {
+            processedSqlToolCallIds.add(toolCallId)
+            void invalidateProjectQueriesAfterSql(getQueryClient(), projectRef, sql)
+          })
         }
       }
     },
