@@ -750,7 +750,7 @@ functions:
                 idToken: accessToken,
               );
             } else {
-              throw const AuthException(
+              throw AuthException(
                 'Facebook login failed: ${result.status}',
               );
             }
@@ -1756,10 +1756,10 @@ functions:
         isSpotlight: true
         code: |
           ```dart
-          final refreshToken = supabase.currentSession?.refreshToken ?? '';
+          final refreshToken = supabase.auth.currentSession?.refreshToken ?? '';
           final AuthResponse response = await supabase.auth.setSession(refreshToken);
 
-          final session = res.session;
+          final session = response.session;
           ```
       - id: set-session-with-access-token
         name: Set session with access token
@@ -1986,7 +1986,7 @@ functions:
           ```dart
           final res = await supabase.auth.mfa.enroll(factorType: FactorType.totp);
 
-          final qrCodeUrl = res.totp.qrCode;
+          final qrCodeUrl = res.totp!.qrCode;
           ```
         response: |
           ```json
@@ -3828,8 +3828,8 @@ functions:
         code: |
           ```dart
           await supabase
-              .from('cities')
-              .insert({'name': 'The Shire', 'country_id': 554});
+              .from('countries')
+              .insert({'id': 1, 'name': 'Denmark'});
           ```
         data:
           sql: |
@@ -3842,11 +3842,10 @@ functions:
         name: Fetch inserted record
         code: |
           ```dart
-          final List<Map<String, dynamic>> data =
-                  await supabase.from('cities').insert([
-                {'name': 'The Shire', 'country_id': 554},
-                {'name': 'Rohan', 'country_id': 555},
-              ]).select();
+          final List<Map<String, dynamic>> data = await supabase
+              .from('countries')
+              .insert({'id': 1, 'name': 'Denmark'})
+              .select();
           ```
         data:
           sql: |
@@ -3867,9 +3866,9 @@ functions:
         name: Bulk create
         code: |
           ```dart
-          await supabase.from('cities').insert([
-            {'name': 'The Shire', 'country_id': 554},
-            {'name': 'Rohan', 'country_id': 555},
+          await supabase.from('countries').insert([
+            {'id': 1, 'name': 'Nepal'},
+            {'id': 1, 'name': 'Vietnam'},
           ]);
           ```
         data:
@@ -4097,7 +4096,7 @@ functions:
           ```dart
           final data = await supabase
             .from('users')
-            .upsert({ 'id': 42, 'handle': 'saoirse', 'display_name': 'Saoirse' }, { onConflict: 'handle' })
+            .upsert({ 'id': 42, 'handle': 'saoirse', 'display_name': 'Saoirse' })
             .select();
           ```
         data:
@@ -4121,7 +4120,7 @@ functions:
             'code': '23505',
             'details': 'Key (handle)=(saoirse) already exists.',
             'hint': null,
-            'message': "duplicate key value violates unique constraint "users_handle_key"'
+            'message': 'duplicate key value violates unique constraint "users_handle_key"'
           )
           ```
         description: |
@@ -4168,7 +4167,7 @@ functions:
           await supabase
             .from('countries')
             .delete()
-            .inFilter('id', [1, 2, 3])
+            .inFilter('id', [1, 2, 3]);
           ```
         data:
           sql: |
@@ -4234,7 +4233,7 @@ functions:
         code: |
           ```dart
           final data = await supabase
-            .rpc('echo_city', params: { 'say': '👋' });
+            .rpc('echo', params: { 'say': '👋' });
           ```
         data:
           sql: |
@@ -4253,7 +4252,7 @@ functions:
         code: |
           ```dart
           final data = await supabase
-            .rpc('add_one_each', params: { arr: [1, 2, 3] });
+            .rpc('add_one_each', params: { 'arr': [1, 2, 3] });
           ```
         data:
           sql: |
@@ -6535,7 +6534,7 @@ functions:
                   name
                 )
               ''')
-              .order('section(name)', ascending: true)
+              .order('section(name)', ascending: true);
           ```
         data:
           sql: |
@@ -6565,11 +6564,11 @@ functions:
           [
             {
               "name": "violin",
-              "orchestral_sections": { "name": "strings" }
+              "section": { "name": "strings" }
             },
             {
               "name": "flute",
-              "orchestral_sections": { "name": "woodwinds" }
+              "section": { "name": "woodwinds" }
             }
           ]
           ```
@@ -7036,7 +7035,7 @@ functions:
             .from('cities')
             .select('name, country_id')
             .gte('population', 1000)
-            .lt('population', 10000)
+            .lt('population', 10000);
           ```
       - id: conditional-chaining
         name: Conditional Chaining
@@ -7266,7 +7265,7 @@ functions:
               (1, 'strings'),
               (2, 'woodwinds');
             insert into
-              instruments (id, book_id, name)
+              instruments (id, section_id, name)
             values
               (1, 2, 'flute'),
               (2, 1, 'violin');
@@ -7322,7 +7321,7 @@ functions:
           final data = await supabase
             .from('countries')
             .select()
-            .not('name', 'is', null)
+            .not('name', 'is', null);
           ```
         data:
           sql: |
@@ -8575,8 +8574,8 @@ functions:
         code: |
           ```dart
           final data = await supabase
-            .from('quotes')
-            .select('catchphrase')
+            .from('texts')
+            .select('content')
             .textSearch('content', "'eggs' & 'ham'",
               config: 'english'
             );
@@ -8688,7 +8687,7 @@ functions:
           final data = await supabase
             .from('characters')
             .select()
-            .filter('name', 'in', '("Ron","Dumbledore")')
+            .filter('name', 'in', '("Ron","Dumbledore")');
           ```
         data:
           sql: |
@@ -8751,7 +8750,7 @@ functions:
                 name
               )
             ''')
-            .filter('characters.name', 'eq', 'flute')
+            .filter('instruments.name', 'eq', 'flute');
           ```
         data:
           sql: |
