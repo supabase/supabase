@@ -91,7 +91,7 @@ The image tags below are pinned in `docker-compose.yml` at the time of this docu
 | `POSTGRES_PASSWORD` | string | Both | Postgres password for the `POSTGRES_USER_READ_WRITE` role. | Supports `_FILE` suffix for Docker secrets. |
 | `POSTGRES_PORT` | integer | Self-hosted | Postgres TCP port. | Default: `5432`. |
 | `POSTGRES_USER_READ_ONLY` | string | | Postgres role used by the local MCP server when running in read-only mode. | Default: `supabase_read_only_user`. This role has no password by default, so read-only MCP will fail to connect. To enable, assign a password matching `POSTGRES_PASSWORD`. |
-| `POSTGRES_USER_READ_WRITE` | string | Both | Postgres role used for read/write queries from the SQL editor. | Default: `postgres`. |
+| `POSTGRES_USER_READ_WRITE` | string | Both | Postgres role used for read/write queries from the SQL editor. | Default: `supabase_admin` (a superuser). Set to `postgres` in compose. |
 | `STUDIO_PG_META_URL` | URL | Both | URL of the `postgres-meta` service used for schema introspection. | E.g. `http://meta:8080`. Required. |
 | `SUPABASE_PUBLIC_URL` | URL | Both | Public URL of the Supabase stack (Kong gateway) as seen by end users. | Used to construct REST API URLs and connection strings shown in the dashboard. |
 | `SUPABASE_URL` | URL | Both | Internal URL Studio uses to reach Kong from inside the Docker network. | E.g. `http://kong:8000`. |
@@ -1385,22 +1385,22 @@ Limits marked *per client* are counted separately for each client, after a burst
 | `POSTGRES_PASSWORD` | string | Both | Password for the `POSTGRES_USER` superuser. Set on first boot during `initdb`. | Required unless `POSTGRES_HOST_AUTH_METHOD=trust` |
 | `POSTGRES_USER` | string | | Username for the initial superuser. The Supabase image overrides this. | Default: `supabase_admin` (Supabase image) |
 | `POSTGRES_DB` | string | Self-hosted | Name of the first database to create. | Default: `postgres` |
-| `POSTGRES_HOST` | string | Both | Unix socket directory or hostname Postgres listens on. The Supabase image hardcodes the socket path. | Default: `/var/run/postgresql` (Supabase image) |
-| `POSTGRES_PORT` | integer | Self-hosted | TCP port Postgres listens on (Supabase migration scripts also read this). | Default: `5432` |
+| `POSTGRES_HOST` | string | Both | Unix socket directory or hostname the image's `migrate.sh` connects to on first boot. It doesn't change where Postgres listens. | Default: `/var/run/postgresql` (Supabase image) |
+| `POSTGRES_PORT` | integer | Self-hosted | Port the image's `migrate.sh` connects to on first boot. It doesn't change the port Postgres listens on; `PGPORT` does. | Default: `5432`. Must match `PGPORT`, or the first boot fails |
 | `POSTGRES_INITDB_ARGS` | string | CLI | Extra arguments passed to `initdb` (locale, encoding, etc.). | Default in CLI: `--allow-group-access --locale-provider=icu --encoding=UTF-8 --icu-locale=en_US.UTF-8` |
 | `POSTGRES_INITDB_WALDIR` | path | | Separate filesystem path used by `initdb` for the WAL directory. | When unset, WAL lives inside `PGDATA` |
-| `POSTGRES_HOST_AUTH_METHOD` | enum | | Default `pg_hba.conf` authentication method (e.g. `trust`, `scram-sha-256`). | Defaults to `scram-sha-256` (Postgres 14+) |
+| `POSTGRES_HOST_AUTH_METHOD` | enum | | Authentication method the upstream entrypoint appends to `PGDATA/pg_hba.conf` (e.g. `trust`, `scram-sha-256`). | No effect on authentication in the Supabase image: Postgres reads `/etc/postgresql/pg_hba.conf` instead, which requires `scram-sha-256` for every connection from outside the container |
 | `PGDATA` | path | | Data directory used by Postgres. | Default: `/var/lib/postgresql/data` |
 
-### libpq client variables (read by Supabase migration scripts on init)
+### libpq variables (read by Postgres and by client tools in the container)
 
-> The Supabase image's `migrations/db/migrate.sh` runs at first boot and reads the standard libpq env vars rather than the `POSTGRES_*` ones. The compose file sets both so the entrypoint and the migration runner both work.
+> `PGPORT` sets the port Postgres listens on. Client tools in the container, such as `psql` and `pg_isready`, read all of these variables. The Supabase image's `migrations/db/migrate.sh` runs at first boot and reads `POSTGRES_HOST`, `POSTGRES_PORT`, `POSTGRES_DB` and `POSTGRES_PASSWORD` instead. The compose file sets both groups to the same values.
 
 | Variable | Type | Set by | Description | Notes |
 |---|---|---|---|---|
-| `PGPORT` | integer | Self-hosted | TCP port for the migration runner's psql connection. | Self-hosted: mirrors `POSTGRES_PORT` |
-| `PGPASSWORD` | string | Self-hosted | Password for the migration runner's psql connection. | Self-hosted: mirrors `POSTGRES_PASSWORD` |
-| `PGDATABASE` | string | Self-hosted | Database name used by the migration runner. | Self-hosted: mirrors `POSTGRES_DB` |
+| `PGPORT` | integer | Self-hosted | TCP port Postgres listens on. Also the default port for client tools in the container, such as the `pg_isready` healthcheck. | Default: `5432`. Self-hosted: mirrors `POSTGRES_PORT` |
+| `PGPASSWORD` | string | Self-hosted | Password that client tools in the container use. The migration runner uses `POSTGRES_PASSWORD` instead. | Self-hosted: mirrors `POSTGRES_PASSWORD` |
+| `PGDATABASE` | string | Self-hosted | Default database for client tools in the container. The migration runner uses `POSTGRES_DB` instead. | Self-hosted: mirrors `POSTGRES_DB` |
 | `PGHOST` | string | | Host used by the migration runner (defaults to socket path inside the container). | Self-hosted relies on `POSTGRES_HOST` |
 
 ### Supabase init SQL (mounted by docker-compose)
