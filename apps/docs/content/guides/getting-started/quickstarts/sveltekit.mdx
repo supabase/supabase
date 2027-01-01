@@ -47,7 +47,7 @@ PUBLIC_SUPABASE_PUBLISHABLE_KEY=<SUBSTITUTE_SUPABASE_PUBLISHABLE_KEY>
 
 <$Partial path="api_settings.mdx" variables={{ "framework": "sveltekit", "tab": "frameworks" }} />
 
-SvelteKit only exposes the environment variables that you declare. Create a `src/env.js` file (`src/env.ts` for TypeScript):
+SvelteKit only exposes the environment variables that you declare. Create a `src/env.js` file. For TypeScript, create `src/env.ts` instead.
 
 <$CodeTabs>
 
@@ -73,7 +73,7 @@ export const variables = defineEnvVars({
 
 ## 7. Create the Supabase client [#create-the-client]
 
-In your SvelteKit app, create a `src/lib` directory, create a file called `supabaseClient.js`, and add the following code to initialize the Supabase client:
+In your SvelteKit app, create a `src/lib` directory, create a file called `supabaseClient.js`, and add the following code to initialize the Supabase client. For TypeScript, name the file `supabaseClient.ts` instead.
 
 <$CodeTabs>
 
