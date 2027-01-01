@@ -1,9 +1,10 @@
 import { FOREIGN_KEY_CASCADE_ACTION, safeSql } from '@supabase/pg-meta'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { ForeignKey } from './ForeignKeySelector/ForeignKeySelector.types'
 import type { ColumnField } from './SidePanelEditor.types'
 import { createTable } from './SidePanelEditor.utils'
+import type { ImportContent } from './TableEditor/TableEditor.types'
 
 // Define mock functions at module level
 const mockExecuteSql = vi.fn()
@@ -45,7 +46,7 @@ vi.mock('sonner', () => ({
 
 // Mock SparkBar component used in toast
 vi.mock('@/components/ui/SparkBar', () => ({
-  default: () => null,
+  SparkBar: () => null,
 }))
 
 // Helper to create a column field with defaults
@@ -146,6 +147,7 @@ describe('createTable', () => {
 
     expect(result).toStrictEqual({
       table: mockTableResult,
+      importError: undefined,
     })
   })
 
@@ -415,6 +417,129 @@ describe('createTable', () => {
         track: mockTrack,
       })
     ).rejects.toThrow('SQL execution failed')
+  })
+
+  describe('when importing data fails', () => {
+    const importContent: ImportContent = {
+      headers: ['amount'],
+      rowCount: 1,
+      columnTypeMap: { amount: 'int8' },
+      selectedHeaders: ['amount'],
+      emptyStringAsNullHeaders: ['amount'],
+      rows: [{ amount: 'abc' }],
+      resolve: () => {},
+    }
+    const importArgs = {
+      projectRef,
+      connectionString,
+      toastId,
+      payload: basePayload,
+      columns: [createColumnField({ name: 'amount', format: 'int8' })],
+      foreignKeyRelations: [],
+      isRLSEnabled: false,
+      importContent,
+      track: mockTrack,
+    }
+    const insertError = new Error('invalid input syntax for type bigint: "abc"')
+
+    const rejectQueries = (errors: Record<string, Error>) => {
+      mockExecuteSql.mockImplementation(({ queryName }: { queryName: string }) =>
+        queryName in errors ? Promise.reject(errors[queryName]) : Promise.resolve({ result: [] })
+      )
+    }
+
+    afterEach(() => {
+      vi.useRealTimers()
+      vi.unstubAllGlobals()
+    })
+
+    it('should return the error for pasted data', async () => {
+      rejectQueries({ 'table-rows-insert-batch': insertError })
+
+      const result = await createTable(importArgs)
+
+      expect(result).toEqual({ table: mockTableResult, importError: insertError })
+    })
+
+    it('should return the error when the file cannot be read', async () => {
+      const readError = new Error('The file could not be read')
+      vi.stubGlobal(
+        'FileReader',
+        class {
+          error = readError
+          onerror?: () => void
+          readAsText() {
+            queueMicrotask(() => this.onerror?.())
+          }
+        }
+      )
+
+      const result = await createTable({
+        ...importArgs,
+        importContent: {
+          ...importContent,
+          file: new File(['amount\n42'], 'payments.csv', { type: 'text/csv' }),
+        },
+      })
+
+      expect(result).toEqual({ table: mockTableResult, importError: readError })
+    })
+
+    it('should keep the import error when updating the identity sequence fails too', async () => {
+      rejectQueries({
+        'table-rows-insert-batch': insertError,
+        'sequences-update-batch-create-table': new Error('permission denied for sequence'),
+      })
+
+      const result = await createTable({
+        ...importArgs,
+        columns: [createColumnField({ name: 'id', format: 'int8', isIdentity: true })],
+      })
+
+      expect(result).toEqual({
+        table: mockTableResult,
+        importError: new Error(
+          'invalid input syntax for type bigint: "abc" (Failed to update the identity sequence: permission denied for sequence)'
+        ),
+      })
+    })
+
+    it('should return an error when only updating the identity sequence fails', async () => {
+      rejectQueries({
+        'sequences-update-batch-create-table': new Error('permission denied for sequence'),
+      })
+
+      const result = await createTable({
+        ...importArgs,
+        columns: [createColumnField({ name: 'id', format: 'int8', isIdentity: true })],
+      })
+
+      expect(result).toEqual({
+        table: mockTableResult,
+        importError: new Error(
+          'Failed to update the identity sequence: permission denied for sequence'
+        ),
+      })
+    })
+
+    it('should return an error when an insert takes too long', async () => {
+      vi.useFakeTimers()
+      mockExecuteSql.mockImplementation(({ queryName }: { queryName: string }) =>
+        queryName === 'table-rows-insert-batch'
+          ? new Promise(() => {})
+          : Promise.resolve({ result: [] })
+      )
+
+      const pendingResult = createTable(importArgs)
+      await vi.advanceTimersByTimeAsync(30_000)
+      const { importError } = await pendingResult
+
+      expect(importError).toEqual(
+        new Error(
+          "The insert didn't finish within 30 seconds and may still add rows. Refresh the table and check its rows before importing again."
+        )
+      )
+    })
   })
 
   it('should create table in non-public schema', async () => {
