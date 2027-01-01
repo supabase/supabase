@@ -1,5 +1,5 @@
 import { getTableRowsCountSql } from '@supabase/pg-meta'
-import { formatPatternMatchFilterValue } from '@supabase/pg-meta/src/query/table-row-query'
+import { resolveFilterValue } from '@supabase/pg-meta/src/query/table-row-query'
 import { QueryClient, useQuery, useQueryClient } from '@tanstack/react-query'
 import { IS_PLATFORM } from 'common'
 
@@ -65,7 +65,7 @@ export async function getTableRowsCount(
 
   const formattedFilters = filters?.map((x) => ({
     ...x,
-    value: formatPatternMatchFilterValue(x.value, x.operator),
+    value: resolveFilterValue(x, table.columns),
   }))
   const sql = wrapWithRoleImpersonation(
     getTableRowsCountSql({

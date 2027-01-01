@@ -1,9 +1,6 @@
 import { ident, joinSqlFragments, ROLE_IMPERSONATION_NO_RESULTS, safeSql } from '@supabase/pg-meta'
 import { Query, type QueryFilter } from '@supabase/pg-meta/src/query'
-import {
-  formatPatternMatchFilterValue,
-  getTableRowsSql,
-} from '@supabase/pg-meta/src/query/table-row-query'
+import { getTableRowsSql, resolveFilterValue } from '@supabase/pg-meta/src/query/table-row-query'
 import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { IS_PLATFORM } from 'common'
 
@@ -160,12 +157,10 @@ export const getAllTableRowsSql = ({
         : safeSql`*`
     )
 
-  filters
-    .filter((filter) => filter.value && filter.value !== '')
-    .forEach((filter) => {
-      const value = formatPatternMatchFilterValue(filter.value, filter.operator)
-      queryChains = queryChains.filter(filter.column, filter.operator, value)
-    })
+  filters.forEach((filter) => {
+    const value = resolveFilterValue(filter, table.columns)
+    queryChains = queryChains.filter(filter.column, filter.operator, value)
+  })
 
   let cursorColumns: string[] | false = false
   const { cursorPaginationEligible, cursorPaginationNonEligible } =

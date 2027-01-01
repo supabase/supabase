@@ -26,11 +26,9 @@ export const getTableRowsCountSql = ({
   if (enforceExactCount) {
     const query = new Query()
     let queryChains = query.from(table.name, table.schema ?? undefined).count()
-    filters
-      .filter((x) => x.value && x.value !== '')
-      .forEach((x) => {
-        queryChains = queryChains.filter(x.column, x.operator, x.value)
-      })
+    filters.forEach((x) => {
+      queryChains = queryChains.filter(x.column, x.operator, x.value)
+    })
     const queryChainsSql = queryChains.toSql()
     const queryChainsSqlWithoutSemicolon = queryChainsSql.endsWith(';')
       ? (queryChainsSql.slice(0, -1) as SafeSqlFragment)
@@ -39,11 +37,9 @@ export const getTableRowsCountSql = ({
   } else {
     const selectQuery = new Query()
     let selectQueryChains = selectQuery.from(table.name, table.schema ?? undefined).select()
-    filters
-      .filter((x) => x.value && x.value != '')
-      .forEach((x) => {
-        selectQueryChains = selectQueryChains.filter(x.column, x.operator, x.value)
-      })
+    filters.forEach((x) => {
+      selectQueryChains = selectQueryChains.filter(x.column, x.operator, x.value)
+    })
     const selectBaseSql = selectQueryChains.toSql()
     const selectBaseSqlWithoutSemicolon = selectBaseSql.endsWith(';')
       ? (selectBaseSql.slice(0, -1) as SafeSqlFragment)
@@ -51,11 +47,9 @@ export const getTableRowsCountSql = ({
 
     const countQuery = new Query()
     let countQueryChains = countQuery.from(table.name, table.schema ?? undefined).count()
-    filters
-      .filter((x) => x.value && x.value != '')
-      .forEach((x) => {
-        countQueryChains = countQueryChains.filter(x.column, x.operator, x.value)
-      })
+    filters.forEach((x) => {
+      countQueryChains = countQueryChains.filter(x.column, x.operator, x.value)
+    })
     const countBaseSql = countQueryChains.toSql()
     const countBaseSqlWithoutSemicolon = countBaseSql.endsWith(';')
       ? (countBaseSql.slice(0, -1) as SafeSqlFragment)
