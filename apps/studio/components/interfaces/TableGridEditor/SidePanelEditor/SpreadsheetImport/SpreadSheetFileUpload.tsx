@@ -1,5 +1,5 @@
 import { FileTextIcon, LoaderIcon } from 'lucide-react'
-import { DragEvent, useCallback, useRef, useState, type ChangeEvent } from 'react'
+import { DragEvent, useCallback, useRef, useState, type ChangeEvent, type Ref } from 'react'
 import { Button, cn } from 'ui'
 
 import { SparkBar } from '@/components/ui/SparkBar'
@@ -19,6 +19,12 @@ export const SpreadSheetFileUpload = ({
 }: SpreadSheetFileUploadProps) => {
   const uploadButtonRef = useRef<HTMLInputElement>(null)
 
+  const focusFileName = useCallback((element: HTMLParagraphElement | null) => {
+    if (uploadButtonRef.current?.files?.length) {
+      element?.focus()
+    }
+  }, [])
+
   const handleRemoveFile = useCallback(
     function handleRemoveFile() {
       removeUploadedFile()
@@ -32,11 +38,18 @@ export const SpreadSheetFileUpload = ({
   return (
     <div className="space-y-4">
       <UploadInstructions />
+      <span role="status" className="sr-only">
+        {uploadedFile &&
+          (parseProgress === 100
+            ? `Finished checking ${uploadedFile.name}.`
+            : `Checking ${uploadedFile.name}...`)}
+      </span>
       {!uploadedFile ? (
         <DropZone onDrop={onFileUpload} onClickUpload={() => uploadButtonRef.current?.click()} />
       ) : (
         <FileDetails
           file={uploadedFile}
+          fileNameRef={focusFileName}
           parseProgress={parseProgress}
           removeFile={handleRemoveFile}
         />
@@ -98,7 +111,7 @@ function DropZone({ onDrop: onDropFromParent, onClickUpload }: DropZoneProps) {
         block
         variant="text"
         size="medium"
-        className="h-full font-normal hover:bg-transparent"
+        className="h-full font-normal hover:bg-transparent [&>span]:whitespace-normal"
         onClick={onClickUpload}
       >
         Drag and drop, or <span className="text-primary">browse</span> your files
@@ -109,11 +122,12 @@ function DropZone({ onDrop: onDropFromParent, onClickUpload }: DropZoneProps) {
 
 interface FileDetailsProps {
   file: File
+  fileNameRef: Ref<HTMLParagraphElement>
   parseProgress: number
   removeFile: () => void
 }
 
-function FileDetails({ file, parseProgress, removeFile }: FileDetailsProps) {
+function FileDetails({ file, fileNameRef, parseProgress, removeFile }: FileDetailsProps) {
   return (
     <div
       className={cn(
@@ -121,9 +135,15 @@ function FileDetails({ file, parseProgress, removeFile }: FileDetailsProps) {
         'rounded-md border border-dashed border-strong'
       )}
     >
-      <div className="flex items-center space-x-2">
+      <div className="flex max-w-full items-center space-x-2 px-2">
         <FileTextIcon size={14} strokeWidth={1.5} />
-        <p className="text-sm text-foreground">{file.name}</p>
+        <p
+          ref={fileNameRef}
+          tabIndex={-1}
+          className="text-sm text-foreground [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        >
+          {file.name}
+        </p>
       </div>
       {parseProgress === 100 ? (
         <Button variant="outline" onClick={removeFile}>
