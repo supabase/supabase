@@ -1,5 +1,6 @@
 import { isNull, noop } from 'lodash'
 import { ChevronRightIcon } from 'lucide-react'
+import { Button, cn } from 'ui'
 
 interface DrilldownPaneProps {
   pane: number
@@ -40,24 +41,23 @@ const DrilldownPane = ({ pane, jsonData, activeKey, onSelectKey = noop }: Drilld
   return (
     <div className={`max-w-[50%] flex-1 ${pane === 2 ? 'border-l border-default' : ''}`}>
       {keysWithChildren.map((key: string) => (
-        <div
+        <Button
           key={key}
-          className={`
-              ${key === activeKey ? 'bg-surface-300' : ''}
-              group flex cursor-pointer items-center transition
-              justify-between py-2 px-5 hover:bg-surface-200
-            `}
+          type="button"
+          variant="text"
+          aria-current={key === activeKey ? 'true' : undefined}
+          className={cn(
+            'h-auto w-full justify-between rounded-none border-0 px-5 py-2 text-left font-mono font-normal',
+            'hover:bg-surface-200 focus-visible:ring-inset focus-visible:ring-offset-0',
+            key === activeKey && 'bg-surface-300'
+          )}
+          iconRight={<ChevronRightIcon className="size-4!" />}
           onClick={() => onSelectKey(key, pane)}
         >
-          <p className="font-mono text-xs text-blue-900!">{key}</p>
-          <div
-            className={`${
-              key === activeKey ? 'opacity-100' : 'opacity-50'
-            } group-hover:opacity-100 transition`}
-          >
-            <ChevronRightIcon strokeWidth={2} size={16} />
-          </div>
-        </div>
+          <span className="break-all whitespace-normal">
+            {key.trim() ? key : JSON.stringify(key)}
+          </span>
+        </Button>
       ))}
       {keysWithoutChildren.map((key: string) => (
         <div key={key} className="flex space-x-2 py-2 px-5">
