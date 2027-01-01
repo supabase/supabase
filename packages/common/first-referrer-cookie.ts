@@ -245,7 +245,7 @@ const PAID_UTM_MEDIUMS = new Set([
  */
 export function hasPaidSignals(url: URL): boolean {
   for (const key of CLICK_ID_KEYS) {
-    if (url.searchParams.has(key)) return true
+    if (url.searchParams.get(key)) return true
   }
   const medium = url.searchParams.get('utm_medium')?.toLowerCase()
   return medium !== undefined && PAID_UTM_MEDIUMS.has(medium)

@@ -283,6 +283,12 @@ describe('first-referrer-cookie', () => {
       expect(hasPaidSignals(new URL('https://supabase.com/?utm_medium=Paid_Search'))).toBe(true)
     })
 
+    it('returns false for empty click ID parameters', () => {
+      expect(hasPaidSignals(new URL('https://supabase.com/?gclid='))).toBe(false)
+      expect(hasPaidSignals(new URL('https://supabase.com/?fbclid='))).toBe(false)
+      expect(hasPaidSignals(new URL('https://supabase.com/?msclkid='))).toBe(false)
+    })
+
     it('returns false for organic traffic', () => {
       expect(hasPaidSignals(new URL('https://supabase.com/'))).toBe(false)
       expect(hasPaidSignals(new URL('https://supabase.com/?utm_source=google'))).toBe(false)
