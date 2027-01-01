@@ -1,0 +1,988 @@
+---
+title: 'High Performance Supabase'
+description: 'Hide the tables behind inlinable functions, page with a cursor and prove every read is served by an index. A Supabase application, from fast by default to as fast as Postgres can serve it.'
+author: oli_rice
+imgSocial: 2026-12-01-patterns-for-high-performance-supabase/og.png
+imgThumb: 2026-12-01-patterns-for-high-performance-supabase/thumb.png
+date: '2026-12-01'
+categories:
+  - engineering
+tags:
+  - postgres
+  - database
+  - performance
+toc_depth: 2
+---
+
+No amount of application code can make up for an extra network hop. The fastest way to serve a request is to hand the database all the context about who's asking, everything they want to see, then let it plan and execute the query right next to the data.
+
+This pattern is known as colocating compute with data. It's the shape every scaling application is eventually pushed toward as performance and throughput bottlenecks arrive. Supabase makes this pattern ergonomic from day one, so applications are shockingly performant out of the box.
+
+By default, Supabase spends some of that excess performance to give you massive flexibility through the REST API. Any client can filter, sort and embed whatever it likes. That's exactly what you want when you're getting something off the ground. For 99% of applications, you'll run out of users before you run out of headroom.
+
+The last 1% that need pathological performance can trade some of that flexibility for the provably fastest application a relational database can serve. This post covers patterns for optimizing read operations, why they work and what they guarantee.
+
+Everything here is packaged as an agent skill called `high-performance-supabase`. Point your agent at it and it builds using these patterns, then adds tests that assert the properties that make your application fast, so it won't regress.
+
+## The application
+
+Our mission-critical example application is a todo list. Its power user has 10 todo lists of about 50,000 todos each. With that much to do, they can't afford to spend time waiting on a wobbly p99.9 latency.
+
+Supabase lets any client ask for anything. That's the flexibility from earlier. It also means any curious client can go down an access path we never planned or optimized for, like sorting 50,000 todos by title or jumping straight to page 2,000. Unless you plan for them, Postgres can't handle those operations efficiently.
+
+The screen we're optimizing shows a page of our todo lists, each with its latest three todos.
+
+<Img
+  alt="The screen: a page of todo lists, each card showing its three newest todos with a title and a checkbox, a Show more link per list and a Next page button"
+  src={{
+    light: '/images/blog/2026-12-01-patterns-for-high-performance-supabase/screen-light.png',
+    dark: '/images/blog/2026-12-01-patterns-for-high-performance-supabase/screen-dark.png',
+  }}
+  zoomable={true}
+/>
+
+Typical client code might look like this.
+
+```typescript
+const { data } = await supabase
+  .from('lists')
+  .select('id, name, todos(id, title, done, created_at)')
+```
+
+Once it's optimized, it looks like this.
+
+```typescript
+const { data } = await supabase
+  .rpc('lists', {}, { get: true })
+  .select('id, name, todos(id, title, done, created_at)')
+```
+
+The SDK code barely changes.
+
+## What you get
+
+Underneath that small change, we get guarantees we can test.
+
+- Every request is served exclusively by fast indexes.
+- Page 2,000 costs the same to serve as page 1.
+- Every embed is bounded.
+- A regression on any of the prior three guarantees fails CI.
+
+We'll measure our progress in buffers (buf). A buffer is an 8 KB page of data, and every query touches some to find its rows. Touch fewer, and latency, CPU and disk IO all improve. Here's where we end up on our power user's data.
+
+<div id="results" className="not-prose my-6 scroll-mt-24 overflow-x-auto rounded-lg border border-default">
+<table className="w-full border-collapse text-sm">
+<thead className="bg-surface-75 text-foreground-light"><tr>
+<th className="px-3 py-2 font-normal text-left">Request</th>
+<th className="px-3 py-2 font-normal hidden text-right sm:table-cell">Traditional</th>
+<th className="px-3 py-2 font-normal hidden text-right sm:table-cell">With these patterns</th>
+<th className="px-3 py-2 font-normal text-right">Improvement</th>
+</tr></thead>
+<tbody>
+<tr className="border-t border-default align-top">
+<td className="px-3 py-3 text-foreground">{"Newest 25 todos in a list"}<span className="mt-1 block text-xs tabular-nums text-foreground-lighter sm:hidden">{"9 buf \u2192 12 buf"}</span></td>
+<td className="hidden px-3 py-3 text-right tabular-nums whitespace-nowrap sm:table-cell"><span className="block text-foreground-light">{"9 buf"}</span></td>
+<td className="hidden px-3 py-3 text-right tabular-nums whitespace-nowrap sm:table-cell"><span className="block text-foreground">{"12 buf"}</span></td>
+<td className="px-3 py-3 text-right tabular-nums whitespace-nowrap"><span className="text-base font-medium text-foreground-lighter">{"0.75x"}</span></td>
+</tr>
+<tr className="border-t border-default align-top">
+<td className="px-3 py-3 text-foreground">{"Page 2,000 of that list"}<span className="mt-1 block text-xs tabular-nums text-foreground-lighter sm:hidden">{"24,604 buf \u2192 31 buf"}</span></td>
+<td className="hidden px-3 py-3 text-right tabular-nums whitespace-nowrap sm:table-cell"><span className="block text-foreground-light">{"24,604 buf"}</span><span className="block text-xs text-foreground-lighter">{"33 ms"}</span></td>
+<td className="hidden px-3 py-3 text-right tabular-nums whitespace-nowrap sm:table-cell"><span className="block text-foreground">{"31 buf"}</span><span className="block text-xs text-foreground-lighter">{"0.07 ms"}</span></td>
+<td className="px-3 py-3 text-right tabular-nums whitespace-nowrap"><span className="block text-lg font-medium leading-6 text-brand-600">{"794x"}</span><span className="mt-1 ml-auto block h-1.5 w-full max-w-[6rem] rounded-full bg-surface-300"><span className="ml-auto block h-1.5 rounded-full bg-brand-default" style={{ width: '97%' }} /></span></td>
+</tr>
+<tr className="border-t border-default align-top">
+<td className="px-3 py-3 text-foreground">{"The same list, sorted by title"}<span className="mt-1 block text-xs tabular-nums text-foreground-lighter sm:hidden">{"24,655 buf \u2192 not exposed"}</span></td>
+<td className="hidden px-3 py-3 text-right tabular-nums whitespace-nowrap sm:table-cell"><span className="block text-foreground-light">{"24,655 buf"}</span></td>
+<td className="hidden px-3 py-3 text-right tabular-nums whitespace-nowrap sm:table-cell"><span className="text-foreground-lighter">Not exposed</span></td>
+<td className="px-3 py-3 text-right tabular-nums whitespace-nowrap"><span className="inline-block rounded-full border border-brand-default px-2 py-0.5 text-xs font-medium text-brand-600">Prevented</span></td>
+</tr>
+<tr className="border-t border-default align-top">
+<td className="px-3 py-3 text-foreground">{"Newest 25 todos across every list"}<span className="mt-1 block text-xs tabular-nums text-foreground-lighter sm:hidden">{"94,175 buf \u2192 not exposed"}</span></td>
+<td className="hidden px-3 py-3 text-right tabular-nums whitespace-nowrap sm:table-cell"><span className="block text-foreground-light">{"94,175 buf"}</span><span className="block text-xs text-foreground-lighter">{"183 ms"}</span></td>
+<td className="hidden px-3 py-3 text-right tabular-nums whitespace-nowrap sm:table-cell"><span className="text-foreground-lighter">Not exposed</span></td>
+<td className="px-3 py-3 text-right tabular-nums whitespace-nowrap"><span className="inline-block rounded-full border border-brand-default px-2 py-0.5 text-xs font-medium text-brand-600">Prevented</span></td>
+</tr>
+<tr className="border-t border-default align-top">
+<td className="px-3 py-3 text-foreground">{"10 lists, each with its todos"}<span className="mt-1 block text-xs tabular-nums text-foreground-lighter sm:hidden">{"10,000 read \u2192 30 read"}</span></td>
+<td className="hidden px-3 py-3 text-right tabular-nums whitespace-nowrap sm:table-cell"><span className="block text-foreground-light">{"10,000 read"}</span><span className="block text-xs text-foreground-lighter">{"987 KB"}</span></td>
+<td className="hidden px-3 py-3 text-right tabular-nums whitespace-nowrap sm:table-cell"><span className="block text-foreground">{"30 read"}</span><span className="block text-xs text-foreground-lighter">{"3.2 KB"}</span></td>
+<td className="px-3 py-3 text-right tabular-nums whitespace-nowrap"><span className="block text-lg font-medium leading-6 text-brand-600">{"333x"}</span><span className="mt-1 ml-auto block h-1.5 w-full max-w-[6rem] rounded-full bg-surface-300"><span className="ml-auto block h-1.5 rounded-full bg-brand-default" style={{ width: '84%' }} /></span></td>
+</tr>
+<tr className="border-t border-default align-top">
+<td className="px-3 py-3 text-foreground">{"Realistic mix, per request"}<span className="mt-1 block text-xs tabular-nums text-foreground-lighter sm:hidden">{"204 buf \u2192 26 buf"}</span></td>
+<td className="hidden px-3 py-3 text-right tabular-nums whitespace-nowrap sm:table-cell"><span className="block text-foreground-light">{"204 buf"}</span></td>
+<td className="hidden px-3 py-3 text-right tabular-nums whitespace-nowrap sm:table-cell"><span className="block text-foreground">{"26 buf"}</span></td>
+<td className="px-3 py-3 text-right tabular-nums whitespace-nowrap"><span className="block text-lg font-medium leading-6 text-brand-600">{"8x"}</span><span className="mt-1 ml-auto block h-1.5 w-full max-w-[6rem] rounded-full bg-surface-300"><span className="ml-auto block h-1.5 rounded-full bg-brand-default" style={{ width: '30%' }} /></span></td>
+</tr>
+<tr className="border-t border-default align-top">
+<td className="px-3 py-3 text-foreground">{"Realistic mix, p99.9 at 3,000 RPS"}<span className="mt-1 block text-xs tabular-nums text-foreground-lighter sm:hidden">{"122 ms \u2192 6.8 ms"}</span></td>
+<td className="hidden px-3 py-3 text-right tabular-nums whitespace-nowrap sm:table-cell"><span className="block text-foreground-light">{"122 ms"}</span></td>
+<td className="hidden px-3 py-3 text-right tabular-nums whitespace-nowrap sm:table-cell"><span className="block text-foreground">{"6.8 ms"}</span></td>
+<td className="px-3 py-3 text-right tabular-nums whitespace-nowrap"><span className="block text-lg font-medium leading-6 text-brand-600">{"18x"}</span><span className="mt-1 ml-auto block h-1.5 w-full max-w-[6rem] rounded-full bg-surface-300"><span className="ml-auto block h-1.5 rounded-full bg-brand-default" style={{ width: '42%' }} /></span></td>
+</tr>
+</tbody>
+</table>
+</div>
+
+You'll notice the first request actually got a little slower. We spend 3 extra buffers checking that the list belongs to you before reading it. That price is worth paying. Everything else got dramatically faster or intentionally cannot be requested at all. The realistic mix leans toward users with big lists, where most people read the first page and a few jump deep.
+
+## The traditional setup
+
+We'll start with the standard version. Two tables in `public`, an RLS policy on each so you only see your own rows, and an index for a list's newest todos. `todos` also has a `notes` column the screen never shows. Hold that thought.
+
+The data is 10,000 lists across 1,000 users, sized on a power law. Our power user's 10 lists hold about 50,000 todos each, and the smallest hold 100. That's 4.2M todos and 1 GB, with 128 MB of shared buffers, so most of it doesn't fit in memory, which makes the workload realistic.
+
+<Img
+  alt="Traditional setup: lists and todos tables in public, which clients query directly"
+  src={{
+    light: '/images/blog/2026-12-01-patterns-for-high-performance-supabase/erd-traditional-light.png',
+    dark: '/images/blog/2026-12-01-patterns-for-high-performance-supabase/erd-traditional-dark.png',
+  }}
+  zoomable={true}
+/>
+
+<BlogCollapsible title="Full setup: traditional">
+
+```sql
+create table public.lists (
+  id       bigint generated by default as identity primary key,
+  owner_id uuid not null default auth.uid(),
+  name     text not null
+);
+
+create table public.todos (
+  id         bigint generated by default as identity primary key,
+  list_id    bigint not null references public.lists (id),
+  owner_id   uuid not null default auth.uid(),
+  title      text not null,
+  done       boolean not null default false,
+  notes      text,
+  created_at timestamptz not null default now()
+);
+
+-- a list's todos, newest first
+create index on public.todos (list_id, created_at desc);
+
+alter table public.lists enable row level security;
+alter table public.todos enable row level security;
+
+create policy own_lists
+  on public.lists
+  for select
+  to authenticated
+  using (owner_id = (select auth.uid()));
+
+create policy own_todos
+  on public.todos
+  for select
+  to authenticated
+  using (owner_id = (select auth.uid()));
+```
+
+</BlogCollapsible>
+
+<BlogCollapsible title="Load the data (about 30 seconds, works with any of the three setups)">
+
+```sql
+-- data first, so this works against any of the three setups
+set search_path = data, public;
+
+-- 1,000 users with 10 lists each.
+-- User u's lists hold 50,000 / u + 50 todos:
+-- 50,050 for user 1 (lists 1 to 10), 100 for user 1,000.
+-- Todo n of a list is created n minutes after 2025-01-01,
+-- so lists interleave on disk.
+insert into lists (id, owner_id, name)
+select
+  (u - 1) * 10 + k,
+  ('00000000-0000-0000-0000-' || lpad(u::text, 12, '0'))::uuid,
+  'List ' || k
+from generate_series(1, 1000) u, generate_series(1, 10) k;
+
+select setval(pg_get_serial_sequence('lists', 'id'), 10000);
+
+insert into todos
+  (list_id, owner_id, title, done, notes, created_at)
+select
+  l.id,
+  l.owner_id,
+  'Todo #' || n,
+  n % 3 = 0,
+  repeat(md5(l.id::text || '-' || n), 3),
+  timestamptz '2025-01-01 00:00+00' + n * interval '1 minute'
+from generate_series(1, 50050) n
+join lists l on n <= 50000 / ((l.id - 1) / 10 + 1) + 50
+order by n, l.id;
+
+vacuum analyze lists, todos;
+```
+
+</BlogCollapsible>
+
+## Hide the tables, expose functions
+
+Rows 3 and 4 of [our example requests table](#results) are requests we didn't plan for. With the standard setup, any client can send them, and each is one line of supabase-js:
+
+```typescript
+// the same list, sorted by title: 24,655 buffers
+supabase
+  .from('todos')
+  .select('*')
+  .eq('list_id', 1)
+  .order('title')
+  .limit(25)
+
+// newest 25 todos across every list: 94,175 buffers
+supabase
+  .from('todos')
+  .select('*')
+  .order('created_at', { ascending: false })
+  .limit(25)
+```
+
+The second reads every todo in the database. RLS hides the other users' rows, but it has to look at each of them to know that. To solve for that, we move the tables to a schema PostgREST doesn't expose, and replace them with functions of the same names that constrain what clients can request.
+
+<Img
+  alt="Functions setup: tables in data, and lists(), todos() and the todos(lists) embed in public are the API"
+  src={{
+    light: '/images/blog/2026-12-01-patterns-for-high-performance-supabase/erd-functions-light.png',
+    dark: '/images/blog/2026-12-01-patterns-for-high-performance-supabase/erd-functions-dark.png',
+  }}
+  zoomable={true}
+/>
+
+<BlogCollapsible title="Full setup: functions">
+
+```sql
+-- tables live in data, which PostgREST does not expose
+create schema data;
+grant usage on schema data to authenticated;
+
+-- new functions are executable by everyone by default
+alter default privileges
+  revoke execute on functions
+  from public;
+
+-- Supabase also grants new functions in public
+-- to anon and authenticated
+alter default privileges
+  in schema public
+  revoke execute on functions
+  from anon, authenticated;
+
+create table data.lists (
+  id       bigint generated by default as identity primary key,
+  owner_id uuid not null default auth.uid(),
+  name     text not null
+);
+
+create table data.todos (
+  id         bigint generated by default as identity primary key,
+  list_id    bigint not null references data.lists (id),
+  owner_id   uuid not null default auth.uid(),
+  title      text not null,
+  done       boolean not null default false,
+  notes      text,
+  created_at timestamptz not null default now()
+);
+
+grant select on data.lists, data.todos to authenticated;
+
+alter table data.lists enable row level security;
+alter table data.todos enable row level security;
+
+create policy own_lists
+  on data.lists
+  for select
+  to authenticated
+  using (owner_id = (select auth.uid()));
+
+create policy own_todos
+  on data.todos
+  for select
+  to authenticated
+  using (owner_id = (select auth.uid()));
+
+create index lists_by_owner
+  on data.lists (owner_id, id);
+
+create index todos_by_list
+  on data.todos (list_id, created_at, id);
+
+-- views name the functions' return types, and are never queried
+create view public.lists with (security_invoker = true) as
+  select l.id, l.name
+  from data.lists l
+  where false;
+
+create view public.todos with (security_invoker = true) as
+  select t.id, t.list_id, t.title, t.done, t.notes, t.created_at
+  from data.todos t
+  where false;
+
+revoke all
+  on public.lists, public.todos
+  from anon, authenticated;
+
+create function public.todos(
+  list_id          bigint,
+  after_created_at timestamptz default null,
+  after_id         bigint      default null,
+  page_size        int         default 25
+)
+  returns setof public.todos
+  language sql
+  stable
+  rows 100
+as $$
+  select t.id, t.list_id, t.title, t.done, t.notes, t.created_at
+  from data.todos t
+  where
+    -- guard: is this your list?
+    exists (
+      select 1
+      from data.lists l
+      where l.id = todos.list_id
+    )
+    and t.list_id = todos.list_id
+    -- cursor: everything older than the last todo you saw
+    and (t.created_at, t.id) < (
+      case
+        when todos.after_created_at is null then 'infinity'::timestamptz
+        else todos.after_created_at
+      end,
+      case
+        when todos.after_id is null then 9223372036854775807
+        else todos.after_id
+      end
+    )
+  order by t.created_at desc, t.id desc
+  limit case
+    when todos.page_size is null then 25
+    else least(greatest(todos.page_size, 1), 100)
+  end
+$$;
+
+create function public.lists(
+  after_id  bigint default null,
+  page_size int    default 25
+)
+  returns setof public.lists
+  language sql
+  stable
+  rows 25
+as $$
+  select l.id, l.name
+  from data.lists l
+  where
+    l.owner_id = (select auth.uid())
+    -- cursor: lists after the last one you saw
+    and l.id > case when lists.after_id is null then 0 else lists.after_id end
+  order by l.id
+  limit case
+    when lists.page_size is null then 25
+    else least(greatest(lists.page_size, 1), 100)
+  end
+$$;
+
+-- one unnamed parameter of the parent's row type
+-- makes this todos() a relationship
+create function public.todos(public.lists)
+  returns setof public.todos
+  language sql
+  stable
+  rows 3
+as $$
+  select t.id, t.list_id, t.title, t.done, t.notes, t.created_at
+  from data.todos t
+  where t.list_id = ($1).id
+  order by t.created_at desc, t.id desc
+  limit 3
+$$;
+
+grant execute
+  on function
+    public.todos(bigint, timestamptz, bigint, int),
+    public.lists(bigint, int),
+    public.todos(public.lists)
+  to authenticated;
+```
+
+</BlogCollapsible>
+
+On Supabase, PostgREST only exposes `public` by default, so `data` is out of reach. Clients can no longer name a table, a column, a filter or a sort. RLS stays exactly as it was, because it's the same tables. We also revoke the default execute grant on new functions, so nothing reaches the API unless we grant it on purpose.
+
+We use the functions to constrain the API to the surface we can prove is performant. Each one returns rows of a view that maps back to our tables in data, optionally with some columns left out. The view isn't accessible through the API. Its purpose is to give the functions a return type, so the Supabase SDKs stay type-safe through [type generation](https://supabase.com/docs/guides/api/rest/generating-types).
+
+In SQL, that looks like this.
+
+```sql
+-- views name the functions' return types, and are never queried
+create view public.lists with (security_invoker = true) as
+  select l.id, l.name
+  from data.lists l
+  where false;
+
+create view public.todos with (security_invoker = true) as
+  select t.id, t.list_id, t.title, t.done, t.notes, t.created_at
+  from data.todos t
+  where false;
+
+create function public.lists(
+  after_id  bigint default null,
+  page_size int    default 25
+)
+  returns setof public.lists
+  language sql
+  stable
+  rows 25
+as $$
+  -- a page of your lists, see "Full setup: functions" for the body
+$$;
+
+create function public.todos(
+  list_id          bigint,
+  after_created_at timestamptz default null,
+  after_id         bigint      default null,
+  page_size        int         default 25
+)
+  returns setof public.todos
+  language sql
+  stable
+  rows 100
+as $$
+  -- a page of a list's todos, written out in full under Pagination
+$$;
+```
+
+With that constraint, we can set about proving that everything exposed is fast. In Postgres, the go-to tool for improving performance is an index, so our job is to make sure every path a function exposes is indexed.
+
+There's a catch. The query planner decides whether a query uses an index, and most functions are opaque to it. Ours are written specifically so they can be inlined. Postgres pastes the function body into the calling query, so the planner sees the whole query, and every request gets one plan we can inspect. The details of writing them that way are beyond this post, and the skill handles it for you.
+
+On the client, a read is an RPC named after the table (we'll write it next), so `.from('todos').eq('list_id', 1)` becomes:
+
+```typescript
+const { data } = await supabase
+  .rpc('todos', { list_id: 1 }, { get: true })
+  .select('id, title, done')
+```
+
+The client can still pick its columns. PostgREST wraps the function in a `select` of just those columns, and Postgres inlines it.
+
+That's a big change, even though the client code barely moved. Compared to the tables, this is everything the API now allows.
+
+- Todos come from one list at a time, and only a list you own.
+- They come back newest first, and in no other order. There's no ability to sort by title or paginate using limit and offset.
+- A call returns at most 100 todos, 25 by default. The next page starts after the last todo you saw.
+- Lists come from `lists()`, only your own, up to 100 at a time.
+- An embed brings at most three todos per list.
+
+A client can still filter or sort what comes back, but only within the page the function already returned. We've restricted the API's flexibility a lot, and we'll see why that helps shortly.
+
+## Pagination
+
+Row 2 of [our example requests table](#results) is where offsets fall apart. With `.range()`, Postgres walks past 50,000 todos to reach page 2,000 and throws almost all of them away. The fix is an index and a function:
+
+```sql
+create index todos_by_list
+  on data.todos (list_id, created_at, id);
+
+create function public.todos(
+  list_id          bigint,
+  after_created_at timestamptz default null,
+  after_id         bigint      default null,
+  page_size        int         default 25
+)
+  returns setof public.todos
+  language sql
+  stable
+  rows 100
+as $$
+  select t.id, t.list_id, t.title, t.done, t.notes, t.created_at
+  from data.todos t
+  where
+    -- guard: is this your list?
+    exists (
+      select 1
+      from data.lists l
+      where l.id = todos.list_id
+    )
+    and t.list_id = todos.list_id
+    -- cursor: everything older than the last todo you saw
+    and (t.created_at, t.id) < (
+      case
+        when todos.after_created_at is null then 'infinity'::timestamptz
+        else todos.after_created_at
+      end,
+      case
+        when todos.after_id is null then 9223372036854775807
+        else todos.after_id
+      end
+    )
+  order by t.created_at desc, t.id desc
+  limit case
+    when todos.page_size is null then 25
+    else least(greatest(todos.page_size, 1), 100)
+  end
+$$;
+```
+
+The client passes the last todo it saw as a cursor, and the index jumps straight to the next one. For that to work, the index has to match the function exactly, with the equality column first, then the sort column, then the primary key as a tiebreaker. Everything else is the guard that checks the list is yours, a page size clamped at 100, and `case` boilerplate that keeps the cursor on the index under RLS. Again, the skill writes all of that for you.
+
+We did give up one thing here. Clients can't pick the sort order anymore. The skill can generate a menu of sort orders, each backed by its own index, but it's a lot of boilerplate, so we won't go into it here.
+
+Here's what the cursor buys, page by page, on our power user's biggest list:
+
+<Img
+  alt="Page 2,000 touches 24,604 buffers with OFFSET, 31 with a cursor"
+  src={{
+    light: '/images/blog/2026-12-01-patterns-for-high-performance-supabase/buffers-by-page-light.png',
+    dark: '/images/blog/2026-12-01-patterns-for-high-performance-supabase/buffers-by-page-dark.png',
+  }}
+  zoomable={true}
+/>
+
+Every page through the function reads exactly 25 todos, for 12 to 33 buffers depending on how scattered those 25 are on disk. The offset's work grows with every page, and the curve bends upward because our power user's oldest todos are spread thinly across the table.
+
+## Putting it all together
+
+Row 5 of [our example requests table](#results) is the screen from the top of the post. By now you might be thinking that we just gave away the best part of PostgREST. On `public.lists` a client writes `.select('id, todos(*)')` and gets its lists with their todos in one round trip. Isn't that gone?
+
+It isn't. A function that takes a row of `lists` is a relationship as far as PostgREST is concerned. Clients embed it like a foreign key, and it inlines like everything else:
+
+```sql
+-- one unnamed parameter of the parent's row type
+-- makes this todos() a relationship
+create function public.todos(public.lists)
+  returns setof public.todos
+  language sql
+  stable
+  rows 3
+as $$
+  select t.id, t.list_id, t.title, t.done, t.notes, t.created_at
+  from data.todos t
+  where t.list_id = ($1).id
+  order by t.created_at desc, t.id desc
+  limit 3
+$$;
+```
+
+Add a `lists()` function that returns a page of your own lists, and the call from the top of the post works:
+
+```typescript
+const { data } = await supabase
+  .rpc('lists', {}, { get: true })
+  .select('id, name, todos(id, title, done, created_at)')
+```
+
+The client still picks columns, and which relationships to pull in. What it can't do is ask for an unbounded one. Each list brings at most three todos.
+
+## Proving it
+
+Every buffer count in [the table](#results) can be proven in the explain plan. `explain (analyze, buffers)` shows the plan Postgres picks, and its `Buffers` line is the metric we've been optimizing for. Here's page 1,601 of our power user's biggest list:
+
+```sql
+-- as our power user
+explain (analyze, buffers, costs off, timing off, summary off)
+select * from todos(1, '2025-01-07 23:31:00+00', 3596201);
+```
+
+<div className="not-prose my-6 overflow-x-auto rounded-lg border border-default bg-surface-75 py-4 font-mono text-xs leading-6 whitespace-pre">
+<div className="min-w-max">
+  <span className="block px-5"><span className="text-foreground">{"Limit"}</span><span className="text-foreground-lighter">{" (actual rows=25 loops=1)"}</span></span>
+  <span className="block border-l-2 border-brand-default bg-brand-300/20 dark:bg-brand-300/40 pl-[18px] pr-5"><span className="text-foreground-lighter">{"  "}</span><span className="text-foreground-light">{"Buffers:"}</span><span className="text-brand-600 font-medium">{" shared hit=31"}</span></span>
+  <span className="block px-5"><span className="text-foreground-lighter">{"  "}</span><span className="text-foreground-light">{"..."}</span></span>
+  <span className="block border-l-2 border-brand-default bg-brand-300/20 dark:bg-brand-300/40 pl-[18px] pr-5"><span className="text-foreground-lighter">{"        ->  "}</span><span className="text-brand-600 font-medium">{"Index Scan Backward using todos_by_list on todos t"}</span></span>
+  <span className="block border-l-2 border-brand-default bg-brand-300/20 dark:bg-brand-300/40 pl-[18px] pr-5"><span className="text-foreground-lighter">{"             (actual rows=25 loops=1)"}</span></span>
+  <span className="block border-l-2 border-brand-default bg-brand-300/20 dark:bg-brand-300/40 pl-[18px] pr-5"><span className="text-foreground-lighter">{"              "}</span><span className="text-foreground-light">{"Index Cond:"}</span><span className="text-brand-600 font-medium">{" ((list_id = '1'::bigint) AND (ROW(created_at, id) <"}</span></span>
+  <span className="block border-l-2 border-brand-default bg-brand-300/20 dark:bg-brand-300/40 pl-[18px] pr-5"><span className="text-foreground-lighter">{"                "}</span><span className="text-brand-600 font-medium">{"ROW('2025-01-07 23:31:00+00'::timestamp with time zone,"}</span></span>
+  <span className="block border-l-2 border-brand-default bg-brand-300/20 dark:bg-brand-300/40 pl-[18px] pr-5"><span className="text-foreground-lighter">{"                    "}</span><span className="text-brand-600 font-medium">{"'3596201'::bigint)))"}</span></span>
+</div>
+</div>
+
+Reading Postgres plans in full is beyond the scope of this post ([the docs](https://www.postgresql.org/docs/current/using-explain.html) cover it well). There are three key things to notice.
+
+- There's no `Function Scan`. The function inlined, so Postgres planned `todos` as if we'd written the query by hand.
+- `Index Scan Backward using todos_by_list` with the cursor in the `Index Cond`. The index supplies the order and jumps straight to the right spot.
+- `rows=25` and `shared hit=31`. It read 25 todos to return 25.
+
+Now let's break it to make sure the tests catch regressions. Swap the `case` expressions for `coalesce`, and send the cursor through PostgREST, which passes it as bound parameters:
+
+<div className="not-prose my-6 overflow-x-auto rounded-lg border border-default bg-surface-75 py-4 font-mono text-xs leading-6 whitespace-pre">
+<div className="min-w-max">
+  <span className="block px-5"><span className="text-foreground-lighter">{"->  "}</span><span className="text-foreground-light">{"Index Scan Backward using todos_by_list on todos t"}</span></span>
+  <span className="block px-5"><span className="text-foreground-lighter">{"      (actual rows=25 loops=1)"}</span></span>
+  <span className="block px-5"><span className="text-foreground-lighter">{"      "}</span><span className="text-foreground-light">{"Index Cond:"}</span><span className="text-foreground">{" (list_id = $1)"}</span></span>
+  <span className="block border-l-2 border-destructive bg-destructive-200 pl-[18px] pr-5"><span className="text-foreground-lighter">{"      "}</span><span className="text-foreground-light">{"Filter:"}</span><span className="text-destructive font-medium">{" ((owner_id = (InitPlan 3).col1) AND"}</span></span>
+  <span className="block border-l-2 border-destructive bg-destructive-200 pl-[18px] pr-5"><span className="text-foreground-lighter">{"        "}</span><span className="text-destructive font-medium">{"(ROW(created_at, id) <"}</span></span>
+  <span className="block border-l-2 border-destructive bg-destructive-200 pl-[18px] pr-5"><span className="text-foreground-lighter">{"          "}</span><span className="text-destructive font-medium">{"ROW(COALESCE($2, 'infinity'::timestamp with time zone),"}</span></span>
+  <span className="block border-l-2 border-destructive bg-destructive-200 pl-[18px] pr-5"><span className="text-foreground-lighter">{"              "}</span><span className="text-destructive font-medium">{"COALESCE($3, '9223372036854775807'::bigint))))"}</span></span>
+  <span className="block border-l-2 border-destructive bg-destructive-200 pl-[18px] pr-5"><span className="text-foreground-lighter">{"      "}</span><span className="text-foreground-light">{"Rows Removed by Filter:"}</span><span className="text-destructive font-medium">{" 40000"}</span></span>
+</div>
+</div>
+
+The cursor fell out of the `Index Cond` and into a `Filter`. Same rows back, but Postgres read 40,000 todos and 14,997 buffers to throw them away. Under RLS, Postgres only puts leakproof expressions in an index condition, and `coalesce` isn't one. It's an easy mistake to make, and exactly what we need the tests to catch.
+
+The skill turns checks like these into tests that run on every migration, against a seeded database with a few power users and hundreds of light ones. Among them:
+
+- Every request is served by indexes. Every exposed function inlines, with no `Function Scan`, no sequential scan and no `Sort`.
+- Page *n* costs the same as page 1. The buffers a request reads stay within a bound set by the page size.
+- Every embed is bounded. Each one has a limit, enforced in the function.
+- Nothing in the API is executable unless it was granted on purpose.
+
+The tests are tested too. The skill breaks things on purpose (adds a `SET`, swaps in `coalesce`, drops an index) and checks that the right test fails.
+
+## The last 0.1%
+
+> The last 1% that need pathological performance can trade some of that flexibility for the provably fastest application a relational database can serve.
+
+Okay, I didn't quite prove that. Everything above still keeps some flexibility that comes with a cost. The function returns the whole row, and the client picks its columns afterwards. I value that flexibility, and future you will appreciate that you did too.
+
+But if your application is in the last 0.1%, keep the same API and turn the flexibility down further. Move the functions above into a new `private` schema, unchanged. They become your internal API, with every guarantee we've already tested. Then put thin wrappers in `public` with the same names and arguments, returning only the exact columns the page shows, and give `todos` one covering index, with tests that every read is an index-only scan.
+
+<Img
+  alt="Final setup: public lists(), todos() and the todos(lists) embed are thin wrappers over the same three functions in private, and every read is an index only scan"
+  src={{
+    light: '/images/blog/2026-12-01-patterns-for-high-performance-supabase/erd-wrappers-light.png',
+    dark: '/images/blog/2026-12-01-patterns-for-high-performance-supabase/erd-wrappers-dark.png',
+  }}
+  zoomable={true}
+/>
+
+<BlogCollapsible title="Full setup: wrappers over an internal API, on a fresh database">
+
+```sql
+-- tables live in data, which PostgREST does not expose
+create schema data;
+grant usage on schema data to authenticated;
+
+-- new functions are executable by everyone by default
+alter default privileges
+  revoke execute on functions
+  from public;
+
+-- Supabase also grants new functions in public
+-- to anon and authenticated
+alter default privileges
+  in schema public
+  revoke execute on functions
+  from anon, authenticated;
+
+create table data.lists (
+  id       bigint generated by default as identity primary key,
+  owner_id uuid not null default auth.uid(),
+  name     text not null
+);
+
+create table data.todos (
+  id         bigint generated by default as identity primary key,
+  list_id    bigint not null references data.lists (id),
+  owner_id   uuid not null default auth.uid(),
+  title      text not null,
+  done       boolean not null default false,
+  notes      text,
+  created_at timestamptz not null default now()
+);
+
+grant select on data.lists, data.todos to authenticated;
+
+alter table data.lists enable row level security;
+alter table data.todos enable row level security;
+
+create policy own_lists
+  on data.lists
+  for select
+  to authenticated
+  using (owner_id = (select auth.uid()));
+
+create policy own_todos
+  on data.todos
+  for select
+  to authenticated
+  using (owner_id = (select auth.uid()));
+
+-- carries name, so lists() never touches the table
+create index lists_by_owner
+  on data.lists (owner_id, id)
+  include (name);
+
+-- one index serves every todos path,
+-- and carries every column the page shows
+create index todos_for_page
+  on data.todos (list_id, created_at desc, id desc)
+  include (title, done, owner_id);
+
+-- private holds the internal API: the functions from the previous setup,
+-- unchanged, callable from SQL but not over HTTP
+create schema private;
+grant usage on schema private to authenticated;
+
+create view private.lists with (security_invoker = true) as
+  select l.id, l.name
+  from data.lists l
+  where false;
+
+create view private.todos with (security_invoker = true) as
+  select t.id, t.list_id, t.title, t.done, t.notes, t.created_at
+  from data.todos t
+  where false;
+
+revoke all
+  on private.lists, private.todos
+  from anon, authenticated;
+
+create function private.lists(
+  after_id  bigint default null,
+  page_size int    default 25
+)
+  returns setof private.lists
+  language sql
+  stable
+  rows 25
+as $$
+  select l.id, l.name
+  from data.lists l
+  where
+    l.owner_id = (select auth.uid())
+    -- cursor: lists after the last one you saw
+    and l.id > case when lists.after_id is null then 0 else lists.after_id end
+  order by l.id
+  limit case
+    when lists.page_size is null then 25
+    else least(greatest(lists.page_size, 1), 100)
+  end
+$$;
+
+create function private.todos(
+  list_id          bigint,
+  after_created_at timestamptz default null,
+  after_id         bigint      default null,
+  page_size        int         default 25
+)
+  returns setof private.todos
+  language sql
+  stable
+  rows 100
+as $$
+  select t.id, t.list_id, t.title, t.done, t.notes, t.created_at
+  from data.todos t
+  where
+    -- guard: is this your list?
+    exists (
+      select 1
+      from data.lists l
+      where l.id = todos.list_id
+    )
+    and t.list_id = todos.list_id
+    -- cursor: everything older than the last todo you saw
+    and (t.created_at, t.id) < (
+      case
+        when todos.after_created_at is null then 'infinity'::timestamptz
+        else todos.after_created_at
+      end,
+      case
+        when todos.after_id is null then 9223372036854775807
+        else todos.after_id
+      end
+    )
+  order by t.created_at desc, t.id desc
+  limit case
+    when todos.page_size is null then 25
+    else least(greatest(todos.page_size, 1), 100)
+  end
+$$;
+
+-- one unnamed parameter of the parent's row type
+-- makes this todos() a relationship
+create function private.todos(private.lists)
+  returns setof private.todos
+  language sql
+  stable
+  rows 3
+as $$
+  select t.id, t.list_id, t.title, t.done, t.notes, t.created_at
+  from data.todos t
+  where t.list_id = ($1).id
+  order by t.created_at desc, t.id desc
+  limit 3
+$$;
+
+-- the public types hold only what the page shows
+create view public.lists with (security_invoker = true) as
+  select l.id, l.name
+  from data.lists l
+  where false;
+
+create view public.todos with (security_invoker = true) as
+  select t.id, t.title, t.done, t.created_at
+  from data.todos t
+  where false;
+
+revoke all
+  on public.lists, public.todos
+  from anon, authenticated;
+
+-- public wrappers: same names and arguments, fewer columns
+create function public.lists(
+  after_id  bigint default null,
+  page_size int    default 25
+)
+  returns setof public.lists
+  language sql
+  stable
+  rows 25
+as $$
+  select l.id, l.name
+  from private.lists(lists.after_id, lists.page_size) l
+$$;
+
+create function public.todos(
+  list_id          bigint,
+  after_created_at timestamptz default null,
+  after_id         bigint      default null,
+  page_size        int         default 25
+)
+  returns setof public.todos
+  language sql
+  stable
+  rows 25
+as $$
+  select t.id, t.title, t.done, t.created_at
+  from private.todos(
+    todos.list_id,
+    todos.after_created_at,
+    todos.after_id,
+    todos.page_size
+  ) t
+$$;
+
+-- the embed wraps the internal embed
+create function public.todos(public.lists)
+  returns setof public.todos
+  language sql
+  stable
+  rows 3
+as $$
+  select t.id, t.title, t.done, t.created_at
+  from private.todos(row(($1).id, ($1).name)::private.lists) t
+$$;
+
+-- private functions keep their grants so the wrappers can inline them
+grant execute
+  on all functions in schema private
+  to authenticated;
+
+grant execute
+  on function
+    public.lists(bigint, int),
+    public.todos(bigint, timestamptz, bigint, int),
+    public.todos(public.lists)
+  to authenticated;
+```
+
+</BlogCollapsible>
+
+```sql
+-- one index serves every todos path,
+-- and carries every column the page shows
+create index todos_for_page
+  on data.todos (list_id, created_at desc, id desc)
+  include (title, done, owner_id);
+
+-- the public type holds only what the page shows
+create view public.todos with (security_invoker = true) as
+  select t.id, t.title, t.done, t.created_at
+  from data.todos t
+  where false;
+
+-- same name and arguments, fewer columns
+create function public.todos(
+  list_id          bigint,
+  after_created_at timestamptz default null,
+  after_id         bigint      default null,
+  page_size        int         default 25
+)
+  returns setof public.todos
+  language sql
+  stable
+  rows 25
+as $$
+  select t.id, t.title, t.done, t.created_at
+  from private.todos(
+    todos.list_id,
+    todos.after_created_at,
+    todos.after_id,
+    todos.page_size
+  ) t
+$$;
+
+-- the embed wraps the internal embed
+create function public.todos(public.lists)
+  returns setof public.todos
+  language sql
+  stable
+  rows 3
+as $$
+  select t.id, t.title, t.done, t.created_at
+  from private.todos(row(($1).id, ($1).name)::private.lists) t
+$$;
+```
+
+There's no `notes` column, and we only serve columns the index includes. Whatever a client selects, Postgres answers straight from that index. The index includes `owner_id` for the RLS check. The wrappers inline into the private functions, which keep their execute grant for that reason but stay out of PostgREST's reach. The public types still drive type generation. And the SDK code doesn't change at all:
+
+```typescript
+const { data } = await supabase
+  .rpc('lists', {}, { get: true })
+  .select('id, name, todos(id, title, done, created_at)')
+
+// show more: the next page of a list's todos,
+// after the last one on screen
+const list = data[0]
+const last = list.todos.at(-1)
+const { data: more } = await supabase
+  .rpc('todos', {
+    list_id: list.id,
+    after_created_at: last.created_at,
+    after_id: last.id,
+  }, { get: true })
+```
+
+And the plan for the page shows it:
+
+```sql
+-- as our power user, the page as PostgREST runs it, simplified
+explain (analyze, buffers, costs off, timing off, summary off)
+select
+  l.id,
+  (
+    select json_agg(t)
+    from (select t.id, t.title, t.done, t.created_at from todos(l) t) t
+  )
+from lists() l;
+```
+
+<div className="not-prose my-6 overflow-x-auto rounded-lg border border-default bg-surface-75 py-4 font-mono text-xs leading-6 whitespace-pre">
+<div className="min-w-max">
+  <span className="block px-5"><span className="text-foreground">{"Subquery Scan on l"}</span><span className="text-foreground-lighter">{" (actual rows=10 loops=1)"}</span></span>
+  <span className="block border-l-2 border-brand-default bg-brand-300/20 dark:bg-brand-300/40 pl-[18px] pr-5"><span className="text-foreground-lighter">{"  "}</span><span className="text-foreground-light">{"Buffers:"}</span><span className="text-brand-600 font-medium">{" shared hit=11 read=23"}</span></span>
+  <span className="block px-5"><span className="text-foreground-lighter">{"  ->  "}</span><span className="text-foreground">{"Limit"}</span><span className="text-foreground-lighter">{" (actual rows=10 loops=1)"}</span></span>
+  <span className="block px-5"><span className="text-foreground-lighter">{"        "}</span><span className="text-foreground-light">{"..."}</span></span>
+  <span className="block border-l-2 border-brand-default bg-brand-300/20 dark:bg-brand-300/40 pl-[18px] pr-5"><span className="text-foreground-lighter">{"              ->  "}</span><span className="text-brand-600 font-medium">{"Index Only Scan using lists_by_owner on lists l_1"}</span></span>
+  <span className="block px-5"><span className="text-foreground-lighter">{"                   (actual rows=10 loops=1)"}</span></span>
+  <span className="block px-5"><span className="text-foreground-lighter">{"                    "}</span><span className="text-foreground-light">{"Index Cond:"}</span><span className="text-foreground">{" ((owner_id = (InitPlan 3).col1) AND (id > '0'::bigint))"}</span></span>
+  <span className="block border-l-2 border-brand-default bg-brand-300/20 dark:bg-brand-300/40 pl-[18px] pr-5"><span className="text-foreground-lighter">{"                    "}</span><span className="text-foreground-light">{"Heap Fetches:"}</span><span className="text-brand-600 font-medium">{" 0"}</span></span>
+  <span className="block px-5"><span className="text-foreground-lighter">{"  "}</span><span className="text-foreground-light">{"SubPlan 2"}</span></span>
+  <span className="block px-5"><span className="text-foreground-lighter">{"    ->  "}</span><span className="text-foreground">{"Aggregate"}</span><span className="text-foreground-lighter">{" (actual rows=1 loops=10)"}</span></span>
+  <span className="block px-5"><span className="text-foreground-lighter">{"          ->  "}</span><span className="text-foreground">{"Limit"}</span><span className="text-foreground-lighter">{" (actual rows=3 loops=10)"}</span></span>
+  <span className="block border-l-2 border-brand-default bg-brand-300/20 dark:bg-brand-300/40 pl-[18px] pr-5"><span className="text-foreground-lighter">{"                ->  "}</span><span className="text-brand-600 font-medium">{"Index Only Scan using todos_for_page on todos t"}</span></span>
+  <span className="block px-5"><span className="text-foreground-lighter">{"                     (actual rows=3 loops=10)"}</span></span>
+  <span className="block px-5"><span className="text-foreground-lighter">{"                      "}</span><span className="text-foreground-light">{"Index Cond:"}</span><span className="text-foreground">{" (list_id = l.id)"}</span></span>
+  <span className="block px-5"><span className="text-foreground-lighter">{"                      "}</span><span className="text-foreground-light">{"Filter:"}</span><span className="text-foreground">{" (owner_id = (InitPlan 1).col1)"}</span></span>
+  <span className="block border-l-2 border-brand-default bg-brand-300/20 dark:bg-brand-300/40 pl-[18px] pr-5"><span className="text-foreground-lighter">{"                      "}</span><span className="text-foreground-light">{"Heap Fetches:"}</span><span className="text-brand-600 font-medium">{" 0"}</span></span>
+</div>
+</div>
+
+Every scan is an `Index Only Scan` with `Heap Fetches: 0`, so the tables are never touched directly. The whole page, 10 lists and 30 todos, reads 34 buffers.
+
+`todos()` behaves the same way, with the cursor in the `Index Cond` as before. Its first page reads 7 buffers and page 1,601 reads 8, down from 12 and 31. For this setup, the skill's pgTAP tests assert a stricter guarantee. Every plan must be an `Index Only Scan` with no heap fetches on a vacuumed table, so a migration that sends a request back to the table fails CI. It's rigid, it's tied to one page, and every checkbox tick now updates the index too. That's the trade. Now this is as fast as an application can be.
