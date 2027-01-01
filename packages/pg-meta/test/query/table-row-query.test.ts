@@ -66,6 +66,50 @@ describe('Table Row Query', () => {
   })
 
   describe('getTableRowsSql', () => {
+    withTestDatabase('should not default sort by a type without ordering', async (db) => {
+      const unsortableTypes = [
+        'aclitem',
+        'box',
+        'cid',
+        'circle',
+        'json',
+        'line',
+        'lseg',
+        'path',
+        'pg_snapshot',
+        'point',
+        'polygon',
+        'refcursor',
+        'txid_snapshot',
+        'xid',
+        'xml',
+        'json[]',
+        'jsonpath[]',
+        'point[]',
+        'xml[]',
+        'location',
+      ]
+      await db.executeQuery(`
+        CREATE DOMAIN location AS point;
+        CREATE TYPE "path" AS ENUM ('a');
+        ${unsortableTypes.map((type, i) => `CREATE TABLE unsortable_${i} (a ${type}, b int);`).join('')}
+        CREATE TABLE enum_named_path (a public."path", b int);
+        CREATE TABLE enum_array_named_path (a public."path"[], b int);
+      `)
+
+      const { sql: tablesSql, zod: tablesZod } = pgMeta.tables.list()
+      const tables = tablesZod.parse(await db.executeQuery(tablesSql))
+      const findTable = (name: string) => tables.find((table) => table.name === name)!
+
+      for (const [i, type] of unsortableTypes.entries()) {
+        const table = findTable(`unsortable_${i}`)
+        expect(getDefaultOrderByColumns(table), type).toEqual(['b'])
+        await db.executeQuery(getTableRowsSql({ table }))
+      }
+      expect(getDefaultOrderByColumns(findTable('enum_named_path'))).toEqual(['a'])
+      expect(getDefaultOrderByColumns(findTable('enum_array_named_path'))).toEqual(['a'])
+    })
+
     withTestDatabase('should handle array of enums correctly', async (db) => {
       // Create an enum type and a table with an array of that enum
       await db.executeQuery(`
