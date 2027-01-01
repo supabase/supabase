@@ -107,18 +107,21 @@ const PROVIDER_EMAIL = {
       MAILER_OTP_EXP: preprocessEmptyNumberInput(
         z.coerce
           .number({ required_error: 'This is required', invalid_type_error: 'This is required' })
+          .int('Must be a whole number')
           .min(0, 'Must be greater or equal to 0')
           .max(86400, 'Must be no more than 86400')
       ),
       MAILER_OTP_LENGTH: preprocessEmptyNumberInput(
         z.coerce
           .number({ required_error: 'This is required', invalid_type_error: 'This is required' })
+          .int('Must be a whole number')
           .min(6, 'Must be greater or equal to 6')
           .max(10, 'Must be no more than 10')
       ),
       PASSWORD_MIN_LENGTH: preprocessEmptyNumberInput(
         z.coerce
           .number({ required_error: 'This is required', invalid_type_error: 'This is required' })
+          .int('Must be a whole number')
           .min(6, 'Must be greater or equal to 6')
       ),
       PASSWORD_REQUIRED_CHARACTERS: z.string(),
@@ -169,11 +172,13 @@ const getSmsOtpPhoneProviderSchema = (optional = false) =>
     SMS_OTP_EXP: preprocessEmptyNumberInput(
       z.coerce
         .number({ required_error: 'This is required', invalid_type_error: 'This is required' })
+        .int('Must be a whole number')
         .min(0, 'Must be 0 or larger')
     ),
     SMS_OTP_LENGTH: preprocessEmptyNumberInput(
       z.coerce
         .number({ required_error: 'This is required', invalid_type_error: 'This is required' })
+        .int('Must be a whole number')
         .min(6, 'Must be 6 or larger')
     ),
     SMS_TEMPLATE: optional ? z.string() : z.string().min(1, 'SMS Template is required'),
@@ -362,9 +367,12 @@ export const getPhoneProviderValidationSchema = (config: ProjectAuthConfigData) 
         smsProviderEnabledSchema.passthrough(),
       ])
       // Trick: use superRefine to conditionally parse the enabled schema
-      .superRefine((values) => {
+      .superRefine((values, ctx) => {
         if (values.EXTERNAL_PHONE_ENABLED === true) {
-          return enabledSchema.parse(values)
+          const result = enabledSchema.safeParse(values)
+          if (!result.success) {
+            result.error.issues.forEach((issue) => ctx.addIssue(issue))
+          }
         }
       })
       // Trick: use transform to ensure the correct shape when EXTERNAL_PHONE_ENABLED is true.
@@ -372,7 +380,10 @@ export const getPhoneProviderValidationSchema = (config: ProjectAuthConfigData) 
       // to keep the flag in the submitted payload.
       .transform((values) => {
         if (values.EXTERNAL_PHONE_ENABLED === true) {
-          return { ...enabledSchema.parse(values), EXTERNAL_PHONE_ENABLED: true as const }
+          const result = enabledSchema.safeParse(values)
+          return result.success
+            ? { ...result.data, EXTERNAL_PHONE_ENABLED: true as const }
+            : values
         }
         return values
       })

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { PROVIDERS_SCHEMAS } from './AuthProvidersFormValidation'
+import { getPhoneProviderValidationSchema, PROVIDERS_SCHEMAS } from './AuthProvidersFormValidation'
 
 const URL_FIELDS = [
   {
@@ -73,5 +73,60 @@ describe('AuthProvidersFormValidation: provider URL fields', () => {
     })
 
     expect(result.success).toBe(false)
+  })
+})
+
+describe('AuthProvidersFormValidation: whole-number settings', () => {
+  it.each([
+    ['MAILER_OTP_EXP', 3600.5],
+    ['MAILER_OTP_LENGTH', 6.5],
+    ['PASSWORD_MIN_LENGTH', 8.5],
+  ])('rejects a fractional %s', (field, value) => {
+    const result = getValidationSchema('Email').safeParse({
+      EXTERNAL_EMAIL_ENABLED: true,
+      MAILER_SECURE_EMAIL_CHANGE_ENABLED: true,
+      SECURITY_UPDATE_PASSWORD_REQUIRE_REAUTHENTICATION: false,
+      SECURITY_UPDATE_PASSWORD_REQUIRE_CURRENT_PASSWORD: false,
+      PASSWORD_HIBP_ENABLED: false,
+      EXTERNAL_EMAIL_MAGIC_LINK_DISABLED: false,
+      MAILER_OTP_EXP: 3600,
+      MAILER_OTP_LENGTH: 6,
+      PASSWORD_MIN_LENGTH: 8,
+      PASSWORD_REQUIRED_CHARACTERS: '',
+      [field]: value,
+    })
+
+    expect(result.success).toBe(false)
+    if (!result.success) {
+      expect(result.error.issues).toContainEqual(
+        expect.objectContaining({ path: [field], message: 'Must be a whole number' })
+      )
+    }
+  })
+
+  it.each([
+    ['SMS_OTP_EXP', 60.5],
+    ['SMS_OTP_LENGTH', 6.5],
+  ])('rejects a fractional %s', (field, value) => {
+    const schema = getPhoneProviderValidationSchema({ HOOK_SEND_SMS_ENABLED: false } as never)
+    const result = schema.safeParse({
+      EXTERNAL_PHONE_ENABLED: true,
+      SMS_PROVIDER: 'twilio',
+      SMS_TWILIO_ACCOUNT_SID: 'account-sid',
+      SMS_TWILIO_AUTH_TOKEN: 'auth-token',
+      SMS_TWILIO_MESSAGE_SERVICE_SID: 'message-service-sid',
+      SMS_OTP_EXP: 60,
+      SMS_OTP_LENGTH: 6,
+      SMS_TEMPLATE: 'Your code is {{ .Code }}',
+      SMS_TEST_OTP: '',
+      [field]: value,
+    })
+
+    expect(result.success).toBe(false)
+    if (!result.success) {
+      expect(result.error.issues).toContainEqual(
+        expect.objectContaining({ path: [field], message: 'Must be a whole number' })
+      )
+    }
   })
 })
