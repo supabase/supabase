@@ -167,6 +167,7 @@ export const database: NavMenuConstant = {
             { name: 'Timeouts', url: '/guides/database/postgres/timeouts' },
           ],
         },
+        { name: 'Database Maintenance', url: '/guides/database/database-maintenance' },
         {
           name: 'Query performance',
           items: [
