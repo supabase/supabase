@@ -1,10 +1,6 @@
 import authors from 'lib/authors.json'
 
-const dayjs = require('dayjs')
-var utc = require('dayjs/plugin/utc')
-var advancedFormat = require('dayjs/plugin/advancedFormat')
-dayjs.extend(utc)
-dayjs.extend(advancedFormat)
+import { formatRssDate } from './rss-date.mjs'
 
 export function xmlEncodeRss(str: string | undefined | null): string {
   if (str === undefined || str === null) {
@@ -22,10 +18,7 @@ const generateRssItem = (post: any): string => {
   const encodedTitle = xmlEncodeRss(post.title)
   const encodedPath = xmlEncodeRss(post.path)
   const encodedDescription = xmlEncodeRss(post.description)
-  const formattedDate = dayjs(post.date)
-    .utcOffset(0, true)
-    .startOf('day')
-    .format('ddd, DD MMM YYYY HH:mm:ss [-0700]')
+  const formattedDate = formatRssDate(post.date)
 
   return `<item>
   <guid>https://supabase.com${encodedPath}</guid>
@@ -61,10 +54,7 @@ export { generateChangelogRssXml } from './changelog-rss.mjs'
 export const generateRss = (posts: any[], authorID?: string): string => {
   const authorInfo = authors.find((item) => item.author_id === authorID)
 
-  const formattedDate = dayjs(posts[0].date)
-    .utcOffset(0, true)
-    .startOf('day')
-    .format('ddd, DD MMM YYYY HH:mm:ss [-0700]')
+  const formattedDate = formatRssDate(posts[0].date, { startOfDay: true })
 
   if (authorID) {
     return `
