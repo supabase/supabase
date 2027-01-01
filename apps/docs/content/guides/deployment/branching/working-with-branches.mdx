@@ -344,9 +344,9 @@ To rerun migrations that your base project has already applied, reset the branch
 
 ### Seeding behavior
 
-Your Preview Branches are seeded with sample data using the same as [local seeding behavior](/docs/guides/local-development/seeding-your-database).
+Supabase loads sample data from your [seed files](/docs/guides/local-development/seeding-your-database) when it creates a preview branch. To rerun those files from scratch, delete the preview branch and recreate it by closing and reopening its pull request.
 
-The database is only seeded once, when the preview branch is created. To rerun seeding, delete the preview branch and recreate it by closing, and reopening your pull request.
+The [GitHub integration](/docs/guides/deployment/branching/github-integration#seeding) also runs the seed step on each push to a persistent branch when seeding is enabled for that branch. The seed step runs new files. If you edit a file that already ran on the branch, the seed step records the updated file hash and skips its SQL. If a new seed file depends on changes to earlier seed data, put those changes in a new file. Set the file order in `db.seed.sql_paths` so the data changes run first.
 
 ## Developing with branches
 
