@@ -133,6 +133,47 @@ const ContactUs = ({}: Props) => {
                   required by applicable law.
                 </p>
               </div>
+
+              <div className="">
+                <div className="border-t border-brand-500 w-[32px] mb-1"></div>
+                <h2 className="text-xl md:text-2xl lg:text-3xl pt-1.5 lg:pt-3 tracking-[-1px] text-foreground">
+                  Copyright / DMCA notices
+                </h2>
+                <div className="text-foreground-light text-sm lg:text-base mt-2 lg:mt-3 flex flex-col gap-4">
+                  <p>
+                    <span className="text-foreground">Designated Agent</span>
+                    <br />
+                    Legal Department
+                    <br />
+                    Supabase Inc.
+                    <br />
+                    3500 S. DuPont Highway
+                    <br />
+                    Dover, DE 19901
+                    <br />
+                    Phone:{' '}
+                    <a href="tel:302.244.5587" className="text-primary hover:underline">
+                      302.244.5587
+                    </a>
+                    <br />
+                    Email:{' '}
+                    <a href="mailto:dmca@supabase.io" className="text-primary hover:underline">
+                      dmca@supabase.io
+                    </a>
+                  </p>
+                  <p>
+                    <span className="text-foreground">Service Providers</span>
+                    <br />
+                    Supabase Inc., 3500 S. DuPont Highway, Attn: Legal Dept., Dover, DE 19901
+                    <br />
+                    Supabase Pte. Ltd., 65 Chulia Street #38-02/03 OCBC Centre, 049513 Singapore
+                  </p>
+                  <p>
+                    <span className="text-foreground">Alternate Names:</span> supabase.com,
+                    supabase.co, supabase.io, Supabase, Turso
+                  </p>
+                </div>
+              </div>
             </div>
           </SectionContainer>
         </div>
