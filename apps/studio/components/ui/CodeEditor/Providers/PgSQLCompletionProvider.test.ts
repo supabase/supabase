@@ -230,6 +230,30 @@ describe('getPgsqlCompletionProvider - dot scenario', () => {
     const suggestions = getDotSuggestions(pgInfoRef, 'select * from app.colors c where c.')
     expect(suggestions.map((s) => s.label).sort()).toStrictEqual(['hex', 'id'])
   })
+
+  it('resolves an alias for a quoted table named after a keyword', () => {
+    const pgInfoRef: { current: PgInfo } = {
+      current: {
+        keywords: [],
+        schemas: [{ name: 'public' }] as unknown as PgInfo['schemas'],
+        functions: [] as unknown as PgInfo['functions'],
+        tableColumns: [
+          {
+            schemaname: 'public',
+            tablename: 'Order',
+            quoted_name: '"Order"',
+            is_table: true,
+            columns: [
+              { attname: 'id', data_type: 'bigint' },
+              { attname: 'total', data_type: 'numeric' },
+            ],
+          },
+        ],
+      },
+    }
+    const suggestions = getDotSuggestions(pgInfoRef, 'select * from "Order" o where o.')
+    expect(suggestions.map((s) => s.label).sort()).toStrictEqual(['id', 'total'])
+  })
 })
 
 describe('getPgsqlCompletionProvider - quoted identifiers', () => {

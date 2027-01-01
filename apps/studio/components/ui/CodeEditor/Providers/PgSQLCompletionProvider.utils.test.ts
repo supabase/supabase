@@ -117,6 +117,36 @@ describe('getFromClauseTables', () => {
       getFromClauseTables('select * from colors group by id order by id limit 10')
     ).toStrictEqual([{ name: 'colors', alias: undefined }])
   })
+
+  it('parses quoted table names that are clause keywords', () => {
+    expect(getFromClauseTables('select * from "Order" o where o.')).toStrictEqual([
+      { name: 'Order', alias: 'o' },
+    ])
+    expect(getFromClauseTables('select * from public."Group" where ')).toStrictEqual([
+      { schema: 'public', name: 'Group', alias: undefined },
+    ])
+  })
+
+  it('parses a joined table with a keyword name and an ON clause', () => {
+    expect(
+      getFromClauseTables('select * from "Order" o join "User" u on u.id = o.user_id where ')
+    ).toStrictEqual([
+      { name: 'Order', alias: 'o' },
+      { name: 'User', alias: 'u' },
+    ])
+  })
+
+  it('parses quoted names that contain a clause keyword as a word', () => {
+    expect(getFromClauseTables('select * from "order items" oi where oi.')).toStrictEqual([
+      { name: 'order items', alias: 'oi' },
+    ])
+  })
+
+  it('ignores clause keywords inside string literals', () => {
+    expect(getFromClauseTables("select 'a from b' as label from colors c where c.")).toStrictEqual([
+      { name: 'colors', alias: 'c' },
+    ])
+  })
 })
 
 describe('getStatementAtOffset', () => {
