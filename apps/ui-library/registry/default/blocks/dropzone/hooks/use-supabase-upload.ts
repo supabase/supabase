@@ -89,11 +89,9 @@ const useSupabaseUpload = (options: UseSupabaseUploadOptions) => {
           return file as FileWithPreview
         })
 
-      const invalidFiles = fileRejections.map(({ file, errors }) => {
-        ;(file as FileWithPreview).preview = URL.createObjectURL(file)
-        ;(file as FileWithPreview).errors = errors
-        return file as FileWithPreview
-      })
+      const invalidFiles = fileRejections.map(({ file, errors }) =>
+        Object.assign(file, { preview: URL.createObjectURL(file), errors })
+      )
 
       const newFiles = [...files, ...validFiles, ...invalidFiles]
 
