@@ -72,6 +72,8 @@ Generate text embeddings using the built-in [`gte-small`](https://huggingface.co
 
 </Admonition>
 
+For text in other languages, you can use [full-text search](/docs/guides/database/full-text-search) with that language's configuration to match keywords. If Postgres has no configuration for your language, such as Japanese, use the [PGroonga](/docs/guides/database/extensions/pgroonga) extension.
+
 ```ts
 import { withSupabase } from 'npm:@supabase/server@^1'
 
