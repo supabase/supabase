@@ -143,11 +143,24 @@ If the statement times out, retry during a quieter period.
 
 ### Dropping indexes
 
-Dropping a regular index takes an `ACCESS EXCLUSIVE` lock on the index but **not** on the table, so reads and writes to the table continue uninterrupted:
+Dropping a regular index takes an `ACCESS EXCLUSIVE` lock on the index **and** on the table, so reads and writes to the table wait until the drop finishes:
 
 ```sql
 drop index if exists idx_users_legacy_field;
 ```
+
+On a busy table, the drop can wait behind a long-running transaction and block every query on the table. To keep reads and writes running while the index is dropped, use `drop index concurrently`:
+
+```sql
+drop index concurrently if exists idx_users_legacy_field;
+```
+
+`drop index concurrently` has limits:
+
+- It can't run inside a transaction block or a function.
+- It drops one index per statement.
+- It doesn't accept `cascade`, and it can't drop an index that backs a primary key or a unique constraint.
+- If it fails, it can leave an invalid index behind. Check `pg_index.indisvalid` and drop the invalid index again with `drop index concurrently`.
 
 <Admonition type="note">
 
