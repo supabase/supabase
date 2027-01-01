@@ -5,6 +5,7 @@ import {
   formatGridDataWithOperationValues,
   generateTableChangeKey,
   getStableRowIdentifiers,
+  queueRowAddWithOptimisticUpdate,
   queueRowDeletesWithOptimisticUpdate,
   rowMatchesIdentifiers,
 } from './queueOperationUtils'
@@ -16,6 +17,39 @@ import {
   type NewEditCellContentOperation,
   type QueuedOperation,
 } from '@/state/table-editor-operation-queue.types'
+
+describe('queueRowAddWithOptimisticUpdate', () => {
+  test('preserves distinct pending rows inserted within the same millisecond', () => {
+    const now = vi.spyOn(Date, 'now').mockReturnValue(1700000000000)
+    const queueOperation = vi.fn()
+    try {
+      for (const name of ['first', 'second', 'third']) {
+        queueRowAddWithOptimisticUpdate({
+          queueOperation,
+          tableId: 1,
+          table: {} as any,
+          rowData: { idx: -1, __tempId: '', name },
+        })
+      }
+      const operations = queueOperation.mock.calls.map(([operation]) => operation)
+      const ids = operations.map(generateTableChangeKey)
+      expect(new Set(ids).size).toBe(3)
+      for (const operation of operations) {
+        expect(Number(operation.payload.tempId)).toBeLessThan(0)
+      }
+      now.mockReturnValue(1699999999999)
+      queueRowAddWithOptimisticUpdate({
+        queueOperation,
+        tableId: 1,
+        table: {} as any,
+        rowData: { idx: -1, __tempId: '', name: 'after clock rollback' },
+      })
+      expect(ids).not.toContain(generateTableChangeKey(queueOperation.mock.calls[3][0]))
+    } finally {
+      now.mockRestore()
+    }
+  })
+})
 
 describe('generateTableChangeKey', () => {
   test('should generate key for EDIT_CELL_CONTENT with row identifiers', () => {

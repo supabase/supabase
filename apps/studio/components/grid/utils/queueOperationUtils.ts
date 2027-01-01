@@ -137,6 +137,9 @@ interface QueueRowAddParams {
   enumArrayColumns?: string[]
 }
 
+// Keep pending row IDs unique even when inserts share a millisecond or the clock moves back.
+let lastPendingRowId = 0
+
 export function queueRowAddWithOptimisticUpdate({
   queueOperation,
   tableId,
@@ -144,9 +147,8 @@ export function queueRowAddWithOptimisticUpdate({
   rowData,
   enumArrayColumns,
 }: QueueRowAddParams) {
-  // Generate unique idx and tempId for this pending row
-  const idx = -Date.now()
-  const tempId = String(idx)
+  lastPendingRowId = Math.max(Date.now(), lastPendingRowId + 1)
+  const tempId = String(-lastPendingRowId)
 
   // Queue the operation
   queueOperation({
