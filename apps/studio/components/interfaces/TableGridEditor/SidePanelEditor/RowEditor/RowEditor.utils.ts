@@ -208,7 +208,11 @@ export const validateFields = (fields: RowField[]) => {
 
     if (isArray && field.value) {
       try {
-        JSON.parse(field.value)
+        const parsed = JSON.parse(field.value)
+        // Preserve SQL NULL and string-encoded Postgres array literals.
+        if (parsed !== null && typeof parsed !== 'string' && !Array.isArray(parsed)) {
+          errors[field.name] = 'Value is an invalid array'
+        }
       } catch {
         errors[field.name] = 'Value is an invalid array'
       }
