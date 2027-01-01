@@ -13,7 +13,7 @@ import {
 } from 'react'
 import TreeViewPrimitive, { flattenTree, type INodeRendererProps } from 'react-accessible-treeview'
 
-import { cn } from '../../lib/utils'
+import { cn, isImeComposing } from '../../lib/utils'
 import { Input } from '../shadcn/ui/input'
 
 const TreeView = TreeViewPrimitive
@@ -282,7 +282,10 @@ const TreeViewItem = forwardRef<
             onKeyDownCapture={(e) => {
               // stop keyboard down bubbling up to TreeView.root
               // on enter key, send onEditSubmit callback
-              if (e.key === 'Enter') {
+              // keys that confirm or cancel an IME composition belong to the IME
+              if (isImeComposing(e)) {
+                e.stopPropagation()
+              } else if (e.key === 'Enter') {
                 inputRef.current?.blur()
               } else if (e.key === 'Escape') {
                 setLocalValueState(nameString)

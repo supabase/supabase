@@ -11,6 +11,7 @@ import {
   CommandList,
   CommandSeparator,
   Input,
+  isImeComposing,
   Popover,
   PopoverContent,
   PopoverTrigger,
@@ -153,6 +154,11 @@ export const AIAssistantChatSelector = ({
                             onClick={(e) => e.stopPropagation()}
                             onBlur={handleInputBlur}
                             onKeyDown={(e) => {
+                              // the IME's Enter and Escape stay out of the SQL editor's window shortcuts
+                              if (isImeComposing(e)) {
+                                e.stopPropagation()
+                                return
+                              }
                               if (e.key === 'Enter') {
                                 e.preventDefault()
                                 e.stopPropagation()
