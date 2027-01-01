@@ -89,9 +89,9 @@ export function isQuotedInSql(sql: string, identifier: string): boolean {
   // PostgreSQL escapes quotes inside quoted identifiers as ""
   const escapedIdentifier = escapedForRegex.replace(/"/g, '""')
 
-  // Matches quoted identifier: "identifier" (case-insensitive)
+  // Matches quoted identifier: "identifier" (case-sensitive, matching PostgreSQL semantics)
   // Examples: "MyTable", "my""table" (for identifier "my"table")
-  const quotedPattern = new RegExp(`"${escapedIdentifier}"`, 'i')
+  const quotedPattern = new RegExp(`"${escapedIdentifier}"`)
 
   return quotedPattern.test(sql)
 }

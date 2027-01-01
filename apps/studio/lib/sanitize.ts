@@ -195,7 +195,40 @@ export function sanitizeArrayOfObjects(
         return out
       }
 
-      if (value instanceof URL) return value.toString()
+      if (value instanceof URL) {
+        const sanitizedUrl = new URL(value.toString())
+        const hostname = sanitizedUrl.hostname
+        const isIpv4Literal = /^(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)$/.test(
+          hostname
+        )
+        const isIpv6Literal = hostname.startsWith('[') && hostname.endsWith(']')
+        if (isIpv4Literal || isIpv6Literal) {
+          sanitizedUrl.hostname = 'redacted.invalid'
+        }
+        if (sanitizedUrl.username) sanitizedUrl.username = redaction
+        if (sanitizedUrl.password) sanitizedUrl.password = redaction
+        if (sanitizedUrl.pathname.length > 0 && sanitizedUrl.pathname.length <= 2048) {
+          sanitizedUrl.pathname = sanitizedUrl.pathname
+            .split('/')
+            .map((segment) => (segment.length <= 512 ? redactString(segment) : redaction))
+            .join('/')
+        } else if (sanitizedUrl.pathname.length > 2048) {
+          sanitizedUrl.pathname = `/${redaction}`
+        }
+        const newSearchParams = new URLSearchParams()
+        for (const [k, v] of sanitizedUrl.searchParams.entries()) {
+          const sanitizedKey = k.length > 512 ? redaction : redactString(k)
+          const sanitizedVal =
+            shouldRedactByKey(k) || v.length > 2048 ? redaction : redactString(v)
+          newSearchParams.append(sanitizedKey, sanitizedVal)
+        }
+        sanitizedUrl.search = newSearchParams.toString()
+        if (sanitizedUrl.hash) {
+          sanitizedUrl.hash =
+            sanitizedUrl.hash.length > 2048 ? `#${redaction}` : redactString(sanitizedUrl.hash)
+        }
+        return sanitizedUrl.toString()
+      }
       if (value instanceof Error) {
         const o = {
           name: value.name,
