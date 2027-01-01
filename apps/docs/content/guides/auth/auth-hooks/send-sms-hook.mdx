@@ -313,8 +313,10 @@ create table job_queue (
 
 Create the hook:
 
+If you created `send_sms` from an earlier version of this example, run `drop function send_sms(jsonb);` first. `create or replace function` can't change the return type of a function.
+
 ```sql
-create or replace function send_sms(event jsonb) returns void as $$
+create or replace function send_sms(event jsonb) returns jsonb as $$
 declare
     job_data jsonb;
     scheduled_time timestamp;
@@ -333,8 +335,10 @@ begin
     priority := extract('epoch' from (scheduled_time - now()))::int;
 
     -- insert the job into the job_queue table
-    insert into job_queue (job_data, priority, scheduled_at, max_retries)
+    insert into public.job_queue (job_data, priority, scheduled_at, max_retries)
     values (job_data, priority, scheduled_time, 2);
+
+    return '{}'::jsonb;
 end;
 $$ language plpgsql;
 
