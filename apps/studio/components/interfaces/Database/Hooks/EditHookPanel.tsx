@@ -9,6 +9,7 @@ import { Button, Form, SidePanel } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
 
 import { FormSchema, WebhookFormValues } from './EditHookPanel.constants'
+import { parseHookArgument } from './EditHookPanel.utils'
 import { FormContents } from './FormContents'
 import { RequiredExtensionsSection } from '@/components/interfaces/Integrations/Integration/RequiredExtensionsSection'
 import { useInstallRequiredExtensions } from '@/components/interfaces/Integrations/Integration/useInstallRequiredExtensions'
@@ -39,15 +40,7 @@ const parseHeaders = (selectedHook?: PGTrigger): HTTPArgument[] => {
     return [{ id: uuidv4(), name: 'Content-type', value: 'application/json' }]
   }
   const [, , headers] = selectedHook.function_args
-  let parsedHeaders: Record<string, string> = {}
-
-  try {
-    parsedHeaders = JSON.parse(headers.replace(/\\"/g, '"'))
-  } catch (e) {
-    parsedHeaders = {}
-  }
-
-  return Object.entries(parsedHeaders).map(([name, value]) => ({
+  return Object.entries(parseHookArgument(headers)).map(([name, value]) => ({
     id: uuidv4(),
     name,
     value,
@@ -59,15 +52,7 @@ const parseParameters = (selectedHook?: PGTrigger): HTTPArgument[] => {
     return [{ id: uuidv4(), name: '', value: '' }]
   }
   const [, , , parameters] = selectedHook.function_args
-  let parsedParameters: Record<string, string> = {}
-
-  try {
-    parsedParameters = JSON.parse(parameters.replace(/\\"/g, '"'))
-  } catch (e) {
-    parsedParameters = {}
-  }
-
-  return Object.entries(parsedParameters).map(([name, value]) => ({
+  return Object.entries(parseHookArgument(parameters)).map(([name, value]) => ({
     id: uuidv4(),
     name,
     value,

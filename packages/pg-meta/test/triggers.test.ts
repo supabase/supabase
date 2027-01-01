@@ -363,3 +363,32 @@ withTestDatabase('triggers on capitalized schema and table names', async ({ exec
     ]
   `)
 })
+
+withTestDatabase('returns trigger arguments exactly as stored', async ({ executeQuery }) => {
+  const functionArgs = [
+    'https://example.com/?city=Kraków',
+    JSON.stringify({ 'X-City': 'Łódź', 'If-None-Match': '"abc"' }),
+    'C:\\temp\\000',
+    "it's\nfine",
+    '',
+    '1000',
+  ]
+
+  const { sql: createSql } = pgMeta.triggers.create({
+    name: 'test_trigger',
+    schema: 'public',
+    table: 'users_audit',
+    function_schema: 'public',
+    function_name: 'audit_action',
+    function_args: functionArgs,
+    activation: 'AFTER',
+    events: ['INSERT'],
+    orientation: 'ROW',
+  })
+  await executeQuery(createSql)
+
+  const { sql: listSql, zod: listZod } = pgMeta.triggers.list()
+  const [trigger] = listZod.parse(await executeQuery(listSql))
+
+  expect(trigger.function_args).toEqual(functionArgs)
+})
