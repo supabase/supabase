@@ -407,6 +407,10 @@ export const MCP_CLIENT_DATA: McpClientData[] = [
     generateDeepLink: () =>
       'https://chatgpt.com/apps/supabase/asdk_app_69d3e5ee6a708191baa733f7b8931995',
   },
+  {
+    key: 'agent-foundation',
+    label: 'Agent Foundation (a13n)',
+  },
 ]
 
 /** Terminal commands for clients that can be configured via CLI. */
@@ -476,6 +480,7 @@ export const MCP_CLIENT_GROUPS = [
       'factory',
       'fx',
       'omp',
+      'agent-foundation',
     ],
   },
   {
