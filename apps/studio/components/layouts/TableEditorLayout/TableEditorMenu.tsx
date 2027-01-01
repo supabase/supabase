@@ -255,7 +255,8 @@ export const TableEditorMenu = () => {
 
   const slideOffset = partitionParentId === undefined ? -LEVEL_OFFSET : LEVEL_OFFSET
 
-  const hasFiltersApplied = visibleTypes.length !== 5
+  const hasFiltersApplied = visibleTypes.length !== Object.values(ENTITY_TYPE).length
+  const hasNoEntities = isSuccess && searchText.length === 0 && !entityTypes?.length
 
   // Sync the partition view to each newly selected table: a partition shows its parent's list,
   // anything else shows the main list (unless it is the table whose partitions are open)
@@ -448,11 +449,14 @@ export const TableEditorMenu = () => {
                     </Popover>
                   </InnerSideBarFilters>
 
-                  {visibleTypes.length === 0 && (
-                    <TableMenuFilterEmptyState
-                      onResetFilters={() => handleVisibleTypesChange(Object.values(ENTITY_TYPE))}
-                    />
-                  )}
+                  <div role="status" className="contents">
+                    {(visibleTypes.length === 0 || (hasNoEntities && hasFiltersApplied)) && (
+                      <TableMenuFilterEmptyState
+                        hasNoVisibleTypes={visibleTypes.length === 0}
+                        onResetFilters={() => handleVisibleTypesChange(Object.values(ENTITY_TYPE))}
+                      />
+                    )}
+                  </div>
 
                   {isLoading && <EditorMenuListSkeleton />}
 
@@ -468,9 +472,7 @@ export const TableEditorMenu = () => {
 
                   {isSuccess && (
                     <>
-                      {searchText.length === 0 && (entityTypes?.length ?? 0) <= 0 && (
-                        <TableMenuEmptyState />
-                      )}
+                      {hasNoEntities && !hasFiltersApplied && <TableMenuEmptyState />}
                       {searchText.length > 0 && (entityTypes?.length ?? 0) <= 0 && (
                         <InnerSideBarEmptyPanel
                           className="mx-2"

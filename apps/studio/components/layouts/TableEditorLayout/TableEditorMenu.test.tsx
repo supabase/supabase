@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { consentState, LOCAL_STORAGE_KEYS } from 'common'
 import { mockAnimationsApi } from 'jsdom-testing-mocks'
@@ -7,6 +7,8 @@ import type { ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 
 import { TABLE_SEARCH_TRACK_DEBOUNCE_MS, TableEditorMenu } from './TableEditorMenu'
+import { ENTITY_TYPE } from '@/data/entity-types/entity-type-constants'
+import type { EntityTypesResponse } from '@/data/entity-types/entity-types-infinite-query'
 import { useQuerySchemaState } from '@/hooks/misc/useSchemaQueryState'
 import { TableEditorStateContextProvider } from '@/state/table-editor'
 import { customRender } from '@/tests/lib/custom-render'
@@ -16,7 +18,7 @@ import { allPermissionsFor } from '@/tests/lib/permissions-fixtures'
 
 mockAnimationsApi()
 
-describe('TableEditorMenu telemetry', () => {
+describe('TableEditorMenu', () => {
   const telemetryRequests: Array<Record<string, unknown>> = []
 
   beforeEach(() => {
@@ -29,6 +31,20 @@ describe('TableEditorMenu telemetry', () => {
     })
 
     mockPermissions(allPermissionsFor(['default-org']))
+
+    addAPIMock({ method: 'get', path: '/platform/projects/:ref/run-lints', response: [] })
+    addAPIMock({
+      method: 'get',
+      path: '/platform/projects/:ref/config/postgrest',
+      response: {
+        db_schema: 'public',
+        db_anon_role: 'anon',
+        role_claim_key: '.role',
+        jwt_secret: '',
+        max_rows: 1000,
+        db_extra_search_path: 'public',
+      },
+    })
 
     addAPIMock({
       method: 'get',
@@ -59,7 +75,19 @@ describe('TableEditorMenu telemetry', () => {
           ])
         }
         if (query.includes('entities') && query.includes('count')) {
-          return HttpResponse.json([{ data: { entities: [], count: 0 } }])
+          const orders = {
+            id: 10,
+            schema: 'public',
+            name: 'orders',
+            type: ENTITY_TYPE.TABLE,
+            comment: null,
+            rls_enabled: true,
+            is_partition: false,
+          }
+          const entities = /c\.relkind in \([^)]*'r'/.test(query) ? [orders] : []
+          return HttpResponse.json<EntityTypesResponse[]>([
+            { data: { entities, count: entities.length } },
+          ])
         }
         return HttpResponse.json<unknown[]>([])
       },
@@ -99,6 +127,35 @@ describe('TableEditorMenu telemetry', () => {
         initialUrl: '/project/default/editor?schema=public',
       }
     )
+
+  it('lets users reset a type filter that hides every table in the schema', async () => {
+    // The virtualized list needs a nonzero viewport height in JSDOM.
+    const height = vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(400)
+    onTestFinished(() => {
+      height.mockRestore()
+    })
+    const user = userEvent.setup()
+    renderMenu()
+
+    await waitFor(() => expect(screen.getByText('orders')).toBeVisible())
+    const filterStatus = screen.getByRole('status')
+    expect(filterStatus).toBeEmptyDOMElement()
+
+    await user.click(screen.getByRole('button', { name: 'Filter' }))
+    await user.click(await screen.findByRole('checkbox', { name: /^table$/i }))
+    await user.keyboard('{Escape}')
+
+    await waitFor(() =>
+      expect(
+        within(filterStatus).getByText('No tables or views match the selected types.')
+      ).toBeVisible()
+    )
+    expect(screen.queryByText('No tables or views')).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Reset filters' }))
+    await waitFor(() => expect(screen.getByText('orders')).toBeVisible())
+    expect(screen.getByRole('status')).toBe(filterStatus)
+    expect(filterStatus).toBeEmptyDOMElement()
+  })
 
   it('tracks schema switches once per change with the schema type and no schema names', async () => {
     const user = userEvent.setup()
