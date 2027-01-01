@@ -58,6 +58,7 @@ export interface ChartHeaderProps {
   isNetworkChart?: boolean
   isMemoryChart?: boolean
   attributes?: any[]
+  hiddenAttributes?: ReadonlySet<string>
   sql?: string
   titleTooltip?: string
   showNewBadge?: boolean
@@ -101,6 +102,7 @@ export const ChartHeader = ({
   shouldFormatBytes = false,
   isNetworkChart = false,
   attributes,
+  hiddenAttributes,
   sql,
   titleTooltip,
   showNewBadge,
@@ -128,9 +130,10 @@ export const ChartHeader = ({
 
     if (shouldFormatBytes) {
       const bytesValue = isNetworkChart ? Math.abs(value) : value
-      return isMemoryChart
+      const formatted = isMemoryChart
         ? formatBytesMinMB(bytesValue, valuePrecision)
         : formatBytes(bytesValue, valuePrecision)
+      return format === 'bytes-per-second' ? `${formatted}/s` : formatted
     }
 
     if (format === '%') {
@@ -172,6 +175,7 @@ export const ChartHeader = ({
                 key !== 'timestamp' &&
                 key !== 'period_start' &&
                 !attributesToIgnore.includes(key) &&
+                !hiddenAttributes?.has(key) &&
                 attributes.some((attr) => attr.attribute === key && attr.enabled !== false)
               )
             })
@@ -214,6 +218,7 @@ export const ChartHeader = ({
     highlightedValue,
     highlightedLabel,
     attributes,
+    hiddenAttributes,
     formatPickerDate,
   ])
 
@@ -272,11 +277,16 @@ export const ChartHeader = ({
   const hoveredRow = statsIndex !== null ? data?.[statsIndex] : undefined
   const headerStats = getHeaderStats?.(hoveredRow ? [hoveredRow] : (data ?? []))
 
+  const displayValue =
+    attributes?.length === 1 && hiddenAttributes?.has(attributes[0].attribute)
+      ? 'Unavailable'
+      : localHighlightedValue
+
   const highlighted = (
     <h4
       className={`text-foreground text-xl font-normal ${minimalHeader ? 'text-base' : 'text-2xl'}`}
     >
-      {localHighlightedValue !== undefined && formatHighlightedValue(localHighlightedValue)}
+      {displayValue !== undefined && formatHighlightedValue(displayValue)}
     </h4>
   )
   const label = <h4 className="text-foreground-lighter text-xs">{localHighlightedLabel}</h4>

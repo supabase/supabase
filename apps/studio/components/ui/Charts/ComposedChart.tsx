@@ -505,6 +505,7 @@ export function ComposedChart({
         isNetworkChart={isNetworkChart}
         isMemoryChart={isMemoryChart}
         attributes={attributes}
+        hiddenAttributes={hiddenAttributes}
         sql={sql}
       />
       <Container className="relative z-10">
