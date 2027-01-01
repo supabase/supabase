@@ -143,11 +143,20 @@ If the statement times out, retry during a quieter period.
 
 ### Dropping indexes
 
-Dropping a regular index takes an `ACCESS EXCLUSIVE` lock on the index but **not** on the table, so reads and writes to the table continue uninterrupted:
+A regular `DROP INDEX` takes an `ACCESS EXCLUSIVE` lock on the table as well as the index. Reads and writes to the table wait until the drop finishes and its transaction commits.
+
+To drop an index on a table that's in use, add `concurrently`:
 
 ```sql
-drop index if exists idx_users_legacy_field;
+drop index concurrently if exists idx_users_legacy_field;
 ```
+
+This waits for conflicting transactions to finish without blocking reads or writes. It has some limits:
+
+- It can't run inside a transaction block.
+- It drops one index at a time and doesn't support `cascade`.
+- It can't drop an index that backs a primary key or unique constraint.
+- It can't drop an index on a partitioned table.
 
 <Admonition type="note">
 
