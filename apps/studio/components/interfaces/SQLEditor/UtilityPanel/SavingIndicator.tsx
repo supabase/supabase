@@ -1,6 +1,5 @@
-import { usePrevious } from '@uidotdev/usehooks'
 import { AlertCircleIcon, CheckIcon, Loader2Icon, RefreshCcwIcon } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Button, Tooltip, TooltipContent, TooltipTrigger } from 'ui'
 
 import ReadOnlyBadge from './ReadOnlyBadge'
@@ -20,26 +19,22 @@ const SavingIndicator = ({ id }: SavingIndicatorProps) => {
   const status = snippet?.snippet.status
   const saving = isSaving(status)
   const saveFailed = isSaveFailed(status)
-  const previousSaving = usePrevious(saving)
-  const [showSavedText, setShowSavedText] = useState(false)
+  const savingId = useRef<string | null>(null)
+  const [savedId, setSavedId] = useState<string | null>(null)
 
   const snippetIsOwned = !!snippet && isSnippetOwner(snippet.snippet, profile?.id)
   const { requestSave } = useSqlEditorSaveCoordinator()
 
   useEffect(() => {
-    let cancel = false
+    const hasJustSaved = status === 'saved' && savingId.current === id
+    savingId.current = saving ? id : null
+    setSavedId(hasJustSaved ? id : null)
 
-    if (previousSaving && status === 'saved') {
-      setShowSavedText(true)
-      setTimeout(() => {
-        if (!cancel) setShowSavedText(false)
-      }, 5000)
+    if (hasJustSaved) {
+      const timeout = setTimeout(() => setSavedId(null), 5000)
+      return () => clearTimeout(timeout)
     }
-
-    return () => {
-      cancel = true
-    }
-  }, [status, previousSaving])
+  }, [id, saving, status])
 
   const retry = () => requestSave(id)
 
@@ -56,7 +51,7 @@ const SavingIndicator = ({ id }: SavingIndicatorProps) => {
             Retry
           </Button>
         )}
-        {showSavedText ? (
+        {status === 'saved' && savedId === id ? (
           <Tooltip>
             <TooltipTrigger>
               <CheckIcon className="text-primary" size={14} strokeWidth={3} />
