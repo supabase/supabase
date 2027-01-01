@@ -5,12 +5,9 @@ import { useMemo, useState } from 'react'
 import { ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
 
 import { DeleteSnippetsModal } from './DeleteSnippetsModal'
-import { ShareSnippetModal } from './ShareSnippetModal'
+import { SnippetActionModals, type SnippetAction } from './SnippetActionModals'
 import { formatFolderResponseForTreeView, getLastItemIds } from './SQLEditorNav.utils'
 import { SqlSnippetTree } from './SqlSnippetTree'
-import { UnshareSnippetModal } from './UnshareSnippetModal'
-import { DownloadSnippetModal } from '@/components/interfaces/SQLEditor/DownloadSnippetModal'
-import { RenameQueryModal } from '@/components/interfaces/SQLEditor/RenameQueryModal'
 import { useContentCountQuery } from '@/data/content/content-count-query'
 import { Snippet } from '@/data/content/sql-folders-query'
 import { useSqlSnippetsQuery } from '@/data/content/sql-snippets-query'
@@ -42,10 +39,7 @@ function useSnippetSearchTree(pages: { contents: Snippet[] }[] | undefined) {
 export const SearchList = ({ search }: SearchListProps) => {
   const { ref: projectRef } = useParams()
 
-  const [selectedSnippetToShare, setSelectedSnippetToShare] = useState<Snippet>()
-  const [selectedSnippetToUnshare, setSelectedSnippetToUnshare] = useState<Snippet>()
-  const [selectedSnippetToDownload, setSelectedSnippetToDownload] = useState<Snippet>()
-  const [selectedSnippetToRename, setSelectedSnippetToRename] = useState<Snippet>()
+  const [snippetAction, setSnippetAction] = useState<SnippetAction>()
   const [selectedSnippetToDelete, setSelectedSnippetToDelete] = useState<Snippet>()
 
   // Logs snippets are a separate backend and don't share the `sql` cursor, so the
@@ -140,10 +134,10 @@ export const SearchList = ({ search }: SearchListProps) => {
               fetchNextPage={fetchNextPage}
               isFetchingNextPage={isFetchingNextPage}
               onSelectDelete={setSelectedSnippetToDelete}
-              onSelectRename={setSelectedSnippetToRename}
-              onSelectDownload={setSelectedSnippetToDownload}
-              onSelectShare={setSelectedSnippetToShare}
-              onSelectUnshare={setSelectedSnippetToUnshare}
+              onSelectRename={(snippet) => setSnippetAction({ type: 'rename', snippet })}
+              onSelectDownload={(snippet) => setSnippetAction({ type: 'export', snippet })}
+              onSelectShare={(snippet) => setSnippetAction({ type: 'share', snippet })}
+              onSelectUnshare={(snippet) => setSnippetAction({ type: 'unshare', snippet })}
             />
           </>
         )}
@@ -160,34 +154,13 @@ export const SearchList = ({ search }: SearchListProps) => {
               fetchNextPage={fetchNextLogsPage}
               isFetchingNextPage={isFetchingNextLogsPage}
               onSelectDelete={setSelectedSnippetToDelete}
-              onSelectRename={setSelectedSnippetToRename}
+              onSelectRename={(snippet) => setSnippetAction({ type: 'rename', snippet })}
             />
           </>
         )}
       </div>
 
-      <ShareSnippetModal
-        snippet={selectedSnippetToShare}
-        onClose={() => setSelectedSnippetToShare(undefined)}
-      />
-
-      <UnshareSnippetModal
-        snippet={selectedSnippetToUnshare}
-        onClose={() => setSelectedSnippetToUnshare(undefined)}
-      />
-
-      <DownloadSnippetModal
-        id={selectedSnippetToDownload?.id ?? ''}
-        open={selectedSnippetToDownload !== undefined}
-        onOpenChange={() => setSelectedSnippetToDownload(undefined)}
-      />
-
-      <RenameQueryModal
-        snippet={selectedSnippetToRename}
-        visible={!!selectedSnippetToRename}
-        onCancel={() => setSelectedSnippetToRename(undefined)}
-        onComplete={() => setSelectedSnippetToRename(undefined)}
-      />
+      <SnippetActionModals action={snippetAction} onClose={() => setSnippetAction(undefined)} />
 
       <DeleteSnippetsModal
         visible={!!selectedSnippetToDelete}
