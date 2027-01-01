@@ -14,6 +14,7 @@ interface NoDataPlaceholderProps {
   size: Parameters<typeof useChartSize>[0]
   isFullHeight?: boolean
   titleTooltip?: string
+  highlightedValue?: string | number
   hideTotalPlaceholder?: boolean
   docsUrl?: string
 }
@@ -27,6 +28,7 @@ export const NoDataPlaceholder = ({
   size,
   isFullHeight = false,
   titleTooltip,
+  highlightedValue = 0,
   hideTotalPlaceholder = false,
   docsUrl,
 }: NoDataPlaceholderProps) => {
@@ -38,7 +40,7 @@ export const NoDataPlaceholder = ({
         <ChartHeader
           title={attribute}
           format={format}
-          highlightedValue={hideTotalPlaceholder ? undefined : 0}
+          highlightedValue={hideTotalPlaceholder ? undefined : highlightedValue}
           titleTooltip={titleTooltip}
           docsUrl={docsUrl}
         />

@@ -108,9 +108,11 @@ export const ReportChartV2 = ({
   const dynamicAttributes = queryResult?.attributes || []
 
   const showSumAsDefaultHighlight = report.showSumAsDefaultHighlight ?? true
-  const headerTotal = showSumAsDefaultHighlight
-    ? computePeriodTotal(chartData, dynamicAttributes)
-    : undefined
+  const headerTotal =
+    queryResult?.defaultHighlight === null
+      ? '—'
+      : (queryResult?.defaultHighlight ??
+        (showSumAsDefaultHighlight ? computePeriodTotal(chartData, dynamicAttributes) : undefined))
 
   /**
    * Depending on the source the timestamp key could be 'timestamp' or 'period_start'
