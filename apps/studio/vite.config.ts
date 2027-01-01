@@ -347,7 +347,12 @@ export function sentryForFinalOutputs(
   })
 }
 
-export default defineConfig(({ command, mode }) => {
+export default defineConfig(({ command, mode, isPreview }) => {
+  // Nitro reads PORT before server.port. Keep the dev override ahead of the .env default.
+  if (command === 'serve' && !isPreview) {
+    process.env.PORT = process.env.STUDIO_PORT || '8082'
+  }
+
   // `pnpm dev:studio-local` needs the `.env.test` cascade (self-hosted mode
   // plus the supabase-cli keys that generateLocalEnv.js writes) — `build`
   // selects it via `--mode test` (`MODE=test`), but `vite dev --mode test` is
