@@ -16,7 +16,7 @@ export type OrgSubscriptionUpdateVariables = {
   paymentMethod?: string
   tier: SubscriptionTier
   address?: CustomerAddress | null
-  tax_id?: CustomerTaxId | null
+  tax_ids?: readonly CustomerTaxId[]
   billing_name?: string
 }
 
@@ -25,7 +25,7 @@ export async function updateOrgSubscription({
   tier,
   paymentMethod,
   address,
-  tax_id,
+  tax_ids,
   billing_name,
 }: OrgSubscriptionUpdateVariables) {
   if (!slug) throw new Error('slug is required')
@@ -39,7 +39,7 @@ export async function updateOrgSubscription({
       payment_method: payload.payment_method,
       tier: payload.tier,
       address: address ?? undefined,
-      tax_id: tax_id ?? undefined,
+      tax_ids: address ? tax_ids : undefined,
       billing_name,
     },
     params: { path: { slug } },

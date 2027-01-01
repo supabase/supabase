@@ -69,7 +69,7 @@ vi.mock('@/data/organizations/organization-customer-profile-query', () => ({
 
 vi.mock('@/data/organizations/organization-tax-id-query', () => ({
   useOrganizationTaxIdQuery: () => ({
-    data: null,
+    data: [],
     error: null,
     isPending: false,
     isSuccess: true,

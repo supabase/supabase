@@ -35,7 +35,7 @@ import { organizationKeys } from '@/data/organizations/keys'
 import type { OrganizationCustomerProfileData } from '@/data/organizations/organization-customer-profile-query'
 import { useOrganizationCustomerProfileUpdateMutation } from '@/data/organizations/organization-customer-profile-update-mutation'
 import type { OrganizationTaxIdData } from '@/data/organizations/organization-tax-id-query'
-import type { CustomerAddress, CustomerTaxId } from '@/data/organizations/types'
+import type { BillingDetails, CustomerAddress, CustomerTaxId } from '@/data/organizations/types'
 import { STRIPE_PUBLIC_KEY } from '@/lib/constants'
 
 const stripePromise = loadStripe(STRIPE_PUBLIC_KEY)
@@ -43,7 +43,7 @@ const stripePromise = loadStripe(STRIPE_PUBLIC_KEY)
 interface BillingAddressEditFormProps {
   address: CustomerAddress
   billingName: string | undefined
-  taxId: CustomerTaxId | null | undefined
+  taxIds: readonly CustomerTaxId[] | undefined
   /** The form starts from an edit that failed to save, so there is something to retry. */
   isRetry: boolean
   onSave: (data: BillingAddressPayload) => Promise<void>
@@ -54,7 +54,7 @@ interface BillingAddressEditFormProps {
 const BillingAddressEditForm = ({
   address,
   billingName,
-  taxId,
+  taxIds,
   isRetry,
   onSave,
   onCancel,
@@ -81,7 +81,7 @@ const BillingAddressEditForm = ({
     addressOptions,
   } = useBillingCustomerDataForm({
     customerProfile,
-    taxId,
+    taxIds,
     onCustomerDataChange: onSave,
   })
 
@@ -151,25 +151,20 @@ const BillingAddressEditForm = ({
   )
 }
 
-type BillingChange = Pick<BillingAddressPayload, 'address' | 'tax_id'>
-
 interface PaymentBillingAddressProps {
   address: CustomerAddress
   billingName: string | undefined
-  taxId: CustomerTaxId | null | undefined
-  /**
-   * An unresolved tax ID is not an absent one: saving an address edit while it is unknown
-   * would submit `tax_id: null` and wipe the real one, so editing waits for it.
-   */
+  taxIds: readonly CustomerTaxId[] | undefined
+  /** Wait for the saved IDs before allowing an edit that replaces the entire list. */
   isTaxIdLoading?: boolean
   isTaxIdError?: boolean
   onRetryTaxId?: () => void
   disabled?: boolean
   /**
-   * The address and tax ID the plan preview should price against: the edit as soon as it
+   * The address and tax IDs the plan preview should price against: the edit as soon as it
    * is made, and the previous ones again if saving it fails.
    */
-  onChange?: (billing: BillingChange) => void
+  onChange?: (billing: BillingDetails) => void
 }
 
 /**
@@ -183,7 +178,7 @@ interface PaymentBillingAddressProps {
 export const PaymentBillingAddress = ({
   address,
   billingName,
-  taxId,
+  taxIds,
   isTaxIdLoading = false,
   isTaxIdError = false,
   onRetryTaxId,
@@ -209,37 +204,41 @@ export const PaymentBillingAddress = ({
       queryClient.cancelQueries({ queryKey: taxIdKey }),
     ])
     const previousProfile = queryClient.getQueryData<OrganizationCustomerProfileData>(profileKey)
-    const previousTaxId = queryClient.getQueryData<OrganizationTaxIdData>(taxIdKey)
+    const previousTaxIds = queryClient.getQueryData<OrganizationTaxIdData>(taxIdKey) ?? taxIds
+    if (!previousTaxIds) return
 
     queryClient.setQueryData<OrganizationCustomerProfileData>(profileKey, (previous) =>
       previous
         ? {
             ...previous,
-            address: data.address ?? previous.address,
+            address: data.address,
             billing_name: data.billing_name,
           }
         : previous
     )
-    queryClient.setQueryData<OrganizationTaxIdData>(taxIdKey, data.tax_id)
+    queryClient.setQueryData<OrganizationTaxIdData>(taxIdKey, data.tax_ids)
 
     setFailedEdit(null)
     setIsEditing(false)
-    onChange?.({ address: data.address, tax_id: data.tax_id })
+    onChange?.({ address: data.address, tax_ids: data.tax_ids })
 
     try {
       await updateCustomerProfile({
         slug,
         address: data.address,
         billing_name: data.billing_name,
-        tax_id: data.tax_id,
+        tax_ids: data.tax_ids,
       })
 
       // The organization list carries the flags that nag about a missing address or tax ID.
       queryClient.invalidateQueries({ queryKey: organizationKeys.list() })
     } catch (error) {
       queryClient.setQueryData(profileKey, previousProfile)
-      queryClient.setQueryData(taxIdKey, previousTaxId)
-      onChange?.({ address: previousProfile?.address ?? undefined, tax_id: previousTaxId ?? null })
+      queryClient.setQueryData(taxIdKey, previousTaxIds)
+      onChange?.({
+        address: previousProfile?.address ?? address,
+        tax_ids: previousTaxIds,
+      })
 
       toast.error(
         `Failed updating billing address: ${error instanceof Error ? error.message : 'Unknown error'}`
@@ -262,11 +261,11 @@ export const PaymentBillingAddress = ({
           <p className="text-base text-foreground" translate="no">
             {formatBillingAddress(address)}
           </p>
-          {taxId && (
-            <p className="mt-1 text-base text-foreground">
+          {taxIds?.map((taxId) => (
+            <p key={taxId.type} className="mt-1 text-base text-foreground">
               <span translate="no">{formatTaxId(taxId, address.country)}</span>
             </p>
-          )}
+          ))}
         </div>
         {isTaxIdError ? (
           <Button
@@ -281,7 +280,7 @@ export const PaymentBillingAddress = ({
           <Button
             variant="text"
             className="shrink-0 px-0 text-foreground-light underline hover:text-foreground"
-            disabled={disabled || isTaxIdLoading}
+            disabled={disabled || isTaxIdLoading || !taxIds}
             onClick={() => setIsEditing(true)}
           >
             Edit
@@ -306,7 +305,7 @@ export const PaymentBillingAddress = ({
           <BillingAddressEditForm
             address={failedEdit?.address ?? address}
             billingName={failedEdit?.billing_name ?? billingName}
-            taxId={failedEdit ? failedEdit.tax_id : taxId}
+            taxIds={failedEdit?.tax_ids ?? taxIds}
             isRetry={failedEdit !== null}
             onSave={saveBillingAddress}
             onCancel={() => {

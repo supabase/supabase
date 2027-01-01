@@ -910,6 +910,11 @@ export type CustomerResponse_Output = {
     readonly type: string
     readonly value: string
   } | null
+  readonly tax_ids: globalThis.ReadonlyArray<{
+    readonly country: string
+    readonly type: string
+    readonly value: string
+  }>
 }
 
 export type BillingCustomerUpdateBody = {
@@ -925,6 +930,11 @@ export type BillingCustomerUpdateBody = {
   }
   readonly tax_id?: { readonly type: string; readonly value: string; readonly country: string }
   readonly clear_tax_id?: true
+  readonly tax_ids?: globalThis.ReadonlyArray<{
+    readonly type: string
+    readonly value: string
+    readonly country: string
+  }>
   readonly additional_emails?: globalThis.ReadonlyArray<string>
   readonly indirect_tax_registration_declaration?: 'yes' | 'no'
   readonly dry_run?: boolean
@@ -953,6 +963,11 @@ export type TaxIdResponse_Output = {
     readonly type: string
     readonly value: string
   } | null
+  readonly tax_ids: globalThis.ReadonlyArray<{
+    readonly country: string
+    readonly type: string
+    readonly value: string
+  }>
 }
 
 export type OrgUsageResponse_Output = {
@@ -1478,6 +1493,11 @@ export type PreviewOrganizationCreationBody = {
     readonly state?: string | null
   }
   readonly tax_id?: { readonly type: string; readonly value: string; readonly country: string }
+  readonly tax_ids?: globalThis.ReadonlyArray<{
+    readonly type: string
+    readonly value: string
+    readonly country: string
+  }>
 }
 
 export type PreviewOrganizationCreationResponse_Output = {
@@ -1516,6 +1536,11 @@ export type CreateOrganizationBody = {
     readonly state?: string | null
   }
   readonly tax_id?: { readonly type: string; readonly value: string; readonly country: string }
+  readonly tax_ids?: globalThis.ReadonlyArray<{
+    readonly type: string
+    readonly value: string
+    readonly country: string
+  }>
 }
 
 export type CreateAwsBilledOrganizationBody = {
@@ -2271,6 +2296,11 @@ export type UpdateSubscriptionBody = {
     readonly state?: string | null
   }
   readonly tax_id?: { readonly type: string; readonly value: string; readonly country: string }
+  readonly tax_ids?: globalThis.ReadonlyArray<{
+    readonly type: string
+    readonly value: string
+    readonly country: string
+  }>
 }
 
 export type UpdateSubscriptionResponse_Output = {
@@ -3239,9 +3269,6 @@ export type InvoiceReceiptResponse_Output = { readonly receipt_pdf: string }
 
 export type CreditsTopUpRequest = {
   readonly amount: number
-  readonly payment_method_id: string
-  readonly hcaptcha_token?: string
-  readonly billing_name?: string
   readonly address?: {
     readonly city?: string | null
     readonly country: string
@@ -3251,6 +3278,14 @@ export type CreditsTopUpRequest = {
     readonly state?: string | null
   }
   readonly tax_id?: { readonly type: string; readonly value: string; readonly country: string }
+  readonly tax_ids?: globalThis.ReadonlyArray<{
+    readonly type: string
+    readonly value: string
+    readonly country: string
+  }>
+  readonly payment_method_id: string
+  readonly hcaptcha_token?: string
+  readonly billing_name?: string
 }
 
 export type CreditsTopUpResponse_Output = {
@@ -3276,6 +3311,11 @@ export type PreviewCreditTopUpRequest = {
     readonly state?: string | null
   }
   readonly tax_id?: { readonly type: string; readonly value: string; readonly country: string }
+  readonly tax_ids?: globalThis.ReadonlyArray<{
+    readonly type: string
+    readonly value: string
+    readonly country: string
+  }>
 }
 
 export type PreviewCreditTopUpResponse_Output = {

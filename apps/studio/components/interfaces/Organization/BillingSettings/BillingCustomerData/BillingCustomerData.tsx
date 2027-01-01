@@ -65,7 +65,7 @@ export const BillingCustomerData = () => {
   )
 
   const {
-    data: taxId,
+    data: taxIds,
     error: errorLoadingTaxId,
     isPending: isLoadingTaxId,
     isSuccess: loadedTaxId,
@@ -91,7 +91,7 @@ export const BillingCustomerData = () => {
     addressOptions,
   } = useBillingCustomerDataForm({
     customerProfile,
-    taxId,
+    taxIds,
     onCustomerDataChange: async (data) => {
       setIsSubmitting(true)
 
@@ -100,7 +100,7 @@ export const BillingCustomerData = () => {
           slug,
           address: data.address,
           billing_name: data.billing_name,
-          tax_id: data.tax_id,
+          tax_ids: data.tax_ids,
         })
 
         toast.success('Successfully updated billing data')
@@ -113,10 +113,8 @@ export const BillingCustomerData = () => {
               org.slug === slug
                 ? {
                     ...org,
-                    ...(data.address !== undefined ? { organization_missing_address: false } : {}),
-                    ...(data.tax_id !== undefined
-                      ? { organization_missing_tax_id: data.tax_id == null }
-                      : {}),
+                    organization_missing_address: false,
+                    organization_missing_tax_id: data.tax_ids.length === 0,
                   }
                 : org
             )
@@ -178,12 +176,12 @@ export const BillingCustomerData = () => {
     <PageSection ref={ref} orientation="horizontal">
       <PageSectionMeta>
         <PageSectionSummary>
-          <PageSectionTitle>Billing Address &amp; Tax ID</PageSectionTitle>
+          <PageSectionTitle>Billing address &amp; tax IDs</PageSectionTitle>
           <PageSectionDescription className="space-y-2">
             <p>
               Changes will be reflected in every upcoming invoice, past invoices are not affected
             </p>
-            <p>A Tax ID is only required for registered businesses.</p>
+            <p>A tax ID is only required for registered businesses.</p>
           </PageSectionDescription>
         </PageSectionSummary>
       </PageSectionMeta>
@@ -223,7 +221,7 @@ export const BillingCustomerData = () => {
                       <BillingCustomerDataForm
                         className="p-8"
                         form={form}
-                        disabled={!canUpdateBillingCustomerData}
+                        disabled={!canUpdateBillingCustomerData || isSubmitting}
                         addressOptions={addressOptions}
                         resetKey={resetKey}
                         onAddressChange={onAddressChange}

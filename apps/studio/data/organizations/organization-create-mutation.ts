@@ -17,7 +17,7 @@ export type OrganizationCreateVariables = {
   payment_method?: string
   billing_name?: string | null
   address?: CustomerAddress | null
-  tax_id?: CustomerTaxId | null
+  tax_ids?: readonly CustomerTaxId[]
 }
 
 export async function createOrganization({
@@ -28,7 +28,7 @@ export async function createOrganization({
   payment_method,
   address,
   billing_name,
-  tax_id,
+  tax_ids,
 }: OrganizationCreateVariables) {
   const { data, error } = await post('/platform/organizations', {
     body: {
@@ -38,7 +38,7 @@ export async function createOrganization({
       tier,
       payment_method,
       billing_name: billing_name ?? undefined,
-      tax_id: tax_id ?? undefined,
+      tax_ids: address ? tax_ids : undefined,
       address: address ?? undefined,
     },
   })

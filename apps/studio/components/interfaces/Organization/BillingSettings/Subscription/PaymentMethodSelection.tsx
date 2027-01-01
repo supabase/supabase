@@ -35,13 +35,12 @@ import {
   NewPaymentMethodElement,
   type PaymentMethodElementRef,
 } from '@/components/interfaces/Billing/Payment/PaymentMethods/NewPaymentMethodElement'
-import type { BillingAddressPayload } from '@/components/interfaces/Organization/BillingSettings/BillingCustomerData/useBillingCustomerDataForm'
 import { useOrganizationCustomerProfileQuery } from '@/data/organizations/organization-customer-profile-query'
 import { useOrganizationCustomerProfileUpdateMutation } from '@/data/organizations/organization-customer-profile-update-mutation'
 import { useOrganizationPaymentMethodSetupIntent } from '@/data/organizations/organization-payment-method-setup-intent-mutation'
 import { useOrganizationPaymentMethodsQuery } from '@/data/organizations/organization-payment-methods-query'
 import { useOrganizationTaxIdQuery } from '@/data/organizations/organization-tax-id-query'
-import type { CustomerAddress, CustomerTaxId } from '@/data/organizations/types'
+import type { BillingDetails } from '@/data/organizations/types'
 import { SetupIntentResponse } from '@/data/stripe/setup-intent-mutation'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { STRIPE_PUBLIC_KEY } from '@/lib/constants'
@@ -76,9 +75,7 @@ export interface PaymentMethodSelectionProps {
   onSelectPaymentMethod: (id: string) => void
   layout?: 'vertical' | 'horizontal'
   readOnly: boolean
-  /** Receives null when there is no address to estimate against, which clears the preview address. */
-  onAddressChange?: (address: CustomerAddress | null) => void
-  onTaxIdChange?: (taxId: CustomerTaxId | null) => void
+  onBillingDetailsChange?: (details: BillingDetails | undefined) => void
   useAsDefaultBillingAddress: boolean
   onUseAsDefaultBillingAddressChange: (useAsDefault: boolean) => void
   onClose?: () => void
@@ -92,8 +89,7 @@ const PaymentMethodSelection = forwardRef(function PaymentMethodSelection(
     onSelectPaymentMethod,
     layout = 'vertical',
     readOnly,
-    onAddressChange,
-    onTaxIdChange,
+    onBillingDetailsChange,
     useAsDefaultBillingAddress,
     onUseAsDefaultBillingAddressChange,
     onClose,
@@ -120,7 +116,7 @@ const PaymentMethodSelection = forwardRef(function PaymentMethodSelection(
     slug,
   })
   const {
-    data: taxId,
+    data: taxIds,
     isPending: isCustomerTaxIdLoading,
     isError: isTaxIdError,
     refetch: refetchTaxId,
@@ -268,29 +264,21 @@ const PaymentMethodSelection = forwardRef(function PaymentMethodSelection(
 
     // Submission uses the saved profile, so the preview has to estimate against it too
     // rather than whatever was typed into the new card form.
-    onAddressChange?.(customerProfile?.address ?? null)
-    onTaxIdChange?.(taxId ?? null)
-  }
-
-  // The plan preview only needs to re-estimate tax for the address that was just saved,
-  // or restored after a failed save.
-  const handleBillingAddressChange = ({
-    address,
-    tax_id,
-  }: Pick<BillingAddressPayload, 'address' | 'tax_id'>) => {
-    if (address) onAddressChange?.(address)
-    onTaxIdChange?.(tax_id)
+    const address = customerProfile?.address
+    onBillingDetailsChange?.(address && taxIds ? { address, tax_ids: taxIds } : undefined)
   }
 
   const getFormValues = async (): ReturnType<PaymentMethodElementRef['getFormValues']> => {
-    if (isAddingNewPaymentMethod) {
-      return paymentRef.current?.getFormValues()
-    } else {
-      return {
-        address: customerProfile?.address ?? ({} as CustomerAddress),
-        customerName: customerProfile?.billing_name || '',
-        taxId: taxId ?? null,
-      }
+    if (isAddingNewPaymentMethod) return paymentRef.current?.getFormValues()
+
+    if (!customerProfile?.address || !taxIds) {
+      toast.error('Check your billing address and tax IDs before continuing.')
+      return
+    }
+    return {
+      address: customerProfile.address,
+      customerName: customerProfile.billing_name || '',
+      taxIds,
     }
   }
 
@@ -316,7 +304,7 @@ const PaymentMethodSelection = forwardRef(function PaymentMethodSelection(
         slug,
         address: formValues.address,
         billing_name: formValues.customerName,
-        tax_id: formValues.taxId,
+        tax_ids: formValues.taxIds,
         dry_run: true,
       })
     } catch (error) {
@@ -362,14 +350,14 @@ const PaymentMethodSelection = forwardRef(function PaymentMethodSelection(
         paymentMethod: paymentResult.paymentMethod,
         customerName: useAsDefaultBillingAddress ? paymentResult.customerName : null,
         address: useAsDefaultBillingAddress ? paymentResult.address : null,
-        taxId: useAsDefaultBillingAddress ? paymentResult.taxId : null,
+        taxIds: useAsDefaultBillingAddress ? paymentResult.taxIds : undefined,
       }
     } else {
       return {
         paymentMethod: { id: selectedPaymentMethod } as PaymentMethod,
         customerName: useAsDefaultBillingAddress ? customerProfile?.billing_name || '' : null,
         address: useAsDefaultBillingAddress ? (customerProfile?.address ?? null) : null,
-        taxId: useAsDefaultBillingAddress ? (taxId ?? null) : null,
+        taxIds: useAsDefaultBillingAddress ? taxIds : undefined,
       }
     }
   }
@@ -424,12 +412,12 @@ const PaymentMethodSelection = forwardRef(function PaymentMethodSelection(
               <PaymentBillingAddress
                 address={customerProfile.address}
                 billingName={customerProfile.billing_name}
-                taxId={taxId}
+                taxIds={taxIds}
                 isTaxIdLoading={isCustomerTaxIdLoading}
                 isTaxIdError={isTaxIdError}
                 onRetryTaxId={() => refetchTaxId()}
                 disabled={readOnly}
-                onChange={handleBillingAddressChange}
+                onChange={onBillingDetailsChange}
               />
             )}
           </div>
@@ -485,41 +473,44 @@ const PaymentMethodSelection = forwardRef(function PaymentMethodSelection(
           </FormItemLayout>
         )}
 
-        {isAddingNewPaymentMethod && stripePromise && setupIntent && customerProfile && (
-          <div className={belowRadioListClassName}>
-            <Elements stripe={stripePromise} options={stripeOptionsPaymentMethod}>
-              <NewPaymentMethodElement
-                ref={paymentRef}
-                email={selectedOrganization?.billing_email ?? undefined}
-                readOnly={readOnly}
-                customerName={customerProfile?.billing_name}
-                currentAddress={customerProfile?.address}
-                currentTaxId={taxId}
-                onAddressChange={onAddressChange}
-                onTaxIdChange={onTaxIdChange}
-              />
-            </Elements>
-
-            {/* If the customer already has a billing address, optionally allow overwriting it - if they have no address, we use that as a default */}
-            {customerProfile?.address != null && (
-              <div className="flex items-center space-x-2 mt-4">
-                <Checkbox
-                  id="defaultBillingAddress"
-                  checked={useAsDefaultBillingAddress}
-                  onCheckedChange={() => {
-                    onUseAsDefaultBillingAddressChange(!useAsDefaultBillingAddress)
-                  }}
+        {isAddingNewPaymentMethod &&
+          stripePromise &&
+          setupIntent &&
+          customerProfile &&
+          !isCustomerTaxIdLoading && (
+            <div className={belowRadioListClassName}>
+              <Elements stripe={stripePromise} options={stripeOptionsPaymentMethod}>
+                <NewPaymentMethodElement
+                  ref={paymentRef}
+                  email={selectedOrganization?.billing_email ?? undefined}
+                  readOnly={readOnly}
+                  customerName={customerProfile?.billing_name}
+                  currentAddress={customerProfile?.address}
+                  currentTaxIds={taxIds}
+                  onBillingDetailsChange={onBillingDetailsChange}
                 />
-                <label
-                  htmlFor="defaultBillingAddress"
-                  className="text-sm leading-none text-foreground-light"
-                >
-                  Use address as my org's billing address
-                </label>
-              </div>
-            )}
-          </div>
-        )}
+              </Elements>
+
+              {/* If the customer already has a billing address, optionally allow overwriting it - if they have no address, we use that as a default */}
+              {customerProfile?.address != null && (
+                <div className="flex items-center space-x-2 mt-4">
+                  <Checkbox
+                    id="defaultBillingAddress"
+                    checked={useAsDefaultBillingAddress}
+                    onCheckedChange={() => {
+                      onUseAsDefaultBillingAddressChange(!useAsDefaultBillingAddress)
+                    }}
+                  />
+                  <label
+                    htmlFor="defaultBillingAddress"
+                    className="text-sm leading-none text-foreground-light"
+                  >
+                    Use address as my org's billing address
+                  </label>
+                </div>
+              )}
+            </div>
+          )}
 
         {(setupIntentLoading || isCustomerProfileLoading || isCustomerTaxIdLoading) && (
           <div className={cn('space-y-2', belowRadioListClassName)}>

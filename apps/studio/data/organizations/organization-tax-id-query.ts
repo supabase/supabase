@@ -1,5 +1,4 @@
 import { useQuery } from '@tanstack/react-query'
-import { components } from 'api-types'
 
 import { organizationKeys } from './keys'
 import { get, handleError } from '@/data/fetchers'
@@ -23,7 +22,7 @@ export async function getOrganizationTaxId(
   })
   if (error) throw handleError(error)
 
-  return (data as components['schemas']['TaxIdResponse_Output']).tax_id
+  return data.tax_ids
 }
 
 export type OrganizationTaxIdData = Awaited<ReturnType<typeof getOrganizationTaxId>>

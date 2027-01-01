@@ -12,13 +12,7 @@ type CustomerChangeHandler = Parameters<
 
 type HookPropsWithTaxId = {
   customerProfile: BillingProfile
-  taxId: CustomerTaxId | null
-  onCustomerDataChange: CustomerChangeHandler
-}
-
-type HookPropsWithExistingTaxId = {
-  customerProfile: BillingProfile
-  taxId: CustomerTaxId
+  taxIds: readonly CustomerTaxId[]
   onCustomerDataChange: CustomerChangeHandler
 }
 
@@ -99,25 +93,23 @@ describe('useBillingCustomerDataForm', () => {
         country: 'US',
       },
     })
-    const taxId = makeTaxId()
+    const taxIds: readonly CustomerTaxId[] = [makeTaxId()]
 
     const { result } = renderHook(
-      ({ customerProfile, taxId, onCustomerDataChange }: HookPropsWithTaxId) =>
+      ({ customerProfile, taxIds, onCustomerDataChange }: HookPropsWithTaxId) =>
         useBillingCustomerDataForm({
           customerProfile,
-          taxId,
+          taxIds,
           onCustomerDataChange,
         }),
       {
-        initialProps: { customerProfile, taxId, onCustomerDataChange: vi.fn() },
+        initialProps: { customerProfile, taxIds, onCustomerDataChange: vi.fn() },
       }
     )
 
     expect(result.current.addressCountry).toBe('US')
     expect(result.current.form.getValues()).toEqual({
-      tax_id_name: 'US EIN',
-      tax_id_type: 'us_ein',
-      tax_id_value: '12-3456789',
+      taxIds: [makeTaxId()],
     })
     expect(result.current.isDirty).toBe(false)
   })
@@ -139,7 +131,6 @@ describe('useBillingCustomerDataForm', () => {
       ({ customerProfile, onCustomerDataChange }: HookPropsWithoutTaxId) =>
         useBillingCustomerDataForm({
           customerProfile,
-          taxId: null,
           onCustomerDataChange,
         }),
       {
@@ -161,7 +152,6 @@ describe('useBillingCustomerDataForm', () => {
       ({ customerProfile, onCustomerDataChange }: HookPropsWithoutTaxId) =>
         useBillingCustomerDataForm({
           customerProfile,
-          taxId: null,
           onCustomerDataChange,
         }),
       {
@@ -193,7 +183,6 @@ describe('useBillingCustomerDataForm', () => {
       ({ customerProfile, onCustomerDataChange }: HookPropsWithoutTaxId) =>
         useBillingCustomerDataForm({
           customerProfile,
-          taxId: null,
           onCustomerDataChange,
         }),
       {
@@ -202,9 +191,7 @@ describe('useBillingCustomerDataForm', () => {
     )
 
     act(() => {
-      result.current.form.setValue('tax_id_name', 'US EIN', { shouldDirty: true })
-      result.current.form.setValue('tax_id_type', 'us_ein', { shouldDirty: true })
-      result.current.form.setValue('tax_id_value', '12-3456789', { shouldDirty: true })
+      result.current.form.setValue('taxIds', [makeTaxId()], { shouldDirty: true })
     })
 
     await waitFor(() => expect(result.current.isDirty).toBe(true))
@@ -223,36 +210,36 @@ describe('useBillingCustomerDataForm', () => {
     expect(onCustomerDataChange).toHaveBeenCalledWith({
       address: customerProfile.address,
       billing_name: 'Acme Inc',
-      tax_id: {
-        type: 'us_ein',
-        value: '12-3456789',
-        country: 'US',
-      },
+      tax_ids: [
+        {
+          type: 'us_ein',
+          value: '12-3456789',
+          country: 'US',
+        },
+      ],
     })
     expect(result.current.isDirty).toBe(false)
   })
 
-  it('submits tax_id as null after an existing tax ID is removed', async () => {
+  it('submits an empty list after an existing tax ID is removed', async () => {
     const onCustomerDataChange = vi.fn()
     const customerProfile = makeCustomerProfile()
-    const taxId = makeTaxId()
+    const taxIds: readonly CustomerTaxId[] = [makeTaxId()]
 
     const { result } = renderHook(
-      ({ customerProfile, taxId, onCustomerDataChange }: HookPropsWithTaxId) =>
+      ({ customerProfile, taxIds, onCustomerDataChange }: HookPropsWithTaxId) =>
         useBillingCustomerDataForm({
           customerProfile,
-          taxId,
+          taxIds,
           onCustomerDataChange,
         }),
       {
-        initialProps: { customerProfile, taxId, onCustomerDataChange },
+        initialProps: { customerProfile, taxIds, onCustomerDataChange },
       }
     )
 
     act(() => {
-      result.current.form.setValue('tax_id_name', '', { shouldDirty: true })
-      result.current.form.setValue('tax_id_type', '', { shouldDirty: true })
-      result.current.form.setValue('tax_id_value', '', { shouldDirty: true })
+      result.current.form.setValue('taxIds', [], { shouldDirty: true })
     })
 
     await waitFor(() => expect(result.current.isDirty).toBe(true))
@@ -265,9 +252,7 @@ describe('useBillingCustomerDataForm', () => {
           address: customerProfile.address,
         },
         taxIdValues: {
-          tax_id_name: '',
-          tax_id_type: '',
-          tax_id_value: '',
+          taxIds: [],
         },
       },
     })
@@ -275,14 +260,14 @@ describe('useBillingCustomerDataForm', () => {
     expect(onCustomerDataChange).toHaveBeenCalledWith({
       address: customerProfile.address,
       billing_name: 'Acme Inc',
-      tax_id: null,
+      tax_ids: [],
     })
   })
 
   it('keeps a removed tax ID cleared after an intermediate rerender during save', async () => {
     const customerProfile = makeCustomerProfile()
-    const taxId = makeTaxId()
-    let rerenderHook: ((props: HookPropsWithExistingTaxId) => void) | undefined
+    const taxIds: readonly CustomerTaxId[] = [makeTaxId()]
+    let rerenderHook: ((props: HookPropsWithTaxId) => void) | undefined
 
     const onCustomerDataChange: CustomerChangeHandler = vi.fn(async () => {
       rerenderHook?.({
@@ -292,30 +277,28 @@ describe('useBillingCustomerDataForm', () => {
             line1: '500 Market St',
           },
         }),
-        taxId,
+        taxIds,
         onCustomerDataChange,
       })
       await Promise.resolve()
     })
 
     const { result, rerender } = renderHook(
-      ({ customerProfile, taxId, onCustomerDataChange }: HookPropsWithTaxId) =>
+      ({ customerProfile, taxIds, onCustomerDataChange }: HookPropsWithTaxId) =>
         useBillingCustomerDataForm({
           customerProfile,
-          taxId,
+          taxIds,
           onCustomerDataChange,
         }),
       {
-        initialProps: { customerProfile, taxId, onCustomerDataChange },
+        initialProps: { customerProfile, taxIds, onCustomerDataChange },
       }
     )
 
     rerenderHook = rerender
 
     act(() => {
-      result.current.form.setValue('tax_id_name', '', { shouldDirty: true })
-      result.current.form.setValue('tax_id_type', '', { shouldDirty: true })
-      result.current.form.setValue('tax_id_value', '', { shouldDirty: true })
+      result.current.form.setValue('taxIds', [], { shouldDirty: true })
     })
 
     const submitResult = await submitHook(result.current.handleSubmit)
@@ -332,26 +315,24 @@ describe('useBillingCustomerDataForm', () => {
     })
 
     expect(result.current.form.getValues()).toEqual({
-      tax_id_name: '',
-      tax_id_type: '',
-      tax_id_value: '',
+      taxIds: [],
     })
   })
 
   it('uses the latest address element value when building the submit payload', async () => {
     const onCustomerDataChange = vi.fn()
     const customerProfile = makeCustomerProfile()
-    const taxId = makeTaxId({ type: 'eu_vat', value: '12345678', country: 'AT' })
+    const taxIds = [makeTaxId({ type: 'eu_vat', value: '12345678', country: 'AT' })]
 
     const { result } = renderHook(
-      ({ customerProfile, taxId, onCustomerDataChange }: HookPropsWithTaxId) =>
+      ({ customerProfile, taxIds, onCustomerDataChange }: HookPropsWithTaxId) =>
         useBillingCustomerDataForm({
           customerProfile,
-          taxId,
+          taxIds,
           onCustomerDataChange,
         }),
       {
-        initialProps: { customerProfile, taxId, onCustomerDataChange },
+        initialProps: { customerProfile, taxIds, onCustomerDataChange },
       }
     )
 
@@ -362,9 +343,7 @@ describe('useBillingCustomerDataForm', () => {
           address: { country: 'AT', city: 'Vienna', postal_code: '1010' },
         })
       )
-      result.current.form.setValue('tax_id_name', 'AT VAT', { shouldDirty: true })
-      result.current.form.setValue('tax_id_type', 'eu_vat', { shouldDirty: true })
-      result.current.form.setValue('tax_id_value', '12345678', { shouldDirty: true })
+      result.current.form.setValue('taxIds', taxIds, { shouldDirty: true })
     })
 
     await waitFor(() => expect(result.current.addressCountry).toBe('AT'))
@@ -384,9 +363,7 @@ describe('useBillingCustomerDataForm', () => {
           },
         },
         taxIdValues: {
-          tax_id_name: 'AT VAT',
-          tax_id_type: 'eu_vat',
-          tax_id_value: '12345678',
+          taxIds,
         },
       },
     })
@@ -401,11 +378,13 @@ describe('useBillingCustomerDataForm', () => {
         country: 'AT',
       },
       billing_name: 'Updated GmbH',
-      tax_id: {
-        type: 'eu_vat',
-        value: 'ATU12345678',
-        country: 'AT',
-      },
+      tax_ids: [
+        {
+          type: 'eu_vat',
+          value: 'ATU12345678',
+          country: 'AT',
+        },
+      ],
     })
   })
 
@@ -417,7 +396,6 @@ describe('useBillingCustomerDataForm', () => {
       ({ customerProfile, onCustomerDataChange }: HookPropsWithoutTaxId) =>
         useBillingCustomerDataForm({
           customerProfile,
-          taxId: null,
           onCustomerDataChange,
         }),
       {
@@ -451,9 +429,7 @@ describe('useBillingCustomerDataForm', () => {
           },
         },
         taxIdValues: {
-          tax_id_name: '',
-          tax_id_type: '',
-          tax_id_value: '',
+          taxIds: [],
         },
       },
     })
@@ -468,7 +444,7 @@ describe('useBillingCustomerDataForm', () => {
         country: 'US',
       },
       billing_name: 'Updated Company',
-      tax_id: null,
+      tax_ids: [],
     })
   })
 
@@ -480,7 +456,6 @@ describe('useBillingCustomerDataForm', () => {
       ({ customerProfile, onCustomerDataChange }: HookPropsWithoutTaxId) =>
         useBillingCustomerDataForm({
           customerProfile,
-          taxId: null,
           onCustomerDataChange,
         }),
       {
@@ -494,9 +469,7 @@ describe('useBillingCustomerDataForm', () => {
           address: { city: 'Los Angeles', state: 'CA', postal_code: '90001' },
         })
       )
-      result.current.form.setValue('tax_id_name', 'US EIN', { shouldDirty: true })
-      result.current.form.setValue('tax_id_type', 'us_ein', { shouldDirty: true })
-      result.current.form.setValue('tax_id_value', '12-3456789', { shouldDirty: true })
+      result.current.form.setValue('taxIds', [makeTaxId()], { shouldDirty: true })
     })
 
     await waitFor(() => expect(result.current.isDirty).toBe(true))
@@ -509,9 +482,7 @@ describe('useBillingCustomerDataForm', () => {
     expect(result.current.addressCountry).toBe('US')
 
     act(() => {
-      result.current.form.setValue('tax_id_name', 'US EIN', { shouldDirty: true })
-      result.current.form.setValue('tax_id_type', 'us_ein', { shouldDirty: true })
-      result.current.form.setValue('tax_id_value', '12-3456789', { shouldDirty: true })
+      result.current.form.setValue('taxIds', [makeTaxId()], { shouldDirty: true })
     })
 
     const submitResult = await submitHook(result.current.handleSubmit)
@@ -523,9 +494,7 @@ describe('useBillingCustomerDataForm', () => {
           address: customerProfile.address,
         },
         taxIdValues: {
-          tax_id_name: 'US EIN',
-          tax_id_type: 'us_ein',
-          tax_id_value: '12-3456789',
+          taxIds: [makeTaxId()],
         },
       },
     })
@@ -533,11 +502,13 @@ describe('useBillingCustomerDataForm', () => {
     expect(onCustomerDataChange).toHaveBeenLastCalledWith({
       address: customerProfile.address,
       billing_name: 'Acme Inc',
-      tax_id: {
-        type: 'us_ein',
-        value: '12-3456789',
-        country: 'US',
-      },
+      tax_ids: [
+        {
+          type: 'us_ein',
+          value: '12-3456789',
+          country: 'US',
+        },
+      ],
     })
   })
 
@@ -552,7 +523,6 @@ describe('useBillingCustomerDataForm', () => {
       ({ customerProfile, onCustomerDataChange }: HookPropsHydrated) =>
         useBillingCustomerDataForm({
           customerProfile,
-          taxId: null,
           onCustomerDataChange,
         }),
       {
@@ -577,5 +547,59 @@ describe('useBillingCustomerDataForm', () => {
     })
 
     await waitFor(() => expect(result.current.addressCountry).toBe('DE'))
+  })
+
+  it('keeps the other saved ID when one value changes and clears both on a country change', async () => {
+    const customerProfile = makeCustomerProfile({
+      address: { country: 'CA', line1: '123 Main St' },
+    })
+    const taxIds = [
+      { country: 'CA', type: 'ca_gst_hst', value: '123456789RT0001' },
+      { country: 'CA', type: 'ca_qst', value: '1234567890TQ0001' },
+    ]
+    const onCustomerDataChange = vi.fn()
+    const { result } = renderHook(() =>
+      useBillingCustomerDataForm({ customerProfile, taxIds, onCustomerDataChange })
+    )
+
+    act(() => {
+      result.current.form.setValue('taxIds.1.value', ' 1234567890TQ0002 ', { shouldDirty: true })
+    })
+    await submitHook(result.current.handleSubmit)
+    expect(onCustomerDataChange).toHaveBeenCalledWith(
+      expect.objectContaining({
+        tax_ids: [taxIds[0], { ...taxIds[1], value: '1234567890TQ0002' }],
+      })
+    )
+
+    act(() => result.current.onAddressChange(makeAddressChangeEvent({ address: { country: '' } })))
+    act(() =>
+      result.current.onAddressChange(makeAddressChangeEvent({ address: { country: 'US' } }))
+    )
+    expect(result.current.form.getValues().taxIds).toEqual([])
+    act(() => result.current.handleReset())
+    expect(result.current.form.getValues().taxIds).toEqual(taxIds)
+    expect(result.current.isDirty).toBe(false)
+  })
+
+  it('does not save a partial list when the second tax ID is blank', async () => {
+    const customerProfile = makeCustomerProfile({
+      address: { country: 'CA', line1: '123 Main St' },
+    })
+    const taxIds = [{ country: 'CA', type: 'ca_gst_hst', value: '123456789RT0001' }]
+    const onCustomerDataChange = vi.fn()
+    const { result } = renderHook(() =>
+      useBillingCustomerDataForm({ customerProfile, taxIds, onCustomerDataChange })
+    )
+
+    act(() => {
+      result.current.form.setValue(
+        'taxIds',
+        [...taxIds, { country: 'CA', type: 'ca_qst', value: '  ' }],
+        { shouldDirty: true }
+      )
+    })
+    expect(await submitHook(result.current.handleSubmit)).toMatchObject({ status: 'error' })
+    expect(onCustomerDataChange).not.toHaveBeenCalled()
   })
 })

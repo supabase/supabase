@@ -1,4 +1,5 @@
 import { TAX_IDS, TaxId } from './TaxID.constants'
+import type { CustomerTaxId } from '@/data/organizations/types'
 
 /**
  * Returns the country code to send to Orb for tax validation.
@@ -42,4 +43,15 @@ export const sanitizeTaxIdValue = (taxId: { name: string; value: string }) => {
   }
 
   return taxId.value
+}
+
+export function normalizeTaxIds(taxIds: readonly CustomerTaxId[], billingCountry: string) {
+  return taxIds.map((taxId) => {
+    const option = resolveStoredTaxId(taxId.type, taxId.country, billingCountry)
+    const value = taxId.value.trim()
+    return {
+      ...taxId,
+      value: option ? sanitizeTaxIdValue({ name: option.name, value }) : value,
+    }
+  })
 }

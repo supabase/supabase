@@ -48,6 +48,7 @@ const createCustomerProfileResponse = (
   billing_via_partner: false,
   email: 'billing@example.com',
   tax_id: null,
+  tax_ids: [],
   ...overrides,
 })
 

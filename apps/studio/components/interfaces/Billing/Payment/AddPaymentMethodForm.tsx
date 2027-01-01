@@ -43,7 +43,7 @@ const AddPaymentMethodForm = ({ onCancel, onConfirm }: AddPaymentMethodFormProps
     onError: () => {},
   })
   const {
-    data: taxId,
+    data: taxIds,
     isPending: isCustomerTaxIdLoading,
     isError: isTaxIdError,
   } = useOrganizationTaxIdQuery({
@@ -91,7 +91,7 @@ const AddPaymentMethodForm = ({ onCancel, onConfirm }: AddPaymentMethodFormProps
           slug: selectedOrganization?.slug,
           address: formValues.address,
           billing_name: formValues.customerName,
-          tax_id: formValues.taxId,
+          tax_ids: formValues.taxIds,
           dry_run: true,
         })
       } catch (error) {
@@ -117,7 +117,7 @@ const AddPaymentMethodForm = ({ onCancel, onConfirm }: AddPaymentMethodFormProps
             slug: selectedOrganization?.slug,
             address: formValues.address,
             billing_name: formValues.customerName,
-            tax_id: formValues.taxId,
+            tax_ids: formValues.taxIds,
           })
         } catch {
           toast.error(
@@ -200,7 +200,7 @@ const AddPaymentMethodForm = ({ onCancel, onConfirm }: AddPaymentMethodFormProps
           email={selectedOrganization?.billing_email}
           currentAddress={customerProfile?.address}
           customerName={customerProfile?.billing_name}
-          currentTaxId={taxId}
+          currentTaxIds={taxIds}
           ref={paymentRef}
         />
 
