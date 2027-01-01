@@ -66,7 +66,8 @@ export const getCumulativeResults = (
       // concatenate (e.g. "10" + "20" -> "1020") instead of summing.
       next[yKey] = (Number(prev[yKey]) || 0) + (Number(row[yKey]) || 0)
     })
-    return [...acc, next]
+    acc.push(next)
+    return acc
   }, [])
 
   return cumulativeResults
