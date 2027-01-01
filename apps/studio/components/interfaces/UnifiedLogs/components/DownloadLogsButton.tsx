@@ -2,7 +2,6 @@ import { Link, useLocation } from '@tanstack/react-router'
 import { IS_PLATFORM, useParams } from 'common'
 import saveAs from 'file-saver'
 import { DownloadIcon, SettingsIcon } from 'lucide-react'
-import Papa from 'papaparse'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import {
@@ -26,6 +25,7 @@ import {
 } from 'ui'
 
 import { QuerySearchParamsType } from '../UnifiedLogs.types'
+import { formatLogsAsCSV } from './DownloadLogsButton.utils'
 import { ShortcutTooltip } from '@/components/ui/ShortcutTooltip'
 import { useGetUnifiedLogsMutation } from '@/data/logs/get-unified-logs'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
@@ -59,16 +59,7 @@ export const DownloadLogsButton = ({ searchParameters }: DownloadLogsButtonProps
         toast.success('Downloading logs as JSON')
       } else {
         if (res.length === 0) return
-        const headers = Object.keys(res[0])
-        const formattedResults = res.map((row) => {
-          const r: Record<string, unknown> = { ...row }
-          Object.keys(row).forEach((x) => {
-            const k = x as keyof typeof row
-            if (typeof row[k] === 'object') r[x] = JSON.stringify(row[k])
-          })
-          return r
-        })
-        const csv = Papa.unparse(formattedResults, { columns: headers })
+        const csv = formatLogsAsCSV(res)
         const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
         saveAs(blob, `supabase_logs.csv`)
         toast.success('Downloading logs as CSV')
