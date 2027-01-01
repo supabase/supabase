@@ -6,7 +6,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { getRouteApi, useNavigate } from '@tanstack/react-router'
 import { useDebounce } from '@uidotdev/usehooks'
 import { LOCAL_STORAGE_KEYS } from 'common'
-import { groupBy } from 'lodash'
+import { groupBy, isEqual } from 'lodash'
 import { HelpCircleIcon } from 'lucide-react'
 import { useTheme } from 'next-themes'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -203,6 +203,7 @@ export const NewOrgForm = ({
 
   const [billingDetails, setBillingDetails] = useState<BillingPreviewDetails>()
   const debouncedDetails = useDebounce(billingDetails, 1000)
+  const isBillingPreviewPending = !isEqual(billingDetails, debouncedDetails)
 
   const selectedPlan = useWatch({ control: form.control, name: 'plan' })
   const selectedSpendCap = useWatch({
@@ -514,7 +515,7 @@ export const NewOrgForm = ({
                 disabled={
                   newOrgLoading ||
                   creationPreviewIsFetching ||
-                  (!!previewTier && billingDetails !== debouncedDetails)
+                  (!!previewTier && isBillingPreviewPending)
                 }
               >
                 Create organization

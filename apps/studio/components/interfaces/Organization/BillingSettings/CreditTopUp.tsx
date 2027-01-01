@@ -5,6 +5,7 @@ import { loadStripe, PaymentIntentResult } from '@stripe/stripe-js'
 import { SupportCategories } from '@supabase/shared-types/out/constants'
 import { useQueryClient } from '@tanstack/react-query'
 import { useDebounce } from '@uidotdev/usehooks'
+import { isEqual } from 'lodash'
 import { AlertCircleIcon, InfoIcon } from 'lucide-react'
 import { useTheme } from 'next-themes'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -98,6 +99,7 @@ export const CreditTopUp = ({ slug }: { slug: string | undefined }) => {
   const [billingDetails, setBillingDetails] = useState<BillingPreviewDetails>()
   const previewDetails = useAsDefaultBillingAddress ? billingDetails : undefined
   const debouncedDetails = useDebounce(previewDetails, 1000)
+  const isBillingPreviewPending = !isEqual(previewDetails, debouncedDetails)
 
   const watchedAmount = useWatch({ control: form.control, name: 'amount' })
   const debouncedAmount = useDebounce(watchedAmount, 1000)
@@ -110,7 +112,7 @@ export const CreditTopUp = ({ slug }: { slug: string | undefined }) => {
       ? parsedAmount
       : undefined
 
-  const isPreviewStale = watchedAmount !== debouncedAmount || previewDetails !== debouncedDetails
+  const isPreviewStale = watchedAmount !== debouncedAmount || isBillingPreviewPending
 
   const {
     data: creditPreview,
