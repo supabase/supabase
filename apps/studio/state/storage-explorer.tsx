@@ -1545,11 +1545,14 @@ export function createStorageExplorerState({
               reject(new Error('Upload aborted by user'))
             })
 
-            // Check if there are any previous uploads to continue.
+            // The TUS fingerprint identifies the source file, but Keep both can change its destination.
             return upload.findPreviousUploads().then((previousUploads) => {
-              // Found previous uploads so we select the first one.
-              if (previousUploads.length) {
-                upload.resumeFromPreviousUpload(previousUploads[0])
+              const previousUpload = previousUploads.find(
+                ({ metadata }) =>
+                  metadata?.bucketName === bucketName && metadata.objectName === formattedPathToFile
+              )
+              if (previousUpload) {
+                upload.resumeFromPreviousUpload(previousUpload)
               }
 
               upload.start()

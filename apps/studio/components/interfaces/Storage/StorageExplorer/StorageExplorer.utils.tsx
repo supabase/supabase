@@ -132,22 +132,26 @@ export function sanitizeNameForDuplicateInColumn(
 
   if (hasSameNameInColumn) {
     if (autofix) {
-      const fileNameSegments = name.split('.')
-      const fileName = fileNameSegments.slice(0, fileNameSegments.length - 1).join('.')
-      const fileExt = fileNameSegments[fileNameSegments.length - 1]
+      const lastDot = name.lastIndexOf('.')
+      const hasExtension = lastDot > 0 && lastDot < name.length - 1
+      const fileName = hasExtension ? name.slice(0, lastDot) : name
+      const fileExt = hasExtension ? name.slice(lastDot + 1) : ''
 
       const dupeNameRegex = new RegExp(
         `^${escapeRegExp(fileName)} \\((?<number>\\d+)\\)${fileExt ? '\\.' + escapeRegExp(fileExt) : ''}$`,
         // The clash check above ignores case, so the suffix scan has to as well.
         'i'
       )
-      const namesWithSuffix = takenNames
-        .map((takenName) => takenName.match(dupeNameRegex))
-        .filter((match) => match)
-        .map((match) => Number(match?.groups?.number ?? 0))
-      const maxSuffix = namesWithSuffix.length > 0 ? Math.max(...namesWithSuffix) : 0
+      let maxSuffix = 0n
+      for (const takenName of takenNames) {
+        const digits = takenName.match(dupeNameRegex)?.groups?.number
+        if (digits) {
+          const suffix = BigInt(digits)
+          if (suffix > maxSuffix) maxSuffix = suffix
+        }
+      }
 
-      const updatedFileName = fileName + ` (${maxSuffix + 1})`
+      const updatedFileName = fileName + ` (${maxSuffix + 1n})`
       return fileExt ? `${updatedFileName}.${fileExt}` : updatedFileName
     } else {
       toast.error(
