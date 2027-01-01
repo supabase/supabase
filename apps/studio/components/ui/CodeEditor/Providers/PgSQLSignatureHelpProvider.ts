@@ -26,7 +26,7 @@ export function getPgsqlSignatureHelpProvider(
       if (!ident || ident.match(/^\".*?\"$/)) return null
 
       let fn = pgInfo.functions.find(
-        (f) => f.name.toLocaleLowerCase() === ident.toLocaleLowerCase()
+        (f) => f.name.toLowerCase() === ident.toLowerCase()
       )
       if (!fn) return null
       if (!fn.args || fn.args.length < paramCount) return null

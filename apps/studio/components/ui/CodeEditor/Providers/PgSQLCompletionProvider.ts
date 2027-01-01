@@ -120,7 +120,7 @@ function startingQuoteScenarioSuggestions(
     const table = pgInfo.tableColumns.find((tbl: TableColumn) => {
       return (
         (isQuotedIdent && tbl.tablename === ident) ||
-        (!isQuotedIdent && tbl.tablename.toLocaleLowerCase() == ident.toLocaleLowerCase())
+        (!isQuotedIdent && tbl.tablename.toLowerCase() == ident.toLowerCase())
       )
     })
 
@@ -169,7 +169,7 @@ function dotScenarioSuggestions(
     const _ident = idents.length > pos ? idents[pos] : EMPTY_IDENT
     return (
       (_ident.isQuoted && sch.name === _ident.name) ||
-      (!_ident.isQuoted && sch.name.toLocaleLowerCase() == _ident.name.toLocaleLowerCase())
+      (!_ident.isQuoted && sch.name.toLowerCase() == _ident.name.toLowerCase())
     )
   })
 
@@ -232,7 +232,7 @@ function dotScenarioSuggestions(
     if (tbl.schemaname !== schema.name) return false
     return tableIdent.isQuoted
       ? tbl.tablename === tableIdent.name
-      : tbl.tablename.toLocaleLowerCase() == tableIdent.name.toLocaleLowerCase()
+      : tbl.tablename.toLowerCase() == tableIdent.name.toLowerCase()
   })
 
   if (table) {
