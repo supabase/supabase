@@ -20,6 +20,14 @@ const allRedirects: Redirect[] = [...staticRedirects, ...dynamicRedirects]
 const redirectsBySource = new Map(allRedirects.map((r) => [r.source, r.destination]))
 
 describe('docs redirects', () => {
+  it('redirects the legacy Expo social auth tutorial to the current quickstart', () => {
+    expect(
+      redirectsBySource.get(
+        '/docs/guides/getting-started/tutorials/with-expo-react-native-social-auth'
+      )
+    ).toBe('/docs/guides/auth/quickstarts/with-expo-react-native-social-sign-in')
+  })
+
   it('has no redirect loops', () => {
     const loops = allRedirects
       // Keep redirects whose source, when followed hop by hop, revisits a URL it already

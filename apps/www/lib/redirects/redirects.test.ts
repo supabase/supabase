@@ -72,6 +72,12 @@ const hasPattern = (value: string) => /[:*()\\]/.test(value.replace(/^https:\/\/
 const format = (r: Redirect) => `${r.source} -> ${r.destination}`
 
 describe('www redirects', () => {
+  it('redirects the legacy Expo social auth URL without the docs prefix', () => {
+    expect(
+      nextHop('/guides/getting-started/tutorials/with-expo-react-native-social-auth')?.destination
+    ).toBe('/docs/guides/auth/quickstarts/with-expo-react-native-social-sign-in')
+  })
+
   it('has no redirect loops', () => {
     const loops = unconditionalRedirects
       .filter((r) => !isExternal(r.destination))
