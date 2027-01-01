@@ -15,6 +15,7 @@ import {
   shouldAutoGenerateTitle,
 } from './SQLEditor.utils'
 import { useSQLEditorContext } from './SQLEditorContext'
+import { getCreatedPublicTables } from './UtilityPanel/SqlEditorConnectPrompt.utils'
 import { databaseEventTriggersQueryOptions } from '@/data/database-event-triggers/database-event-triggers-query'
 import { isValidConnString, unguarded } from '@/data/fetchers'
 import { lintKeys } from '@/data/lint/keys'
@@ -94,7 +95,7 @@ export function useSqlEditorExecution({
       )
 
       if (id) {
-        sessionSnap.addResult(id, data.result, vars.autoLimit)
+        sessionSnap.addResult(id, data.result, vars.autoLimit, getCreatedPublicTables(vars.sql))
       }
 
       // revalidate lint query
