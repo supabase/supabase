@@ -17,7 +17,7 @@ The Supabase CLI provides tools to develop your project locally and deploy to th
 - Generate types directly from your database schema: [`supabase gen types`](/docs/reference-beta/cli/gen-types)
   - A [community-supported GitHub Action](https://github.com/lyqht/generate-supabase-db-types-github-action) to generate TypeScript types
 - Shell autocomplete: [`supabase completion`](/docs/reference-beta/cli/completion)
-  - A [community-supported Fig autocomplete spec](https://fig.io/manual/supabase) for macOS terminal
+  - A [community-supported Fig autocomplete spec](https://github.com/withfig/autocomplete/tree/master/src/supabase.ts) for macOS terminal
 
 ## Additional links
 
