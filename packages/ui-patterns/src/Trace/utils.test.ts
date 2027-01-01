@@ -315,6 +315,23 @@ describe('getTimingPlacement', () => {
 })
 
 describe('ticks when zoomed', () => {
+  it.each([
+    [60_000, 61_000, '60.1s'],
+    [3_600_000, 3_650_000, '3605s'],
+  ] as const)('keeps adjacent ticks distinct when zoomed past %i ms', (start, end, nextLabel) => {
+    const { ticks } = createTimeScale([start, end], 800, 0)
+    expect(ticks[1].label).toBe(nextLabel)
+    expect(new Set(ticks.map((tick) => tick.label)).size).toBe(ticks.length)
+  })
+
+  it.each([
+    [59_500, 60_500, ['59.9s', '60s', '60.1s']],
+    [3_575_000, 3_625_000, ['3595s', '3600s', '3605s']],
+  ] as const)('keeps a single unit when crossing a boundary from %i ms', (start, end, labels) => {
+    const { ticks } = createTimeScale([start, end], 800, 0)
+    expect(ticks.slice(4, 7).map((tick) => tick.label)).toEqual(labels)
+  })
+
   it('labels ticks as offsets from the trace start', () => {
     const { ticks } = createTimeScale([250, 650], 800, 100)
     expect(ticks.map((tick) => tick.label)).toEqual([
