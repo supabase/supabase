@@ -65,6 +65,24 @@ Response headers:
 - `sb-gateway-mode`
 - `sb-gateway-version`
 
+### Auth response headers
+
+The gateway also logs every response header whose name starts with `sb-auth-`. Auth sets these headers when it issues or refreshes a session. They are debugging identifiers: use them to match a log line to a session. Request headers that start with `sb-auth-` are not logged.
+
+A logged field name replaces hyphens with underscores. For example, `sb-auth-session-id` is logged as `response.headers.sb_auth_session_id` in `edge_logs`.
+
+| Header                              | Value                                                                                                                                                 | Set when                                                                                              |
+| ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `sb-auth-user-id`                   | ID of the user the session belongs to.                                                                                                                | A session is issued or a refresh token is found.                                                      |
+| `sb-auth-session-id`                | ID of the session.                                                                                                                                    | A session is issued or a refresh token is found.                                                      |
+| `sb-auth-refresh-token-counter`     | Counter value of the session's refresh token. It increases with each refresh.                                                                         | The session uses the current refresh token format.                                                    |
+| `sb-auth-refresh-token-prefix`      | First five characters of the refresh token in the response. Not the full token.                                                                       | The session uses the legacy refresh token format, or a legacy session upgrades to the current format. |
+| `sb-auth-refresh-token-reuse`       | `false` when the request used the current refresh token.                                                                                              | A refresh token is exchanged without reuse.                                                           |
+| `sb-auth-refresh-token-reuse-cause` | Comma-separated reasons Auth saw a refresh token that was already used: `concurrent-refresh`, `fail-to-save`, `always-allow`.                         | A refresh token that is not the latest one is used, and at least one reason applies.                  |
+| `sb-auth-refresh-token-rotated`     | `true` when Auth ended the session because a refresh token was reused and reuse was not allowed. The request fails with `refresh_token_already_used`. | Refresh token reuse ends the session.                                                                 |
+
+For a legacy refresh token, `sb-auth-refresh-token-prefix` holds five of the token's 12 characters. For a token in the current format, it holds only the format version and the start of the session ID.
+
 ## Capture limits
 
 - `log_attributes['request_id']`, `log_attributes['trace_id']`, and `log_attributes['span_id']` are potentially present on any source but are not guaranteed to be populated. The API gateway unpacks the `sb-request-id` request header into `log_attributes['request_id']` — there is no `log_attributes['request.headers.sb-request-id']` key.
