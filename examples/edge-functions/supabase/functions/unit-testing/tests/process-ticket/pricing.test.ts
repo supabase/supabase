@@ -1,6 +1,6 @@
 // supabase/functions/tests/process-ticket/pricing.test.ts
 import { assertEquals } from 'jsr:@std/assert'
-import { describe, it } from 'jsr:@std/testing/bdd'
+import { describe, it } from 'node:test'
 
 import { AGE_TIERS, applyTicketDiscount, getAgeDiscount } from '../../process-ticket/pricing.ts'
 
