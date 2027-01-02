@@ -1,6 +1,6 @@
+import { useNavigate } from '@tanstack/react-router'
 import { LOCAL_STORAGE_KEYS, useParams } from 'common'
-import { Check, ChevronDown } from 'lucide-react'
-import { useRouter } from 'next/router'
+import { CheckIcon, ChevronDownIcon } from 'lucide-react'
 import {
   Button,
   DropdownMenu,
@@ -27,6 +27,8 @@ import {
 } from '@/data/query-sources/query-source-registry'
 import { useLocalStorageQuery } from '@/hooks/misc/useLocalStorage'
 import { IS_PLATFORM } from '@/lib/constants'
+import { navigateToUrl } from '@/lib/navigation'
+import { useTrack } from '@/lib/telemetry/track'
 import { useDatabaseSelectorStateSnapshot } from '@/state/database-selector'
 import { useSqlEditorSessionSnapshot } from '@/state/sql-editor/sql-editor-session-state'
 import { useSqlEditorV2StateSnapshot } from '@/state/sql-editor/sql-editor-state'
@@ -57,11 +59,13 @@ type QuerySourceMenuProps = {
  */
 export const QuerySourceMenu = ({ id, runSource, canCreateLogsSnippet }: QuerySourceMenuProps) => {
   const { ref } = useParams()
-  const router = useRouter()
+  const navigate = useNavigate()
+  const track = useTrack()
   const snapV2 = useSqlEditorV2StateSnapshot()
   const sessionSnap = useSqlEditorSessionSnapshot()
   const databaseSelector = useDatabaseSelectorStateSnapshot()
-  const [lastSelectedDatabase, setLastSelectedDatabase] = useLocalStorageQuery(
+
+  const [, setLastSelectedDatabase] = useLocalStorageQuery(
     LOCAL_STORAGE_KEYS.SQL_EDITOR_LAST_SELECTED_DB(ref ?? ''),
     ''
   )
@@ -79,10 +83,7 @@ export const QuerySourceMenu = ({ id, runSource, canCreateLogsSnippet }: QuerySo
   // A snippet materializes in the store on its first keystroke; until then a
   // `/sql/new` tab is a blank scaffold with nothing to preserve.
   const isBlankNewTab = snapV2.snippets[id] === undefined
-  const databaseIdentifier =
-    lastSelectedDatabase.length > 0
-      ? lastSelectedDatabase
-      : (databaseSelector.selectedDatabaseId ?? ref)
+  const databaseIdentifier = databaseSelector.selectedDatabaseId ?? ref
 
   const selectableSources = QUERY_SOURCES.filter(
     (source) => source._tag !== 'logs' || canCreateLogsSnippet || isLogs
@@ -91,13 +92,27 @@ export const QuerySourceMenu = ({ id, runSource, canCreateLogsSnippet }: QuerySo
   const switchSource = (target: SqlSnippetSource) => {
     const next = resolveSourceSwitch({ ref, target, currentSource, isBlankNewTab })
     if (next === null) return
-    router[next.method](next.url)
+    void navigateToUrl(navigate, next.url, { replace: next.replace })
+    track('sql_editor_query_source_updated', { querySource: target })
   }
 
   const updateDatabaseIdentifier = (identifier: string) => {
+    const isChanged = identifier !== databaseIdentifier
     databaseSelector.setSelectedDatabaseId(identifier)
     setLastSelectedDatabase(identifier)
     sessionSnap.resetResult(id)
+    if (isChanged) {
+      track('sql_editor_database_updated', {
+        databaseType: identifier === ref ? 'primary' : 'read_replica',
+      })
+    }
+  }
+
+  const updateRowLimit = (value: string) => {
+    const rowLimit = Number(value)
+    const isChanged = rowLimit !== sessionSnap.limit
+    sessionSnap.setLimit(rowLimit)
+    if (isChanged) track('sql_editor_row_limit_updated', { rowLimit })
   }
 
   return (
@@ -105,10 +120,9 @@ export const QuerySourceMenu = ({ id, runSource, canCreateLogsSnippet }: QuerySo
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button
-            variant="default"
             aria-label={`Query source: ${QUERY_SOURCE_LABELS[currentSource]}`}
             icon={<QuerySourceIcon source={currentSource} className="text-foreground-light" />}
-            iconRight={<ChevronDown size={14} className="text-foreground-light" />}
+            iconRight={<ChevronDownIcon size={14} className="text-foreground-light" />}
           >
             {QUERY_SOURCE_LABELS[currentSource]}
           </Button>
@@ -127,7 +141,7 @@ export const QuerySourceMenu = ({ id, runSource, canCreateLogsSnippet }: QuerySo
                 <QuerySourceIcon source={source._tag} className="text-foreground-light" />
                 {QUERY_SOURCE_LABELS[source._tag]}
               </span>
-              {currentSource === source._tag && <Check size={14} />}
+              {currentSource === source._tag && <CheckIcon size={14} />}
             </DropdownMenuItem>
           ))}
 
@@ -148,11 +162,8 @@ export const QuerySourceMenu = ({ id, runSource, canCreateLogsSnippet }: QuerySo
                   onIdentifierChange={updateDatabaseIdentifier}
                 />
               )}
-              <RunAsSubMenu />
-              <RowLimitSubMenu
-                value={sessionSnap.limit}
-                onValueChange={(val) => sessionSnap.setLimit(Number(val))}
-              />
+              <RunAsSubMenu telemetrySurface="sql_editor" />
+              <RowLimitSubMenu value={sessionSnap.limit} onValueChange={updateRowLimit} />
             </>
           )}
         </DropdownMenuContent>

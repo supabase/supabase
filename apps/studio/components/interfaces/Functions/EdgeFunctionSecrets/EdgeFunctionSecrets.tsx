@@ -1,7 +1,5 @@
-import { PermissionAction } from '@supabase/shared-types/out/constants'
-import { useFlag, useParams } from 'common'
-import { Search } from 'lucide-react'
-import { parseAsString, useQueryState } from 'nuqs'
+import { useFlag } from 'common'
+import { SearchIcon } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { Badge, Card, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from 'ui'
@@ -20,21 +18,26 @@ import { EditSecretSheet } from './EditSecretSheet'
 import { AlertError } from '@/components/ui/AlertError'
 import { DocsButton } from '@/components/ui/DocsButton'
 import { NoPermission } from '@/components/ui/NoPermission'
+import { TableRowNoResults } from '@/components/ui/TableRowNoResults'
 import { useSecretsDeleteMutation } from '@/data/secrets/secrets-delete-mutation'
 import { useSecretsQuery } from '@/data/secrets/secrets-query'
-import { useAsyncCheckPermissions } from '@/hooks/misc/useCheckPermissions'
+import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
+import { useProjectRef } from '@/hooks/misc/routeParams'
+import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { DOCS_URL } from '@/lib/constants'
 
+const { useQueryStates } = createQueryHooks()
+
 export const EdgeFunctionSecrets = () => {
-  const { ref: projectRef } = useParams()
-  const workersEnabled = useFlag('workers')
+  const projectRef = useProjectRef()
+  const computeEnabled = useFlag('compute')
   const [searchString, setSearchString] = useState('')
 
-  const { can: canReadSecrets, isLoading: isLoadingSecretsPermissions } = useAsyncCheckPermissions(
-    PermissionAction.FUNCTIONS_SECRET_READ,
-    '*'
+  const { can: canReadSecrets, isLoading: isLoadingSecretsPermissions } =
+    useAsyncCheckPermissionsV2(FGA_PERMISSIONS.PROJECT.EDGE_FUNCTIONS_SECRETS_READ)
+  const { can: canUpdateSecrets } = useAsyncCheckPermissionsV2(
+    FGA_PERMISSIONS.PROJECT.EDGE_FUNCTIONS_SECRETS_WRITE
   )
-  const { can: canUpdateSecrets } = useAsyncCheckPermissions(PermissionAction.SECRETS_WRITE, '*')
 
   const {
     data = [],
@@ -54,18 +57,14 @@ export const EdgeFunctionSecrets = () => {
     [data]
   )
 
-  const [selectedIdToEdit, setSelectedIdToEdit] = useQueryState(
-    'edit',
-    parseAsString.withOptions({ history: 'push', clearOnDefault: true })
-  )
+  const [{ edit, delete: deleteId }, setSecret] = useQueryStates(['edit', 'delete'], {
+    history: 'push',
+  })
+  const selectedIdToEdit = typeof edit === 'string' ? edit : null
+  const selectedIdToDelete = typeof deleteId === 'string' ? deleteId : null
   const selectedSecretToEdit = useMemo(
     () => customSecrets.find((secret) => secret.name === selectedIdToEdit),
     [customSecrets, selectedIdToEdit]
-  )
-
-  const [selectedIdToDelete, setSelectedIdToDelete] = useQueryState(
-    'delete',
-    parseAsString.withOptions({ history: 'push', clearOnDefault: true })
   )
   const selectedSecretToDelete = useMemo(
     () => customSecrets.find((secret) => secret.name === selectedIdToDelete),
@@ -79,7 +78,7 @@ export const EdgeFunctionSecrets = () => {
   } = useSecretsDeleteMutation({
     onSuccess: (_, variables) => {
       toast.success(`Successfully deleted secret “${variables.secrets[0]}”`)
-      setSelectedIdToDelete(null)
+      void setSecret({ delete: null })
     },
   })
 
@@ -103,22 +102,16 @@ export const EdgeFunctionSecrets = () => {
   useEffect(() => {
     if (!!selectedIdToEdit && isSuccess && !selectedSecretToEdit) {
       toast(`Secret ${selectedIdToEdit} cannot be found`)
-      setSelectedIdToEdit(null)
+      void setSecret({ edit: null })
     }
-  }, [isSuccess, selectedIdToEdit, selectedSecretToEdit, setSelectedIdToEdit])
+  }, [isSuccess, selectedIdToEdit, selectedSecretToEdit, setSecret])
 
   useEffect(() => {
     if (!!selectedIdToDelete && isSuccess && !selectedSecretToDelete && !isSuccessDelete) {
       toast(`Secret ${selectedIdToDelete} cannot be found`)
-      setSelectedIdToDelete(null)
+      void setSecret({ delete: null })
     }
-  }, [
-    isSuccess,
-    isSuccessDelete,
-    selectedIdToDelete,
-    selectedSecretToDelete,
-    setSelectedIdToDelete,
-  ])
+  }, [isSuccess, isSuccessDelete, selectedIdToDelete, selectedSecretToDelete, setSecret])
 
   return (
     <>
@@ -152,7 +145,7 @@ export const EdgeFunctionSecrets = () => {
                     placeholder="Search for a secret"
                     value={searchString}
                     onChange={(e) => setSearchString(e.target.value)}
-                    icon={<Search />}
+                    icon={<SearchIcon />}
                   />
                 </div>
 
@@ -167,8 +160,8 @@ export const EdgeFunctionSecrets = () => {
                           <EdgeFunctionSecret
                             key={secret.name}
                             secret={secret}
-                            onSelectEdit={() => setSelectedIdToEdit(secret.name)}
-                            onSelectDelete={() => setSelectedIdToDelete(secret.name)}
+                            onSelectEdit={() => void setSecret({ edit: secret.name })}
+                            onSelectDelete={() => void setSecret({ delete: secret.name })}
                           />
                         ))
                       ) : customSecrets.length === 0 ? (
@@ -181,14 +174,11 @@ export const EdgeFunctionSecrets = () => {
                           </TableCell>
                         </TableRow>
                       ) : (
-                        <TableRow className="[&>td]:hover:bg-inherit">
-                          <TableCell colSpan={headers.length}>
-                            <p className="text-sm text-foreground">No results found</p>
-                            <p className="text-sm text-foreground-light">
-                              Your search for "{searchString}" did not return any results
-                            </p>
-                          </TableCell>
-                        </TableRow>
+                        <TableRowNoResults
+                          className="[&>td]:hover:bg-inherit"
+                          colSpan={headers.length}
+                          search={searchString}
+                        />
                       )}
                     </TableBody>
                   </Table>
@@ -215,7 +205,7 @@ export const EdgeFunctionSecrets = () => {
       <EditSecretSheet
         secret={selectedSecretToEdit}
         visible={!!selectedSecretToEdit}
-        onClose={() => setSelectedIdToEdit(null)}
+        onClose={() => void setSecret({ edit: null })}
       />
 
       <ConfirmationModal
@@ -225,18 +215,18 @@ export const EdgeFunctionSecrets = () => {
         confirmLabel="Delete secret"
         confirmLabelLoading="Deleting secret"
         title={`Delete secret “${selectedSecretToDelete?.name}”`}
-        onCancel={() => setSelectedIdToDelete(null)}
+        onCancel={() => void setSecret({ delete: null })}
         onConfirm={() => {
           if (selectedSecretToDelete) {
             deleteSecret({ projectRef, secrets: [selectedSecretToDelete.name] })
           }
         }}
       >
-        {workersEnabled ? (
+        {computeEnabled ? (
           <p className="text-sm">
             Ensure none of your <span className="font-medium">edge functions</span> or{' '}
-            <span className="font-medium">workers</span> are actively using this secret before
-            deleting it. This action cannot be undone.
+            <span className="font-medium">compute instances</span> are actively using this secret
+            before deleting it. This action cannot be undone.
           </p>
         ) : (
           <p className="text-sm">

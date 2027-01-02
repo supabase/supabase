@@ -1,7 +1,14 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { useParams } from 'common'
-import { Edit, MoreVertical, Plus, Power, PowerOff, Search, Trash, X } from 'lucide-react'
-import { parseAsBoolean, parseAsStringLiteral, useQueryState } from 'nuqs'
+import {
+  EditIcon,
+  MoreVerticalIcon,
+  PlusIcon,
+  PowerIcon,
+  PowerOffIcon,
+  SearchIcon,
+  TrashIcon,
+  XIcon,
+} from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import {
@@ -35,6 +42,9 @@ import {
   CUSTOM_PROVIDER_TYPE_OPTIONS,
   filterCustomProviders,
   getNextPlanForCustomProviders,
+  type CustomProvidersSort,
+  type CustomProvidersSortColumn,
+  type CustomProvidersSortOrder,
 } from './customProviders.utils'
 import { DeleteCustomProviderModal } from './DeleteCustomProviderModal'
 import { DisableCustomProviderModal } from './DisableCustomProviderModal'
@@ -47,43 +57,28 @@ import { useAuthConfigUpdateMutation } from '@/data/auth/auth-config-update-muta
 import { useProjectApiUrl } from '@/data/config/project-endpoint-query'
 import { useOAuthCustomProviderUpdateMutation } from '@/data/oauth-custom-providers/oauth-custom-provider-update-mutation'
 import { useOAuthCustomProvidersQuery } from '@/data/oauth-custom-providers/oauth-custom-providers-query'
+import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { onSearchInputEscape } from '@/lib/keyboard'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 import { useShortcut } from '@/state/shortcuts/useShortcut'
 
-const CUSTOM_PROVIDERS_SORT_VALUES = [
-  'name:asc',
-  'name:desc',
-  'identifier:asc',
-  'identifier:desc',
-  'provider_type:asc',
-  'provider_type:desc',
-  'created_at:asc',
-  'created_at:desc',
-] as const
-
-type CustomProvidersSort = (typeof CUSTOM_PROVIDERS_SORT_VALUES)[number]
-type CustomProvidersSortColumn = CustomProvidersSort extends `${infer Column}:${string}`
-  ? Column
-  : unknown
-type CustomProvidersSortOrder = CustomProvidersSort extends `${string}:${infer Order}`
-  ? Order
-  : unknown
+const { useQueryState } = createQueryHooks('/project/$ref/auth/providers')
 
 const NewProviderButton = ({
   canCreateProvider,
-  setShowCreateSheet,
+  onClick,
 }: {
   canCreateProvider: boolean
-  setShowCreateSheet: (show: boolean) => void
+  onClick: () => void
 }) => {
   return (
     <Button
       variant="primary"
       disabled={!canCreateProvider}
-      icon={<Plus />}
-      onClick={() => setShowCreateSheet(true)}
+      icon={<PlusIcon />}
+      onClick={onClick}
       className="grow"
     >
       New Provider
@@ -92,7 +87,7 @@ const NewProviderButton = ({
 }
 
 export const CustomAuthProvidersList = () => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
 
   const { data: organization } = useSelectedOrganizationQuery()
   const { data: authConfig, isPending: isAuthConfigLoading } = useAuthConfigQuery({ projectRef })
@@ -140,24 +135,18 @@ export const CustomAuthProvidersList = () => {
   const providerCount = customProviders?.length ?? 0
   const atProviderLimit = providerLimit !== Infinity && providerCount >= providerLimit
 
-  const [showCreateSheet, setShowCreateSheet] = useQueryState(
-    'new',
-    parseAsBoolean.withDefault(false).withOptions({ history: 'push', clearOnDefault: true })
-  )
+  const [showCreateSheet, setShowCreateSheet] = useQueryState('new', { history: 'push' })
 
   // Prevent opening the create sheet if custom providers are disabled or at plan limit
   useEffect(() => {
     if (showCreateSheet && (!isCustomProvidersEnabled || atProviderLimit)) {
-      setShowCreateSheet(false)
+      void setShowCreateSheet(false, { history: 'replace' })
     }
   }, [showCreateSheet, atProviderLimit, isCustomProvidersEnabled, setShowCreateSheet])
 
   const [filterString, setFilterString] = useState<string>('')
 
-  const [sort, setSort] = useQueryState(
-    'sort',
-    parseAsStringLiteral<CustomProvidersSort>(CUSTOM_PROVIDERS_SORT_VALUES).withDefault('name:asc')
-  )
+  const [sort, setSort] = useQueryState('sort')
 
   const providerToEdit = useMemo(
     () => customProviders?.find((p) => p.id === selectedProviderToEdit),
@@ -237,14 +226,14 @@ export const CustomAuthProvidersList = () => {
     if (currentCol === column) {
       // Cycle through: asc -> desc -> no sort (default)
       if (currentOrder === 'asc') {
-        setSort(`${column}:desc` as CustomProvidersSort)
+        void setSort(`${column}:desc` as CustomProvidersSort)
       } else {
         // Reset to default sort (name:asc)
-        setSort('name:asc')
+        void setSort('name:asc')
       }
     } else {
       // New column, start with asc
-      setSort(`${column}:asc` as CustomProvidersSort)
+      void setSort(`${column}:asc` as CustomProvidersSort)
     }
   }
 
@@ -312,7 +301,7 @@ export const CustomAuthProvidersList = () => {
                 onKeyDown={onSearchInputEscape(filterString, setFilterString)}
               />
               <InputGroupAddon>
-                <Search />
+                <SearchIcon />
               </InputGroupAddon>
             </InputGroup>
             <FilterPopover
@@ -340,13 +329,7 @@ export const CustomAuthProvidersList = () => {
               onSaveFilters={setFilteredEnabledStatuses}
             />
             {hasActiveFilters && (
-              <Button
-                variant="default"
-                size="tiny"
-                className="px-1"
-                icon={<X />}
-                onClick={handleResetFilters}
-              />
+              <Button size="tiny" className="px-1" icon={<XIcon />} onClick={handleResetFilters} />
             )}
           </div>
           <div className="flex items-center gap-x-2">
@@ -355,7 +338,7 @@ export const CustomAuthProvidersList = () => {
                 <HoverCardTrigger>
                   <NewProviderButton
                     canCreateProvider={canCreateProvider}
-                    setShowCreateSheet={setShowCreateSheet}
+                    onClick={() => void setShowCreateSheet(true)}
                   />
                 </HoverCardTrigger>
                 <HoverCardContent
@@ -391,14 +374,14 @@ export const CustomAuthProvidersList = () => {
               <Shortcut
                 id={SHORTCUT_IDS.LIST_PAGE_NEW_ITEM}
                 label="Create new provider"
-                onTrigger={() => setShowCreateSheet(true)}
+                onTrigger={() => void setShowCreateSheet(true)}
                 side="bottom"
               >
                 <Button
                   variant="primary"
                   disabled={!canCreateProvider}
-                  icon={<Plus />}
-                  onClick={() => setShowCreateSheet(true)}
+                  icon={<PlusIcon />}
+                  onClick={() => void setShowCreateSheet(true)}
                   className="grow"
                 >
                   New Provider
@@ -474,11 +457,11 @@ export const CustomAuthProvidersList = () => {
                           {provider.enabled ? 'Enabled' : 'Disabled'}
                         </Badge>
                       </TableCell>
-                      <TableCell className="max-w-20 bg-surface-100 @[944px]:hover:bg-surface-200 px-6">
+                      <TableCell className="max-w-20 relative px-6">
                         <div className="absolute top-0 right-0 left-0 bottom-0 flex items-center justify-center border-l @[944px]:border-l-0">
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>
-                              <Button variant="default" className="px-1" icon={<MoreVertical />} />
+                              <Button className="px-1" icon={<MoreVerticalIcon />} />
                             </DropdownMenuTrigger>
                             <DropdownMenuContent side="bottom" align="end" className="w-48">
                               <DropdownMenuItem
@@ -487,7 +470,7 @@ export const CustomAuthProvidersList = () => {
                                   setSelectedProviderToEdit(provider.id)
                                 }}
                               >
-                                <Edit size={12} />
+                                <EditIcon size={12} />
                                 <p>Update</p>
                               </DropdownMenuItem>
                               {provider.enabled ? (
@@ -495,7 +478,7 @@ export const CustomAuthProvidersList = () => {
                                   className="space-x-2"
                                   onClick={() => setSelectedProviderToDisable(provider.id)}
                                 >
-                                  <PowerOff size={12} />
+                                  <PowerOffIcon size={12} />
                                   <p>Disable</p>
                                 </DropdownMenuItem>
                               ) : (
@@ -510,7 +493,7 @@ export const CustomAuthProvidersList = () => {
                                     })
                                   }
                                 >
-                                  <Power size={12} />
+                                  <PowerIcon size={12} />
                                   <p>Enable</p>
                                 </DropdownMenuItem>
                               )}
@@ -518,7 +501,7 @@ export const CustomAuthProvidersList = () => {
                                 className="space-x-2"
                                 onClick={() => setSelectedProviderToDelete(provider.id)}
                               >
-                                <Trash size={12} />
+                                <TrashIcon size={12} />
                                 <p>Delete</p>
                               </DropdownMenuItem>
                             </DropdownMenuContent>
@@ -537,7 +520,7 @@ export const CustomAuthProvidersList = () => {
         visible={isCreateOrUpdateSheetVisible}
         providerToEdit={providerToEdit}
         onClose={() => {
-          setShowCreateSheet(false)
+          void setShowCreateSheet(false)
           setSelectedProviderToEdit(null)
         }}
       />

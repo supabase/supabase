@@ -8,7 +8,7 @@ import { useReadReplicasQuery } from '@/data/read-replicas/replicas-query'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { createDatabaseSelectorState } from '@/state/database-selector'
 import { sqlEditorSessionState } from '@/state/sql-editor/sql-editor-session-state'
-import { addAPIMock } from '@/tests/lib/msw'
+import { addAPIMock, type APIErrorBody } from '@/tests/lib/msw'
 import {
   renderSqlEditorHook,
   resetSqlEditorStores,
@@ -179,9 +179,77 @@ describe('useSqlEditorExecution', () => {
     })
 
     await waitFor(() => expect(sqlEditorSessionState.results[SNIPPET_ID]?.[0].error).toBeDefined())
-    // No selection → base line 0 + parsed `LINE 3` = 3.
+    // No selection → the run SQL starts at line 1, so parsed `LINE 3` is editor line 3.
     expect(inMemoryEditor.getHighlightedLine()).toBe(3)
     expect(inMemoryEditor.getRevealedLine()).toBe(3)
+  })
+
+  it('highlights the error line when the error only carries a message', async () => {
+    addAPIMock({
+      method: 'post',
+      path: '/platform/pg-meta/:ref/query',
+      response: async ({ request }) => {
+        const body = (await request.json()) as { query: string }
+        if (/select 1/i.test(body.query)) {
+          return HttpResponse.json<APIErrorBody>(
+            {
+              message:
+                'Failed to run sql query: ERROR: 42601: syntax error at or near "slect"\nLINE 3: slect 1;',
+            },
+            { status: 400 }
+          )
+        }
+        return HttpResponse.json<Record<string, unknown>[]>([])
+      },
+    })
+
+    const { result, inMemoryEditor } = renderExecution()
+    await waitFor(() => expect(result.current.isReady).toBe(true))
+
+    await act(async () => {
+      await result.current.execution.executeQuery(sql('select 1'))
+    })
+
+    await waitFor(() => expect(sqlEditorSessionState.results[SNIPPET_ID]?.[0].error).toBeDefined())
+    expect(inMemoryEditor.getHighlightedLine()).toBe(3)
+  })
+
+  it('maps the error line using the selection from when the query was submitted', async () => {
+    let respond: () => void = () => {}
+    const responseGate = new Promise<void>((resolve) => {
+      respond = resolve
+    })
+    addAPIMock({
+      method: 'post',
+      path: '/platform/pg-meta/:ref/query',
+      response: async ({ request }) => {
+        const body = (await request.json()) as { query: string }
+        if (/select 1/i.test(body.query)) {
+          await responseGate
+          return HttpResponse.json<APIErrorBody>(
+            { message: 'Failed to run sql query: ERROR: 42601\nLINE 1: slect 1;' },
+            { status: 400 }
+          )
+        }
+        return HttpResponse.json<Record<string, unknown>[]>([])
+      },
+    })
+
+    const { result, inMemoryEditor } = renderExecution({ hasSelection: true })
+    await waitFor(() => expect(result.current.isReady).toBe(true))
+
+    inMemoryEditor.setSelection('select 1', 3)
+    await act(async () => {
+      await result.current.execution.executeQuery(sql('select 1'))
+    })
+
+    // The user moves the selection while the query is still running.
+    inMemoryEditor.setSelection('something else', 8)
+    respond()
+
+    await waitFor(() => expect(sqlEditorSessionState.results[SNIPPET_ID]?.[0].error).toBeDefined())
+    // The query began on editor line 3, so its `LINE 1` is editor line 3 (not 8).
+    expect(inMemoryEditor.getHighlightedLine()).toBe(3)
   })
 
   it("sends the selected database's connection string as the connection header", async () => {
@@ -207,6 +275,7 @@ describe('useSqlEditorExecution', () => {
         {
           identifier: 'replica-1',
           connectionString,
+          connection_string_read_only: connectionString,
           cloud_provider: 'AWS',
           db_host: 'db.replica.supabase.co',
           db_name: 'postgres',

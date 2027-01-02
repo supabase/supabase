@@ -13,10 +13,11 @@ import { cn } from 'ui'
 import MenuIconPicker from './MenuIconPicker'
 import * as NavItems from './NavigationMenu.constants'
 import { deepFilterSections } from './NavigationMenu.utils'
+import { SidebarGroupLabel } from './SidebarGroupLabel'
 
 const HeaderLink = memo(function HeaderLink(props: any) {
   return (
-    <span className={['text-base text-brand-600 ', !props.title && 'capitalize'].join(' ')}>
+    <span className={['text-base text-foreground', !props.title && 'capitalize'].join(' ')}>
       {props.title ?? props.id}
     </span>
   )
@@ -53,6 +54,7 @@ const FunctionLink = memo(function FunctionLink({
     <li className="function-link-item leading-5">
       <a
         href={url}
+        aria-current={active ? 'page' : undefined}
         /**
          * We don't actually want to navigate or re-render anything
          * since ref links are all sub-sections on the same page
@@ -70,7 +72,7 @@ const FunctionLink = memo(function FunctionLink({
         className={cn(
           'cursor-pointer transition text-sm hover:text-foreground gap-3 relative',
           isParent ? 'flex justify-between' : 'leading-3',
-          active ? 'text-brand' : 'text-foreground-lighter'
+          active ? 'text-foreground' : 'text-foreground-lighter'
         )}
       >
         {icon && <Image width={16} height={16} alt={icon} src={`${BASE_PATH}${icon}`} />}
@@ -150,17 +152,9 @@ const RenderLink = memo(function RenderLink({ section, basePath }: RenderLinkPro
   )
 })
 
-const SideMenuTitle = ({ title }: { title: string }) => {
-  return (
-    <span className="font-mono text-xs uppercase text-foreground font-medium tracking-wider">
-      {title}
-    </span>
-  )
-}
-
-const Divider = () => {
-  return <div className="h-px w-full bg-control my-3"></div>
-}
+const SideMenuTitle = ({ title }: { title: string }) => (
+  <SidebarGroupLabel className="flex mt-1 pb-1.5">{title}</SidebarGroupLabel>
+)
 
 interface NavigationMenuRefListItemsProps {
   id: string
@@ -184,7 +178,7 @@ const NavigationMenuRefListItems = ({
 
   return (
     <div className={'w-full flex flex-col gap-0 sticky top-8'}>
-      <div className="flex items-center gap-3 my-3">
+      <div className="flex items-center gap-3 my-3 lg:hidden">
         <MenuIconPicker icon={menu.icon} width={21} height={21} />
         <HeaderLink title={menu.title} url={menu.url} id={id} />
       </div>
@@ -194,7 +188,6 @@ const NavigationMenuRefListItems = ({
             <Fragment key={section.title}>
               {section.type === 'category' ? (
                 <>
-                  <Divider />
                   <SideMenuTitle title={section.title} />
                   {section.items.map((item) => (
                     <RenderLink key={item.id} section={item} basePath={basePath} />

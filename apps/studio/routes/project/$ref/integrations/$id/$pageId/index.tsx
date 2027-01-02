@@ -1,11 +1,20 @@
 import { createFileRoute } from '@tanstack/react-router'
+import { z } from 'zod'
 
-import IntegrationPage from '@/pages/project/[ref]/integrations/[id]/[pageId]/index'
+import { MarketplaceDetail } from '@/components/interfaces/Integrations/Marketplace/MarketplaceDetail'
+import { searchBoolean, searchString } from '@/lib/search-params'
 
-export const Route = createFileRoute('/project/$ref/integrations/$id/$pageId/')({
-  component: IntegrationPageIdRoute,
+const integrationDetailSearchSchema = z.object({
+  search: searchString(),
+  new: searchBoolean(),
+  edit: searchString(),
+  delete: searchString(),
+  page: searchString(),
+  resource: searchString(),
+  rpc: searchString(),
 })
 
-function IntegrationPageIdRoute() {
-  return <IntegrationPage dehydratedState={undefined} />
-}
+export const Route = createFileRoute('/project/$ref/integrations/$id/$pageId/')({
+  validateSearch: integrationDetailSearchSchema,
+  component: MarketplaceDetail,
+})

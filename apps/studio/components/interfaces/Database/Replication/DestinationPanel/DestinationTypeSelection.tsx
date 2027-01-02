@@ -1,4 +1,3 @@
-import { parseAsInteger, parseAsStringEnum, useQueryState } from 'nuqs'
 import {
   Select,
   SelectContent,
@@ -10,23 +9,26 @@ import {
 } from 'ui'
 import { FormItemLayout } from 'ui-patterns/form/FormItemLayout/FormItemLayout'
 
-import { DestinationIcon } from '../DestinationIcon'
+import { PipelineDestinationSelection } from '../CreatePipeline/PipelineDestinationSelection'
+import { DestinationLogo } from '../DestinationLogo'
 import { useDestinationInformation } from '../useDestinationInformation'
 import {
-  useIsETLBigQueryPrivateAlpha,
-  useIsETLClickHousePrivateAlpha,
-  useIsETLDucklakePrivateAlpha,
-  useIsETLIcebergPrivateAlpha,
-  useIsETLSnowflakePrivateAlpha,
-} from '../useIsETLPrivateAlpha'
+  useIsPipelinesBigQueryEnabled,
+  useIsPipelinesClickHouseEnabled,
+  useIsPipelinesDuckLakeEnabled,
+  useIsPipelinesSnowflakeEnabled,
+} from '../useIsPipelinesEnabled'
 import { DestinationType } from './DestinationPanel.types'
-import { ReadReplicasMovedCallout } from './ReadReplicasMovedCallout'
+import { usePipelineCreationPreview } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
+import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
+
+const { useQueryStates } = createQueryHooks()
 
 interface DestinationTypeOption {
   value: DestinationType
   label: string
   description: string
-  stage: 'Public Alpha' | 'Early Access' | 'Deprecated' | null
+  stage: 'Public Alpha' | null
   enabled: boolean
 }
 
@@ -35,35 +37,32 @@ interface DestinationTypeGroup {
   options: DestinationTypeOption[]
 }
 
-export const DestinationTypeSelection = () => {
-  const etlEnableBigQuery = useIsETLBigQueryPrivateAlpha()
-  const etlEnableIceberg = useIsETLIcebergPrivateAlpha()
-  const etlEnableDucklake = useIsETLDucklakePrivateAlpha()
-  const etlEnableSnowflake = useIsETLSnowflakePrivateAlpha()
-  const etlEnableClickHouse = useIsETLClickHousePrivateAlpha()
+interface DestinationTypeSelectionProps {
+  /** The cluster of the destination being edited. `undefined` means the default cluster. */
+  clusterId: string | undefined
+}
 
-  const [urlDestinationType, setDestinationType] = useQueryState(
+export const DestinationTypeSelection = ({ clusterId }: DestinationTypeSelectionProps) => {
+  const { isEnabled: isCreationPreviewEnabled } = usePipelineCreationPreview()
+  const isBigQueryEnabled = useIsPipelinesBigQueryEnabled()
+  const isDuckLakeEnabled = useIsPipelinesDuckLakeEnabled()
+  const isSnowflakeEnabled = useIsPipelinesSnowflakeEnabled()
+  const isClickHouseEnabled = useIsPipelinesClickHouseEnabled()
+
+  const [{ destinationType: type, edit: editId }, setDestination] = useQueryStates([
     'destinationType',
-    parseAsStringEnum<DestinationType>([
-      'BigQuery',
-      'Analytics Bucket',
-      'DuckLake',
-      'Snowflake',
-      'ClickHouse',
-    ]).withOptions({
-      history: 'push',
-      clearOnDefault: true,
-    })
-  )
-
-  const [edit] = useQueryState(
     'edit',
-    parseAsInteger.withOptions({ history: 'push', clearOnDefault: true })
-  )
+  ])
+  const urlDestinationType = type && type !== 'Read Replica' ? type : null
+  const edit = typeof editId === 'number' ? editId : null
+  const setDestinationType = (value: DestinationType) => {
+    void setDestination({ destinationType: value }, { history: 'push' })
+  }
   const editMode = edit !== null
 
-  const { type: existingDestinationType } = useDestinationInformation({ id: edit })
-  const destinationType = existingDestinationType ?? urlDestinationType
+  const { type: existingDestinationType } = useDestinationInformation({ id: edit, clusterId })
+  const destinationType =
+    existingDestinationType === 'Unknown' ? null : (existingDestinationType ?? urlDestinationType)
 
   const isOptionVisible = (value: DestinationType, hasAccess: boolean) =>
     editMode ? destinationType === value : hasAccess
@@ -75,48 +74,30 @@ export const DestinationTypeSelection = () => {
         {
           value: 'BigQuery',
           label: 'BigQuery',
-          description: "Replicate changes to Google Cloud's data warehouse for analytics and BI",
+          description: 'Replicate changes to BigQuery for analytics and BI',
           stage: 'Public Alpha',
-          enabled: isOptionVisible('BigQuery', etlEnableBigQuery),
+          enabled: isOptionVisible('BigQuery', isBigQueryEnabled),
         },
-      ],
-    },
-    {
-      label: 'Early Access',
-      options: [
         {
           value: 'DuckLake',
           label: 'DuckLake',
-          description: 'Replicate changes to a DuckLake catalog backed by S3-compatible storage',
-          stage: 'Early Access',
-          enabled: isOptionVisible('DuckLake', etlEnableDucklake),
+          description: 'Replicate changes to DuckLake for open lakehouse storage',
+          stage: 'Public Alpha',
+          enabled: isOptionVisible('DuckLake', isDuckLakeEnabled),
         },
         {
           value: 'Snowflake',
           label: 'Snowflake',
-          description:
-            'Replicate changes to Snowflake for warehouse analytics and downstream data workflows',
-          stage: 'Early Access',
-          enabled: isOptionVisible('Snowflake', etlEnableSnowflake),
+          description: 'Replicate changes to Snowflake for cloud data warehousing',
+          stage: 'Public Alpha',
+          enabled: isOptionVisible('Snowflake', isSnowflakeEnabled),
         },
         {
           value: 'ClickHouse',
           label: 'ClickHouse',
-          description: 'Stream changes to a ClickHouse cluster for fast columnar analytics',
-          stage: 'Early Access',
-          enabled: isOptionVisible('ClickHouse', etlEnableClickHouse),
-        },
-      ],
-    },
-    {
-      label: 'Deprecated',
-      options: [
-        {
-          value: 'Analytics Bucket',
-          label: 'Analytics Bucket',
-          description: 'Write Apache Iceberg tables to Supabase Storage for analytics workflows',
-          stage: 'Deprecated',
-          enabled: isOptionVisible('Analytics Bucket', etlEnableIceberg),
+          description: 'Replicate changes to ClickHouse for real-time analytics',
+          stage: 'Public Alpha',
+          enabled: isOptionVisible('ClickHouse', isClickHouseEnabled),
         },
       ],
     },
@@ -129,22 +110,33 @@ export const DestinationTypeSelection = () => {
 
   const selectedOption = options.find((option) => option.value === destinationType)
 
-  const STAGE_DESCRIPTIONS: Record<NonNullable<DestinationTypeOption['stage']>, string> = {
-    'Public Alpha': 'In public alpha and may change.',
-    'Early Access': 'In early access and may change.',
-    Deprecated: 'This destination type is deprecated.',
-  }
-
-  const stageDescription = selectedOption?.stage ? STAGE_DESCRIPTIONS[selectedOption.stage] : null
+  const stageDescription = selectedOption?.stage
+    ? `${selectedOption.value} support is in public alpha.`
+    : null
 
   const typeDescription =
     !editMode || stageDescription ? (
       <span>
-        {!editMode && 'Cannot be changed after creation.'}
-        {!editMode && stageDescription ? ' ' : null}
-        {stageDescription}
+        {[!editMode && 'Destination type cannot be changed after creation.', stageDescription]
+          .filter(Boolean)
+          .join(' ')}
       </span>
     ) : undefined
+
+  if (isCreationPreviewEnabled && !editMode) {
+    const availableDestinations = options.map(({ value }) => value)
+    return (
+      <div className="p-5">
+        <PipelineDestinationSelection
+          availableDestinations={availableDestinations}
+          value={destinationType ?? null}
+          onChange={(value) => setDestinationType(value)}
+          renderLogo={(type) => <DestinationLogo type={type} />}
+        />
+        <p className="mt-3 text-sm text-foreground-lighter">{typeDescription}</p>
+      </div>
+    )
+  }
 
   return (
     <>
@@ -157,17 +149,13 @@ export const DestinationTypeSelection = () => {
       >
         <Select
           disabled={editMode}
-          value={destinationType ?? undefined}
+          value={destinationType ?? ''}
           onValueChange={(value) => setDestinationType(value as DestinationType)}
         >
           <SelectTrigger className="h-auto py-2">
             {selectedOption ? (
               <div className="flex items-center gap-x-3 text-left">
-                <DestinationIcon
-                  type={selectedOption.value}
-                  size={20}
-                  className="shrink-0 text-foreground-light"
-                />
+                <DestinationLogo type={selectedOption.value} />
                 <span className="text-sm text-foreground">{selectedOption.label}</span>
               </div>
             ) : (
@@ -182,11 +170,7 @@ export const DestinationTypeSelection = () => {
                 {group.options.map((option) => (
                   <SelectItem key={option.value} value={option.value} className="py-2">
                     <div className="flex items-center gap-x-3">
-                      <DestinationIcon
-                        type={option.value}
-                        size={20}
-                        className="shrink-0 text-foreground-light"
-                      />
+                      <DestinationLogo type={option.value} />
                       <div className="flex flex-col gap-y-0.5">
                         <span className="text-foreground">{option.label}</span>
                         <span className="text-xs text-foreground-lighter">
@@ -201,7 +185,6 @@ export const DestinationTypeSelection = () => {
           </SelectContent>
         </Select>
       </FormItemLayout>
-      {!editMode && <ReadReplicasMovedCallout className="px-5 pb-5" />}
     </>
   )
 }

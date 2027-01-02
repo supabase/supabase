@@ -1,6 +1,6 @@
 ---
-title: 'Analytics Buckets Limits'
-subtitle: ''
+title: 'Analytics bucket limits'
+description: 'Look up the default limits for Supabase analytics buckets during the alpha, including buckets per project, namespaces per bucket, and tables per namespace.'
 ---
 
 <Admonition type="caution" title="This feature is in alpha">
@@ -9,10 +9,21 @@ Expect rapid changes, limited features, and possible breaking updates. [Share fe
 
 </Admonition>
 
-The following default limits are applied when this feature is in the alpha stage, they can be adjusted on a case-by-case basis:
+Look up how many analytics buckets, namespaces, and tables a project can have during the alpha, before you create more. Supabase can adjust these limits on a case-by-case basis.
 
-| **Category**                            | **Limit** |
-| --------------------------------------- | --------- |
-| Number of analytics buckets per project | 2         |
-| Number of namespaces per bucket         | 10        |
-| Number of tables per namespace          | 10        |
+## Default limits
+
+The following table lists the default limit for each category.
+
+| Category                                | Limit |
+| --------------------------------------- | ----- |
+| Number of analytics buckets per project | 2     |
+| Number of namespaces per bucket         | 10    |
+| Number of tables per namespace          | 10    |
+
+## Related resources
+
+To create and use analytics buckets within these limits, see the following pages:
+
+- [Create an analytics bucket](/docs/guides/storage/analytics/creating-analytics-buckets): create a bucket with the SDK or the Dashboard, then store Iceberg tables in it.
+- [Analytics buckets](/docs/guides/storage/analytics/introduction): how analytics buckets compare to Postgres tables, and when to use them.

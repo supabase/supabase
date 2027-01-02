@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useHydrated, useSearch } from '@tanstack/react-router'
 import { useMemo } from 'react'
 
 import { useEnabledIdentityProviders } from './useEnabledIdentityProviders'
@@ -31,11 +31,22 @@ export type InboundBranding = {
  * The focused provider must be enabled and visible in the current flow (`showOnSignIn` /
  * `showOnSignUp`), otherwise there'd be no button to offer and we fall back to the full-option
  * screen.
+ *
+ * Empty until hydration, since search params aren't in the prerendered HTML.
  */
 export function useInboundBranding(flow: 'sign-in' | 'sign-up' = 'sign-in'): InboundBranding {
   const enabledProviders = useEnabledIdentityProviders()
-
-  const { destination: destinationId, method: focusId } = useParams()
+  const isHydrated = useHydrated()
+  const rawDestination = useSearch({
+    strict: false,
+    select: (search) => search.destination,
+  })
+  const rawMethod = useSearch({
+    strict: false,
+    select: (search) => search.method,
+  })
+  const destinationId = isHydrated ? rawDestination : undefined
+  const focusId = isHydrated ? rawMethod : undefined
 
   const focusProvider = useMemo(
     () =>

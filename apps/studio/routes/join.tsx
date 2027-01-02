@@ -1,11 +1,27 @@
 import { createFileRoute } from '@tanstack/react-router'
+import { z } from 'zod'
 
-import JoinOrganizationPage from '@/pages/join'
+import { OrganizationInvite } from '@/components/interfaces/OrganizationInvite/OrganizationInvite'
+import { buildStudioPageTitle } from '@/lib/page-title'
+import { searchString } from '@/lib/search-params'
 
-export const Route = createFileRoute('/join')({
-  component: Join,
+const JoinSearchSchema = z.object({
+  slug: searchString(),
+  token: searchString(),
 })
 
-function Join() {
-  return <JoinOrganizationPage dehydratedState={undefined} />
+export const Route = createFileRoute('/join')({
+  validateSearch: JoinSearchSchema,
+  component: JoinOrganizationPage,
+})
+
+const PAGE_TITLE = buildStudioPageTitle({ section: 'Join Organization', brand: 'Supabase' })
+
+function JoinOrganizationPage() {
+  return (
+    <>
+      <title>{PAGE_TITLE}</title>
+      <OrganizationInvite />
+    </>
+  )
 }

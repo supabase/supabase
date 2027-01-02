@@ -2,6 +2,7 @@ import { UIEvent } from 'react'
 import { v4 as _uuidV4 } from 'uuid'
 
 import type { TablesData } from '../data/tables/tables-query'
+import { BASE_PATH } from './constants'
 
 export const uuidv4 = () => {
   return _uuidV4()
@@ -74,6 +75,16 @@ export const getURL = () => {
 }
 
 /**
+ * Adds the base path to `getURL()` when it's missing.
+ * `https://supabase.com` → `https://supabase.com/dashboard`
+ * `https://supabase.com/dashboard` → unchanged
+ */
+export const getBasePathURL = (basePath = BASE_PATH) => {
+  const url = getURL().replace(/\/$/, '')
+  return url.endsWith(basePath) ? url : `${url}${basePath}`
+}
+
+/**
  * Generates a random string using alpha characters
  */
 export const makeRandomString = (length: number) => {
@@ -97,34 +108,6 @@ export const pluckObjectFields = (model: any, fields: any[]) => {
     o[field] = model[field]
   })
   return o
-}
-
-/**
- * Returns undefined if the string isn't parse-able
- */
-export const tryParseInt = (str: string) => {
-  try {
-    const int = parseInt(str, 10)
-    return isNaN(int) ? undefined : int
-  } catch (error) {
-    return undefined
-  }
-}
-
-// Used as checker for memoized components
-export const propsAreEqual = (prevProps: any, nextProps: any) => {
-  try {
-    Object.keys(prevProps).forEach((key) => {
-      if (typeof prevProps[key] !== 'function') {
-        if (prevProps[key] !== nextProps[key]) {
-          throw new Error()
-        }
-      }
-    })
-    return true
-  } catch (e) {
-    return false
-  }
 }
 
 export const formatBytes = (
@@ -187,11 +170,6 @@ export const detectOS = () => {
   } else {
     return undefined
   }
-}
-
-export const getModKeyLabel = () => {
-  const os = detectOS()
-  return os === 'macos' ? '⌘' : 'Ctrl+'
 }
 
 /**
@@ -343,10 +321,15 @@ const formatSemver = (version: string) => {
   // e.g supabase-postgres-14.1.0.88
   // There's 4 segments instead so we can't use the semver package
   const segments = version.split('supabase-postgres-')
-  const semver = segments[segments.length - 1]
+  // e.g supabase-postgres-arm64-17.9.0.019 — any leading architecture token is dropped,
+  // since a version segment always starts with a digit
+  const semver = segments[segments.length - 1].replace(/^[a-z][a-z0-9_]*-/, '')
 
   // e.g supabase-postgres-14.1.0.99-vault-rc1
   const formattedSemver = semver.split('-')[0]
+
+  // Not a version (e.g. supabase-postgres-custom-123), so don't let it parse as a number
+  if (!/^\d+\.\d+/.test(formattedSemver)) return null
 
   return formattedSemver
 }
@@ -358,6 +341,7 @@ export const getSemanticVersion = (version: string) => {
   if (!version) return 0
 
   const formattedSemver = formatSemver(version)
+  if (!formattedSemver) return 0
   return Number(formattedSemver.split('.').join(''))
 }
 
@@ -365,6 +349,7 @@ export const getDatabaseMajorVersion = (version: string) => {
   if (!version) return 0
 
   const formattedSemver = formatSemver(version)
+  if (!formattedSemver) return 0
   return Number(formattedSemver.split('.')[0])
 }
 
@@ -436,7 +421,7 @@ export const createWrappedSymbol = (name: string, display: string): Symbol => {
 
 // Intentional for generic use; does not affect type safety since this branch is
 // unreachable.
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// oxlint-disable-next-line typescript/no-explicit-any
 export function neverGuard(_: never): any {}
 
 export function isObject(

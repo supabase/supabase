@@ -1,4 +1,4 @@
-import { proxy, snapshot, useSnapshot } from 'valtio'
+import { proxy, useSnapshot } from 'valtio'
 
 export const integrationInstallationState = proxy({
   loading: false as boolean,
@@ -6,8 +6,6 @@ export const integrationInstallationState = proxy({
     integrationInstallationState.loading = boolean
   },
 })
-
-export const getIntegrationInstallation = () => snapshot(integrationInstallationState)
 
 export const useIntegrationInstallationSnapshot = (options?: Parameters<typeof useSnapshot>[1]) =>
   useSnapshot(integrationInstallationState, options)

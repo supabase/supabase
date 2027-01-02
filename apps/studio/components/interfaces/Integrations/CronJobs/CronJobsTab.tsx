@@ -1,11 +1,14 @@
-import { useParams } from 'common'
-import { Loader2 } from 'lucide-react'
-import { useRouter } from 'next/router'
-import { parseAsBoolean, parseAsString, useQueryState } from 'nuqs'
+import { useNavigate } from '@tanstack/react-router'
+import { Loader2Icon } from 'lucide-react'
 import { MouseEvent, useEffect, useMemo, useRef, useState } from 'react'
+import type { DataGridHandle } from 'react-data-grid'
 import { toast } from 'sonner'
 import { LoadingLine } from 'ui'
+import { Admonition } from 'ui-patterns/Admonition'
+import { PageSection } from 'ui-patterns/PageSection'
 
+import { ConstrainedIntegrationTabScaffold } from '../ConstrainedIntegrationTabScaffold'
+import { useIntegrationDetail } from '../Landing/useIntegrationDetail'
 import { formatCronJobColumns } from './CronJobs.utils'
 import { CronJobRunDetailsOverflowNotice } from './CronJobsTab.CleanupNotice'
 import { CronJobsTabDataGrid } from './CronJobsTab.DataGrid'
@@ -14,6 +17,8 @@ import { useCronJobsData } from './CronJobsTab.useCronJobsData'
 import { DeleteCronJob } from './DeleteCronJob'
 import { CreateCronJobSheet } from '@/components/interfaces/Integrations/CronJobs/CreateCronJobSheet/CreateCronJobSheet'
 import { CronJob } from '@/data/database-cron-jobs/database-cron-jobs-infinite-query'
+import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useInfiniteScroll } from '@/hooks/misc/useInfiniteScroll'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { cleanPointerEventsNoneOnBody } from '@/lib/helpers'
@@ -23,67 +28,75 @@ import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 import { useShortcut } from '@/state/shortcuts/useShortcut'
 
 const EMPTY_CRON_JOB = { jobname: '', schedule: '', active: true, command: '' }
+const { useQueryStates } = createQueryHooks('/project/$ref/integrations/$id/$pageId/')
 
 export const CronjobsTab = () => {
-  const router = useRouter()
-  const { ref } = useParams()
+  const navigate = useNavigate()
+  const ref = useProjectRef()
   const { data: project } = useSelectedProjectQuery()
   const track = useTrack()
 
-  const [searchQuery, setSearchQuery] = useQueryState('search', parseAsString.withDefault(''))
+  const { isInstalled } = useIntegrationDetail()
+
+  const [
+    {
+      search: searchQuery = '',
+      new: createCronJobSheetShown = false,
+      edit: cronJobIdForEditing = null,
+    },
+    setJobQuery,
+  ] = useQueryStates(['search', 'new', 'edit', 'delete'])
 
   const [search, setSearch] = useState(searchQuery)
 
   const handleSearchSubmit = () => {
     const trimmed = search.trim()
-    setSearchQuery(trimmed.length > 0 ? trimmed : null)
+    void setJobQuery({ search: trimmed.length > 0 ? trimmed : undefined })
   }
   const handleClearSearch = () => {
     setSearch('')
-    setSearchQuery(null)
+    void setJobQuery({ search: undefined })
   }
 
   const { grid, count } = useCronJobsData({
     projectRef: project?.ref,
     connectionString: project?.connectionString,
     searchQuery,
+    enabled: isInstalled,
   })
 
-  const [createCronJobSheetShown, setCreateCronJobSheetShown] = useQueryState(
-    'new',
-    parseAsBoolean.withDefault(false).withOptions({ clearOnDefault: true })
-  )
-
-  const [cronJobIdForEditing, setCronJobForEditing] = useQueryState('edit', parseAsString)
   const cronJobForEditing = grid.rows.find((j) => j.jobid.toString() === cronJobIdForEditing)
-
-  const [, setCronJobForDeletion] = useQueryState('delete', parseAsString)
 
   const columns = useMemo(
     () =>
       formatCronJobColumns({
         onSelectEdit: (job: CronJob) => {
           track('cron_job_update_clicked')
-          setCronJobForEditing(job.jobid.toString())
+          void setJobQuery({ edit: job.jobid.toString() })
         },
         onSelectDelete: (job: CronJob) => {
           track('cron_job_delete_clicked')
-          setCronJobForDeletion(job.jobid.toString())
+          void setJobQuery({ delete: job.jobid.toString() })
         },
       }),
-    [track, setCronJobForEditing, setCronJobForDeletion]
+    [track, setJobQuery]
   )
 
+  const gridRef = useRef<DataGridHandle>(null)
   const handleScroll = useInfiniteScroll({
     isLoading: grid.isLoading,
     isFetchingNextPage: grid.isFetchingNextPage,
+    isRefetching: grid.isRefetching,
+    isError: !!grid.error,
     hasNextPage: grid.hasNextPage,
     fetchNextPage: grid.fetchNextPage,
+    containerRef: gridRef,
+    rowCount: grid.rows.length,
   })
 
   const onOpenCreateJobSheet = () => {
     track('cron_job_create_clicked')
-    setCreateCronJobSheetShown(true)
+    void setJobQuery({ new: true })
   }
 
   const searchInputRef = useRef<HTMLInputElement>(null)
@@ -108,21 +121,32 @@ export const CronjobsTab = () => {
 
     track('cron_job_history_clicked')
 
-    createNavigationHandler(url, router)(event)
+    createNavigationHandler(url, navigate)(event)
   }
 
   const onClose = () => {
-    setCronJobForEditing(null)
-    setCreateCronJobSheetShown(false)
+    void setJobQuery({ edit: undefined, new: undefined })
     cleanPointerEventsNoneOnBody(500)
   }
 
   useEffect(() => {
     if (grid.isSuccess && !!cronJobIdForEditing && !cronJobForEditing) {
       toast('Cron job not found')
-      setCronJobForEditing(null)
+      void setJobQuery({ edit: undefined })
     }
-  }, [cronJobForEditing, cronJobIdForEditing, grid.isSuccess, setCronJobForEditing])
+  }, [cronJobForEditing, cronJobIdForEditing, grid.isSuccess, setJobQuery])
+
+  if (!isInstalled) {
+    return (
+      <div className="mx-auto w-full max-w-6xl px-6 xl:px-10">
+        <ConstrainedIntegrationTabScaffold>
+          <PageSection className="py-0">
+            <Admonition type="default" description="Cron is not installed." />
+          </PageSection>
+        </ConstrainedIntegrationTabScaffold>
+      </div>
+    )
+  }
 
   return (
     <>
@@ -146,6 +170,7 @@ export const CronjobsTab = () => {
             />
           )}
           <CronJobsTabDataGrid
+            gridRef={gridRef}
             columns={columns}
             rows={grid.rows}
             isLoading={grid.isLoading}
@@ -182,7 +207,7 @@ const CronJobsFooter = ({ count }: CronJobsFooterProps) => (
   <div className="flex justify-between min-h-9 h-9 overflow-hidden items-center px-6 w-full border-t text-xs text-foreground-light">
     {count.isLoading ? (
       <span className="flex items-center gap-2">
-        <Loader2 size={14} className="animate-spin" /> Loading...
+        <Loader2Icon size={14} className="animate-spin" /> Loading...
       </span>
     ) : (
       `Total: ${count.value ?? 0} jobs${count.isEstimate ? ' (estimate)' : ''}`

@@ -1,5 +1,3 @@
-'use client'
-
 import type { SidebarSection } from './AccountLayout.types'
 import { getActiveKey, toSubMenuSections } from './AccountLayout.utils'
 import { SubMenu } from '@/components/ui/ProductMenu/SubMenu'

@@ -1,8 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { literal, safeSql } from '@supabase/pg-meta'
-import { PermissionAction } from '@supabase/shared-types/out/constants'
-import { Plus, Trash2 } from 'lucide-react'
-import { parseAsBoolean, useQueryState } from 'nuqs'
+import { PlusIcon, Trash2Icon } from 'lucide-react'
 import { useEffect } from 'react'
 import { SubmitHandler, useFieldArray, useForm } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -27,16 +25,19 @@ import { Admonition } from 'ui-patterns/Admonition'
 import { FormItemLayout } from 'ui-patterns/form/FormItemLayout/FormItemLayout'
 import z from 'zod'
 
-import { inverseValidBucketNameRegex } from '../CreateBucketModal.utils'
+import { inverseValidBucketNameRegex } from '../Storage.utils'
 import { useS3VectorsWrapperInstance } from './useS3VectorsWrapperInstance'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { DocsButton } from '@/components/ui/DocsButton'
 import { useFDWImportForeignSchemaMutation } from '@/data/fdw/fdw-import-foreign-schema-mutation'
 import { useVectorBucketIndexCreateMutation } from '@/data/storage/vector-bucket-index-create-mutation'
-import { useAsyncCheckPermissions } from '@/hooks/misc/useCheckPermissions'
+import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
+import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useDeploymentMode } from '@/hooks/misc/useDeploymentMode'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { DOCS_URL } from '@/lib/constants'
+
+const { useQueryState } = createQueryHooks('/project/$ref/storage/vectors/buckets/$bucketId')
 
 const isStagingLocal = process.env.NEXT_PUBLIC_ENVIRONMENT !== 'prod'
 
@@ -107,11 +108,13 @@ export const CreateVectorTableSheet = ({ bucketName }: CreateVectorTableSheetPro
   const { data: project } = useSelectedProjectQuery()
   const { isCli } = useDeploymentMode()
 
-  const [visible, setVisible] = useQueryState(
-    'newTable',
-    parseAsBoolean.withDefault(false).withOptions({ history: 'push', clearOnDefault: true })
+  const [visible = false, setTableVisible] = useQueryState('newTable', { history: 'push' })
+  const setVisible = (nextVisible: boolean) => {
+    void setTableVisible(nextVisible || undefined)
+  }
+  const { can: canCreateBuckets } = useAsyncCheckPermissionsV2(
+    FGA_PERMISSIONS.PROJECT.STORAGE_WRITE
   )
-  const { can: canCreateBuckets } = useAsyncCheckPermissions(PermissionAction.STORAGE_WRITE, '*')
 
   const { data: wrapperInstance } = useS3VectorsWrapperInstance({ bucketId: bucketName })
   const schema = (wrapperInstance?.server_options ?? [])
@@ -202,7 +205,7 @@ export const CreateVectorTableSheet = ({ bucketName }: CreateVectorTableSheetPro
           size="tiny"
           variant="primary"
           className="w-fit"
-          icon={<Plus size={14} />}
+          icon={<PlusIcon size={14} />}
           disabled={!canCreateBuckets}
           onClick={() => setVisible(true)}
           tooltip={{
@@ -376,14 +379,14 @@ export const CreateVectorTableSheet = ({ bucketName }: CreateVectorTableSheetPro
                       variant="text"
                       className="w-[34px] h-[34px]" // Match the height of the input
                       size="tiny"
-                      icon={<Trash2 size={12} />}
+                      icon={<Trash2Icon size={12} />}
                       onClick={() => remove(index)}
                     />
                   </div>
                 ))}
               </div>
               <div className="flex items-center justify-center rounded-sm border border-strong border-dashed py-3">
-                <Button variant="default" size="tiny" onClick={() => append({ value: '' })}>
+                <Button size="tiny" onClick={() => append({ value: '' })}>
                   Add metadata key
                 </Button>
               </div>
@@ -392,10 +395,11 @@ export const CreateVectorTableSheet = ({ bucketName }: CreateVectorTableSheetPro
         </Form>
 
         <SheetFooter>
-          <Button variant="default" disabled={isCreating} onClick={() => setVisible(false)}>
+          <Button disabled={isCreating} onClick={() => setVisible(false)}>
             Cancel
           </Button>
           <Button
+            variant="primary"
             form={formId}
             type="submit"
             loading={isCreating}

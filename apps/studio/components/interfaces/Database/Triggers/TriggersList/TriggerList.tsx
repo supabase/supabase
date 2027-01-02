@@ -1,9 +1,15 @@
-import { PermissionAction } from '@supabase/shared-types/out/constants'
-import { useParams } from 'common'
+import { useQuery } from '@tanstack/react-query'
+import { getRouteApi, Link } from '@tanstack/react-router'
 import { includes, sortBy } from 'lodash'
-import { Check, Copy, Edit, Edit2, MoreVertical, Trash, X } from 'lucide-react'
-import Link from 'next/link'
-import { parseAsJson, parseAsString, useQueryState } from 'nuqs'
+import {
+  CheckIcon,
+  CopyIcon,
+  Edit2Icon,
+  EditIcon,
+  MoreVerticalIcon,
+  TrashIcon,
+  XIcon,
+} from 'lucide-react'
 import {
   Badge,
   Button,
@@ -24,14 +30,17 @@ import {
   getDatabaseFunctionsHref,
   type PostgresTrigger,
 } from './TriggerList.utils'
-import { selectFilterSchema } from '@/components/interfaces/Reports/v2/ReportsSelectFilter'
 import { SIDEBAR_KEYS } from '@/components/layouts/ProjectLayout/LayoutSidebar/LayoutSidebarProvider'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
-import { useDatabaseTriggersQuery } from '@/data/database-triggers/database-triggers-query'
-import { useAsyncCheckPermissions } from '@/hooks/misc/useCheckPermissions'
+import { DynamicLink } from '@/components/ui/DynamicLink'
+import { TableRowNoResults } from '@/components/ui/TableRowNoResults'
+import { databaseTriggersQueryOptions } from '@/data/database-triggers/database-triggers-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useQuerySchemaState } from '@/hooks/misc/useSchemaQueryState'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { useIsProtectedSchema } from '@/hooks/useProtectedSchemas'
+import { useGrant } from '@/lib/grants'
+import { EMPTY_ARR } from '@/lib/void'
 import { useAiAssistantStateSnapshot } from '@/state/ai-assistant-state'
 import { useSidebarManagerSnapshot } from '@/state/sidebar-manager-state'
 
@@ -41,29 +50,37 @@ interface TriggerListProps {
   deleteTrigger: (trigger: PostgresTrigger) => void
 }
 
+const triggersRoute = getRouteApi('/project/$ref/database/triggers/data')
+
 export const TriggerList = ({ editTrigger, duplicateTrigger, deleteTrigger }: TriggerListProps) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const { data: project } = useSelectedProjectQuery()
   const aiSnap = useAiAssistantStateSnapshot()
   const { openSidebar } = useSidebarManagerSnapshot()
 
-  const { can: canUpdateTriggers } = useAsyncCheckPermissions(
-    PermissionAction.TENANT_SQL_ADMIN_WRITE,
-    'triggers'
+  const readGrant = useGrant(
+    'POST /platform/pg-meta/{ref}/query',
+    { projectRef: project?.ref },
+    { variant: 'read' }
   )
+  const writeGrant = useGrant(
+    'POST /platform/pg-meta/{ref}/query',
+    { projectRef: project?.ref },
+    { variant: 'write' }
+  )
+  const canUpdateTriggers = writeGrant.status === 'granted'
 
   const { selectedSchema: schema } = useQuerySchemaState()
   const { isSchemaLocked: isLocked } = useIsProtectedSchema({ schema })
-  const [filterString] = useQueryState('search', parseAsString.withDefault(''))
-  const [tablesFilter] = useQueryState(
-    'tables',
-    parseAsJson(selectFilterSchema.parse).withDefault([])
-  )
+  const { search: filterString = '', tables: tablesFilter = EMPTY_ARR } = triggersRoute.useSearch()
 
-  const { data: triggers } = useDatabaseTriggersQuery({
-    projectRef: project?.ref,
-    connectionString: project?.connectionString,
-  })
+  const { data: triggers } = useQuery(
+    databaseTriggersQueryOptions({
+      projectRef: project?.ref,
+      connectionString: project?.connectionString,
+      grant: readGrant.grant,
+    })
+  )
   const filteredTriggers = (triggers ?? []).filter((x) => {
     const search = filterString?.toLowerCase()
     const matchesSearch =
@@ -92,16 +109,7 @@ export const TriggerList = ({ editTrigger, duplicateTrigger, deleteTrigger }: Tr
   }
 
   if (_triggers.length === 0 && filterString.length > 0) {
-    return (
-      <TableRow key={schema}>
-        <TableCell colSpan={7}>
-          <p className="text-sm text-foreground">No results found</p>
-          <p className="text-sm text-foreground-light">
-            Your search for "{filterString}" did not return any results
-          </p>
-        </TableCell>
-      </TableRow>
-    )
+    return <TableRowNoResults key={schema} colSpan={7} search={filterString} />
   }
 
   return (
@@ -114,7 +122,7 @@ export const TriggerList = ({ editTrigger, duplicateTrigger, deleteTrigger }: Tr
               disabled={isLocked || !canUpdateTriggers}
               onClick={() => editTrigger(x)}
               title={x.name}
-              className="text-link-table-cell text-left text-sm disabled:opacity-90 disabled:no-underline min-w-0 p-0 hover:bg-transparent font-medium max-w-48 title"
+              className="text-link-table-cell text-left text-sm disabled:opacity-90 disabled:no-underline min-w-0 p-0 hover:bg-transparent font-medium max-w-48"
             >
               {x.name}
             </Button>
@@ -123,7 +131,8 @@ export const TriggerList = ({ editTrigger, duplicateTrigger, deleteTrigger }: Tr
           <TableCell className="break-all">
             {x.table_id ? (
               <Link
-                href={`/project/${projectRef}/editor/${x.table_id}`}
+                to="/project/$ref/editor/$id"
+                params={{ ref: projectRef, id: String(x.table_id) }}
                 className="text-link-table-cell block max-w-40 text-foreground-light"
               >
                 {x.table}
@@ -137,12 +146,12 @@ export const TriggerList = ({ editTrigger, duplicateTrigger, deleteTrigger }: Tr
 
           <TableCell className="space-x-2">
             {x.function_name ? (
-              <Link
+              <DynamicLink
                 href={getDatabaseFunctionsHref(projectRef, x.function_schema, x.function_name)}
                 className="text-link-table-cell block max-w-40 text-foreground-light"
               >
                 {x.function_name}
-              </Link>
+              </DynamicLink>
             ) : (
               <p className="truncate text-foreground-light">-</p>
             )}
@@ -165,9 +174,9 @@ export const TriggerList = ({ editTrigger, duplicateTrigger, deleteTrigger }: Tr
           <TableCell>
             <div className="flex items-center justify-center">
               {x.enabled_mode !== 'DISABLED' ? (
-                <Check strokeWidth={2} className="text-brand" />
+                <CheckIcon strokeWidth={2} className="text-primary" />
               ) : (
-                <X strokeWidth={2} />
+                <XIcon strokeWidth={2} />
               )}
             </div>
           </TableCell>
@@ -182,26 +191,20 @@ export const TriggerList = ({ editTrigger, duplicateTrigger, deleteTrigger }: Tr
                         <DropdownMenuTrigger asChild>
                           <Button
                             aria-label={`${x.function_name} actions`}
-                            variant="default"
                             className="px-1"
-                            icon={<MoreVertical />}
+                            icon={<MoreVerticalIcon />}
                           />
                         </DropdownMenuTrigger>
                       </TooltipTrigger>
                       <TooltipContent side="bottom">More options</TooltipContent>
                     </Tooltip>
                     <DropdownMenuContent side="bottom" align="end" className="w-52">
-                      <DropdownMenuItem
-                        className="space-x-2"
-                        onClick={() => {
-                          editTrigger(x)
-                        }}
-                      >
-                        <Edit2 size={14} />
+                      <DropdownMenuItem className="gap-x-2" onClick={() => editTrigger(x)}>
+                        <Edit2Icon size={14} />
                         <p>Edit trigger</p>
                       </DropdownMenuItem>
                       <DropdownMenuItem
-                        className="space-x-2"
+                        className="gap-x-2"
                         onClick={() => {
                           const sql = generateTriggerCreateSQL(x)
                           openSidebar(SIDEBAR_KEYS.AI_ASSISTANT)
@@ -231,16 +234,16 @@ export const TriggerList = ({ editTrigger, duplicateTrigger, deleteTrigger }: Tr
                           })
                         }}
                       >
-                        <Edit size={14} />
+                        <EditIcon size={14} />
                         <p>Edit with Assistant</p>
                       </DropdownMenuItem>
-                      <DropdownMenuItem className="space-x-2" onClick={() => duplicateTrigger(x)}>
-                        <Copy size={14} />
+                      <DropdownMenuItem className="gap-x-2" onClick={() => duplicateTrigger(x)}>
+                        <CopyIcon size={14} />
                         <p>Duplicate trigger</p>
                       </DropdownMenuItem>
                       <DropdownMenuSeparator />
-                      <DropdownMenuItem className="space-x-2" onClick={() => deleteTrigger(x)}>
-                        <Trash stroke="red" size={14} />
+                      <DropdownMenuItem className="gap-x-2" onClick={() => deleteTrigger(x)}>
+                        <TrashIcon size={14} />
                         <p>Delete trigger</p>
                       </DropdownMenuItem>
                     </DropdownMenuContent>
@@ -248,9 +251,8 @@ export const TriggerList = ({ editTrigger, duplicateTrigger, deleteTrigger }: Tr
                 ) : (
                   <ButtonTooltip
                     disabled
-                    variant="default"
                     className="px-1"
-                    icon={<MoreVertical />}
+                    icon={<MoreVerticalIcon />}
                     tooltip={{
                       content: {
                         side: 'bottom',

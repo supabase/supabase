@@ -1,7 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { PermissionAction } from '@supabase/shared-types/out/constants'
-import { useParams } from 'common'
-import { parseAsString, useQueryState } from 'nuqs'
+import { useParams, useSearch } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 import { SubmitHandler, useForm } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -53,7 +51,7 @@ import { getDatabaseCronJob } from '@/data/database-cron-jobs/database-cron-job-
 import { useDatabaseCronJobCreateMutation } from '@/data/database-cron-jobs/database-cron-jobs-create-mutation'
 import { CronJob } from '@/data/database-cron-jobs/database-cron-jobs-infinite-query'
 import { useDatabaseExtensionsQuery } from '@/data/database-extensions/database-extensions-query'
-import { useAsyncCheckPermissions } from '@/hooks/misc/useCheckPermissions'
+import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { useConfirmOnClose } from '@/hooks/ui/useConfirmOnClose'
 import { isGreaterThanOrEqual } from '@/lib/semver'
@@ -93,10 +91,13 @@ const buildCommand = (values: CronJobType) => {
 }
 
 export const CreateCronJobSheet = ({ open, selectedCronJob, onClose }: CreateCronJobSheetProps) => {
-  const { childId } = useParams()
+  const childId = useParams({ strict: false, select: (p) => p?.childId })
   const { data: project } = useSelectedProjectQuery()
   const track = useTrack()
-  const [searchQuery] = useQueryState('search', parseAsString.withDefault(''))
+  const searchQuery = useSearch({
+    strict: false,
+    select: (s) => (typeof s.search === 'string' ? s.search : ''),
+  })
   const [isLoadingGetCronJob, setIsLoadingGetCronJob] = useState(false)
 
   const jobId = Number(childId)
@@ -118,9 +119,8 @@ export const CreateCronJobSheet = ({ open, selectedCronJob, onClose }: CreateCro
   const { mutate: upsertCronJob, isPending: isUpserting } = useDatabaseCronJobCreateMutation()
   const isLoading = isLoadingGetCronJob || isUpserting
 
-  const { can: canToggleExtensions } = useAsyncCheckPermissions(
-    PermissionAction.TENANT_SQL_ADMIN_WRITE,
-    'extensions'
+  const { can: canToggleExtensions } = useAsyncCheckPermissionsV2(
+    FGA_PERMISSIONS.PROJECT.DATABASE_WRITE
   )
 
   const cronJobValues = parseCronJobCommand(
@@ -259,17 +259,19 @@ export const CreateCronJobSheet = ({ open, selectedCronJob, onClose }: CreateCro
       endpoint,
       snippet: '',
     })
-    if (command) {
-      form.setValue('values.snippet', command)
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    if (!command) return
+
+    // Keep the stored command until a field changes
+    const isStoredCommand = isEditing && command === buildCommand(cronJobValues)
+    form.setValue('values.snippet', isStoredCommand ? cronJobValues.snippet : command)
+    // oxlint-disable-next-line react/exhaustive-deps
   }, [
     cronType,
     edgeFunctionName,
     endpoint,
     method,
     // for some reason, the httpHeaders are not memoized and cause the useEffect to trigger even when the value is the same
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
     JSON.stringify(httpHeaders),
     httpBody,
     timeoutMs,
@@ -280,7 +282,7 @@ export const CreateCronJobSheet = ({ open, selectedCronJob, onClose }: CreateCro
 
   useEffect(() => {
     if (open && !!pgCronExtension) form.reset(defaultValues)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
   }, [open])
 
   return (
@@ -394,8 +396,8 @@ export const CreateCronJobSheet = ({ open, selectedCronJob, onClose }: CreateCro
                         // @ts-ignore
                         title={
                           <span>
-                            Enable <code className="text-code-inline w-min">pg_net</code> for HTTP
-                            requests or Edge Functions
+                            Enable <code className="w-min">pg_net</code> for HTTP requests or Edge
+                            Functions
                           </span>
                         }
                         description={
@@ -405,7 +407,6 @@ export const CreateCronJobSheet = ({ open, selectedCronJob, onClose }: CreateCro
                               within your cron jobs
                             </span>
                             <ButtonTooltip
-                              variant="default"
                               className="w-min"
                               disabled={!canToggleExtensions}
                               onClick={() => setShowEnableExtensionModal(true)}
@@ -450,13 +451,7 @@ export const CreateCronJobSheet = ({ open, selectedCronJob, onClose }: CreateCro
               </Form>
             </div>
             <SheetFooter>
-              <Button
-                size="tiny"
-                variant="default"
-                type="button"
-                onClick={confirmOnClose}
-                disabled={isLoading}
-              >
+              <Button size="tiny" type="button" onClick={confirmOnClose} disabled={isLoading}>
                 Cancel
               </Button>
               <Button

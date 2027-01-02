@@ -1,0 +1,7 @@
+.curved-scroll-area[data-scrolled] [data-slot='scroll-area-content'] {
+  filter: var(--curved-scroll-filter);
+}
+
+.curved-scroll-area-neutral {
+  flood-color: rgb(128 128 128);
+}

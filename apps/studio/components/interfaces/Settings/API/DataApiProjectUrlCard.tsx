@@ -1,6 +1,4 @@
-import { useParams } from 'common'
-import { AlertCircle } from 'lucide-react'
-import { parseAsString, useQueryState } from 'nuqs'
+import { AlertCircleIcon } from 'lucide-react'
 import { useEffect, useEffectEvent } from 'react'
 import { Alert, AlertTitle } from 'ui'
 import { Input } from 'ui-patterns/DataInputs/Input'
@@ -20,15 +18,18 @@ import { DatabaseSelector } from '@/components/ui/DatabaseSelector'
 import { useProjectApiUrl } from '@/data/config/project-endpoint-query'
 import { useLoadBalancersQuery } from '@/data/read-replicas/load-balancers-query'
 import { useReadReplicasQuery } from '@/data/read-replicas/replicas-query'
+import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { useDatabaseSelectorStateSnapshot } from '@/state/database-selector'
 
+const { useQueryState } = createQueryHooks('/project/$ref')
+
 export const DataApiProjectUrlCard = () => {
   const { isPending: isLoading } = useSelectedProjectQuery()
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const state = useDatabaseSelectorStateSnapshot()
-
-  const [querySource, setQuerySource] = useQueryState('source', parseAsString)
+  const [querySource = null, setQuerySource] = useQueryState('source')
 
   const { data: resolvedEndpoint } = useProjectApiUrl({ projectRef })
   const {
@@ -80,7 +81,7 @@ export const DataApiProjectUrlCard = () => {
                 : []
             }
             onSelectId={() => {
-              setQuerySource(null)
+              void setQuerySource(null)
             }}
           />
         </PageSectionAside>
@@ -93,7 +94,7 @@ export const DataApiProjectUrlCard = () => {
           </div>
         ) : isError ? (
           <Alert variant="destructive">
-            <AlertCircle size={16} />
+            <AlertCircleIcon size={16} />
             <AlertTitle>Failed to retrieve project URL</AlertTitle>
           </Alert>
         ) : (

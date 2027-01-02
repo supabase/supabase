@@ -1,5 +1,4 @@
-import { useParams } from 'common'
-import { useRouter } from 'next/router'
+import { useNavigate, useSearch } from '@tanstack/react-router'
 import { useEffect } from 'react'
 import { toast } from 'sonner'
 
@@ -12,6 +11,8 @@ import { DocViewError } from '@/components/interfaces/Integrations/DataApi/DocVi
 import { DocViewLoading } from '@/components/interfaces/Integrations/DataApi/DocViewLoading'
 import { useProjectSettingsV2Query } from '@/data/config/project-settings-v2-query'
 import { useProjectJsonSchemaQuery } from '@/data/docs/project-json-schema-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
+import { navigateToUrl } from '@/lib/navigation'
 
 interface DocViewProps {
   selectedLang: 'js' | 'bash'
@@ -19,8 +20,17 @@ interface DocViewProps {
 }
 
 export const DocView = ({ selectedLang, selectedApiKey }: DocViewProps) => {
-  const router = useRouter()
-  const { ref: projectRef, page, resource, rpc } = useParams()
+  const navigate = useNavigate()
+  const projectRef = useProjectRef()
+  const { page, resource, rpc } = useSearch({
+    strict: false,
+    select: (s) => ({
+      page: typeof s.page === 'string' ? s.page : undefined,
+      resource: typeof s.resource === 'string' ? s.resource : undefined,
+      rpc: typeof s.rpc === 'string' ? s.rpc : undefined,
+    }),
+    structuralSharing: true,
+  })
 
   const { data: settings, error: settingsError } = useProjectSettingsV2Query({ projectRef })
   const {
@@ -43,7 +53,9 @@ export const DocView = ({ selectedLang, selectedApiKey }: DocViewProps) => {
     if (!isSchemaReady || !projectRef) return
     if (resourceMissing || rpcMissing) {
       toast.error(`${resourceMissing ? 'table/view' : 'function'} could not be found`)
-      router.replace(`/project/${projectRef}/integrations/data_api/docs`)
+      navigateToUrl(navigate, `/project/${projectRef}/integrations/data_api/docs`, {
+        replace: true,
+      })
     }
   }, [
     isLoading,
@@ -53,7 +65,7 @@ export const DocView = ({ selectedLang, selectedApiKey }: DocViewProps) => {
     projectRef,
     resourceMissing,
     rpcMissing,
-    router,
+    navigate,
   ])
 
   if (settingsError || jsonSchemaError) {

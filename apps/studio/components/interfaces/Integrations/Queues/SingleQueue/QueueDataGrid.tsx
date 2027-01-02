@@ -1,6 +1,5 @@
 import dayjs from 'dayjs'
-import { TextSearch } from 'lucide-react'
-import { parseAsInteger, useQueryState } from 'nuqs'
+import { TextSearchIcon } from 'lucide-react'
 import { UIEvent, useMemo, useRef } from 'react'
 import DataGrid, { Column, DataGridHandle, Row } from 'react-data-grid'
 import { Badge, Button, cn, ResizableHandle, ResizablePanel, ResizablePanelGroup } from 'ui'
@@ -9,10 +8,11 @@ import { GenericSkeletonLoader } from 'ui-patterns/ShimmeringLoader'
 import { DATE_FORMAT, MessageDetailsPanel } from './MessageDetailsPanel'
 import { AlertError } from '@/components/ui/AlertError'
 import { PostgresQueueMessage } from '@/data/database-queues/database-queue-messages-infinite-query'
-import type { ResponseError } from '@/types'
+import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
+import type { StudioError } from '@/lib/errors/studio-errors'
 
 interface QueueDataGridProps {
-  error?: ResponseError | null
+  error?: StudioError | null
   isLoading: boolean
   messages: PostgresQueueMessage[]
   showMessageModal: () => void
@@ -129,6 +129,8 @@ const columns = messagesCols.map((col) => {
   return result
 })
 
+const { useQueryState } = createQueryHooks('/project/$ref/integrations/$id/$pageId/$childId/')
+
 export const QueueMessagesDataGrid = ({
   error,
   isLoading,
@@ -137,8 +139,7 @@ export const QueueMessagesDataGrid = ({
   fetchNextPage,
 }: QueueDataGridProps) => {
   const gridRef = useRef<DataGridHandle>(null)
-
-  const [selectedMessageId, setSelectedMessageId] = useQueryState('messageId', parseAsInteger)
+  const [selectedMessageId = null, setSelectedMessageId] = useQueryState('messageId')
 
   const handleScroll = (event: UIEvent<HTMLDivElement>) => {
     if (isLoading || !isAtBottom(event)) return
@@ -192,13 +193,13 @@ export const QueueMessagesDataGrid = ({
             </div>
           ) : (
             <div className="absolute top-28 px-6 flex flex-col items-center justify-center w-full gap-y-2">
-              <TextSearch className="text-foreground-muted" strokeWidth={1} />
+              <TextSearchIcon className="text-foreground-muted" strokeWidth={1} />
               <div className="text-center">
                 <p className="text-foreground">No messages found</p>
                 <p className="text-foreground-light">
                   The selected queue doesn't have any messages.
                 </p>
-                <Button className="mt-2" onClick={() => showMessageModal()}>
+                <Button variant="primary" className="mt-2" onClick={() => showMessageModal()}>
                   Add message
                 </Button>
               </div>

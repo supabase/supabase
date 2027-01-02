@@ -1,11 +1,12 @@
 import Editor, { EditorProps, Monaco, OnChange, OnMount, useMonaco } from '@monaco-editor/react'
 import { merge, noop } from 'lodash'
-import { Loader2 } from 'lucide-react'
+import { Loader2Icon } from 'lucide-react'
 import type { editor } from 'monaco-editor'
 import { RefObject, useEffect, useRef, useState } from 'react'
 import { cn } from 'ui'
 import { useSetCommandMenuOpen } from 'ui-patterns/CommandMenu'
 
+import { useSupabaseMonacoTheme } from './CodeEditor.theme'
 import {
   alignEditor,
   BASE_MONACO_EDITOR_OPTIONS,
@@ -88,6 +89,7 @@ export const CodeEditor = ({
   onMount: onMountProps,
 }: CodeEditorProps) => {
   const monaco = useMonaco()
+  const beforeMount = useSupabaseMonacoTheme()
   const { data: project } = useSelectedProjectQuery()
 
   const hasValue = useRef<editor.IContextKey<boolean>>(null)
@@ -247,7 +249,7 @@ export const CodeEditor = ({
       })
       return () => formatProvider.dispose()
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
   }, [monaco, project, formatDocument.enabled])
 
   return (
@@ -255,18 +257,19 @@ export const CodeEditor = ({
       <Editor
         path={id}
         theme="supabase"
+        beforeMount={beforeMount}
         // `h-full` keeps this wrapper filling its container even if a global `.monaco-editor`
         // rule flips it to `position: absolute` (which happens after visiting GraphiQL, since it
         // injects a second copy of Monaco's CSS onto the shared instance). Without an explicit
         // height, an absolutely-positioned wrapper collapses to 0 and Monaco lays out at ~5px.
         // Order matters: `h-full` is a default, so a caller-supplied height in `className`
-        // (e.g. `h-96`) wins via tailwind-merge instead of being clobbered.
+        // (e.g. `h-96`) wins via `cn` class merging instead of being clobbered.
         className={cn('monaco-editor', 'h-full', className)}
         wrapperProps={{ className: wrapperClassName }}
         value={value ?? undefined}
         language={language}
         defaultValue={defaultValue ?? undefined}
-        loading={loading || <Loader2 className="animate-spin" strokeWidth={2} size={20} />}
+        loading={loading || <Loader2Icon className="animate-spin" strokeWidth={2} size={20} />}
         options={optionsMerged}
         onMount={handleMount}
         onChange={onChangeContent}
@@ -280,7 +283,7 @@ export const CodeEditor = ({
             placeholderClassName
           )}
         >
-          <Markdown content={placeholder} />
+          <Markdown>{placeholder}</Markdown>
         </div>
       )}
     </>

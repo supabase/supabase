@@ -1,7 +1,5 @@
-import { useParams } from 'common'
+import { getRouteApi, Link } from '@tanstack/react-router'
 import dayjs from 'dayjs'
-import Link from 'next/link'
-import { useRouter } from 'next/router'
 import {
   BreadcrumbItem,
   BreadcrumbLink,
@@ -23,10 +21,11 @@ import { useQueuesQuery } from '@/data/database-queues/database-queues-query'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { DATETIME_FORMAT } from '@/lib/constants'
 
+const integrationChildRouteApi = getRouteApi('/project/$ref/integrations/$id/$pageId/$childId/')
+
 export const QueuePage = () => {
-  const router = useRouter()
-  const { ref, id, pageId, childId } = useParams()
-  const childLabel = router?.query?.['child-label'] as string
+  const { ref, id, pageId, childId } = integrationChildRouteApi.useParams()
+  const childLabel = integrationChildRouteApi.useSearch({ select: (s) => s['child-label'] })
   const { data: project } = useSelectedProjectQuery()
 
   const { data: queues } = useQueuesQuery({
@@ -57,19 +56,15 @@ export const QueuePage = () => {
           <BreadcrumbList>
             <BreadcrumbItem>
               <BreadcrumbLink asChild>
-                <Link href={`/project/${ref}/integrations`}>Integrations</Link>
+                <Link to="/project/$ref/integrations" params={{ ref }}>
+                  Integrations
+                </Link>
               </BreadcrumbLink>
             </BreadcrumbItem>
             <BreadcrumbSeparator />
             <BreadcrumbItem>
               <BreadcrumbLink asChild>
-                <Link
-                  href={
-                    pageId
-                      ? `/project/${ref}/integrations/${id}/${pageId}`
-                      : `/project/${ref}/integrations/${id}`
-                  }
-                >
+                <Link to="/project/$ref/integrations/$id/$pageId" params={{ ref, id, pageId }}>
                   Queues
                 </Link>
               </BreadcrumbLink>

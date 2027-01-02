@@ -1,6 +1,5 @@
-import { useParams } from 'common'
-import { parseAsString, useQueryState } from 'nuqs'
-import { useEffect, useMemo, useState } from 'react'
+import { useParams } from '@tanstack/react-router'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import {
   Card,
@@ -22,20 +21,25 @@ import { EditWrapperSheet } from './EditWrapperSheet'
 import { WrapperRow } from './WrapperRow'
 import { wrapperMetaComparator } from './Wrappers.utils'
 import { useFDWsQuery } from '@/data/fdw/fdws-query'
+import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
+
+const { useQueryState } = createQueryHooks()
 
 interface WrapperTableProps {
   isLatest?: boolean
 }
 
 export const WrapperTable = ({ isLatest = false }: WrapperTableProps) => {
-  const { id, ref } = useParams()
+  const ref = useProjectRef()
+  const id = useParams({ strict: false, shouldThrow: false, select: (p) => p?.id })
   const { data: project } = useSelectedProjectQuery()
   const integration = INTEGRATIONS.find((i) => i.id === id)
 
   const [isClosingEditWrapper, setIsClosingEditWrapper] = useState(false)
 
-  const { data, isError } = useFDWsQuery({
+  const { data, isError, isSuccess } = useFDWsQuery({
     projectRef: ref,
     connectionString: project?.connectionString,
   })
@@ -48,15 +52,23 @@ export const WrapperTable = ({ isLatest = false }: WrapperTableProps) => {
     [data, integration]
   )
 
-  const [selectedWrapperIdToEdit, setSelectedWrapperToEdit] = useQueryState('edit', parseAsString)
+  const [rawId, setWrapperToEdit] = useQueryState('edit')
+  const selectedWrapperIdToEdit = typeof rawId === 'string' ? rawId : null
   const selectedWrapperToEdit = wrappers.find((w) => w.id.toString() === selectedWrapperIdToEdit)
+  const openedWrapperId = useRef<string | null>(null)
 
   useEffect(() => {
-    if (isError && !!selectedWrapperIdToEdit && !selectedWrapperToEdit) {
-      toast('Wrapper not found')
-      setSelectedWrapperToEdit(null)
+    if (!selectedWrapperIdToEdit) {
+      openedWrapperId.current = null
+    } else if (selectedWrapperToEdit) {
+      openedWrapperId.current = selectedWrapperIdToEdit
+    } else if (isSuccess || isError) {
+      if (openedWrapperId.current !== selectedWrapperIdToEdit) {
+        toast('Wrapper not found')
+      }
+      void setWrapperToEdit(null)
     }
-  }, [isError, selectedWrapperIdToEdit, selectedWrapperToEdit, setSelectedWrapperToEdit])
+  }, [isError, isSuccess, selectedWrapperIdToEdit, selectedWrapperToEdit, setWrapperToEdit])
 
   if (!integration || integration.type !== 'wrapper') {
     return (
@@ -74,16 +86,16 @@ export const WrapperTable = ({ isLatest = false }: WrapperTableProps) => {
             <TableRow>
               <TableHead className="w-[220px]">Name</TableHead>
               <TableHead>Tables</TableHead>
-              <TableHead>Encrypted key</TableHead>
+              <TableHead>Encrypted keys</TableHead>
               <TableHead className="w-24">
                 <span className="sr-only">Actions</span>
               </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
-            {(isLatest ? wrappers.slice(0, 3) : wrappers).map((x) => {
-              return <WrapperRow key={x.id} wrapper={x} />
-            })}
+            {(isLatest ? wrappers.slice(0, 3) : wrappers).map((x) => (
+              <WrapperRow key={x.id} wrapper={x} />
+            ))}
           </TableBody>
           <TableFooter
             className={cn(
@@ -97,7 +109,8 @@ export const WrapperTable = ({ isLatest = false }: WrapperTableProps) => {
             <TableRow className="border-b-0">
               <TableCell colSpan={4}>
                 {wrappers.length} {integration?.name}
-                {wrappers.length === 0 || wrappers.length > 1 ? 's' : ''} created
+                {wrappers.length === 0 || wrappers.length > 1 ? <span>s</span> : ''}{' '}
+                <span>created</span>
               </TableCell>
             </TableRow>
           </TableFooter>
@@ -116,7 +129,7 @@ export const WrapperTable = ({ isLatest = false }: WrapperTableProps) => {
               wrapper={selectedWrapperToEdit}
               wrapperMeta={integration.meta}
               onClose={() => {
-                setSelectedWrapperToEdit(null)
+                void setWrapperToEdit(null)
                 setIsClosingEditWrapper(false)
               }}
               isClosing={isClosingEditWrapper}

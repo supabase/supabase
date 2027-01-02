@@ -10,13 +10,12 @@
     "clean": "rimraf .turbo tsconfig.tsbuildinfo"
   },
   "dependencies": {
-    "@typescript/native": "catalog:",
-    "typescript": "catalog:",
     "@supabase/build-icons": "workspace:*"
   },
   "devDependencies": {
     "@types/react": "catalog:",
-    "tsconfig": "workspace:*"
+    "tsconfig": "workspace:*",
+    "typescript": "catalog:"
   },
   "peerDependencies": {
     "react": "catalog:"

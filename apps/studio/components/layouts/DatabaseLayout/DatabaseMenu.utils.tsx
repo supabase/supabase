@@ -1,32 +1,30 @@
 import { useParams } from 'common'
 
 import { useIsColumnLevelPrivilegesEnabled } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
-import { useIsETLPrivateAlpha } from '@/components/interfaces/Database/Replication/useIsETLPrivateAlpha'
+import { useIsPipelinesEnabled } from '@/components/interfaces/Database/Replication/useIsPipelinesEnabled'
 import type {
   ProductMenuGroup,
   ProductMenuGroupItem,
 } from '@/components/ui/ProductMenu/ProductMenu.types'
 import { useProjectAddonsQuery } from '@/data/subscriptions/project-addons-query'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
-import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { IS_PLATFORM } from '@/lib/constants'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 
 export const useGenerateDatabaseMenu = (): ProductMenuGroup[] => {
   const { ref } = useParams()
-  const { data: project } = useSelectedProjectQuery()
 
-  const { databaseReplication: showPgReplicate, databaseRoles: showRoles } = useIsFeatureEnabled([
+  const { databaseReplication: showPipelines, databaseRoles: showRoles } = useIsFeatureEnabled([
     'database:replication',
     'database:roles',
     'integrations:wrappers',
   ])
 
-  const { data: addons } = useProjectAddonsQuery({ projectRef: project?.ref })
+  const { data: addons } = useProjectAddonsQuery({ projectRef: ref })
 
   const pitrEnabled = addons?.selected_addons.some((addon) => addon.type === 'pitr') ?? false
   const columnLevelPrivileges = useIsColumnLevelPrivilegesEnabled()
-  const enablePgReplicate = useIsETLPrivateAlpha()
+  const hasPipelinesDestinationAccess = useIsPipelinesEnabled()
 
   const getDatabaseURL = (path: string) => `/project/${ref}/database/${path}`
 
@@ -122,11 +120,11 @@ export const useGenerateDatabaseMenu = (): ProductMenuGroup[] => {
       title: 'Platform',
       items: [
         IS_PLATFORM &&
-          showPgReplicate && {
-            name: 'Replication',
-            key: 'replication',
-            url: getDatabaseURL('replication'),
-            label: enablePgReplicate ? 'New' : undefined,
+          showPipelines && {
+            name: 'Pipelines',
+            key: 'pipelines',
+            url: getDatabaseURL('pipelines'),
+            label: hasPipelinesDestinationAccess ? 'New' : undefined,
             shortcutId: SHORTCUT_IDS.NAV_DATABASE_REPLICATION,
           },
         IS_PLATFORM && {

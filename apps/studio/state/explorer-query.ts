@@ -1,6 +1,6 @@
 import { untrustedSql, type UntrustedSqlFragment } from '@supabase/pg-meta'
 import { LOCAL_STORAGE_KEYS, safeLocalStorage } from 'common'
-import { proxy, ref, snapshot, useSnapshot } from 'valtio'
+import { proxy, ref, useSnapshot } from 'valtio'
 import { z } from 'zod'
 
 import { DEFAULT_CELL_ROW_LIMIT } from '@/components/interfaces/Explorer/QueryCell/QueryCell.utils'
@@ -27,6 +27,7 @@ type ExplorerQueryDraftBase = {
   updatedAt: number
   view: QueryDisplay['view']
   chart?: QueryDisplay['chart']
+  pendingAutoRun?: boolean
 }
 
 /**
@@ -241,6 +242,7 @@ export const createExplorerQueryState = (storage: StorageLike = safeLocalStorage
       sql = '',
       source = createDefaultSourceBinding('database'),
       rowLimit = DEFAULT_CELL_ROW_LIMIT,
+      autoRun = false,
     }: {
       id: string
       projectRef: string
@@ -248,6 +250,7 @@ export const createExplorerQueryState = (storage: StorageLike = safeLocalStorage
       sql?: string
       source?: QuerySourceBinding
       rowLimit?: number
+      autoRun?: boolean
     }) => {
       const draft = toDraft({
         id,
@@ -261,11 +264,17 @@ export const createExplorerQueryState = (storage: StorageLike = safeLocalStorage
           view: 'table',
         },
       })
+      draft.pendingAutoRun = autoRun
 
       state.drafts[id] = draft
       persistDraft(draft)
 
       return id
+    },
+
+    clearPendingAutoRun: ({ id }: { id: string }) => {
+      const draft = state.drafts[id]
+      if (draft) draft.pendingAutoRun = false
     },
 
     restoreDraft: ({ id, projectRef }: { id: string; projectRef: string }) => {
@@ -408,8 +417,6 @@ export const createExplorerQueryState = (storage: StorageLike = safeLocalStorage
 }
 
 export const explorerQueryState = createExplorerQueryState()
-
-export const getExplorerQueryStateSnapshot = () => snapshot(explorerQueryState)
 
 export const useExplorerQueryStateSnapshot = (options?: Parameters<typeof useSnapshot>[1]) =>
   useSnapshot(explorerQueryState, options)

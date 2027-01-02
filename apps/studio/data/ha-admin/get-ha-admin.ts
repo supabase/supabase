@@ -19,7 +19,7 @@ export async function getHaAdmin(
   if (!projectRef) throw new Error('projectRef is required')
 
   const { data, error } = await get(
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- off-schema passthrough path
+    // oxlint-disable-next-line typescript/no-explicit-any -- off-schema passthrough path
     `/platform/projects/${projectRef}/ha-admin/v1/${subPath}` as any,
     { signal }
   )

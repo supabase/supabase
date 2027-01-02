@@ -1,50 +1,3 @@
-export type VercelFramework =
-  | (
-      | 'blitzjs'
-      | 'nextjs'
-      | 'gatsby'
-      | 'remix'
-      | 'astro'
-      | 'hexo'
-      | 'eleventy'
-      | 'docusaurus-2'
-      | 'docusaurus'
-      | 'preact'
-      | 'solidstart'
-      | 'dojo'
-      | 'ember'
-      | 'vue'
-      | 'scully'
-      | 'ionic-angular'
-      | 'angular'
-      | 'polymer'
-      | 'svelte'
-      | 'sveltekit'
-      | 'sveltekit-1'
-      | 'ionic-react'
-      | 'create-react-app'
-      | 'gridsome'
-      | 'umijs'
-      | 'sapper'
-      | 'saber'
-      | 'stencil'
-      | 'nuxtjs'
-      | 'redwoodjs'
-      | 'hugo'
-      | 'jekyll'
-      | 'brunch'
-      | 'middleman'
-      | 'zola'
-      | 'hydrogen'
-      | 'vite'
-      | 'vitepress'
-      | 'vuepress'
-      | 'parcel'
-      | 'sanity'
-      | 'storybook'
-    )
-  | null
-
 export type VercelGitLink =
   | {
       /**
@@ -114,17 +67,6 @@ export type VercelGitLink =
       productionBranch?: string
     }
 
-export type SupabaseConfigVercel = {
-  environmentVariables: {
-    production: boolean
-    preview: boolean
-  }
-  authRedirectUris: {
-    production: boolean
-    preview: boolean
-  }
-}
-
 export type Imetadata = {
   id: string
   supabaseConfig?: {
@@ -142,7 +84,7 @@ export type Imetadata = {
   }
   link?: VercelGitLink
   name: string
-  framework: VercelFramework
+  framework: string | null
 }
 
 export type IntegrationProjectConnection = {
@@ -158,13 +100,6 @@ export type IntegrationProjectConnection = {
   metadata: Imetadata
 }
 
-export type IntegrationProjectConnectionPayload = {
-  foreignProjectId: string
-  supabaseProjectId: string
-  integrationId: string
-  metadata: Imetadata
-}
-
 export type userDetails = {
   username: string
   id: string
@@ -173,7 +108,6 @@ export type userDetails = {
 type addedBy = userDetails
 
 export type IntegrationName = 'Vercel' | 'GitHub' // | 'Netlify'
-export type VercelAccountType = 'Team' | 'Personal'
 export type VercelSource = 'marketplace' | 'deploy button'
 
 type BaseVercelAccount = {

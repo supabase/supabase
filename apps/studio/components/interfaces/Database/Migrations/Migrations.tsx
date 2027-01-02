@@ -1,6 +1,5 @@
-import { SupportCategories } from '@supabase/shared-types/out/constants'
-import { Search } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { SearchIcon } from 'lucide-react'
+import { useCallback, useRef, useState } from 'react'
 import {
   Button,
   Card,
@@ -16,24 +15,35 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from 'ui'
-import { Admonition } from 'ui-patterns/Admonition'
 import { Input } from 'ui-patterns/DataInputs/Input'
 import { ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
 import { TimestampInfo } from 'ui-patterns/TimestampInfo'
 
 import { MigrationsEmptyState } from './MigrationsEmptyState'
-import { SupportLink } from '@/components/interfaces/Support/SupportLink'
+import { AlertError } from '@/components/ui/AlertError'
 import { CodeEditor } from '@/components/ui/CodeEditor/CodeEditor'
 import { InlineLink } from '@/components/ui/InlineLink'
+import { TableRowNoResults } from '@/components/ui/TableRowNoResults'
 import { DatabaseMigration, useMigrationsQuery } from '@/data/database/migrations-query'
+import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
+import { useUrlSearchInput } from '@/hooks/misc/useUrlSearchInput'
 import { DOCS_URL } from '@/lib/constants'
+import { onSearchInputEscape } from '@/lib/keyboard'
 import { formatMigrationVersionLabel, parseMigrationVersion } from '@/lib/migration-utils'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 import { useShortcut } from '@/state/shortcuts/useShortcut'
 
+const { useQueryState } = createQueryHooks('/project/$ref/database/migrations')
+
 export const Migrations = () => {
-  const [search, setSearch] = useState('')
+  const [search = '', setQuerySearch] = useQueryState('search')
+  const setSearch = useCallback(
+    (value: string) => setQuerySearch(value || undefined),
+    [setQuerySearch]
+  )
+  const [searchInput, setSearchInput] = useUrlSearchInput(search, setSearch)
+
   const [selectedMigration, setSelectedMigration] = useState<DatabaseMigration>()
   const searchInputRef = useRef<HTMLInputElement>(null)
 
@@ -49,6 +59,7 @@ export const Migrations = () => {
   useShortcut(SHORTCUT_IDS.LIST_PAGE_RESET_FILTERS, () => setSearch(''))
 
   const { data: project } = useSelectedProjectQuery()
+
   const {
     data = [],
     isPending: isLoading,
@@ -78,31 +89,11 @@ export const Migrations = () => {
 
       <div>
         {isError && (
-          <Admonition
-            type="warning"
-            title="Failed to retrieve migration history for database"
-            description={
-              <>
-                <p className="mb-1">
-                  Try refreshing your browser, but if the issue persists for more than a few
-                  minutes, please reach out to us via support.
-                </p>
-                <p className="mb-4">Error: {error?.message ?? 'Unknown'}</p>
-              </>
-            }
-          >
-            <Button key="contact-support" asChild variant="default">
-              <SupportLink
-                queryParams={{
-                  projectRef: project?.ref,
-                  category: SupportCategories.DASHBOARD_BUG,
-                  subject: 'Unable to view database migrations',
-                }}
-              >
-                Contact support
-              </SupportLink>
-            </Button>
-          </Admonition>
+          <AlertError
+            projectRef={project?.ref}
+            subject="Failed to retrieve migration history for database"
+            error={error}
+          />
         )}
         {isSuccess && (
           <div>
@@ -114,10 +105,12 @@ export const Migrations = () => {
                   ref={searchInputRef}
                   size="tiny"
                   placeholder="Search for a migration"
-                  value={search}
-                  className="w-full lg:w-52"
-                  onChange={(e) => setSearch(e.target.value)}
-                  icon={<Search />}
+                  value={searchInput}
+                  containerClassName="w-full lg:w-52"
+                  onChange={(e) => setSearchInput(e.target.value)}
+                  onClear={() => setSearchInput('')}
+                  onKeyDown={onSearchInputEscape(searchInput, setSearchInput)}
+                  icon={<SearchIcon />}
                 />
                 <Card>
                   <Table>
@@ -176,10 +169,7 @@ export const Migrations = () => {
                                 </Tooltip>
                               </TableCell>
                               <TableCell align="right">
-                                <Button
-                                  variant="default"
-                                  onClick={() => setSelectedMigration(migration)}
-                                >
+                                <Button onClick={() => setSelectedMigration(migration)}>
                                   View migration SQL
                                 </Button>
                               </TableCell>
@@ -187,14 +177,7 @@ export const Migrations = () => {
                           )
                         })
                       ) : (
-                        <TableRow>
-                          <TableCell colSpan={3}>
-                            <p className="text-sm text-foreground">No results found</p>
-                            <p className="text-sm text-foreground-light">
-                              Your search for "{search}" did not return any results
-                            </p>
-                          </TableCell>
-                        </TableRow>
+                        <TableRowNoResults colSpan={3} search={search} />
                       )}
                     </TableBody>
                   </Table>
@@ -211,10 +194,8 @@ export const Migrations = () => {
         header={`Migration: ${selectedMigration?.version}`}
         onCancel={() => setSelectedMigration(undefined)}
         customFooter={
-          <div className="flex items-center justify-end p-4 border-t border-overlay-border">
-            <Button variant="default" onClick={() => setSelectedMigration(undefined)}>
-              Close
-            </Button>
+          <div className="flex items-center justify-end p-4 border-t">
+            <Button onClick={() => setSelectedMigration(undefined)}>Close</Button>
           </div>
         }
       >

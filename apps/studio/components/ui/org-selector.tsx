@@ -1,14 +1,15 @@
-import { ChevronDown } from 'lucide-react'
-import Link from 'next/link'
-import { parseAsString, useQueryState } from 'nuqs'
+import { Link, useLocation } from '@tanstack/react-router'
+import { ChevronDownIcon } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Badge, Button, Card, CardHeader, CardTitle, Input } from 'ui'
 import { ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
 
 import { ButtonTooltip } from './ButtonTooltip'
 import { useFreeProjectLimitCheckQuery } from '@/data/organizations/free-project-limit-check-query'
-import { useOrganizationsQuery } from '@/data/organizations/organizations-query'
-import type { Organization } from '@/types'
+import { useOrganizationsQuery, type Organization } from '@/data/organizations/organizations-query'
+import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
+
+const { useQueryStates } = createQueryHooks('/claim-project', { strict: false })
 
 export interface ProjectClaimChooseOrgProps {
   onSelect: (orgSlug: string) => void
@@ -48,34 +49,39 @@ const OrganizationCard = ({
             content: {
               text:
                 isSuccess && freePlanWithExceedingLimits ? (
-                  <div className="space-y-3 w-96 p-2">
-                    <p className="text-sm leading-normal">
-                      The following members have reached their maximum limits for the number of
-                      active free plan projects within organizations where they are an administrator
-                      or owner:
+                  <div className="flex flex-col gap-y-2 w-96 p-2">
+                    <p className="leading-normal">
+                      Owners and administrators are limited in how many active Free Plan projects
+                      they can have across all organizations. Members over the limit:
                     </p>
-                    <ul className="pl-5 list-disc">
-                      {membersExceededLimit.map((member, idx: number) => (
+
+                    <ul className="pl-6 list-disc">
+                      {membersExceededLimit?.map((member, idx: number) => (
                         <li key={`member-${idx}`}>
-                          {member.username || member.primary_email} (Limit:{' '}
-                          {member.free_project_limit} free projects)
+                          <span>{`${member.primary_email} (Limit: ${member.free_project_limit} free projects)`}</span>
+                          <ul className="text-foreground-light list-disc pl-4">
+                            {member.free_plan_organizations.map((org) => (
+                              <li key={org.slug || org.organization_name}>
+                                {org.organization_name}:{' '}
+                                {org.projects.map((x) => x.name).join(', ')}
+                              </li>
+                            ))}
+                          </ul>
                         </li>
                       ))}
                     </ul>
-                    <p className="text-sm leading-normal">
-                      These members will need to either delete, pause, or upgrade one or more of
-                      these projects before you're able to create a free project within this
-                      organization.
+
+                    <p className="leading-normal">
+                      They will need to delete, pause, or upgrade one or more of these projects
+                      before you can create a free project within this organization.
                     </p>
                   </div>
                 ) : undefined,
             },
           }}
           size="small"
-          onClick={() => {
-            onSelect(org.slug)
-          }}
           className="shrink-0"
+          onClick={() => onSelect(org.slug)}
           disabled={isSuccess && freePlanWithExceedingLimits}
         >
           Choose
@@ -97,10 +103,12 @@ export function OrganizationSelector({
     isError: isErrorOrgs,
   } = useOrganizationsQuery()
 
-  const [search, setSearch] = useQueryState(
+  const [{ org: search = '', auth_id: authId, token }, setClaimQuery] = useQueryStates([
     'org',
-    parseAsString.withDefault('').withOptions({ clearOnDefault: true })
-  )
+    'auth_id',
+    'token',
+  ])
+  const pathname = useLocation({ select: (loc) => loc.pathname })
   const [showAll, setShowAll] = useState(false)
 
   const filteredOrgs = useMemo(() => {
@@ -110,18 +118,15 @@ export function OrganizationSelector({
     return organizations.filter((org) => org.name.toLowerCase().includes(search.toLowerCase()))
   }, [organizations, search, showAll, maxOrgsToShow])
 
-  const searchParams = new URLSearchParams(location.search)
-  let pathname = location.pathname
-  const basePath = process.env.NEXT_PUBLIC_BASE_PATH
-  if (basePath) {
-    pathname = pathname.replace(basePath, '')
+  const newOrgSearch = {
+    returnTo: pathname,
+    ...(authId ? { auth_id: authId } : {}),
+    ...(token ? { token } : {}),
   }
-
-  searchParams.set('returnTo', pathname)
 
   const onSelectOrg = (orgSlug: string) => {
     onSelect(orgSlug)
-    setSearch('')
+    void setClaimQuery({ org: null })
   }
 
   return (
@@ -139,7 +144,7 @@ export function OrganizationSelector({
           <Input
             type="text"
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => void setClaimQuery({ org: e.target.value || null })}
             placeholder="Search..."
           />
           <div>
@@ -152,13 +157,12 @@ export function OrganizationSelector({
             {organizations.length > maxOrgsToShow && !showAll && !search && (
               <div className="flex justify-center py-2">
                 <Button
-                  icon={<ChevronDown className="w-4 h-4" />}
+                  icon={<ChevronDownIcon className="w-4 h-4" />}
                   size="tiny"
                   onClick={() => {
-                    setSearch('')
+                    void setClaimQuery({ org: null })
                     setShowAll(true)
                   }}
-                  variant="default"
                 >
                   Show all organizations
                 </Button>
@@ -172,8 +176,10 @@ export function OrganizationSelector({
           <CardHeader className="border-none">
             <CardTitle>Need a new organization?</CardTitle>
           </CardHeader>
-          <Button size="small" className="" asChild variant="default">
-            <Link href={`/new?${searchParams.toString()}`}>New Organization</Link>
+          <Button size="small" className="" asChild>
+            <Link to="/new" search={newOrgSearch}>
+              New Organization
+            </Link>
           </Button>
         </Card>
       )}

@@ -1,8 +1,6 @@
-import { useParams } from 'common'
 import { sortBy } from 'lodash'
-import { AlertCircle, Search, Trash } from 'lucide-react'
-import { parseAsBoolean, parseAsString, useQueryState } from 'nuqs'
-import { useEffect, useRef, useState } from 'react'
+import { AlertCircleIcon, SearchIcon, TrashIcon } from 'lucide-react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import {
   Button,
@@ -28,21 +26,35 @@ import { AlertError } from '@/components/ui/AlertError'
 import { CodeEditor } from '@/components/ui/CodeEditor/CodeEditor'
 import { SchemaSelector } from '@/components/ui/SchemaSelector'
 import { Shortcut } from '@/components/ui/Shortcut'
+import { TableRowNoResults } from '@/components/ui/TableRowNoResults'
 import { useDatabaseIndexDeleteMutation } from '@/data/database-indexes/index-delete-mutation'
 import { useIndexesQuery, type DatabaseIndex } from '@/data/database-indexes/indexes-query'
 import { useSchemasQuery } from '@/data/database/schemas-query'
+import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
 import { useQuerySchemaState } from '@/hooks/misc/useSchemaQueryState'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
+import { useUrlSearchInput } from '@/hooks/misc/useUrlSearchInput'
 import { useIsProtectedSchema } from '@/hooks/useProtectedSchemas'
 import { onSearchInputEscape } from '@/lib/keyboard'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 import { useShortcut } from '@/state/shortcuts/useShortcut'
 
+const { useQueryStates } = createQueryHooks('/project/$ref/database/indexes')
+
 export const Indexes = () => {
   const { data: project } = useSelectedProjectQuery()
-  const { schema: urlSchema, table } = useParams()
-
-  const [search, setSearch] = useQueryState('search', parseAsString.withDefault(''))
+  const [
+    { search = '', new: isCreatingIndex, edit: editIndexId, delete: deleteIndexId },
+    setIndexQuery,
+  ] = useQueryStates(['search', 'new', 'edit', 'delete'])
+  const showCreateIndex = isCreatingIndex === true
+  const setSearch = useCallback(
+    (value: string) => {
+      void setIndexQuery({ search: value || undefined })
+    },
+    [setIndexQuery]
+  )
+  const [searchInput, setSearchInput] = useUrlSearchInput(search, setSearch)
   const [schemaSelectorOpen, setSchemaSelectorOpen] = useState(false)
   const searchInputRef = useRef<HTMLInputElement>(null)
   const { selectedSchema, setSelectedSchema } = useQuerySchemaState()
@@ -59,19 +71,10 @@ export const Indexes = () => {
     connectionString: project?.connectionString,
   })
 
-  const [showCreateIndex, setShowCreateIndex] = useQueryState(
-    'new',
-    parseAsBoolean.withDefault(false)
-  )
-
-  const [editIndexId, setEditIndexId] = useQueryState('edit', parseAsString)
   const selectedIndex = allIndexes?.find((idx) => idx.name === editIndexId)
-
-  const [deleteIndexId, setDeleteIndexId] = useQueryState('delete', parseAsString)
   const selectedIndexToDelete = allIndexes?.find((idx) => idx.name === deleteIndexId)
 
   const {
-    data: schemas,
     isPending: isLoadingSchemas,
     isSuccess: isSuccessSchemas,
     isError: isErrorSchemas,
@@ -86,7 +89,7 @@ export const Indexes = () => {
     isSuccess: isSuccessDelete,
   } = useDatabaseIndexDeleteMutation({
     onSuccess: async () => {
-      setDeleteIndexId(null)
+      void setIndexQuery({ delete: undefined })
       toast.success('Successfully deleted index')
     },
   })
@@ -123,29 +126,18 @@ export const Indexes = () => {
   }
 
   useEffect(() => {
-    if (urlSchema !== undefined) {
-      const schema = schemas?.find((s) => s.name === urlSchema)
-      if (schema !== undefined) setSelectedSchema(schema.name)
-    }
-  }, [urlSchema, isSuccessSchemas])
-
-  useEffect(() => {
-    if (table !== undefined) setSearch(table)
-  }, [table])
-
-  useEffect(() => {
     if (isSuccessIndexes && !!editIndexId && !selectedIndex) {
       toast('Index not found')
-      setEditIndexId(null)
+      void setIndexQuery({ edit: undefined })
     }
-  }, [isSuccessIndexes, editIndexId, selectedIndex, setEditIndexId])
+  }, [isSuccessIndexes, editIndexId, selectedIndex, setIndexQuery])
 
   useEffect(() => {
     if (isSuccessIndexes && !!deleteIndexId && !selectedIndexToDelete && !isSuccessDelete) {
       toast('Index not found')
-      setDeleteIndexId(null)
+      void setIndexQuery({ delete: undefined })
     }
-  }, [isSuccessIndexes, deleteIndexId, selectedIndexToDelete, isSuccessDelete, setDeleteIndexId])
+  }, [isSuccessIndexes, deleteIndexId, selectedIndexToDelete, isSuccessDelete, setIndexQuery])
 
   return (
     <>
@@ -155,7 +147,7 @@ export const Indexes = () => {
             {isLoadingSchemas && <ShimmeringLoader className="w-[260px]" />}
             {isErrorSchemas && (
               <div className="w-[260px] text-foreground-light text-sm border px-3 py-1.5 rounded-sm flex items-center space-x-2">
-                <AlertCircle strokeWidth={2} size={16} />
+                <AlertCircleIcon strokeWidth={2} size={16} />
                 <p>Failed to load schemas</p>
               </div>
             )}
@@ -177,29 +169,31 @@ export const Indexes = () => {
                 />
               </Shortcut>
             )}
+
             <Input
               ref={searchInputRef}
               size="tiny"
-              value={search}
-              className="w-full lg:w-52"
-              onChange={(e) => setSearch(e.target.value)}
-              onKeyDown={onSearchInputEscape(search, setSearch)}
+              value={searchInput}
+              icon={<SearchIcon />}
+              containerClassName="w-full lg:w-52"
               placeholder="Search for an index"
-              icon={<Search />}
+              onChange={(e) => setSearchInput(e.target.value)}
+              onClear={() => setSearchInput('')}
+              onKeyDown={onSearchInputEscape(searchInput, setSearchInput)}
             />
 
             {!isSchemaLocked && (
               <Shortcut
                 id={SHORTCUT_IDS.LIST_PAGE_NEW_ITEM}
                 label="Create new index"
-                onTrigger={() => setShowCreateIndex(true)}
+                onTrigger={() => void setIndexQuery({ new: true })}
                 options={{ enabled: isSuccessSchemas }}
                 side="bottom"
               >
                 <Button
                   className="ml-auto grow lg:grow-0"
                   variant="primary"
-                  onClick={() => setShowCreateIndex(true)}
+                  onClick={() => void setIndexQuery({ new: true })}
                   disabled={!isSuccessSchemas}
                 >
                   Create index
@@ -213,7 +207,7 @@ export const Indexes = () => {
           {isLoadingIndexes && <GenericSkeletonLoader />}
 
           {isErrorIndexes && (
-            <AlertError error={indexesError as any} subject="Failed to retrieve database indexes" />
+            <AlertError error={indexesError} subject="Failed to retrieve database indexes" />
           )}
 
           {isSuccessIndexes && (
@@ -240,14 +234,7 @@ export const Indexes = () => {
                       </TableRow>
                     )}
                     {indexes.length === 0 && search.length > 0 && (
-                      <TableRow>
-                        <TableCell colSpan={4}>
-                          <p className="text-sm text-foreground">No results found</p>
-                          <p className="text-sm text-foreground-light">
-                            Your search for "{search}" did not return any results
-                          </p>
-                        </TableCell>
-                      </TableRow>
+                      <TableRowNoResults colSpan={4} search={search} />
                     )}
                     {indexes.length > 0 &&
                       indexes.map((index) => (
@@ -263,7 +250,7 @@ export const Indexes = () => {
                           </TableCell>
                           <TableCell>
                             <div className="flex justify-end items-center space-x-2">
-                              <Button variant="default" onClick={() => setEditIndexId(index.name)}>
+                              <Button onClick={() => void setIndexQuery({ edit: index.name })}>
                                 View definition
                               </Button>
                               {!isSchemaLocked && (
@@ -273,8 +260,8 @@ export const Indexes = () => {
                                       aria-label="Delete index"
                                       variant="text"
                                       className="px-1"
-                                      icon={<Trash />}
-                                      onClick={() => setDeleteIndexId(index.name)}
+                                      icon={<TrashIcon />}
+                                      onClick={() => void setIndexQuery({ delete: index.name })}
                                     />
                                   </TooltipTrigger>
                                   <TooltipContent side="bottom">Delete index</TooltipContent>
@@ -301,7 +288,7 @@ export const Indexes = () => {
             <code className="text-sm ml-2">{selectedIndex?.name}</code>
           </>
         }
-        onCancel={() => setEditIndexId(null)}
+        onCancel={() => void setIndexQuery({ edit: undefined })}
       >
         <div className="h-full">
           <div className="relative h-full">
@@ -315,7 +302,10 @@ export const Indexes = () => {
         </div>
       </SidePanel>
 
-      <CreateIndexSidePanel visible={showCreateIndex} onClose={() => setShowCreateIndex(false)} />
+      <CreateIndexSidePanel
+        visible={showCreateIndex}
+        onClose={() => void setIndexQuery({ new: undefined })}
+      />
 
       <ConfirmationModal
         variant="warning"
@@ -324,8 +314,7 @@ export const Indexes = () => {
         visible={!!selectedIndexToDelete}
         title={
           <>
-            Confirm to delete index{' '}
-            <code className="text-code-inline">{selectedIndexToDelete?.name}</code>
+            Confirm to delete index <code>{selectedIndexToDelete?.name}</code>
           </>
         }
         confirmLabel="Confirm delete"
@@ -333,7 +322,7 @@ export const Indexes = () => {
         onConfirm={() =>
           selectedIndexToDelete !== undefined ? onConfirmDeleteIndex(selectedIndexToDelete) : {}
         }
-        onCancel={() => setDeleteIndexId(null)}
+        onCancel={() => void setIndexQuery({ delete: undefined })}
         alert={{
           title: 'This action cannot be undone',
           description:

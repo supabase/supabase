@@ -1,40 +1,47 @@
-import { useParams } from 'common'
-import { RefreshCw, Search, X } from 'lucide-react'
-import { useRouter } from 'next/router'
-import { parseAsBoolean, parseAsString, useQueryState } from 'nuqs'
+import { useNavigate } from '@tanstack/react-router'
+import { RefreshCwIcon, SearchIcon, XIcon } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
 import DataGrid, { Row } from 'react-data-grid'
-import { Button, cn, LoadingLine } from 'ui'
+import { Button, cn, LoadingLine, Tooltip, TooltipContent, TooltipTrigger } from 'ui'
+import { Admonition } from 'ui-patterns/Admonition'
 import { Input } from 'ui-patterns/DataInputs/Input'
+import { PageSection } from 'ui-patterns/PageSection'
 import { GenericSkeletonLoader } from 'ui-patterns/ShimmeringLoader'
 
+import { ConstrainedIntegrationTabScaffold } from '../ConstrainedIntegrationTabScaffold'
+import { useIntegrationDetail } from '../Landing/useIntegrationDetail'
 import { CreateQueueSheet } from './CreateQueueSheet'
 import { formatQueueColumns, prepareQueuesForDataGrid } from './Queues.utils'
 import { AlertError } from '@/components/ui/AlertError'
 import { useQueuesQuery } from '@/data/database-queues/database-queues-query'
+import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { onSearchInputEscape } from '@/lib/keyboard'
+import { navigateToUrl } from '@/lib/navigation'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 import { useShortcut } from '@/state/shortcuts/useShortcut'
 
+const { useQueryState } = createQueryHooks('/project/$ref/integrations/$id/$pageId/')
+
 export const QueuesTab = () => {
-  const router = useRouter()
-  const { ref } = useParams()
+  const navigate = useNavigate()
+  const ref = useProjectRef()
   const { data: project } = useSelectedProjectQuery()
 
-  const [searchQuery, setSearchQuery] = useQueryState('search', parseAsString.withDefault(''))
-  const [search, setSearch] = useState(searchQuery)
+  const { isInstalled } = useIntegrationDetail()
 
-  const [createQueueSheetShown, setCreateQueueSheetShown] = useQueryState(
-    'new',
-    parseAsBoolean.withDefault(false).withOptions({ history: 'push', clearOnDefault: true })
-  )
+  const [searchQuery = '', setSearchQuery] = useQueryState('search')
+  const [createQueueSheetShown = false, setCreateQueueSheetShown] = useQueryState('new', {
+    history: 'push',
+  })
+  const [search, setSearch] = useState(searchQuery)
 
   const searchInputRef = useRef<HTMLInputElement>(null)
 
   const clearSearch = () => {
     setSearch('')
-    setSearchQuery('')
+    void setSearchQuery(null)
   }
 
   useShortcut(
@@ -46,7 +53,7 @@ export const QueuesTab = () => {
     { label: 'Search queues' }
   )
   useShortcut(SHORTCUT_IDS.LIST_PAGE_RESET_FILTERS, clearSearch)
-  useShortcut(SHORTCUT_IDS.LIST_PAGE_NEW_ITEM, () => setCreateQueueSheetShown(true), {
+  useShortcut(SHORTCUT_IDS.LIST_PAGE_NEW_ITEM, () => void setCreateQueueSheetShown(true), {
     label: 'Create queue',
   })
 
@@ -57,10 +64,13 @@ export const QueuesTab = () => {
     isError,
     isRefetching,
     refetch,
-  } = useQueuesQuery({
-    projectRef: project?.ref,
-    connectionString: project?.connectionString,
-  })
+  } = useQueuesQuery(
+    {
+      projectRef: project?.ref,
+      connectionString: project?.connectionString,
+    },
+    { enabled: isInstalled }
+  )
 
   // Filter queues based on search query
   const filteredQueues = useMemo(() => {
@@ -77,6 +87,18 @@ export const QueuesTab = () => {
   // Get columns configuration
   const columns = useMemo(() => formatQueueColumns(), [])
 
+  if (!isInstalled) {
+    return (
+      <div className="mx-auto w-full max-w-6xl px-6 xl:px-10">
+        <ConstrainedIntegrationTabScaffold>
+          <PageSection className="py-0">
+            <Admonition type="default" description="Queues is not installed." />
+          </PageSection>
+        </ConstrainedIntegrationTabScaffold>
+      </div>
+    )
+  }
+
   return (
     <>
       <div className="h-full w-full space-y-4">
@@ -87,37 +109,45 @@ export const QueuesTab = () => {
               size="tiny"
               className="w-52"
               placeholder="Search for a queue"
-              icon={<Search />}
+              icon={<SearchIcon />}
               value={search ?? ''}
               onChange={(e) => setSearch(e.target.value)}
               onKeyDown={(e) => {
                 onSearchInputEscape(search ?? '', clearSearch)(e)
-                if (e.code === 'Enter' || e.code === 'NumpadEnter') setSearchQuery(search.trim())
+                if (e.code === 'Enter' || e.code === 'NumpadEnter') {
+                  const trimmed = search.trim()
+                  void setSearchQuery(trimmed.length > 0 ? trimmed : undefined)
+                }
               }}
               actions={[
                 search && (
-                  <Button
-                    key="clear"
-                    size="tiny"
-                    variant="text"
-                    icon={<X />}
-                    onClick={clearSearch}
-                    className="p-0 h-5 w-5"
-                  />
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Button
+                        key="clear"
+                        size="tiny"
+                        variant="text"
+                        icon={<XIcon />}
+                        onClick={clearSearch}
+                        className="p-0 h-5 w-5"
+                        aria-label="Clear search"
+                        // Tooltip repeats the label; screen readers would read it twice
+                        aria-describedby={undefined}
+                      />
+                    </TooltipTrigger>
+                    <TooltipContent side="bottom">Clear search</TooltipContent>
+                  </Tooltip>
                 ),
               ]}
             />
 
             <div className="flex items-center gap-x-2">
-              <Button
-                variant="default"
-                icon={<RefreshCw />}
-                loading={isRefetching}
-                onClick={() => refetch()}
-              >
+              <Button icon={<RefreshCwIcon />} loading={isRefetching} onClick={() => refetch()}>
                 Refresh
               </Button>
-              <Button onClick={() => setCreateQueueSheetShown(true)}>Create queue</Button>
+              <Button variant="primary" onClick={() => void setCreateQueueSheetShown(true)}>
+                Create queue
+              </Button>
             </div>
           </div>
 
@@ -146,7 +176,7 @@ export const QueuesTab = () => {
                     onClick={() => {
                       const { queue_name } = props.row
                       const url = `/project/${ref}/integrations/queues/queues/${queue_name}`
-                      router.push(url)
+                      navigateToUrl(navigate, url)
                     }}
                   />
                 )
@@ -188,9 +218,7 @@ export const QueuesTab = () => {
 
       <CreateQueueSheet
         visible={createQueueSheetShown}
-        onClose={() => {
-          setCreateQueueSheetShown(false)
-        }}
+        onClose={() => void setCreateQueueSheetShown(null)}
       />
     </>
   )

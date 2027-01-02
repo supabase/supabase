@@ -1,6 +1,5 @@
 import { IS_PLATFORM, useParams } from 'common'
-import { Check, Plus } from 'lucide-react'
-import Link from 'next/link'
+import { CheckIcon, PlusIcon } from 'lucide-react'
 import {
   DropdownMenuItem,
   DropdownMenuSeparator,
@@ -10,6 +9,7 @@ import {
 } from 'ui'
 
 import { getAddReadReplicaPath } from '@/components/interfaces/Settings/Infrastructure/Infrastructure.utils'
+import { DynamicLink } from '@/components/ui/DynamicLink'
 import { useReadReplicasQuery } from '@/data/read-replicas/replicas-query'
 import { formatDatabaseID, formatDatabaseRegion } from '@/data/read-replicas/replicas.utils'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
@@ -66,7 +66,7 @@ export const DatabaseParametersSubMenu = ({
               onClick={() => onIdentifierChange(database.identifier)}
             >
               <span>{databaseLabel(database.identifier, database.region, projectRef)}</span>
-              {database.identifier === selectedDatabaseId && <Check size={14} />}
+              {database.identifier === selectedDatabaseId && <CheckIcon size={14} />}
             </DropdownMenuItem>
           )
         })}
@@ -74,10 +74,10 @@ export const DatabaseParametersSubMenu = ({
           <>
             <DropdownMenuSeparator />
             <DropdownMenuItem asChild className="gap-x-2">
-              <Link href={newReplicaURL}>
-                <Plus size={14} strokeWidth={1.5} />
+              <DynamicLink href={newReplicaURL}>
+                <PlusIcon size={14} strokeWidth={1.5} />
                 Create a new read replica
-              </Link>
+              </DynamicLink>
             </DropdownMenuItem>
           </>
         )}

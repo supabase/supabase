@@ -17,7 +17,7 @@ vi.mock('sonner', () => ({
   toast: { success: vi.fn(), error: vi.fn() },
 }))
 
-type BranchUpdateResponse = components['schemas']['BranchUpdateResponse']
+type BranchUpdateResponse = components['schemas']['BranchUpdateResponse_Output']
 
 const PARENT_PROJECT_REF = 'parent-project-ref'
 const BRANCH_PROJECT_REF = 'branch-project-ref'
@@ -30,6 +30,7 @@ const BRANCH: Branch = {
   parent_project_ref: PARENT_PROJECT_REF,
   persistent: true,
   project_ref: BRANCH_PROJECT_REF,
+  region: 'us-east-1',
   status: 'MIGRATIONS_PASSED',
   updated_at: '2026-01-01T00:00:00.000Z',
   with_data: false,

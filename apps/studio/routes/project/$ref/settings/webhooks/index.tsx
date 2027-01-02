@@ -1,12 +1,14 @@
 import { createFileRoute } from '@tanstack/react-router'
 
-import ProjectWebhooksSettings from '@/pages/project/[ref]/settings/webhooks/index'
+import { PlatformWebhooksPage } from '@/components/interfaces/Platform/Webhooks'
+import { platformWebhooksSearchSchema } from '@/components/interfaces/Platform/Webhooks/PlatformWebhooksPage'
 
 export const Route = createFileRoute('/project/$ref/settings/webhooks/')({
-  component: SettingsWebhooksIndexRoute,
+  validateSearch: platformWebhooksSearchSchema,
+  component: ProjectWebhooksSettings,
   staticData: { settingsLayoutTitle: 'Webhooks' },
 })
 
-function SettingsWebhooksIndexRoute() {
-  return <ProjectWebhooksSettings dehydratedState={undefined} />
+function ProjectWebhooksSettings() {
+  return <PlatformWebhooksPage scope="project" />
 }

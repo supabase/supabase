@@ -5,7 +5,8 @@ import { toast } from 'sonner'
 import { organizationKeys } from './keys'
 import { handleError, patch } from '@/data/fetchers'
 import { organizationKeys as organizationKeysV1 } from '@/data/organizations/keys'
-import type { ResponseError, UseCustomMutationOptions } from '@/types'
+import type { StudioError } from '@/lib/errors/studio-errors'
+import type { UseCustomMutationOptions } from '@/types'
 
 export type OrganizationMemberAssignRoleVariables = {
   slug: string
@@ -21,8 +22,10 @@ export async function assignOrganizationMemberRole({
   roleId,
   projects,
 }: OrganizationMemberAssignRoleVariables) {
-  const payload: components['schemas']['AssignMemberRoleBodyV2'] = { role_id: roleId }
-  if (projects !== undefined) payload.role_scoped_projects = projects
+  const payload: components['schemas']['AssignMemberRoleBodyV2'] = {
+    role_id: roleId,
+    ...(projects !== undefined ? { role_scoped_projects: projects } : {}),
+  }
 
   const { data, error } = await patch('/platform/organizations/{slug}/members/{gotrue_id}', {
     params: { path: { slug, gotrue_id: gotrueId } },
@@ -43,7 +46,7 @@ export const useOrganizationMemberAssignRoleMutation = ({
 }: Omit<
   UseCustomMutationOptions<
     OrganizationMemberAssignData,
-    ResponseError,
+    StudioError,
     OrganizationMemberAssignRoleVariables
   >,
   'mutationFn'
@@ -52,7 +55,7 @@ export const useOrganizationMemberAssignRoleMutation = ({
 
   return useMutation<
     OrganizationMemberAssignData,
-    ResponseError,
+    StudioError,
     OrganizationMemberAssignRoleVariables
   >({
     mutationFn: (vars) => assignOrganizationMemberRole(vars),

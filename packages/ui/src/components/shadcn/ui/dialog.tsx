@@ -64,7 +64,7 @@ DialogOverlay.displayName = DialogPrimitive.Overlay.displayName
 
 const DialogContentVariants = cva(
   cn(
-    'relative z-50 w-full max-w-screen border shadow-md dark:shadow-xs',
+    'relative z-50 w-full max-w-screen floating-surface-shadow-md',
     'data-[state=open]:animate-in data-[state=closed]:animate-out',
     'data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95',
     'data-[state=closed]:slide-out-to-left-[0%] data-[state=closed]:slide-out-to-top-[0%]',
@@ -153,7 +153,7 @@ const DialogFooter = React.forwardRef<
   <div
     ref={ref}
     className={cn(
-      'flex flex-col-reverse sm:flex-row sm:justify-end sm:space-x-2',
+      'flex flex-col-reverse gap-y-2 sm:flex-row sm:justify-end sm:space-x-2',
       'border-t',
       DialogPaddingVariants({ padding }),
       className
@@ -172,7 +172,12 @@ const DialogTitle = React.forwardRef<
   <DialogPrimitive.Title
     ref={ref}
     // [Danny] max-w to make space for the close button
-    className={cn('text-base leading-none font-normal max-w-[calc(100%-1rem)]', className)}
+    // Keep the standard title size when callers supply layout classes.
+    className={cn(
+      'text-base leading-none font-normal max-w-[calc(100%-1rem)]',
+      className,
+      '[font-size:var(--text-base)]!'
+    )}
     {...props}
   />
 ))
@@ -193,11 +198,13 @@ DialogDescription.displayName = DialogPrimitive.Description.displayName
 const DialogClose = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Close>,
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Close>
->(({ className, children, ...props }, ref) => (
+>(({ className, children, asChild, ...props }, ref) => (
   <DialogPrimitive.Close
     ref={ref}
+    asChild={asChild}
     className={cn(
-      'opacity-70 transition-opacity hover:opacity-100 focus-ring disabled:pointer-events-none data-[state=open]:bg-accent data-[state=open]:text-foreground-muted',
+      !asChild &&
+        'opacity-70 transition-opacity hover:opacity-100 focus-ring disabled:pointer-events-none data-[state=open]:bg-accent data-[state=open]:text-foreground-muted',
       className
     )}
     {...props}

@@ -8,29 +8,29 @@ breadcrumb: 'Framework Quickstarts'
 
 <$Partial path="quickstart_db_setup.mdx" />
 
-## 3. Create a TanStack Start app
+## 3. Create a TanStack Start app [#create-an-app]
 
-Create a TanStack Start app using the official CLI.
+Create a TanStack Start app using the TanStack CLI.
 
 ```bash
 npx @tanstack/cli@latest create my-app
 ```
 
-## 4. Set up AI tooling (optional)
+## 4. Set up AI tooling (optional) [#set-up-ai-tooling]
 
 <$Partial path="quickstart_ai_tooling.mdx" />
 
-## 5. Install the Supabase client libraries
+## 5. Install the Supabase client libraries [#install-the-client-library]
 
-Navigate to the TanStack Start app and install `supabase-js` and `@supabase/ssr`, the helper package that manages cookie-based sessions for server-side rendering.
+Navigate to the TanStack Start app and install `supabase-js` and `@supabase/ssr`, the helper package that manages cookie-based sessions for [server-side rendering](/docs/guides/auth/server-side).
 
 ```bash
 cd my-app && npm install @supabase/supabase-js @supabase/ssr
 ```
 
-## 6. Declare Supabase environment variables
+## 6. Declare Supabase environment variables [#declare-environment-variables]
 
-Create a `.env.local` file in the root of your project and populate it with your Supabase connection variables. Get the values from the helper below, or [from the project **Connect** panel](/dashboard/project/_?showConnect=true&connectTab=frameworks&framework=tanstack).
+In the root of your project, create a `.env.local` file and add your Supabase connection variables. Get them from the following helper, or from the project [**Connect** panel](/dashboard/project/_?showConnect=true&connectTab=frameworks&framework=tanstack).
 
 <Button variant="primary" asChild>
   <a href="/dashboard/project/_?showConnect=true&connectTab=frameworks&framework=tanstack">
@@ -38,16 +38,16 @@ Create a `.env.local` file in the root of your project and populate it with your
   </a>
 </Button>
 
-```text name=.env.local
+```dotenv name=.env.local
 VITE_SUPABASE_URL=<SUBSTITUTE_SUPABASE_URL>
 VITE_SUPABASE_PUBLISHABLE_KEY=<SUBSTITUTE_SUPABASE_PUBLISHABLE_KEY>
 ```
 
 <$Partial path="api_settings.mdx" variables={{ "framework": "tanstack", "tab": "frameworks" }} />
 
-## 7. Create Supabase client utilities
+## 7. Create the Supabase clients [#create-the-client]
 
-TanStack Start needs two Supabase clients: a browser client for components that run in the browser, and a server client for loaders and server functions. Create a `src/lib/supabase` folder with a file for each client.
+TanStack Start needs two Supabase clients: a browser client for components that run in the browser, and a server client for loaders and server functions. Create a `src/lib/supabase` directory with a file for each client.
 
 Both clients read the same two variables, through the API available in each environment. The browser client uses `import.meta.env`, which Vite replaces at build time. The server client uses `process.env`, which the server runtime populates from your `.env.local` file.
 
@@ -91,7 +91,7 @@ export function createClient() {
 }
 ```
 
-## 8. Query Supabase data from TanStack Start
+## 8. Query data from the app [#query-data]
 
 Create a server function that queries the `instruments` table through the server client. TanStack Start's import protection blocks direct server imports in route files, so wrap the Supabase call in `createServerFn`.
 
@@ -113,7 +113,7 @@ export const fetchInstruments = createServerFn({ method: 'GET' }).handler(async 
 })
 ```
 
-Replace the contents of `src/routes/index.tsx` with the following to call the server function from a route loader. The loader runs on the server, so the data is part of the initial server-rendered response.
+In `src/routes/index.tsx`, replace the contents with the following code to call the server function from a route loader. The loader runs on the server, so the data is part of the initial server-rendered response.
 
 ```tsx name=src/routes/index.tsx
 import { createFileRoute } from '@tanstack/react-router'
@@ -142,9 +142,9 @@ function Home() {
 }
 ```
 
-## 9. Start the app
+## 9. Start the app [#start-the-app]
 
-Run the development server, go to http://localhost:3000 in a browser and you should see the list of instruments.
+Run the development server and go to `http://localhost:3000` in a browser. The page lists the instruments.
 
 ```bash
 npm run dev
@@ -154,7 +154,9 @@ npm run dev
 
 ## Next steps
 
+Build on this app with the following resources:
+
 - Learn how to [protect routes and check sessions](/docs/guides/auth/server-side/creating-a-client?queryGroups=framework&framework=tanstack) with the server client, or drop in a complete [sign-in and sign-up flow](/library/docs/tanstack/password-based-auth) from Supabase Library
 - [Insert more data](/docs/guides/database/import-data) into your database
 - Upload and serve static files using [Storage](/docs/guides/storage)
-- Explore [drop-in UI components](/ui) for your Supabase app
+- Explore [drop-in UI components](/library) for your Supabase app

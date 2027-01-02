@@ -2,7 +2,7 @@
 
 import staticContent from '.generated/staticContent/_index.json'
 import { useSendTelemetryEvent } from '~/lib/telemetry'
-import { useInView } from 'framer-motion'
+import { useInView } from 'motion/react'
 import Link from 'next/link'
 import { useRef } from 'react'
 import { Button } from 'ui'
@@ -55,7 +55,7 @@ const COLS = 72
 const ROWS = 40
 
 const githubStars = staticContent.githubStars
-const TEXT = kFormatter(githubStars)
+const TEXT = typeof githubStars === 'number' && githubStars > 0 ? kFormatter(githubStars) : ''
 const TEXT_MASK = textToPixelMask(TEXT)
 const TEXT_W = TEXT.length * 6 - 1
 const TEXT_H = 7
@@ -114,23 +114,26 @@ function ContribGraph() {
       className="absolute inset-0 h-full w-full"
       aria-hidden
     >
-      {GRID.map((col, c) =>
-        col.map(({ level, isText }, r) => (
-          <rect
-            key={`${c}-${r}`}
-            x={c * (CELL + GAP)}
-            y={r * (CELL + GAP)}
-            width={CELL}
-            height={CELL}
-            rx={1}
-            fill={isText ? LEVELS_TEXT[level] : LEVELS_BG[level]}
-            opacity={isInView ? 1 : 0}
-            style={{
-              transition: `opacity ${isText ? '0.6s' : '0.4s'} ease ${isText ? 0.3 + c * 0.015 : c * 0.02 + r * 0.01}s`,
-            }}
-          />
-        ))
-      )}
+      {isInView
+        ? GRID.map((col, c) =>
+            col.map(({ level, isText }, r) => (
+              <rect
+                key={`${c}-${r}`}
+                x={c * (CELL + GAP)}
+                y={r * (CELL + GAP)}
+                width={CELL}
+                height={CELL}
+                rx={1}
+                fill={isText ? LEVELS_TEXT[level] : LEVELS_BG[level]}
+                opacity={0}
+                className="motion-reduce:animate-none! motion-reduce:opacity-100"
+                style={{
+                  animation: `fadeIn ${isText ? '0.6s' : '0.4s'} ease ${isText ? 0.3 + c * 0.015 : c * 0.02 + r * 0.01}s both`,
+                }}
+              />
+            ))
+          )
+        : null}
     </svg>
   )
 }
@@ -170,7 +173,6 @@ export function OpenSourceSection() {
               <Button
                 asChild
                 size="small"
-                variant="default"
                 icon={
                   <svg viewBox="0 0 17 16" fill="none" xmlns="http://www.w3.org/2000/svg">
                     <path

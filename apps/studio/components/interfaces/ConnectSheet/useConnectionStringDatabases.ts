@@ -18,6 +18,28 @@ import { useIsHighAvailability } from '@/hooks/misc/useSelectedProject'
 import { pluckObjectFields } from '@/lib/helpers'
 
 /**
+ * True until the queries behind `useConnectionStringDatabases` have their first
+ * result. Before that it returns no strings, or strings without the poolers.
+ * A failed or disabled query doesn't count as loading.
+ */
+export const useIsLoadingConnectionStringDatabases = () => {
+  const { ref: projectRef } = useParams()
+  const isHighAvailability = useIsHighAvailability()
+
+  const { isLoading: isLoadingDatabases } = useReadReplicasQuery({ projectRef })
+  const { isLoading: isLoadingPgbouncerConfig } = usePgbouncerConfigQuery(
+    { projectRef },
+    { enabled: !isHighAvailability }
+  )
+  const { isLoading: isLoadingSupavisorConfig } = useSupavisorConfigurationQuery(
+    { projectRef },
+    { enabled: !isHighAvailability }
+  )
+
+  return isLoadingDatabases || isLoadingPgbouncerConfig || isLoadingSupavisorConfig
+}
+
+/**
  * [Joshen] ConnectStepsSection does something similar but since only this page needs to consider connection strings
  * from all databases (including read replicas), am opting to separate the logic for retrieving connection strings here
  *

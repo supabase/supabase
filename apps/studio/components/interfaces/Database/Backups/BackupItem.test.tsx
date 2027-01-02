@@ -9,8 +9,9 @@ const { mockUseAsyncCheckPermissions } = vi.hoisted(() => ({
   mockUseAsyncCheckPermissions: vi.fn(),
 }))
 
-vi.mock('@/hooks/misc/useCheckPermissions', () => ({
-  useAsyncCheckPermissions: mockUseAsyncCheckPermissions,
+vi.mock('@/hooks/misc/useCheckPermissionsV2', () => ({
+  useAsyncCheckPermissionsV2: mockUseAsyncCheckPermissions,
+  FGA_PERMISSIONS: { PROJECT: { BACKUPS_WRITE: 'backups_write' } },
 }))
 
 const backup: DatabaseBackup = {
@@ -53,10 +54,9 @@ describe('BackupItem', () => {
     )
 
     const button = screen.getByRole('button', { name: 'Restore' })
-    expect(button).toBeDisabled()
+    expect(button).toBeAriaDisabled()
 
-    // Radix opens the tooltip on pointermove; userEvent does not synthesize
-    // pointer events on disabled buttons
+    // Radix opens the tooltip on pointermove; focusable disabled buttons support this
     fireEvent.pointerMove(button)
     expect(
       await screen.findAllByText(

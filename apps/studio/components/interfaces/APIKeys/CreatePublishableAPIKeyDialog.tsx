@@ -1,9 +1,8 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Plus } from 'lucide-react'
-import { useParams } from 'next/navigation'
-import { parseAsString, useQueryState } from 'nuqs'
+import { PlusIcon } from 'lucide-react'
 import { useRef } from 'react'
 import { SubmitHandler, useForm } from 'react-hook-form'
+import { toast } from 'sonner'
 import {
   Button,
   Dialog,
@@ -22,32 +21,36 @@ import {
 import { FormItemLayout } from 'ui-patterns/form/FormItemLayout/FormItemLayout'
 import * as z from 'zod'
 
+import { API_KEY_NAME_SCHEMA } from './APIKeys.utils'
+import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { Shortcut } from '@/components/ui/Shortcut'
 import { useAPIKeyCreateMutation } from '@/data/api-keys/api-key-create-mutation'
+import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
+import { useProjectRef } from '@/hooks/misc/routeParams'
+import { getWriteGrantToastMessage, getWriteGrantTooltip, useGrant } from '@/lib/grants'
+import { useTrack } from '@/lib/telemetry/track'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
+
+const { useQueryState } = createQueryHooks('/project/$ref/settings/api-keys/')
 
 const FORM_ID = 'create-publishable-api-key'
 const SCHEMA = z.object({
-  name: z.string(),
+  name: API_KEY_NAME_SCHEMA,
   description: z.string().trim(),
 })
 
-export interface CreatePublishableAPIKeyDialogProps {
-  projectRef: string
-}
-
 export const CreatePublishableAPIKeyDialog = () => {
-  const params = useParams()
-  const projectRef = params?.ref as string
+  const projectRef = useProjectRef()
   const formRef = useRef<HTMLFormElement>(null)
-
-  const [visible, setVisible] = useQueryState('new', parseAsString.withDefault(''))
+  const [keyType, setKeyType] = useQueryState('new')
+  const isOpen = keyType === 'publishable'
 
   const onOpenChange = (value: boolean) => {
-    if (value) setVisible('publishable')
-    else setVisible('')
+    void setKeyType(value ? 'publishable' : undefined)
   }
-  const openDialog = () => setVisible('publishable')
+  const openDialog = () => {
+    if (canCreateAPIKeys) void setKeyType('publishable')
+  }
 
   const defaultValues = { name: '', description: '' }
 
@@ -59,12 +62,29 @@ export const CreatePublishableAPIKeyDialog = () => {
     },
   })
 
-  const { mutate: createAPIKey, isPending: isCreatingAPIKey } = useAPIKeyCreateMutation()
+  const track = useTrack()
+  const createGrant = useGrant('POST /v1/projects/{ref}/api-keys', { projectRef })
+  const canCreateAPIKeys = createGrant.status === 'granted'
+
+  const { mutate: createAPIKey, isPending: isCreatingAPIKey } = useAPIKeyCreateMutation({
+    // Hook-level so the event still fires if the dialog unmounts before the request finishes
+    onSuccess: (_data, variables) =>
+      track(
+        'api_key_created',
+        { keyType: 'publishable', source: 'create_dialog' },
+        { project: variables.projectRef }
+      ),
+  })
 
   const onSubmit: SubmitHandler<z.infer<typeof SCHEMA>> = async (values) => {
+    if (!createGrant.grant) {
+      toast.error(getWriteGrantToastMessage(createGrant.status, 'create', 'API keys'))
+      return
+    }
     createAPIKey(
       {
         projectRef,
+        grant: createGrant.grant,
         type: 'publishable',
         name: values.name,
         description: values.description,
@@ -79,16 +99,27 @@ export const CreatePublishableAPIKeyDialog = () => {
   }
 
   return (
-    <Dialog open={visible === 'publishable'} onOpenChange={onOpenChange}>
+    <Dialog open={isOpen} onOpenChange={onOpenChange}>
       <Shortcut
         id={SHORTCUT_IDS.API_KEYS_NEW_PUBLISHABLE}
         onTrigger={openDialog}
         side="bottom"
-        tooltipOpen={visible === 'publishable' ? false : undefined}
+        // Hide the shortcut hint while blocked so the permission tooltip shows instead
+        tooltipOpen={isOpen || !canCreateAPIKeys ? false : undefined}
       >
-        <Button variant="default" icon={<Plus />} onClick={openDialog}>
+        <ButtonTooltip
+          icon={<PlusIcon />}
+          onClick={openDialog}
+          disabled={!canCreateAPIKeys}
+          tooltip={{
+            content: {
+              side: 'bottom',
+              text: getWriteGrantTooltip(createGrant.status, 'create', 'API keys'),
+            },
+          }}
+        >
           New publishable key
-        </Button>
+        </ButtonTooltip>
       </Shortcut>
       <DialogContent>
         <DialogHeader>
@@ -145,10 +176,16 @@ export const CreatePublishableAPIKeyDialog = () => {
           <Shortcut
             id={SHORTCUT_IDS.API_KEYS_CREATE_PUBLISHABLE}
             onTrigger={() => formRef.current?.requestSubmit()}
-            options={{ enabled: visible === 'publishable' && !isCreatingAPIKey }}
+            options={{ enabled: isOpen && !isCreatingAPIKey }}
             side="top"
           >
-            <Button form={FORM_ID} type="submit" loading={isCreatingAPIKey}>
+            <Button
+              variant="primary"
+              form={FORM_ID}
+              type="submit"
+              loading={isCreatingAPIKey}
+              disabled={!canCreateAPIKeys}
+            >
               Create Publishable API key
             </Button>
           </Shortcut>

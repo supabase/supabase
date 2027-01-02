@@ -1,14 +1,15 @@
-import { ChevronDown, Play } from 'lucide-react'
+import { ChevronDownIcon, PlayIcon } from 'lucide-react'
 import {
   Button,
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuItem,
   DropdownMenuTrigger,
   KeyboardShortcut,
+  SplitButtonGroup,
 } from 'ui'
 
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
-import { DropdownMenuItemTooltip } from '@/components/ui/DropdownMenuItemTooltip'
 
 interface QueryRunButtonProps {
   isExecuting: boolean
@@ -26,15 +27,13 @@ export const QueryRunButton = ({
   onRunSelected,
 }: QueryRunButtonProps) => {
   return (
-    <div className="flex w-fit">
+    <SplitButtonGroup className="ml-1 w-fit">
       <ButtonTooltip
         type="button"
-        variant="default"
         size="tiny"
         loading={isExecuting}
         disabled={disabled}
-        icon={<Play size={16} strokeWidth={2} />}
-        className="rounded-r-none hover:z-10 focus-visible:z-10 focus-visible:rounded-r-sm"
+        icon={<PlayIcon size={16} strokeWidth={2} />}
         onClick={onRun}
         tooltip={{
           content: {
@@ -54,31 +53,19 @@ export const QueryRunButton = ({
         <DropdownMenuTrigger asChild>
           <Button
             type="button"
-            variant="default"
             size="tiny"
             disabled={disabled}
             aria-label="More actions"
-            className="shrink-0 rounded-l-none px-[4px] py-[5px] -ml-px focus-visible:z-10 focus-visible:rounded-l-sm"
-            icon={<ChevronDown />}
+            className="shrink-0 px-1 py-1.25"
+            icon={<ChevronDownIcon />}
           />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-48">
-          <DropdownMenuItemTooltip
-            disabled={!hasSelection}
-            onClick={onRunSelected}
-            tooltip={{
-              content: {
-                side: 'left',
-                text: !hasSelection
-                  ? 'Select SQL in the editor to run part of the query'
-                  : undefined,
-              },
-            }}
-          >
-            Run selected
-          </DropdownMenuItemTooltip>
+          <DropdownMenuItem disabled={!hasSelection} onClick={onRunSelected}>
+            Run selected SQL
+          </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
-    </div>
+    </SplitButtonGroup>
   )
 }

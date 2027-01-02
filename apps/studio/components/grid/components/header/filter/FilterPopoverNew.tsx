@@ -1,5 +1,6 @@
 import { format } from 'date-fns'
-import { Loader2 } from 'lucide-react'
+import { isEqual } from 'lodash'
+import { Loader2Icon } from 'lucide-react'
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { AiIconAnimation, Button, Calendar } from 'ui'
 import {
@@ -18,6 +19,7 @@ import { columnToFilterProperty } from './FilterPopoverNew.utils'
 import { useTableFilter } from '@/components/grid/hooks/useTableFilter'
 import type { Filter } from '@/components/grid/types'
 import { useSqlFilterGenerateMutation } from '@/data/ai/sql-filter-mutation'
+import { useTrack } from '@/lib/telemetry/track'
 import { useTableEditorTableStateSnapshot } from '@/state/table-editor-table'
 
 export interface FilterPopoverProps {
@@ -77,9 +79,7 @@ function DatePickerOption({ onChange, onCancel, search }: CustomOptionProps) {
         className="w-full"
       />
       <div className="flex justify-end gap-2 py-3 px-4 border-t">
-        <Button variant="default" onClick={onCancel}>
-          Cancel
-        </Button>
+        <Button onClick={onCancel}>Cancel</Button>
         <Button variant="primary" onClick={() => onChange(date ? format(date, 'yyyy-MM-dd') : '')}>
           Apply
         </Button>
@@ -129,6 +129,7 @@ export const FilterPopoverNew = ({
   const { filters, setFilters } = useTableFilter()
   const snap = useTableEditorTableStateSnapshot()
   const filterBarRef = useRef<FilterBarHandle>(null)
+  const track = useTrack()
 
   const [freeformText, setFreeformText] = useState('')
   const { mutateAsync: generateFilters, isPending: isGenerating } = useSqlFilterGenerateMutation()
@@ -194,9 +195,13 @@ export const FilterPopoverNew = ({
             condition.value != null)
       )
       if (!isValid) return
-      setFilters(filterGroupToFilters(newFilterGroup))
+      const newFilters = filterGroupToFilters(newFilterGroup)
+      if (!isEqual(newFilters, filters)) {
+        track('table_editor_filter_applied', { filterCount: newFilters.length })
+      }
+      setFilters(newFilters)
     },
-    [setFilters]
+    [filters, setFilters, track]
   )
 
   const actions = useMemo(
@@ -229,7 +234,10 @@ export const FilterPopoverNew = ({
   const icon = isGenerating ? (
     <AiIconAnimation size={16} loading />
   ) : isRefetching ? (
-    <Loader2 className="animate-spin text-brand h-4 w-4 shrink-0" aria-label="Loading table data" />
+    <Loader2Icon
+      className="animate-spin text-primary h-4 w-4 shrink-0"
+      aria-label="Loading table data"
+    />
   ) : null
 
   return (

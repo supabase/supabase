@@ -1,5 +1,5 @@
 import { isEmpty, noop } from 'lodash'
-import { useContext, useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { Badge, Checkbox, Input, SidePanel } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
@@ -7,7 +7,6 @@ import { FormItemLayout } from 'ui-patterns/form/FormItemLayout/FormItemLayout'
 
 import { ActionBar } from '../ActionBar'
 import type { ForeignKey } from '../ForeignKeySelector/ForeignKeySelector.types'
-import { formatForeignKeys } from '../ForeignKeySelector/ForeignKeySelector.utils'
 import type { SaveTableParams } from '../SidePanelEditor'
 import type { ColumnField } from '../SidePanelEditor.types'
 import { SpreadsheetImport } from '../SpreadsheetImport/SpreadsheetImport'
@@ -24,6 +23,7 @@ import {
   mergeForeignKeyMeta,
   validateFields,
 } from './TableEditor.utils'
+import { useForeignKeyRelations } from './useForeignKeyRelations'
 import { RLSToggleDialog } from '@/components/interfaces/Database/RLSToggleDialog'
 import { DocsButton } from '@/components/ui/DocsButton'
 import { useDatabasePublicationsQuery } from '@/data/database-publications/database-publications-query'
@@ -32,18 +32,14 @@ import { useForeignKeyConstraintsQuery } from '@/data/database/foreign-key-const
 import { useEnumeratedTypesQuery } from '@/data/enumerated-types/enumerated-types-query'
 import { useCustomContent } from '@/hooks/custom-content/useCustomContent'
 import { useChanged } from '@/hooks/misc/useChanged'
-import { useHighAvailability } from '@/hooks/misc/useHighAvailability'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
-import { useQuerySchemaState } from '@/hooks/misc/useSchemaQueryState'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
-import { useUrlState } from '@/hooks/ui/useUrlState'
 import { useVisibleKey } from '@/hooks/ui/useVisibleKey'
 import { useProtectedSchemas } from '@/hooks/useProtectedSchemas'
 import { DOCS_URL } from '@/lib/constants'
 import type { SafePostgresTable } from '@/lib/postgres-types'
 import { useTrack } from '@/lib/telemetry/track'
 import { type PlainObject } from '@/lib/type-helpers'
-import { TableEditorStateContext, useTableEditorStateSnapshot } from '@/state/table-editor'
 
 type SaveTableParamsFor<Action extends SaveTableParams['action']> = Extract<
   SaveTableParams,
@@ -56,6 +52,7 @@ type SaveTablePayloadFor<Action extends SaveTableParams['action']> =
 export interface TableEditorProps {
   table?: SafePostgresTable
   isDuplicating: boolean
+  newTableSchema: string
   templateData?: Partial<TableField>
   visible: boolean
   closePanel: () => void
@@ -66,25 +63,13 @@ export interface TableEditorProps {
 
 interface TableRealtimeToggleProps {
   checked: boolean
-  isHighAvailability: boolean
-  isPending: boolean
   onCheckedChange: () => void
 }
 
-export const TableRealtimeToggle = ({
-  checked,
-  isHighAvailability,
-  isPending,
-  onCheckedChange,
-}: TableRealtimeToggleProps) => {
+export const TableRealtimeToggle = ({ checked, onCheckedChange }: TableRealtimeToggleProps) => {
   return (
-    <div className="items-top flex space-x-2">
-      <Checkbox
-        id="enable-realtime"
-        checked={checked}
-        disabled={isHighAvailability || isPending}
-        onCheckedChange={onCheckedChange}
-      />
+    <div className="items-start flex space-x-2">
+      <Checkbox id="enable-realtime" checked={checked} onCheckedChange={onCheckedChange} />
       <div className="grid gap-1.5 leading-none">
         <label
           htmlFor="enable-realtime"
@@ -93,9 +78,7 @@ export const TableRealtimeToggle = ({
           Enable Realtime
         </label>
         <p className="text-sm text-foreground-muted">
-          {isHighAvailability
-            ? 'Realtime is unavailable on High Availability projects.'
-            : 'Broadcast changes on this table to authorized subscribers.'}
+          Broadcast changes on this table to authorized subscribers.
         </p>
       </div>
     </div>
@@ -105,6 +88,7 @@ export const TableRealtimeToggle = ({
 export const TableEditor = ({
   table,
   isDuplicating,
+  newTableSchema,
   templateData,
   visible = false,
   closePanel = noop,
@@ -113,22 +97,17 @@ export const TableEditor = ({
   apiAccessToggleHandler,
 }: TableEditorProps) => {
   const track = useTrack()
-  const snap = useTableEditorStateSnapshot()
-  const tableEditorApi = useContext(TableEditorStateContext)
   const { realtimeAll: realtimeEnabled } = useIsFeatureEnabled(['realtime:all'])
-  const { isHighAvailability, isPending: isHighAvailabilityPending } = useHighAvailability()
   const { docsRowLevelSecurityGuidePath } = useCustomContent(['docs:row_level_security_guide_path'])
 
-  const [params, setParams] = useUrlState()
   const { data: project } = useSelectedProjectQuery()
-  const { selectedSchema } = useQuerySchemaState()
 
   const isNewRecord = table === undefined
+  const targetSchema = table?.schema ?? newTableSchema
   const visibleChanged = useChanged(visible)
 
   const [errors, setErrors] = useState<PlainObject>({})
   const [tableFields, setTableFields] = useState<TableField>()
-  const [fkRelations, setFkRelations] = useState<ForeignKey[]>([])
   // Tracks whether tableFields has been initialized with fully-loaded server data
   // for the current panel session. Prevents background refetches from resetting
   // local edits (e.g. unsaved newly-added columns) while the panel is open.
@@ -185,13 +164,15 @@ export const TableEditor = ({
         enabled: !isNewRecord && !!table?.schema,
       }
     )
-  const foreignKeys = useMemo(
-    () =>
-      (foreignKeyMeta ?? []).filter(
-        (fk) => fk.source_schema === table?.schema && fk.source_table === table?.name
-      ),
-    [foreignKeyMeta, table]
-  )
+  const {
+    foreignKeys,
+    relations: fkRelations,
+    setRelations: setFkRelations,
+  } = useForeignKeyRelations({
+    foreignKeyMeta,
+    isSuccess: isSuccessForeignKeyMeta,
+    tableId: table?.id,
+  })
 
   const onUpdateField = (changes: Partial<TableField>) => {
     const updatedTableFields = { ...tableFields, ...changes } as TableField
@@ -260,7 +241,7 @@ export const TableEditor = ({
           tableId: table?.id,
           importContent,
           isRLSEnabled: tableFields.isRLSEnabled,
-          isRealtimeEnabled: !isHighAvailability && tableFields.isRealtimeEnabled,
+          isRealtimeEnabled: tableFields.isRealtimeEnabled,
           isDuplicateRows: isDuplicateRows,
           existingForeignKeyRelations: foreignKeys,
           primaryKey,
@@ -272,7 +253,7 @@ export const TableEditor = ({
         if (isNewRecord) {
           const payload: SaveTablePayloadFor<'create'> = {
             name: tableFields.name.trim(),
-            schema: selectedSchema,
+            schema: targetSchema,
             comment: tableFields.comment?.trim(),
           }
           saveChanges({
@@ -316,13 +297,6 @@ export const TableEditor = ({
       }
     }
   }
-
-  useEffect(() => {
-    if (params.create === 'table' && snap.ui.open === 'none') {
-      tableEditorApi.onAddTable()
-      setParams({ ...params, create: undefined })
-    }
-  }, [tableEditorApi, setParams, snap.ui.open, params])
 
   useEffect(() => {
     if (visibleChanged && visible) {
@@ -370,6 +344,7 @@ export const TableEditor = ({
     isDuplicating,
     table,
     visibleChanged,
+    setFkRelations,
     isSuccessForeignKeyMeta,
   ])
 
@@ -405,15 +380,11 @@ export const TableEditor = ({
   ])
 
   useEffect(() => {
-    if (isSuccessForeignKeyMeta) setFkRelations(formatForeignKeys(foreignKeys))
-  }, [isSuccessForeignKeyMeta, foreignKeys])
-
-  useEffect(() => {
     if (importContent && !isEmpty(importContent)) {
       const importedColumns = formatImportedContentToColumnFields(importContent)
       onUpdateField({ columns: importedColumns })
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
   }, [importContent])
 
   if (!tableFields) return null
@@ -424,7 +395,7 @@ export const TableEditor = ({
       size="xlarge"
       key="TableEditor"
       visible={visible}
-      header={<HeaderTitle schema={selectedSchema} table={table} isDuplicating={isDuplicating} />}
+      header={<HeaderTitle schema={targetSchema} table={table} isDuplicating={isDuplicating} />}
       className={`transition-all duration-100 ease-in ${isImportingSpreadsheet ? ' mr-32' : ''}`}
       onCancel={closePanel}
       onConfirm={() => (resolve: () => void) => onSaveChanges(resolve)}
@@ -473,7 +444,7 @@ export const TableEditor = ({
       <SidePanel.Separator />
 
       <SidePanel.Content className="space-y-10 py-6">
-        <div className="items-top flex space-x-2">
+        <div className="items-start flex space-x-2">
           <Checkbox
             id="enable-rls"
             checked={tableFields.isRLSEnabled}
@@ -526,8 +497,8 @@ export const TableEditor = ({
             title="You are allowing anonymous access to your table"
             description={
               <>
-                {tableFields.name ? `The table ${tableFields.name}` : 'Your table'} will be publicly
-                writable and readable
+                {tableFields.name ? `The table ${tableFields.name}` : 'Your table'}{' '}
+                <span>will be publicly writable and readable</span>
               </>
             }
           >
@@ -542,8 +513,6 @@ export const TableEditor = ({
         {realtimeEnabled && (
           <TableRealtimeToggle
             checked={tableFields.isRealtimeEnabled}
-            isHighAvailability={isHighAvailability}
-            isPending={isHighAvailabilityPending}
             onCheckedChange={() => {
               track('realtime_toggle_table_clicked', {
                 newState: tableFields.isRealtimeEnabled ? 'disabled' : 'enabled',
@@ -563,6 +532,7 @@ export const TableEditor = ({
         {!isDuplicating && (
           <ColumnManagement
             table={tableFields}
+            schema={targetSchema}
             columns={tableFields?.columns}
             relations={fkRelations}
             enumTypes={enumTypes}
@@ -579,7 +549,7 @@ export const TableEditor = ({
         )}
         {isDuplicating && (
           <>
-            <div className="items-top flex space-x-2">
+            <div className="items-start flex space-x-2">
               <Checkbox
                 id="duplicate-rows"
                 checked={isDuplicateRows}
@@ -628,6 +598,7 @@ export const TableEditor = ({
           <SidePanel.Content className="py-6">
             <ForeignKeysManagement
               table={tableFields}
+              schema={targetSchema}
               relations={fkRelations}
               closePanel={closePanel}
               setEditorDirty={() => updateEditorDirty()}
@@ -641,7 +612,7 @@ export const TableEditor = ({
       <SidePanel.Content className="py-6 space-y-6">
         <ApiAccessToggle
           projectRef={project?.ref}
-          schemaName={isNewRecord ? selectedSchema : table?.schema}
+          schemaName={targetSchema}
           tableName={
             isNewRecord || isDuplicating ? tableFields.name : tableFields.name || table?.name
           }

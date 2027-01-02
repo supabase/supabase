@@ -1,10 +1,11 @@
 import { createFileRoute } from '@tanstack/react-router'
 
-import { toWebHandler } from '@/compat/next/api'
-import nextHandler from '@/pages/api/platform/projects/[ref]/api-keys/temporary'
-
-const handler = toWebHandler(nextHandler)
+import { createApiHandlers } from '@/lib/api/apiWrapper'
 
 export const Route = createFileRoute('/api/platform/projects/$ref/api-keys/temporary')({
-  server: { handlers: { POST: handler } },
+  server: {
+    handlers: createApiHandlers({
+      POST: () => Response.json({ api_key: process.env.SUPABASE_SERVICE_KEY ?? '' }),
+    }),
+  },
 })

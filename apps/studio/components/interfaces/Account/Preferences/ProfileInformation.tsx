@@ -69,10 +69,10 @@ export const ProfileInformation = () => {
       toast.success('Successfully saved profile')
       const { first_name, last_name, username, primary_email } = data
       form.reset({
-        first_name: first_name ?? undefined,
-        last_name: last_name ?? undefined,
+        first_name: first_name ?? '',
+        last_name: last_name ?? '',
         username,
-        primary_email,
+        primary_email: primary_email ?? '',
       })
     },
     onError: (error) => toast.error(`Failed to update profile: ${error.message}`),
@@ -192,11 +192,7 @@ export const ProfileInformation = () => {
                 />
               </CardContent>
               <CardFooter className="justify-end space-x-2">
-                {form.formState.isDirty && (
-                  <Button variant="default" onClick={() => form.reset()}>
-                    Cancel
-                  </Button>
-                )}
+                {form.formState.isDirty && <Button onClick={() => form.reset()}>Cancel</Button>}
                 <Button
                   variant="primary"
                   type="submit"

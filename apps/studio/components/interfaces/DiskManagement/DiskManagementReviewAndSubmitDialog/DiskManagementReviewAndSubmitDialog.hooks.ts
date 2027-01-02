@@ -2,7 +2,6 @@ import { useMemo } from 'react'
 import { useFormState, useWatch, type UseFormReturn } from 'react-hook-form'
 
 import { DiskStorageSchemaType } from '../DiskManagement.schema'
-import { ComputeInstanceAddonVariantId } from '../DiskManagement.types'
 import {
   calculateComputeSizePrice,
   calculateDiskSizePrice,
@@ -12,19 +11,10 @@ import {
   mapAddOnVariantIdToComputeSize,
 } from '../DiskManagement.utils'
 import { DiskType } from '../ui/DiskManagement.constants'
+import { useIsDiskConfigurationSupported } from '@/components/interfaces/DiskManagement/useIsDiskConfigurationSupported'
 import { useProjectAddonsQuery } from '@/data/subscriptions/project-addons-query'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
-import {
-  useIsAwsNimbusCloudProvider,
-  useSelectedProjectQuery,
-} from '@/hooks/misc/useSelectedProject'
-
-const COMPUTE_SIZES_BELOW_LARGE: Array<ComputeInstanceAddonVariantId> = [
-  'ci_nano',
-  'ci_micro',
-  'ci_small',
-  'ci_medium',
-]
+import { useIsAwsCloudProvider, useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 
 export function shouldShowComputeBillingBadge({
   isDirty,
@@ -70,10 +60,10 @@ export function useDiskManagementReviewChanges(
 
   const { data: project } = useSelectedProjectQuery()
   const { data: org } = useSelectedOrganizationQuery()
-  const isAwsNimbus = useIsAwsNimbusCloudProvider()
+  const isAws = useIsAwsCloudProvider()
+  const isDiskConfigSupported = useIsDiskConfigurationSupported()
   const { data: addons } = useProjectAddonsQuery({ projectRef: project?.ref })
 
-  const isAwsK8sProject = project?.cloud_provider === 'AWS_K8S'
   const planId = org?.plan.id ?? 'free'
 
   const availableAddons = useMemo(() => addons?.available_addons ?? [], [addons])
@@ -149,26 +139,15 @@ export function useDiskManagementReviewChanges(
 
   const hasComputeChanges = defaultValues?.computeSize !== computeSize
 
-  const hasTotalSizeChanges =
-    !isAwsK8sProject && !isAwsNimbus && defaultValues?.totalSize !== totalSize
+  const hasTotalSizeChanges = isDiskConfigSupported && defaultValues?.totalSize !== totalSize
+  const hasStorageTypeChanges = isDiskConfigSupported && defaultValues?.storageType !== storageType
+  const hasThroughputChanges = isDiskConfigSupported && defaultValues?.throughput !== throughput
+  const hasIOPSChanges = isDiskConfigSupported && defaultValues?.provisionedIOPS !== provisionedIOPS
 
-  const hasStorageTypeChanges =
-    !isAwsK8sProject && !isAwsNimbus && defaultValues?.storageType !== storageType
-
-  const hasThroughputChanges =
-    !isAwsK8sProject && !isAwsNimbus && defaultValues?.throughput !== throughput
-
-  const hasIOPSChanges =
-    !isAwsK8sProject && !isAwsNimbus && defaultValues?.provisionedIOPS !== provisionedIOPS
-
-  const hasGrowthPercentChanges =
-    !isAwsK8sProject && !isAwsNimbus && defaultValues?.growthPercent !== growthPercent
-
-  const hasMinIncrementChanges =
-    !isAwsK8sProject && !isAwsNimbus && defaultValues?.minIncrementGb !== minIncrementGb
-
-  const hasMaxSizeChanges =
-    !isAwsK8sProject && !isAwsNimbus && defaultValues?.maxSizeGb !== maxSizeGb
+  // Disk autoscale settings are AWS-only
+  const hasGrowthPercentChanges = isAws && defaultValues?.growthPercent !== growthPercent
+  const hasMinIncrementChanges = isAws && defaultValues?.minIncrementGb !== minIncrementGb
+  const hasMaxSizeChanges = isAws && defaultValues?.maxSizeGb !== maxSizeGb
 
   // --- Derived predicates ---
 
@@ -180,24 +159,15 @@ export function useDiskManagementReviewChanges(
     Number(iopsPrice.newPrice) !== Number(iopsPrice.oldPrice) ||
     Number(throughputPrice.newPrice) !== Number(throughputPrice.oldPrice)
 
-  // Show cooldown warning whenever any disk attribute that counts toward the 24-hour modification limit changes
+  // Show cooldown warning whenever any disk attribute that enforces the 4-hour lock changes
   const anyDiskAttributeChange = hasIOPSChanges || hasStorageTypeChanges || hasTotalSizeChanges
-
-  // Show extended downtime warning when resizing to/from a size below large
-  const hasExtendedDowntimeRisk =
-    hasComputeChanges &&
-    (COMPUTE_SIZES_BELOW_LARGE.includes(
-      (defaultValues?.computeSize ?? 'ci_nano') as ComputeInstanceAddonVariantId
-    ) ||
-      COMPUTE_SIZES_BELOW_LARGE.includes(computeSize as ComputeInstanceAddonVariantId))
 
   // Throughput is only a user-configurable, separately-billed attribute for GP3. For IO2 it is
   // derived from provisioned IOPS (0.256 MiB/s per IOPS) and isn't surfaced as its own value, so
   // the form clears it to 0 — rendering a misleading "→ 0 MB/s". Only show the row when the
   // resulting storage type is GP3; any GP3→IO2 throughput price delta still lands in the total.
   const showThroughputRow =
-    !isAwsK8sProject &&
-    !isAwsNimbus &&
+    isDiskConfigSupported &&
     storageTypeAfter === 'gp3' &&
     (hasThroughputChanges || hasStorageTypeChanges)
 
@@ -243,7 +213,6 @@ export function useDiskManagementReviewChanges(
     anyDiskAttributeChange,
     showThroughputRow,
     hasAnyBreakdownRows,
-    hasExtendedDowntimeRisk,
     // labels
     oldComputeLabel,
     newComputeLabel,

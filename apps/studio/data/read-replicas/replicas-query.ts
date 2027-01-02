@@ -7,7 +7,9 @@ import type { components } from '@/data/api'
 import { get, handleError } from '@/data/fetchers'
 import { useLocalStorageQuery } from '@/hooks/misc/useLocalStorage'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
-import type { ResponseError, UseCustomQueryOptions } from '@/types'
+import type { StudioError } from '@/lib/errors/studio-errors'
+import { arrayOrEmpty } from '@/lib/void'
+import type { UseCustomQueryOptions } from '@/types'
 
 /**
  * Unless explicitly defined here, caps default to `READ_REPLICAS_MAX_COUNT`.
@@ -31,7 +33,7 @@ export type ReadReplicasVariables = {
   projectRef?: string
 }
 
-export type Database = components['schemas']['DatabaseDetailResponse']
+export type Database = components['schemas']['DatabaseDetailResponse_Output']
 
 export async function getReadReplicas(
   { projectRef }: ReadReplicasVariables,
@@ -47,11 +49,11 @@ export async function getReadReplicas(
   })
 
   if (error) handleError(error)
-  return data
+  return arrayOrEmpty(data)
 }
 
 export type ReadReplicasData = Awaited<ReturnType<typeof getReadReplicas>>
-export type ReadReplicasError = ResponseError
+export type ReadReplicasError = StudioError
 
 export const useReadReplicasQuery = <TData = ReadReplicasData>(
   { projectRef }: ReadReplicasVariables,
@@ -106,7 +108,19 @@ export const useConnectionStringForReadOps = (): {
     projectRef: project?.ref,
   })
 
-  if (!isSuccessProject || isLoadingDatabases || !flagsLoaded || isLoadingLocalStorage) {
+  if (!isSuccessProject || isLoadingLocalStorage) {
+    return { connectionString: undefined, type: undefined, identifier: undefined }
+  }
+
+  // Without a default database the answer is always the primary, whatever the flag or the replica
+  // list say, so don't hold rows/count queries for them. A hand-edited or corrupt entry can parse
+  // to null, so don't assume an object.
+  const defaultDatabase = dashboardPreferences?.defaultDatabase
+  if (!defaultDatabase) {
+    return { type: 'primary', identifier: project.ref, connectionString: project.connectionString }
+  }
+
+  if (isLoadingDatabases || !flagsLoaded) {
     return { connectionString: undefined, type: undefined, identifier: undefined }
   }
 
@@ -117,9 +131,7 @@ export const useConnectionStringForReadOps = (): {
   const readReplicas = databases.filter(
     (x) => x.identifier !== project?.ref && x.status === 'ACTIVE_HEALTHY'
   )
-  const readReplica = readReplicas.find(
-    (x) => x.identifier === dashboardPreferences.defaultDatabase
-  )
+  const readReplica = readReplicas.find((x) => x.identifier === defaultDatabase)
 
   return {
     type: !!readReplica ? 'replica' : 'primary',

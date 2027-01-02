@@ -1,21 +1,27 @@
 import { useQuery } from '@tanstack/react-query'
 
 import { oauthAppKeys } from './keys'
+import type { components } from '@/data/api'
 import { get, handleError } from '@/data/fetchers'
-import type { ResponseError, UseCustomQueryOptions } from '@/types'
+import type { StudioError } from '@/lib/errors/studio-errors'
+import type { UseCustomQueryOptions } from '@/types'
 
 export type AuthorizedAppsVariables = {
   slug?: string
 }
 
+type OAuthAppResponse = components['schemas']['OAuthAppResponse_Output']
+
 export type AuthorizedApp = {
-  id: string
-  app_id: string
-  icon: string | null
-  name: string
-  website: string
-  created_by: string
-  authorized_at: string
+  readonly id: string
+  readonly app_id: string
+  readonly name: string
+  readonly website: string
+  readonly icon?: string
+  readonly created_by?: string
+  readonly authorized_at: string
+  readonly approved_scopes: NonNullable<OAuthAppResponse['scopes']>
+  readonly registration_type: OAuthAppResponse['registration_type']
 }
 
 export async function getAuthorizedApps({ slug }: AuthorizedAppsVariables) {
@@ -26,11 +32,13 @@ export async function getAuthorizedApps({ slug }: AuthorizedAppsVariables) {
   })
 
   if (error) handleError(error)
-  return data as AuthorizedApp[]
+  // The spec merges the published and authorized app shapes into one response schema.
+  const apps: readonly OAuthAppResponse[] = data
+  return apps as readonly AuthorizedApp[]
 }
 
 export type AuthorizedAppsData = Awaited<ReturnType<typeof getAuthorizedApps>>
-export type AuthorizedAppsError = ResponseError
+export type AuthorizedAppsError = StudioError
 
 export const useAuthorizedAppsQuery = <TData = AuthorizedAppsData>(
   { slug }: AuthorizedAppsVariables,

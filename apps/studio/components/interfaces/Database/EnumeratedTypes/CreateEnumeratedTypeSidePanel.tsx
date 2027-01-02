@@ -13,31 +13,17 @@ import {
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { AlertCircle, ExternalLink, Plus } from 'lucide-react'
-import Link from 'next/link'
+import { ExternalLinkIcon, PlusIcon } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import { useFieldArray, useForm } from 'react-hook-form'
 import { toast } from 'sonner'
-import {
-  Alert,
-  AlertDescription,
-  AlertTitle,
-  Button,
-  cn,
-  Form,
-  FormControl,
-  FormDescription,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-  Input,
-  SidePanel,
-} from 'ui'
+import { Button, Form, FormControl, FormField, Input, SidePanel } from 'ui'
+import { Admonition } from 'ui-patterns/Admonition'
+import { FormItemLayout } from 'ui-patterns/form/FormItemLayout/FormItemLayout'
 import * as z from 'zod'
 
 import { NATIVE_POSTGRES_TYPES } from './EnumeratedTypes.constants'
-import EnumeratedTypeValueRow from './EnumeratedTypeValueRow'
+import { EnumeratedTypeValueRow } from './EnumeratedTypeValueRow'
 import { useEnumeratedTypeCreateMutation } from '@/data/enumerated-types/enumerated-type-create-mutation'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 
@@ -49,7 +35,7 @@ interface CreateEnumeratedTypeSidePanelProps {
 
 const initialValues = { name: '', description: '', values: [{ value: '' }] }
 
-const CreateEnumeratedTypeSidePanel = ({
+export const CreateEnumeratedTypeSidePanel = ({
   visible,
   onClose,
   schema,
@@ -150,63 +136,47 @@ const CreateEnumeratedTypeSidePanel = ({
               control={form.control}
               name="name"
               render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Name</FormLabel>
+                <FormItemLayout layout="vertical" label="Name">
                   <FormControl>
                     <Input {...field} />
                   </FormControl>
-                  <FormMessage />
-                </FormItem>
+                </FormItemLayout>
               )}
             />
             <FormField
               control={form.control}
               name="description"
               render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Description</FormLabel>
+                <FormItemLayout layout="vertical" label="Description" description="Optional">
                   <FormControl>
                     <Input {...field} />
                   </FormControl>
-                  <FormDescription>Optional</FormDescription>
-                </FormItem>
+                </FormItemLayout>
               )}
             />
 
             <div>
-              <span
-                className={cn(
-                  'text-foreground-light text-sm',
-                  'transition-colors',
-                  'leading-normal'
-                )}
+              <p className="text-foreground text-sm mb-2">Values</p>
+
+              <Admonition
+                title="After creation, values cannot be deleted or sorted"
+                className="mb-4"
               >
-                Values
-              </span>
-              <Alert>
-                <AlertCircle strokeWidth={1.5} />
-                <AlertTitle>After creation, values cannot be deleted or sorted</AlertTitle>
-                <AlertDescription>
-                  <p className="leading-normal! track">
-                    You will need to delete and recreate the enumerated type with the updated values
-                    instead.
-                  </p>
-                  <Button
-                    asChild
-                    variant="default"
-                    icon={<ExternalLink strokeWidth={1.5} />}
-                    className="mt-2"
+                <p className="leading-normal!">
+                  You will need to delete and recreate the enumerated type with the updated values
+                  instead.
+                </p>
+                <Button asChild icon={<ExternalLinkIcon />}>
+                  <a
+                    target="_blank"
+                    rel="noreferrer"
+                    href="https://www.postgresql.org/message-id/21012.1459434338%40sss.pgh.pa.us"
                   >
-                    <Link
-                      href="https://www.postgresql.org/message-id/21012.1459434338%40sss.pgh.pa.us"
-                      target="_blank"
-                      rel="noreferrer"
-                    >
-                      Learn more
-                    </Link>
-                  </Button>
-                </AlertDescription>
-              </Alert>
+                    Learn more
+                  </a>
+                </Button>
+              </Admonition>
+
               <DndContext
                 sensors={sensors}
                 collisionDetection={closestCenter}
@@ -228,15 +198,11 @@ const CreateEnumeratedTypeSidePanel = ({
               </DndContext>
             </div>
 
-            <Button
-              variant="default"
-              icon={<Plus strokeWidth={1.5} />}
-              onClick={() => append({ value: '' })}
-            >
+            <Button icon={<PlusIcon strokeWidth={1.5} />} onClick={() => append({ value: '' })}>
               Add value
             </Button>
 
-            <Button ref={submitRef} type="submit" variant="default" className="hidden">
+            <Button ref={submitRef} type="submit" className="hidden">
               Update
             </Button>
           </form>
@@ -245,5 +211,3 @@ const CreateEnumeratedTypeSidePanel = ({
     </SidePanel>
   )
 }
-
-export default CreateEnumeratedTypeSidePanel

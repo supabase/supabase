@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useReducedMotion } from 'common'
-import { ChevronRight, X } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { ChevronRightIcon, XIcon } from 'lucide-react'
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
 import {
@@ -19,7 +19,12 @@ import {
 import { Admonition } from 'ui-patterns/Admonition'
 
 import { CLASSIC_TOKEN_WARNING } from '../../AccessToken.constants'
-import { countConfigured, PermissionMode } from '../../AccessToken.permissions'
+import {
+  countConfigured,
+  sanitizeSelection,
+  type PermissionMode,
+  type ResourceAccessMode,
+} from '../../AccessToken.permissions'
 import { applyPreset, type PermissionPreset } from '../../AccessToken.presets'
 import { useTokenAccessEvaluation } from '../../hooks/useTokenAccessEvaluation'
 import { DEFAULT_EXPIRY, TokenFormSchema, TokenFormValues } from './NewScopedTokenForm.utils'
@@ -43,21 +48,36 @@ const DEFAULT_VALUES: TokenFormValues = {
   permissions: {},
 }
 
-export const NewScopedTokenForm = ({
-  isPending,
-  onCreateToken,
-  onCancel,
-}: {
-  isPending: boolean
-  onCreateToken: (values: TokenFormValues) => void
-  onCancel: () => void
-}) => {
+export interface NewScopedTokenFormHandle {
+  getAbandonmentContext: () => {
+    resourceAccess: TokenFormValues['resourceAccess']
+    formStep: 'form' | 'review'
+    isFormTouched: boolean
+  }
+}
+
+export const NewScopedTokenForm = forwardRef<
+  NewScopedTokenFormHandle,
+  {
+    isPending: boolean
+    onCreateToken: (values: TokenFormValues) => void
+    onCancel: () => void
+  }
+>(({ isPending, onCreateToken, onCancel }, ref) => {
   const form = useForm<TokenFormValues>({
     resolver: zodResolver(TokenFormSchema),
     defaultValues: DEFAULT_VALUES,
     mode: 'onChange',
   })
   const [step, setStep] = useState<'form' | 'review'>('form')
+  const { isDirty } = form.formState
+  useImperativeHandle(ref, () => ({
+    getAbandonmentContext: () => ({
+      resourceAccess: form.getValues('resourceAccess'),
+      formStep: step,
+      isFormTouched: isDirty,
+    }),
+  }))
   const [formValues, setFormValues] = useState<TokenFormValues>(DEFAULT_VALUES)
   const [isCreateHintDismissed, setIsCreateHintDismissed] = useState(false)
   const [missingPermissionsAttempts, setMissingPermissionsAttempts] = useState(0)
@@ -71,11 +91,7 @@ export const NewScopedTokenForm = ({
     defaultValue: [],
   })
   const projectRefs = useWatch({ control: form.control, name: 'projectRefs', defaultValue: [] })
-  const configuredCount = useWatch({
-    control: form.control,
-    name: 'permissions',
-    compute: (selection) => countConfigured(selection),
-  })
+  const configuredCount = countConfigured(selection, resourceAccess)
 
   const access = useTokenAccessEvaluation({
     selection,
@@ -89,13 +105,15 @@ export const NewScopedTokenForm = ({
   const isReducedMotionPreferred = useReducedMotion()
   const isReducedMotionPreferredRef = useRef(isReducedMotionPreferred)
   isReducedMotionPreferredRef.current = isReducedMotionPreferred
+  const onCancelRef = useRef(onCancel)
+  onCancelRef.current = onCancel
 
   useEffect(() => {
     if (isError) {
       toast.error('Something went wrong, try again')
-      onCancel()
+      onCancelRef.current()
     }
-  }, [onCancel, isError])
+  }, [isError])
 
   useEffect(() => {
     if (missingPermissionsAttempts === 0) return
@@ -107,10 +125,15 @@ export const NewScopedTokenForm = ({
 
   const isClassicMode = resourceAccess === 'account'
 
-  const handleSelectLegacyMode = () => {
-    form.setValue('resourceAccess', 'account', { shouldValidate: true })
+  const handleResourceAccessChange = (mode: ResourceAccessMode) => {
+    form.setValue('resourceAccess', mode, { shouldValidate: true })
     form.setValue('organizationSlugs', [])
     form.setValue('projectRefs', [])
+    form.setValue('permissions', sanitizeSelection(form.getValues('permissions'), mode))
+  }
+
+  const handleSelectLegacyMode = () => {
+    handleResourceAccessChange('account')
     form.clearErrors(['organizationSlugs', 'projectRefs'])
   }
 
@@ -123,7 +146,10 @@ export const NewScopedTokenForm = ({
       setMissingPermissionsAttempts((attempts) => attempts + 1)
       return
     }
-    setFormValues(values)
+    setFormValues({
+      ...values,
+      permissions: sanitizeSelection(values.permissions, values.resourceAccess),
+    })
     setStep('review')
   }
 
@@ -133,14 +159,14 @@ export const NewScopedTokenForm = ({
   }
 
   const handleApplyPreset = (preset: PermissionPreset) => {
-    const next = applyPreset(preset, selection)
+    const next = applyPreset(preset, selection, resourceAccess)
     form.setValue('permissions', next)
-    if (countConfigured(next) > 0) setMissingPermissionsAttempts(0)
+    if (countConfigured(next, resourceAccess) > 0) setMissingPermissionsAttempts(0)
   }
 
   return (
     <>
-      <ScrollArea className="flex-1 [&>[data-radix-scroll-area-viewport]>div]:block!">
+      <ScrollArea className="flex-1 *:*:data-[slot=scroll-area-content]:min-w-0!">
         {step === 'form' ? (
           <Form {...form}>
             <form id={FORM_ID} onSubmit={form.handleSubmit(handleReviewAccess)}>
@@ -161,9 +187,7 @@ export const NewScopedTokenForm = ({
                   <button
                     type="button"
                     className={InlineLinkClassName}
-                    onClick={() =>
-                      form.setValue('resourceAccess', 'project', { shouldValidate: true })
-                    }
+                    onClick={() => handleResourceAccessChange('project')}
                     tabIndex={0}
                   >
                     Create scoped token
@@ -176,12 +200,15 @@ export const NewScopedTokenForm = ({
                     <ResourceAccessStep
                       control={form.control}
                       setValue={form.setValue}
+                      onResourceAccessChange={handleResourceAccessChange}
                       onSelectLegacyToken={handleSelectLegacyMode}
                     />
                   </div>
                   <Separator />
                   <PermissionsAccordion
+                    control={form.control}
                     selection={selection}
+                    resourceAccess={resourceAccess}
                     onChange={handlePermissionChange}
                     onApplyPreset={handleApplyPreset}
                     access={access}
@@ -215,27 +242,31 @@ export const NewScopedTokenForm = ({
         )}
         <div className="flex items-center gap-2">
           {step === 'review' && (
-            <Button variant="default" disabled={isPending} onClick={() => setStep('form')}>
+            <Button disabled={isPending} onClick={() => setStep('form')}>
               Back
             </Button>
           )}
           <SheetClose asChild disabled={isPending}>
-            <Button variant="default">Cancel</Button>
+            <Button>Cancel</Button>
           </SheetClose>
           {step === 'form' && isClassicMode && (
-            <Button type="submit" form={FORM_ID} loading={isPending}>
+            <Button variant="primary" type="submit" form={FORM_ID} loading={isPending}>
               Generate token
             </Button>
           )}
           {step === 'form' && !isClassicMode && (
-            <Button type="submit" form={FORM_ID} iconRight={<ChevronRight />}>
+            <Button variant="primary" type="submit" form={FORM_ID} iconRight={<ChevronRightIcon />}>
               Review access
             </Button>
           )}
           {step === 'review' && (
             <Popover open={!isCreateHintDismissed}>
               <PopoverAnchor asChild>
-                <Button loading={isPending} onClick={() => onCreateToken(formValues)}>
+                <Button
+                  variant="primary"
+                  loading={isPending}
+                  onClick={() => onCreateToken(formValues)}
+                >
                   Create token
                 </Button>
               </PopoverAnchor>
@@ -255,7 +286,7 @@ export const NewScopedTokenForm = ({
                 <Button
                   variant="text"
                   size="tiny"
-                  icon={<X />}
+                  icon={<XIcon />}
                   aria-label="Dismiss"
                   className="px-1 text-foreground-lighter"
                   onClick={() => setIsCreateHintDismissed(true)}
@@ -267,4 +298,6 @@ export const NewScopedTokenForm = ({
       </SheetFooter>
     </>
   )
-}
+})
+
+NewScopedTokenForm.displayName = 'NewScopedTokenForm'

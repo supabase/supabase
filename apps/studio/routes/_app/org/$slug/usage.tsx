@@ -1,14 +1,18 @@
 import { createFileRoute } from '@tanstack/react-router'
+import { z } from 'zod'
 
-import OrgUsagePage from '@/pages/org/[slug]/usage'
+import { Usage } from '@/components/interfaces/Organization/Usage/Usage'
+import { searchString } from '@/lib/search-params'
+
+const usageSearchSchema = z.object({
+  projectRef: searchString(),
+  branchRef: searchString(),
+})
 
 export const Route = createFileRoute('/_app/org/$slug/usage')({
-  component: OrgUsage,
+  validateSearch: usageSearchSchema,
+  component: Usage,
   staticData: {
     orgLayoutTitle: 'Usage',
   },
 })
-
-function OrgUsage() {
-  return <OrgUsagePage dehydratedState={undefined} />
-}

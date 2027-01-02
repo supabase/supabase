@@ -71,7 +71,7 @@ Run the application: `ionic serve` and the browser will open to `https://localho
 
 This project uses very high-level Authorization using Postgres' Role Level Security.
 When you start a Postgres database on Supabase, we populate it with an `auth` schema, and some helper functions.
-When a user logs in, they are issued a JWT with the role `authenticated` and thier UUID.
+When a user logs in, they are issued a JWT with the role `authenticated` and their UUID.
 We can use these details to provide fine-grained control over what each user can and cannot do.
 
 This is a trimmed-down schema, with the policies:
@@ -119,8 +119,8 @@ create policy "Avatar images are publicly accessible."
   on storage.objects for select
   using ( bucket_id = 'avatars' );
 
-create policy "Anyone can upload an avatar."
-  on storage.objects for insert
+create policy "Signed-in users can upload an avatar."
+  on storage.objects for insert to authenticated
   with check ( bucket_id = 'avatars' );
 ```
 

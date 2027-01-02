@@ -16,6 +16,11 @@ type InvalidateTableMetadataVariables = {
   newTableName?: string
   includeRows?: boolean
   includeLint?: boolean
+  /**
+   * Refetching foreign keys makes the table editor replace its pending foreign key edits with the
+   * saved ones, so a caller whose editor stays open can opt out.
+   */
+  includeForeignKeys?: boolean
 }
 
 export const invalidateTableMetadata = async (
@@ -29,6 +34,7 @@ export const invalidateTableMetadata = async (
     newTableName,
     includeRows = false,
     includeLint = false,
+    includeForeignKeys = true,
   }: InvalidateTableMetadataVariables
 ) => {
   const schemas = Array.from(new Set([schema, newSchema].filter(Boolean))) as string[]
@@ -69,9 +75,13 @@ export const invalidateTableMetadata = async (
       queryClient.invalidateQueries({
         queryKey: tableKeys.infiniteListPrefix(projectRef, currentSchema),
       }),
-      queryClient.invalidateQueries({
-        queryKey: databaseKeys.foreignKeyConstraintsPrefix(projectRef, currentSchema),
-      }),
+      ...(includeForeignKeys
+        ? [
+            queryClient.invalidateQueries({
+              queryKey: databaseKeys.foreignKeyConstraintsPrefix(projectRef, currentSchema),
+            }),
+          ]
+        : []),
     ]),
     ...uniqueTables.flatMap(({ schema, name }) => [
       queryClient.invalidateQueries({ queryKey: tableKeys.retrieve(projectRef, name, schema) }),

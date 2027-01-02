@@ -6,13 +6,14 @@ import { beforeEach, describe, expect, it } from 'vitest'
 
 import { EditSecretModal } from '../EditSecretModal'
 import { ProjectContextProvider } from '@/components/layouts/ProjectLayout/ProjectContext'
+import { Route as IntegrationDetailRoute } from '@/routes/project/$ref/integrations/$id/$pageId/index'
 import { customRender } from '@/tests/lib/custom-render'
 import { addAPIMock } from '@/tests/lib/msw'
-import { routerMock } from '@/tests/lib/route-mock'
 import type { VaultSecret } from '@/types'
 
 const secret: VaultSecret = {
   id: '47ca58b4-01c5-4a71-8814-c73856b02e0e',
+  key_id: null,
   name: 'test',
   description: 'new text',
   secret: 'NASR0SoksURJ0OorMJ9FzraTzcqSWk5u1PQa2r4c3w9rUVc=',
@@ -24,8 +25,6 @@ mockAnimationsApi()
 
 describe(`EditSecretModal`, () => {
   beforeEach(() => {
-    // useSelectedProjectQuery -> useParams
-    routerMock.setCurrentUrl(`/project/default/integrations/vault/secrets`)
     // useSelectedProjectQuery
     addAPIMock({
       method: `get`,
@@ -68,11 +67,9 @@ describe(`EditSecretModal`, () => {
         <EditSecretModal />
       </ProjectContextProvider>,
       {
-        nuqs: {
-          searchParams: {
-            edit: secret.id,
-          },
-        },
+        routeId: '/project/$ref/integrations/$id/$pageId/',
+        initialUrl: `/project/default/integrations/vault/secrets?edit=${secret.id}`,
+        searchValidator: IntegrationDetailRoute.options.validateSearch,
       }
     )
 

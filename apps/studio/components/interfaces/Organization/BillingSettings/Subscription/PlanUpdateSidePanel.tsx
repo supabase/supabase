@@ -1,37 +1,34 @@
-import { PermissionAction } from '@supabase/shared-types/out/constants'
+import { getRouteApi } from '@tanstack/react-router'
 import { useDebounce } from '@uidotdev/usehooks'
-import { useParams } from 'common'
-import { StudioPricingSidePanelOpenedEvent } from 'common/telemetry-constants'
-import { useRouter } from 'next/router'
-import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
+import { useFlag, useParams } from 'common'
+import { isEqual } from 'lodash'
+import { useCallback, useEffect, useEffectEvent, useMemo, useState } from 'react'
 import { plans as subscriptionsPlans } from 'shared-data/plans'
 
+import { UPGRADED_FROM_PLAN_IDS, type UpgradedFromPlanId } from '../useOrgSettingsPanel'
 import { CancellationFlow } from './CancellationFlow'
-import {
-  isFullScreenPresentation,
-  isPlanChangeEligible,
-  usePlanPresentationExperiment,
-} from './plan-presentation'
 import { PlanCards } from './PlanCards'
-import { PlanUpdateFullScreenShell, PlanUpdateSheetShell } from './PlanUpdatePanelShell'
-import { SubscriptionPlanUpdateDialog } from './SubscriptionPlanUpdateDialog'
+import { PlanUpdateFullScreenShell } from './PlanUpdatePanelShell'
+import { PlanUpgradeSuccessView } from './PlanUpgradeSuccessView'
+import { SubscriptionPlanUpdateView } from './SubscriptionPlanUpdateView'
 import UpgradeSurveyModal from './UpgradeModal'
 import { STRIPE_PROJECTS_DOCS_URL } from '@/components/interfaces/Billing/Payment/PaymentMethods/StripePaymentConnection'
+import type { PlanChangeType } from '@/components/interfaces/Billing/Subscription/Subscription.utils'
 import PartnerManagedResource from '@/components/ui/PartnerManagedResource'
 import { isPartnerBillingOrganization } from '@/data/organizations/managed-by-utils'
 import { useOrganizationBillingSubscriptionPreview } from '@/data/organizations/organization-billing-subscription-preview'
 import { useOrganizationQuery } from '@/data/organizations/organization-query'
+import type { Organization } from '@/data/organizations/organizations-query'
 import type { CustomerAddress, CustomerTaxId } from '@/data/organizations/types'
 import { useOrgProjectsInfiniteQuery } from '@/data/projects/org-projects-infinite-query'
 import { useOrgPlansQuery } from '@/data/subscriptions/org-plans-query'
 import { useOrgSubscriptionQuery } from '@/data/subscriptions/org-subscription-query'
 import type { OrgPlan } from '@/data/subscriptions/types'
-import { useAsyncCheckPermissions } from '@/hooks/misc/useCheckPermissions'
+import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
+import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { MANAGED_BY } from '@/lib/constants/infrastructure'
 import { useTrack } from '@/lib/telemetry/track'
-import { useOrgSettingsPageStateSnapshot } from '@/state/organization-settings'
-import { Organization } from '@/types/base'
 
 const getPartnerManagedResourceCta = (selectedOrganization: Organization) => {
   if (selectedOrganization.managed_by === MANAGED_BY.VERCEL_MARKETPLACE) {
@@ -69,8 +66,7 @@ const PartnerManagedPlanNotice = ({
         title="Organization plans are managed through Stripe."
         details={
           <>
-            Run <code className="text-code-inline">{stripeProjectsUpgradeCommand}</code> in your
-            project directory.
+            Run <code>{stripeProjectsUpgradeCommand}</code> in your project directory.
           </>
         }
         cta={{
@@ -100,8 +96,31 @@ const getStripeProjectsUpgradeCommand = (planId: string | null | undefined) => {
   return `stripe projects ${action} supabase/${currentTier}`
 }
 
+const routeApi = getRouteApi('/_app/org/$slug/billing')
+const { useQueryStates } = createQueryHooks(routeApi.id)
+
+/**
+ * Sends the panel opened event once per open. On a page load that lands on the panel, the
+ * organization resolves after the panel is visible, so the event waits for its plan.
+ */
+const useTrackPanelOpened = (isOpen: boolean, currentPlan: string | undefined) => {
+  const track = useTrack()
+  const source = routeApi.useSearch({ select: (search) => search.source })
+
+  const onOpened = useEffectEvent(() => {
+    track('studio_pricing_side_panel_opened', { currentPlan, origin: source })
+  })
+
+  const isReady = isOpen && currentPlan !== undefined
+  useEffect(() => {
+    if (isReady) onOpened()
+  }, [isReady])
+}
+
+const parseUpgradedFromPlanId = (planId: string | undefined): UpgradedFromPlanId | undefined =>
+  UPGRADED_FROM_PLAN_IDS.find((id) => id === planId)
+
 export const PlanUpdateSidePanel = () => {
-  const router = useRouter()
   const { slug } = useParams()
   const { data: selectedOrganization } = useSelectedOrganizationQuery()
   const isPartnerBilledOrganization = isPartnerBillingOrganization(
@@ -109,12 +128,11 @@ export const PlanUpdateSidePanel = () => {
   )
   const isStripeManagedOrganization =
     selectedOrganization?.managed_by === MANAGED_BY.STRIPE_PROJECTS
-  const track = useTrack()
-
-  const originalPlanRef = useRef<string>(undefined)
 
   const [showUpgradeSurvey, setShowUpgradeSurvey] = useState(false)
   const [selectedTier, setSelectedTier] = useState<'tier_free' | 'tier_pro' | 'tier_team'>()
+  /** The plan the organization was on when the user picked a new one. */
+  const [planIdBeforeChange, setPlanIdBeforeChange] = useState<string>()
   const [latestAddress, setLatestAddress] = useState<CustomerAddress>()
   const [latestTaxId, setLatestTaxId] = useState<CustomerTaxId | null>()
   const [useAsDefaultBillingAddress, setUseAsDefaultBillingAddress] = useState(true)
@@ -123,9 +141,13 @@ export const PlanUpdateSidePanel = () => {
   const billingTaxId = useAsDefaultBillingAddress ? latestTaxId : null
   const debouncedAddress = useDebounce(billingAddress, 1000)
   const debouncedTaxId = useDebounce(billingTaxId, 1000)
+  // Until the debounce settles the preview prices an older address than the one on screen,
+  // and submitting would charge an amount the customer never reviewed.
+  const isBillingPreviewPending =
+    !isEqual(billingAddress, debouncedAddress) || !isEqual(billingTaxId, debouncedTaxId)
 
   const handleAddressChange = useCallback(
-    (address: CustomerAddress) => setLatestAddress(address),
+    (address: CustomerAddress | null) => setLatestAddress(address ?? undefined),
     []
   )
 
@@ -136,18 +158,30 @@ export const PlanUpdateSidePanel = () => {
     []
   )
 
-  const { can: canUpdateSubscription } = useAsyncCheckPermissions(
-    PermissionAction.BILLING_WRITE,
-    'stripe.subscriptions'
+  const { can: canUpdateSubscription } = useAsyncCheckPermissionsV2(
+    FGA_PERMISSIONS.ORGANIZATION.BILLING_WRITE
   )
+  const { can: canReadSubscription } = useAsyncCheckPermissionsV2(
+    FGA_PERMISSIONS.ORGANIZATION.BILLING_READ
+  )
+  const projectUpdateDisabled = useFlag('disableProjectCreationAndUpdate')
 
-  const snap = useOrgSettingsPageStateSnapshot()
-  const isOpenedViaUrl = router.query.panel === 'subscriptionPlan'
-  const visible = snap.panelKey === 'subscriptionPlan' || isOpenedViaUrl
+  const [{ panel, source, upgradedFrom: upgradedFromPlanId }, setPlanQuery] = useQueryStates([
+    'panel',
+    'source',
+    'upgradedFrom',
+  ])
+  const visible = panel === 'subscriptionPlan'
+  const isUpgradeComplete = panel === 'planUpgraded'
+  // Panel was already open when the page loaded (deep link), so skip the entry animation delay
+  const [isOpenedViaUrl] = useState(visible)
 
   const contentDelay = isOpenedViaUrl ? 0.4 : 0.15
 
-  const { data: orgProjectsData } = useOrgProjectsInfiniteQuery({ slug }, { enabled: visible })
+  const { data: orgProjectsData } = useOrgProjectsInfiniteQuery(
+    { slug },
+    { enabled: visible || isUpgradeComplete }
+  )
   const orgProjects =
     useMemo(
       () => orgProjectsData?.pages.flatMap((page) => page.projects),
@@ -158,11 +192,9 @@ export const PlanUpdateSidePanel = () => {
   const hasOrioleProjects = !!data?.has_oriole_project
 
   const onClose = () => {
-    const { panel, ...queryWithoutPanel } = router.query
-    router.push({ pathname: router.pathname, query: queryWithoutPanel }, undefined, {
-      shallow: true,
-    })
-    snap.setPanelKey(undefined)
+    // Clearing `source` alongside the panel ensures a reopen from the billing page does not
+    // report the previous entry point as its origin.
+    void setPlanQuery(null)
   }
 
   const { data: subscription, isSuccess: isSuccessSubscription } = useOrgSubscriptionQuery({
@@ -180,30 +212,9 @@ export const PlanUpdateSidePanel = () => {
     taxId: debouncedTaxId ?? undefined,
   })
 
-  const availablePlans: OrgPlan[] = plans?.plans ?? []
+  const availablePlans: readonly OrgPlan[] = plans?.plans ?? []
 
-  // Only orgs that can actually act on the panel enter the experiment, and only once it is open
-  const isPlanPresentationEligible =
-    visible &&
-    isPlanChangeEligible({
-      managedBy: selectedOrganization?.managed_by,
-      billingPartner: selectedOrganization?.billing_partner,
-      currentPlanId: subscription?.plan?.id,
-      canUpdateSubscription,
-    })
-
-  const { variant: presentation, isResolved: isPresentationResolved } =
-    usePlanPresentationExperiment({ eligible: isPlanPresentationEligible })
-  const isFullScreen = isFullScreenPresentation(presentation)
-
-  // The fullscreen variant swaps the shell, so hold the panel closed until the variant is known
-  const isPanelOpen = visible && isPresentationResolved
-
-  const onPanelOpened = useEffectEvent(
-    (properties: StudioPricingSidePanelOpenedEvent['properties']) => {
-      track('studio_pricing_side_panel_opened', properties)
-    }
-  )
+  useTrackPanelOpened(visible, selectedOrganization?.plan.name)
 
   useEffect(() => {
     if (visible) {
@@ -211,25 +222,18 @@ export const PlanUpdateSidePanel = () => {
       setLatestAddress(undefined)
       setLatestTaxId(undefined)
       setUseAsDefaultBillingAddress(true)
-      const source = Array.isArray(router.query.source)
-        ? router.query.source[0]
-        : router.query.source
-      const properties: StudioPricingSidePanelOpenedEvent['properties'] = {
-        currentPlan: subscription?.plan?.name,
-      }
-      if (source) {
-        properties.origin = source
-      }
-      onPanelOpened(properties)
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible])
 
-  useEffect(() => {
-    if (visible && isSuccessSubscription && subscription.plan.id) {
-      originalPlanRef.current = subscription.plan.id
-    }
-  }, [visible, isSuccessSubscription, subscription?.plan.id])
+  // Recorded on selection, while the subscription still reports the current plan. A successful
+  // change refetches it before the success screen opens.
+  const handleSelectTier = (tier: 'tier_free' | 'tier_pro' | 'tier_team') => {
+    setPlanIdBeforeChange(subscription?.plan.id)
+    setSelectedTier(tier)
+  }
+
+  // tier_free goes through the cancellation flow instead of the plan update view
+  const isConfirmingPlanChange = selectedTier !== undefined && selectedTier !== 'tier_free'
 
   const planMeta = selectedTier
     ? availablePlans.find((p) => p.id === selectedTier.split('tier_')[1])
@@ -255,6 +259,18 @@ export const PlanUpdateSidePanel = () => {
     />
   )
 
+  // Fail closed until the subscription has loaded: unresolved plan ids look eligible. Also require
+  // billing read access, since a disabled query can keep a cached isSuccess.
+  const showAwsMarketplacePurchase =
+    isSuccessSubscription &&
+    canReadSubscription &&
+    canUpdateSubscription &&
+    !projectUpdateDisabled &&
+    selectedOrganization?.managed_by === MANAGED_BY.SUPABASE &&
+    !isPartnerBilledOrganization &&
+    subscription.billing_via_partner === false &&
+    !['enterprise', 'platform'].includes(subscription.plan.id)
+
   const planCards = (
     <PlanCards
       availablePlans={availablePlans}
@@ -265,15 +281,64 @@ export const PlanUpdateSidePanel = () => {
       isPartnerBilledOrganization={isPartnerBilledOrganization}
       hasOrioleProjects={hasOrioleProjects}
       selectedOrganization={selectedOrganization}
-      variant={presentation}
-      entryDelay={isFullScreen ? contentDelay : undefined}
-      onSelectTier={setSelectedTier}
+      showAwsMarketplacePurchase={showAwsMarketplacePurchase}
+      onSelectTier={handleSelectTier}
     />
   )
 
+  const planChangeProps = {
+    selectedTier,
+    onClose: () => setSelectedTier(undefined),
+    planMeta,
+    subscriptionPreviewQueryResult: subscriptionPreviewData,
+    projects: orgProjects,
+    currentPlanMeta,
+    onAddressChange: handleAddressChange,
+    onTaxIdChange: handleTaxIdChange,
+    isBillingPreviewPending,
+    useAsDefaultBillingAddress,
+    onUseAsDefaultBillingAddressChange: handleUseAsDefaultBillingAddressChange,
+  }
+
+  // Upgrades land on the post-upgrade screen; anything else returns to the billing page.
+  const handlePlanChangeSuccess = ({ changeType }: { changeType: PlanChangeType }) => {
+    if (changeType === 'upgrade') {
+      void setPlanQuery({
+        panel: 'planUpgraded',
+        upgradedFrom: parseUpgradedFromPlanId(planIdBeforeChange),
+      })
+    } else {
+      onClose()
+    }
+  }
+
+  // Read from the refreshed subscription so the screen also survives a reload of its URL.
+  const upgradedPlanId =
+    subscription?.plan.id === 'pro' || subscription?.plan.id === 'team'
+      ? subscription.plan.id
+      : undefined
+
   return (
     <>
-      {isFullScreen && isPanelOpen && (
+      {isUpgradeComplete && upgradedPlanId && slug && (
+        <PlanUpgradeSuccessView
+          planId={upgradedPlanId}
+          previousPlanId={upgradedFromPlanId}
+          organizationName={selectedOrganization?.name}
+          organizationSlug={slug}
+          projects={orgProjects}
+          isSpendCapEnabled={subscription?.usage_billing_enabled === false}
+          onManageSpendCap={() => {
+            void setPlanQuery({
+              panel: 'costControl',
+              upgradedFrom: undefined,
+            })
+          }}
+          onClose={onClose}
+        />
+      )}
+
+      {visible && (
         <PlanUpdateFullScreenShell
           organizationName={selectedOrganization?.name}
           notice={notice}
@@ -285,40 +350,23 @@ export const PlanUpdateSidePanel = () => {
         </PlanUpdateFullScreenShell>
       )}
 
-      {!isFullScreen && (
-        <PlanUpdateSheetShell
-          visible={isPanelOpen}
-          organizationName={selectedOrganization?.name}
-          notice={notice}
-          onClose={onClose}
-        >
-          {planCards}
-        </PlanUpdateSheetShell>
-      )}
-
       <CancellationFlow
         visible={selectedTier === 'tier_free'}
         onCancel={() => setSelectedTier(undefined)}
         onDowngrade={() => setSelectedTier(undefined)}
       />
 
-      <SubscriptionPlanUpdateDialog
-        selectedTier={selectedTier}
-        onClose={() => setSelectedTier(undefined)}
-        onSuccess={isFullScreen ? onClose : undefined}
-        planMeta={planMeta}
-        subscriptionPreviewQueryResult={subscriptionPreviewData}
-        projects={orgProjects}
-        currentPlanMeta={currentPlanMeta}
-        onAddressChange={handleAddressChange}
-        onTaxIdChange={handleTaxIdChange}
-        useAsDefaultBillingAddress={useAsDefaultBillingAddress}
-        onUseAsDefaultBillingAddressChange={handleUseAsDefaultBillingAddressChange}
-      />
+      {isConfirmingPlanChange && (
+        <SubscriptionPlanUpdateView
+          {...planChangeProps}
+          onSuccess={handlePlanChangeSuccess}
+          origin={source}
+        />
+      )}
 
       <UpgradeSurveyModal
         visible={showUpgradeSurvey}
-        originalPlan={originalPlanRef.current}
+        originalPlan={planIdBeforeChange}
         subscription={subscription}
         onClose={(success?: boolean) => {
           setShowUpgradeSurvey(false)

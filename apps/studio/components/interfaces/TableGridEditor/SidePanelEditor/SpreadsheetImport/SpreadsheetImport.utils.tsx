@@ -1,7 +1,6 @@
 import dayjs from 'dayjs'
 import { has } from 'lodash'
-import { ExternalLink } from 'lucide-react'
-import Link from 'next/link'
+import { ExternalLinkIcon } from 'lucide-react'
 import Papa from 'papaparse'
 import { toast } from 'sonner'
 import { Button } from 'ui'
@@ -113,7 +112,10 @@ export const parseSpreadsheet = (
       header: true,
       dynamicTyping: false,
       skipEmptyLines: true,
-      worker: true,
+      // No `worker: true`: papaparse builds its worker from the bundled
+      // factory's source and runs it as a sloppy-mode classic script, which
+      // breaks once the minifier reuses names that block-level function
+      // declarations then shadow (every parse throws).
       quoteChar: file.type === 'text/tab-separated-values' ? '' : '"',
       chunkSize: CHUNK_SIZE,
       chunk: (results) => {
@@ -125,8 +127,6 @@ export const parseSpreadsheet = (
           ? resolvedEmptyStringAsNullHeaders.filter((header) => headers.includes(header))
           : headers
 
-        // transform option is silently ignored when worker: true, so we apply
-        // the empty → null conversion manually here instead
         const data =
           resolvedEmptyStringAsNullHeaders.length > 0
             ? results.data.map((row) => {
@@ -180,10 +180,6 @@ export const parseSpreadsheet = (
       },
     })
   })
-}
-
-export const revertSpreadsheet = (headers: string[], rows: any[]) => {
-  return Papa.unparse(rows, { columns: headers })
 }
 
 export type InferredColumnType = 'int8' | 'float8' | 'bool' | 'jsonb' | 'timestamptz' | 'text'
@@ -272,14 +268,14 @@ export function flagInvalidFileImport(file: File): boolean {
       <div className="space-y-1">
         <p>The dashboard currently only supports importing of CSVs below 100MB.</p>
         <p>For bulk data loading, we recommend doing so directly through the database.</p>
-        <Button asChild variant="default" icon={<ExternalLink />} className="mt-2!">
-          <Link
+        <Button asChild icon={<ExternalLinkIcon />} className="mt-2!">
+          <a
             href={`${DOCS_URL}/guides/database/tables#bulk-data-loading`}
             target="_blank"
             rel="noreferrer"
           >
             Learn more
-          </Link>
+          </a>
         </Button>
       </div>,
       { duration: Infinity }

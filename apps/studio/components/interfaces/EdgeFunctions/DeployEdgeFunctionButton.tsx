@@ -1,7 +1,5 @@
-import { useParams } from 'common'
-import { ChevronDown, Code, Terminal } from 'lucide-react'
-import { useRouter } from 'next/router'
-import { parseAsString, useQueryState } from 'nuqs'
+import { useNavigate } from '@tanstack/react-router'
+import { ChevronDownIcon, CodeIcon, TerminalIcon } from 'lucide-react'
 import {
   AiIconAnimation,
   DropdownMenu,
@@ -12,18 +10,22 @@ import {
 
 import { SIDEBAR_KEYS } from '@/components/layouts/ProjectLayout/LayoutSidebar/LayoutSidebarProvider'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
+import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useIsProjectActive } from '@/hooks/misc/useSelectedProject'
 import { useTrack } from '@/lib/telemetry/track'
 import { useAiAssistantStateSnapshot } from '@/state/ai-assistant-state'
 import { useSidebarManagerSnapshot } from '@/state/sidebar-manager-state'
 
+const { useSetQueryState } = createQueryHooks('/project/$ref/functions/')
+
 export const DeployEdgeFunctionButton = () => {
-  const router = useRouter()
-  const { ref } = useParams()
+  const navigate = useNavigate()
+  const ref = useProjectRef()
   const snap = useAiAssistantStateSnapshot()
   const { openSidebar } = useSidebarManagerSnapshot()
   const track = useTrack()
-  const [, setCreateMethod] = useQueryState('create', parseAsString)
+  const setCreate = useSetQueryState('create')
 
   const isProjectActive = useIsProjectActive()
 
@@ -33,7 +35,7 @@ export const DeployEdgeFunctionButton = () => {
         <ButtonTooltip
           variant="primary"
           disabled={!isProjectActive}
-          iconRight={<ChevronDown className="w-4 h-4" strokeWidth={1.5} />}
+          iconRight={<ChevronDownIcon className="w-4 h-4" strokeWidth={1.5} />}
           tooltip={{
             content: {
               side: 'bottom',
@@ -49,12 +51,12 @@ export const DeployEdgeFunctionButton = () => {
       <DropdownMenuContent align="end" className="w-80">
         <DropdownMenuItem
           onSelect={() => {
-            router.push(`/project/${ref}/functions/new`)
+            void navigate({ to: '/project/$ref/functions/new', params: { ref } })
             track('edge_function_via_editor_button_clicked', { origin: 'secondary_action' })
           }}
           className="gap-4"
         >
-          <Code className="shrink-0" size={16} strokeWidth={1.5} />
+          <CodeIcon className="shrink-0" size={16} strokeWidth={1.5} />
           <div>
             <span className="text-foreground">Via Editor</span>
             <p>Write and deploy in the browser</p>
@@ -63,11 +65,11 @@ export const DeployEdgeFunctionButton = () => {
         <DropdownMenuItem
           className="gap-4"
           onSelect={() => {
-            setCreateMethod('cli')
+            void setCreate('cli')
             track('edge_function_via_cli_button_clicked', { origin: 'secondary_action' })
           }}
         >
-          <Terminal className="shrink-0" size={16} strokeWidth={1.5} />
+          <TerminalIcon className="shrink-0" size={16} strokeWidth={1.5} />
           <div>
             <span className="text-foreground">Via CLI</span>
             <p>Write locally, deploy with the CLI</p>

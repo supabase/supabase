@@ -1,9 +1,7 @@
-'use client'
-
 import { useDebounce } from '@uidotdev/usehooks'
 import { useParams } from 'common'
 import { AnalyticsBucket as AnalyticsBucketIcon, FilesBucket, Storage, VectorBucket } from 'icons'
-import { Loader2 } from 'lucide-react'
+import { Loader2Icon } from 'lucide-react'
 import { useCallback, useMemo } from 'react'
 
 import {
@@ -37,7 +35,7 @@ type ExtendedSearchResult = SearchResult & {
 }
 
 function filterBuckets<T>(
-  buckets: T[] | null | undefined,
+  buckets: readonly T[] | null | undefined,
   query: string,
   filterFn: (bucket: T, searchLower: string) => boolean,
   mapFn: (bucket: T) => ExtendedSearchResult
@@ -260,12 +258,12 @@ export function StorageSearchResults({ query }: StorageSearchResultsProps) {
       <div className="flex items-center gap-x-2">
         {isLoading ? (
           <span className="flex items-center gap-2">
-            <Loader2 size={14} className="animate-spin" /> Loading...
+            <Loader2Icon size={14} className="animate-spin" /> Loading...
           </span>
         ) : (
           <span>
             Total: {totalBucketsEstimate.toLocaleString()} bucket
-            {totalBucketsEstimate !== 1 ? 's' : ''} (estimate)
+            {totalBucketsEstimate !== 1 ? <span>s</span> : ''} <span>(estimate)</span>
           </span>
         )}
       </div>

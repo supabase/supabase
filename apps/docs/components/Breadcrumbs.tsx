@@ -3,7 +3,7 @@
 import { resolveBreadcrumbs } from '~/lib/breadcrumbs'
 import { useBreakpoint } from 'common'
 import Link from 'next/link'
-import { usePathname, useSearchParams } from 'next/navigation'
+import { usePathname } from 'next/navigation'
 import React, { Fragment, Suspense } from 'react'
 import {
   Breadcrumb,
@@ -58,7 +58,7 @@ const BreadcrumbsInternal = ({
   )
 
   return (
-    <Breadcrumb className={cn(className)}>
+    <Breadcrumb data-docs-nav="breadcrumb" className={cn('lg:hidden', className)}>
       <BreadcrumbList className="text-foreground-lighter p-0">
         {breadcrumbs.length >= ITEMS_TO_DISPLAY && (
           <>

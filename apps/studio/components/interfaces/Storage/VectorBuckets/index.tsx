@@ -1,8 +1,6 @@
-import { useParams } from 'common'
+import { useNavigate } from '@tanstack/react-router'
 import { VectorBucket as VectorBucketIcon } from 'icons'
-import { ChevronRight, Search } from 'lucide-react'
-import { useRouter } from 'next/navigation'
-import { parseAsBoolean, useQueryState } from 'nuqs'
+import { ChevronRightIcon, SearchIcon } from 'lucide-react'
 import { useState } from 'react'
 import { Card, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from 'ui'
 import { Input } from 'ui-patterns/DataInputs/Input'
@@ -16,7 +14,10 @@ import { CreateBucketButton } from '../NewBucketButton'
 import { CreateVectorBucketDialog } from './CreateVectorBucketDialog'
 import { VectorBucketsErrorState } from './VectorBucketsErrorState'
 import { AlphaNotice } from '@/components/ui/AlphaNotice'
+import { TableRowNoResults } from '@/components/ui/TableRowNoResults'
 import { useVectorBucketsQuery } from '@/data/storage/vector-buckets-query'
+import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { createNavigationHandler } from '@/lib/navigation'
 
 /**
@@ -24,15 +25,14 @@ import { createNavigationHandler } from '@/lib/navigation'
  * for the files buckets for consistency. Not pressing, just an optimization area.
  */
 
+const { useQueryState } = createQueryHooks('/project/$ref/storage/vectors/')
+
 export const VectorsBuckets = () => {
-  const { ref: projectRef } = useParams()
-  const router = useRouter()
+  const projectRef = useProjectRef()
+  const navigate = useNavigate()
 
   const [filterString, setFilterString] = useState('')
-  const [visible, setVisible] = useQueryState(
-    'new',
-    parseAsBoolean.withDefault(false).withOptions({ history: 'push', clearOnDefault: true })
-  )
+  const [visible = false, setVisible] = useQueryState('new', { history: 'push' })
 
   const {
     data,
@@ -67,7 +67,10 @@ export const VectorsBuckets = () => {
             {isSuccessBuckets && (
               <>
                 {bucketsList.length === 0 ? (
-                  <EmptyBucketState bucketType="vectors" onCreateBucket={() => setVisible(true)} />
+                  <EmptyBucketState
+                    bucketType="vectors"
+                    onCreateBucket={() => void setVisible(true)}
+                  />
                 ) : (
                   <div className="flex flex-col gap-y-4">
                     <div className="py-0">
@@ -80,10 +83,10 @@ export const VectorsBuckets = () => {
                         placeholder="Search for a bucket"
                         value={filterString}
                         onChange={(e) => setFilterString(e.target.value)}
-                        icon={<Search />}
+                        icon={<SearchIcon />}
                       />
 
-                      <CreateBucketButton onClick={() => setVisible(true)} />
+                      <CreateBucketButton onClick={() => void setVisible(true)} />
                     </div>
 
                     {isLoadingBuckets ? (
@@ -107,14 +110,11 @@ export const VectorsBuckets = () => {
                           </TableHeader>
                           <TableBody>
                             {filteredBuckets.length === 0 && filterString.length > 0 && (
-                              <TableRow className="[&>td]:hover:bg-inherit">
-                                <TableCell colSpan={3}>
-                                  <p className="text-sm text-foreground">No results found</p>
-                                  <p className="text-sm text-foreground-lighter">
-                                    Your search for "{filterString}" did not return any results
-                                  </p>
-                                </TableCell>
-                              </TableRow>
+                              <TableRowNoResults
+                                className="[&>td]:hover:bg-inherit"
+                                colSpan={3}
+                                search={filterString}
+                              />
                             )}
                             {filteredBuckets.map((bucket, idx: number) => {
                               const id = `bucket-${idx}`
@@ -124,7 +124,7 @@ export const VectorsBuckets = () => {
 
                               const handleBucketNavigation = createNavigationHandler(
                                 `/project/${projectRef}/storage/vectors/buckets/${encodeURIComponent(name)}`,
-                                router
+                                navigate
                               )
 
                               return (
@@ -154,7 +154,7 @@ export const VectorsBuckets = () => {
                                   </TableCell>
                                   <TableCell>
                                     <div className="flex justify-end items-center h-full">
-                                      <ChevronRight
+                                      <ChevronRightIcon
                                         size={14}
                                         className="text-foreground-muted/60"
                                       />
@@ -174,7 +174,10 @@ export const VectorsBuckets = () => {
           </PageSectionContent>
         </PageSection>
       </PageContainer>
-      <CreateVectorBucketDialog visible={visible} setVisible={setVisible} />
+      <CreateVectorBucketDialog
+        visible={visible}
+        setVisible={(nextVisible) => void setVisible(nextVisible || undefined)}
+      />
     </>
   )
 }

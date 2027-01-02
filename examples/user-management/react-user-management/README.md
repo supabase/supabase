@@ -78,8 +78,8 @@ insert into storage.buckets (id, name) values ('avatars', 'avatars');
 create policy "Avatar images are publicly accessible."
   on storage.objects for select using (bucket_id = 'avatars');
 
-create policy "Anyone can upload an avatar."
-  on storage.objects for insert with check (bucket_id = 'avatars');
+create policy "Signed-in users can upload an avatar."
+  on storage.objects for insert to authenticated with check (bucket_id = 'avatars');
 ```
 
 ### 3. Get Your API Credentials
@@ -119,7 +119,7 @@ If you want to build this app from scratch, follow these steps:
 
 ### Initialize a React App
 
-Use [Vite](https://vitejs.dev/guide/) to create a new React app:
+Use [Vite](https://vite.dev/guide/) to create a new React app:
 
 ```bash
 npm create vite@latest supabase-react -- --template react

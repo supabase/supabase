@@ -19,7 +19,7 @@ import type { UseCustomQueryOptions } from '@/types'
 
 // The contents of this array are never used, so any will allow
 // it to be used anywhere an array of any type is required.
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// oxlint-disable-next-line typescript/no-explicit-any
 const STABLE_EMPTY_ARRAY: any[] = []
 const STABLE_EMPTY_OBJECT = {}
 
@@ -66,8 +66,6 @@ export type UseTableApiAccessQueryParams = Prettify<
     tableNames: string[]
   }
 >
-
-export type DataApiAccessType = 'none' | 'exposed-schema-no-grants' | 'access'
 
 /**
  * Mirrors the "granted | custom | revoked" classification used by the Data API

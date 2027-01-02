@@ -1,18 +1,16 @@
-import { motion } from 'framer-motion'
-import { useRouter } from 'next/router'
+import { getRouteApi } from '@tanstack/react-router'
 import { plans as subscriptionsPlans } from 'shared-data/plans'
 
+import { AwsMarketplacePurchaseCallout } from './AwsMarketplacePurchaseCallout'
 import { EnterpriseCard } from './EnterpriseCard'
-import type { PlanPresentationVariant } from './plan-presentation'
 import { PlanCard } from './PlanCard'
-import { getPlanCardsEntryAnimation } from './PlanCards.utils'
 import { getPlanChangeType } from '@/components/interfaces/Billing/Subscription/Subscription.utils'
+import type { Organization } from '@/data/organizations/organizations-query'
 import type { OrgPlan, PlanId } from '@/data/subscriptions/types'
 import { useTrack } from '@/lib/telemetry/track'
-import type { Organization } from '@/types/base'
 
 export interface PlanCardsProps {
-  availablePlans: OrgPlan[]
+  availablePlans: readonly OrgPlan[]
   isLoadingPlans: boolean
   currentSubscriptionPlanId: PlanId | undefined
   currentSubscriptionPlanName: string | undefined
@@ -20,11 +18,11 @@ export interface PlanCardsProps {
   isPartnerBilledOrganization: boolean
   hasOrioleProjects: boolean
   selectedOrganization: Organization | undefined
-  variant: PlanPresentationVariant
-  /** Seconds to wait before the cards stagger in. Omit to render them without an entry animation. */
-  entryDelay?: number
+  showAwsMarketplacePurchase?: boolean
   onSelectTier: (tier: 'tier_free' | 'tier_pro' | 'tier_team') => void
 }
+
+const routeApi = getRouteApi('/_app/org/$slug/billing')
 
 export function PlanCards({
   availablePlans,
@@ -35,27 +33,21 @@ export function PlanCards({
   isPartnerBilledOrganization,
   hasOrioleProjects,
   selectedOrganization,
-  variant,
-  entryDelay,
+  showAwsMarketplacePurchase = false,
   onSelectTier,
 }: PlanCardsProps) {
-  const router = useRouter()
+  const source = routeApi.useSearch({ select: (search) => search.source })
   const track = useTrack()
 
-  const entryAnimation = getPlanCardsEntryAnimation(entryDelay)
-
   return (
-    <motion.div className="py-6 grid grid-cols-12 gap-3" {...entryAnimation.container}>
+    <div className="w-full py-6 grid grid-cols-12 gap-3 xl:gap-x-0">
       {subscriptionsPlans.map((plan) => {
         const planMeta = availablePlans.find((p) => p.id === plan.id.split('tier_')[1])
         const price = planMeta?.price ?? 0
         const isDowngradeOption =
           getPlanChangeType(currentSubscriptionPlanId, plan?.planId) === 'downgrade'
-        const isCurrentPlan = planMeta?.id === currentSubscriptionPlanId
+        const isCurrentPlan = plan.planId === currentSubscriptionPlanId
 
-        const source = Array.isArray(router.query.source)
-          ? router.query.source[0]
-          : router.query.source
         const shouldHighlight = source === 'log-drains-empty-state' && plan.id === 'tier_pro'
 
         if (plan.id === 'tier_enterprise') {
@@ -64,7 +56,7 @@ export function PlanCards({
               key={plan.id}
               plan={plan}
               isCurrentPlan={isCurrentPlan}
-              variants={entryAnimation.card}
+              origin={source}
             />
           )
         }
@@ -83,18 +75,22 @@ export function PlanCards({
             currentSubscriptionPlanId={currentSubscriptionPlanId}
             managedBy={selectedOrganization?.managed_by}
             shouldHighlight={shouldHighlight}
-            variant={variant}
-            variants={entryAnimation.card}
             onSelectTier={() => onSelectTier(plan.id as 'tier_free' | 'tier_pro' | 'tier_team')}
             onTrackCtaClick={() =>
               track('studio_pricing_plan_cta_clicked', {
                 selectedPlan: plan.name,
                 currentPlan: currentSubscriptionPlanName,
+                origin: source,
               })
             }
           />
         )
       })}
-    </motion.div>
+      {showAwsMarketplacePurchase && (
+        <div className="col-span-12">
+          <AwsMarketplacePurchaseCallout />
+        </div>
+      )}
+    </div>
   )
 }

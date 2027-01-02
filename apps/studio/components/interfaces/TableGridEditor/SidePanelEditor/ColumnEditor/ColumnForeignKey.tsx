@@ -26,7 +26,7 @@ interface ColumnForeignKeyProps {
   onUpdateFkRelations: (fks: ForeignKey[]) => void
 }
 
-const ColumnForeignKey = ({
+export const ColumnForeignKey = ({
   tableId,
   column,
   relations,
@@ -51,7 +51,7 @@ const ColumnForeignKey = ({
     connectionString: project?.connectionString,
     id: tableId ?? id,
   })
-  useEffect(() => onOpenChange?.(open), [open, onOpenChange])
+
   const formattedColumnsForFkSelector = (table?.columns ?? []).map((c) => {
     return {
       id: c.id,
@@ -75,6 +75,8 @@ const ColumnForeignKey = ({
       else return undefined
     }
   }
+
+  useEffect(() => onOpenChange?.(open), [open, onOpenChange])
 
   return (
     <>
@@ -119,7 +121,7 @@ const ColumnForeignKey = ({
           </div>
         )}
 
-        <Button variant="default" className="w-min" onClick={() => setOpen(true)}>
+        <Button className="w-min" onClick={() => setOpen(true)}>
           Add foreign key
         </Button>
       </div>
@@ -131,6 +133,7 @@ const ColumnForeignKey = ({
           table={{
             id: table.id,
             name: table.name,
+            schema: table.schema,
             columns:
               column.isNewColumn && column.name
                 ? formattedColumnsForFkSelector.concat({
@@ -177,5 +180,3 @@ const ColumnForeignKey = ({
     </>
   )
 }
-
-export default ColumnForeignKey

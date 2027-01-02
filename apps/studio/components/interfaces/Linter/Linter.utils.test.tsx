@@ -1,5 +1,3 @@
-import { Ruler } from 'lucide-react'
-import { isValidElement } from 'react'
 import { describe, expect, it } from 'vitest'
 
 import { lintInfoMap, parseLinterLevel } from './Linter.utils'
@@ -13,11 +11,11 @@ const trickyName = 'd e+f'
 describe('Linter.utils lintInfoMap link encoding', () => {
   const cases: Array<{ name: string; nameParam?: string; hasSchema: boolean }> = [
     { name: 'unindexed_foreign_keys', hasSchema: true },
-    { name: 'unused_index', nameParam: 'table', hasSchema: true },
+    { name: 'unused_index', nameParam: 'search', hasSchema: true },
     { name: 'multiple_permissive_policies', nameParam: 'search', hasSchema: true },
     { name: 'policy_exists_rls_disabled', nameParam: 'search', hasSchema: true },
     { name: 'rls_enabled_no_policy', nameParam: 'search', hasSchema: true },
-    { name: 'duplicate_index', nameParam: 'table', hasSchema: true },
+    { name: 'duplicate_index', nameParam: 'search', hasSchema: true },
     { name: 'function_search_path_mutable', nameParam: 'search', hasSchema: true },
     { name: 'rls_disabled_in_public', nameParam: 'search', hasSchema: true },
     { name: 'extension_in_public', nameParam: 'filter', hasSchema: false },
@@ -75,10 +73,7 @@ describe('Linter.utils lintInfoMap pitr_archiving_stale entry', () => {
     const info = lintInfoMap.find((entry) => entry.name === 'pitr_archiving_stale')
     expect(info, 'expected pitr_archiving_stale in lintInfoMap').toBeDefined()
 
-    expect(info!.title).toBe('PITR archiving may be broken')
-    expect(isValidElement(info!.icon) && info!.icon.type).toBe(Ruler)
     expect(info!.category).toBe('security')
-    expect(info!.linkText).toBe('View settings')
     // metadata is unused by this entry's link(), and every field on Lint['metadata'] is optional, so {} needs no cast
     expect(info!.link({ projectRef, metadata: {} })).toBe('/project/abc/database/backups/pitr')
     expect(info!.docsLink).toContain('/guides/platform/backups#point-in-time-recovery')

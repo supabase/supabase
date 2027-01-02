@@ -1,12 +1,18 @@
-import { PermissionAction } from '@supabase/shared-types/out/constants'
+import { useQuery } from '@tanstack/react-query'
 import { useParams } from 'common'
 import dayjs from 'dayjs'
-import { ChartArea, Check, ChevronDown } from 'lucide-react'
-import Link from 'next/link'
-import { useQueryState } from 'nuqs'
+import { ChartAreaIcon, CheckIcon, ChevronDownIcon } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Button, cn, CommandGroup, CommandItem } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
+import { PageContainer } from 'ui-patterns/PageContainer'
+import {
+  PageHeader,
+  PageHeaderMeta,
+  PageHeaderSummary,
+  PageHeaderTitle,
+} from 'ui-patterns/PageHeader'
+import { PageSection } from 'ui-patterns/PageSection'
 import { ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
 
 import { Restriction } from '../BillingSettings/Restriction'
@@ -18,50 +24,126 @@ import OrgLogUsage from './OrgLogUsage'
 import { Pipelines } from './Pipelines'
 import SizeAndCounts from './SizeAndCounts'
 import { TotalUsage } from './TotalUsage'
-import {
-  ScaffoldContainer,
-  ScaffoldHeader,
-  ScaffoldSection,
-  ScaffoldTitle,
-} from '@/components/layouts/Scaffold'
+import { getUsageBranchOptions, resolveUsageProjectRef } from './Usage.utils'
+import { UsageBranchFilter } from './UsageBranchFilter'
+import { UsageFilterNotice } from './UsageFilterNotice'
 import { AlertError } from '@/components/ui/AlertError'
 import { DateRangePicker } from '@/components/ui/DateRangePicker'
 import { HighAvailabilityDisabledEmptyState } from '@/components/ui/HighAvailability/HighAvailabilityDisabledEmptyState'
 import { NoPermission } from '@/components/ui/NoPermission'
 import { OrganizationProjectSelector } from '@/components/ui/OrganizationProjectSelector'
 import { useOrgDailyStatsQuery } from '@/data/analytics/org-daily-stats-query'
+import { branchesQueryOptions } from '@/data/branches/branches-query'
 import { useProjectDetailQuery } from '@/data/projects/project-detail-query'
 import { useOrgSubscriptionQuery } from '@/data/subscriptions/org-subscription-query'
-import { useAsyncCheckPermissions } from '@/hooks/misc/useCheckPermissions'
+import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
+import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { resolveHighAvailability } from '@/hooks/misc/useHighAvailability'
 import { TIME_PERIODS_BILLING, TIME_PERIODS_REPORTS } from '@/lib/constants/metrics'
+import { useGrant } from '@/lib/grants'
+
+const { useQueryStates } = createQueryHooks('/_app/org/$slug/usage')
 
 export const Usage = () => {
   const { slug } = useParams()
 
   const [dateRange, setDateRange] = useState<any>()
 
-  const [selectedProjectRef, setSelectedProjectRef] = useQueryState('projectRef')
+  const [{ projectRef, branchRef }, setScope] = useQueryStates(['projectRef', 'branchRef'])
   const [openProjectSelector, setOpenProjectSelector] = useState(false)
 
-  const { data: selectedProject, isPending: isLoadingSelectedProject } = useProjectDetailQuery({
-    ref: selectedProjectRef ?? undefined,
+  const {
+    data: requestedProject,
+    isPending: isLoadingRequestedProject,
+    isError: isErrorRequestedProject,
+    error: requestedProjectError,
+  } = useProjectDetailQuery({
+    ref: projectRef,
   })
+  const parentProjectRef = requestedProject?.parent_project_ref
+  const {
+    data: parentProject,
+    isPending: isLoadingParentProject,
+    isError: isErrorParentProject,
+    error: parentProjectError,
+  } = useProjectDetailQuery({ ref: parentProjectRef })
+  const selectedProjectRef = parentProjectRef ?? projectRef
+  const selectedBranchRef = branchRef ?? (parentProjectRef ? projectRef : undefined)
+  const selectedProject = parentProjectRef ? parentProject : requestedProject
+  const isLoadingSelectedProject =
+    !!projectRef && (isLoadingRequestedProject || (!!parentProjectRef && isLoadingParentProject))
+  const isErrorSelectedProject =
+    isErrorRequestedProject || (!!parentProjectRef && isErrorParentProject)
+  const selectedProjectError = requestedProjectError ?? parentProjectError
   const isHighAvailability = resolveHighAvailability(selectedProject)
-  const canLoadUsage = !selectedProjectRef || (!isLoadingSelectedProject && !isHighAvailability)
+  const canLoadProjectUsage =
+    !selectedProjectRef ||
+    (!isLoadingSelectedProject && !isErrorSelectedProject && !isHighAvailability)
 
-  const { can: canReadSubscriptions, isLoading: isLoadingPermissions } = useAsyncCheckPermissions(
-    PermissionAction.BILLING_READ,
-    'stripe.subscriptions'
+  const isBranchesQueryEnabled = !!selectedProject && !isHighAvailability
+  const branchesGrant = useGrant('GET /v1/projects/{ref}/branches', {
+    projectRef: selectedProjectRef,
+  })
+  const {
+    data: branches,
+    isPending: isPendingBranchesQuery,
+    isError: isErrorBranchesQuery,
+    isSuccess: isSuccessBranches,
+    error: branchesQueryError,
+  } = useQuery(
+    branchesQueryOptions(
+      {
+        projectRef: selectedProjectRef,
+        grant: branchesGrant.grant,
+      },
+      { enabled: isBranchesQueryEnabled }
+    )
+  )
+  const isPendingBranches =
+    isBranchesQueryEnabled &&
+    (branchesGrant.status === 'loading' ||
+      (branchesGrant.status === 'granted' && isPendingBranchesQuery))
+  const isLoadingBranches = isPendingBranches
+  const isErrorBranches = isErrorBranchesQuery || branchesGrant.status === 'error'
+  const branchesError = branchesGrant.status === 'error' ? branchesGrant.error : branchesQueryError
+  const branchOptions = useMemo(() => getUsageBranchOptions(branches), [branches])
+  const usageProjectRef = resolveUsageProjectRef(
+    selectedProjectRef,
+    branchOptions,
+    selectedBranchRef
+  )
+  const selectedBranch = branchOptions.find(
+    (branch) => branch.project_ref === usageProjectRef && branch.project_ref !== selectedProjectRef
+  )
+  const isProjectLookupBlocked = !!selectedProjectRef && isErrorSelectedProject
+  const isResolvingBranch =
+    !!selectedProjectRef && !!selectedBranchRef && isPendingBranches && !isProjectLookupBlocked
+  const isBranchLookupBlocked = !!selectedBranchRef && isErrorBranches
+  const isBranchLookupDenied = !!selectedBranchRef && branchesGrant.status === 'denied'
+  const isBranchUnavailable =
+    !!selectedBranchRef && isSuccessBranches && usageProjectRef !== selectedBranchRef
+  const canShowUsage =
+    !isLoadingSelectedProject &&
+    !isResolvingBranch &&
+    !isBranchLookupBlocked &&
+    !isBranchLookupDenied &&
+    !isProjectLookupBlocked
+  const canLoadUsage = canLoadProjectUsage && canShowUsage
+
+  const { can: canReadSubscriptions, isLoading: isLoadingPermissions } = useAsyncCheckPermissionsV2(
+    FGA_PERMISSIONS.ORGANIZATION.BILLING_READ
   )
 
   const {
     data: subscription,
     error: subscriptionError,
-    isPending: isLoadingSubscription,
+    isLoading: isLoadingSubscription,
     isError: isErrorSubscription,
     isSuccess: isSuccessSubscription,
-  } = useOrgSubscriptionQuery({ orgSlug: slug }, { enabled: canLoadUsage })
+  } = useOrgSubscriptionQuery(
+    { orgSlug: slug },
+    { enabled: canReadSubscriptions && !isHighAvailability }
+  )
 
   const billingCycleStart = useMemo(() => {
     return dayjs.unix(subscription?.current_period_start ?? 0).utc()
@@ -89,7 +171,7 @@ export const Usage = () => {
       // LF seems to have an issue with the milliseconds, causes infinite loading sometimes
       return new Date(dateRange?.period_start?.date).toISOString().slice(0, -5) + 'Z'
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
   }, [dateRange, subscription])
 
   const endDate = useMemo(() => {
@@ -103,7 +185,7 @@ export const Usage = () => {
       // LF seems to have an issue with the milliseconds, causes infinite loading sometimes
       return new Date(dateRange.period_end.date).toISOString().slice(0, -5) + 'Z'
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
   }, [dateRange, subscription])
 
   const {
@@ -114,7 +196,7 @@ export const Usage = () => {
   } = useOrgDailyStatsQuery(
     {
       orgSlug: slug,
-      projectRef: selectedProjectRef ?? undefined,
+      projectRef: usageProjectRef ?? undefined,
       startDate,
       endDate,
     },
@@ -125,7 +207,7 @@ export const Usage = () => {
     return (
       <div className="flex flex-1 items-center justify-center p-6">
         <HighAvailabilityDisabledEmptyState
-          icon={ChartArea}
+          icon={ChartAreaIcon}
           title="Usage unavailable on High Availability projects"
           description="Usage insights for High Availability projects are coming soon."
         />
@@ -135,13 +217,15 @@ export const Usage = () => {
 
   return (
     <>
-      <ScaffoldContainer>
-        <ScaffoldHeader className="pt-8">
-          <ScaffoldTitle>Usage</ScaffoldTitle>
-        </ScaffoldHeader>
-      </ScaffoldContainer>
+      <PageHeader>
+        <PageHeaderMeta>
+          <PageHeaderSummary>
+            <PageHeaderTitle>Usage</PageHeaderTitle>
+          </PageHeaderSummary>
+        </PageHeaderMeta>
+      </PageHeader>
       <div className="sticky top-0 border-b bg-sidebar z-1">
-        <ScaffoldContainer>
+        <PageContainer>
           <div className="py-4 flex items-center space-x-4">
             {isLoadingSubscription || isLoadingPermissions ? (
               <div className="flex lg:items-center items-start gap-3 flex-col lg:flex-row lg:justify-between w-full">
@@ -165,7 +249,7 @@ export const Usage = () => {
 
             {isSuccessSubscription && (
               <div className="flex lg:items-center items-start gap-3 flex-col lg:flex-row lg:justify-between w-full">
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <DateRangePicker
                     onChange={setDateRange}
                     value={TIME_PERIODS_BILLING[0].key}
@@ -181,21 +265,22 @@ export const Usage = () => {
                     setOpen={setOpenProjectSelector}
                     selectedRef={selectedProjectRef}
                     onSelect={(project) => {
-                      setSelectedProjectRef(project.ref)
+                      void setScope({ projectRef: project.ref, branchRef: undefined })
                     }}
                     renderTrigger={({ listboxId, open }) => {
                       return (
                         <Button
                           block
-                          variant="default"
                           role="combobox"
                           size="tiny"
                           aria-expanded={open}
                           aria-controls={listboxId}
                           className="justify-between w-[180px]"
-                          iconRight={<ChevronDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />}
+                          iconRight={
+                            <ChevronDownIcon className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                          }
                         >
-                          {!selectedProject ? 'All projects' : selectedProject?.name}
+                          {selectedProject?.name ?? selectedProjectRef ?? 'All projects'}
                         </Button>
                       )
                     }}
@@ -206,7 +291,7 @@ export const Usage = () => {
                           <span className={cn('truncate', isSelected ? 'max-w-60' : 'max-w-64')}>
                             {project.name}
                           </span>
-                          {isSelected && <Check size={16} />}
+                          {isSelected && <CheckIcon size={16} />}
                         </div>
                       )
                     }}
@@ -216,25 +301,41 @@ export const Usage = () => {
                           className="cursor-pointer flex items-center justify-between w-full"
                           onSelect={() => {
                             setOpenProjectSelector(false)
-                            setSelectedProjectRef(null)
+                            void setScope(null)
                           }}
                           onClick={() => {
                             setOpenProjectSelector(false)
-                            setSelectedProjectRef(null)
+                            void setScope(null)
                           }}
                         >
                           All projects
-                          {!selectedProjectRef && <Check size={16} />}
+                          {!selectedProjectRef && <CheckIcon size={16} />}
                         </CommandItem>
                       </CommandGroup>
                     )}
                   />
+
+                  {isLoadingBranches && <ShimmeringLoader className="w-[180px] py-3.5" />}
+
+                  {!isLoadingBranches && !!selectedProjectRef && (
+                    <UsageBranchFilter
+                      branchOptions={branchOptions}
+                      projectRef={selectedProjectRef}
+                      branchRef={selectedBranch?.project_ref ?? null}
+                      onSelectBranch={(nextBranchRef) =>
+                        void setScope({
+                          projectRef: selectedProjectRef,
+                          branchRef: nextBranchRef ?? undefined,
+                        })
+                      }
+                    />
+                  )}
                 </div>
 
                 <div className="flex items-center gap-2">
                   <p className={cn('text-sm transition', isLoadingSubscription && 'opacity-50')}>
                     Organization is on the{' '}
-                    <span className="font-medium text-brand">{subscription.plan.name} Plan</span>
+                    <span className="font-medium text-primary">{subscription.plan.name} Plan</span>
                   </p>
                   <span className="text-border-stronger">
                     <svg
@@ -259,126 +360,149 @@ export const Usage = () => {
               </div>
             )}
           </div>
-        </ScaffoldContainer>
+        </PageContainer>
       </div>
 
       {isErrorOrgDailyStats && (
-        <ScaffoldContainer>
-          <ScaffoldSection isFullWidth className="pb-0">
+        <PageContainer>
+          <PageSection className="last:pb-0">
             <AlertError
               error={orgDailyStatsError}
               subject="Failed to retrieve usage statistics for organization"
             />
-          </ScaffoldSection>
-        </ScaffoldContainer>
+          </PageSection>
+        </PageContainer>
       )}
 
-      {selectedProject ? (
-        <ScaffoldContainer className="mt-5">
+      {isProjectLookupBlocked && (
+        <PageContainer className="mt-5">
+          <AlertError subject="Failed to retrieve project" error={selectedProjectError} />
+        </PageContainer>
+      )}
+
+      {isErrorBranches && (
+        <PageContainer className="mt-5">
+          <AlertError subject="Failed to retrieve branches" error={branchesError} />
+        </PageContainer>
+      )}
+
+      {isBranchLookupDenied && (
+        <PageContainer className="mt-5">
+          <NoPermission resourceText="view this branch's usage" />
+        </PageContainer>
+      )}
+
+      {isResolvingBranch && (
+        <PageContainer className="mt-5">
+          <div role="status" aria-label="Loading branch usage">
+            <ShimmeringLoader />
+          </div>
+        </PageContainer>
+      )}
+
+      {isBranchUnavailable && (
+        <PageContainer className="mt-5">
           <Admonition
-            type="default"
-            title="Usage filtered by project"
-            description={
-              <div>
-                You are currently viewing usage for the{' '}
-                <span className="font-medium text-foreground">
-                  {selectedProject?.name || selectedProjectRef}
-                </span>{' '}
-                project. Supabase uses{' '}
-                <Link
-                  href="/docs/guides/platform/billing-on-supabase#organization-based-billing"
-                  target="_blank"
-                >
-                  organization-level billing
-                </Link>{' '}
-                and quotas. For billing purposes, we sum up usage from all your projects. To view
-                your usage quota, set the project filter above back to "All Projects".
-              </div>
-            }
+            type="warning"
+            title="Branch unavailable"
+            description="The selected branch could not be found for this project. Showing usage for the parent project. Usage from deleted branches still counts toward the organization total."
           />
-        </ScaffoldContainer>
-      ) : (
-        <ScaffoldContainer id="restriction" className="mt-5">
-          <Restriction />
-        </ScaffoldContainer>
+        </PageContainer>
       )}
 
-      <TotalUsage
-        orgSlug={slug as string}
-        projectRef={selectedProjectRef}
-        subscription={subscription}
-        startDate={startDate}
-        endDate={endDate}
-        currentBillingCycleSelected={currentBillingCycleSelected}
-      />
+      {canShowUsage && (
+        <>
+          {selectedProject ? (
+            <UsageFilterNotice
+              branchName={selectedBranch?.name}
+              hasBranches={branchOptions.length > 0}
+              onViewOrganizationUsage={() => void setScope(null)}
+            />
+          ) : (
+            <PageContainer id="restriction" className="mt-5">
+              <Restriction />
+            </PageContainer>
+          )}
 
-      {subscription?.plan.id !== 'free' && (
-        <Compute orgDailyStats={orgDailyStats} isLoadingOrgDailyStats={isLoadingOrgDailyStats} />
+          <TotalUsage
+            orgSlug={slug as string}
+            projectRef={usageProjectRef}
+            subscription={subscription}
+            startDate={startDate}
+            endDate={endDate}
+            currentBillingCycleSelected={currentBillingCycleSelected}
+          />
+
+          {subscription?.plan.id !== 'free' && (
+            <Compute
+              orgDailyStats={orgDailyStats}
+              isLoadingOrgDailyStats={isLoadingOrgDailyStats}
+            />
+          )}
+
+          {subscription?.plan.id === 'platform' && (
+            <ActiveCompute
+              orgDailyStats={orgDailyStats}
+              isLoadingOrgDailyStats={isLoadingOrgDailyStats}
+            />
+          )}
+
+          <Egress
+            orgSlug={slug as string}
+            projectRef={usageProjectRef}
+            subscription={subscription}
+            currentBillingCycleSelected={currentBillingCycleSelected}
+            orgDailyStats={orgDailyStats}
+            isLoadingOrgDailyStats={isLoadingOrgDailyStats}
+            startDate={startDate}
+            endDate={endDate}
+          />
+
+          <SizeAndCounts
+            orgSlug={slug as string}
+            projectRef={usageProjectRef}
+            subscription={subscription}
+            currentBillingCycleSelected={currentBillingCycleSelected}
+            orgDailyStats={orgDailyStats}
+            isLoadingOrgDailyStats={isLoadingOrgDailyStats}
+            startDate={startDate}
+            endDate={endDate}
+          />
+
+          <Activity
+            orgSlug={slug as string}
+            projectRef={usageProjectRef}
+            subscription={subscription}
+            startDate={startDate}
+            endDate={endDate}
+            currentBillingCycleSelected={currentBillingCycleSelected}
+            orgDailyStats={orgDailyStats}
+            isLoadingOrgDailyStats={isLoadingOrgDailyStats}
+          />
+
+          <OrgLogUsage
+            orgSlug={slug as string}
+            projectRef={usageProjectRef}
+            subscription={subscription}
+            startDate={startDate}
+            endDate={endDate}
+            currentBillingCycleSelected={currentBillingCycleSelected}
+            orgDailyStats={orgDailyStats}
+            isLoadingOrgDailyStats={isLoadingOrgDailyStats || isLoadingSubscription}
+          />
+
+          <Pipelines
+            orgSlug={slug as string}
+            projectRef={usageProjectRef}
+            subscription={subscription}
+            startDate={startDate}
+            endDate={endDate}
+            currentBillingCycleSelected={currentBillingCycleSelected}
+            orgDailyStats={orgDailyStats}
+            isLoadingOrgDailyStats={isLoadingOrgDailyStats}
+          />
+        </>
       )}
-
-      {subscription?.plan.id === 'platform' && (
-        <ActiveCompute
-          orgDailyStats={orgDailyStats}
-          isLoadingOrgDailyStats={isLoadingOrgDailyStats}
-        />
-      )}
-
-      <Egress
-        orgSlug={slug as string}
-        projectRef={selectedProjectRef}
-        subscription={subscription}
-        currentBillingCycleSelected={currentBillingCycleSelected}
-        orgDailyStats={orgDailyStats}
-        isLoadingOrgDailyStats={isLoadingOrgDailyStats}
-        startDate={startDate}
-        endDate={endDate}
-      />
-
-      <SizeAndCounts
-        orgSlug={slug as string}
-        projectRef={selectedProjectRef}
-        subscription={subscription}
-        currentBillingCycleSelected={currentBillingCycleSelected}
-        orgDailyStats={orgDailyStats}
-        isLoadingOrgDailyStats={isLoadingOrgDailyStats}
-        startDate={startDate}
-        endDate={endDate}
-      />
-
-      <Activity
-        orgSlug={slug as string}
-        projectRef={selectedProjectRef}
-        subscription={subscription}
-        startDate={startDate}
-        endDate={endDate}
-        currentBillingCycleSelected={currentBillingCycleSelected}
-        orgDailyStats={orgDailyStats}
-        isLoadingOrgDailyStats={isLoadingOrgDailyStats}
-      />
-
-      {subscription?.plan.id === 'platform' && (
-        <OrgLogUsage
-          orgSlug={slug as string}
-          projectRef={selectedProjectRef}
-          subscription={subscription}
-          startDate={startDate}
-          endDate={endDate}
-          currentBillingCycleSelected={currentBillingCycleSelected}
-          orgDailyStats={orgDailyStats}
-          isLoadingOrgDailyStats={isLoadingOrgDailyStats}
-        />
-      )}
-
-      <Pipelines
-        orgSlug={slug as string}
-        projectRef={selectedProjectRef}
-        subscription={subscription}
-        startDate={startDate}
-        endDate={endDate}
-        currentBillingCycleSelected={currentBillingCycleSelected}
-        orgDailyStats={orgDailyStats}
-        isLoadingOrgDailyStats={isLoadingOrgDailyStats}
-      />
     </>
   )
 }

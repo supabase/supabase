@@ -1,8 +1,8 @@
-import { PermissionAction } from '@supabase/shared-types/out/constants'
+import type { PGPublication } from '@supabase/pg-meta'
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
-import { AlertCircle, Info, Search } from 'lucide-react'
-import Link from 'next/link'
-import { useRef, useState } from 'react'
+import { InfoIcon, SearchIcon } from 'lucide-react'
+import { useCallback, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import {
   Button,
@@ -18,30 +18,48 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from 'ui'
+import { Admonition } from 'ui-patterns/Admonition'
 import { Input } from 'ui-patterns/DataInputs/Input'
 import ConfirmationModal from 'ui-patterns/Dialogs/ConfirmationModal'
 
 import { PublicationSkeleton } from './PublicationSkeleton'
 import { AlertError } from '@/components/ui/AlertError'
-import InformationBox from '@/components/ui/InformationBox'
 import { NoSearchResults } from '@/components/ui/NoSearchResults'
 import { useDatabasePublicationsQuery } from '@/data/database-publications/database-publications-query'
-import { useDatabasePublicationUpdateMutation } from '@/data/database-publications/database-publications-update-mutation'
-import { useAsyncCheckPermissions } from '@/hooks/misc/useCheckPermissions'
+import {
+  useDatabasePublicationUpdateMutation,
+  type DatabasePublicationUpdateVariables,
+} from '@/data/database-publications/database-publications-update-mutation'
+import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
+import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
+import { useUrlSearchInput } from '@/hooks/misc/useUrlSearchInput'
 import { onSearchInputEscape } from '@/lib/keyboard'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 import { useShortcut } from '@/state/shortcuts/useShortcut'
 
 interface PublicationEvent {
-  event: string
-  key: string
+  event: 'Insert' | 'Update' | 'Delete' | 'Truncate'
+  key: 'publish_insert' | 'publish_update' | 'publish_delete' | 'publish_truncate'
 }
+
+const publicationEvents: PublicationEvent[] = [
+  { event: 'Insert', key: 'publish_insert' },
+  { event: 'Update', key: 'publish_update' },
+  { event: 'Delete', key: 'publish_delete' },
+  { event: 'Truncate', key: 'publish_truncate' },
+]
+
+const { useQueryState } = createQueryHooks('/project/$ref/database/publications/')
 
 export const PublicationsList = () => {
   const { ref } = useParams()
   const { data: project } = useSelectedProjectQuery()
-  const [filterString, setFilterString] = useState<string>('')
+
+  const [filterString = '', setSearch] = useQueryState('search')
+
+  const setFilterString = useCallback((value: string) => setSearch(value || undefined), [setSearch])
+  const [searchInput, setSearchInput] = useUrlSearchInput(filterString, setFilterString)
   const searchInputRef = useRef<HTMLInputElement>(null)
 
   useShortcut(
@@ -53,9 +71,7 @@ export const PublicationsList = () => {
     { label: 'Search publications' }
   )
 
-  useShortcut(SHORTCUT_IDS.LIST_PAGE_RESET_FILTERS, () => {
-    setFilterString('')
-  })
+  useShortcut(SHORTCUT_IDS.LIST_PAGE_RESET_FILTERS, () => setFilterString(''))
 
   const {
     data = [],
@@ -67,6 +83,7 @@ export const PublicationsList = () => {
     projectRef: project?.ref,
     connectionString: project?.connectionString,
   })
+
   const { mutate: updatePublications } = useDatabasePublicationUpdateMutation({
     onSuccess: () => {
       toast.success('Successfully updated event')
@@ -74,17 +91,10 @@ export const PublicationsList = () => {
     },
   })
 
-  const { can: canUpdatePublications, isSuccess: isPermissionsLoaded } = useAsyncCheckPermissions(
-    PermissionAction.TENANT_SQL_ADMIN_WRITE,
-    'publications'
+  const { can: canUpdatePublications, isSuccess: isPermissionsLoaded } = useAsyncCheckPermissionsV2(
+    FGA_PERMISSIONS.PROJECT.DATABASE_WRITE
   )
 
-  const publicationEvents: PublicationEvent[] = [
-    { event: 'Insert', key: 'publish_insert' },
-    { event: 'Update', key: 'publish_update' },
-    { event: 'Delete', key: 'publish_delete' },
-    { event: 'Truncate', key: 'publish_truncate' },
-  ]
   const publications = (
     filterString.length === 0
       ? data
@@ -92,48 +102,43 @@ export const PublicationsList = () => {
   ).sort((a, b) => a.id - b.id)
 
   const [toggleListenEventValue, setToggleListenEventValue] = useState<{
-    publication: any
+    publication: PGPublication
     event: PublicationEvent
-    currentStatus: any
   } | null>(null)
 
   const toggleListenEvent = async () => {
     if (!toggleListenEventValue || !project) return
 
-    const { publication, event, currentStatus } = toggleListenEventValue
-    const payload = {
+    const { publication, event } = toggleListenEventValue
+    const payload: DatabasePublicationUpdateVariables = {
       projectRef: project.ref,
       connectionString: project.connectionString,
       id: publication.id,
-    } as any
-    payload[`publish_${event.event.toLowerCase()}`] = !currentStatus
+    }
+    payload[event.key] = !publication[event.key]
     updatePublications(payload)
   }
 
   return (
     <>
-      <div className="flex items-center justify-between">
-        <div className="flex items-center">
-          <Input
-            ref={searchInputRef}
-            size="tiny"
-            icon={<Search />}
-            className="w-48"
-            placeholder="Search for a publication"
-            value={filterString}
-            onChange={(e) => setFilterString(e.target.value)}
-            onKeyDown={onSearchInputEscape(filterString, setFilterString)}
-          />
-        </div>
-        {isPermissionsLoaded && !canUpdatePublications && (
-          <div className="w-[500px]">
-            <InformationBox
-              icon={<AlertCircle className="text-foreground-light" strokeWidth={2} />}
-              title="You need additional permissions to update database publications"
-            />
-          </div>
-        )}
-      </div>
+      <Input
+        ref={searchInputRef}
+        size="tiny"
+        icon={<SearchIcon />}
+        containerClassName="w-full lg:w-52"
+        placeholder="Search for a publication"
+        value={searchInput}
+        onChange={(e) => setSearchInput(e.target.value)}
+        onClear={() => setSearchInput('')}
+        onKeyDown={onSearchInputEscape(searchInput, setSearchInput)}
+      />
+
+      {isPermissionsLoaded && !canUpdatePublications && (
+        <Admonition
+          type="note"
+          description="You need additional permissions to update database publications"
+        />
+      )}
 
       <div className="w-full overflow-hidden overflow-x-auto">
         <Card>
@@ -185,7 +190,7 @@ export const PublicationsList = () => {
                         ) && (
                           <Tooltip>
                             <TooltipTrigger>
-                              <Info size={14} className="text-foreground-light" />
+                              <InfoIcon size={14} className="text-foreground-light" />
                             </TooltipTrigger>
                             <TooltipContent side="bottom">
                               {x.name === 'supabase_realtime'
@@ -204,26 +209,21 @@ export const PublicationsList = () => {
                         <Switch
                           aria-label={`${event.event} for ${x.name}`}
                           size="small"
-                          checked={(x as any)[event.key]}
+                          checked={x[event.key]}
                           disabled={!canUpdatePublications}
                           onClick={() => {
-                            setToggleListenEventValue({
-                              publication: x,
-                              event,
-                              currentStatus: (x as any)[event.key],
-                            })
+                            setToggleListenEventValue({ publication: x, event })
                           }}
                         />
                       </TableCell>
                     ))}
                     <TableCell>
                       <div className="flex justify-end">
-                        <Button
-                          asChild
-                          variant="default"
-                          style={{ paddingTop: 3, paddingBottom: 3 }}
-                        >
-                          <Link href={`/project/${ref}/database/publications/${x.id}`}>
+                        <Button asChild style={{ paddingTop: 3, paddingBottom: 3 }}>
+                          <Link
+                            to="/project/$ref/database/publications/$id"
+                            params={{ ref: ref ?? '_', id: String(x.id) }}
+                          >
                             {x.tables === null
                               ? 'All tables'
                               : `${x.tables.length} ${x.tables.length === 1 ? 'table' : 'tables'}`}
@@ -249,9 +249,15 @@ export const PublicationsList = () => {
         }}
       >
         <p className="text-sm text-foreground-light">
-          Are you sure you want to {toggleListenEventValue?.currentStatus ? 'stop' : 'start'}{' '}
-          sending {toggleListenEventValue?.event.event.toLowerCase()} events for{' '}
-          {toggleListenEventValue?.publication.name}?
+          Are you sure you want to{' '}
+          {toggleListenEventValue?.publication[toggleListenEventValue.event.key] ? (
+            <span>stop</span>
+          ) : (
+            <span>start</span>
+          )}{' '}
+          <span>sending</span> {toggleListenEventValue?.event.event.toLowerCase()}{' '}
+          <span>events for</span> {toggleListenEventValue?.publication.name}
+          <span>?</span>
         </p>
       </ConfirmationModal>
     </>

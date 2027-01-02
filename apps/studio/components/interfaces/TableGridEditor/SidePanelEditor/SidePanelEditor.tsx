@@ -1,11 +1,11 @@
-import * as Sentry from '@sentry/nextjs'
+import * as Sentry from '@sentry/react'
 import type { PGTable } from '@supabase/pg-meta'
 import { useQueryClient } from '@tanstack/react-query'
-import { useFlag, useParams } from 'common'
 import { isEmpty, isUndefined, noop } from 'lodash'
-import { useState } from 'react'
+import { useContext, useEffect, useEffectEvent, useState } from 'react'
 import { toast } from 'sonner'
-import { SonnerProgress } from 'ui'
+import { SonnerProgress, StatusIcon } from 'ui'
+import { subscribe } from 'valtio'
 
 import { ColumnEditor } from './ColumnEditor/ColumnEditor'
 import type { ForeignKey } from './ForeignKeySelector/ForeignKeySelector.types'
@@ -47,25 +47,32 @@ import type { ForeignKeyConstraint } from '@/data/database/foreign-key-constrain
 import { ENTITY_TYPE } from '@/data/entity-types/entity-type-constants'
 import { privilegeKeys } from '@/data/privileges/keys'
 import { useTableApiAccessPrivilegesMutation } from '@/data/privileges/table-api-access-mutation'
-import { PG_META_SCOPED_INTROSPECTION_FLAG } from '@/data/table-editor/table-editor-query'
+import { useTableEditorQuery } from '@/data/table-editor/table-editor-query'
 import { isTableLike, type Entity } from '@/data/table-editor/table-editor-types'
 import { tableRowKeys } from '@/data/table-rows/keys'
 import { tableKeys } from '@/data/tables/keys'
 import { invalidateTableMetadata } from '@/data/tables/table-metadata-invalidation'
 import { RetrieveTableResult } from '@/data/tables/table-retrieve-query'
 import { getTables } from '@/data/tables/tables-query'
+import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
+import { useQuerySchemaState } from '@/hooks/misc/useSchemaQueryState'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { useConfirmOnClose } from '@/hooks/ui/useConfirmOnClose'
-import { useUrlState } from '@/hooks/ui/useUrlState'
 import { useVisibleKey } from '@/hooks/ui/useVisibleKey'
 import { type ApiPrivilegesByRole } from '@/lib/data-api-types'
 import { isObjectContainingKeys } from '@/lib/helpers'
 import type { SafePostgresTable } from '@/lib/postgres-types'
 import { useTrack } from '@/lib/telemetry/track'
 import type { DeepReadonly, Prettify } from '@/lib/type-helpers'
-import { useTableEditorStateSnapshot, type TableEditorState } from '@/state/table-editor'
+import { useGetImpersonatedRoleState } from '@/state/role-impersonation-state'
+import {
+  TableEditorStateContext,
+  useTableEditorStateSnapshot,
+  type TableEditorState,
+} from '@/state/table-editor'
 import { createTabId, useTabsStateSnapshot } from '@/state/tabs'
-import type { Dictionary } from '@/types'
+
+const { useSetQueryStates } = createQueryHooks('/project/$ref/editor/$id')
 
 export type SaveTableParams =
   | SaveTableParamsNew
@@ -130,14 +137,17 @@ type SaveTableConfiguration = Prettify<{
 
 const DUMMY_TABLE_API_ACCESS_PARAMS: TableApiAccessParams = {
   type: 'new',
+  schemaName: '',
 }
 
 const createTableApiAccessHandlerParams = ({
   snap,
-  selectedTable,
+  targetTable,
+  newTableSchema,
 }: {
   snap: DeepReadonly<TableEditorState>
-  selectedTable?: PGTable
+  targetTable?: Pick<PGTable, 'schema' | 'name'>
+  newTableSchema: string
 }): TableApiAccessParams | undefined => {
   const tableSidePanel = snap.sidePanel?.type === 'table' ? snap.sidePanel : undefined
   if (!tableSidePanel) return undefined
@@ -145,23 +155,24 @@ const createTableApiAccessHandlerParams = ({
   if (tableSidePanel.mode === 'new') {
     return {
       type: 'new',
+      schemaName: newTableSchema,
     }
   }
 
-  if (!selectedTable) return undefined
+  if (!targetTable) return undefined
 
   if (tableSidePanel.mode === 'duplicate') {
     return {
       type: 'duplicate',
-      templateSchemaName: selectedTable.schema,
-      templateTableName: selectedTable.name,
+      templateSchemaName: targetTable.schema,
+      templateTableName: targetTable.name,
     }
   }
 
   return {
     type: 'edit',
-    schemaName: selectedTable.schema,
-    tableName: selectedTable.name,
+    schemaName: targetTable.schema,
+    tableName: targetTable.name,
   }
 }
 
@@ -175,26 +186,111 @@ export interface SidePanelEditorProps {
   onTableCreated?: (table: RetrieveTableResult) => void
 }
 
+const { useQueryStates } = createQueryHooks()
+
+// The `?create=` value that matches the open panel, if it's creating something
+const getOpenCreatePanel = ({ sidePanel }: TableEditorState) => {
+  if (sidePanel?.type === 'table' && sidePanel.mode === 'new') return 'table'
+  if (sidePanel?.type === 'column' && sidePanel.column === undefined) return 'column'
+  return undefined
+}
+
+// Keeps the new table and new column panels in step with `?create=`, in both directions.
+// Isolated so that URL changes don't re-render the forms.
+function CreatePanelFromSearch({
+  hasSelectedTable,
+  onClose,
+}: {
+  hasSelectedTable: boolean
+  onClose: () => void
+}) {
+  const [{ create, schema }, setSearch] = useQueryStates(['create', 'schema'])
+  const { selectedSchema } = useQuerySchemaState()
+  const editor = useContext(TableEditorStateContext)
+
+  const openTableFromSearch = useEffectEvent(() => {
+    editor.onAddTable()
+    if (!schema && selectedSchema !== 'public') void setSearch({ schema: selectedSchema })
+  })
+
+  const closeFromSearch = useEffectEvent(onClose)
+
+  // Panel opened or closed in the UI: update the URL. Each adds a history entry, so that Back
+  // undoes it, as with the database functions and triggers panels
+  useEffect(() => {
+    let previous = getOpenCreatePanel(editor)
+    return subscribe(editor, () => {
+      const next = getOpenCreatePanel(editor)
+      if (next === previous) return
+      previous = next
+      void setSearch({ create: next ?? null }, { history: 'push' })
+    })
+  }, [editor, setSearch])
+
+  // URL changed: open or close the panel
+  useEffect(() => {
+    const openPanel = getOpenCreatePanel(editor)
+    if (create === openPanel) return
+
+    if (create === 'table') openTableFromSearch()
+    else if (create === 'column' && hasSelectedTable) editor.onAddColumn()
+    else if (!create) closeFromSearch()
+  }, [create, hasSelectedTable, editor])
+
+  return null
+}
+
 export const SidePanelEditor = ({
   editable = true,
   selectedTable,
   includeColumns = false,
   onTableCreated = noop,
 }: SidePanelEditorProps) => {
-  const { ref } = useParams()
   const snap = useTableEditorStateSnapshot()
   const tabsSnap = useTabsStateSnapshot()
-  const [_, setParams] = useUrlState({ arrayKeys: ['filter', 'sort'] })
+  const setColumnRules = useSetQueryStates(['filter', 'sort'])
 
   const track = useTrack()
   const queryClient = useQueryClient()
   const { data: project } = useSelectedProjectQuery()
   const isQueueOperationsEnabled = useIsQueueOperationsEnabled()
   const { updateRow, addRow, isEditPending } = useTableRowOperations()
-  const scoped = !!useFlag(PG_META_SCOPED_INTROSPECTION_FLAG)
+  const getImpersonatedRoleState = useGetImpersonatedRoleState()
 
   const [isEdited, setIsEdited] = useState<boolean>(false)
   const csvImportKey = useVisibleKey(snap.sidePanel?.type === 'csv-import')
+
+  const { selectedSchema } = useQuerySchemaState()
+
+  // Edit and duplicate act on the table named in the state, which isn't necessarily the one open
+  // in the grid (`selectedTable`)
+  const tableSidePanel = snap.sidePanel?.type === 'table' ? snap.sidePanel : undefined
+  const isNewTablePanel = tableSidePanel?.mode === 'new'
+  const [wasNewTablePanel, setWasNewTablePanel] = useState(isNewTablePanel)
+  const [draftSchema, setDraftSchema] = useState<string | undefined>(() =>
+    isNewTablePanel ? selectedSchema : undefined
+  )
+  // Latch the destination schema when a new-table draft opens so URL schema changes
+  // (e.g., browser Back) cannot retarget an open draft. Keep the latched value on close
+  // so the header does not flicker during the exit animation.
+  const nextDraftSchema = isNewTablePanel && !wasNewTablePanel ? selectedSchema : draftSchema
+  if (isNewTablePanel !== wasNewTablePanel) {
+    setWasNewTablePanel(isNewTablePanel)
+    if (isNewTablePanel) {
+      setDraftSchema(selectedSchema)
+    }
+  }
+  const effectiveNewTableSchema = nextDraftSchema ?? selectedSchema
+
+  const targetTableId = tableSidePanel?.mode === 'new' ? undefined : tableSidePanel?.tableId
+  const { data: targetEntity } = useTableEditorQuery({
+    projectRef: project?.ref,
+    connectionString: project?.connectionString,
+    id: targetTableId,
+  })
+  const targetTable = targetEntity && isTableLike(targetEntity) ? targetEntity : undefined
+  // Without a target an edit would render as the "new table" form, so wait for it
+  const isAwaitingTargetTable = targetTableId !== undefined && targetTable === undefined
 
   const { data: publications } = useDatabasePublicationsQuery({
     projectRef: project?.ref,
@@ -203,7 +299,8 @@ export const SidePanelEditor = ({
 
   const tableApiAccessParams = createTableApiAccessHandlerParams({
     snap,
-    selectedTable,
+    targetTable,
+    newTableSchema: effectiveNewTableSchema,
   })
   const apiAccessToggleHandler = useTableApiAccessHandlerWithHistory(
     // Dummy params used to appease TypeScript, actually gated by enabled flag
@@ -213,12 +310,14 @@ export const SidePanelEditor = ({
     }
   )
 
+  const closePanel = () => {
+    setIsEdited(false)
+    snap.closeSidePanel()
+  }
+
   const { confirmOnClose, modalProps } = useConfirmOnClose({
     checkIsDirty: () => isEdited,
-    onClose: () => {
-      setIsEdited(false)
-      snap.closeSidePanel()
-    },
+    onClose: closePanel,
   })
 
   const enumArrayColumns = (selectedTable?.columns ?? [])
@@ -264,6 +363,8 @@ export const SidePanelEditor = ({
       if (hasChanges) {
         if (selectedTable.primary_keys.length > 0) {
           const row = getRowFromSidePanel(snap.sidePanel)
+          // saveRow is shared with the expanded cell editors and the foreign row selector
+          const isRowEditorSave = snap.sidePanel?.type === 'row'
 
           if (!row) {
             saveRowError = new Error('No row found')
@@ -280,7 +381,17 @@ export const SidePanelEditor = ({
               rowIdentifiers: configuration.identifiers,
               payload,
               enumArrayColumns,
-              onSuccess: () => toast.success('Successfully updated row'),
+              // updateRow skips onSuccess for queued edits, so this only counts persisted updates
+              onSuccess: () => {
+                toast.success('Successfully updated row')
+                if (isRowEditorSave) {
+                  track(
+                    'table_editor_row_updated',
+                    { editMethod: 'side_panel' },
+                    { project: project.ref }
+                  )
+                }
+              },
             })
           } catch (error: any) {
             saveRowError = error
@@ -307,7 +418,7 @@ export const SidePanelEditor = ({
     let payload
     let configuration
     const isNewRecord = false
-    const identifiers = {} as Dictionary<any>
+    const identifiers = {} as Record<string, unknown>
     if (snap.sidePanel?.type === 'json') {
       const selectedValueForJsonEdit = snap.sidePanel.jsonValue
       const { row, column } = selectedValueForJsonEdit
@@ -341,7 +452,7 @@ export const SidePanelEditor = ({
 
     try {
       const { row } = selectedForeignKeyToEdit
-      const identifiers = {} as Dictionary<any>
+      const identifiers = {} as Record<string, unknown>
       selectedTable.primary_keys.forEach((column) => {
         const col = selectedTable.columns?.find((x) => x.name === column.name)
         identifiers[column.name] =
@@ -394,6 +505,7 @@ export const SidePanelEditor = ({
         selectedTable,
         primaryKey,
         foreignKeyRelations,
+        track,
       })
     } else {
       if (!selectedColumnToEdit) {
@@ -408,6 +520,7 @@ export const SidePanelEditor = ({
         primaryKey,
         foreignKeyRelations,
         existingForeignKeyRelations,
+        track,
       })
     }
 
@@ -443,26 +556,25 @@ export const SidePanelEditor = ({
    * Adds the renamed column's filter and/or sort rules.
    */
   const reAddRenamedColumnSortAndFilter = (oldColumnName: string, newColumnName: string) => {
-    setParams((prevParams) => {
-      const existingFilters = (prevParams?.filter ?? []) as string[]
-      const existingSorts = (prevParams?.sort ?? []) as string[]
+    const renameColumnRule = (rule: string) => {
+      const [column] = rule.split(':')
+      return column === oldColumnName ? rule.replace(column, newColumnName) : rule
+    }
 
-      return {
-        ...prevParams,
-        filter: existingFilters.map((filter: string) => {
-          const [column] = filter.split(':')
-          return column === oldColumnName ? filter.replace(column, newColumnName) : filter
-        }),
-        sort: existingSorts.map((sort: string) => {
-          const [column] = sort.split(':')
-          return column === oldColumnName ? sort.replace(column, newColumnName) : sort
-        }),
-      }
-    })
+    void setColumnRules((prev) => ({
+      filter: Array.isArray(prev.filter) ? prev.filter.map(renameColumnRule) : prev.filter,
+      sort: Array.isArray(prev.sort) ? prev.sort.map(renameColumnRule) : prev.sort,
+    }))
   }
 
-  const updateTableRealtime = async (table: RetrieveTableResult, enabled: boolean) => {
-    if (!project) return console.error('Project is required')
+  const updateTableRealtime = async (
+    table: RetrieveTableResult,
+    enabled: boolean
+  ): Promise<{ didChange: boolean; hasError: boolean }> => {
+    if (!project) {
+      console.error('Project is required')
+      return { didChange: false, hasError: true }
+    }
     const realtimePublication = publications?.find((pub) => pub.name === 'supabase_realtime')
 
     try {
@@ -483,7 +595,7 @@ export const SidePanelEditor = ({
           schema_name: table.schema,
           table_name: table.name,
         })
-        return
+        return { didChange: enabled, hasError: false }
       }
       if (realtimePublication.tables === null) {
         // UI doesn't have support for toggling realtime for ALL tables
@@ -517,7 +629,7 @@ export const SidePanelEditor = ({
           schema_name: table.schema,
           table_name: table.name,
         })
-        return
+        return { didChange: true, hasError: false }
       }
       const isAlreadyEnabled = realtimePublication.tables.some((x) => x.id == table.id)
       const realtimeTables =
@@ -532,7 +644,7 @@ export const SidePanelEditor = ({
                 .map((t) => `${t.schema}.${t.name}`)
                 .concat([`${table.schema}.${table.name}`])
             : null
-      if (realtimeTables === null) return
+      if (realtimeTables === null) return { didChange: false, hasError: false }
       await updatePublication({
         id: realtimePublication.id,
         projectRef: project.ref,
@@ -545,16 +657,21 @@ export const SidePanelEditor = ({
         schema_name: table.schema,
         table_name: table.name,
       })
+      return { didChange: true, hasError: false }
     } catch (error: any) {
       toast.error(`Failed to update realtime for ${table.name}: ${error.message}`)
+      return { didChange: false, hasError: true }
     }
   }
 
   const updateTableApiAccess = async (
     table: RetrieveTableResult,
     privileges: DeepReadonly<ApiPrivilegesByRole>
-  ) => {
-    if (!project) return console.error('Project is required')
+  ): Promise<{ hasError: boolean }> => {
+    if (!project) {
+      console.error('Project is required')
+      return { hasError: true }
+    }
 
     try {
       await updateApiPrivileges({
@@ -563,10 +680,12 @@ export const SidePanelEditor = ({
         relationId: table.id,
         privileges,
       })
+      return { hasError: false }
     } catch (error) {
       const message = error instanceof Error ? error.message : undefined
       const toastDetail = message ? `: ${message}` : ''
       toast.error(`Failed to update API access privileges for ${table.name}${toastDetail}`)
+      return { hasError: true }
     }
   }
 
@@ -660,7 +779,6 @@ export const SidePanelEditor = ({
                 isRLSEnabled,
                 importContent,
                 track,
-                scoped,
               })
 
               createTableSpan.setAttribute('table.created', 1)
@@ -700,7 +818,10 @@ export const SidePanelEditor = ({
                 }
               )
 
-              toast.success(`Table ${table.name} is good to go!`, { id: toastId })
+              toast.success(`Table ${table.name} is good to go!`, {
+                id: toastId,
+                icon: <StatusIcon variant="default" />,
+              })
 
               onTableCreated(table)
             } catch (error) {
@@ -713,8 +834,8 @@ export const SidePanelEditor = ({
             }
           }
         )
-      } else if (action === 'duplicate' && !!selectedTable) {
-        const tableToDuplicate = selectedTable
+      } else if (action === 'duplicate' && !!targetTable) {
+        const tableToDuplicate = targetTable
         toastId = toast.loading(`Duplicating table: ${tableToDuplicate.name}...`)
 
         const table = await duplicateTable(project?.ref!, project?.connectionString, payload, {
@@ -750,34 +871,45 @@ export const SidePanelEditor = ({
           { id: toastId }
         )
         onTableCreated(table)
-      } else if (action === 'update' && selectedTable) {
-        toastId = toast.loading(`Updating table: ${selectedTable.name}...`)
+      } else if (action === 'update' && targetTable) {
+        toastId = toast.loading(`Updating table: ${targetTable.name}...`)
 
-        const { table, hasError } = await updateTable({
+        const { table, hasError, hasChanges, columnCountChanged } = await updateTable({
           projectRef: project?.ref!,
           connectionString: project?.connectionString,
           toastId,
-          table: selectedTable,
+          table: targetTable,
           payload,
           columns,
           foreignKeyRelations,
           existingForeignKeyRelations,
           primaryKey,
           track,
-          scoped,
         })
 
         if (table === undefined) {
           return toast.error('Failed to update table')
         }
+        let realtimeResult = { didChange: false, hasError: false }
+        let apiAccessResult = { hasError: false }
         if (isTableLike(table)) {
-          await updateTableRealtime(table, isRealtimeEnabled)
+          realtimeResult = await updateTableRealtime(table, isRealtimeEnabled)
           const privilegesToSet = apiAccessToggleHandler.data?.schemaExposed
             ? apiAccessToggleHandler.data.privileges
             : undefined
           if (privilegesToSet) {
-            await updateTableApiAccess(table, privilegesToSet)
+            apiAccessResult = await updateTableApiAccess(table, privilegesToSet)
           }
+        }
+
+        const didUpdateTable = hasChanges || realtimeResult.didChange
+        const didFail = hasError || realtimeResult.hasError || apiAccessResult.hasError
+        if (didUpdateTable && !didFail) {
+          track(
+            'table_updated',
+            { columnCountChanged },
+            project?.ref ? { project: project.ref } : undefined
+          )
         }
 
         if (hasError) {
@@ -785,9 +917,9 @@ export const SidePanelEditor = ({
             `Table ${table.name} has been updated but there were some errors. Please check these errors separately.`
           )
         } else {
-          if (ref && payload.name) {
+          if (payload.name) {
             // [Joshen] Only table entities can be updated via the dashboard
-            const tabId = createTabId(ENTITY_TYPE.TABLE, { id: selectedTable.id })
+            const tabId = createTabId(ENTITY_TYPE.TABLE, { id: targetTable.id })
             tabsSnap.updateTab(tabId, { label: payload.name })
           }
           toast.success(`Successfully updated ${table.name}!`, { id: toastId })
@@ -824,13 +956,14 @@ export const SidePanelEditor = ({
         table: selectedTable,
         selectedHeaders,
         emptyStringAsNullHeaders,
+        roleImpersonationState: getImpersonatedRoleState(),
         onProgressUpdate: (progress: number) => {
           toast.loading(
             <SonnerProgress
               progress={progress}
               message={`Adding ${rowCount.toLocaleString()} rows to ${selectedTable.name}`}
             />,
-            { id: toastId }
+            { id: toastId, icon: null }
           )
         },
       })
@@ -849,6 +982,7 @@ export const SidePanelEditor = ({
         rows: importContent.rows,
         selectedHeaders,
         emptyStringAsNullHeaders,
+        roleImpersonationState: getImpersonatedRoleState(),
         onProgressUpdate: (progress: number) => {
           toast.loading(
             <SonnerProgress
@@ -857,7 +991,7 @@ export const SidePanelEditor = ({
                 selectedTable.name
               }`}
             />,
-            { id: toastId }
+            { id: toastId, icon: null }
           )
         },
       })
@@ -875,6 +1009,7 @@ export const SidePanelEditor = ({
     })
     toast.success(`Successfully imported ${rowCount} rows of data into ${selectedTable.name}`, {
       id: toastId,
+      icon: <StatusIcon variant="default" />,
     })
     resolve()
     snap.closeSidePanel()
@@ -884,10 +1019,12 @@ export const SidePanelEditor = ({
 
   return (
     <>
+      <CreatePanelFromSearch hasSelectedTable={selectedTable !== undefined} onClose={closePanel} />
       {!isUndefined(selectedTable) && (
         <RowEditor
           row={snap.sidePanel?.type === 'row' ? snap.sidePanel.row : undefined}
           selectedTable={selectedTable}
+          duplicateFrom={snap.sidePanel?.type === 'row' ? snap.sidePanel.duplicateFrom : undefined}
           visible={snap.sidePanel?.type === 'row'}
           editable={editable}
           closePanel={onClosePanel}
@@ -906,24 +1043,20 @@ export const SidePanelEditor = ({
         />
       )}
       <TableEditor
-        table={
-          snap.sidePanel?.type === 'table' &&
-          (snap.sidePanel.mode === 'edit' || snap.sidePanel.mode === 'duplicate')
-            ? selectedTable
-            : undefined
-        }
+        table={targetTable}
         isDuplicating={isDuplicating}
+        newTableSchema={effectiveNewTableSchema}
         templateData={
-          snap.sidePanel?.type === 'table' && snap.sidePanel.templateData
+          tableSidePanel?.mode === 'new' && tableSidePanel.templateData
             ? {
-                ...snap.sidePanel.templateData,
-                columns: snap.sidePanel.templateData.columns
-                  ? [...snap.sidePanel.templateData.columns]
+                ...tableSidePanel.templateData,
+                columns: tableSidePanel.templateData.columns
+                  ? [...tableSidePanel.templateData.columns]
                   : undefined,
               }
             : undefined
         }
-        visible={snap.sidePanel?.type === 'table'}
+        visible={tableSidePanel !== undefined && !isAwaitingTargetTable}
         closePanel={onClosePanel}
         saveChanges={saveTable}
         updateEditorDirty={() => setIsEdited(true)}

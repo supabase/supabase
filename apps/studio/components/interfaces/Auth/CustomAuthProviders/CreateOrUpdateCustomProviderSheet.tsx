@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import type { CustomOAuthProvider } from '@supabase/auth-js'
 import { useParams } from 'common'
-import { X } from 'lucide-react'
+import { XIcon } from 'lucide-react'
 import { useEffect } from 'react'
 import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -34,7 +34,6 @@ import { FormItemLayout } from 'ui-patterns/form/FormItemLayout/FormItemLayout'
 import * as z from 'zod'
 
 import { DiscardChangesConfirmationDialog } from '@/components/ui-patterns/Dialogs/DiscardChangesConfirmationDialog'
-import { FormSectionLabel } from '@/components/ui/Forms/FormSection'
 import { useProjectApiUrl } from '@/data/config/project-endpoint-query'
 import { useOAuthCustomProviderCreateMutation } from '@/data/oauth-custom-providers/oauth-custom-provider-create-mutation'
 import {
@@ -255,15 +254,15 @@ export const CreateOrUpdateCustomProviderSheet = ({
           <div className="flex flex-row gap-3 items-center">
             <SheetClose
               className={cn(
-                'text-muted hover:text hover:opacity-100 focus-ring',
+                'text-muted hover:opacity-100 focus-ring',
                 'disabled:pointer-events-none data-[state=open]:bg-secondary'
               )}
             >
-              <X className="h-3 w-3" />
+              <XIcon className="h-3 w-3" />
               <span className="sr-only">Close</span>
             </SheetClose>
             <SheetTitle className="truncate">
-              {isEditMode ? 'Update Custom Auth Provider' : 'Create Custom Auth Provider'}
+              {isEditMode ? 'Update custom auth provider' : 'Create custom auth provider'}
             </SheetTitle>
           </div>
         </SheetHeader>
@@ -337,7 +336,7 @@ export const CreateOrUpdateCustomProviderSheet = ({
             </SheetSection>
             <Separator />
             <SheetSection className="grow px-5 space-y-4">
-              <FormSectionLabel>OAuth Endpoints</FormSectionLabel>
+              <p className="text-sm">OAuth Endpoints</p>
               <FormField
                 control={form.control}
                 name="issuer"
@@ -511,10 +510,8 @@ export const CreateOrUpdateCustomProviderSheet = ({
           </form>
         </Form>
         <SheetFooter>
-          <Button variant="default" onClick={confirmOnClose}>
-            Cancel
-          </Button>
-          <Button type="submit" form={FORM_ID} loading={isCreating || isUpdating}>
+          <Button onClick={confirmOnClose}>Cancel</Button>
+          <Button variant="primary" type="submit" form={FORM_ID} loading={isCreating || isUpdating}>
             {isEditMode ? 'Update provider' : 'Create and enable provider'}
           </Button>
         </SheetFooter>

@@ -1,8 +1,13 @@
-import { PermissionAction } from '@supabase/shared-types/out/constants'
-import { useParams } from 'common'
 import dayjs from 'dayjs'
-import { Edit3, Eye, EyeOff, Key, Loader, MoreVertical, Trash } from 'lucide-react'
-import { parseAsString, useQueryState } from 'nuqs'
+import {
+  Edit3Icon,
+  EyeIcon,
+  EyeOffIcon,
+  KeyIcon,
+  LoaderIcon,
+  MoreVerticalIcon,
+  TrashIcon,
+} from 'lucide-react'
 import { useState } from 'react'
 import {
   Button,
@@ -10,15 +15,22 @@ import {
   DropdownMenuContent,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
 } from 'ui'
 import { Input } from 'ui-patterns/DataInputs/Input'
 
 import { SecretTableColumn } from './Secrets.types'
 import { DropdownMenuItemTooltip } from '@/components/ui/DropdownMenuItemTooltip'
 import { useVaultSecretDecryptedValueQuery } from '@/data/vault/vault-secret-decrypted-value-query'
-import { useAsyncCheckPermissions } from '@/hooks/misc/useCheckPermissions'
+import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
+import { useProjectRef } from '@/hooks/misc/routeParams'
+import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import type { VaultSecret } from '@/types'
+
+const { useSetQueryStates } = createQueryHooks('/project/$ref/integrations/$id/$pageId/')
 
 interface SecretRowProps {
   row: VaultSecret
@@ -26,27 +38,25 @@ interface SecretRowProps {
 }
 
 export const SecretRow = ({ row, col }: SecretRowProps) => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const { data: project } = useSelectedProjectQuery()
   const [revealSecret, setRevealSecret] = useState(false)
   const name = row?.name ?? 'No name provided'
 
-  const [, setSelectedSecretToEdit] = useQueryState('edit', parseAsString)
-  const [, setSelectedSecretToDelete] = useQueryState('delete', parseAsString)
+  const setSecret = useSetQueryStates(['edit', 'delete'])
 
-  const { can: canManageSecrets } = useAsyncCheckPermissions(
-    PermissionAction.TENANT_SQL_ADMIN_WRITE,
-    'tables'
+  const { can: canManageSecrets } = useAsyncCheckPermissionsV2(
+    FGA_PERMISSIONS.PROJECT.DATABASE_WRITE
   )
 
   const { data: revealedValue, isFetching } = useVaultSecretDecryptedValueQuery(
     {
-      projectRef: ref!,
+      projectRef: ref,
       connectionString: project?.connectionString,
       id: row.id,
     },
     {
-      enabled: !!(ref! && row.id) && revealSecret,
+      enabled: Boolean(row.id) && revealSecret,
     }
   )
 
@@ -54,19 +64,32 @@ export const SecretRow = ({ row, col }: SecretRowProps) => {
     return (
       <div className="flex items-center justify-end w-full" onClick={(e) => e.stopPropagation()}>
         <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button title="Manage Secret" variant="text" className="px-1" icon={<MoreVertical />} />
-          </DropdownMenuTrigger>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  title="Manage Secret"
+                  variant="text"
+                  className="px-1"
+                  icon={<MoreVerticalIcon />}
+                  aria-label="Manage secret"
+                  // Tooltip repeats the label; screen readers would read it twice
+                  aria-describedby={undefined}
+                />
+              </DropdownMenuTrigger>
+            </TooltipTrigger>
+            <TooltipContent side="bottom">Manage secret</TooltipContent>
+          </Tooltip>
           <DropdownMenuContent side="bottom" align="end" className="w-40">
             <DropdownMenuItemTooltip
               className="gap-x-2"
               disabled={!canManageSecrets}
-              onClick={() => setSelectedSecretToEdit(row.id)}
+              onClick={() => void setSecret({ edit: row.id })}
               tooltip={{
                 content: { side: 'left', text: 'You need additional permissions to edit secrets' },
               }}
             >
-              <Edit3 size={12} />
+              <Edit3Icon size={12} />
               <p>Edit</p>
             </DropdownMenuItemTooltip>
 
@@ -75,7 +98,7 @@ export const SecretRow = ({ row, col }: SecretRowProps) => {
             <DropdownMenuItemTooltip
               className="gap-x-2"
               disabled={!canManageSecrets}
-              onClick={() => setSelectedSecretToDelete(row.id)}
+              onClick={() => void setSecret({ delete: row.id })}
               tooltip={{
                 content: {
                   side: 'left',
@@ -83,7 +106,7 @@ export const SecretRow = ({ row, col }: SecretRowProps) => {
                 },
               }}
             >
-              <Trash size={12} />
+              <TrashIcon size={12} />
               <p className="text-foreground-light">Delete</p>
             </DropdownMenuItemTooltip>
           </DropdownMenuContent>
@@ -95,20 +118,30 @@ export const SecretRow = ({ row, col }: SecretRowProps) => {
   if (col.id === 'secret_value') {
     return (
       <div className="flex items-center gap-2 w-full" onClick={(e) => e.stopPropagation()}>
-        <Button
-          variant="text"
-          className="px-1.5"
-          icon={
-            isFetching && revealedValue === undefined ? (
-              <Loader className="animate-spin" size={16} strokeWidth={1.5} />
-            ) : !revealSecret ? (
-              <Eye size={16} strokeWidth={1.5} />
-            ) : (
-              <EyeOff size={16} strokeWidth={1.5} />
-            )
-          }
-          onClick={() => setRevealSecret(!revealSecret)}
-        />
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              variant="text"
+              className="px-1.5"
+              icon={
+                isFetching && revealedValue === undefined ? (
+                  <LoaderIcon className="animate-spin" size={16} strokeWidth={1.5} />
+                ) : !revealSecret ? (
+                  <EyeIcon size={16} strokeWidth={1.5} />
+                ) : (
+                  <EyeOffIcon size={16} strokeWidth={1.5} />
+                )
+              }
+              onClick={() => setRevealSecret(!revealSecret)}
+              aria-label={revealSecret ? 'Hide secret value' : 'Show secret value'}
+              // Tooltip repeats the label; screen readers would read it twice
+              aria-describedby={undefined}
+            />
+          </TooltipTrigger>
+          <TooltipContent side="bottom">
+            {revealSecret ? 'Hide secret value' : 'Show secret value'}
+          </TooltipContent>
+        </Tooltip>
         <div className="grow min-w-0">
           {revealSecret && revealedValue !== undefined ? (
             <Input copy readOnly size="tiny" className="font-mono" value={revealedValue} />
@@ -124,8 +157,8 @@ export const SecretRow = ({ row, col }: SecretRowProps) => {
     return (
       <div className="w-full flex items-center justify-start">
         <p className="text-xs text-foreground-light">
-          {row.updated_at === row.created_at ? 'Added' : 'Updated'} on{' '}
-          {dayjs(row.updated_at).format('MMM D, YYYY')}
+          {row.updated_at === row.created_at ? <span>Added</span> : <span>Updated</span>}{' '}
+          <span>on</span> {dayjs(row.updated_at).format('MMM D, YYYY')}
         </p>
       </div>
     )
@@ -134,7 +167,7 @@ export const SecretRow = ({ row, col }: SecretRowProps) => {
   if (col.id === 'id') {
     return (
       <div className="w-full flex items-center">
-        <Key size={12} strokeWidth={2} className="text-foreground-light mr-2" />
+        <KeyIcon size={12} strokeWidth={2} className="text-foreground-light mr-2" />
         <p className="text-foreground-light text-xs font-mono truncate" title={row.id}>
           {row.id}
         </p>

@@ -1,17 +1,17 @@
-import { useParams } from 'common'
-import { useRouter } from 'next/router'
-
 import { DatabaseSelector } from '@/components/ui/DatabaseSelector'
+import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
+import { useProjectRef } from '@/hooks/misc/routeParams'
+
+const { useSetQueryStates } = createQueryHooks()
 
 interface ReportHeaderProps {
   title: string
   showDatabaseSelector?: boolean
 }
 
-const ReportHeader = ({ title, showDatabaseSelector }: ReportHeaderProps) => {
-  const router = useRouter()
-  const { ref } = useParams()
-  const { db, chart, ...params } = router.query
+export const ReportHeader = ({ title, showDatabaseSelector }: ReportHeaderProps) => {
+  const setDatabase = useSetQueryStates(['db', 'chart'], { history: 'push' })
+  const ref = useProjectRef()
 
   return (
     <div className="flex flex-row justify-between gap-4 items-center">
@@ -19,14 +19,10 @@ const ReportHeader = ({ title, showDatabaseSelector }: ReportHeaderProps) => {
       {showDatabaseSelector && (
         <DatabaseSelector
           onSelectId={(db) => {
-            router.push({
-              pathname: router.pathname,
-              query: db !== ref ? { ...params, db } : params,
-            })
+            void setDatabase({ db: db !== ref ? db : null, chart: null })
           }}
         />
       )}
     </div>
   )
 }
-export default ReportHeader

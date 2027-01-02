@@ -1,6 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Eye, EyeOff } from 'lucide-react'
-import { parseAsBoolean, useQueryState } from 'nuqs'
+import { EyeIcon, EyeOffIcon } from 'lucide-react'
 import { useState } from 'react'
 import { SubmitHandler, useForm } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -26,7 +25,10 @@ import { FormItemLayout } from 'ui-patterns/form/FormItemLayout/FormItemLayout'
 import * as z from 'zod'
 
 import { useVaultSecretCreateMutation } from '@/data/vault/vault-secret-create-mutation'
+import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
+
+const { useQueryState } = createQueryHooks()
 
 const formSchema = z.object({
   name: z.string().min(1, 'Please provide a name for your secret'),
@@ -37,6 +39,7 @@ const formSchema = z.object({
 type FormSchema = z.infer<typeof formSchema>
 
 const formId = 'add-new-secret-form'
+
 export const AddNewSecretModal = () => {
   const { data: project } = useSelectedProjectQuery()
 
@@ -44,13 +47,11 @@ export const AddNewSecretModal = () => {
 
   const [isSecretVisible, setIsSecretVisible] = useState(false)
 
-  const [showAddSecretModal, setShowAddSecretModal] = useQueryState(
-    'new',
-    parseAsBoolean.withDefault(false)
-  )
+  const [create, setCreateSecret] = useQueryState('new')
+  const showAddSecretModal = create === true
 
   const handleClose = () => {
-    setShowAddSecretModal(null)
+    void setCreateSecret(null)
     setIsSecretVisible(false)
     form.reset()
   }
@@ -68,7 +69,7 @@ export const AddNewSecretModal = () => {
       })
       toast.success(`Successfully added new secret ${values.name}`)
       handleClose()
-    } catch (error: any) {
+    } catch (error) {
       // [Joshen] No error handler required as they are all handled within the mutations already
     } finally {
     }
@@ -156,7 +157,7 @@ export const AddNewSecretModal = () => {
                               aria-label={
                                 isSecretVisible ? 'Hide secret value' : 'Show secret value'
                               }
-                              icon={isSecretVisible ? <EyeOff /> : <Eye />}
+                              icon={isSecretVisible ? <EyeOffIcon /> : <EyeIcon />}
                               onClick={() => setIsSecretVisible((prev) => !prev)}
                             />
                           </TooltipTrigger>
@@ -173,10 +174,11 @@ export const AddNewSecretModal = () => {
           </Form>
         </DialogSection>
         <DialogFooter>
-          <Button variant="default" disabled={isSubmitting} onClick={handleClose}>
+          <Button disabled={isSubmitting} onClick={handleClose}>
             Cancel
           </Button>
           <Button
+            variant="primary"
             form={formId}
             type="submit"
             disabled={!isDirty || isSubmitting}

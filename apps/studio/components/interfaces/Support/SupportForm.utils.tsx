@@ -1,27 +1,15 @@
 // End of third-party imports
 
 import { SupportCategories } from '@supabase/shared-types/out/constants'
-import {
-  DocsSearchResultType as PageType,
-  type DocsSearchResult as Page,
-  type DocsSearchResultSection as PageSection,
-} from 'common'
 import dayjs from 'dayjs'
 import { partition } from 'lodash'
-import { Book, Github, Hash, MessageSquare } from 'lucide-react'
-import {
-  createLoader,
-  createParser,
-  createSerializer,
-  parseAsString,
-  type inferParserType,
-  type UseQueryStatesKeysMap,
-} from 'nuqs'
+import { z } from 'zod'
 
 import { CATEGORY_OPTIONS, type ExtendedSupportCategories } from './Support.constants'
+import type { Organization } from '@/data/organizations/organizations-query'
 import { getProjectDetail } from '@/data/projects/project-detail-query'
-import { DOCS_URL } from '@/lib/constants'
-import type { Organization } from '@/types'
+import { parseSearch, searchParamsToRecord, stringifySearch } from '@/lib/router-search-params'
+import { searchString } from '@/lib/search-params'
 
 export const NO_PROJECT_MARKER = 'no-project'
 export const NO_ORG_MARKER = 'no-org'
@@ -69,60 +57,6 @@ export const formatStudioVersion = (commit: { commitSha: string; commitTime: str
   return `SHA ${commit.commitSha} deployed at ${formattedTime}`
 }
 
-export function getPageIcon(page: Page) {
-  switch (page.type) {
-    case PageType.Markdown:
-    case PageType.Reference:
-    case PageType.Integration:
-      return <Book strokeWidth={1.5} className="mr-0! w-4! h-4!" />
-    case PageType.GithubDiscussion:
-      return <Github strokeWidth={1.5} className="mr-0! w-4! h-4!" />
-    default:
-      throw new Error(`Unknown page type '${page.type}'`)
-  }
-}
-
-export function getPageSectionIcon(page: Page) {
-  switch (page.type) {
-    case PageType.Markdown:
-    case PageType.Reference:
-    case PageType.Integration:
-      return <Hash strokeWidth={1.5} className="mr-0! w-4! h-4!" />
-    case PageType.GithubDiscussion:
-      return <MessageSquare strokeWidth={1.5} className="mr-0! w-4! h-4!" />
-    default:
-      throw new Error(`Unknown page type '${page.type}'`)
-  }
-}
-
-export function generateLink(pageType: PageType, link: string): string {
-  switch (pageType) {
-    case PageType.Markdown:
-    case PageType.Reference:
-      return `${DOCS_URL}${link}`
-    case PageType.Integration:
-      return `https://supabase.com${link}`
-    case PageType.GithubDiscussion:
-      return link
-    default:
-      throw new Error(`Unknown page type '${pageType}'`)
-  }
-}
-
-export function formatSectionUrl(page: Page, section: PageSection): string {
-  switch (page.type) {
-    case PageType.Markdown:
-    case PageType.GithubDiscussion:
-      return `${generateLink(page.type, page.path)}#${section.slug ?? ''}`
-    case PageType.Reference:
-      return `${generateLink(page.type, page.path)}/${section.slug ?? ''}`
-    case PageType.Integration:
-      return generateLink(page.type, page.path) // Assuming no section slug for Integration pages
-    default:
-      throw new Error(`Unknown page type '${page.type}'`)
-  }
-}
-
 export function getOrgSubscriptionPlan(orgs: Organization[] | undefined, orgSlug: string | null) {
   if (!orgs || !orgSlug) return undefined
 
@@ -131,49 +65,97 @@ export function getOrgSubscriptionPlan(orgs: Organization[] | undefined, orgSlug
   return subscriptionPlanId
 }
 
-const categoryOptionsLower = CATEGORY_OPTIONS.map((option) => option.value.toLowerCase())
-const parseAsCategoryOption = createParser({
-  parse(queryValue) {
-    const lowerValue = queryValue.toLowerCase()
-    const matchingIndex = categoryOptionsLower.indexOf(lowerValue)
-    return matchingIndex !== -1 ? CATEGORY_OPTIONS[matchingIndex].value : null
-  },
-  serialize(value) {
-    return value ?? null
-  },
+const categoryOptionLookup = new Map<string, ExtendedSupportCategories>(
+  CATEGORY_OPTIONS.map((option) => [option.value.toLowerCase(), option.value])
+)
+
+function parseSupportCategory(value: unknown): ExtendedSupportCategories | null {
+  const unwrapped = Array.isArray(value) ? value[0] : value
+  if (typeof unwrapped !== 'string') return null
+  return categoryOptionLookup.get(unwrapped.toLowerCase()) ?? null
+}
+
+function isSupportCategory(value: unknown): value is ExtendedSupportCategories {
+  return typeof value === 'string' && categoryOptionLookup.has(value.toLowerCase())
+}
+
+const supportCategoryField = z
+  .preprocess(
+    (value) => parseSupportCategory(value) ?? undefined,
+    z.custom<ExtendedSupportCategories>(isSupportCategory)
+  )
+  .optional()
+  .catch(undefined) as unknown as z.ZodType<
+  ExtendedSupportCategories | undefined,
+  z.ZodTypeDef,
+  ExtendedSupportCategories | undefined
+>
+
+export const supportFormSearchSchema = z.object({
+  projectRef: searchString(),
+  orgSlug: searchString(),
+  category: supportCategoryField,
+  subject: searchString(),
+  message: searchString(),
+  // Not `error`: auth-js treats `?error=` in any URL as a failed auth redirect
+  errorMessage: searchString(),
+  errorCode: z
+    .string()
+    .regex(/^[a-z0-9_]{1,64}$/)
+    .optional()
+    .catch(undefined),
+  /** Sentry event ID */
+  sid: searchString(),
 })
 
-const supportFormUrlState = {
-  projectRef: parseAsString.withDefault(''),
-  orgSlug: parseAsString.withDefault(''),
-  category: parseAsCategoryOption,
-  subject: parseAsString.withDefault(''),
-  message: parseAsString.withDefault(''),
-  error: parseAsString,
-  /** Sentry event ID */
-  sid: parseAsString,
-} satisfies UseQueryStatesKeysMap
-export type SupportFormUrlKeys = inferParserType<typeof supportFormUrlState>
+function parseSupportFormInitialParams(record: Record<string, unknown>) {
+  const parsed = supportFormSearchSchema.parse(record)
+  return {
+    projectRef: parsed.projectRef ?? '',
+    orgSlug: parsed.orgSlug ?? '',
+    category: parsed.category ?? null,
+    subject: parsed.subject ?? '',
+    message: parsed.message ?? '',
+    errorMessage: parsed.errorMessage ?? null,
+    errorCode: parsed.errorCode ?? null,
+    sid: parsed.sid ?? null,
+  }
+}
 
-export const loadSupportFormInitialParams = createLoader(supportFormUrlState)
+export type SupportFormUrlKeys = ReturnType<typeof parseSupportFormInitialParams>
+
+export function loadSupportFormInitialParams(
+  input: string | URLSearchParams | Record<string, unknown>
+): SupportFormUrlKeys {
+  const record =
+    typeof input === 'string'
+      ? parseSearch(input)
+      : input instanceof URLSearchParams
+        ? searchParamsToRecord(input)
+        : input
+  return parseSupportFormInitialParams(record)
+}
 
 export function loadSupportFormInitialParamsFromObject(
   initialParams: Partial<SupportFormUrlKeys>
 ): SupportFormUrlKeys {
-  const normalizedParams = Object.fromEntries(
-    Object.entries(initialParams).flatMap(([key, value]) =>
-      value == null ? [] : [[key, String(value)]]
-    )
-  )
-
-  return loadSupportFormInitialParams(normalizedParams)
+  return parseSupportFormInitialParams(initialParams)
 }
 
-const serializeSupportFormInitialParams = createSerializer(supportFormUrlState)
-
 export function createSupportFormUrl(initialParams: Partial<SupportFormUrlKeys>) {
-  const serializedParams = serializeSupportFormInitialParams(initialParams)
-  const query = serializedParams && serializedParams !== '?' ? serializedParams : ''
+  const record: Record<string, string> = {}
+  if (initialParams.projectRef) record.projectRef = initialParams.projectRef
+  if (initialParams.orgSlug) record.orgSlug = initialParams.orgSlug
+  if (initialParams.category) {
+    const normalized = parseSupportCategory(initialParams.category)
+    if (normalized) record.category = normalized
+  }
+  if (initialParams.subject) record.subject = initialParams.subject
+  if (initialParams.message) record.message = initialParams.message
+  if (initialParams.errorMessage != null) record.errorMessage = initialParams.errorMessage
+  if (initialParams.errorCode != null) record.errorCode = initialParams.errorCode
+  if (initialParams.sid != null) record.sid = initialParams.sid
+  const query = stringifySearch(record)
   return `/support/new${query}`
 }
 
@@ -195,25 +177,27 @@ export async function selectInitialOrgAndProject({
   if (projectRef) {
     try {
       const projectDetails = await getProjectDetail({ ref: projectRef })
-      if (projectDetails?.organization_id) {
-        const org = orgs.find((o) => o.id === projectDetails.organization_id)
-        if (org?.slug) {
-          return {
-            projectRef,
-            orgSlug: org.slug,
-          }
+      const projectOrg = orgs.find((o) => o.id === projectDetails?.organization_id)
+      if (projectOrg?.slug) {
+        return {
+          projectRef,
+          orgSlug: projectOrg.slug,
         }
       }
     } catch {
-      // Can safely ignore, consider provided project ref invalid
+      // Can safely ignore, fall through to the orgSlug fallback below
     }
   }
 
+  // Reached when there's no projectRef, or the project lookup above failed to
+  // resolve a known org (e.g. the Management API request errored). Returning
+  // `projectRef` here (rather than hardcoding `null`) preserves it when we
+  // still have one, instead of silently discarding it.
   if (orgSlug) {
     const org = orgs.find((o) => o.slug === orgSlug)
     if (org?.slug) {
       return {
-        projectRef: null,
+        projectRef,
         orgSlug: org.slug,
       }
     }

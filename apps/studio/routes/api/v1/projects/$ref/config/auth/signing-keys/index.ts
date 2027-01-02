@@ -1,10 +1,15 @@
 import { createFileRoute } from '@tanstack/react-router'
 
-import { toWebHandler } from '@/compat/next/api'
-import nextHandler from '@/pages/api/v1/projects/[ref]/config/auth/signing-keys'
-
-const handler = toWebHandler(nextHandler)
+import { createApiHandlers } from '@/lib/api/apiWrapper'
+import { getLegacySigningKey } from '@/lib/api/self-hosted/signing-keys'
 
 export const Route = createFileRoute('/api/v1/projects/$ref/config/auth/signing-keys/')({
-  server: { handlers: { GET: handler } },
+  server: {
+    handlers: createApiHandlers(
+      {
+        GET: () => Response.json({ keys: [getLegacySigningKey()] }),
+      },
+      { withAuth: true }
+    ),
+  },
 })

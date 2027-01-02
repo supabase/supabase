@@ -1,17 +1,23 @@
-import { COMPUTE_DISK, COMPUTE_MAX_IOPS } from 'shared-data'
+import { COMPUTE_DISK, hasBurstableDiskIO, type InstanceDiskLimits } from 'shared-data'
 
-import {
-  hasBurstableIO,
-  mapComputeSizeNameToAddonVariantId,
-} from '@/components/interfaces/DiskManagement/DiskManagement.utils'
+import { getMemoryCommitmentRanges } from './database-charts.utils'
+import { mapComputeSizeNameToAddonVariantId } from '@/components/interfaces/DiskManagement/DiskManagement.utils'
 import { compactNumberFormatter } from '@/components/ui/Charts/Charts.utils'
-import { ReportAttributes } from '@/components/ui/Charts/ComposedChart.utils'
+import { MultiAttribute, ReportAttributes } from '@/components/ui/Charts/ComposedChart.utils'
 import { DiskAttributesData } from '@/data/config/disk-attributes-query'
 import { MaxConnectionsData } from '@/data/database/max-connections-query'
 import { Project } from '@/data/projects/project-detail-query'
 import { resolveHighAvailability } from '@/hooks/misc/useHighAvailability.constants'
 import { DOCS_URL } from '@/lib/constants'
 import { formatBytes, formatBytesMinMB } from '@/lib/helpers'
+
+// High Availability projects run on volumes without a burst credit pool, so the
+// Disk IO Burst Balance chart has no data to show for them.
+export const shouldShowDiskIOBurstBalanceChart = (
+  project: Project | undefined,
+  isFlagEnabled: boolean,
+  diskLimits: InstanceDiskLimits | undefined
+): boolean => isFlagEnabled && hasBurstableDiskIO(diskLimits) && !resolveHighAvailability(project)
 
 export const getReportAttributesV2: (
   entitledFeatures: string[],
@@ -21,7 +27,10 @@ export const getReportAttributesV2: (
   pgBouncerMaxConnections?: number,
   isSpendCapEnabled?: boolean,
   showDiskIOBurstBalanceChart?: boolean,
-  showMemoryCommitmentChart?: boolean
+  showMemoryCommitmentChart?: boolean,
+  showMemoryCommitmentRiskZones?: boolean,
+  projectDiskLimits?: InstanceDiskLimits,
+  showUndoLogSize?: boolean
 ) => ReportAttributes[] = (
   entitledFeatures,
   project,
@@ -30,91 +39,47 @@ export const getReportAttributesV2: (
   pgBouncerMaxConnections,
   isSpendCapEnabled,
   showDiskIOBurstBalanceChart,
-  showMemoryCommitmentChart
+  showMemoryCommitmentChart,
+  showMemoryCommitmentRiskZones = true,
+  projectDiskLimits,
+  showUndoLogSize = false
 ) => {
   const computeVariantId = mapComputeSizeNameToAddonVariantId(project?.infra_compute_size)
   // High Availability projects run Multigres, whose dedicated pooler is multipooler rather
   // than PgBouncer. Multipooler docs aren't published yet, so the docs link is dropped for now.
   const isHighAvailability = resolveHighAvailability(project)
   const provisionedDiskIops = diskConfig?.attributes?.iops
-  const computeIopsLimit = COMPUTE_MAX_IOPS[computeVariantId]
+  const diskLimits = projectDiskLimits ?? COMPUTE_DISK[computeVariantId]
+  const computeIopsLimit = diskLimits?.maxIops
   const effectiveMaxIops =
     typeof provisionedDiskIops === 'number' && typeof computeIopsLimit === 'number'
       ? Math.min(provisionedDiskIops, computeIopsLimit)
       : provisionedDiskIops
-  // High Availability projects run on volumes without a burst credit pool, so the
-  // Disk IO Burst Balance chart has no data to show for them.
-  const showBurstBalanceChart =
-    !!showDiskIOBurstBalanceChart &&
-    hasBurstableIO(project?.infra_compute_size) &&
-    !isHighAvailability
-  const baselineThroughputMBps = COMPUTE_DISK[computeVariantId]?.baselineThroughputMBps
+  const provisionedThroughputMBps =
+    diskConfig?.attributes?.type === 'gp3' &&
+    typeof diskConfig.attributes.throughput_mbps === 'number'
+      ? diskConfig.attributes.throughput_mbps
+      : undefined
+  const computeThroughputLimit = diskLimits?.maxThroughputMBps
+  const effectiveMaxThroughputMBps =
+    typeof provisionedThroughputMBps === 'number' && typeof computeThroughputLimit === 'number'
+      ? Math.min(provisionedThroughputMBps, computeThroughputLimit)
+      : provisionedThroughputMBps
+  const showBurstBalanceChart = shouldShowDiskIOBurstBalanceChart(
+    project,
+    !!showDiskIOBurstBalanceChart,
+    diskLimits
+  )
+  const baselineThroughputMBps = diskLimits?.baselineThroughputMBps
   const baselineThroughputLabel =
     typeof baselineThroughputMBps === 'number' ? `${baselineThroughputMBps} MB/s` : 'its baseline'
 
   return [
     {
       id: 'ram-usage',
-      label: 'Memory usage',
-      docsUrl: `${DOCS_URL}/guides/telemetry/reports#memory-usage`,
+      label: 'Memory and swap usage',
+      docsUrl: `${DOCS_URL}/guides/observability/reports#memory-usage`,
       hide: false,
-      showTooltip: true,
-      showLegend: true,
-      hideChartType: false,
-      defaultChartStyle: 'bar',
-      showMaxValue: false,
-      showGrid: true,
-      syncId: 'database-reports',
-      valuePrecision: 2,
-      YAxisProps: {
-        width: 75,
-        tickFormatter: (value: number) => formatBytesMinMB(value, 2),
-      },
-      attributes: [
-        {
-          attribute: 'ram_usage_used',
-          provider: 'infra-monitoring',
-          label: 'Used',
-          tooltip:
-            'RAM in use by Postgres and the operating system. Sustained high usage may indicate memory pressure',
-        },
-        {
-          attribute: 'ram_usage_cache_and_buffers',
-          provider: 'infra-monitoring',
-          label: 'Cache + Buffers',
-          tooltip:
-            'RAM used by the operating system page cache and PostgreSQL buffers to accelerate disk reads/writes',
-        },
-        {
-          attribute: 'ram_usage_free',
-          provider: 'infra-monitoring',
-          label: 'Free',
-          tooltip:
-            'Unallocated memory available for use. A small portion is always reserved by the operating system',
-        },
-        {
-          attribute: 'ram_usage_total',
-          provider: 'infra-monitoring',
-          label: 'Total RAM',
-          isMaxValue: true,
-          omitFromTotal: true,
-          tooltip: 'Total RAM available on this instance',
-        },
-        {
-          attribute: 'ram_usage_swap',
-          provider: 'infra-monitoring',
-          label: 'Swap',
-          omitFromTotal: true,
-          tooltip:
-            'Swap space in use by the operating system. Sustained swap usage indicates memory pressure and may degrade database performance',
-        },
-      ],
-    },
-    {
-      id: 'memory-commitment',
-      label: 'Memory commitment',
-      docsUrl: `${DOCS_URL}/guides/telemetry/reports#memory-commitment`,
-      hide: !showMemoryCommitmentChart,
       showTooltip: true,
       showLegend: true,
       hideChartType: false,
@@ -129,20 +94,118 @@ export const getReportAttributesV2: (
       },
       attributes: [
         {
+          attribute: 'ram_usage_used',
+          provider: 'infra-monitoring',
+          label: 'Used',
+          color: 'var(--chart-1)',
+          fill: 'var(--chart-1-fill)',
+          tooltip:
+            'RAM in use by Postgres and the operating system. Brief rises that return to usual levels are generally normal if database performance is stable. Sustained high usage may indicate memory pressure. If usage grows steadily, check for workload changes. If the workload is stable, investigate a possible memory leak.',
+        },
+        {
+          attribute: 'ram_usage_cache_and_buffers',
+          provider: 'infra-monitoring',
+          label: 'Cache + Buffers',
+          color: 'var(--chart-2)',
+          fill: 'var(--chart-2-fill)',
+          tooltip:
+            'RAM used by the operating system page cache and Postgres buffers. Cache size alone cannot tell you how often reads hit the cache. Check the Postgres cache hit rate in Query Performance.',
+        },
+        {
+          attribute: 'ram_usage_total',
+          provider: 'infra-monitoring',
+          label: 'Total RAM',
+          isMaxValue: true,
+          omitFromTotal: true,
+          tooltip: 'Total RAM available on this instance',
+        },
+        {
+          attribute: 'ram_usage_swap',
+          provider: 'infra-monitoring',
+          label: 'Swap used',
+          omitFromTotal: true,
+          color: 'var(--chart-3)',
+          tooltip:
+            'Swap space in use by the operating system. Sustained swap usage indicates memory pressure and may degrade database performance',
+        },
+      ],
+    },
+    {
+      id: 'memory-commitment',
+      label: 'Memory commitment',
+      docsUrl: `${DOCS_URL}/guides/telemetry/reports#memory-commitment`,
+      hide: !showMemoryCommitmentChart,
+      showTooltip: true,
+      showLegend: true,
+      hideChartType: false,
+      defaultChartStyle: 'bar',
+      showGrid: true,
+      syncId: 'database-reports',
+      valuePrecision: 2,
+      YAxisProps: {
+        width: 75,
+        tickFormatter: (value: number) => formatBytesMinMB(value, 2),
+      },
+      titleTooltip: showMemoryCommitmentRiskZones
+        ? 'Risk thresholds estimate memory commitment risk from physical RAM plus 1 GiB of swap and do not predict when the database will run out of memory.'
+        : undefined,
+      thresholdZoneAttribute: showMemoryCommitmentRiskZones ? 'ram_commit_used' : undefined,
+      thresholdZones: showMemoryCommitmentRiskZones
+        ? [
+            {
+              label: 'Acknowledgment',
+              badgeLabel: 'Warning',
+              tooltipLabel: '50% threshold',
+              color: 'var(--color-yellow-900)',
+              textColor: 'var(--color-yellow-1100)',
+              tooltip:
+                'Above 50% of physical RAM plus 1 GiB: monitor memory usage and enable memory investigation tools to understand what your database has promised to operations.',
+              getRanges: (data) => getMemoryCommitmentRanges(data, 0.5, 0.8),
+            },
+            {
+              label: 'Problematic',
+              badgeLabel: 'Problematic',
+              tooltipLabel: '80% threshold',
+              color: 'var(--color-orange-900)',
+              textColor: 'var(--color-orange-1100)',
+              tooltip:
+                'Above 80% of physical RAM plus 1 GiB: optimize memory usage or upgrade compute, since using idle memory commitments at once can exhaust resources and trigger recovery.',
+              getRanges: (data) => getMemoryCommitmentRanges(data, 0.8, 0.9),
+            },
+            {
+              label: 'Severe',
+              badgeLabel: 'Severe',
+              tooltipLabel: '90% threshold',
+              color: 'hsl(var(--destructive-600))',
+              tooltip:
+                'Above 90% of physical RAM plus 1 GiB: simultaneous use of promised memory creates a high risk of an unexpected crash and recovery, so optimize memory usage or upgrade compute.',
+              getRanges: (data) => getMemoryCommitmentRanges(data, 0.9),
+            },
+            {
+              label: 'Full commitment capacity',
+              color: 'var(--chart-reference)',
+              isAlwaysVisible: true,
+              tooltip:
+                'Estimated physical RAM plus 1 GiB of swap, based on the infrastructure capacity at each timestamp.',
+              getRanges: (data) => getMemoryCommitmentRanges(data, 1, 1),
+            },
+          ]
+        : undefined,
+      attributes: [
+        {
           attribute: 'ram_commit_used',
           provider: 'infra-monitoring',
           label: 'Committed',
+          color: 'var(--chart-1)',
+          fill: 'var(--chart-1-fill)',
           tooltip:
-            'Total memory the kernel has promised to processes (RAM plus swap). Sustained values near or above the commit limit indicate overcommitment and a high risk of out-of-memory failures',
+            'Memory the kernel has promised to processes, which may remain unused until needed and does not by itself indicate an out-of-memory failure',
         },
         {
           attribute: 'ram_commit_limit',
           provider: 'infra-monitoring',
-          label: 'Commit limit',
-          isMaxValue: true,
+          enabled: false,
           omitFromTotal: true,
-          tooltip:
-            'Maximum memory the kernel will commit (RAM plus swap, adjusted by the overcommit ratio). Committed memory approaching this limit puts the database at risk of being killed when the system runs out of memory',
         },
       ],
     },
@@ -162,7 +225,7 @@ export const getReportAttributesV2: (
       YAxisProps: {
         width: 75,
         tickFormatter: (value: number) => formatBytesMinMB(value, 2),
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        // oxlint-disable-next-line typescript/no-explicit-any
         domain: [0, (dataMax: number) => Math.max(dataMax, 1024 * 1024 * 1024)] as any,
       },
       attributes: [
@@ -178,7 +241,7 @@ export const getReportAttributesV2: (
     {
       id: 'cpu-usage',
       label: 'CPU usage',
-      docsUrl: `${DOCS_URL}/guides/telemetry/reports#cpu-usage`,
+      docsUrl: `${DOCS_URL}/guides/observability/reports#cpu-usage`,
       syncId: 'database-reports',
       format: '%',
       valuePrecision: 2,
@@ -201,8 +264,8 @@ export const getReportAttributesV2: (
           provider: 'infra-monitoring',
           label: 'System',
           format: '%',
-          color: { light: '#EDC35E', dark: '#EDD35E' },
-          fill: { light: '#F6D99F', dark: '#5C5230' },
+          color: 'var(--chart-2)',
+          fill: 'var(--chart-2-fill)',
           tooltip:
             'CPU time spent on kernel operations (e.g., process scheduling, memory management). High values may indicate system overhead',
         },
@@ -211,8 +274,8 @@ export const getReportAttributesV2: (
           provider: 'infra-monitoring',
           label: 'User',
           format: '%',
-          color: { light: '#0063E8', dark: '#65BCD9' },
-          fill: { light: '#80B1F4', dark: '#2A3D45' },
+          color: 'var(--chart-1)',
+          fill: 'var(--chart-1-fill)',
           tooltip:
             'CPU time used by database queries and user-space processes. High values may suggest CPU-intensive queries',
         },
@@ -221,8 +284,8 @@ export const getReportAttributesV2: (
           provider: 'infra-monitoring',
           label: 'IOwait',
           format: '%',
-          color: { light: '#DB3A34', dark: '#FF6B6B' },
-          fill: { light: '#F2A7A3', dark: '#5C2A2A' },
+          color: 'var(--chart-3)',
+          fill: 'var(--chart-3-fill)',
           tooltip:
             'CPU time waiting for disk or network I/O. High values may indicate disk bottlenecks',
         },
@@ -231,8 +294,8 @@ export const getReportAttributesV2: (
           provider: 'infra-monitoring',
           label: 'IRQs',
           format: '%',
-          color: { light: '#DA760B', dark: '#DA760B' },
-          fill: { light: '#FFB885', dark: '#5C3D0A' },
+          color: 'var(--chart-4)',
+          fill: 'var(--chart-4-fill)',
           tooltip: 'CPU time handling hardware interrupt requests (IRQ)',
         },
         {
@@ -240,10 +303,29 @@ export const getReportAttributesV2: (
           provider: 'infra-monitoring',
           label: 'Other',
           format: '%',
-          color: { light: '#B616A6', dark: '#DB8DF9' },
-          fill: { light: '#DB8BD3', dark: '#4A3D5C' },
+          color: 'var(--chart-5)',
+          fill: 'var(--chart-5-fill)',
           tooltip:
             'CPU time spent on other tasks (e.g., background processes, software interrupts)',
+        },
+        {
+          attribute: 'cpu_usage_busy_idle',
+          provider: 'infra-monitoring',
+          label: 'Idle',
+          format: '%',
+          omitFromTotal: true,
+          color: 'var(--chart-muted)',
+          fill: 'var(--chart-muted-fill)',
+          tooltip: 'CPU time spent idle and available for new work',
+        },
+        {
+          attribute: 'cpu_usage_max',
+          provider: 'reference-line',
+          label: 'Max',
+          value: 100,
+          color: 'var(--chart-reference)',
+          tooltip: 'Max CPU usage',
+          isMaxValue: true,
         },
       ],
     },
@@ -269,12 +351,16 @@ export const getReportAttributesV2: (
           attribute: 'network_receive_bytes',
           provider: 'infra-monitoring',
           label: 'Network in',
+          color: 'var(--chart-in)',
+          fill: 'var(--chart-in-fill)',
           tooltip: 'Inbound network throughput (bytes per second)',
         },
         {
           attribute: 'network_transmit_bytes',
           provider: 'infra-monitoring',
           label: 'Network out',
+          color: 'var(--chart-out)',
+          fill: 'var(--chart-out-fill)',
           tooltip: 'Outbound network throughput (bytes per second)',
         },
       ],
@@ -301,6 +387,8 @@ export const getReportAttributesV2: (
           attribute: 'disk_iops_write',
           provider: 'infra-monitoring',
           label: 'Write IOPS',
+          color: 'var(--chart-out)',
+          fill: 'var(--chart-out-fill)',
           tooltip:
             'Number of write operations per second. High values indicate frequent data writes, logging, or transaction activity',
         },
@@ -308,6 +396,8 @@ export const getReportAttributesV2: (
           attribute: 'disk_iops_read',
           provider: 'infra-monitoring',
           label: 'Read IOPS',
+          color: 'var(--chart-in)',
+          fill: 'var(--chart-in-fill)',
           tooltip:
             'Number of read operations per second. High values suggest frequent disk reads due to queries or poor caching',
         },
@@ -315,6 +405,7 @@ export const getReportAttributesV2: (
           attribute: 'disk_iops_max',
           provider: 'reference-line',
           label: 'Max IOPS',
+          color: 'var(--chart-reference)',
           value: effectiveMaxIops,
           tooltip:
             'Effective maximum IOPS for your current compute and disk configuration. Equal to the lower of the compute IOPS limit and the provisioned disk IOPS',
@@ -345,24 +436,28 @@ export const getReportAttributesV2: (
           attribute: 'disk_bytes_read',
           provider: 'infra-monitoring',
           label: 'Read throughput',
+          color: 'var(--chart-in)',
+          fill: 'var(--chart-in-fill)',
           tooltip: 'Disk read throughput (bytes per second)',
         },
         {
           attribute: 'disk_bytes_written',
           provider: 'infra-monitoring',
           label: 'Write throughput',
+          color: 'var(--chart-out)',
+          fill: 'var(--chart-out-fill)',
           tooltip: 'Disk write throughput (bytes per second)',
         },
         {
           attribute: 'disk_throughput_max',
           provider: 'reference-line',
           label: 'Max throughput',
+          color: 'var(--chart-reference)',
           value:
-            diskConfig?.attributes?.type === 'gp3' &&
-            typeof diskConfig.attributes.throughput_mbps === 'number'
-              ? diskConfig.attributes.throughput_mbps * 1024 * 1024
+            typeof effectiveMaxThroughputMBps === 'number'
+              ? effectiveMaxThroughputMBps * 1024 * 1024
               : undefined,
-          tooltip: 'Maximum disk throughput for your current compute size',
+          tooltip: 'Maximum disk throughput for your disk and compute configuration',
           isMaxValue: true,
         },
       ],
@@ -370,7 +465,7 @@ export const getReportAttributesV2: (
     {
       id: 'disk-io-burst-balance',
       label: 'Disk IO Burst Balance',
-      titleTooltip: `The burst credit pool that smaller compute instances draw on to sustain IO above their baseline. When the balance hits 0%, sustained throughput returns to its baseline of ${baselineThroughputLabel} until it refills.`,
+      titleTooltip: `The EBS burst credit pool your compute draws on to sustain IO above its baseline. When the balance hits 0%, sustained throughput returns to its baseline of ${baselineThroughputLabel} until it refills.`,
       docsUrl: `${DOCS_URL}/guides/platform/compute-add-ons#disk-throughput-and-iops`,
       syncId: 'database-reports',
       hide: !showBurstBalanceChart,
@@ -418,12 +513,15 @@ export const getReportAttributesV2: (
           attribute: 'pg_stat_database_num_backends',
           provider: 'infra-monitoring',
           label: 'Total connections',
+          color: 'var(--chart-1)',
+          fill: 'var(--chart-1-fill)',
           tooltip: 'Total number of active database connections',
         },
         {
           attribute: 'max_db_connections',
           provider: 'reference-line',
           label: 'Max connections',
+          color: 'var(--chart-reference)',
           value: maxConnections?.maxConnections,
           tooltip: 'Max available connections for your current compute size',
           isMaxValue: true,
@@ -452,6 +550,8 @@ export const getReportAttributesV2: (
           attribute: 'client_connections_postgres',
           provider: 'infra-monitoring',
           label: 'Postgres',
+          color: 'var(--chart-1)',
+          fill: 'var(--chart-1-fill)',
           tooltip:
             'Direct connections to the Postgres database from your application and external clients',
         },
@@ -459,12 +559,16 @@ export const getReportAttributesV2: (
           attribute: 'client_connections_authenticator',
           provider: 'infra-monitoring',
           label: 'PostgREST',
+          color: 'var(--chart-2)',
+          fill: 'var(--chart-2-fill)',
           tooltip: 'Connection pool managed by PostgREST',
         },
         {
           attribute: 'client_connections_supabase_admin',
           provider: 'infra-monitoring',
           label: 'Reserved',
+          color: 'var(--chart-3)',
+          fill: 'var(--chart-3-fill)',
           tooltip:
             'Administrative connections used by various Supabase services for internal operations and maintenance tasks',
         },
@@ -472,24 +576,31 @@ export const getReportAttributesV2: (
           attribute: 'client_connections_supabase_auth_admin',
           provider: 'infra-monitoring',
           label: 'Auth',
+          color: 'var(--chart-4)',
+          fill: 'var(--chart-4-fill)',
           tooltip: 'Connection pool managed by Supabase Auth',
         },
         {
           attribute: 'client_connections_supabase_storage_admin',
           provider: 'infra-monitoring',
           label: 'Storage',
+          color: 'var(--chart-5)',
+          fill: 'var(--chart-5-fill)',
           tooltip: 'Connection pool managed by Supabase Storage',
         },
         {
           attribute: 'client_connections_other',
           provider: 'infra-monitoring',
           label: 'Other roles',
+          color: 'var(--chart-6)',
+          fill: 'var(--chart-6-fill)',
           tooltip: "Miscellaneous database connections that don't fall into other categories.",
         },
         {
           attribute: 'max_db_connections',
           provider: 'reference-line',
           label: 'Max connections',
+          color: 'var(--chart-reference)',
           value: maxConnections?.maxConnections,
           tooltip: 'Max available connections for your current compute size',
           isMaxValue: true,
@@ -522,12 +633,15 @@ export const getReportAttributesV2: (
           attribute: 'client_connections_pgbouncer',
           provider: 'infra-monitoring',
           label: isHighAvailability ? 'multipooler' : 'pgbouncer',
+          color: 'var(--chart-1)',
+          fill: 'var(--chart-1-fill)',
           tooltip: isHighAvailability ? 'Multipooler connections' : 'PgBouncer connections',
         },
         {
           attribute: 'pg_pooler_max_connections',
           provider: 'reference-line',
           label: 'Max pooler connections',
+          color: 'var(--chart-reference)',
           value: pgBouncerMaxConnections,
           tooltip: 'Maximum allowed pooler connections for your current compute size',
           isMaxValue: true,
@@ -555,12 +669,16 @@ export const getReportAttributesV2: (
           attribute: 'supavisor_connections_active',
           provider: 'infra-monitoring',
           label: 'supavisor',
+          color: 'var(--chart-1)',
+          fill: 'var(--chart-1-fill)',
           tooltip: 'Supavisor connections',
         },
       ],
     },
     {
       id: 'disk-size',
+      format: 'bytes',
+      optionalAttribute: showUndoLogSize ? 'orioledb_undo_size' : undefined,
       label: 'Disk Usage',
       syncId: 'database-reports',
       valuePrecision: 2,
@@ -582,6 +700,8 @@ export const getReportAttributesV2: (
           provider: 'infra-monitoring',
           format: 'bytes',
           label: 'System',
+          color: 'var(--chart-3)',
+          fill: 'var(--chart-3-fill)',
           tooltip: 'Reserved space for the system to ensure your database runs smoothly',
         },
         {
@@ -589,6 +709,8 @@ export const getReportAttributesV2: (
           provider: 'infra-monitoring',
           format: 'bytes',
           label: 'WAL',
+          color: 'var(--chart-2)',
+          fill: 'var(--chart-2-fill)',
           tooltip:
             'Disk usage by the write-ahead log. The usage depends on your WAL settings and the amount of data being written to the database',
         },
@@ -597,14 +719,30 @@ export const getReportAttributesV2: (
           provider: 'infra-monitoring',
           format: 'bytes',
           label: 'Database',
+          color: 'var(--chart-1)',
+          fill: 'var(--chart-1-fill)',
           tooltip: 'Disk usage by your database (tables, indexes, data, ...)',
         },
+        ...(showUndoLogSize
+          ? [
+              {
+                attribute: 'orioledb_undo_size',
+                provider: 'infra-monitoring',
+                format: 'bytes',
+                label: 'Undo log size',
+                color: 'var(--chart-4)',
+                fill: 'var(--chart-4-fill)',
+                tooltip: 'Disk space used by OrioleDB undo logs to preserve previous row versions',
+              } satisfies MultiAttribute,
+            ]
+          : []),
         {
           attribute: 'disk_fs_size',
           provider: 'infra-monitoring',
           isMaxValue: true,
           format: 'bytes',
           label: 'Disk Size',
+          color: 'var(--chart-reference)',
           tooltip: 'Disk Size refers to the total space your project occupies on disk',
         },
         entitledFeatures.includes('database') &&

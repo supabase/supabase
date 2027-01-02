@@ -21,8 +21,9 @@ vi.mock('common', async (importOriginal) => ({
   useParams: () => ({ slug: 'test-org' }),
 }))
 
-vi.mock('@/hooks/misc/useCheckPermissions', () => ({
-  useAsyncCheckPermissions: mockUseAsyncCheckPermissions,
+vi.mock('@/hooks/misc/useCheckPermissionsV2', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/hooks/misc/useCheckPermissionsV2')>()),
+  useAsyncCheckPermissionsV2: mockUseAsyncCheckPermissions,
 }))
 
 vi.mock('@/data/analytics/org-daily-stats-query', async (importOriginal) => ({
@@ -40,8 +41,6 @@ vi.mock('@/data/subscriptions/org-subscription-query', () => ({
 
 describe('Usage', () => {
   beforeEach(() => {
-    vi.clearAllMocks()
-
     mockUseAsyncCheckPermissions.mockReturnValue({ can: true, isLoading: false })
     mockUseProjectDetailQuery.mockReturnValue({
       data: {
@@ -68,7 +67,8 @@ describe('Usage', () => {
 
   it('shows a coming-soon empty state for a High Availability project', () => {
     customRender(<Usage />, {
-      nuqs: { searchParams: { projectRef: 'ha-project' } },
+      initialUrl: '/org/test-org/usage?projectRef=ha-project',
+      routeId: '/_app/org/$slug/usage',
     })
 
     expect(screen.getByText('Usage unavailable on High Availability projects')).toBeInTheDocument()

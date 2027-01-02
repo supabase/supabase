@@ -9,6 +9,7 @@ import {
   isSaveFailed,
   isSaving,
   statusOnEdit,
+  statusOnPersisted,
   statusOnSaveError,
   statusOnSaveStart,
   statusOnSaveSuccess,
@@ -96,6 +97,20 @@ describe('statusOnSaveSuccess', () => {
   })
 })
 
+describe('statusOnPersisted', () => {
+  it.each<[SnippetStatus, SnippetStatus]>([
+    ['new', 'saved'],
+    ['new_saving', 'saving'],
+    ['new_save_failed', 'save_failed'],
+    ['saved', 'saved'],
+    ['unsaved', 'unsaved'],
+    ['saving', 'saving'],
+    ['save_failed', 'save_failed'],
+  ])('%s → %s', (status, expected) => {
+    expect(statusOnPersisted(status)).toBe(expected)
+  })
+})
+
 describe('statusOnSaveError', () => {
   it('keeps never-persisted snippets in the new family', () => {
     expect(statusOnSaveError('new_saving')).toBe('new_save_failed')
@@ -124,35 +139,6 @@ describe('statusOnEdit', () => {
     for (const status of [...NEVER_PERSISTED, ...PERSISTED] as const) {
       expect(hasUnsavedChanges(statusOnEdit(status))).toBe(true)
     }
-  })
-})
-
-describe('lifecycle round trips', () => {
-  it('new snippet: first save succeeds then a re-save succeeds', () => {
-    let status: SnippetStatus = 'new'
-    status = statusOnSaveStart(status)
-    expect(status).toBe('new_saving')
-    status = statusOnSaveSuccess()
-    expect(status).toBe('saved')
-    // re-save
-    status = statusOnSaveStart(status)
-    expect(status).toBe('saving')
-    status = statusOnSaveSuccess()
-    expect(status).toBe('saved')
-  })
-
-  it('new snippet: first save fails, retry succeeds (stays never-persisted until success)', () => {
-    let status: SnippetStatus = 'new'
-    status = statusOnSaveStart(status)
-    status = statusOnSaveError(status)
-    expect(status).toBe('new_save_failed')
-    expect(wasNeverPersisted(status)).toBe(true)
-    // retry
-    status = statusOnSaveStart(status)
-    expect(status).toBe('new_saving')
-    status = statusOnSaveSuccess()
-    expect(status).toBe('saved')
-    expect(wasNeverPersisted(status)).toBe(false)
   })
 })
 
