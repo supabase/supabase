@@ -351,6 +351,7 @@ describe('SQLEditor.utils.ts:checkDestructiveQuery', () => {
     "delete from countries; update countries set name = 'hello';",
     'ALTER TABLE test DROP COLUMN test;',
     'TRUNCATE TABLE test;',
+    "select '--'; drop table users;",
   ])('flags plain destructive statement: %s', (sql) => {
     expect(checkDestructiveQuery(sql)).toBe(true)
   })

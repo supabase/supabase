@@ -490,6 +490,68 @@ SELECT * FROM users
 SELECT * FROM users
         `)
   })
+
+  it('should keep comment markers inside string literals and identifiers', () => {
+    expect(removeCommentsFromSql("select '-- not a comment'")).toEqual("select '-- not a comment'")
+    expect(removeCommentsFromSql("select '/* not a comment */'")).toEqual(
+      "select '/* not a comment */'"
+    )
+    expect(removeCommentsFromSql('select "--" from t')).toEqual('select "--" from t')
+  })
+
+  it('should keep statements that follow a string literal containing a comment marker', () => {
+    expect(removeCommentsFromSql("select '--'; drop table users")).toEqual(
+      "select '--'; drop table users"
+    )
+  })
+
+  it('should still remove real comments around string literals', () => {
+    expect(removeCommentsFromSql("select '--' -- trailing comment\nfrom t")).toEqual(
+      "select '--' \nfrom t"
+    )
+    expect(removeCommentsFromSql('select 1 /* outer /* inner */ still outer */ from t')).toEqual(
+      'select 1   from t'
+    )
+  })
+
+  it('should keep dollar-quoted strings and E-string escapes intact', () => {
+    expect(removeCommentsFromSql("select $$it's$$")).toEqual("select $$it's$$")
+    expect(removeCommentsFromSql("select $tag$it's -- still a string$tag$")).toEqual(
+      "select $tag$it's -- still a string$tag$"
+    )
+    expect(removeCommentsFromSql("select E'it\\'s'")).toEqual("select E'it\\'s'")
+  })
+
+  it('should end line comments at a carriage return', () => {
+    expect(removeCommentsFromSql('select 1 -- comment\rselect 2')).toEqual('select 1 \rselect 2')
+  })
+
+  it('keeps tokens separated when a block comment is the only space', () => {
+    expect(removeCommentsFromSql('select/* note */1')).toBe('select 1')
+  })
+
+  it('distinguishes dollar signs in identifiers from dollar quotes', () => {
+    expect(removeCommentsFromSql('select 1 as a$b$; -- $b$\nselect 2')).toBe(
+      'select 1 as a$b$; \nselect 2'
+    )
+  })
+
+  it('preserves non-ASCII dollar tags', () => {
+    expect(removeCommentsFromSql("select $é$it's -- text$é$ -- note")).toBe(
+      "select $é$it's -- text$é$ "
+    )
+  })
+
+  it('continues escape strings across newlines and line comments', () => {
+    expect(removeCommentsFromSql("select E'a' -- note\n'it\\'s' -- end")).toBe(
+      "select E'a' \n'it\\'s' "
+    )
+  })
+
+  it.each(['a$e', 'ée', 'schema.e'])('treats %s as a name, not an escape prefix', (name) => {
+    const literal = 'select ' + name + "'\\'"
+    expect(removeCommentsFromSql(literal + ' -- note')).toBe(literal + ' ')
+  })
 })
 
 describe('getSemanticVersion', () => {

@@ -305,14 +305,103 @@ export const extractUrls = (text: string, options?: ExtractUrlsOptions): string[
 
 /**
  * Helper function to remove comments from SQL.
- * Disclaimer: Doesn't work as intended for nested comments.
+ * Comment markers inside quoted strings and identifiers are left untouched.
  */
 export const removeCommentsFromSql = (sql: string) => {
-  // Removing single-line comments:
-  let cleanedSql = sql.replace(/--.*$/gm, '')
+  let cleanedSql = ''
+  let index = 0
+  let escapeString = false
+  let newline = false
+  const identifierChar = /[A-Za-z0-9_$\u0080-\uFFFF]/
+  const dollarTag = /\$(?:[A-Za-z_\u0080-\uFFFF][A-Za-z0-9_\u0080-\uFFFF]*)?\$/y
 
-  // Removing multi-line comments:
-  cleanedSql = cleanedSql.replace(/\/\*[\s\S]*?\*\//gm, '')
+  while (index < sql.length) {
+    const char = sql[index]
+    const nextChar = sql[index + 1]
+
+    if (char === '-' && nextChar === '-') {
+      index += 2
+      while (index < sql.length && sql[index] !== '\n' && sql[index] !== '\r') index++
+      continue
+    }
+
+    if (/\s/.test(char)) {
+      if (char === '\n' || char === '\r') newline = true
+      cleanedSql += char
+      index++
+      continue
+    }
+
+    // A newline can continue an E-string without another E prefix.
+    const continuedEscape: boolean = escapeString && newline
+    escapeString = false
+    newline = false
+
+    if (char === '$' && !identifierChar.test(sql[index - 1] ?? '')) {
+      dollarTag.lastIndex = index
+      const tag = dollarTag.exec(sql)
+      if (tag) {
+        const closing = sql.indexOf(tag[0], index + tag[0].length)
+        if (closing !== -1) {
+          const end = closing + tag[0].length
+          cleanedSql += sql.slice(index, end)
+          index = end
+          continue
+        }
+      }
+    }
+
+    if (char === "'" || char === '"') {
+      const escapePrefix =
+        (sql[index - 1] === 'E' || sql[index - 1] === 'e') &&
+        sql[index - 2] !== '.' &&
+        !identifierChar.test(sql[index - 2] ?? '')
+      escapeString = char === "'" && (continuedEscape || escapePrefix)
+      cleanedSql += char
+      index++
+      while (index < sql.length) {
+        cleanedSql += sql[index]
+        if (escapeString && sql[index] === '\\' && index + 1 < sql.length) {
+          cleanedSql += sql[index + 1]
+          index += 2
+          continue
+        }
+        if (sql[index] !== char) {
+          index++
+          continue
+        }
+        if (sql[index + 1] === char) {
+          cleanedSql += sql[index + 1]
+          index += 2
+          continue
+        }
+        index++
+        break
+      }
+      continue
+    }
+
+    if (char === '/' && nextChar === '*') {
+      cleanedSql += ' '
+      index += 2
+      let depth = 1
+      while (index < sql.length && depth > 0) {
+        if (sql[index] === '/' && sql[index + 1] === '*') {
+          depth++
+          index += 2
+        } else if (sql[index] === '*' && sql[index + 1] === '/') {
+          depth--
+          index += 2
+        } else {
+          index++
+        }
+      }
+      continue
+    }
+
+    cleanedSql += char
+    index++
+  }
 
   return cleanedSql
 }
