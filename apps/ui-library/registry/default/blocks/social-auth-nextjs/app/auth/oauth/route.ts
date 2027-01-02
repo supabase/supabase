@@ -1,17 +1,14 @@
 import { NextResponse } from 'next/server'
 
 // The client you created from the Server-Side Auth instructions
+import { safeNextPath } from '@/registry/default/blocks/safe-next-path/lib/safe-next-path'
 import { createClient } from '@/registry/default/clients/nextjs/lib/supabase/server'
 
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url)
   const code = searchParams.get('code')
-  // if "next" is in param, use it as the redirect URL
-  let next = searchParams.get('next') ?? '/'
-  if (!next.startsWith('/')) {
-    // if "next" is not a relative URL, use the default
-    next = '/'
-  }
+  // if "next" is in param, use it as the redirect URL, as long as it stays on this origin
+  const next = safeNextPath(searchParams.get('next'), '/', origin)
 
   if (code) {
     const supabase = await createClient()
