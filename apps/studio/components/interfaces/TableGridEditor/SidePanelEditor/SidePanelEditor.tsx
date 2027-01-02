@@ -844,14 +844,16 @@ export const SidePanelEditor = ({
           duplicateTable: tableToDuplicate,
           foreignKeyRelations,
         })
-        if (isRealtimeEnabled) await updateTableRealtime(table, isRealtimeEnabled)
+        const realtimeResult = isRealtimeEnabled
+          ? await updateTableRealtime(table, true)
+          : undefined
 
         const privilegesToSet = apiAccessToggleHandler.data?.schemaExposed
           ? apiAccessToggleHandler.data.privileges
           : undefined
-        if (privilegesToSet) {
-          await updateTableApiAccess(table, privilegesToSet)
-        }
+        const accessResult = privilegesToSet
+          ? await updateTableApiAccess(table, privilegesToSet)
+          : undefined
 
         await Promise.all([
           invalidateTableMetadata(queryClient, {
@@ -866,15 +868,22 @@ export const SidePanelEditor = ({
           }),
         ])
 
-        toast.success(
-          `Table ${tableToDuplicate.name} has been successfully duplicated into ${table.name}!`,
-          { id: toastId }
-        )
+        if (realtimeResult?.hasError || accessResult?.hasError) {
+          toast.warning(
+            `Created ${table.name}, but some settings could not be saved. Review the errors and retry those settings.`,
+            { id: toastId }
+          )
+        } else {
+          toast.success(
+            `Table ${tableToDuplicate.name} has been successfully duplicated into ${table.name}!`,
+            { id: toastId }
+          )
+        }
         onTableCreated(table)
       } else if (action === 'update' && targetTable) {
         toastId = toast.loading(`Updating table: ${targetTable.name}...`)
 
-        const { table, hasError, hasChanges, columnCountChanged } = await updateTable({
+        const { table, hasChanges, columnCountChanged } = await updateTable({
           projectRef: project?.ref!,
           connectionString: project?.connectionString,
           toastId,
@@ -903,7 +912,7 @@ export const SidePanelEditor = ({
         }
 
         const didUpdateTable = hasChanges || realtimeResult.didChange
-        const didFail = hasError || realtimeResult.hasError || apiAccessResult.hasError
+        const didFail = realtimeResult.hasError || apiAccessResult.hasError
         if (didUpdateTable && !didFail) {
           track(
             'table_updated',
@@ -912,16 +921,17 @@ export const SidePanelEditor = ({
           )
         }
 
-        if (hasError) {
+        if (payload.name) {
+          // [Joshen] Only table entities can be updated via the dashboard
+          const tabId = createTabId(ENTITY_TYPE.TABLE, { id: targetTable.id })
+          tabsSnap.updateTab(tabId, { label: payload.name })
+        }
+        if (didFail) {
           toast.warning(
-            `Table ${table.name} has been updated but there were some errors. Please check these errors separately.`
+            `Some settings for ${table.name} could not be saved. Review the errors and retry those settings.`,
+            { id: toastId }
           )
         } else {
-          if (payload.name) {
-            // [Joshen] Only table entities can be updated via the dashboard
-            const tabId = createTabId(ENTITY_TYPE.TABLE, { id: targetTable.id })
-            tabsSnap.updateTab(tabId, { label: payload.name })
-          }
           toast.success(`Successfully updated ${table.name}!`, { id: toastId })
         }
       }

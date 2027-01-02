@@ -17,7 +17,7 @@ export type DatabaseColumnDeleteVariables = {
   cascade?: boolean
 }
 
-export async function deleteDatabaseColumn({
+async function deleteDatabaseColumn({
   projectRef,
   connectionString,
   column,

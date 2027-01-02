@@ -28,7 +28,7 @@ export type TableUpdateVariables = {
   payload: UpdateTableBody
 }
 
-export async function updateTable({
+async function updateTable({
   projectRef,
   connectionString,
   id,

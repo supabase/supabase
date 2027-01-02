@@ -28,7 +28,7 @@ export const getDuplicateRowsSQL = ({
   sourceTableName: string
   sourceTableSchema: string
 }): SafeSqlFragment => {
-  return safeSql`INSERT INTO ${ident(sourceTableSchema)}.${ident(duplicatedTableName)} SELECT * FROM ${ident(sourceTableSchema)}.${ident(sourceTableName)};`
+  return safeSql`INSERT INTO ${ident(sourceTableSchema)}.${ident(duplicatedTableName)} OVERRIDING SYSTEM VALUE SELECT * FROM ${ident(sourceTableSchema)}.${ident(sourceTableName)};`
 }
 
 export const getTableEditorSql = ({ id }: { id?: number }): SafeSqlFragment => {

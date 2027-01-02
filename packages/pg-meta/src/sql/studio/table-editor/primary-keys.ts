@@ -8,11 +8,14 @@ export const getAddPrimaryKeySQL = ({
   schema,
   table,
   columns,
+  constraintName,
 }: {
   schema: string
   table: string
   columns: Array<string>
+  constraintName?: string
 }): SafeSqlFragment => {
   const primaryKeyColumns = joinSqlFragments(columns.map(ident), ', ')
-  return safeSql`ALTER TABLE ${ident(schema)}.${ident(table)} ADD PRIMARY KEY (${primaryKeyColumns})`
+  const constraint = constraintName ? safeSql`CONSTRAINT ${ident(constraintName)} ` : safeSql``
+  return safeSql`ALTER TABLE ${ident(schema)}.${ident(table)} ADD ${constraint}PRIMARY KEY (${primaryKeyColumns})`
 }

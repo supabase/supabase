@@ -23,13 +23,21 @@ WHERE sequence_reference.sequence_name IS NOT NULL`
 export const getDuplicateIdentitySequenceSQL = ({
   columnName,
   duplicatedTableName,
-  sourceTableName,
   sourceTableSchema,
 }: {
   columnName: string
   duplicatedTableName: string
-  sourceTableName: string
   sourceTableSchema: string
 }): SafeSqlFragment => {
-  return safeSql`SELECT setval(${literal(`${ident(sourceTableSchema)}.${ident(`${duplicatedTableName}_${columnName}_seq`)}`)}::regclass, (SELECT COALESCE(MAX(${ident(columnName)}), 1) FROM ${ident(sourceTableSchema)}.${ident(sourceTableName)}));`
+  // PostgreSQL can truncate or disambiguate the generated sequence name.
+  const target = safeSql`${ident(sourceTableSchema)}.${ident(duplicatedTableName)}`
+  // Use the copied sequence's direction. With no rows the aggregate is NULL,
+  // so setval leaves the configured start value untouched.
+  return safeSql`SELECT pg_catalog.setval(seqrelid,
+    CASE WHEN seqincrement < 0
+      THEN (SELECT MIN(${ident(columnName)}) FROM ${target})
+      ELSE (SELECT MAX(${ident(columnName)}) FROM ${target})
+    END)
+  FROM pg_catalog.pg_sequence
+  WHERE seqrelid = pg_catalog.pg_get_serial_sequence(${literal(target)}, ${literal(columnName)})::regclass;`
 }

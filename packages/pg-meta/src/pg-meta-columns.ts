@@ -236,6 +236,7 @@ function update(
     is_unique,
     comment,
     check,
+    no_transaction = false,
   }: {
     name?: string
     type?: ColumnTypeRef
@@ -248,6 +249,7 @@ function update(
     is_unique?: boolean
     comment?: string | null
     check?: SafeSqlFragment | null
+    no_transaction?: boolean
   }
 ): { sql: SafeSqlFragment } {
   const nameSql: SafeSqlFragment =
@@ -374,7 +376,6 @@ $$;`
   // NOTE: nameSql must be last. defaultValueSql must be after typeSql.
   // identitySql must be after isNullableSql.
   const sql = safeSql`
-BEGIN;
   ${isNullableSql}
   ${typeSql}
   ${defaultValueSql}
@@ -383,9 +384,16 @@ BEGIN;
   ${commentSql}
   ${checkSql}
   ${nameSql}
-COMMIT;`
+`
 
-  return { sql }
+  if (no_transaction) {
+    return { sql }
+  }
+
+  return {
+    sql: safeSql`
+BEGIN;${sql}COMMIT;`,
+  }
 }
 
 function remove(

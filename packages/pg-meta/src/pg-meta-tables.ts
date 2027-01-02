@@ -191,6 +191,7 @@ function create({ name, schema = 'public', comment, no_transaction = false }: Ta
 }
 
 type TableUpdateParams = {
+  no_transaction?: boolean
   name?: string
   schema?: string
   rls_enabled?: boolean
@@ -212,6 +213,7 @@ function update(
     replica_identity_index,
     primary_keys,
     comment,
+    no_transaction = false,
   }: TableUpdateParams
 ): { sql: SafeSqlFragment } {
   const alter = safeSql`ALTER TABLE ${ident(old.schema)}.${ident(old.name)}`
@@ -281,7 +283,6 @@ $$;
 
   // nameSql must be last, right below schemaSql
   const sql = safeSql`
-BEGIN;
   ${enableRls}
   ${forceRls}
   ${replicaSql}
@@ -289,9 +290,14 @@ BEGIN;
   ${commentSql}
   ${schemaSql}
   ${nameSql}
-COMMIT;`
+`
 
-  return { sql }
+  if (no_transaction) return { sql }
+
+  return {
+    sql: safeSql`
+BEGIN;${sql}COMMIT;`,
+  }
 }
 
 export { create, list, remove, retrieve, update }
