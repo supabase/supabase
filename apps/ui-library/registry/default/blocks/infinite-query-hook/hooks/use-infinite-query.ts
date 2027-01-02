@@ -122,7 +122,9 @@ function createStore<TData extends SupabaseTableData<T>, T extends SupabaseTable
   }
 
   const fetchPage = async (skip: number) => {
-    if (state.hasInitialFetch && (state.isFetching || state.count <= state.data.length)) return
+    // A failed request leaves `count` at 0, so the list is only complete if the last request succeeded.
+    const isComplete = !state.error && state.count <= state.data.length
+    if (state.hasInitialFetch && (state.isFetching || isComplete)) return
 
     setState({ isFetching: true })
 
@@ -156,6 +158,8 @@ function createStore<TData extends SupabaseTableData<T>, T extends SupabaseTable
   }
 
   const initialize = async () => {
+    // StrictMode runs the mount effect twice. A second call would end the loading state early.
+    if (state.isLoading) return
     setState({ isLoading: true, isSuccess: false, data: [] })
     await fetchNextPage()
     setState({ isLoading: false, hasInitialFetch: true })
