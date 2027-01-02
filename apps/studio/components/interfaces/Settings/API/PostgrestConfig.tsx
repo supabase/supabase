@@ -41,6 +41,7 @@ import { ExposedSchemaSelector, internalSchemasCannotExpose } from './ExposedSch
 import { HardenAPIModal } from './HardenAPIModal'
 import { ExposedFunctionSelector } from '@/components/interfaces/Settings/API/ExposedFunctionSelector'
 import { ExposedTableSelector } from '@/components/interfaces/Settings/API/ExposedTableSelector'
+import { AlertError } from '@/components/ui/AlertError'
 import CopyButton from '@/components/ui/CopyButton'
 import { FormActions } from '@/components/ui/Forms/FormActions'
 import { useProjectPostgrestConfigQuery } from '@/data/config/project-postgrest-config-query'
@@ -100,12 +101,15 @@ export const PostgrestConfig = () => {
 
   const {
     data: config,
-    isError,
+    error: configError,
+    refetch: refetchConfig,
     isPending: isLoadingConfig,
     isSuccess: isSuccessConfig,
   } = useProjectPostgrestConfigQuery({ projectRef })
   const {
     data: allSchemas = [],
+    error: schemasError,
+    refetch: refetchSchemas,
     isPending: isLoadingSchemas,
     isSuccess: isSuccessSchemas,
   } = useSchemasQuery({
@@ -115,6 +119,8 @@ export const PostgrestConfig = () => {
 
   const {
     data: defaultPrivilegesGranted,
+    error: defaultPrivilegesError,
+    refetch: refetchDefaultPrivileges,
     isPending: isLoadingDefaultPrivileges,
     isSuccess: isSuccessDefaultPrivileges,
   } = useQuery(
@@ -138,6 +144,9 @@ export const PostgrestConfig = () => {
   )
 
   const isLoading = isLoadingConfig || isLoadingSchemas || isLoadingDefaultPrivileges
+
+  const isReady = isSuccessConfig && isSuccessSchemas && isSuccessDefaultPrivileges
+  const settingsError = configError ?? schemasError ?? defaultPrivilegesError
 
   const { mutateAsync: updatePostgrestConfig } = useProjectPostgrestConfigUpdateMutation({
     onError: noop,
@@ -196,12 +205,16 @@ export const PostgrestConfig = () => {
     defaultValues,
   })
 
+  const { isDirty } = form.formState
+
   const resetForm = useCallback(() => {
     form.reset({ ...defaultValues })
   }, [form, defaultValues])
 
   const onSubmit = async (values: z.infer<typeof formSchema>) => {
     if (!projectRef) return console.error('Project ref is required')
+
+    if (!isReady || !canUpdateExposedEntities) return
 
     setIsUpdating(true)
 
@@ -281,7 +294,6 @@ export const PostgrestConfig = () => {
   }
 
   const resetFormRef = useLatest(resetForm)
-  const isReady = isSuccessConfig && isSuccessSchemas && isSuccessDefaultPrivileges
   useEffect(() => {
     if (isReady) {
       resetFormRef.current()
@@ -333,9 +345,25 @@ export const PostgrestConfig = () => {
                 <CardContent>
                   <GenericSkeletonLoader />
                 </CardContent>
-              ) : isError ? (
+              ) : settingsError ? (
                 <CardContent>
-                  <Admonition type="destructive" description="Failed to retrieve API settings." />
+                  <AlertError
+                    subject="Failed to retrieve API settings"
+                    error={settingsError}
+                    additionalActions={
+                      <Button
+                        type="button"
+                        variant="default"
+                        onClick={() => {
+                          if (configError) void refetchConfig()
+                          if (schemasError) void refetchSchemas()
+                          if (defaultPrivilegesError) void refetchDefaultPrivileges()
+                        }}
+                      >
+                        Retry
+                      </Button>
+                    }
+                  />
                 </CardContent>
               ) : (
                 <>
@@ -657,9 +685,9 @@ export const PostgrestConfig = () => {
             <FormActions
               form={formId}
               isSubmitting={isUpdating}
-              hasChanges={form.formState.isDirty}
+              hasChanges={isDirty}
               handleReset={resetForm}
-              disabled={!canUpdateExposedEntities}
+              disabled={!isReady || !canUpdateExposedEntities}
               helper={
                 isPermissionsLoaded && !canUpdateExposedEntities
                   ? "You need additional permissions to update your project's API settings"
@@ -678,7 +706,11 @@ export const PostgrestConfig = () => {
                 description="Expose a custom schema instead of the public schema"
               >
                 <div className="flex gap-2 items-center justify-end">
-                  <Button icon={<LockIcon />} onClick={() => setShowModal(true)}>
+                  <Button
+                    icon={<LockIcon />}
+                    disabled={!isReady || !canUpdatePostgrestConfig}
+                    onClick={() => setShowModal(true)}
+                  >
                     Harden Data API
                   </Button>
                 </div>
