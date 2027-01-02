@@ -31,18 +31,4 @@ begin;
 commit;
 alter publication supabase_realtime add table profiles;
 
--- Set up Storage
-insert into storage.buckets (id, name)
-values ('avatars', 'avatars');
-
-create policy "Avatar images are publicly accessible."
-  on storage.objects for select
-  using ( bucket_id = 'avatars' );
-
-create policy "Signed-in users can upload an avatar."
-  on storage.objects for insert to authenticated
-  with check ( bucket_id = 'avatars' );
-
-create policy "Anyone can update an avatar."
-  on storage.objects for update
-  with check ( bucket_id = 'avatars' );
+-- No Storage setup here: the Storage service creates its tables after this file has run
