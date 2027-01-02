@@ -29,6 +29,7 @@ import { HTTPParameters } from './HTTPParameters'
 import { HTTPRequestConfig } from './HTTPRequestConfig'
 import { ensureEdgeFunctionAuthorizationHeader } from '@/components/interfaces/Functions/httpHeaderAddActions'
 import { getKeys, revealedApiKeysQueryOptions } from '@/data/api-keys/api-keys-query'
+import { legacyAPIKeysStatusQueryOptions } from '@/data/api-keys/legacy-api-keys-status-query'
 import { useEdgeFunctionsQuery } from '@/data/edge-functions/edge-functions-query'
 import { useTableNamesQuery } from '@/data/tables/table-names-query'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
@@ -56,12 +57,23 @@ export const FormContents = ({ form, selectedHook }: FormContentsProps) => {
   const { data: keys = [] } = useQuery(
     revealedApiKeysQueryOptions({ projectRef: ref, grant: apiKeysGrant.grant })
   )
+  const legacyStatusGrant = useGrant('GET /v1/projects/{ref}/api-keys/legacy', { projectRef: ref })
+  const { data: legacyAPIKeysStatus, isLoading: isLoadingLegacyAPIKeysStatus } = useQuery(
+    legacyAPIKeysStatusQueryOptions({ projectRef: ref, grant: legacyStatusGrant.grant })
+  )
   const { data: functions = [], isSuccess: isSuccessEdgeFunctions } = useEdgeFunctionsQuery({
     projectRef: ref,
   })
 
   const { serviceKey } = getKeys(keys)
-  const serviceRoleKey = serviceKey?.api_key
+  // Edge Functions reject the legacy `service_role` key once legacy API keys are disabled. Wait for
+  // the status, as a header that was already added isn't removed. If the status can't be loaded,
+  // assume that legacy API keys are enabled.
+  const canUseServiceRoleKey =
+    legacyStatusGrant.status !== 'loading' &&
+    !isLoadingLegacyAPIKeysStatus &&
+    legacyAPIKeysStatus?.enabled !== false
+  const serviceRoleKey = canUseServiceRoleKey ? serviceKey?.api_key : undefined
 
   const httpUrl = useWatch({ control: form.control, name: 'http_url' })
   const httpHeaders = useWatch({ control: form.control, name: 'httpHeaders' })
