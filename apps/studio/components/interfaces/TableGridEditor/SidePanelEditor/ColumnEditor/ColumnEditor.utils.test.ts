@@ -55,6 +55,12 @@ const defaultValueCases = [
     defaultValueFormat: 'literal',
   },
   {
+    description: 'keeps escaped characters outside of quotes',
+    input: '[a\\"b, \\[c\\]]',
+    defaultValue: '{a\\"b, \\[c\\]}',
+    defaultValueFormat: 'literal',
+  },
+  {
     description: 'does not mistake an array with parentheses in an item for an expression',
     input: '["f(x)"]',
     defaultValue: '{"f(x)"}',

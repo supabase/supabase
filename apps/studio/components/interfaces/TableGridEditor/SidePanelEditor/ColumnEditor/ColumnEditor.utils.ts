@@ -56,9 +56,9 @@ const isSQLExpression = (input: string) => {
 const isStringifiedArray = (input: string) => /^\s*\[[\s\S]*\]\s*$/.test(input)
 
 // Assumes arrayString is a stringified array (e.g "[1, 2, 3]")
-// Brackets within double quotes are part of an item, so they're left as is
+// Brackets that are escaped or within double quotes are part of an item, so they're left as is
 const formatArrayToPostgresArray = (arrayString: string) =>
-  arrayString.replace(/"(?:[^"\\]|\\.)*"|\[|\]/g, (match) => {
+  arrayString.replace(/\\[\s\S]|"(?:[^"\\]|\\[\s\S])*(?:"|$)|\[|\]/g, (match) => {
     if (match === '[') return '{'
     if (match === ']') return '}'
     return match
