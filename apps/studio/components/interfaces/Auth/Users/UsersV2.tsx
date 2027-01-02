@@ -161,7 +161,7 @@ export const UsersV2 = () => {
     }
   }, [showEmailPhoneColumns])
 
-  const [specificFilterColumn, setSpecificFilterColumn] = useQueryState<SpecificFilterColumn>(
+  const [requestedFilterColumn, setSpecificFilterColumn] = useQueryState<SpecificFilterColumn>(
     'filter',
     parseAsStringEnum<SpecificFilterColumn>([
       'id',
@@ -293,6 +293,10 @@ export const UsersV2 = () => {
     isImprovedUserSearchFlagEnabled &&
     authConfig?.INDEX_WORKER_ENSURE_USER_SEARCH_INDEXES_EXIST === true &&
     userSearchIndexesAreValidAndReady
+
+  // A saved filter or URL can still request name search after improved search is disabled.
+  const specificFilterColumn =
+    requestedFilterColumn === 'name' && !improvedSearchEnabled ? 'freeform' : requestedFilterColumn
 
   /**
    * We want to show users the improved search opt-in only if:

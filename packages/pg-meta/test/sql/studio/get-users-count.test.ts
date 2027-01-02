@@ -240,15 +240,19 @@ withTestDatabase('optimized phone search works correctly', async ({ executeQuery
 withTestDatabase('optimized name search works correctly', async ({ executeQuery }) => {
   await executeQuery(`
     INSERT INTO auth.users (id, email, instance_id, raw_user_meta_data, created_at)
-    VALUES 
-      ('${randomUUID()}', 'ada@supabase.io', '00000000-0000-0000-0000-000000000000', '{"name": "Ada Lovelace"}', NOW()),
-      ('${randomUUID()}', 'grace@supabase.io', '00000000-0000-0000-0000-000000000000', '{"name": "Grace Hopper"}', NOW())
+    VALUES
+      ('${randomUUID()}', 'user1@supabase.io', '00000000-0000-0000-0000-000000000000', '{"name": "Ada Lovelace"}', NOW()),
+      ('${randomUUID()}', 'user2@supabase.io', '00000000-0000-0000-0000-000000000000', '{"full_name": "Ada Byron"}', NOW()),
+      ('${randomUUID()}', 'user3@supabase.io', '00000000-0000-0000-0000-000000000000', '{"name": "Grace Hopper", "display_name": "Ada"}', NOW())
   `)
 
-  // Optimized search by name prefix
   const nameSql = getUsersCountSQL({ column: 'name', keywords: 'Ada', forceExactCount: true })
   const result = await executeQuery<Array<{ count: number }>>(nameSql)
   expect(result[0].count).toBe(1)
+
+  const unifiedSql = getUsersCountSQL({ keywords: 'Ada', forceExactCount: true })
+  const unified = await executeQuery<Array<{ count: number }>>(unifiedSql)
+  expect(unified[0].count).toBe(2)
 })
 
 withTestDatabase('optimized id search works correctly', async ({ executeQuery }) => {
