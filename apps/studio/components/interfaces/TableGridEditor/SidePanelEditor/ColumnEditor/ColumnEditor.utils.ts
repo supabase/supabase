@@ -53,6 +53,40 @@ const isSQLExpression = (input: string) => {
   return false
 }
 
+const isStringifiedArray = (input: string) => /^\s*\[[\s\S]*\]\s*$/.test(input)
+
+// Assumes arrayString is a stringified array (e.g "[1, 2, 3]")
+// Brackets within double quotes are part of an item, so they're left as is
+const formatArrayToPostgresArray = (arrayString: string) =>
+  arrayString.replace(/"(?:[^"\\]|\\.)*"|\[|\]/g, (match) => {
+    if (match === '[') return '{'
+    if (match === ']') return '}'
+    return match
+  })
+
+const formatDefaultValue = ({
+  defaultValue,
+  isArray,
+}: Pick<ColumnField, 'defaultValue' | 'isArray'>): {
+  defaultValue: string | null
+  defaultValueFormat: 'expression' | 'literal'
+} => {
+  if (isNull(defaultValue)) return { defaultValue, defaultValueFormat: 'expression' }
+
+  // Checked before expressions, as the items of an array can contain parentheses
+  if (isArray && isStringifiedArray(defaultValue)) {
+    return {
+      defaultValue: formatArrayToPostgresArray(defaultValue),
+      defaultValueFormat: 'literal',
+    }
+  }
+
+  return {
+    defaultValue,
+    defaultValueFormat: isSQLExpression(defaultValue) ? 'expression' : 'literal',
+  }
+}
+
 export const generateColumnField = (
   field: {
     name?: string
@@ -145,15 +179,7 @@ export const generateCreateColumnPayload = (
     isUnique: field.isUnique,
     isPrimaryKey: field.isPrimaryKey,
     ...(!field.isPrimaryKey && !isIdentity && { isNullable: field.isNullable }),
-    ...(!isIdentity && {
-      defaultValue:
-        field.isArray && defaultValue ? formatArrayToPostgresArray(defaultValue) : defaultValue,
-    }),
-    ...(!isIdentity &&
-      defaultValue && {
-        defaultValueFormat:
-          isNull(defaultValue) || isSQLExpression(defaultValue) ? 'expression' : 'literal',
-      }),
+    ...(!isIdentity && (defaultValue ? formatDefaultValue(field) : { defaultValue })),
   }
   return payload
 }
@@ -198,10 +224,9 @@ export const generateUpdateColumnPayload = (
   }
 
   if (originalColumn.default_value !== field.defaultValue) {
-    const defaultValue = field.defaultValue
+    const { defaultValue, defaultValueFormat } = formatDefaultValue(field)
     payload.defaultValue = defaultValue as unknown as Record<string, never> | undefined
-    payload.defaultValueFormat =
-      isNull(defaultValue) || isSQLExpression(defaultValue) ? 'expression' : 'literal'
+    payload.defaultValueFormat = defaultValueFormat
   }
   if (originalColumn.is_identity !== field.isIdentity) {
     payload.isIdentity = field.isIdentity
@@ -255,12 +280,6 @@ export const getColumnForeignKey = (
       update_action: foreignKeyMeta?.update_action ?? FOREIGN_KEY_CASCADE_ACTION.NO_ACTION,
     }
   }
-}
-
-// Assumes arrayString is a stringified array (e.g "[1, 2, 3]")
-const formatArrayToPostgresArray = (arrayString: string) => {
-  if (!arrayString) return null
-  return arrayString.replaceAll('[', '{').replaceAll(']', '}')
 }
 
 export const getForeignKeyCascadeAction = (action?: string) => {
