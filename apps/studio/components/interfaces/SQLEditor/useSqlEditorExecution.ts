@@ -94,7 +94,7 @@ export function useSqlEditorExecution({
       )
 
       if (id) {
-        sessionSnap.addResult(id, data.result, vars.autoLimit)
+        sessionSnap.addResult(id, data.result, vars.autoLimit, vars.sql)
       }
 
       // revalidate lint query
@@ -104,13 +104,17 @@ export function useSqlEditorExecution({
     onError(error, vars) {
       track(
         'sql_editor_query_completed',
-        { source: 'database', result: 'error', ...getQueryErrorTelemetry(error) },
+        {
+          source: 'database',
+          result: 'error',
+          ...getQueryErrorTelemetry(error),
+        },
         { project: vars.projectRef }
       )
 
       if (id) {
         editor.highlightErrorLine(error, runStartLineRef.current)
-        sessionSnap.addResultError(id, error, vars.autoLimit)
+        sessionSnap.addResultError(id, error, vars.autoLimit, vars.sql)
       }
 
       refocusEditorAfterRunIfNeeded()
@@ -177,7 +181,10 @@ export function useSqlEditorExecution({
         grant: unguarded.migrating,
       })
 
-      track('sql_editor_query_run_button_clicked', { source: 'database', hasSelection })
+      track('sql_editor_query_run_button_clicked', {
+        source: 'database',
+        hasSelection,
+      })
     },
     [
       editor,
