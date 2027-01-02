@@ -100,6 +100,7 @@ const executeEditorTransaction = async ({
     connectionString,
     sqlOrigin: 'studio',
     queryName,
+    queryKey: [queryName],
     sql: safeSql`BEGIN;\n${joinSqlFragments(statements, '\n')}\nCOMMIT;`,
     grant: unguarded.migrating,
   })
@@ -123,7 +124,9 @@ const getPrimaryKeyStatements = (
         : [],
     add:
       columns.length > 0
-        ? [safeSql`${getAddPrimaryKeySQL({ schema: target.schema, table: target.name, columns })};`]
+        ? [
+            safeSql`${getAddPrimaryKeySQL({ schema: target.schema, table: target.name, columns, constraintName: table.primary_keys.length ? primaryKey?.name : undefined })};`,
+          ]
         : [],
   }
 }
@@ -318,9 +321,6 @@ export const duplicateTable = async (
   const source = { sourceTableName, sourceTableSchema, duplicatedTableName }
   const target = { schema: sourceTableSchema, name: duplicatedTableName }
   const statements = [getDuplicateTableSQL({ ...source, comment: payload.comment })]
-  if (foreignKeyRelations.length > 0) {
-    statements.push(getAddForeignKeySQL({ table: target, foreignKeys: foreignKeyRelations }))
-  }
   if (isDuplicateRows) {
     statements.push(getDuplicateRowsSQL(source))
     for (const column of duplicateTable.columns ?? []) {
@@ -334,6 +334,10 @@ export const duplicateTable = async (
         )
       }
     }
+  }
+  // Defer locking referenced tables until the row copy and sequence scans are complete.
+  if (foreignKeyRelations.length > 0) {
+    statements.push(getAddForeignKeySQL({ table: target, foreignKeys: foreignKeyRelations }))
   }
   if (isRLSEnabled) {
     statements.push(
@@ -1229,7 +1233,7 @@ const getForeignKeyStatements = ({
   existingForeignKeyRelations,
   renamedColumns,
 }: {
-  table: { schema: string; name: string }
+  table: { id: number; schema: string; name: string }
   target?: { schema: string; name: string }
   foreignKeys: ForeignKey[]
   existingForeignKeyRelations: ForeignKeyConstraint[]

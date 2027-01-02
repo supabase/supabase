@@ -101,6 +101,18 @@ const activeOrgFk: ForeignKey = {
   updateAction: FOREIGN_KEY_CASCADE_ACTION.NO_ACTION,
 }
 
+const dropOrgFkSql = `LOCK TABLE ONLY public.users IN ACCESS EXCLUSIVE MODE;
+  DO 'BEGIN
+      IF NOT EXISTS (
+        SELECT 1 FROM pg_catalog.pg_constraint
+        WHERE conrelid = 10 AND conrelid = ''public.users''::regclass
+          AND oid = 99 AND conname = ''fk_users_org_id'' AND contype = ''f''
+      ) THEN
+        RAISE EXCEPTION ''Table or foreign key changed. Refresh the table and try again.'';
+      END IF;
+    END';
+  ALTER TABLE public.users DROP CONSTRAINT fk_users_org_id;`
+
 const removedOrgFk: ForeignKey = {
   ...activeOrgFk,
   toRemove: true,
@@ -139,6 +151,7 @@ const newEmailField: ColumnField = {
 const mockPgMeta = ({
   failAddColumn = false,
   failPrimaryKey = false,
+  staleForeignKey = false,
   failSequence = false,
   failRename = false,
   failForeignKey = false,
@@ -147,6 +160,7 @@ const mockPgMeta = ({
 }: {
   failAddColumn?: boolean
   failPrimaryKey?: boolean
+  staleForeignKey?: boolean
   failSequence?: boolean
   failRename?: boolean
   failForeignKey?: boolean
@@ -159,7 +173,13 @@ const mockPgMeta = ({
     response: async ({ request }) => {
       const { query } = (await request.json()) as { query: string }
       queries?.push(query)
-      if (failPrimaryKey && query.includes('ADD PRIMARY KEY')) {
+      if (staleForeignKey && query.includes('DROP CONSTRAINT fk_users_org_id')) {
+        return HttpResponse.json<APIErrorBody>(
+          { message: 'Table or foreign key changed' },
+          { status: 400 }
+        )
+      }
+      if (failPrimaryKey && query.includes('PRIMARY KEY (')) {
         return HttpResponse.json<APIErrorBody>({ message: 'Duplicate key' }, { status: 400 })
       }
       if (failSequence && query.includes('setval(')) {
@@ -246,7 +266,7 @@ describe('SidePanelEditor.utils telemetry', () => {
         ALTER TABLE public.users ADD COLUMN code int8;
         COMMENT ON COLUMN public.users.code IS 'Part of the key';
         ALTER TABLE public.users DROP CONSTRAINT users_pkey;
-        ALTER TABLE public.users ADD PRIMARY KEY (id, code);
+        ALTER TABLE public.users ADD CONSTRAINT users_pkey PRIMARY KEY (id, code);
       `
       )
     })
@@ -322,7 +342,7 @@ describe('SidePanelEditor.utils telemetry', () => {
       expectTransaction(
         queries,
         `
-        ALTER TABLE IF EXISTS public.users DROP CONSTRAINT IF EXISTS fk_users_org_id;
+        ${dropOrgFkSql}
         ALTER TABLE public.users RENAME COLUMN org_id TO team_id;
         ALTER TABLE public.users ADD FOREIGN KEY (team_id) REFERENCES public.organizations (id) ON DELETE CASCADE;
       `
@@ -367,7 +387,7 @@ describe('SidePanelEditor.utils telemetry', () => {
         `
         ALTER TABLE public.users DROP CONSTRAINT users_pkey;
         ALTER TABLE public.users RENAME COLUMN org_id TO team_id;
-        ALTER TABLE public.users ADD PRIMARY KEY (id, team_id);
+        ALTER TABLE public.users ADD CONSTRAINT users_pkey PRIMARY KEY (id, team_id);
       `
       )
       expect(mockTrack).toHaveBeenCalledOnce()
@@ -399,7 +419,7 @@ describe('SidePanelEditor.utils telemetry', () => {
         `
         ALTER TABLE public.users DROP CONSTRAINT users_pkey;
         ALTER TABLE public.users RENAME COLUMN org_id TO team_id;
-        ALTER TABLE public.users ADD PRIMARY KEY (id);
+        ALTER TABLE public.users ADD CONSTRAINT users_pkey PRIMARY KEY (id);
       `
       )
     })
@@ -519,6 +539,24 @@ describe('SidePanelEditor.utils telemetry', () => {
       )
     })
 
+    it('does not acknowledge an FK-only removal when the table or constraint was replaced', async () => {
+      const queries: string[] = []
+      mockPgMeta({ queries, staleForeignKey: true })
+      const result = await updateColumn({
+        projectRef,
+        connectionString,
+        originalColumn: orgIdColumn,
+        payload: {},
+        selectedTable: { ...baseTable, columns: [idColumn, orgIdColumn] },
+        foreignKeyRelations: [removedOrgFk],
+        existingForeignKeyRelations: [existingOrgFk],
+        track: mockTrack,
+      })
+      expect(result?.error).toBeDefined()
+      expect(mockTrack).not.toHaveBeenCalled()
+      expectTransaction(queries, dropOrgFkSql)
+    })
+
     it('skips tracking on no-op saves and tracks FK-only updates', async () => {
       mockPgMeta()
 
@@ -565,10 +603,10 @@ describe('SidePanelEditor.utils telemetry', () => {
           connectionString,
           { name: 'users_copy' },
           {
-            duplicateTable: baseTable,
+            duplicateTable: { ...baseTable, columns: [idColumn, orgIdColumn] },
             isRLSEnabled: true,
             isDuplicateRows: true,
-            foreignKeyRelations: [],
+            foreignKeyRelations: [activeOrgFk],
           }
         )
       ).rejects.toThrow()
@@ -579,7 +617,14 @@ describe('SidePanelEditor.utils telemetry', () => {
         `
         CREATE TABLE public.users_copy (LIKE public.users INCLUDING ALL);
         INSERT INTO public.users_copy OVERRIDING SYSTEM VALUE SELECT * FROM public.users;
-        SELECT setval(pg_get_serial_sequence('public.users_copy', 'id'), MAX(id)) FROM public.users_copy HAVING COUNT(*) > 0;
+        SELECT pg_catalog.setval(seqrelid,
+          CASE WHEN seqincrement < 0
+            THEN (SELECT MIN(id) FROM public.users_copy)
+            ELSE (SELECT MAX(id) FROM public.users_copy)
+          END)
+        FROM pg_catalog.pg_sequence
+        WHERE seqrelid = pg_catalog.pg_get_serial_sequence('public.users_copy', 'id')::regclass;
+        ALTER TABLE public.users_copy ADD FOREIGN KEY (org_id) REFERENCES public.organizations (id);
         ALTER TABLE public.users_copy ENABLE ROW LEVEL SECURITY;
       `
       )
@@ -722,7 +767,11 @@ describe('SidePanelEditor.utils telemetry', () => {
         const { queries } = await save([{ ...orgIdField, isPrimaryKey: true }, idField])
 
         expect(queries.some((query) => query.includes('DROP CONSTRAINT users_pkey'))).toBe(true)
-        expect(queries.some((query) => query.includes('ADD PRIMARY KEY (id, org_id)'))).toBe(true)
+        expect(
+          queries.some((query) =>
+            query.includes('ADD CONSTRAINT users_pkey PRIMARY KEY (id, org_id)')
+          )
+        ).toBe(true)
       })
     })
 
@@ -757,7 +806,7 @@ describe('SidePanelEditor.utils telemetry', () => {
         expectTransaction(
           queries,
           `
-          ALTER TABLE IF EXISTS public.users DROP CONSTRAINT IF EXISTS fk_users_org_id;
+          ${dropOrgFkSql}
           ALTER TABLE public.users RENAME COLUMN org_id TO organization_id;
           ALTER TABLE public.users ADD FOREIGN KEY (organization_id) REFERENCES public.organizations (id) ON DELETE CASCADE;
         `
@@ -785,7 +834,7 @@ describe('SidePanelEditor.utils telemetry', () => {
         expectTransaction(
           queries,
           `
-          ALTER TABLE IF EXISTS public.users DROP CONSTRAINT IF EXISTS fk_users_org_id;
+          ${dropOrgFkSql}
           ALTER TABLE public.users RENAME COLUMN org_id TO organization_id;
           ALTER TABLE public.users ADD FOREIGN KEY (organization_id) REFERENCES public.organizations (id) ON DELETE CASCADE;
         `

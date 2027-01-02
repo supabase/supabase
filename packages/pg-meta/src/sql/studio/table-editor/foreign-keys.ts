@@ -47,14 +47,31 @@ export const getRemoveForeignKeySQL = ({
   table,
   foreignKeys,
 }: {
-  table: { schema: string; name: string }
+  table: { id: number; schema: string; name: string }
   foreignKeys: Array<ForeignKey>
 }): SafeSqlFragment => {
-  const stmts = foreignKeys.map(
-    (relation) =>
-      safeSql`ALTER TABLE IF EXISTS ${ident(table.schema)}.${ident(table.name)} DROP CONSTRAINT IF EXISTS ${ident(relation.name)}`
-  )
-  return safeSql`${joinSqlFragments(stmts, ';\n')};`
+  if (!foreignKeys.length) return safeSql``
+  const relation = safeSql`${ident(table.schema)}.${ident(table.name)}`
+  // Take the lock required by DROP before checking identities. Another session
+  // may have renamed or replaced the table or constraint since the editor opened.
+  const statements = [safeSql`LOCK TABLE ONLY ${relation} IN ACCESS EXCLUSIVE MODE;`]
+  for (const key of foreignKeys) {
+    if (typeof key.id !== 'number' || !key.name) {
+      throw new Error('Missing foreign key metadata. Refresh the table and try again.')
+    }
+    const check = safeSql`BEGIN
+      IF NOT EXISTS (
+        SELECT 1 FROM pg_catalog.pg_constraint
+        WHERE conrelid = ${literal(table.id)} AND conrelid = ${literal(relation)}::regclass
+          AND oid = ${literal(key.id)} AND conname = ${literal(key.name)} AND contype = 'f'
+      ) THEN
+        RAISE EXCEPTION 'Table or foreign key changed. Refresh the table and try again.';
+      END IF;
+    END`
+    statements.push(safeSql`DO ${literal(check)};`)
+    statements.push(safeSql`ALTER TABLE ${relation} DROP CONSTRAINT ${ident(key.name)};`)
+  }
+  return joinSqlFragments(statements, '\n')
 }
 
 export const getForeignKeyConstraintsSql = ({ schema }: { schema: string }): SafeSqlFragment => {

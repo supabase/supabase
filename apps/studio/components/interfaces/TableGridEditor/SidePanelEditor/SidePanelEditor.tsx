@@ -808,14 +808,16 @@ export const SidePanelEditor = ({
           duplicateTable: tableToDuplicate,
           foreignKeyRelations,
         })
-        if (isRealtimeEnabled) await updateTableRealtime(table, isRealtimeEnabled)
+        const realtimeResult = isRealtimeEnabled
+          ? await updateTableRealtime(table, true)
+          : undefined
 
         const privilegesToSet = apiAccessToggleHandler.data?.schemaExposed
           ? apiAccessToggleHandler.data.privileges
           : undefined
-        if (privilegesToSet) {
-          await updateTableApiAccess(table, privilegesToSet)
-        }
+        const accessResult = privilegesToSet
+          ? await updateTableApiAccess(table, privilegesToSet)
+          : undefined
 
         await Promise.all([
           invalidateTableMetadata(queryClient, {
@@ -830,10 +832,17 @@ export const SidePanelEditor = ({
           }),
         ])
 
-        toast.success(
-          `Table ${tableToDuplicate.name} has been successfully duplicated into ${table.name}!`,
-          { id: toastId }
-        )
+        if (realtimeResult?.hasError || accessResult?.hasError) {
+          toast.warning(
+            `Created ${table.name}, but some settings could not be saved. Review the errors and retry those settings.`,
+            { id: toastId }
+          )
+        } else {
+          toast.success(
+            `Table ${tableToDuplicate.name} has been successfully duplicated into ${table.name}!`,
+            { id: toastId }
+          )
+        }
         onTableCreated(table)
       } else if (action === 'update' && targetTable) {
         toastId = toast.loading(`Updating table: ${targetTable.name}...`)
@@ -881,7 +890,14 @@ export const SidePanelEditor = ({
           const tabId = createTabId(ENTITY_TYPE.TABLE, { id: targetTable.id })
           tabsSnap.updateTab(tabId, { label: payload.name })
         }
-        toast.success(`Successfully updated ${table.name}!`, { id: toastId })
+        if (didFail) {
+          toast.warning(
+            `Some settings for ${table.name} could not be saved. Review the errors and retry those settings.`,
+            { id: toastId }
+          )
+        } else {
+          toast.success(`Successfully updated ${table.name}!`, { id: toastId })
+        }
       }
     } catch (error: any) {
       saveTableError = true
