@@ -600,3 +600,117 @@ test('editing an existing foreign table excludes catalog fields from its options
   expect(sql).not.toContain('id 171639')
   expect(sql).not.toContain("schema 'qa_bq'")
 })
+
+test('foreign table diffing: moving existing tables to a new schema creates the schema once before SET SCHEMA', () => {
+  const sql = getUpdateFDWSql({
+    wrapper: {
+      id: 42,
+      name: 'bigquery_fdw',
+      server_name: 'bigquery_server',
+      server_options: [],
+      tables: [
+        {
+          id: 1,
+          schema: 'public',
+          name: 'accounts',
+          columns: [{ name: 'id', type: 'text' }],
+          options: [],
+        },
+        {
+          id: 2,
+          schema: 'public',
+          name: 'customers',
+          columns: [{ name: 'id', type: 'text' }],
+          options: [],
+        },
+      ],
+    },
+    wrapperMeta: {
+      name: 'bigquery_fdw',
+      handlerName: 'big_query_fdw_handler',
+      validatorName: 'big_query_fdw_validator',
+      server: { options: [] },
+    },
+    formState: {
+      wrapper_name: 'bigquery_fdw',
+      server_name: 'bigquery_server',
+    },
+    tables: [
+      {
+        id: 1,
+        schema: 'custom',
+        schema_name: 'stripe_new',
+        table_name: 'accounts',
+        columns: [{ name: 'id', type: 'text' }],
+        is_new_schema: true,
+      },
+      {
+        id: 2,
+        schema: 'custom',
+        schema_name: 'stripe_new',
+        table_name: 'customers',
+        columns: [{ name: 'id', type: 'text' }],
+        is_new_schema: true,
+      },
+    ],
+  })
+
+  expect(sql.match(/create schema if not exists stripe_new;/g)).toHaveLength(1)
+  expect(sql).toContain('alter foreign table public.accounts set schema stripe_new;')
+  expect(sql).toContain('alter foreign table public.customers set schema stripe_new;')
+  expect(sql.indexOf('create schema if not exists stripe_new;')).toBeLessThan(
+    sql.indexOf('alter foreign table public.accounts set schema stripe_new;')
+  )
+})
+
+test('foreign table diffing: renaming an existing table runs before creating a new table with the old name', () => {
+  const sql = getUpdateFDWSql({
+    wrapper: {
+      id: 42,
+      name: 'bigquery_fdw',
+      server_name: 'bigquery_server',
+      server_options: [],
+      tables: [
+        {
+          id: 1,
+          schema: 'public',
+          name: 'orders',
+          columns: [{ name: 'id', type: 'text' }],
+          options: [],
+        },
+      ],
+    },
+    wrapperMeta: {
+      name: 'bigquery_fdw',
+      handlerName: 'big_query_fdw_handler',
+      validatorName: 'big_query_fdw_validator',
+      server: { options: [] },
+    },
+    formState: {
+      wrapper_name: 'bigquery_fdw',
+      server_name: 'bigquery_server',
+    },
+    tables: [
+      {
+        id: 1,
+        schema_name: 'public',
+        table_name: 'orders_legacy',
+        columns: [{ name: 'id', type: 'text' }],
+        is_new_schema: false,
+      },
+      {
+        schema_name: 'public',
+        table_name: 'orders',
+        columns: [{ name: 'id', type: 'text' }],
+        is_new_schema: false,
+        table: 'orders_v2',
+      },
+    ],
+  })
+
+  expect(sql).toContain('alter foreign table public.orders rename to orders_legacy;')
+  expect(sql).toContain('create foreign table public.orders')
+  expect(sql.indexOf('alter foreign table public.orders rename to orders_legacy;')).toBeLessThan(
+    sql.indexOf('create foreign table public.orders')
+  )
+})

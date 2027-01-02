@@ -679,10 +679,11 @@ export const getUpdateFDWSql = ({
         match !== null
     )
 
+  const newSchemas = [
+    ...new Set(tables.filter((table) => table.is_new_schema).map((table) => table.schema_name)),
+  ]
   const newSchemasSql = joinSqlFragments(
-    tablesToCreate
-      .filter((table) => table.is_new_schema)
-      .map((table) => safeSql`create schema if not exists ${ident(table.schema_name)};`),
+    newSchemas.map((schemaName) => safeSql`create schema if not exists ${ident(schemaName)};`),
     '\n'
   )
   const createTablesSql = joinSqlFragments(
@@ -712,8 +713,8 @@ export const getUpdateFDWSql = ({
     encryptedOptionsSql,
     newSchemasSql,
     dropTablesSql,
-    createTablesSql,
     renameTablesSql,
+    createTablesSql,
     alterTablesSql,
   ])
 
