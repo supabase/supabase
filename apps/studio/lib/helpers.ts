@@ -310,15 +310,36 @@ export const extractUrls = (text: string, options?: ExtractUrlsOptions): string[
 export const removeCommentsFromSql = (sql: string) => {
   let cleanedSql = ''
   let index = 0
+  let escapeString = false
+  let newline = false
+  const identifierChar = /[A-Za-z0-9_$\u0080-\uFFFF]/
+  const dollarTag = /\$(?:[A-Za-z_\u0080-\uFFFF][A-Za-z0-9_\u0080-\uFFFF]*)?\$/y
 
   while (index < sql.length) {
     const char = sql[index]
     const nextChar = sql[index + 1]
 
-    // Dollar-quoted strings ($$...$$, $tag$...$tag$) are literals too: their
-    // contents can hold apostrophes and comment markers without escaping.
-    if (char === '$') {
-      const tag = /^\$([A-Za-z_][A-Za-z0-9_]*)?\$/.exec(sql.slice(index))
+    if (char === '-' && nextChar === '-') {
+      index += 2
+      while (index < sql.length && sql[index] !== '\n' && sql[index] !== '\r') index++
+      continue
+    }
+
+    if (/\s/.test(char)) {
+      if (char === '\n' || char === '\r') newline = true
+      cleanedSql += char
+      index++
+      continue
+    }
+
+    // A newline can continue an E-string without another E prefix.
+    const continuedEscape: boolean = escapeString && newline
+    escapeString = false
+    newline = false
+
+    if (char === '$' && !identifierChar.test(sql[index - 1] ?? '')) {
+      dollarTag.lastIndex = index
+      const tag = dollarTag.exec(sql)
       if (tag) {
         const closing = sql.indexOf(tag[0], index + tag[0].length)
         if (closing !== -1) {
@@ -330,19 +351,17 @@ export const removeCommentsFromSql = (sql: string) => {
       }
     }
 
-    // Copy quoted strings and identifiers verbatim: a comment marker inside
-    // them is data, not a comment. Doubled quotes are Postgres escapes.
     if (char === "'" || char === '"') {
-      // Backslash escapes only apply inside E'...' strings.
-      const isEscapeString =
-        char === "'" &&
+      const escapePrefix =
         (sql[index - 1] === 'E' || sql[index - 1] === 'e') &&
-        !/[A-Za-z0-9_]/.test(sql[index - 2] ?? '')
+        sql[index - 2] !== '.' &&
+        !identifierChar.test(sql[index - 2] ?? '')
+      escapeString = char === "'" && (continuedEscape || escapePrefix)
       cleanedSql += char
       index++
       while (index < sql.length) {
         cleanedSql += sql[index]
-        if (isEscapeString && sql[index] === '\\' && index + 1 < sql.length) {
+        if (escapeString && sql[index] === '\\' && index + 1 < sql.length) {
           cleanedSql += sql[index + 1]
           index += 2
           continue
@@ -362,15 +381,8 @@ export const removeCommentsFromSql = (sql: string) => {
       continue
     }
 
-    // Remove single-line comments, keeping the newline that ends them.
-    if (char === '-' && nextChar === '-') {
-      index += 2
-      while (index < sql.length && sql[index] !== '\n' && sql[index] !== '\r') index++
-      continue
-    }
-
-    // Remove block comments, including nested ones.
     if (char === '/' && nextChar === '*') {
+      cleanedSql += ' '
       index += 2
       let depth = 1
       while (index < sql.length && depth > 0) {

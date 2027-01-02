@@ -510,7 +510,7 @@ SELECT * FROM users
       "select '--' \nfrom t"
     )
     expect(removeCommentsFromSql('select 1 /* outer /* inner */ still outer */ from t')).toEqual(
-      'select 1  from t'
+      'select 1   from t'
     )
   })
 
@@ -523,9 +523,34 @@ SELECT * FROM users
   })
 
   it('should end line comments at a carriage return', () => {
-    expect(removeCommentsFromSql('select 1 -- comment\rselect 2')).toEqual(
-      'select 1 \rselect 2'
+    expect(removeCommentsFromSql('select 1 -- comment\rselect 2')).toEqual('select 1 \rselect 2')
+  })
+
+  it('keeps tokens separated when a block comment is the only space', () => {
+    expect(removeCommentsFromSql('select/* note */1')).toBe('select 1')
+  })
+
+  it('distinguishes dollar signs in identifiers from dollar quotes', () => {
+    expect(removeCommentsFromSql('select 1 as a$b$; -- $b$\nselect 2')).toBe(
+      'select 1 as a$b$; \nselect 2'
     )
+  })
+
+  it('preserves non-ASCII dollar tags', () => {
+    expect(removeCommentsFromSql("select $é$it's -- text$é$ -- note")).toBe(
+      "select $é$it's -- text$é$ "
+    )
+  })
+
+  it('continues escape strings across newlines and line comments', () => {
+    expect(removeCommentsFromSql("select E'a' -- note\n'it\\'s' -- end")).toBe(
+      "select E'a' \n'it\\'s' "
+    )
+  })
+
+  it.each(['a$e', 'ée', 'schema.e'])('treats %s as a name, not an escape prefix', (name) => {
+    const literal = 'select ' + name + "'\\'"
+    expect(removeCommentsFromSql(literal + ' -- note')).toBe(literal + ' ')
   })
 })
 
