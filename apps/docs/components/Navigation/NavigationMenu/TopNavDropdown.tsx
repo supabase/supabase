@@ -5,7 +5,7 @@ import { logOut, useUser } from 'common/auth'
 import { useTheme } from 'next-themes'
 import Link from 'next/link'
 import { Fragment } from 'react'
-import { DropdownMenuItem, DropdownMenuSeparator } from 'ui'
+import { DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator } from 'ui'
 import {
   TopNavAccountItems,
   TopNavDropdown,
@@ -84,6 +84,17 @@ const DocsTopNavDropdown = () => {
         </Fragment>
       ))}
       <TopNavThemeGroup value={theme} onValueChange={setTheme} />
+      {process.env.NEXT_PUBLIC_DEV_AUTH_PAGE === 'true' ? (
+        <>
+          <DropdownMenuSeparator />
+          <DropdownMenuGroup>
+            <DropdownMenuLabel>Dev-only</DropdownMenuLabel>
+            <DropdownMenuItem asChild>
+              <Link href="/dev-secret-auth">Secret sign-in</Link>
+            </DropdownMenuItem>
+          </DropdownMenuGroup>
+        </>
+      ) : null}
       {user ? (
         <>
           <DropdownMenuSeparator />

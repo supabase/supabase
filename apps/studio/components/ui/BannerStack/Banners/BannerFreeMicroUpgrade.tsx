@@ -58,11 +58,7 @@ export const BannerFreeMicroUpgrade = () => {
               track('free_micro_upgrade_banner_cta_clicked')
             }}
           >
-            <Link
-              to="/project/$ref/settings/infrastructure"
-              params={{ ref: ref ?? '_' }}
-              search={{ upgrade: 'micro' }}
-            >
+            <Link to="/project/$ref/settings/infrastructure" params={{ ref: ref ?? '_' }}>
               Upgrade for free
             </Link>
           </Button>

@@ -61,6 +61,7 @@ export interface ComposedChartProps<D = Datum> extends CommonChartProps<D> {
   attributes: MultiAttribute[]
   thresholdZones?: ThresholdZone[]
   thresholdZoneAttribute?: string
+  optionalAttribute?: string
   yAxisKey: string
   xAxisKey: string
   displayDateInUtc?: boolean
@@ -115,6 +116,7 @@ export function ComposedChart({
   attributes,
   thresholdZones,
   thresholdZoneAttribute,
+  optionalAttribute,
   yAxisKey,
   xAxisKey,
   format,
@@ -346,10 +348,11 @@ export function ComposedChart({
     chartHighlight?.coordinates.left !== chartHighlight?.coordinates.right
 
   const firstChartPoint = { ...data[0] }
-  if (thresholdZoneAttribute && !(thresholdZoneAttribute in firstChartPoint)) {
-    const firstMetricPoint = data.find((point) => thresholdZoneAttribute in point)
-    if (firstMetricPoint)
-      firstChartPoint[thresholdZoneAttribute] = firstMetricPoint[thresholdZoneAttribute]
+  for (const attribute of [thresholdZoneAttribute, optionalAttribute]) {
+    if (attribute && !(attribute in firstChartPoint)) {
+      const firstMetricPoint = data.find((point) => attribute in point)
+      if (firstMetricPoint) firstChartPoint[attribute] = firstMetricPoint[attribute]
+    }
   }
 
   const chartData =

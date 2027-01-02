@@ -22,10 +22,70 @@ If you depend on any of these overrides, plan to migrate before they are removed
 
 ---
 
-## Unreleased
+## [0.8.7](https://github.com/supabase/supabase/releases/tag/self-hosted/v0.8.7) - 2026-12-21
+
+⚠️ **Note:** This update includes **important changes**. Please check the details below:
+- Includes **security fixes** for Storage, Auth, Realtime, Supavisor, PgBouncer and nginx - updating is **strongly recommended**
+- Edge Functions that use transformers.js or the `caches` global stop working with the new Edge Runtime. See the **Edge Runtime** section below
+- Storage turns row level security back on for its own tables if it was disabled. See the **Storage** section below
+- New installations no longer open new tables in `public` to the API roles by default. See the **Postgres** section below
+
+### Documentation
+- Updated the [restore from platform guide](https://supabase.com/docs/guides/self-hosting/restore-from-platform) with copying Storage objects after a database restore, the [Docker guide](https://supabase.com/docs/guides/self-hosting/docker) with enabling `docker-compose.override.yml`, and the [MCP guide](https://supabase.com/docs/guides/self-hosting/enable-mcp) with the tools available in self-hosted Studio - PRs [#55377](https://github.com/supabase/supabase/pull/55377), [#55356](https://github.com/supabase/supabase/pull/55356), [#55158](https://github.com/supabase/supabase/pull/55158), [#55353](https://github.com/supabase/supabase/pull/55353)
+- Fixed details across the self-hosting guides (HTTPS proxy, S3, SAML SSO, restore, superuser access) and the Auth rate limit windows in [CONFIG.md](./CONFIG.md) - [merged PRs](https://github.com/supabase/supabase/pulls?q=is%3Apr+is%3Amerged+label%3Aself-hosted+label%3Adocumentation+merged%3A2026-11-30T16%3A00%3A00Z..2026-12-21+%28author%3Asudhi76+OR+author%3Aanh-nguyenn%29) (via [@sudhi76](https://github.com/sudhi76), [@anh-nguyenn](https://github.com/anh-nguyenn))
+- Updated [CONFIG.md](./CONFIG.md) for the current image versions
+
+### Utils and tests
+- Changed: `generate-keys.sh`, `add-new-auth-keys.sh` and `rotate-new-api-keys.sh` fail when run without a terminal and without `--update-env`, instead of leaving `.env` unchanged - PR [#55214](https://github.com/supabase/supabase/pull/55214)
+- Changed: `run.sh start`, `stop` and `recreate` remove containers of services that are no longer in `COMPOSE_FILE`, so switching overrides no longer fails on a port conflict - PR [#55266](https://github.com/supabase/supabase/pull/55266) (via [@sudhi76](https://github.com/sudhi76))
+- Improved `update.sh` - PRs [#54189](https://github.com/supabase/supabase/pull/54189), [#54291](https://github.com/supabase/supabase/pull/54291), [#54745](https://github.com/supabase/supabase/pull/54745), [#54832](https://github.com/supabase/supabase/pull/54832) (via [@sudhi76](https://github.com/sudhi76), [@raunakpandey1](https://github.com/raunakpandey1), [@yyydddkkk](https://github.com/yyydddkkk), [@tahazarif10](https://github.com/tahazarif10))
+- Fixed `setup.sh` continuing after a failed copy or plugin download, and `reset.sh` leaving the volumes of enabled overrides - PRs [#55154](https://github.com/supabase/supabase/pull/55154), [#55151](https://github.com/supabase/supabase/pull/55151) (via [@anh-nguyenn](https://github.com/anh-nguyenn))
+
+### API gateway
+- Fixed Envoy replacing a user JWT sent with a lower-case `bearer` scheme with the API key, so the request ran as `anon` (requires `volumes/api/envoy/lds.template.yaml` update) - PR [#55309](https://github.com/supabase/supabase/pull/55309) (via [@asigdel29](https://github.com/asigdel29))
+- Updated [nginx-certbot](https://github.com/JonasAlfredsson/docker-nginx-certbot) to `6.2.0-nginx1.31.11` (requires `docker-compose.nginx.yml` update)
+  - ⚠️ Fixed **security** issues in nginx, including a crash in TLS 1.3 handling that is reachable with the bundled configuration (CVE-2026-141128) - [nginx advisories](https://nginx.org/en/security_advisories.html)
+
+### Studio
+- Updated to `2026.12.21-sha-0ceff90`
+  - Fixed a **security** issue in the bundled Node.js runtime (`JSON.parse`, CVE-2026-143945)
+
+### Auth
+- Updated to `v2.200.0` - [Changelog](https://github.com/supabase/auth/blob/master/CHANGELOG.md) | [Release](https://github.com/supabase/auth/releases/tag/v2.200.0)
+  - Fixed **security** issues in dependencies: Go 1.27.5, go-jose and the SAML XML libraries - [auth#3009](https://github.com/supabase/auth/pull/3009)
+  - Fixed a **security** issue in the OAuth 2.1 server; only affects setups that enabled it - [auth#3005](https://github.com/supabase/auth/pull/3005) | [GHSA-3vm6-7667-4q5h](https://github.com/supabase/auth/security/advisories/GHSA-3vm6-7667-4q5h)
+- Changed: phone sign-up and autoconfirm are off by default in `.env.example` (an existing `.env` keeps its values), and the commented-out nonce check example now uses `GOTRUE_EXTERNAL_GOOGLE_SKIP_NONCE_CHECK` (requires `docker-compose.yml` update) - PRs [#54612](https://github.com/supabase/supabase/pull/54612), [#54609](https://github.com/supabase/supabase/pull/54609) (via [@sudhi76](https://github.com/sudhi76))
+- Fixed Auth failing up to 10 requests after the database restarts or crashes (requires `docker-compose.yml` update) - PR [#55574](https://github.com/supabase/supabase/pull/55574) (via [@sudhi76](https://github.com/sudhi76))
+
+### Realtime
+- Updated to `v2.190.20` - [Release](https://github.com/supabase/realtime/releases/tag/v2.190.20)
+  - Fixed **security** issues in dependencies (Phoenix, Mint) and the Erlang/OTP runtime - [realtime#2755](https://github.com/supabase/realtime/pull/2755), [realtime#2733](https://github.com/supabase/realtime/pull/2733)
+
+### Storage
+- Updated to `v1.112.8` - [Release](https://github.com/supabase/storage/releases/tag/v1.112.8)
+  - Fixed a **security** issue in the bundled Node.js runtime (`JSON.parse`, CVE-2026-143945) - [storage#1851](https://github.com/supabase/storage/pull/1851)
+  - Fixed a **security** issue in signed URL verification; only affects setups where `JWT_JWKS` lists keys that another party controls - [GHSA-96wh-5j83-x95c](https://github.com/supabase/storage/security/advisories/GHSA-96wh-5j83-x95c)
+  - ⚠️ Changed: Storage turns row level security back on for its own tables if it was disabled. Requests as `anon` or `authenticated` then need policies - [storage#1837](https://github.com/supabase/storage/pull/1837)
+
+### Postgres Meta
+- Updated to `v1.1.1` - [Release](https://github.com/supabase/postgres-meta/releases/tag/v1.1.1)
+  - Fixed a **security** issue: SQL injection through the role name when granting or revoking table and column privileges; the endpoints need the service role key - [postgres-meta#1180](https://github.com/supabase/postgres-meta/pull/1180)
+
+### Edge Runtime
+- Updated to `v1.82.0` - [Release](https://github.com/supabase/edge-runtime/releases/tag/v1.82.0)
+  - ⚠️ Removed the built-in ONNX backend that transformers.js (`@huggingface/transformers`) used, and the `caches` global. Functions that use either now fail. `Supabase.ai.Session` is not affected - [edge-runtime#802](https://github.com/supabase/edge-runtime/pull/802)
+- ⚠️ Changed: the Functions router maps the runtime's new error types. A request that can't get a worker returns `503 WORKER_UNAVAILABLE`, and a worker stopped mid-request `503 WORKER_RECLAIMED`. If you customized `volumes/functions/main/index.ts`, reconcile your changes (requires `docker-compose.yml` and `volumes/functions/main/index.ts` update) - PR [#54788](https://github.com/supabase/supabase/pull/54788) (via [@luizfelmach](https://github.com/luizfelmach))
+- Added Prometheus metrics for Edge Functions at `/_internal/metrics` on the functions container, reachable only inside the Docker network, and `tests/test-functions-codes.sh` for the error codes (requires `volumes/functions/main/`, `volumes/api/envoy/lds.template.yaml` and `volumes/api/kong.yml` update) - PRs [#55131](https://github.com/supabase/supabase/pull/55131), [#54148](https://github.com/supabase/supabase/pull/54148) (via [@luizfelmach](https://github.com/luizfelmach))
 
 ### Postgres
-- ⚠️ Changed the database initialization to revoke the default privileges of `anon`, `authenticated` and `service_role` on new tables, sequences and functions in `public`, for new installations only (requires `docker-compose.yml` update) - [Changelog](https://github.com/orgs/supabase/discussions/45329)
+- ⚠️ Changed the database initialization to revoke the default privileges of `anon`, `authenticated` and `service_role` on new tables, sequences and functions in `public`, for new installations only. Realtime Postgres Changes on such a table also needs `select` granted to the subscribing role, including `service_role` (requires `docker-compose.yml` and `volumes/db/privileges.sql` update) - [Changelog](https://github.com/orgs/supabase/discussions/45329) | PR [#55358](https://github.com/supabase/supabase/pull/55358)
+- Removed an outdated copy of the `pg_net` grant function from the database initialization, with no change in behavior (requires `volumes/db/webhooks.sql` update) - PR [#55015](https://github.com/supabase/supabase/pull/55015)
+
+### Supavisor
+- Updated to `2.10.6` - [Release](https://github.com/supabase/supavisor/releases/tag/v2.10.6)
+  - Fixed **security** issues in the Erlang/OTP runtime (now 29.1.3) and dependencies (Cowboy, Cowlib); not reachable through the published pooler ports by default - [supavisor#1310](https://github.com/supabase/supavisor/pull/1310), [supavisor#1318](https://github.com/supabase/supavisor/pull/1318)
+- Updated PgBouncer to `v1.26.2-p0` (requires `docker-compose.pgbouncer.yml` update)
+  - ⚠️ Fixed **security** issues reachable through the published pooler port, including an unauthenticated crash and a client running SQL as another user in transaction mode (CVE-2026-145687, CVE-2026-145683, CVE-2026-145678) - [PgBouncer news](https://github.com/pgbouncer/pgbouncer/blob/master/NEWS.md)
 
 ---
 

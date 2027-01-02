@@ -18,6 +18,7 @@ type NavAccordionItem = {
   name?: string
   url?: string
   enabled?: boolean
+  isDeprecated?: boolean
   items?: NavAccordionItem[]
 }
 
@@ -142,7 +143,8 @@ const ContentAccordionLink = React.memo(function ContentAccordionLink(props: any
                           href={child.url}
                           aria-current={child.url === pathname ? 'page' : undefined}
                           className={[
-                            'relative block py-1.5 pl-3 -ml-3 -mr-0.5 pr-2.5 cursor-pointer text-sm',
+                            'relative flex items-center justify-between gap-2',
+                            'py-1.5 pl-3 -ml-3 -mr-0.5 pr-2.5 cursor-pointer text-sm',
                             'focus-inset rounded-r-md',
                             child.url === pathname
                               ? 'text-foreground'
@@ -156,6 +158,11 @@ const ContentAccordionLink = React.memo(function ContentAccordionLink(props: any
                             />
                           )}
                           {child.name}
+                          {child.isDeprecated && (
+                            <span className="pt-0.5 text-2xs font-normal text-warning dark:text-warning-600">
+                              Deprecated
+                            </span>
+                          )}
                         </Link>
                       </li>
                     )
@@ -177,7 +184,7 @@ const ContentAccordionLink = React.memo(function ContentAccordionLink(props: any
           url={props.subItem.url}
           isCurrent={activeItem}
           className={[
-            'flex items-center gap-2',
+            'flex items-center justify-between gap-2',
             'min-h-8 -ml-2.5 -mr-0.5 px-2.5 py-1.5',
             'cursor-pointer text-sm',
             'focus-inset rounded-md',
@@ -197,6 +204,11 @@ const ContentAccordionLink = React.memo(function ContentAccordionLink(props: any
             )}
             {props.subItem.name}
           </div>
+          {props.subItem.isDeprecated && (
+            <span className="pt-0.5 text-2xs font-normal text-warning dark:text-warning-600">
+              Deprecated
+            </span>
+          )}
         </LinkContainer>
       )}
     </li>

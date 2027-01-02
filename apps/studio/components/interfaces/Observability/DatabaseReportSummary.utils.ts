@@ -33,7 +33,8 @@ function percentage(used: number | undefined, total: number | undefined) {
 }
 
 export function getDatabaseReportSummary(
-  data: InfraMonitoringResponse | undefined
+  data: InfraMonitoringResponse | undefined,
+  includeUndoLogSize = false
 ): DatabaseReportSummaryMetrics {
   if (!data || !('series' in data)) {
     return { cpu: undefined, memory: undefined, disk: undefined, connections: undefined }
@@ -55,9 +56,20 @@ export function getDatabaseReportSummary(
   const system = getAverage('disk_fs_used_system')
   const wal = getAverage('disk_fs_used_wal')
   const database = getAverage('pg_database_size')
+  const diskSamples = data.data.filter(
+    ({ values }) => readNumber(values.disk_fs_used_system) !== undefined
+  )
+  const undoTotal = includeUndoLogSize
+    ? diskSamples.reduce(
+        (total, { values }) => total + (readNumber(values.orioledb_undo_size) ?? 0),
+        0
+      )
+    : 0
+  const hasUndoError = includeUndoLogSize && !!data.errors?.orioledb_undo_size
+  const undoUsed = hasUndoError ? undefined : undoTotal / (diskSamples.length || 1)
   const diskUsed =
-    system !== undefined && wal !== undefined && database !== undefined
-      ? system + wal + database
+    system !== undefined && wal !== undefined && database !== undefined && undoUsed !== undefined
+      ? system + wal + database + undoUsed
       : undefined
 
   const connections = getSamples('pg_stat_database_num_backends')

@@ -388,7 +388,10 @@ const SUPABASE_INTEGRATIONS: Array<IntegrationDefinition> = [
         layout: 'constrained',
       },
     ],
-    navigate: ({ pageId = 'overview' }) => {
+    navigate: ({ pageId = 'overview', childId }) => {
+      if (childId) {
+        return null
+      }
       switch (pageId) {
         case 'overview':
           return WebhooksOverviewTab

@@ -1,10 +1,19 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useEffect } from 'react'
+import { z } from 'zod'
 
 import { useDashboardHistory } from '@/hooks/misc/useDashboardHistory'
+import { searchBoolean, searchString } from '@/lib/search-params'
 import { useTabsStateSnapshot } from '@/state/tabs'
 
+const sqlEditorIndexSearchSchema = z.object({
+  content: searchString(),
+  source: searchString(),
+  skip: searchBoolean(),
+})
+
 export const Route = createFileRoute('/project/$ref/sql/')({
+  validateSearch: sqlEditorIndexSearchSchema,
   component: SQLEditorIndexPage,
 })
 
@@ -43,7 +52,7 @@ function SQLEditorIndexPage() {
         })
       }
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
   }, [isHistoryLoaded])
 
   return null

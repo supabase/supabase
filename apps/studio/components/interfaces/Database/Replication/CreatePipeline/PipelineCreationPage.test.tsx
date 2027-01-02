@@ -7,9 +7,10 @@ import { beforeEach, expect, it, vi } from 'vitest'
 
 import type { ReplicationClustersData } from '@/data/replication/clusters-query'
 import { replicationKeys } from '@/data/replication/keys'
+import { Route as PipelinesLayoutRoute } from '@/routes/project/$ref/database/pipelines'
 import { Route } from '@/routes/project/$ref/database/pipelines/new'
-import { CustomWrapper } from '@/tests/lib/custom-render'
 import { addAPIMock, type APIErrorBody } from '@/tests/lib/msw'
+import { createPipelineProjectFixture } from '@/tests/lib/pipeline-fixtures'
 import { renderRoute } from '@/tests/lib/route-render'
 
 const state = vi.hoisted(() => ({
@@ -105,6 +106,12 @@ const pipelinesList = {
   to: '/project/$ref/database/pipelines',
   params: { ref: 'default' },
 }
+const pipelinesParentSearch = {
+  '/project/$ref/database/pipelines': {
+    validateSearch: PipelinesLayoutRoute.options.validateSearch,
+  },
+}
+
 const renderPage = ({
   queryClient,
   clusterId,
@@ -112,16 +119,8 @@ const renderPage = ({
   renderRoute(Route, {
     routeId: '/project/$ref/database/pipelines/new',
     url: `/project/default/database/pipelines/new${clusterId ? `?cluster_id=${clusterId}` : ''}`,
-    renderOptions: {
-      wrapper: ({ children }) => (
-        <CustomWrapper
-          queryClient={queryClient}
-          nuqs={{ searchParams: clusterId ? { cluster_id: clusterId } : undefined }}
-        >
-          {children}
-        </CustomWrapper>
-      ),
-    },
+    queryClient,
+    parentSearch: pipelinesParentSearch,
   })
 
 const mockSources = (sources: components['schemas']['SourcesResponse_Output']['sources']) =>
@@ -155,6 +154,11 @@ const regions: ReplicationClustersData = {
 }
 
 beforeEach(() => {
+  addAPIMock({
+    method: 'get',
+    path: '/platform/projects/:ref',
+    response: createPipelineProjectFixture('us-east-1'),
+  })
   state.navigate.mockClear()
   addAPIMock({
     method: 'get',

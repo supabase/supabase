@@ -1,7 +1,6 @@
-import { createFileRoute, useNavigate } from '@tanstack/react-router'
+import { createFileRoute, stripSearchParams, useNavigate } from '@tanstack/react-router'
 import { useFlag } from 'common'
 import { ExternalLinkIcon, RefreshCwIcon, SearchIcon, XIcon } from 'lucide-react'
-import { parseAsString, parseAsStringLiteral, useQueryState } from 'nuqs'
 import { useMemo, useRef, type PropsWithChildren } from 'react'
 import { Button, Card, Table, TableBody, TableHead, TableHeader, TableRow } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
@@ -17,6 +16,7 @@ import {
 } from 'ui-patterns/PageHeader'
 import { PageSection, PageSectionContent } from 'ui-patterns/PageSection'
 import { GenericSkeletonLoader } from 'ui-patterns/ShimmeringLoader'
+import { z } from 'zod'
 
 import { DeployEdgeFunctionButton } from '@/components/interfaces/EdgeFunctions/DeployEdgeFunctionButton'
 import {
@@ -35,17 +35,36 @@ import { DocsButton } from '@/components/ui/DocsButton'
 import { ShortcutTooltip } from '@/components/ui/ShortcutTooltip'
 import { TableRowNoResults } from '@/components/ui/TableRowNoResults'
 import { useEdgeFunctionsQuery } from '@/data/edge-functions/edge-functions-query'
+import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
 import { useIsProjectActive } from '@/hooks/misc/useSelectedProject'
 import { DOCS_URL, IS_PLATFORM } from '@/lib/constants'
 import { onSearchInputEscape } from '@/lib/keyboard'
+import { searchEnum, searchString } from '@/lib/search-params'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 
+const FUNCTIONS_INDEX_SEARCH_DEFAULTS = {
+  search: '',
+  sort: 'name:asc' as EdgeFunctionsSort,
+}
+
+const functionsIndexSearchSchema = z.object({
+  search: searchString(FUNCTIONS_INDEX_SEARCH_DEFAULTS.search),
+  sort: searchEnum(EDGE_FUNCTIONS_SORT_VALUES, FUNCTIONS_INDEX_SEARCH_DEFAULTS.sort),
+  create: searchEnum(['cli']),
+})
+
 export const Route = createFileRoute('/project/$ref/functions/')({
+  validateSearch: functionsIndexSearchSchema,
+  search: {
+    middlewares: [stripSearchParams(FUNCTIONS_INDEX_SEARCH_DEFAULTS)],
+  },
   component: FunctionsIndexRoute,
   staticData: {
     functionsLayoutTitle: 'Edge Functions',
   },
 })
+
+const { useQueryStates } = createQueryHooks('/project/$ref/functions/')
 
 function FunctionsIndexRoute() {
   return (
@@ -62,12 +81,7 @@ function EdgeFunctionsPage() {
   const isProjectActive = useIsProjectActive()
 
   const searchInputRef = useRef<HTMLInputElement>(null)
-
-  const [search, setSearch] = useQueryState('search', parseAsString.withDefault(''))
-  const [sort, setSortQueryParam] = useQueryState(
-    'sort',
-    parseAsStringLiteral<EdgeFunctionsSort>(EDGE_FUNCTIONS_SORT_VALUES).withDefault('name:asc')
-  )
+  const [{ search, sort }, setFilters] = useQueryStates(['search', 'sort'])
 
   const {
     data: functions,
@@ -81,9 +95,9 @@ function EdgeFunctionsPage() {
 
   useFunctionsListShortcuts({
     searchInputRef,
-    setSearch,
+    setSearch: (value: string) => void setFilters({ search: value }),
     sort,
-    setSort: setSortQueryParam,
+    setSort: (value) => void setFilters({ sort: value }),
     canCreateNew: isProjectActive,
     onCreateNew: () => void navigate({ to: '/project/$ref/functions/new', params: { ref } }),
     onRefresh: () => {
@@ -153,8 +167,11 @@ function EdgeFunctionsPage() {
                               size="tiny"
                               className="w-32 md:w-64"
                               value={search}
-                              onChange={(event) => setSearch(event.target.value)}
-                              onKeyDown={onSearchInputEscape(search, setSearch)}
+                              onChange={(event) => void setFilters({ search: event.target.value })}
+                              onKeyDown={onSearchInputEscape(
+                                search,
+                                (value) => void setFilters({ search: value })
+                              )}
                               actions={[
                                 search && (
                                   <Button
@@ -163,7 +180,7 @@ function EdgeFunctionsPage() {
                                     size="tiny"
                                     variant="text"
                                     icon={<XIcon />}
-                                    onClick={() => setSearch('')}
+                                    onClick={() => void setFilters({ search: '' })}
                                     className="p-0 h-5 w-5"
                                   />
                                 ),
@@ -173,7 +190,10 @@ function EdgeFunctionsPage() {
                         </div>
                       </div>
                       <div className="flex items-center gap-2">
-                        <EdgeFunctionsSortDropdown value={sort} onChange={setSortQueryParam} />
+                        <EdgeFunctionsSortDropdown
+                          value={sort}
+                          onChange={(value) => void setFilters({ sort: value })}
+                        />
                       </div>
                       <ShortcutTooltip
                         shortcutId={SHORTCUT_IDS.FUNCTIONS_LIST_REFRESH}

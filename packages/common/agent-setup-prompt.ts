@@ -23,6 +23,8 @@ export const AGENT_SETUP_COMMANDS = {
   syncSchema: 'npx supabase db schema declarative sync -f <name> --apply',
   newMigration: 'npx supabase migration new <name>',
   push: 'npx supabase db push --yes --remote',
+  // a connection string reaches any Postgres database, with no linked project needed
+  pushToUrl: 'npx supabase db push --remote=<postgres-url>',
   configPush: 'npx supabase config push --yes',
   deployFunctions: 'npx supabase functions deploy --yes',
 } as const
@@ -69,7 +71,7 @@ export type AgentSetupPromptOptions = {
   project?: AgentSetupProject
   /** Feature ids the person picked. With none, the agent asks which features they need. */
   features?: readonly string[]
-  /** False for self-hosted Supabase, where there's no hosted project to link to */
+  /** False for a local CLI stack, which isn't a hosted project the CLI can link to */
   isPlatform?: boolean
   /** Base URL for the docs guides the agent reads as markdown */
   docsUrl?: string
@@ -129,10 +131,17 @@ export function buildConnectionStringLines({
   })
 }
 
+// A local stack publishes the database on a different host port than the one Studio reports
+const LOCAL_CONNECTION_STRING = `- Postgres connection string: not listed here. When my app needs one, ask me to copy the database URL from ${code(AGENT_SETUP_COMMANDS.status)} into my env file.`
+
 function buildProjectDetails({ project, isPlatform }: Context): string[] {
   if (!project) return []
   const { ref, apiUrl, publishableKey, jwksUrl, mcpUrl } = project
   const connectionStrings = buildConnectionStringLines({ ...project, isPlatform })
+  const hostedConnectionStrings =
+    connectionStrings.length > 0
+      ? ['- Postgres connection strings:', ...connectionStrings].join('\n')
+      : null
 
   const lines = [
     isPlatform && ref ? `- Project ref: ${code(ref)}` : null,
@@ -140,9 +149,7 @@ function buildProjectDetails({ project, isPlatform }: Context): string[] {
     publishableKey ? `- SUPABASE_PUBLISHABLE_KEY: ${code(publishableKey)}` : null,
     jwksUrl ? `- SUPABASE_JWKS_URL, for verifying user JWTs on a server: ${code(jwksUrl)}` : null,
     mcpUrl ? `- MCP server: ${code(mcpUrl)}` : null,
-    connectionStrings.length > 0
-      ? ['- Postgres connection strings:', ...connectionStrings].join('\n')
-      : null,
+    isPlatform ? hostedConnectionStrings : LOCAL_CONNECTION_STRING,
   ].filter(isPresent)
 
   if (lines.length === 0) return []
@@ -168,7 +175,7 @@ function buildSecretsNote({ project, isPlatform }: Context): string[] {
     '',
     isPlatform
       ? 'Never ask me to paste a secret into chat. If you need one, tell me where to find it and ask me to add it to my env file myself.'
-      : 'Never ask me to paste a secret into chat. If you need one, ask me to add it to my env file myself from my self-hosted configuration.',
+      : `Never ask me to paste a secret into chat. If you need one, ask me to copy it from ${code(AGENT_SETUP_COMMANDS.status)} into my env file myself.`,
   ]
 }
 
@@ -178,7 +185,8 @@ function buildQuestionsStep({ project, isPlatform }: Context): string {
   const hosted = project ? 'my project' : 'a hosted project'
   const where = isPlatform
     ? `Whether to try changes on my computer first or work directly on ${hosted}. Explain the difference simply and recommend one: directly is simpler if I'm new to this, and locally first suits me if I'm comfortable with code and have Docker.${project ? '' : ` If I need a hosted project, I can create one at ${CREATE_PROJECT_URL}.`}`
-    : "Whether to try changes on my computer first or work directly on my self-hosted project. Explain the difference simply and recommend one: directly is simpler if I'm new to this."
+    : // this project is the local stack, so the open question is where its changes go next
+      'Whether I also have a remote project, hosted or self-hosted, that these changes should reach later.'
 
   return [
     "Look at my workspace, then concisely ask me only what it doesn't already tell you:",
@@ -217,15 +225,20 @@ function buildSteps(context: Context): string[] {
 
   return [
     buildQuestionsStep(context),
-    `Install the Supabase CLI. In a Node.js project, run ${code(AGENT_SETUP_COMMANDS.installCli)}. Otherwise, follow ${guideUrl('/guides/local-development/cli/getting-started')} and drop ${code('npx')} from the commands here. Run ${code(AGENT_SETUP_COMMANDS.initialize)} if there's no supabase/ folder.`,
+    isPlatform
+      ? `Install the Supabase CLI. In a Node.js project, run ${code(AGENT_SETUP_COMMANDS.installCli)}. Otherwise, follow ${guideUrl('/guides/local-development/cli/getting-started')} and drop ${code('npx')} from the commands here. Run ${code(AGENT_SETUP_COMMANDS.initialize)} if there's no supabase/ folder.`
+      : // the stack came from one folder, and a second one started elsewhere would take the same ports
+        `Find the folder my stack was started from, which has a supabase/ folder with the config file. If that isn't this workspace, ask me where it is, and run Supabase CLI commands from there. Don't run ${code(AGENT_SETUP_COMMANDS.initialize)} or ${code(AGENT_SETUP_COMMANDS.start)} anywhere else, since a second stack would clash with this one. If the CLI isn't a dependency there, drop ${code('npx')} from the commands here.`,
     isPlatform
       ? `Install the Supabase plugin with ${code(`${AGENT_SETUP_COMMANDS.installPlugin} --yes`)}. ${restart} Warn me that the first MCP call opens a Supabase sign-in in my browser.`
       : `Install the agent skills with ${code(AGENT_SETUP_COMMANDS.installSkills)} and add the MCP server above to your MCP settings. ${restart}`,
     link,
-    `If we're working locally, run ${code(AGENT_SETUP_COMMANDS.start)} (help me install Docker if it's missing) and use the values from ${code(AGENT_SETUP_COMMANDS.status)}. Otherwise, use ${hostedValues}.`,
+    isPlatform
+      ? `If we're working locally, run ${code(AGENT_SETUP_COMMANDS.start)} (help me install Docker if it's missing) and use the values from ${code(AGENT_SETUP_COMMANDS.status)}. Otherwise, use ${hostedValues}.`
+      : `Use the project details above. The stack is already running, so don't start it again.`,
     `Connect my app. Follow the quickstart for its framework from ${guideUrl('/guides/getting-started')}. Add the values to my env file, such as .env.local, with the names my framework expects, and make sure git ignores it. Don't read the file, since it may hold secrets, and leave secret values empty for me to fill in.`,
     featureStep,
-    "Check the connection. If the database has no tables yet, create a `todos` table with a `title` column and one row, and enable Row Level Security with a policy that lets anyone read it. Read the row from my app, then ask whether to keep or drop the table. If it already has tables, read a few rows from one in my app instead, and don't change anything.",
+    "Check the connection. If the database has no tables yet, create a `todos` table with a `title` column and one row, enable Row Level Security with a policy that lets anyone read it, and grant `select` on it to the `anon` role. Read the row from my app, then ask whether to keep or drop the table. If it already has tables, read a few rows from one in my app instead, and don't change anything.",
     'Finish by telling me what you changed and how to run my app.',
   ].filter(isPresent)
 }
@@ -234,11 +247,15 @@ function buildChangesSection({ isPlatform }: Context): string[] {
   return [
     '',
     'As we build, keep every change in my codebase:',
-    `- Database: when working locally, edit the schema files in supabase/schemas and run ${code(AGENT_SETUP_COMMANDS.syncSchema)}.${isPlatform ? ` If my hosted project already has tables, bring them in first. ${code(AGENT_SETUP_COMMANDS.pull)} writes a baseline migration and records it in my project's migration history, so wait for my OK before you run it. Then run ${code(AGENT_SETUP_COMMANDS.generateSchema)} and ${code(AGENT_SETUP_COMMANDS.applyMigrations)}, so my schema files and local database both match my project.` : ''} When working directly, write migrations with ${code(AGENT_SETUP_COMMANDS.newMigration)}.`,
-    '- Settings such as auth providers, redirect URLs and storage buckets go in supabase/config.toml, and Edge Functions in supabase/functions.',
+    isPlatform
+      ? `- Database: when working locally, edit the schema files in supabase/schemas and run ${code(AGENT_SETUP_COMMANDS.syncSchema)}. If my hosted project already has tables, bring them in first. ${code(AGENT_SETUP_COMMANDS.pull)} writes a baseline migration and records it in my project's migration history, so wait for my OK before you run it. Then run ${code(AGENT_SETUP_COMMANDS.generateSchema)} and ${code(AGENT_SETUP_COMMANDS.applyMigrations)}, so my schema files and local database both match my project. When working directly, write migrations with ${code(AGENT_SETUP_COMMANDS.newMigration)}.`
+      : `- Database: edit the schema files in supabase/schemas in the folder my stack was started from, and run ${code(AGENT_SETUP_COMMANDS.syncSchema)} there.`,
+    // `supabase init` writes config.jsonc since CLI 3.4.0, and the CLI reads it in preference to a config.toml
+    '- Settings such as auth providers, redirect URLs and storage buckets go in the config file in supabase/ (config.jsonc, or config.toml in an older project), and Edge Functions in supabase/functions.',
     isPlatform
       ? `- Before anything reaches my hosted project, tell me in plain terms what will change and wait for my OK. Then run ${code(AGENT_SETUP_COMMANDS.push)} (preview with ${code('--dry-run')} first), ${code(AGENT_SETUP_COMMANDS.configPush)} and ${code(AGENT_SETUP_COMMANDS.deployFunctions)}.`
-      : '- Before anything reaches my self-hosted project, tell me in plain terms what will change, then ask me how I apply it.',
+      : // a database URL carries the password, so the person runs the push
+        `- Before anything reaches my remote project, tell me in plain terms what will change, then ask me how I apply it. I can push migrations to any Postgres database with ${code(AGENT_SETUP_COMMANDS.pushToUrl)} (add ${code('--dry-run')} to preview), or with ${code('--remote')} alone for a hosted project I've linked. For that hosted project, I can also push settings with ${code(AGENT_SETUP_COMMANDS.configPush)} and deploy Edge Functions with ${code(AGENT_SETUP_COMMANDS.deployFunctions)}. For a self-hosted project, tell me what to set or deploy there, since the CLI can't push settings or functions to it.`,
   ]
 }
 
@@ -268,12 +285,16 @@ export function buildAgentSetupPrompt({
   const mcpServer = project?.mcpUrl
     ? 'the MCP server below'
     : `the Supabase MCP server (${code(HOSTED_MCP_URL)})`
+  // Studio only passes isPlatform: false from inside a local CLI stack
+  const local = isPlatform
+    ? ''
+    : " It's a local development stack that I started with the Supabase CLI, and it's already running on this computer."
   const intro = project
     ? `Help me connect my app to my Supabase project${project.name ? ` "${project.name}"` : ''}.`
     : 'Help me set up Supabase in my app.'
 
   return [
-    `${intro} Before you create anything or change my files, tell me your plan and wait for my go-ahead. If you can't run terminal commands, add ${mcpServer} as a connector instead and build through it.`,
+    `${intro}${local} Before you create anything or change my files, tell me your plan and wait for my go-ahead. If you can't run terminal commands, add ${mcpServer} as a connector instead and build through it.`,
     ...buildProjectDetails(context),
     ...buildSecretsNote(context),
     '',

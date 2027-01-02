@@ -1,14 +1,13 @@
-import { cn } from '@graphiql/react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link, linkOptions, useNavigate } from '@tanstack/react-router'
-import { useFeatureFlags, useParams } from 'common'
-import { MoreVerticalIcon, PlusIcon, SearchIcon, WorkflowIcon, XIcon } from 'lucide-react'
-import { parseAsInteger, parseAsStringEnum, useQueryState } from 'nuqs'
-import { useRef, useState } from 'react'
+import { getRouteApi, Link, linkOptions, useNavigate } from '@tanstack/react-router'
+import { useFeatureFlags } from 'common'
+import { MoreVerticalIcon, PlusIcon, SearchIcon, WorkflowIcon } from 'lucide-react'
+import { useCallback, useRef, useState } from 'react'
 import {
   Button,
   Card,
   CardContent,
+  cn,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
@@ -51,7 +50,10 @@ import { TableRowNoResults } from '@/components/ui/TableRowNoResults'
 import { replicationClustersQueryOptions } from '@/data/replication/clusters-query'
 import { replicationKeys } from '@/data/replication/keys'
 import { checkLocalPipelinesNotSetUp } from '@/data/replication/utils'
+import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
+import { useUrlSearchInput } from '@/hooks/misc/useUrlSearchInput'
 import { IS_PLATFORM } from '@/lib/constants'
 import { getErrorMessage } from '@/lib/get-error-message'
 import { onSearchInputEscape } from '@/lib/keyboard'
@@ -61,11 +63,14 @@ import { useShortcut } from '@/state/shortcuts/useShortcut'
 type DestinationSortColumn = 'name' | 'status'
 type DestinationSort = `${DestinationSortColumn}:${'asc' | 'desc'}`
 
+const pipelinesIndexRoute = getRouteApi('/project/$ref/database/pipelines/')
+const { useQueryState, useSetQueryState } = createQueryHooks(pipelinesIndexRoute.id)
+
 export const Destinations = () => {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
-  const { ref: projectRef } = useParams()
-  const { data: organization } = useSelectedOrganizationQuery()
+  const projectRef = useProjectRef()
+  const setDestinationType = useSetQueryState('destinationType', { history: 'push' })
   const { isEnabled: isWizardEnabled, isLoading: isPreviewLoading } = usePipelineCreationPreview()
 
   const bigQuery = useIsPipelinesBigQueryEnabled()
@@ -76,8 +81,16 @@ export const Destinations = () => {
 
   const { hasLoaded: hasFlagsLoaded } = useFeatureFlags()
   const isCreationGateLoading = isPreviewLoading || (IS_PLATFORM && !hasFlagsLoaded)
+  const { data: organization } = useSelectedOrganizationQuery()
 
   useRedirectLegacyReadReplicaDestination()
+
+  const [filterString = '', setSearch] = useQueryState('search')
+  const setFilterString = useCallback(
+    (value: string) => void setSearch(value || undefined),
+    [setSearch]
+  )
+  const [searchInput, setSearchInput] = useUrlSearchInput(filterString, setFilterString)
 
   useShortcut(
     SHORTCUT_IDS.LIST_PAGE_FOCUS_SEARCH,
@@ -90,25 +103,12 @@ export const Destinations = () => {
   useShortcut(SHORTCUT_IDS.LIST_PAGE_RESET_FILTERS, () => setFilterString(''))
 
   const searchInputRef = useRef<HTMLInputElement>(null)
-  const [filterString, setFilterString] = useState<string>('')
   const [showEnablePipelinesDialog, setShowEnablePipelinesDialog] = useState(false)
   const pendingCreationTypeRef = useRef<DestinationType | null>(null)
   const [showDisablePipelinesDialog, setShowDisablePipelinesDialog] = useState(false)
 
-  const [edit] = useQueryState('edit', parseAsInteger)
+  const edit = pipelinesIndexRoute.useSearch({ select: (search) => search.edit ?? null })
   const editClusterId = useUrlReplicationClusterId()
-  const [, setDestinationType] = useQueryState(
-    'destinationType',
-    parseAsStringEnum<DestinationType>([
-      'BigQuery',
-      'DuckLake',
-      'Snowflake',
-      'ClickHouse',
-    ]).withOptions({
-      history: 'push',
-      clearOnDefault: true,
-    })
-  )
 
   const { clusters } = useReplicationClusters()
   const {
@@ -244,14 +244,14 @@ export const Destinations = () => {
     isWizardEnabled && hasWizardDestination && !!projectRef && !replicationNotEnabled && canCreate
   const wizardLink = linkOptions({
     to: '/project/$ref/database/pipelines/new',
-    params: { ref: projectRef ?? '_' },
+    params: { ref: projectRef },
   })
 
   const openCreation = (type: DestinationType) => {
-    if (isWizardEnabled && hasWizardDestination && projectRef) {
+    if (isWizardEnabled && hasWizardDestination) {
       void navigate(wizardLink)
     } else {
-      setDestinationType(type)
+      void setDestinationType(type)
     }
   }
 
@@ -290,21 +290,11 @@ export const Destinations = () => {
             placeholder="Search pipelines"
             size="tiny"
             icon={<SearchIcon />}
-            value={filterString}
-            className="w-full lg:w-52"
-            onChange={(e) => setFilterString(e.target.value)}
-            onKeyDown={onSearchInputEscape(filterString, setFilterString)}
-            actions={
-              filterString.length > 0 && (
-                <Button
-                  aria-label="Clear search"
-                  variant="text"
-                  icon={<XIcon />}
-                  className="p-0 h-5 w-5"
-                  onClick={() => setFilterString('')}
-                />
-              )
-            }
+            value={searchInput}
+            containerClassName="w-full lg:w-52"
+            onChange={(e) => setSearchInput(e.target.value)}
+            onKeyDown={onSearchInputEscape(searchInput, setSearchInput)}
+            onClear={() => setSearchInput('')}
           />
         </div>
         <div className="flex items-center gap-x-2">
@@ -480,13 +470,14 @@ export const Destinations = () => {
                     </TableCell>
                   </TableRow>
 
-                  {sortedDestinations.map(({ cluster, destination }) => (
+                  {sortedDestinations.map(({ cluster, destination, lifecycleState }) => (
                     <DestinationRow
                       key={`${cluster.clusterId ?? 'default'}:${destination.id}`}
                       destinationId={destination.id}
                       clusterId={cluster.clusterId}
                       pipelineRegion={cluster.regionName}
                       pipelineRegionCode={cluster.regionCode}
+                      lifecycleState={lifecycleState}
                     />
                   ))}
 

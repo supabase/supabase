@@ -112,7 +112,7 @@ export const useProtectedSchemas = ({
   excludeSchemas = [],
 }: { excludeSchemas?: string[] } = {}) => {
   // Stabilize the excludeSchemas array to prevent unnecessary re-computations
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+  // oxlint-disable-next-line react/exhaustive-deps
   const stableExcludeSchemas = useMemo(() => excludeSchemas, [JSON.stringify(excludeSchemas)])
 
   const result = useFdwSchemasQuery()

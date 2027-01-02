@@ -47,7 +47,7 @@ function OrgSecuritySettingsPage() {
           </PageHeaderSummary>
         </PageHeaderMeta>
       </PageHeader>
-      <SecuritySettings />
+      <SecuritySettings key={slug} />
     </>
   )
 }

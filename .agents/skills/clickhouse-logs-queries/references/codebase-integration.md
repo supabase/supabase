@@ -12,7 +12,7 @@ All analytics log SQL must be a `SafeLogSqlFragment` built with
 `executeAnalyticsSql` (`apps/studio/data/logs/execute-analytics-sql.ts`). See
 [safe-sql-execution](../../safe-sql-execution/SKILL.md) (Analytics SQL section)
 for the complete helper reference (`safeSql`, `analyticsLiteral`, `quotedIdent`,
-`keyword`, `joinSqlFragments`), ESLint checks, and `acceptUntrustedLogsSql`
+`keyword`, `joinSqlFragments`), Oxlint checks, and `acceptUntrustedLogsSql`
 security rules.
 
 ## Pick the endpoint and builder by flag

@@ -326,9 +326,7 @@ const examples = z
       description: z
         .string()
         .optional()
-        .describe(
-          markdown('What the example demonstrates, shown between its heading and its code.')
-        ),
+        .describe(markdown('What the example demonstrates, shown below its code.')),
       lang: z
         .string()
         .default('plaintext')
@@ -648,6 +646,12 @@ export const libraryIndexFrontmatterSchema = z
           '`deprecated`: a deprecated definition, member or parameter. ' +
           '`beta` and `experimental`: the stability of a definition. ' +
           '`static`, `inherited`, `abstract`, `async`, `readonly` and `extension`: what kind of member or method it is.'
+      ),
+    type_links: z
+      .record(z.string(), z.object({ href: z.string().url(), summary: z.string() }))
+      .optional()
+      .describe(
+        'Types that come from outside the library, keyed by the type name as written in the definitions, e.g. `Request: { href: https://developer.mozilla.org/en-US/docs/Web/API/Request, summary: An HTTP request from the Fetch API. }`. The type name opens a card with the summary and the link. A definition with the same name shows its own summary and page instead.'
       ),
   })
   .describe(

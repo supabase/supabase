@@ -30,7 +30,8 @@ import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 
 interface RouteContext {
   ref?: string
-  isProjectActive: boolean
+  /** Only true once project detail has resolved to a status other than ACTIVE_HEALTHY */
+  isProjectInactive: boolean
   isProjectBuilding: boolean
   buildingUrl: string
 }
@@ -71,7 +72,8 @@ function getIssuesIcon({
 function getRouteContext(ref?: string, project?: Project): RouteContext {
   return {
     ref,
-    isProjectActive: project?.status === PROJECT_STATUS.ACTIVE_HEALTHY,
+    // A project that is still loading is not known to be inactive, so its links stay usable
+    isProjectInactive: project !== undefined && project.status !== PROJECT_STATUS.ACTIVE_HEALTHY,
     isProjectBuilding: project?.status === PROJECT_STATUS.COMING_UP,
     buildingUrl: `/project/${ref}`,
   }
@@ -81,14 +83,14 @@ export const useGenerateToolRoutes = (): Route[] => {
   const { ref } = useParams()
   const { data: project } = useSelectedProjectQuery()
 
-  const { isProjectActive, isProjectBuilding, buildingUrl } = getRouteContext(ref, project)
+  const { isProjectInactive, isProjectBuilding, buildingUrl } = getRouteContext(ref, project)
   const isExplorerEnabled = useIsExplorerEnabled()
 
   return [
     {
       key: 'editor',
       label: 'Table Editor',
-      disabled: !isProjectActive,
+      disabled: isProjectInactive,
       icon: <TableEditor size={ICON_SIZE} strokeWidth={ICON_STROKE_WIDTH} />,
       link: ref && (isProjectBuilding ? buildingUrl : `/project/${ref}/editor`),
       linkElement: <EditorIndexPageLink projectRef={ref} />,
@@ -99,7 +101,7 @@ export const useGenerateToolRoutes = (): Route[] => {
           {
             key: 'explorer',
             label: 'Explorer',
-            disabled: !isProjectActive,
+            disabled: isProjectInactive,
             icon: <SqlEditor size={ICON_SIZE} strokeWidth={ICON_STROKE_WIDTH} />,
             link: ref && (isProjectBuilding ? buildingUrl : `/project/${ref}/explorer`),
             shortcutId: SHORTCUT_IDS.NAV_SQL_EDITOR,
@@ -109,7 +111,7 @@ export const useGenerateToolRoutes = (): Route[] => {
           {
             key: 'sql',
             label: 'SQL Editor',
-            disabled: !isProjectActive,
+            disabled: isProjectInactive,
             icon: <SqlEditor size={ICON_SIZE} strokeWidth={ICON_STROKE_WIDTH} />,
             link: ref && (isProjectBuilding ? buildingUrl : `/project/${ref}/sql`),
             shortcutId: SHORTCUT_IDS.NAV_SQL_EDITOR,
@@ -123,7 +125,7 @@ export const generateProductRoutes = (
   project?: Project,
   features?: ProductFeatures
 ): Route[] => {
-  const { isProjectActive, isProjectBuilding, buildingUrl } = getRouteContext(ref, project)
+  const { isProjectInactive, isProjectBuilding, buildingUrl } = getRouteContext(ref, project)
 
   const authEnabled = features?.auth ?? true
   const edgeFunctionsEnabled = features?.edgeFunctions ?? true
@@ -136,15 +138,15 @@ export const generateProductRoutes = (
     {
       key: 'database',
       label: 'Database',
-      disabled: !isProjectActive,
+      disabled: isProjectInactive,
       icon: <Database size={ICON_SIZE} strokeWidth={ICON_STROKE_WIDTH} />,
       link:
         ref &&
         (isProjectBuilding
           ? buildingUrl
-          : isProjectActive
-            ? `/project/${ref}/database/schemas`
-            : `/project/${ref}/database/backups/scheduled`),
+          : isProjectInactive
+            ? `/project/${ref}/database/backups/scheduled`
+            : `/project/${ref}/database/schemas`),
       shortcutId: SHORTCUT_IDS.NAV_DATABASE,
     },
     ...(authEnabled
@@ -152,7 +154,7 @@ export const generateProductRoutes = (
           {
             key: 'auth',
             label: 'Authentication',
-            disabled: !isProjectActive,
+            disabled: isProjectInactive,
             icon: <Auth size={ICON_SIZE} strokeWidth={ICON_STROKE_WIDTH} />,
             link:
               ref &&
@@ -170,7 +172,7 @@ export const generateProductRoutes = (
           {
             key: 'storage',
             label: 'Storage',
-            disabled: !isProjectActive,
+            disabled: isProjectInactive,
             icon: <Storage size={ICON_SIZE} strokeWidth={ICON_STROKE_WIDTH} />,
             link: ref && (isProjectBuilding ? buildingUrl : `/project/${ref}/storage/files`),
             shortcutId: SHORTCUT_IDS.NAV_STORAGE,
@@ -194,7 +196,7 @@ export const generateProductRoutes = (
           {
             key: 'compute',
             label: PRODUCT_NAME,
-            disabled: !isProjectActive,
+            disabled: isProjectInactive,
             icon: <Compute size={ICON_SIZE} strokeWidth={ICON_STROKE_WIDTH} />,
             link: ref && (isProjectBuilding ? buildingUrl : `/project/${ref}/compute`),
             isNew: true,
@@ -207,7 +209,7 @@ export const generateProductRoutes = (
           {
             key: 'realtime',
             label: 'Realtime',
-            disabled: !isProjectActive,
+            disabled: isProjectInactive,
             icon: <Realtime size={ICON_SIZE} strokeWidth={ICON_STROKE_WIDTH} />,
             link: ref && (isProjectBuilding ? buildingUrl : `/project/${ref}/realtime/inspector`),
             shortcutId: SHORTCUT_IDS.NAV_REALTIME,
@@ -222,7 +224,7 @@ export const generateOtherRoutes = (
   project?: Project,
   features?: OtherFeatures
 ): Route[] => {
-  const { isProjectActive, isProjectBuilding, buildingUrl } = getRouteContext(ref, project)
+  const { isProjectInactive, isProjectBuilding, buildingUrl } = getRouteContext(ref, project)
 
   const isIssuesInboxEnabled = features?.issuesInbox ?? false
   const hasIssues = features?.hasIssues ?? false
@@ -238,7 +240,7 @@ export const generateOtherRoutes = (
     {
       key: isIssuesInboxEnabled ? 'issues' : 'advisors',
       label: isIssuesInboxEnabled ? 'Issues' : 'Advisors',
-      disabled: !isProjectActive,
+      disabled: isProjectInactive,
       icon: getIssuesIcon({ isIssuesInboxEnabled, hasIssues }),
       link: ref && (isProjectBuilding ? buildingUrl : advisorDestination),
       shortcutId: SHORTCUT_IDS.NAV_ADVISORS,
@@ -248,7 +250,7 @@ export const generateOtherRoutes = (
           {
             key: 'observability',
             label: 'Observability',
-            disabled: !isProjectActive,
+            disabled: isProjectInactive,
             icon: <TelescopeIcon size={ICON_SIZE} strokeWidth={ICON_STROKE_WIDTH} />,
             link:
               ref &&
@@ -278,7 +280,7 @@ export const generateOtherRoutes = (
     {
       key: 'integrations',
       label: 'Integrations',
-      disabled: !isProjectActive,
+      disabled: isProjectInactive,
       icon: <BlocksIcon size={ICON_SIZE} strokeWidth={ICON_STROKE_WIDTH} />,
       link: ref && (isProjectBuilding ? buildingUrl : `/project/${ref}/integrations`),
       shortcutId: SHORTCUT_IDS.NAV_INTEGRATIONS,

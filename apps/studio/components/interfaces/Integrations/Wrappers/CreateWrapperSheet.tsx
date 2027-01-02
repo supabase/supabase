@@ -15,6 +15,7 @@ import {
   Separator,
   SheetFooter,
   SheetHeader,
+  SheetSection,
   SheetTitle,
   WarningIcon,
 } from 'ui'
@@ -32,11 +33,6 @@ import {
 } from './Wrappers.utils'
 import { RequiredExtensionsSection } from '@/components/interfaces/Integrations/Integration/RequiredExtensionsSection'
 import { useInstallRequiredExtensions } from '@/components/interfaces/Integrations/Integration/useInstallRequiredExtensions'
-import {
-  FormSection,
-  FormSectionContent,
-  FormSectionLabel,
-} from '@/components/ui/Forms/FormSection'
 import { useDatabaseExtensionsQuery } from '@/data/database-extensions/database-extensions-query'
 import { useSchemaCreateMutation } from '@/data/database/schema-create-mutation'
 import { invalidateSchemasQuery, useSchemasQuery } from '@/data/database/schemas-query'
@@ -201,237 +197,220 @@ export const CreateWrapperSheet = ({
   }, [onDirty, isDirty])
 
   return (
-    <>
-      <div className="h-full" tabIndex={-1}>
-        <Form {...form}>
-          <form
-            id={FORM_ID}
-            onSubmit={form.handleSubmit(onSubmit)}
-            className="flex flex-col h-full"
-          >
-            <SheetHeader>
-              <SheetTitle>Create a {wrapperMeta.label} wrapper connection</SheetTitle>
-            </SheetHeader>
+    <div className="h-full" tabIndex={-1}>
+      <Form {...form}>
+        <form id={FORM_ID} onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col h-full">
+          <SheetHeader>
+            <SheetTitle>Create a {wrapperMeta.label} wrapper connection</SheetTitle>
+          </SheetHeader>
 
-            <div className="grow overflow-y-auto">
-              <div className="px-5 py-5 flex flex-col gap-y-4 border-b">
-                {needsExtensions && (
-                  <Admonition
-                    type="warning"
-                    title="Required extensions will be installed"
-                    description="Proceeding will also install the extensions required by this wrapper."
-                  />
-                )}
-                <RequiredExtensionsSection hideSeparator />
-              </div>
-
-              <FormSection
-                className="p-5!"
-                header={<FormSectionLabel>Server configuration</FormSectionLabel>}
-              >
-                <FormSectionContent className="flex flex-col space-y-2" loading={false}>
-                  <FormField
-                    control={form.control}
-                    name="server_name"
-                    render={({ field }) => (
-                      <FormItemLayout layout="horizontal" label="Server Name">
-                        <FormControl>
-                          <Input {...field} />
-                        </FormControl>
-                      </FormItemLayout>
-                    )}
-                  />
-                </FormSectionContent>
-              </FormSection>
-
-              <Separator />
-
-              <FormSection
-                className="p-5!"
-                header={<FormSectionLabel>{wrapperMeta.label} configuration</FormSectionLabel>}
-              >
-                <FormSectionContent className="flex flex-col space-y-2 gap-y-4" loading={false}>
-                  {wrapperMeta.server.options
-                    .filter((option) => !option.hidden)
-                    .map((option) => (
-                      <InputField
-                        key={option.name}
-                        option={option}
-                        control={form.control}
-                        placeholder={option.defaultValue}
-                      />
-                    ))}
-                </FormSectionContent>
-              </FormSection>
-
-              <Separator />
-
-              <FormSection
-                className="p-5!"
-                header={<FormSectionLabel>Data target</FormSectionLabel>}
-              >
-                <FormSectionContent className="flex flex-col space-y-2" loading={false}>
-                  <FormField
-                    control={form.control}
-                    name="mode"
-                    render={({ field }) => (
-                      <FormItemLayout label="Import as" layout="horizontal">
-                        <FormControl>
-                          <RadioGroupStacked
-                            value={field.value as string}
-                            onValueChange={field.onChange}
-                          >
-                            <RadioGroupStackedItem
-                              key="tables"
-                              value="tables"
-                              disabled={wrapperMeta.tables.length === 0}
-                              label="Tables"
-                              showIndicator={false}
-                            >
-                              <div className="flex  gap-x-5">
-                                <div className="flex flex-col">
-                                  <p className="text-foreground-light text-left">
-                                    Create foreign tables to query data from {wrapperMeta.label}.
-                                  </p>
-                                </div>
-                              </div>
-                              {wrapperMeta.tables.length === 0 ? (
-                                <div className="w-full flex gap-x-2 py-2 items-center">
-                                  <WarningIcon />
-                                  <span className="text-xs">
-                                    This wrapper doesn't support using foreign tables.
-                                  </span>
-                                </div>
-                              ) : null}
-                            </RadioGroupStackedItem>
-                            <RadioGroupStackedItem
-                              key="schema"
-                              value="schema"
-                              disabled={
-                                !wrapperMeta.canTargetSchema || !hasRequiredVersionForeignSchema
-                              }
-                              label="Schema"
-                              showIndicator={false}
-                            >
-                              <div className="flex  gap-x-5">
-                                <div className="flex flex-col">
-                                  <p className="text-foreground-light text-left">
-                                    Create all foreign tables from {wrapperMeta.label} in a
-                                    specified schema.
-                                  </p>
-                                </div>
-                              </div>
-                              {wrapperMeta.canTargetSchema ? (
-                                hasRequiredVersionForeignSchema ? null : (
-                                  <div className="w-full flex gap-x-2 py-2 items-center">
-                                    <WarningIcon />
-                                    <span className="text-xs text-left">
-                                      This feature requires the{' '}
-                                      <span className="text-primary">wrappers</span> extension to be
-                                      of minimum version of 0.5.0.
-                                    </span>
-                                  </div>
-                                )
-                              ) : (
-                                <div className="w-full flex gap-x-2 py-2 items-center">
-                                  <WarningIcon />
-                                  <span className="text-xs">
-                                    This wrapper doesn't support using a foreign schema.
-                                  </span>
-                                </div>
-                              )}
-                            </RadioGroupStackedItem>
-                          </RadioGroupStacked>
-                        </FormControl>
-                      </FormItemLayout>
-                    )}
-                  />
-                </FormSectionContent>
-              </FormSection>
-
-              <Separator />
-
-              {mode === 'tables' && (
-                <FormSection className="p-5!">
-                  <FormSectionContent loading={false}>
-                    <ForeignTablesSelector
-                      // getWrapperCreationFormSchema's option fields are dynamic (index
-                      // signature), which defeats RHF's field-array type inference.
-                      tables={tablesField as unknown as FormattedWrapperTable[]}
-                      wrapperTables={wrapperMeta.tables}
-                      errorMessage={errors.tables?.message?.toString()}
-                      onAppend={appendTable}
-                      onUpdate={updateTable}
-                      onRemove={removeTable}
-                    />
-                  </FormSectionContent>
-                </FormSection>
+          <div className="grow overflow-y-auto">
+            <div className="px-5 py-5 flex flex-col gap-y-4 border-b">
+              {needsExtensions && (
+                <Admonition
+                  type="warning"
+                  title="Required extensions will be installed"
+                  description="Proceeding will also install the extensions required by this wrapper."
+                />
               )}
-
-              {mode === 'schema' && (
-                <FormSection className="p-5!">
-                  <FormSectionContent className="flex flex-col space-y-2" loading={false}>
-                    <FormItemLayout
-                      isReactForm={false}
-                      layout="horizontal"
-                      label="Foreign schema"
-                      labelOptional="You can query your data from the foreign tables in the specified schema after the wrapper is created."
-                      className={cn('[&>div>span]:text-balance')}
-                    >
-                      {wrapperMeta.sourceSchemaOption &&
-                        !wrapperMeta.sourceSchemaOption?.readOnly && (
-                          // Hide the field if the source schema is read-only
-                          <InputField
-                            key="source_schema"
-                            option={wrapperMeta.sourceSchemaOption}
-                            control={form.control}
-                          />
-                        )}
-                      <div className="flex flex-col gap-2">
-                        <InputField
-                          key="target_schema"
-                          layout="vertical"
-                          option={{
-                            name: 'target_schema',
-                            label: 'Specify a new schema to create all wrapper tables in',
-                            description:
-                              'A new schema will be created. For security purposes, the wrapper tables from the foreign schema cannot be created within an existing schema.',
-                            required: true,
-                            encrypted: false,
-                            secureEntry: false,
-                          }}
-                          control={form.control}
-                        />
-                      </div>
-                    </FormItemLayout>
-                  </FormSectionContent>
-                </FormSection>
-              )}
+              <RequiredExtensionsSection hideSeparator />
             </div>
 
-            <SheetFooter>
-              <Button
-                size="tiny"
-                type="button"
-                onClick={onCloseWithConfirmation}
-                disabled={isSubmitting}
-              >
-                Cancel
-              </Button>
-              <Button
-                size="tiny"
-                variant="primary"
-                form={FORM_ID}
-                type="submit"
-                disabled={isSubmitting || isExtensionDataLoading}
-                loading={isSubmitting}
-              >
-                Create wrapper
-              </Button>
-            </SheetFooter>
-          </form>
-        </Form>
-      </div>
-    </>
+            <SheetSection className="flex flex-col gap-y-4">
+              <p className="text-sm font-medium text-foreground">Server configuration</p>
+              <FormField
+                control={form.control}
+                name="server_name"
+                render={({ field }) => (
+                  <FormItemLayout layout="horizontal" label="Server Name">
+                    <FormControl>
+                      <Input {...field} />
+                    </FormControl>
+                  </FormItemLayout>
+                )}
+              />
+            </SheetSection>
+
+            <Separator />
+
+            <SheetSection className="flex flex-col gap-y-4">
+              <p className="text-sm font-medium text-foreground">
+                {wrapperMeta.label} configuration
+              </p>
+              <div className="flex flex-col gap-y-4">
+                {wrapperMeta.server.options
+                  .filter((option) => !option.hidden)
+                  .map((option) => (
+                    <InputField
+                      key={option.name}
+                      option={option}
+                      control={form.control}
+                      placeholder={option.defaultValue}
+                    />
+                  ))}
+              </div>
+            </SheetSection>
+
+            <Separator />
+
+            <SheetSection className="flex flex-col gap-y-4">
+              <p className="text-sm font-medium text-foreground">Data target</p>
+              <FormField
+                control={form.control}
+                name="mode"
+                render={({ field }) => (
+                  <FormItemLayout label="Import as" layout="horizontal">
+                    <FormControl>
+                      <RadioGroupStacked
+                        value={field.value as string}
+                        onValueChange={field.onChange}
+                      >
+                        <RadioGroupStackedItem
+                          key="tables"
+                          value="tables"
+                          disabled={wrapperMeta.tables.length === 0}
+                          label="Tables"
+                          showIndicator={false}
+                        >
+                          <div className="flex  gap-x-5">
+                            <div className="flex flex-col">
+                              <p className="text-foreground-light text-left">
+                                Create foreign tables to query data from {wrapperMeta.label}.
+                              </p>
+                            </div>
+                          </div>
+                          {wrapperMeta.tables.length === 0 ? (
+                            <div className="w-full flex gap-x-2 py-2 items-center">
+                              <WarningIcon />
+                              <span className="text-xs">
+                                This wrapper doesn't support using foreign tables.
+                              </span>
+                            </div>
+                          ) : null}
+                        </RadioGroupStackedItem>
+                        <RadioGroupStackedItem
+                          key="schema"
+                          value="schema"
+                          disabled={
+                            !wrapperMeta.canTargetSchema || !hasRequiredVersionForeignSchema
+                          }
+                          label="Schema"
+                          showIndicator={false}
+                        >
+                          <div className="flex  gap-x-5">
+                            <div className="flex flex-col">
+                              <p className="text-foreground-light text-left">
+                                Create all foreign tables from {wrapperMeta.label} in a specified
+                                schema.
+                              </p>
+                            </div>
+                          </div>
+                          {wrapperMeta.canTargetSchema ? (
+                            hasRequiredVersionForeignSchema ? null : (
+                              <div className="w-full flex gap-x-2 py-2 items-center">
+                                <WarningIcon />
+                                <span className="text-xs text-left">
+                                  This feature requires the{' '}
+                                  <span className="text-primary">wrappers</span> extension to be of
+                                  minimum version of 0.5.0.
+                                </span>
+                              </div>
+                            )
+                          ) : (
+                            <div className="w-full flex gap-x-2 py-2 items-center">
+                              <WarningIcon />
+                              <span className="text-xs">
+                                This wrapper doesn't support using a foreign schema.
+                              </span>
+                            </div>
+                          )}
+                        </RadioGroupStackedItem>
+                      </RadioGroupStacked>
+                    </FormControl>
+                  </FormItemLayout>
+                )}
+              />
+            </SheetSection>
+
+            <Separator />
+
+            {mode === 'tables' && (
+              <SheetSection>
+                <div className="flex flex-col gap-y-2">
+                  <ForeignTablesSelector
+                    // getWrapperCreationFormSchema's option fields are dynamic (index
+                    // signature), which defeats RHF's field-array type inference.
+                    tables={tablesField as unknown as FormattedWrapperTable[]}
+                    wrapperTables={wrapperMeta.tables}
+                    errorMessage={errors.tables?.message?.toString()}
+                    onAppend={appendTable}
+                    onUpdate={updateTable}
+                    onRemove={removeTable}
+                  />
+                </div>
+              </SheetSection>
+            )}
+
+            {mode === 'schema' && (
+              <SheetSection>
+                <FormItemLayout
+                  isReactForm={false}
+                  layout="horizontal"
+                  label="Foreign schema"
+                  labelOptional="You can query your data from the foreign tables in the specified schema after the wrapper is created."
+                  className={cn('[&>div>span]:text-balance')}
+                >
+                  {wrapperMeta.sourceSchemaOption && !wrapperMeta.sourceSchemaOption?.readOnly && (
+                    // Hide the field if the source schema is read-only
+                    <InputField
+                      key="source_schema"
+                      option={wrapperMeta.sourceSchemaOption}
+                      control={form.control}
+                    />
+                  )}
+                  <div className="flex flex-col gap-2">
+                    <InputField
+                      key="target_schema"
+                      layout="vertical"
+                      option={{
+                        name: 'target_schema',
+                        label: 'Specify a new schema to create all wrapper tables in',
+                        description:
+                          'A new schema will be created. For security purposes, the wrapper tables from the foreign schema cannot be created within an existing schema.',
+                        required: true,
+                        encrypted: false,
+                        secureEntry: false,
+                      }}
+                      control={form.control}
+                    />
+                  </div>
+                </FormItemLayout>
+              </SheetSection>
+            )}
+          </div>
+
+          <SheetFooter>
+            <Button
+              size="tiny"
+              type="button"
+              onClick={onCloseWithConfirmation}
+              disabled={isSubmitting}
+            >
+              Cancel
+            </Button>
+            <Button
+              size="tiny"
+              variant="primary"
+              form={FORM_ID}
+              type="submit"
+              disabled={isSubmitting || isExtensionDataLoading}
+              loading={isSubmitting}
+            >
+              Create wrapper
+            </Button>
+          </SheetFooter>
+        </form>
+      </Form>
+    </div>
   )
 }

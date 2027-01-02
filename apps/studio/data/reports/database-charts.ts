@@ -3,7 +3,7 @@ import { COMPUTE_DISK, hasBurstableDiskIO, type InstanceDiskLimits } from 'share
 import { getMemoryCommitmentRanges } from './database-charts.utils'
 import { mapComputeSizeNameToAddonVariantId } from '@/components/interfaces/DiskManagement/DiskManagement.utils'
 import { compactNumberFormatter } from '@/components/ui/Charts/Charts.utils'
-import { ReportAttributes } from '@/components/ui/Charts/ComposedChart.utils'
+import { MultiAttribute, ReportAttributes } from '@/components/ui/Charts/ComposedChart.utils'
 import { DiskAttributesData } from '@/data/config/disk-attributes-query'
 import { MaxConnectionsData } from '@/data/database/max-connections-query'
 import { Project } from '@/data/projects/project-detail-query'
@@ -29,7 +29,8 @@ export const getReportAttributesV2: (
   showDiskIOBurstBalanceChart?: boolean,
   showMemoryCommitmentChart?: boolean,
   showMemoryCommitmentRiskZones?: boolean,
-  projectDiskLimits?: InstanceDiskLimits
+  projectDiskLimits?: InstanceDiskLimits,
+  showUndoLogSize?: boolean
 ) => ReportAttributes[] = (
   entitledFeatures,
   project,
@@ -40,7 +41,8 @@ export const getReportAttributesV2: (
   showDiskIOBurstBalanceChart,
   showMemoryCommitmentChart,
   showMemoryCommitmentRiskZones = true,
-  projectDiskLimits
+  projectDiskLimits,
+  showUndoLogSize = false
 ) => {
   const computeVariantId = mapComputeSizeNameToAddonVariantId(project?.infra_compute_size)
   // High Availability projects run Multigres, whose dedicated pooler is multipooler rather
@@ -223,7 +225,7 @@ export const getReportAttributesV2: (
       YAxisProps: {
         width: 75,
         tickFormatter: (value: number) => formatBytesMinMB(value, 2),
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        // oxlint-disable-next-line typescript/no-explicit-any
         domain: [0, (dataMax: number) => Math.max(dataMax, 1024 * 1024 * 1024)] as any,
       },
       attributes: [
@@ -675,6 +677,8 @@ export const getReportAttributesV2: (
     },
     {
       id: 'disk-size',
+      format: 'bytes',
+      optionalAttribute: showUndoLogSize ? 'orioledb_undo_size' : undefined,
       label: 'Disk Usage',
       syncId: 'database-reports',
       valuePrecision: 2,
@@ -719,6 +723,19 @@ export const getReportAttributesV2: (
           fill: 'var(--chart-1-fill)',
           tooltip: 'Disk usage by your database (tables, indexes, data, ...)',
         },
+        ...(showUndoLogSize
+          ? [
+              {
+                attribute: 'orioledb_undo_size',
+                provider: 'infra-monitoring',
+                format: 'bytes',
+                label: 'Undo log size',
+                color: 'var(--chart-4)',
+                fill: 'var(--chart-4-fill)',
+                tooltip: 'Disk space used by OrioleDB undo logs to preserve previous row versions',
+              } satisfies MultiAttribute,
+            ]
+          : []),
         {
           attribute: 'disk_fs_size',
           provider: 'infra-monitoring',

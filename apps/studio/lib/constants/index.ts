@@ -1,5 +1,5 @@
 // Ignore barrel file rule here since it's just exporting more constants
-// eslint-disable-next-line barrel-files/avoid-re-export-all
+// oxlint-disable-next-line supabase/no-re-export-all
 export * from './infrastructure'
 
 export const IS_PLATFORM = process.env.NEXT_PUBLIC_IS_PLATFORM === 'true'
@@ -65,11 +65,6 @@ export const PG_META_URL = IS_PLATFORM
   ? process.env.PLATFORM_PG_META_URL
   : process.env.STUDIO_PG_META_URL
 export const BASE_PATH = (process.env.NEXT_PUBLIC_BASE_PATH ?? '').replace(/\/+$/, '')
-
-/**
- * @deprecated use DATETIME_FORMAT
- */
-export const DATE_FORMAT = 'YYYY-MM-DDTHH:mm:ssZ'
 
 // should be used for all dayjs formattings shown to the user. Includes timezone info.
 export const DATETIME_FORMAT = 'DD MMM YYYY, HH:mm:ss (ZZ)'

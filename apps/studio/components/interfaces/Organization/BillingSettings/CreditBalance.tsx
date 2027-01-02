@@ -1,3 +1,4 @@
+import { useLocation } from '@tanstack/react-router'
 import { useParams } from 'common'
 import { useInView } from 'react-intersection-observer'
 import { Card, CardContent, CardFooter } from 'ui'
@@ -25,15 +26,22 @@ const CreditBalance = () => {
     FGA_PERMISSIONS.ORGANIZATION.BILLING_READ
   )
   const { ref, inView } = useInView({ triggerOnce: true })
+  const hasCodeParam = useLocation({
+    select: (location) => !!(location.search as Record<string, unknown>).code,
+  })
 
-  // Endpoint is expensive, so we only load it if it's in view
+  // Endpoint is expensive, so we only load it if it's in view. A `code` param needs the result
+  // (partner billing check) before the redeem dialog can mount and auto-open, even if off-screen.
   const {
     data: balanceData,
     error: balanceError,
     isPending: isBalanceLoading,
     isError: isBalanceError,
     isSuccess: isBalanceSuccess,
-  } = useOrgBalanceQuery({ orgSlug: slug }, { enabled: canReadSubscriptions && inView })
+  } = useOrgBalanceQuery(
+    { orgSlug: slug },
+    { enabled: canReadSubscriptions && (inView || hasCodeParam) }
+  )
 
   const combinedCreditBalanceCents = balanceData?.total_balance_cents ?? 0
   const combinedCreditBalance = combinedCreditBalanceCents / 100
@@ -87,7 +95,8 @@ const CreditBalance = () => {
                 </div>
               )}
             </CardContent>
-            {!balanceData?.billing_via_partner && (
+            {/* Wait for the balance so partner-billed orgs never mount (and auto-open) the redeem dialog */}
+            {!isBalanceLoading && !balanceData?.billing_via_partner && (
               <CardFooter className="justify-end gap-x-2">
                 <CreditCodeRedemption slug={slug} />
                 <CreditTopUp slug={slug} />

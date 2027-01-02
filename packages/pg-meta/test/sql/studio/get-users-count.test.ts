@@ -145,7 +145,7 @@ withTestDatabase('searches by keywords across multiple fields', async ({ execute
 withTestDatabase('searches user metadata names by keywords', async ({ executeQuery }) => {
   await executeQuery(`
     INSERT INTO auth.users (id, email, instance_id, raw_user_meta_data, created_at)
-    VALUES 
+    VALUES
       ('${randomUUID()}', 'ada@supabase.io', '00000000-0000-0000-0000-000000000000', '{"full_name": "Ada Lovelace"}', NOW()),
       ('${randomUUID()}', 'grace@supabase.io', '00000000-0000-0000-0000-000000000000', '{"display_name": "Grace Hopper"}', NOW())
   `)
