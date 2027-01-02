@@ -7,6 +7,7 @@ import { ForeignKey } from '../ForeignKeySelector/ForeignKeySelector.types'
 import {
   DATETIME_TYPES,
   JSON_TYPES,
+  NUMERICAL_TYPES,
   TEXT_TYPES,
   TIME_TYPES,
   TIMESTAMP_TYPES,
@@ -286,7 +287,8 @@ const convertInputDatetimeToPostgresDatetime = (
   format: string,
   value: string | null | undefined
 ) => {
-  if (!value || value.length === 0) return value
+  if (value === '') return null
+  if (!value) return value
 
   switch (format) {
     case 'timestamptz':
@@ -347,6 +349,8 @@ export const generateRowObjectFromFields = ({
       const timeSegments = (value || '').split(':')
       const formattedValue = timeSegments.length === 2 ? `${value}:00` : value
       rowObject[field.name] = convertInputDatetimeToPostgresDatetime(field.format, formattedValue)
+    } else if (value === '' && [...NUMERICAL_TYPES, 'uuid'].includes(field.format)) {
+      rowObject[field.name] = null
     } else {
       rowObject[field.name] = value
     }

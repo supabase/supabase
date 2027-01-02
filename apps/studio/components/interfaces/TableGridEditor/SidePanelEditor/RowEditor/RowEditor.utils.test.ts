@@ -819,6 +819,37 @@ describe('generateUpdateRowPayload', () => {
     const payload = generateUpdateRowPayload({ id: '1', price: '100', is_discounted: true }, fields)
     expect(payload).toEqual({ price: '90' })
   })
+
+  it.each([
+    { format: 'int2', original: 5 },
+    { format: 'int4', original: 5 },
+    { format: 'int8', original: 5 },
+    { format: 'float4', original: 5.5 },
+    { format: 'float8', original: 5.5 },
+    { format: 'numeric', original: 5.5 },
+    { format: 'uuid', original: 'b0a1c9e2-5f0e-4f3a-9a43-0f6d1c2b3a4d' },
+    { format: 'date', original: '2026-01-02' },
+    { format: 'time', original: '10:20:30' },
+    { format: 'timetz', original: '10:20:30+00' },
+    { format: 'timestamp', original: '2026-01-02 10:20:30' },
+    { format: 'timestamptz', original: '2026-01-02 10:20:30+00' },
+  ])('sets a cleared $format field to NULL', ({ format, original }) => {
+    const fields = [createField({ name: 'col', format, value: '' })]
+    expect(generateUpdateRowPayload({ col: original }, fields)).toEqual({ col: null })
+  })
+
+  it.each(['date', 'time', 'timetz', 'timestamp', 'timestamptz'])(
+    'does not update a %s field that was already NULL',
+    (format) => {
+      const fields = [createField({ name: 'col', format, value: '' })]
+      expect(generateUpdateRowPayload({ col: null }, fields)).toEqual({})
+    }
+  )
+
+  it.each(['text', 'citext', 'bytea'])('keeps a cleared %s field as an empty value', (format) => {
+    const fields = [createField({ name: 'col', format, value: '' })]
+    expect(generateUpdateRowPayload({ col: 'before' }, fields)).toEqual({ col: '' })
+  })
 })
 
 describe('generateReusedRowFields', () => {
