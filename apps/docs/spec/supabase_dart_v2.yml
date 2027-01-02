@@ -72,7 +72,7 @@ functions:
           - name: logLevel
             isOptional: true
             type: RealtimeLogLevel
-            description: Level of realtime server logs to to be logged.
+            description: Level of realtime server logs to be logged.
       - name: storageOptions
         isOptional: true
         type: StorageClientOptions
