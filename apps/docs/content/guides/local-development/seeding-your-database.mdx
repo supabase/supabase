@@ -169,19 +169,19 @@ Running `npx tsx seed.ts > supabase/seed.sql` generates the relevant SQL stateme
 insert into "User" (name, email) values ('John Snow', 'snow@acme.org');
 
 -- - A `Post` with the title `"There is a lot of snow around here!"`
-insert into "Post" (title, content, createdBy)
+insert into "Post" (title, content, "createdBy")
 values
   ('There is a lot of snow around here!', 'Lorem ipsum dolar', 1);
 
 -- - Three `Post.Comment` from three different users.
 insert into "User" (name, email) values ('Stephanie Shadow', 'shadow@domain.com');
-insert into "Comment" (text, userId, postId) values ('I love cheese', 2, 1);
+insert into "Comment" (text, "userId", "postId") values ('I love cheese', 2, 1);
 
 insert into "User" (name, email) values ('John Rambo', 'rambo@trymore.dev');
-insert into "Comment" (text, userId, postId) values ('Lorem ipsum dolar sit', 3, 1);
+insert into "Comment" (text, "userId", "postId") values ('Lorem ipsum dolar sit', 3, 1);
 
 insert into "User" (name, email) values ('Steven Plank', 's@plank.org');
-insert into "Comment" (text, userId, postId) values ('Actually, that''s not correct...', 4, 1);
+insert into "Comment" (text, "userId", "postId") values ('Actually, that''s not correct...', 4, 1);
 ```
 
 Whenever your database structure changes, you will need to regenerate `@snaplet/seed` to keep it in sync with the new structure. You can do this by running:
