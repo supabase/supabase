@@ -14,6 +14,12 @@ describe('safeNextPath', () => {
     expect(safeNextPath('/\\evil.example.com', '/', origin)).toBe('/')
   })
 
+  it('rejects dot-segment paths that normalize to protocol-relative', () => {
+    expect(safeNextPath('/.//evil.example.com', '/', origin)).toBe('/')
+    expect(safeNextPath('/..//evil.example.com', '/', origin)).toBe('/')
+    expect(safeNextPath('/./\\evil.example.com', '/', origin)).toBe('/')
+  })
+
   it('rejects absolute and missing values', () => {
     expect(safeNextPath('https://evil.example.com', '/', origin)).toBe('/')
     expect(safeNextPath(null, '/', origin)).toBe('/')
