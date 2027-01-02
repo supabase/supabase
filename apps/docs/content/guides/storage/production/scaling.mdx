@@ -80,8 +80,8 @@ Using the SDK:
 const { data, error } = await supabase.rpc('list_objects', {
   bucketid: 'yourbucket',
   prefix: '',
-  limit: 100,
-  offset: 0,
+  limits: 100,
+  offsets: 0,
 })
 ```
 
