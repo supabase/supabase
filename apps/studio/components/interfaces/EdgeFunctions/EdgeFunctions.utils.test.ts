@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import {
   formatFunctionBodyToFiles,
+  getConflictingFileName,
   getDefaultSelectedFileId,
   getEntrypointFileName,
   getFunctionZipEntries,
@@ -72,7 +73,37 @@ describe('formatFunctionBodyToFiles', () => {
       functionBody: { files, metadata: { deno2_entrypoint_path: 'functions/hello/index.ts' } },
     })
     expect(result.map((f) => f.name)).toEqual(['helper.mjs', 'index.ts'])
+    expect(getConflictingFileName(result)).toBeUndefined()
   })
+
+  it.each(['functions/hello/helper.mjs', 'helper.mjs'])(
+    'keeps conflicting contents for %s in either order without changing the source files',
+    (name) => {
+      const first = { name: 'functions/hello/helper.mjs', content: 'first' }
+      const second = { name, content: 'second' }
+
+      for (const [a, b] of [
+        [first, second],
+        [second, first],
+      ]) {
+        const files = [{ name: 'functions/hello/index.ts', content: 'main' }, a, b, { ...a }]
+        const original = structuredClone(files)
+        const result = formatFunctionBodyToFiles({
+          functionBody: { files, metadata: { deno2_entrypoint_path: 'functions/hello/index.ts' } },
+        })
+
+        expect(files).toEqual(original)
+        expect(result).toEqual([
+          { id: 1, name: 'helper.mjs', content: a.content, state: 'unchanged' },
+          { id: 2, name: 'helper.mjs', content: b.content, state: 'unchanged' },
+          { id: 3, name: 'index.ts', content: 'main', state: 'unchanged' },
+        ])
+        expect(getConflictingFileName(result)).toBe('helper.mjs')
+        result[1].name = 'renamed.mjs'
+        expect(getConflictingFileName(result)).toBeUndefined()
+      }
+    }
+  )
 
   it('assigns sequential ids and preserves content', () => {
     const files = [

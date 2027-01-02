@@ -376,6 +376,14 @@ function getBasePath(entrypoint: string | undefined, fileNames: string[]): strin
   }
 }
 
+export const getConflictingFileName = (files: Pick<FileData, 'name'>[]) => {
+  const names = new Set<string>()
+  for (const { name } of files) {
+    if (names.has(name)) return name
+    names.add(name)
+  }
+}
+
 export const formatFunctionBodyToFiles = ({
   functionBody,
   entrypointPath,
@@ -403,8 +411,7 @@ export const formatFunctionBodyToFiles = ({
           }
 
           // prepend "/" to turn relative paths to absolute
-          file.name = relative('/' + base_path, '/' + file.name)
-          return file
+          return { ...file, name: relative('/' + base_path, '/' + file.name) }
         } catch (e) {
           console.error(e)
           // return unmodified file
@@ -412,13 +419,13 @@ export const formatFunctionBodyToFiles = ({
         }
       })
 
-    // A bundle can list the same file twice, once as a module and once as a static file
-    // (`.mjs`/`.mts` are bundled when imported and also matched by static_patterns), and both
-    // copies arrive with the same name. Keep the first entry per name so the editor lists it once.
-    const seenNames = new Set<string>()
-    const uniqueFiles = filesWithRelPath.filter((file) => {
-      if (seenNames.has(file.name)) return false
-      seenNames.add(file.name)
+    // A module may also be bundled as a static file. Keep conflicting copies for the user to resolve.
+    const contentsByName = new Map<string, Set<string>>()
+    const uniqueFiles = filesWithRelPath.filter(({ name, content }) => {
+      const contents = contentsByName.get(name) ?? new Set<string>()
+      if (contents.has(content)) return false
+      contents.add(content)
+      contentsByName.set(name, contents)
       return true
     })
 

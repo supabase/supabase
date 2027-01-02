@@ -10,6 +10,7 @@ import { Admonition } from 'ui-patterns/Admonition'
 import { DeployEdgeFunctionWarningModal } from '@/components/interfaces/EdgeFunctions/DeployEdgeFunctionWarningModal'
 import {
   formatFunctionBodyToFiles,
+  getConflictingFileName,
   getDefaultSelectedFileId,
   getEntrypointFileName,
   getUnimportedFiles,
@@ -161,6 +162,14 @@ function CodePage() {
 
   const handleDeployClick = () => {
     if (files.length === 0 || isLoadingFiles) return
+    const conflict = getConflictingFileName(files)
+    if (conflict !== undefined) {
+      toast.error(
+        `Multiple files are named "${conflict}". Rename or remove duplicates before deploying.`
+      )
+      return
+    }
+
     setShowDeployWarning(true)
     track('edge_function_deploy_updates_button_clicked')
   }
