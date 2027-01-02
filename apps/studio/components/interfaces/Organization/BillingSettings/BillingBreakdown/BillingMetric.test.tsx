@@ -45,7 +45,11 @@ async function renderMetricWithOpenBreakdown(projectRef?: string | null) {
       subscription={subscription}
       relativeToSubscription={false}
       projectRef={projectRef}
-    />
+    />,
+    {
+      initialUrl: '/org/test-org/usage',
+      routeId: '/_app/org/$slug/usage',
+    }
   )
   await user.hover(screen.getByText('Egress'))
 }
@@ -54,17 +58,15 @@ describe('BillingMetric project breakdown', () => {
   it('lets each project be selected when no project is filtered', async () => {
     await renderMetricWithOpenBreakdown(null)
 
-    expect((await screen.findAllByRole('button', { name: 'Project One' })).length).toBeGreaterThan(
-      0
-    )
-    expect(screen.getAllByRole('button', { name: 'Project Two' }).length).toBeGreaterThan(0)
+    expect((await screen.findAllByRole('link', { name: 'Project One' })).length).toBeGreaterThan(0)
+    expect(screen.getAllByRole('link', { name: 'Project Two' }).length).toBeGreaterThan(0)
   })
 
   it('renders the filtered project as plain text', async () => {
     await renderMetricWithOpenBreakdown('ref-one')
 
     expect((await screen.findAllByText('Project One')).length).toBeGreaterThan(0)
-    expect(screen.queryByRole('button', { name: 'Project One' })).not.toBeInTheDocument()
-    expect(screen.getAllByRole('button', { name: 'Project Two' }).length).toBeGreaterThan(0)
+    expect(screen.queryByRole('link', { name: 'Project One' })).not.toBeInTheDocument()
+    expect(screen.getAllByRole('link', { name: 'Project Two' }).length).toBeGreaterThan(0)
   })
 })

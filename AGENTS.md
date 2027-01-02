@@ -11,13 +11,12 @@ pnpm 12 + Turborepo monorepo. Requires Node 26 (see `.nvmrc`).
 | `apps/www`               | Marketing website — Next.js, app + pages (port 3000)                                                               |
 | `apps/design-system`     | Component demos — source of truth for Studio UI patterns (port 3003)                                               |
 | `apps/ui-library`        | shadcn-style registry site for Supabase UI blocks (port 3004)                                                      |
-| `apps/lite-studio`       | Lightweight Studio — React Router 7 + Vite + Tailwind v4                                                           |
 | `apps/kb`                | Knowledge base — Astro — has its own `apps/kb/AGENTS.md`                                                           |
 | `apps/learn`             | Courses site — Next.js + Velite (port 3007), early stage                                                           |
 | `packages/ui`            | Shared UI components (shadcn/ui based) — `import { Button } from 'ui'`                                             |
 | `packages/ui-patterns`   | Composite components — subpath imports, e.g. `ui-patterns/AssistantChat`                                           |
 | `packages/common`        | Shared utils, telemetry constants, feature flags                                                                   |
-| `packages/api-types`     | Generated platform Management API types                                                                            |
+| `packages/api-types`     | Generated platform Management API types (deeply readonly)                                                          |
 | `packages/pg-meta`       | SQL builders for Postgres introspection (`SafeSqlFragment`)                                                        |
 | `packages/shared-data`   | Static data: pricing, plans, regions, error codes                                                                  |
 | `e2e/studio`, `e2e/docs` | Playwright E2E tests                                                                                               |

@@ -36,7 +36,7 @@ export const useDownloadableBackupQuery = <TData = DownloadableBackupData>(
   }: UseCustomQueryOptions<DownloadableBackupData, DownloadableBackupError, TData> = {}
 ) =>
   useQuery<DownloadableBackupData, DownloadableBackupError, TData>({
-    queryKey: databaseKeys.backups(projectRef),
+    queryKey: databaseKeys.downloadableBackups(projectRef),
     queryFn: ({ signal }) => getDownloadableBackup({ projectRef }, signal),
     enabled: enabled && typeof projectRef !== 'undefined',
     ...options,

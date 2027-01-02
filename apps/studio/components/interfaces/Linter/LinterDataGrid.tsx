@@ -1,12 +1,10 @@
-import { type AnyRouter, useNavigate } from '@tanstack/react-router'
-import { useParams } from 'common'
 import { XIcon } from 'lucide-react'
 import { useRef } from 'react'
 import DataGrid, { Column, DataGridHandle, Row } from 'react-data-grid'
-import ReactMarkdown from 'react-markdown'
 import { Button, cn, ResizableHandle, ResizablePanel, ResizablePanelGroup } from 'ui'
 import { GenericSkeletonLoader } from 'ui-patterns/ShimmeringLoader'
 
+import { Markdown } from '../Markdown'
 import { LintDetail } from './LintDetail'
 import { EntityTypeIcon } from './Linter.utils'
 import { LINTER_LEVELS } from '@/components/interfaces/Linter/Linter.constants'
@@ -18,8 +16,12 @@ import {
 } from '@/components/interfaces/Linter/Linter.utils'
 import { ShortcutTooltip } from '@/components/ui/ShortcutTooltip'
 import { Lint } from '@/data/lint/lint-query'
+import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useTrack } from '@/lib/telemetry/track'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
+
+const { useSetQueryState } = createQueryHooks()
 
 interface LinterDataGridProps {
   isLoading: boolean
@@ -60,11 +62,7 @@ const lintCols = [
     name: 'Description',
     description: undefined,
     minWidth: 400,
-    value: (row: Lint) => (
-      <div className="text-xs">
-        <ReactMarkdown>{row.description}</ReactMarkdown>
-      </div>
-    ),
+    value: (row: Lint) => <Markdown className="text-xs">{row.description}</Markdown>,
   },
 ]
 
@@ -75,8 +73,8 @@ export const LinterDataGrid = ({
   currentTab,
 }: LinterDataGridProps) => {
   const gridRef = useRef<DataGridHandle>(null)
-  const { ref } = useParams()
-  const navigate = useNavigate()
+  const ref = useProjectRef()
+  const setSelectedLint = useSetQueryState('id', { history: 'push' })
   const track = useTrack()
 
   const columns = lintCols.map((col) => {
@@ -115,13 +113,7 @@ export const LinterDataGrid = ({
   })
 
   function handleSidepanelClose() {
-    navigate<AnyRouter, string>({
-      to: '.',
-      search: (prev: Record<string, unknown>) => {
-        const { id: _id, ...otherParams } = prev
-        return otherParams
-      },
-    })
+    void setSelectedLint(null)
   }
 
   return (
@@ -157,13 +149,7 @@ export const LinterDataGrid = ({
                   onClick={() => {
                     if (typeof idx === 'number' && idx >= 0) {
                       gridRef.current?.scrollToCell({ idx: 0, rowIdx: idx })
-                      navigate<AnyRouter, string>({
-                        to: '.',
-                        search: (prev: Record<string, unknown>) => ({
-                          ...prev,
-                          id: props.row.cache_key,
-                        }),
-                      })
+                      void setSelectedLint(props.row.cache_key)
 
                       track('advisor_detail_opened', {
                         origin: 'advisors_page',
@@ -187,7 +173,7 @@ export const LinterDataGrid = ({
           }}
         />
       </ResizablePanel>
-      {selectedLint !== null && ref !== undefined && (
+      {selectedLint !== null && (
         <>
           <ResizableHandle withHandle />
           <ResizablePanel

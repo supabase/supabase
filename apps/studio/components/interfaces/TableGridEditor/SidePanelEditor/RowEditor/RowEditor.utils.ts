@@ -12,10 +12,10 @@ import {
   TIMESTAMP_TYPES,
 } from '../SidePanelEditor.constants'
 import type { RowField } from './RowEditor.types'
+import type { SupaRow } from '@/components/grid/types'
 import { minifyJSON, tryParseJson } from '@/lib/helpers'
-import type { Dictionary } from '@/types'
 
-const getRowValue = ({ column, row }: { column: PGColumn; row?: Dictionary<any> }) => {
+const getRowValue = ({ column, row }: { column: PGColumn; row?: SupaRow }) => {
   const isNewRow = row === undefined
 
   if (isNewRow) {
@@ -42,7 +42,7 @@ const getRowValue = ({ column, row }: { column: PGColumn; row?: Dictionary<any> 
 }
 
 export const generateRowFields = (
-  row: Dictionary<any> | undefined,
+  row: SupaRow | undefined,
   table: PGTable,
   foreignKeys: ForeignKey[]
 ): RowField[] => {
@@ -134,7 +134,7 @@ export const getPrimaryKeyMatch = ({
   row,
   table,
 }: {
-  row: Dictionary<unknown>
+  row: SupaRow
   table: PGTable
 }): Record<string, unknown> | undefined => {
   const primaryKeyNames = (table.primary_keys ?? []).map((key) => key.name)
@@ -160,7 +160,7 @@ export const mergeLargeValues = ({
   values,
 }: {
   fields: RowField[]
-  values: Dictionary<unknown>
+  values: Record<string, unknown>
 }): { fields: RowField[]; unavailable: string[] } => {
   const unavailable: string[] = []
   const merged = fields.map((field) => {

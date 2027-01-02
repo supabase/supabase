@@ -47,6 +47,23 @@ or execute remediation. Never treat a failed or incomplete check as clear.`
 
 /** Embedded AI prompt bodies keyed by `AiPrompt` `id`. */
 export const aiPrompts = {
+  'aspnet-core': `Help me add Supabase to my ASP.NET Core project. Create a Supabase project at
+database.new and run the instruments table SQL. Then:
+1. Run \`dotnet new webapi -o my-app\` to scaffold the app.
+2. Install the client with
+   \`dotnet add package Supabase.Extensions.DependencyInjection\`.
+3. Run \`dotnet user-secrets init\`, then store your project URL and publishable
+   key as the \`Supabase:Url\` and \`Supabase:Key\` user secrets.
+4. In \`Program.cs\`, register the client with
+   \`builder.Services.AddSupabase(supabaseUrl, supabaseKey)\`, reading both values
+   from configuration.
+5. Add an \`Instrument\` model class for the instruments table.
+6. Replace the \`/weatherforecast\` endpoint with a \`GET /instruments\` endpoint that
+   injects \`Supabase.Client\`, queries the table, and returns the rows.
+7. Run \`dotnet run\` and open \`/instruments\` on the URL it prints.
+
+REFERENCE
+https://supabase.com/docs/guides/getting-started/quickstarts/aspnet-core.md`,
   astrojs: `Help me add Supabase to my Astro project. Create a Supabase project at
 database.new and run the instruments table SQL. Then:
 1. Run \`npm create astro@latest my-app\` to scaffold the app.
@@ -61,6 +78,32 @@ database.new and run the instruments table SQL. Then:
 
 REFERENCE
 https://supabase.com/docs/guides/getting-started/quickstarts/astrojs.md`,
+  'blazor-webassembly': `Help me add Supabase to my Blazor WebAssembly project. Create a Supabase
+project at database.new and run the instruments table SQL. Then:
+1. Run \`dotnet new blazorwasm -o InstrumentsApp\` to scaffold the app.
+2. Run \`dotnet add package Supabase.Extensions.DependencyInjection\`.
+3. In \`Program.cs\`, register the client with \`builder.Services.AddSupabase()\`,
+   passing your project URL and publishable key.
+4. Add an \`Instrument\` model class for the instruments table.
+5. Replace \`Pages/Home.razor\` with a page that injects \`Supabase.Client\`, queries
+   the table in \`OnInitializedAsync\`, and lists each name.
+6. Run \`dotnet run\` and open the localhost URL it prints.
+
+REFERENCE
+https://supabase.com/docs/guides/getting-started/quickstarts/blazor-webassembly.md`,
+  'dotnet-maui': `Help me add Supabase to my .NET MAUI project. Create a Supabase project at
+database.new and run the instruments table SQL. Then:
+1. Run \`dotnet new maui -o MyApp\` to scaffold the app.
+2. Run \`dotnet add package Supabase\` to install the client library.
+3. In \`MauiProgram.cs\`, register a singleton \`Supabase.Client\` created from your
+   project URL and publishable key, and register \`MainPage\` as transient.
+4. Add an \`Instrument\` model class for the instruments table.
+5. Replace \`MainPage\` with a \`CollectionView\` that queries the table when the
+   page appears and lists each name.
+6. Run \`dotnet build -t:Run -f net11.0-android\` to start the app.
+
+REFERENCE
+https://supabase.com/docs/guides/getting-started/quickstarts/dotnet-maui.md`,
   'expo-react-native': `Help me add Supabase to my Expo React Native project. Create a Supabase project
 at database.new and run the instruments table SQL. Then:
 1. Run \`npx create-expo-app my-app --template blank-typescript\` to scaffold the
@@ -386,6 +429,26 @@ https://supabase.com/docs/guides/security/production-checklist.md`,
   'monitoring-agent-security': createMonitoringPrompt('Security monitor', ['security']),
   'monitoring-agent-performance': createMonitoringPrompt('Performance monitor', ['performance']),
   'monitoring-agent-usage': createMonitoringPrompt('Resource monitor', ['usage']),
+  'realtime-replay': `Help me add Supabase Realtime Replay to my app, so users who join or
+reconnect to a channel get the messages they missed.
+1. Read the Replay section of
+   https://supabase.com/docs/guides/realtime/broadcast.md and
+   https://supabase.com/docs/guides/realtime/authorization.md.
+2. Update @supabase/supabase-js to 2.119.0 or later.
+3. Ask me which Broadcast events need replay, such as chat messages, game moves,
+   or document edits. Skip short-lived events like typing indicators.
+4. Add RLS policies on realtime.messages, scoped with realtime.topic(): insert
+   with extension in ('broadcast', 'persistence') to send and store, and select
+   to join and replay.
+5. Make the channels private and set
+   broadcast: { ack: true, replay: { since, limit } }. since is a Unix timestamp
+   in milliseconds. limit is 25 by default and up to 100.
+6. Send the chosen events with persist: true (72 hours) or persist: { ttl } in
+   seconds. With ack: true, send() resolves to 'ok' when Realtime stores the
+   message, or to an error code such as persistence_rate_limit.
+7. Replayed messages arrive oldest first, with meta.replayed set to true. Put
+   your own ID in each payload and skip IDs the client already shows.
+8. From a server, use httpSend(event, payload, { persist: true }).`,
   'testing-row-level-security': `Help me write pgTAP tests for my Row Level Security policies.
 1. Read all of
    https://supabase.com/docs/guides/database/postgres/testing-row-level-security.md,
@@ -396,6 +459,79 @@ https://supabase.com/docs/guides/security/production-checklist.md`,
    fails when the policy it covers is broken.
 4. Don't change a policy to make a test pass. Tell me which assertion and
    policy disagree.`,
+  'server-adapters-migration': `Migrate this project off @supabase/server's framework adapters
+(\`@supabase/server/adapters/*\`) onto @supabase/middleware entries. Work in the
+order below. Do not start at step 3.
+
+STEP 1: INVENTORY. Do this before editing anything.
+Grep for \`@supabase/server/adapters\` and list every withSupabase(...)
+registration it feeds, with that call's \`auth\` value. A bare withSupabase()
+with no config means auth: 'user'. Show me this list before you edit.
+
+STEP 2: DECIDE THE AUTH REPLACEMENT for each one. This is the step that can
+open an endpoint up, so do it deliberately:
+- auth: 'user' (or no config) -> withRequiredClaims() from
+  '@supabase/server/middleware/required-claims'
+- auth: 'none' -> no gate needed
+- auth: 'publishable'/'secret' -> STOP. There is no composable gate. Leave the
+  endpoint on withSupabase and tell me about it. Do not hand-roll a key check.
+
+The adapters REJECTED unauthenticated requests. withClaims() does NOT: it
+contributes jwtClaims: null and falls through, turning a 401 endpoint into a
+200 endpoint silently. Never use withClaims() as the replacement for
+auth: 'user'. Never compose withClaims() and withRequiredClaims() together;
+they share the jwtClaims key and that is a compile-time conflict.
+
+STEP 3: FETCH THE BRIDGE. Add @supabase/middleware as a direct dependency of
+the project; the bridge imports it. Then download
+https://raw.githubusercontent.com/supabase/server/main/examples/frameworks/hono/supabase-middleware.ts
+and save it as src/lib/supabase-middleware.ts, verbatim. Do not "improve",
+condense, or drop comments from it.
+
+STEP 4: SWAP each registration to the bridge called on an entry array, e.g.
+\`toHono([withRequiredClaims(), withSupabaseClient()])\`.
+For NestJS, call toNestGuard(entries) once, assign it to a const, and pass
+that const to every @UseGuards().
+Import the client entries from '@supabase/server/middleware/client' and
+'@supabase/server/middleware/admin-client'. Only include
+withSupabaseAdminClient() where the old code actually read supabaseAdmin.
+
+STEP 5: REWRITE call sites from the nested shape to flat keys:
+- c.var.supabaseContext.supabase -> c.var.supabase
+- c.var.supabaseContext.supabaseAdmin -> c.var.supabaseAdmin
+
+Apply the equivalent for event.context / the Elysia context / req.
+userClaims is NOT one of these. No middleware contributes that key;
+c.var.userClaims does not exist. The entries contribute jwtClaims, the RAW JWT
+payload, with different field names:
+- userClaims.id -> jwtClaims.sub
+- userClaims.role -> jwtClaims.role
+- userClaims.email -> jwtClaims.email
+- userClaims.appMetadata -> jwtClaims.app_metadata
+- userClaims.userMetadata -> jwtClaims.user_metadata
+
+Rewrite each read individually. Do NOT do a blanket rename; in plain
+JavaScript that leaves .id undefined with no error.
+When finished there must be no remaining reference to \`supabaseContext\`.
+
+STEP 6: VERIFY. Run the typecheck. Then, for every endpoint you listed in
+step 1 as rejecting, confirm an unauthenticated request still returns 401 and
+an authenticated one still returns 200. A passing typecheck does not prove
+this; check it separately.
+
+CONSTRAINTS
+- Do NOT remove the \`c.res = undefined\` line in the Hono bridge or its comment.
+  It looks redundant and is not: when a response-phase entry returns a new
+  Response, Hono merges the previous response's headers over it, reverting
+  anything the entry rewrote.
+- On Hono, put a second entry array in its own sub-app mounted with
+  app.route(). A second app.use() statement leaves c.var untyped.
+- On NestJS, do not put withCors in the guard's array. CORS is
+  app.enableCors().
+
+REPORT, as a table: every adapter registration you found, its old \`auth\` value,
+and whether the migrated version still rejects anonymous requests. Then list
+every file you changed and anything you could not migrate.`,
 } as const
 
 export type AiPromptId = keyof typeof aiPrompts

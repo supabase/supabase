@@ -65,7 +65,7 @@ Build an Edge Function that accepts an input string and generates an embedding f
     </StepHikeCompact.Details>
 
     <StepHikeCompact.Code>
-      ```ts ./supabase/functions/embed/index.ts
+      ```ts name=./supabase/functions/embed/index.ts
       const session = new Supabase.ai.Session('gte-small');
       ```
     </StepHikeCompact.Code>
@@ -84,7 +84,7 @@ Build an Edge Function that accepts an input string and generates an embedding f
 
     <StepHikeCompact.Code>
 
-      ```ts ./supabase/functions/embed/index.ts
+      ```ts name=./supabase/functions/embed/index.ts
       Deno.serve(async (req) => {
         // Extract input string from JSON body
         const { input } = await req.json();

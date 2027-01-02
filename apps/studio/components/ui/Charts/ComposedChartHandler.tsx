@@ -29,6 +29,7 @@ export interface ComposedChartHandlerProps {
   attributes: MultiAttribute[]
   thresholdZones?: ThresholdZone[]
   thresholdZoneAttribute?: string
+  optionalAttribute?: string
   startDate: string
   endDate: string
   interval?: string
@@ -93,7 +94,7 @@ const LazyChartWrapper = ({ id, children }: PropsWithChildren<{ id: string }>) =
   }, [])
 
   return (
-    <div ref={ref} id={id} className="scroll-mt-16">
+    <div ref={ref} id={id} className="flex h-full scroll-mt-16 flex-col">
       {React.cloneElement(children as React.ReactElement<{ isVisible: boolean }>, { isVisible })}
     </div>
   )
@@ -112,6 +113,7 @@ const ComposedChartHandler = ({
   label,
   attributes,
   thresholdZoneAttribute,
+  optionalAttribute,
   startDate,
   endDate,
   interval,
@@ -153,7 +155,7 @@ const ComposedChartHandler = ({
     databaseIdentifier,
     Array.isArray(data) ? undefined : data,
     isVisible,
-    thresholdZoneAttribute
+    optionalAttribute ?? thresholdZoneAttribute
   )
 
   const combinedData = useMemo(() => {
@@ -162,7 +164,11 @@ const ComposedChartHandler = ({
     const isLoading = attributeQueries.some((query: any) => query.isLoading)
     if (isLoading) return undefined
 
-    const hasError = attributeQueries.some((query: any) => !query.data)
+    const hasError = attributeQueries.some((query, index) => {
+      const isOptionalAttribute =
+        optionalAttribute !== undefined && attributes[index].attribute === optionalAttribute
+      return !query.data && !isOptionalAttribute
+    })
     if (hasError) return undefined
 
     const timestamps = new Set<string>()
@@ -193,10 +199,13 @@ const ComposedChartHandler = ({
 
           if (attr.provider === 'reference-line') return
 
-          const queryData = attributeQueries[index]?.data?.data
+          const query = attributeQueries[index]
+          const isOptionalError = attr.attribute === optionalAttribute && query?.isError
+          const queryData = isOptionalError ? undefined : query?.data?.data
           const matchingPoint = queryData?.find((p: any) => p.period_start === timestamp)
-          if (attr.attribute === thresholdZoneAttribute && matchingPoint?.[attr.attribute] == null)
-            return
+          const shouldPreserveMissing =
+            attr.attribute === thresholdZoneAttribute || attr.attribute === optionalAttribute
+          if (shouldPreserveMissing && matchingPoint?.[attr.attribute] == null) return
           let value = matchingPoint?.[attr.attribute] ?? 0
 
           if (attr.manipulateValue && typeof attr.manipulateValue === 'function') {
@@ -222,7 +231,7 @@ const ComposedChartHandler = ({
       })
 
     return combined as DataPoint[]
-  }, [data, attributeQueries, attributes, thresholdZoneAttribute])
+  }, [data, attributeQueries, attributes, thresholdZoneAttribute, optionalAttribute])
 
   const loading =
     data !== undefined
@@ -279,7 +288,7 @@ const ComposedChartHandler = ({
     return (
       <Card
         className={cn(
-          'flex min-h-[280px] w-full flex-col items-center justify-center gap-y-2',
+          'flex min-h-[280px] w-full flex-1 flex-col items-center justify-center gap-y-2',
           className
         )}
       >
@@ -291,10 +300,15 @@ const ComposedChartHandler = ({
 
   if (!combinedData) {
     return (
-      <div className="flex h-64 w-full flex-col items-center justify-center gap-y-2 border border-dashed rounded-md">
+      <Card
+        className={cn(
+          'flex min-h-[280px] w-full flex-1 flex-col items-center justify-center gap-y-2 border-dashed',
+          className
+        )}
+      >
         <WarningIcon />
         <p className="text-xs text-foreground-lighter">Unable to load data for {label}</p>
-      </div>
+      </Card>
     )
   }
 
@@ -302,14 +316,15 @@ const ComposedChartHandler = ({
     <Panel
       noMargin
       noHideOverflow
-      className={cn('relative w-full', className)}
+      className={cn('relative min-h-[280px] w-full flex-1', className)}
       wrapWithLoading={false}
     >
-      <Panel.Content className="flex flex-col gap-4">
+      <Panel.Content className="flex h-full flex-col gap-4">
         <div className="absolute right-6 z-50 flex justify-between scroll-mt-16">{children}</div>
         <ComposedChart
           attributes={attributes}
           thresholdZoneAttribute={thresholdZoneAttribute}
+          optionalAttribute={optionalAttribute}
           data={combinedData as DataPoint[]}
           format={format}
           // [Joshen] This is where it's messing up

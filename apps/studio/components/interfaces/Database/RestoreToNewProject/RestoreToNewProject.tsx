@@ -22,7 +22,7 @@ import { CreateNewProjectDialog } from '@/components/interfaces/Database/Backups
 import { projectSpecToMonthlyPrice } from '@/components/interfaces/Database/Backups/RestoreToNewProject/RestoreToNewProject.utils'
 import { DiskType } from '@/components/interfaces/DiskManagement/ui/DiskManagement.constants'
 import { Markdown } from '@/components/interfaces/Markdown'
-import { getServiceVersionsPath } from '@/components/interfaces/Settings/General/ServiceVersions/ServiceVersions.utils'
+import { getServiceVersionsPath } from '@/components/interfaces/Settings/ServiceVersions/ServiceVersions.utils'
 import { AlertError } from '@/components/ui/AlertError'
 import { InlineLink } from '@/components/ui/InlineLink'
 import { NoPermission } from '@/components/ui/NoPermission'
@@ -181,13 +181,10 @@ export const RestoreToNewProject = () => {
         type="default"
         title="Restore to new project is not available for this database version"
       >
-        <Markdown
-          className="max-w-full"
-          content={`Restore to new project is only available for Postgres 15 and above.
+        <Markdown className="max-w-full">{`Restore to new project is only available for Postgres 15 and above.
             Go to [Service versions](${getServiceVersionsPath(project?.ref)})
             to upgrade your database version.
-          `}
-        />
+          `}</Markdown>
       </Admonition>
     )
   }

@@ -77,8 +77,6 @@ export const QUERY_SOURCE_LABELS: Record<QuerySourceTag, string> = {
   logs: 'Logs',
 }
 
-export const getQuerySource = (tag: QuerySourceTag): Source => QUERY_SOURCE_REGISTRY[tag]
-
 /** Defensive copy so a valtio-proxied range never leaks into a freshly built binding. */
 const cloneTimeRange = (range: Readonly<TimeRange>): TimeRange =>
   range._tag === 'relative_time_range'
@@ -99,8 +97,6 @@ export function createDefaultSourceBinding(tag: QuerySourceTag): QuerySourceBind
   }
   return { _tag: 'database' }
 }
-
-export const getQuerySourceLabel = (tag: QuerySourceTag): string => QUERY_SOURCE_LABELS[tag]
 
 /**
  * Source parameters as any carrier stores them: spread flat alongside a tag. Stated

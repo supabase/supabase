@@ -6,8 +6,8 @@ import {
   CreateOrganizationCard,
   OrganizationCard,
 } from '@/components/interfaces/Organization/OrganizationCard'
+import type { Organization } from '@/data/organizations/organizations-query'
 import { useLastVisitedOrganization } from '@/hooks/misc/useLastVisitedOrganization'
-import type { Organization } from '@/types'
 
 const VISIBLE_ORGANIZATIONS_LIMIT = 3
 const CONNECT_DISCLOSURE_TRIGGER_CLASSNAME = cn(

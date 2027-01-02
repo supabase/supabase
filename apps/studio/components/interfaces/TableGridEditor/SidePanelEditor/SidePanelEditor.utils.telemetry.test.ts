@@ -1,3 +1,5 @@
+// @vitest-environment jsdom
+
 import { FOREIGN_KEY_CASCADE_ACTION } from '@supabase/pg-meta'
 import { HttpResponse } from 'msw'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -6,7 +8,11 @@ import type { ForeignKey } from './ForeignKeySelector/ForeignKeySelector.types'
 import type { ColumnField } from './SidePanelEditor.types'
 import { createColumn, updateColumn, updateTable } from './SidePanelEditor.utils'
 import type { ForeignKeyConstraint } from '@/data/database/foreign-key-constraints-query'
+import { databaseKeys } from '@/data/database/keys'
+import { getQueryClient } from '@/data/query-client'
+import { tableEditorKeys } from '@/data/table-editor/keys'
 import type { RetrieveTableResult } from '@/data/tables/table-retrieve-query'
+import { formatSql } from '@/lib/formatSql'
 import type { SafePostgresColumn } from '@/lib/postgres-types'
 import { addAPIMock, type APIErrorBody } from '@/tests/lib/msw'
 
@@ -130,12 +136,37 @@ const newEmailField: ColumnField = {
 }
 
 /** Every util here runs its SQL through this endpoint; only the table retrieve needs a result. */
-const mockPgMeta = ({ failAddColumn = false } = {}) =>
+const mockPgMeta = ({
+  failAddColumn = false,
+  failRename = false,
+  failForeignKey = false,
+  table = baseTable,
+  queries,
+}: {
+  failAddColumn?: boolean
+  failRename?: boolean
+  failForeignKey?: boolean
+  table?: RetrieveTableResult
+  queries?: string[]
+} = {}) =>
   addAPIMock({
     method: 'post',
     path: '/platform/pg-meta/:ref/query',
     response: async ({ request }) => {
       const { query } = (await request.json()) as { query: string }
+      queries?.push(query)
+      if (failForeignKey && query.includes('ADD FOREIGN KEY')) {
+        return HttpResponse.json<APIErrorBody>(
+          { message: 'insert or update violates foreign key constraint' },
+          { status: 400 }
+        )
+      }
+      if (failRename && query.includes('RENAME COLUMN')) {
+        return HttpResponse.json<APIErrorBody>(
+          { message: 'column already exists' },
+          { status: 400 }
+        )
+      }
       if (failAddColumn && query.includes('ADD COLUMN')) {
         return HttpResponse.json<APIErrorBody>(
           { message: 'column already exists' },
@@ -143,7 +174,7 @@ const mockPgMeta = ({ failAddColumn = false } = {}) =>
         )
       }
       if (query.includes('with tables as')) {
-        return HttpResponse.json<RetrieveTableResult[]>([baseTable])
+        return HttpResponse.json<RetrieveTableResult[]>([table])
       }
       return HttpResponse.json<unknown[]>([])
     },
@@ -162,6 +193,8 @@ const updateTableArgs = {
 describe('SidePanelEditor.utils telemetry', () => {
   beforeEach(() => {
     mockTrack.mockClear()
+    // The client is shared across the file, so start each test with an empty cache
+    getQueryClient().clear()
   })
 
   describe('createColumn', () => {
@@ -408,6 +441,186 @@ describe('SidePanelEditor.utils telemetry', () => {
         columnCountChanged: true,
       })
       expect(mockTrack).not.toHaveBeenCalled()
+    })
+
+    describe('primary key', () => {
+      const tableWithOrgId: RetrieveTableResult = {
+        ...baseTable,
+        columns: [idColumn, orgIdColumn],
+      }
+      const orgIdField: ColumnField = {
+        ...idField,
+        id: '10.3',
+        name: 'org_id',
+        isPrimaryKey: false,
+        isIdentity: false,
+      }
+      const primaryKey = { id: 1, name: 'users_pkey', type: 'p' }
+      const save = async (columns: ColumnField[]) => {
+        const queries: string[] = []
+        mockPgMeta({ table: tableWithOrgId, queries })
+        const result = await updateTable({
+          ...updateTableArgs,
+          table: tableWithOrgId,
+          payload: {},
+          columns,
+          primaryKey,
+        })
+        return { queries, result }
+      }
+
+      it('leaves the primary key alone when a key column is only renamed', async () => {
+        const { queries, result } = await save([{ ...idField, name: 'user_id' }, orgIdField])
+
+        expect(queries.some((query) => query.includes('RENAME COLUMN'))).toBe(true)
+        expect(queries.some((query) => query.includes('DROP CONSTRAINT'))).toBe(false)
+        expect(queries.some((query) => query.includes('PRIMARY KEY'))).toBe(false)
+        expect(result).toMatchObject({ hasChanges: true, hasError: false })
+      })
+
+      it('leaves the primary key alone when only an unrelated column changes', async () => {
+        const { queries } = await save([idField, { ...orgIdField, name: 'organization_id' }])
+
+        expect(queries.some((query) => query.includes('RENAME COLUMN'))).toBe(true)
+        expect(queries.some((query) => query.includes('DROP CONSTRAINT'))).toBe(false)
+        expect(queries.some((query) => query.includes('PRIMARY KEY'))).toBe(false)
+      })
+
+      it('drops and re-adds the primary key, keeping its order, when a column is added to it', async () => {
+        const { queries } = await save([{ ...orgIdField, isPrimaryKey: true }, idField])
+
+        expect(queries.some((query) => query.includes('DROP CONSTRAINT users_pkey'))).toBe(true)
+        expect(queries.some((query) => query.includes('ADD PRIMARY KEY (id, org_id)'))).toBe(true)
+      })
+    })
+
+    describe('rewriting a foreign key while its source column is renamed', () => {
+      const tableWithOrgId: RetrieveTableResult = {
+        ...baseTable,
+        columns: [idColumn, orgIdColumn],
+      }
+      const orgIdField: ColumnField = {
+        ...idField,
+        id: '10.3',
+        name: 'org_id',
+        isPrimaryKey: false,
+        isIdentity: false,
+      }
+      const run = (queries: string[], failRename: boolean, failForeignKey = false) => {
+        mockPgMeta({ table: tableWithOrgId, failRename, failForeignKey, queries })
+        return updateTable({
+          ...updateTableArgs,
+          table: tableWithOrgId,
+          payload: {},
+          columns: [idField, { ...orgIdField, name: 'organization_id' }],
+          existingForeignKeyRelations: [existingOrgFk],
+          foreignKeyRelations: [
+            { ...activeOrgFk, deletionAction: FOREIGN_KEY_CASCADE_ACTION.CASCADE },
+          ],
+        })
+      }
+      const foreignKeyWrite = (queries: string[]) =>
+        formatSql(queries.find((query) => query.includes('ADD FOREIGN KEY')) ?? '')
+      const expectedForeignKeyWrite = (sourceColumn: string) =>
+        formatSql(
+          `ALTER TABLE IF EXISTS public.users DROP CONSTRAINT IF EXISTS fk_users_org_id; ALTER TABLE public.users ADD FOREIGN KEY (${sourceColumn}) REFERENCES public.organizations (id) ON DELETE CASCADE;`
+        )
+
+      it('points the key at the new name once the rename is written', async () => {
+        const queries: string[] = []
+        await run(queries, false)
+        expect(foreignKeyWrite(queries)).toBe(expectedForeignKeyWrite('organization_id'))
+      })
+
+      it('refreshes table metadata but not the foreign key list when the key write fails after the rename was written', async () => {
+        const queryClient = getQueryClient()
+        const tableEditorKey = tableEditorKeys.tableEditor(projectRef, tableWithOrgId.id)
+        const foreignKeysKey = databaseKeys.foreignKeyConstraints(projectRef, 'public')
+        queryClient.setQueryData(tableEditorKey, {})
+        queryClient.setQueryData(foreignKeysKey, [])
+
+        await expect(run([], false, true)).rejects.toThrow()
+
+        expect(queryClient.getQueryState(tableEditorKey)?.isInvalidated).toBe(true)
+        // The editor keeps pending foreign key edits only while this list stays as it was loaded.
+        expect(queryClient.getQueryState(foreignKeysKey)?.isInvalidated).toBe(false)
+      })
+
+      it('keeps the key on the current name when the rename fails', async () => {
+        const queries: string[] = []
+        const result = await run(queries, true)
+        expect(result.hasError).toBe(true)
+        expect(foreignKeyWrite(queries)).toBe(expectedForeignKeyWrite('org_id'))
+      })
+    })
+
+    describe("rewriting a foreign key while columns are renamed to each other's names", () => {
+      const labelColumn: SafePostgresColumn = {
+        ...idColumn,
+        id: '10.4',
+        name: 'label',
+        format: 'text',
+        data_type: 'text',
+        is_identity: false,
+        identity_generation: null,
+      }
+      const tableWithLabel: RetrieveTableResult = {
+        ...baseTable,
+        columns: [idColumn, orgIdColumn, labelColumn],
+      }
+      const field = (column: SafePostgresColumn, name: string): ColumnField => ({
+        ...idField,
+        id: column.id,
+        name,
+        isPrimaryKey: false,
+        isIdentity: false,
+      })
+      const swappedColumns = [idField, field(orgIdColumn, 'label'), field(labelColumn, 'org_id')]
+
+      it.each([
+        // The key still names the column as it was saved
+        ['left on the saved source column', 'org_id'],
+        // The key was picked again from the form, which already shows the new names
+        ['picked again from the renamed column', 'label'],
+      ])('stops before writing anything when the key is %s', async (_, source) => {
+        const queries: string[] = []
+        mockPgMeta({ table: tableWithLabel, queries })
+
+        await expect(
+          updateTable({
+            ...updateTableArgs,
+            table: tableWithLabel,
+            payload: {},
+            columns: swappedColumns,
+            existingForeignKeyRelations: [existingOrgFk],
+            foreignKeyRelations: [
+              {
+                ...activeOrgFk,
+                columns: [{ source, target: 'id' }],
+                deletionAction: FOREIGN_KEY_CASCADE_ACTION.CASCADE,
+              },
+            ],
+          })
+        ).rejects.toThrow(/renamed to each other's names/)
+
+        expect(queries).toEqual([])
+      })
+
+      it('still saves the swap when no foreign key is being rewritten', async () => {
+        const queries: string[] = []
+        mockPgMeta({ table: tableWithLabel, queries })
+
+        await updateTable({
+          ...updateTableArgs,
+          table: tableWithLabel,
+          payload: {},
+          columns: swappedColumns,
+          existingForeignKeyRelations: [existingOrgFk],
+          foreignKeyRelations: [activeOrgFk],
+        })
+
+        expect(queries.some((query) => query.includes('RENAME COLUMN'))).toBe(true)
+      })
     })
 
     it('reports hasError when adding a column fails', async () => {

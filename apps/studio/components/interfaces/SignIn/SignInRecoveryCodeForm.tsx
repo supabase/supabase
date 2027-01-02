@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useQueryClient } from '@tanstack/react-query'
-import { type AnyRouter, useLocation, useNavigate } from '@tanstack/react-router'
+import { getRouteApi, useNavigate } from '@tanstack/react-router'
 import { useAuthError, useFeatureFlags, useFlag } from 'common'
 import { EyeIcon, EyeOffIcon, LockIcon } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
@@ -41,13 +41,15 @@ const schema = z.object({
 })
 
 const formId = 'sign-in-recovery-code-form'
+const routeApi = getRouteApi('/_auth/sign-in-recovery-code')
 
 export const SignInRecoveryCodeForm = () => {
   const navigate = useNavigate()
-  const isPasswordRecovery = useLocation({
-    select: (location) =>
-      (location.search as Record<string, unknown>).context === 'forgot-password',
-  })
+  const isPasswordRecovery =
+    routeApi.useSearch({
+      shouldThrow: false,
+      select: (search) => search.context === 'forgot-password',
+    }) ?? false
   const signOut = useSignOut()
   const isVerification = getReturnToPath().startsWith('/account/security?removeAuthenticator=')
   const [verificationError, setVerificationError] = useState<{ message: string } | null>(null)
@@ -95,11 +97,14 @@ export const SignInRecoveryCodeForm = () => {
       await queryClient.resetQueries()
 
       if (isPasswordRecovery) {
-        navigate<AnyRouter, string>({
+        void navigate({
           to: '/reset-password',
-          search: (prev: Record<string, unknown>) => {
-            const { context: _context, ...rest } = prev
-            return rest
+          search: (prev) => {
+            const { context: _context, type, ...rest } = prev
+            return {
+              ...rest,
+              ...(type === 'change' ? { type } : {}),
+            }
           },
         })
       } else {

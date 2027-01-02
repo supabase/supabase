@@ -1,6 +1,6 @@
+import { useNavigate } from '@tanstack/react-router'
 import dayjs from 'dayjs'
 import { LockKeyholeIcon, PlusIcon, ShieldCheckIcon, TrashIcon } from 'lucide-react'
-import { parseAsString, useQueryState } from 'nuqs'
 import { useState } from 'react'
 import { Button, Card, CardContent } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
@@ -25,11 +25,19 @@ import { RecoveryCodesSetup } from './RecoveryCodesSetup'
 import { useRegenerateRecoveryCodesModal } from './RegenerateRecoveryCodesModal'
 import { useRecoveryCodesGate } from './useRecoveryCodesGate'
 import type { SecurityAction } from '@/components/interfaces/Account/Security/Security.utils'
+import {
+  clearPendingInvite,
+  readPendingInvite,
+} from '@/components/interfaces/OrganizationInvite/OrganizationInvite.utils'
 import { AlertError } from '@/components/ui/AlertError'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { useMfaListFactorsQuery } from '@/data/profile/mfa-list-factors-query'
+import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
 import type { AccountRecoveryFinding } from '@/lib/account-recovery/evaluate-account-recovery'
 import { DATETIME_FORMAT } from '@/lib/constants'
+import { navigateToUrl } from '@/lib/navigation'
+
+const { useQueryState } = createQueryHooks('/_app/account/security')
 
 export const TOTPFactors = ({
   findings,
@@ -40,10 +48,16 @@ export const TOTPFactors = ({
 }) => {
   const [isCheckingIdentity, setIsCheckingIdentity] = useState(false)
   const [isAddNewFactorOpen, setIsAddNewFactorOpen] = useState(false)
-  const [resumeFactorId, setResumeFactorId] = useQueryState('removeAuthenticator', parseAsString)
+  const [resumeFactorId = null, setResumeFactorId] = useQueryState('removeAuthenticator')
   const [selectedFactorId, setSelectedFactorId] = useState<string | null | undefined>(undefined)
   const factorToBeDeleted = selectedFactorId === undefined ? resumeFactorId : selectedFactorId
-  const [securityAction, setSecurityAction] = useQueryState('securityAction', parseAsString)
+  const [securityAction, setSecurityAction] = useQueryState('securityAction')
+  const navigate = useNavigate()
+  const [invitationUrl] = useState(readPendingInvite)
+  const handleReturnToInvitation = (url: string) => {
+    clearPendingInvite()
+    navigateToUrl(navigate, url)
+  }
 
   const { data, isPending: isLoading, isError, isSuccess, error } = useMfaListFactorsQuery()
   const totpFactors = (data?.totp ?? []).filter((factor) => factor.status === 'verified')
@@ -103,6 +117,19 @@ export const TOTPFactors = ({
           )}
         </PageSectionMeta>
         <PageSectionContent className="flex flex-col gap-4">
+          {invitationUrl && (
+            <Admonition
+              type="note"
+              layout="horizontal"
+              title="Finish joining your organization"
+              description="After you set up MFA, return to your invitation to accept it."
+              actions={
+                <Button onClick={() => handleReturnToInvitation(invitationUrl)}>
+                  Return to invitation
+                </Button>
+              }
+            />
+          )}
           {isLoading && (
             <Card>
               <CardContent>
@@ -251,7 +278,7 @@ export const TOTPFactors = ({
         factorId={factorIdToDelete}
         onClose={() => {
           setSelectedFactorId(null)
-          void setResumeFactorId(null)
+          if (resumeFactorId !== null) void setResumeFactorId(null)
         }}
       />
     </>

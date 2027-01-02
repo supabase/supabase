@@ -8,14 +8,13 @@ import {
   Button,
   Checkbox,
   cn,
-  DialogSectionSeparator,
+  Separator,
   Sheet,
   SheetContent,
   SheetFooter,
   SheetHeader,
   SheetSection,
   SheetTitle,
-  SidePanel,
   Switch,
   Tooltip,
   TooltipContent,
@@ -42,14 +41,9 @@ import {
   getPlaceholderText,
   validateFields,
 } from './ColumnEditor.utils'
-import ColumnForeignKey from './ColumnForeignKey'
-import ColumnType from './ColumnType'
+import { ColumnForeignKey } from './ColumnForeignKey'
+import { ColumnType } from './ColumnType'
 import { HeaderTitle } from './HeaderTitle'
-import {
-  FormSection,
-  FormSectionContent,
-  FormSectionLabel,
-} from '@/components/ui/Forms/FormSection'
 import { SafeSqlInput } from '@/components/ui/SafeSqlInput'
 import {
   Constraint,
@@ -153,7 +147,7 @@ export const ColumnEditor = ({
       setColumnFields(columnFields)
       setFkRelations(formatForeignKeys(foreignKeys))
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
   }, [visible])
 
   if (!columnFields) return null
@@ -251,13 +245,13 @@ export const ColumnEditor = ({
         </SheetHeader>
 
         <SheetSection className="overflow-auto grow p-0">
-          <FormSection
-            header={<FormSectionLabel className="lg:col-span-4!">General</FormSectionLabel>}
-          >
-            <FormSectionContent loading={false} className="lg:col-span-8!">
+          <SheetSection className="flex flex-col gap-y-4">
+            <p className="text-sm font-medium text-foreground">General</p>
+            <div className="flex flex-col gap-y-6">
               <FormItemLayout
                 isReactForm={false}
                 id="name"
+                layout="horizontal"
                 className={cn(errors.name && '[&>*>label]:text-destructive')}
                 label="Name"
                 description={
@@ -281,6 +275,7 @@ export const ColumnEditor = ({
                 id="description"
                 label="Description"
                 labelOptional="Optional"
+                layout="horizontal"
               >
                 <Input
                   id="description"
@@ -289,119 +284,115 @@ export const ColumnEditor = ({
                   onChange={(event) => onUpdateField({ comment: event.target.value })}
                 />
               </FormItemLayout>
-            </FormSectionContent>
-          </FormSection>
+            </div>
+          </SheetSection>
 
-          <DialogSectionSeparator />
+          <Separator />
 
-          <FormSection
-            header={
-              <FormSectionLabel
-                className="lg:col-span-4!"
-                description={
-                  <div className="space-y-2">
-                    <Button asChild icon={<PlusIcon />}>
-                      <Link
-                        target="_blank"
-                        rel="noreferrer"
-                        to="/project/$ref/database/types"
-                        params={{ ref: ref ?? '_' }}
-                      >
-                        Create enum types
-                      </Link>
-                    </Button>
-                    <Button asChild icon={<ExternalLinkIcon />}>
-                      <a
-                        target="_blank"
-                        rel="noreferrer"
-                        href={`${DOCS_URL}/guides/database/tables#data-types`}
-                      >
-                        About data types
-                      </a>
-                    </Button>
-                  </div>
-                }
-              >
-                Data Type
-              </FormSectionLabel>
-            }
-          >
-            <FormSectionContent loading={false} className="lg:col-span-8!">
-              <ColumnType
-                showRecommendation
-                value={{
-                  format: columnFields?.format ?? '',
-                  formatSchema: columnFields?.formatSchema,
-                }}
-                layout="vertical"
-                enumTypes={enumTypes}
-                error={errors.format}
-                description={
-                  lockColumnType
-                    ? 'Column type cannot be changed as it has a foreign key relation'
-                    : ''
-                }
-                disabled={lockColumnType}
-                onOptionSelect={({ format, formatSchema }) =>
-                  onUpdateField({ format, formatSchema, defaultValue: null })
-                }
-              />
-              {columnFields.foreignKey === undefined && (
-                <div className="space-y-4">
-                  {columnFields.format.includes('int') && (
-                    <FormItemLayout
-                      isReactForm={false}
-                      layout="flex"
-                      label="Is Identity"
-                      id="isIdentity"
-                      description="Automatically assign a sequential unique number to the column"
+          <SheetSection>
+            <FormItemLayout
+              isReactForm={false}
+              layout="horizontal"
+              label="Data Type"
+              labelOptional={
+                <div className="flex flex-col items-start gap-y-2">
+                  <Button asChild icon={<PlusIcon />}>
+                    <Link
+                      target="_blank"
+                      rel="noreferrer"
+                      to="/project/$ref/database/types"
+                      params={{ ref: ref ?? '_' }}
                     >
-                      <Checkbox
-                        id="isIdentity"
-                        checked={columnFields.isIdentity}
-                        onCheckedChange={() => {
-                          const isIdentity = !columnFields.isIdentity
-                          const isArray = isIdentity ? false : columnFields.isArray
-                          onUpdateField({ isIdentity, isArray })
-                        }}
-                      />
-                    </FormItemLayout>
-                  )}
-                  {!columnFields.isPrimaryKey && (
-                    <FormItemLayout
-                      isReactForm={false}
-                      layout="flex"
-                      id="isArray"
-                      label="Define as array"
-                      description="Allow column to be defined as variable-length multidimensional arrays"
+                      Create enum types
+                    </Link>
+                  </Button>
+                  <Button asChild icon={<ExternalLinkIcon />}>
+                    <a
+                      target="_blank"
+                      rel="noreferrer"
+                      href={`${DOCS_URL}/guides/database/tables#data-types`}
                     >
-                      <Checkbox
-                        id="isArray"
-                        checked={columnFields.isArray}
-                        onCheckedChange={() => {
-                          const isArray = !columnFields.isArray
-                          const isIdentity = isArray ? false : columnFields.isIdentity
-                          onUpdateField({ isArray, isIdentity })
-                        }}
-                      />
-                    </FormItemLayout>
-                  )}
+                      About data types
+                    </a>
+                  </Button>
                 </div>
-              )}
-              <ColumnDefaultValue
-                columnFields={columnFields}
-                enumTypes={enumTypes}
-                onUpdateField={onUpdateField}
-              />
-            </FormSectionContent>
-          </FormSection>
+              }
+            >
+              <div className="flex flex-col gap-y-6">
+                <ColumnType
+                  showRecommendation
+                  value={{
+                    format: columnFields?.format ?? '',
+                    formatSchema: columnFields?.formatSchema,
+                  }}
+                  layout="vertical"
+                  enumTypes={enumTypes}
+                  error={errors.format}
+                  description={
+                    lockColumnType
+                      ? 'Column type cannot be changed as it has a foreign key relation'
+                      : ''
+                  }
+                  disabled={lockColumnType}
+                  onOptionSelect={({ format, formatSchema }) =>
+                    onUpdateField({ format, formatSchema, defaultValue: null })
+                  }
+                />
+                {columnFields.foreignKey === undefined && (
+                  <div className="space-y-4">
+                    {columnFields.format.includes('int') && (
+                      <FormItemLayout
+                        isReactForm={false}
+                        layout="flex"
+                        label="Is Identity"
+                        id="isIdentity"
+                        description="Automatically assign a sequential unique number to the column"
+                      >
+                        <Checkbox
+                          id="isIdentity"
+                          checked={columnFields.isIdentity}
+                          onCheckedChange={() => {
+                            const isIdentity = !columnFields.isIdentity
+                            const isArray = isIdentity ? false : columnFields.isArray
+                            onUpdateField({ isIdentity, isArray })
+                          }}
+                        />
+                      </FormItemLayout>
+                    )}
+                    {!columnFields.isPrimaryKey && (
+                      <FormItemLayout
+                        isReactForm={false}
+                        layout="flex"
+                        id="isArray"
+                        label="Define as array"
+                        description="Allow column to be defined as variable-length multidimensional arrays"
+                      >
+                        <Checkbox
+                          id="isArray"
+                          checked={columnFields.isArray}
+                          onCheckedChange={() => {
+                            const isArray = !columnFields.isArray
+                            const isIdentity = isArray ? false : columnFields.isIdentity
+                            onUpdateField({ isArray, isIdentity })
+                          }}
+                        />
+                      </FormItemLayout>
+                    )}
+                  </div>
+                )}
+                <ColumnDefaultValue
+                  columnFields={columnFields}
+                  enumTypes={enumTypes}
+                  onUpdateField={onUpdateField}
+                />
+              </div>
+            </FormItemLayout>
+          </SheetSection>
 
-          <SidePanel.Separator />
+          <Separator />
 
-          <FormSection
-            header={<FormSectionLabel className="lg:col-span-4!">Foreign Keys</FormSectionLabel>}
-          >
-            <FormSectionContent loading={false} className="lg:col-span-8!">
+          <SheetSection>
+            <FormItemLayout isReactForm={false} layout="horizontal" label="Foreign Keys">
               <ColumnForeignKey
                 tableId={selectedTable.id}
                 column={columnFields}
@@ -419,110 +410,114 @@ export const ColumnEditor = ({
                 onOpenChange={setForeignKeySelectorOpen}
                 onUpdateFkRelations={setFkRelations}
               />
-            </FormSectionContent>
-          </FormSection>
-          <SidePanel.Separator />
-          <FormSection
-            header={<FormSectionLabel className="lg:col-span-4!">Constraints</FormSectionLabel>}
-          >
-            <FormSectionContent loading={false} className="lg:col-span-8!">
-              <FormItemLayout
-                isReactForm={false}
-                layout="flex"
-                id="isPrimaryKey"
-                label="Is Primary Key"
-                description="A primary key indicates that a column or group of columns can be used as a unique identifier for rows in the table"
-              >
-                <Switch
+            </FormItemLayout>
+          </SheetSection>
+          <Separator />
+          <SheetSection>
+            <FormItemLayout isReactForm={false} layout="horizontal" label="Constraints">
+              <div className="flex flex-col gap-y-6">
+                <FormItemLayout
+                  isReactForm={false}
+                  layout="flex"
                   id="isPrimaryKey"
-                  aria-label="Toggle primary key"
-                  checked={columnFields?.isPrimaryKey ?? false}
-                  onCheckedChange={() =>
-                    onUpdateField({
-                      isPrimaryKey: !columnFields?.isPrimaryKey,
-                      isUnique: false,
-                      isNullable: false,
-                    })
-                  }
-                />
-              </FormItemLayout>
+                  label="Is Primary Key"
+                  description="A primary key indicates that a column or group of columns can be used as a unique identifier for rows in the table"
+                >
+                  <Switch
+                    id="isPrimaryKey"
+                    aria-label="Toggle primary key"
+                    checked={columnFields?.isPrimaryKey ?? false}
+                    onCheckedChange={() =>
+                      onUpdateField({
+                        isPrimaryKey: !columnFields?.isPrimaryKey,
+                        isUnique: false,
+                        isNullable: false,
+                      })
+                    }
+                  />
+                </FormItemLayout>
 
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  {/* Wrapped in a div as the Switch is a button itself and cannot be nested within the trigger button */}
-                  <div>
-                    <FormItemLayout
-                      isReactForm={false}
-                      layout="flex"
-                      id="isNullable"
-                      label="Allow Nullable"
-                      description="Allow the column to assume a NULL value if no value is provided"
-                    >
-                      <Switch
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    {/* Wrapped in a div as the Switch is a button itself and cannot be nested within the trigger button */}
+                    <div>
+                      <FormItemLayout
+                        isReactForm={false}
+                        layout="flex"
                         id="isNullable"
-                        aria-label="Toggle is nullable"
-                        disabled={columnFields.isPrimaryKey}
-                        checked={columnFields.isNullable}
-                        onCheckedChange={() =>
-                          onUpdateField({ isNullable: !columnFields.isNullable })
-                        }
-                      />
-                    </FormItemLayout>
-                  </div>
-                </TooltipTrigger>
-                {columnFields.isPrimaryKey && (
-                  <TooltipContent side="left" align="start">
-                    Column is a primary key and hence cannot be NULL
-                  </TooltipContent>
-                )}
-              </Tooltip>
+                        label="Allow Nullable"
+                        description="Allow the column to assume a NULL value if no value is provided"
+                      >
+                        <Switch
+                          id="isNullable"
+                          aria-label="Toggle is nullable"
+                          disabled={columnFields.isPrimaryKey}
+                          checked={columnFields.isNullable}
+                          onCheckedChange={() =>
+                            onUpdateField({ isNullable: !columnFields.isNullable })
+                          }
+                        />
+                      </FormItemLayout>
+                    </div>
+                  </TooltipTrigger>
+                  {columnFields.isPrimaryKey && (
+                    <TooltipContent side="left" align="start">
+                      Column is a primary key and hence cannot be NULL
+                    </TooltipContent>
+                  )}
+                </Tooltip>
 
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  {/* Wrapped in a div as the Switch is a button itself and cannot be nested within the trigger button */}
-                  <div>
-                    <FormItemLayout
-                      isReactForm={false}
-                      layout="flex"
-                      id="isUnique"
-                      label="Is unique"
-                      description="Enforce values in the column to be unique across rows"
-                    >
-                      <Switch
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    {/* Wrapped in a div as the Switch is a button itself and cannot be nested within the trigger button */}
+                    <div>
+                      <FormItemLayout
+                        isReactForm={false}
+                        layout="flex"
                         id="isUnique"
-                        aria-label="Toggle is unique"
-                        disabled={columnFields.isPrimaryKey}
-                        checked={columnFields.isUnique}
-                        onCheckedChange={() => onUpdateField({ isUnique: !columnFields.isUnique })}
-                      />
-                    </FormItemLayout>
-                  </div>
-                </TooltipTrigger>
-                {columnFields.isPrimaryKey && (
-                  <TooltipContent side="left" align="start">
-                    Column is a primary key and hence already unique
-                  </TooltipContent>
-                )}
-              </Tooltip>
+                        label="Is unique"
+                        description="Enforce values in the column to be unique across rows"
+                      >
+                        <Switch
+                          id="isUnique"
+                          aria-label="Toggle is unique"
+                          disabled={columnFields.isPrimaryKey}
+                          checked={columnFields.isUnique}
+                          onCheckedChange={() =>
+                            onUpdateField({ isUnique: !columnFields.isUnique })
+                          }
+                        />
+                      </FormItemLayout>
+                    </div>
+                  </TooltipTrigger>
+                  {columnFields.isPrimaryKey && (
+                    <TooltipContent side="left" align="start">
+                      Column is a primary key and hence already unique
+                    </TooltipContent>
+                  )}
+                </Tooltip>
 
-              <FormItemLayout isReactForm={false} label="CHECK constraint" labelOptional="Optional">
-                <SafeSqlInput
-                  type="text"
-                  placeholder={placeholder}
-                  value={columnFields?.check ?? safeSql``}
-                  onChange={(_event, value) => onUpdateField({ check: value })}
-                  className="[&_input]:font-mono"
-                />
-              </FormItemLayout>
-            </FormSectionContent>
-          </FormSection>
+                <FormItemLayout
+                  isReactForm={false}
+                  label="CHECK constraint"
+                  labelOptional="Optional"
+                >
+                  <SafeSqlInput
+                    type="text"
+                    placeholder={placeholder}
+                    value={columnFields?.check ?? safeSql``}
+                    onChange={(_event, value) => onUpdateField({ check: value })}
+                    className="[&_input]:font-mono"
+                  />
+                </FormItemLayout>
+              </div>
+            </FormItemLayout>
+          </SheetSection>
 
-          <SidePanel.Separator />
+          <Separator />
 
-          <FormSection
-            header={<FormSectionLabel className="lg:col-span-4!">Data Privacy</FormSectionLabel>}
-          >
-            <FormSectionContent loading={false} className="lg:col-span-8!">
+          <SheetSection>
+            <FormItemLayout isReactForm={false} layout="horizontal" label="Data Privacy">
               <FormItemLayout
                 isReactForm={false}
                 layout="flex"
@@ -538,8 +533,8 @@ export const ColumnEditor = ({
                   }}
                 />
               </FormItemLayout>
-            </FormSectionContent>
-          </FormSection>
+            </FormItemLayout>
+          </SheetSection>
         </SheetSection>
 
         <SheetFooter className="justify-between! [&>div]:p-0 [&>div]:border-t-0">

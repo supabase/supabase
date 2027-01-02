@@ -19,6 +19,8 @@ export type EntityTypesVariables = {
   filterTypes?: string[]
   excludePartitions?: boolean
   parentId?: number
+  /** Adds `columns_count` and, for tables, `live_rows_estimate`, `bytes` and `size` */
+  enrich?: boolean
 }
 
 export interface Entity {
@@ -29,6 +31,12 @@ export interface Entity {
   comment: string | null
   rls_enabled: boolean
   is_partition: boolean
+  /** Only present when requested with `enrich` */
+  columns_count?: number
+  /** Only present when requested with `enrich`; null for entities that aren't tables */
+  live_rows_estimate?: number | null
+  bytes?: number | null
+  size?: string | null
 }
 
 export type EntityTypesResponse = {
@@ -50,6 +58,7 @@ export async function getEntityTypes(
     filterTypes = Object.values(ENTITY_TYPE),
     excludePartitions,
     parentId,
+    enrich,
   }: EntityTypesVariables,
   signal?: AbortSignal
 ) {
@@ -62,6 +71,7 @@ export async function getEntityTypes(
     search,
     limit,
     page,
+    enrich,
   })
 
   const { result } = await executeSql(
@@ -94,6 +104,7 @@ export const useEntityTypesQuery = <TData = EntityTypesData>(
     filterTypes,
     excludePartitions,
     parentId,
+    enrich,
   }: Omit<EntityTypesVariables, 'page'>,
   {
     enabled = true,
@@ -115,6 +126,7 @@ export const useEntityTypesQuery = <TData = EntityTypesData>(
       filterTypes,
       excludePartitions,
       parentId,
+      enrich,
     }),
     queryFn: ({ signal, pageParam }) =>
       getEntityTypes(
@@ -129,6 +141,7 @@ export const useEntityTypesQuery = <TData = EntityTypesData>(
           filterTypes,
           excludePartitions,
           parentId,
+          enrich,
         },
         signal
       ),

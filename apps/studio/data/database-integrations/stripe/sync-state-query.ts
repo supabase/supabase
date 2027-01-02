@@ -1,5 +1,5 @@
 import { safeSql } from '@supabase/pg-meta/src/pg-format'
-import { QueryClient, useQuery, UseQueryOptions } from '@tanstack/react-query'
+import { useQuery, UseQueryOptions } from '@tanstack/react-query'
 import { z } from 'zod'
 
 import { stripeSyncKeys } from './keys'
@@ -63,8 +63,4 @@ export const useStripeSyncingState = <TData = StripeSyncStateData>(
     enabled: enabled && typeof projectRef !== 'undefined',
     ...options,
   })
-}
-
-export function invalidateStripeSyncStateQuery(client: QueryClient, projectRef: string) {
-  return client.invalidateQueries({ queryKey: stripeSyncKeys.syncState(projectRef) })
 }

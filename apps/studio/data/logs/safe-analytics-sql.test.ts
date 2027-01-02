@@ -9,35 +9,10 @@ import { executeAnalyticsSql } from './execute-analytics-sql'
 import {
   acceptUntrustedLogsSql,
   analyticsLiteral,
-  keyword,
   quotedIdent,
   safeSql,
   untrustedLogSql,
 } from './safe-analytics-sql'
-
-describe('keyword', () => {
-  it('returns the matching SafeLogSqlFragment from the allow-list', () => {
-    expect(keyword('AND', [safeSql`AND`, safeSql`OR`])).toBe('AND')
-    expect(keyword('=', [safeSql`=`, safeSql`!=`, safeSql`LIKE`])).toBe('=')
-  })
-
-  it('throws when value is not in the allow-list', () => {
-    expect(() => keyword('DROP', [safeSql`AND`, safeSql`OR`])).toThrow(
-      '"DROP" is not in the allowed list'
-    )
-  })
-
-  it('is case-insensitive and returns the allow-listed fragment', () => {
-    // 'and' (lowercase) matches 'AND' in the allow-list; the returned value
-    // is the allow-listed fragment 'AND', not the raw input 'and'.
-    expect(keyword('and', [safeSql`AND`, safeSql`OR`])).toBe('AND')
-    expect(keyword('OR', [safeSql`and`, safeSql`or`])).toBe('or')
-  })
-
-  it('throws for an empty allow-list', () => {
-    expect(() => keyword('AND', [])).toThrow()
-  })
-})
 
 describe('quotedIdent', () => {
   it('backtick-quotes a single-segment identifier', () => {
@@ -162,11 +137,5 @@ describe('safeSql template tag — existing helpers still compose', () => {
     const col = quotedIdent('request.method')
     const query = safeSql`SELECT ${col} FROM logs`
     expect(query).toBe('SELECT `request`.`method` FROM logs')
-  })
-
-  it('keyword output is composable via safeSql', () => {
-    const op = keyword('AND', [safeSql`AND`, safeSql`OR`])
-    const query = safeSql`WHERE a = 1 ${op} b = 2`
-    expect(query).toBe('WHERE a = 1 AND b = 2')
   })
 })

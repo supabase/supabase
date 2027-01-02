@@ -1,5 +1,4 @@
 import { Link } from '@tanstack/react-router'
-import { useParams } from 'common'
 import {
   ArrowUpCircleIcon,
   CircleStopIcon,
@@ -10,7 +9,6 @@ import {
   RotateCcwIcon,
   TrashIcon,
 } from 'lucide-react'
-import { parseAsInteger, useQueryState } from 'nuqs'
 import { toast } from 'sonner'
 import {
   Button,
@@ -26,27 +24,35 @@ import {
 } from 'ui'
 import { ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
 
-import { getStatusName } from './Pipeline.utils'
-import { PipelineStatusName } from './Replication.constants'
 import {
-  canModifyDestination,
-  type ReplicationDestinationType,
-} from './ReplicationDiagram/Nodes.utils'
+  getPipelineLifecycleActions,
+  getStatusName,
+  type PipelineLifecycleState,
+} from './Pipeline.utils'
+import { PipelineStatusName } from './Replication.constants'
+import { canModifyDestination, type ReplicationDestinationType } from './Replication.utils'
 import { ReplicationPipelineStatusData } from '@/data/replication/pipeline-status-query'
 import { Pipeline } from '@/data/replication/pipelines-query'
 import { useRestartPipelineMutation } from '@/data/replication/restart-pipeline-mutation'
 import { useStartPipelineMutation } from '@/data/replication/start-pipeline-mutation'
 import { useStopPipelineMutation } from '@/data/replication/stop-pipeline-mutation'
+import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import type { StudioError } from '@/lib/errors/studio-errors'
 import {
   PipelineStatusRequestStatus,
   usePipelineRequestStatus,
 } from '@/state/replication-pipeline-request-status'
 
+const { useSetQueryStates } = createQueryHooks('/project/$ref/database/pipelines/')
+
 interface RowMenuProps {
   destinationId: number
+  /** The cluster this pipeline belongs to. `undefined` means the default cluster. */
+  clusterId: string | undefined
   destinationType: ReplicationDestinationType | undefined
   pipeline: Pipeline | undefined
+  lifecycleState?: PipelineLifecycleState
   pipelineStatus?: ReplicationPipelineStatusData['status']
   error: StudioError | null
   isLoading: boolean
@@ -58,8 +64,10 @@ interface RowMenuProps {
 
 export const RowMenu = ({
   destinationId,
+  clusterId,
   destinationType,
   pipeline,
+  lifecycleState,
   pipelineStatus,
   error,
   isLoading,
@@ -68,28 +76,28 @@ export const RowMenu = ({
   onDeleteClick,
   onUpdateClick,
 }: RowMenuProps) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
+  const setDestination = useSetQueryStates(['cluster_id', 'edit'], { history: 'push' })
   const statusName = getStatusName(pipelineStatus)
-
-  const [, setEdit] = useQueryState(
-    'edit',
-    parseAsInteger.withOptions({ history: 'push', clearOnDefault: true })
-  )
 
   const { mutateAsync: startPipeline } = useStartPipelineMutation({ onError: () => {} })
   const { mutateAsync: stopPipeline } = useStopPipelineMutation({ onError: () => {} })
   const { mutateAsync: restartPipeline } = useRestartPipelineMutation()
-  const { getRequestStatus, isRequestPending, runWithRequestStatus } = usePipelineRequestStatus()
+  const { getRequestStatus, isRequestPending, runWithRequestStatus } = usePipelineRequestStatus({
+    clusterId,
+  })
   const requestStatus = pipeline?.id
     ? getRequestStatus(pipeline.id)
     : PipelineStatusRequestStatus.None
 
   const isPipelineRequestPending = !!pipeline && isRequestPending(pipeline.id)
-  const canModify = canModifyDestination(destinationType)
+  const lifecycleActions = getPipelineLifecycleActions(lifecycleState)
+  const canModify = canModifyDestination(destinationType) && lifecycleActions.canChange
   const shouldShowUpdate = canModify && hasUpdate
 
   // Show actions when not in a transitional state
   const canPerformActions =
+    lifecycleActions.canChange &&
     !isError &&
     !!pipeline &&
     !isPipelineRequestPending &&
@@ -114,7 +122,7 @@ export const RowMenu = ({
 
     try {
       await runWithRequestStatus(pipeline.id, PipelineStatusRequestStatus.StartRequested, () =>
-        startPipeline({ projectRef, pipelineId: pipeline.id })
+        startPipeline({ projectRef, pipelineId: pipeline.id, clusterId })
       )
     } catch (error) {
       toast.error(`Failed to start pipeline: ${(error as StudioError).message}`)
@@ -127,7 +135,7 @@ export const RowMenu = ({
 
     try {
       await runWithRequestStatus(pipeline.id, PipelineStatusRequestStatus.StopRequested, () =>
-        stopPipeline({ projectRef, pipelineId: pipeline.id })
+        stopPipeline({ projectRef, pipelineId: pipeline.id, clusterId })
       )
     } catch (error) {
       toast.error(`Failed to stop pipeline: ${(error as StudioError).message}`)
@@ -140,7 +148,7 @@ export const RowMenu = ({
 
     try {
       await runWithRequestStatus(pipeline.id, PipelineStatusRequestStatus.StopRequested, () =>
-        restartPipeline({ projectRef, pipelineId: pipeline.id })
+        restartPipeline({ projectRef, pipelineId: pipeline.id, clusterId })
       )
     } catch (error) {
       toast.error(`Failed to restart pipeline: ${(error as StudioError).message}`)
@@ -189,7 +197,8 @@ export const RowMenu = ({
           <DropdownMenuItem className="gap-x-2" asChild disabled={!pipeline}>
             <Link
               to="/project/$ref/database/pipelines/$pipelineId"
-              params={{ ref: projectRef ?? '_', pipelineId: String(pipeline?.id ?? '') }}
+              params={{ ref: projectRef, pipelineId: String(pipeline?.id ?? '') }}
+              search={clusterId ? { cluster_id: clusterId } : {}}
             >
               <EyeIcon size={14} />
               <p>View details</p>
@@ -251,7 +260,10 @@ export const RowMenu = ({
           {canModify && (
             <DropdownMenuItem
               className="gap-x-2"
-              onClick={() => setEdit(destinationId)}
+              onClick={() => {
+                // Destination IDs are only unique within a cluster, so update cluster_id and edit atomically.
+                void setDestination({ cluster_id: clusterId ?? null, edit: destinationId })
+              }}
               disabled={isPipelineRequestPending}
             >
               <EditIcon size={14} />
@@ -261,7 +273,7 @@ export const RowMenu = ({
           <DropdownMenuItem
             className="gap-x-2"
             onClick={onDeleteClick}
-            disabled={isPipelineRequestPending}
+            disabled={isPipelineRequestPending || !lifecycleActions.canDelete}
           >
             <TrashIcon size={14} />
             <p>Delete pipeline</p>

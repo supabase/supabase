@@ -3,7 +3,6 @@ import { useTheme } from 'next-themes'
 import { cn } from 'ui'
 
 import { BASE_PATH } from '@/lib/constants'
-import { useTrack } from '@/lib/telemetry/track'
 
 interface ExampleProjectProps {
   title: string
@@ -21,7 +20,6 @@ export const ExampleProject = ({
   iconUrl,
 }: ExampleProjectProps) => {
   const { resolvedTheme } = useTheme()
-  const track = useTrack()
   const iconImgSrc = iconUrl
     ? iconUrl
     : !!framework
@@ -35,13 +33,7 @@ export const ExampleProject = ({
       : ''
 
   return (
-    <a
-      href={url}
-      target="_blank"
-      rel="noreferrer noopener"
-      aria-label={title}
-      onClick={() => track('example_project_card_clicked', { cardTitle: title })}
-    >
+    <a href={url} target="_blank" rel="noreferrer noopener" aria-label={title}>
       <div
         className={cn(
           'group relative',

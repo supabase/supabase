@@ -1,7 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import * as option1NavItems from '~/features/IaNav/option1.constants'
-import { useNavItems } from '~/features/IaNav/useNavItems'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
@@ -12,21 +10,10 @@ import {
 } from './DocsSidebarNav'
 import { useDocsSidebarNav } from './DocsSidebarNavContext'
 import { MenuId } from './NavigationMenu'
-import * as currentNavItems from './NavigationMenu.constants'
+import * as NavItems from './NavigationMenu.constants'
 import { getListedMenuId } from './NavigationMenu.utils'
 
 const navigation = vi.hoisted(() => ({ pathname: '/guides/database/overview' }))
-
-vi.mock('~/features/IaNav/IaNavRouteProvider', () => ({
-  useDocsPathname: () => navigation.pathname,
-}))
-
-vi.mock('~/features/IaNav/useIaNavReady', () => ({ useIaNavReady: () => true }))
-
-vi.mock('~/features/IaNav/useNavItems', () => ({ useNavItems: vi.fn() }))
-
-// the guide tree imports the IaNav barrel, and the variant hook there loads browser-only modules
-vi.mock('~/features/IaNav/useIaNavVariant', () => ({ useIaNavVariant: () => 'control' }))
 
 vi.mock('next/navigation', () => ({
   usePathname: () => navigation.pathname,
@@ -35,7 +22,7 @@ vi.mock('next/navigation', () => ({
 const LevelDepth = () => <p>{`depth ${useDocsSidebarNav().stack.length}`}</p>
 
 const sidebar = (
-  menuId = getListedMenuId({ pathname: navigation.pathname, navItems: vi.mocked(useNavItems)() })
+  menuId = getListedMenuId({ pathname: navigation.pathname, navItems: NavItems })
 ) => (
   <DocsSidebarNavProvider menuId={menuId}>
     <DocsSidebarNavTop />
@@ -47,11 +34,13 @@ const sidebar = (
 const renderSidebar = (menuId?: MenuId) => render(sidebar(menuId))
 
 describe('DocsSidebarNav', () => {
-  afterEach(cleanup)
+  afterEach(() => {
+    cleanup()
+    vi.useRealTimers()
+  })
 
   beforeEach(() => {
     navigation.pathname = '/guides/database/overview'
-    vi.mocked(useNavItems).mockReturnValue(currentNavItems)
   })
 
   it('starts at the section list when no product holds the page', () => {
@@ -63,9 +52,42 @@ describe('DocsSidebarNav', () => {
     expect(screen.queryByRole('navigation', { name: 'Sidebar levels' })).toBeNull()
   })
 
+  it('lists the products of a section on hover', () => {
+    navigation.pathname = '/'
+    vi.useFakeTimers()
+
+    renderSidebar(MenuId.Contributing)
+    fireEvent.pointerMove(screen.getByRole('button', { name: 'Products' }), {
+      pointerType: 'mouse',
+    })
+    act(() => vi.advanceTimersByTime(1000))
+
+    expect(screen.getByRole('link', { name: 'Auth' }).getAttribute('href')).toBe('/guides/auth')
+  })
+
+  it('opens no product card on keyboard focus', () => {
+    navigation.pathname = '/'
+    vi.useFakeTimers()
+
+    renderSidebar(MenuId.Contributing)
+    act(() => screen.getByRole('button', { name: 'Products' }).focus())
+    act(() => vi.advanceTimersByTime(1000))
+
+    expect(screen.queryByRole('link', { name: 'Auth' })).toBeNull()
+  })
+
+  it('announces no menu on a section row, because a click opens the level of the section', () => {
+    navigation.pathname = '/'
+
+    renderSidebar(MenuId.Contributing)
+
+    expect(screen.getByRole('button', { name: 'Products' }).hasAttribute('aria-expanded')).toBe(
+      false
+    )
+  })
+
   it('lists Reference with the other sections and opens it with a way back', () => {
     navigation.pathname = '/'
-    vi.mocked(useNavItems).mockReturnValue(option1NavItems)
 
     renderSidebar(MenuId.Contributing)
     fireEvent.click(screen.getByRole('button', { name: 'Reference' }))
@@ -74,23 +96,41 @@ describe('DocsSidebarNav', () => {
     expect(screen.getByRole('link', { name: 'JavaScript' })).toBeTruthy()
   })
 
-  it('opens the levels of the page from the option-1 nav, with a getting started link its tree leaves out', () => {
+  it('opens the levels of the page, with an overview link its tree leaves out', () => {
     navigation.pathname = '/guides/local-development'
-    vi.mocked(useNavItems).mockReturnValue(option1NavItems)
 
     renderSidebar()
 
     expect(
       screen.getByRole('button', { name: 'Local development and CLI, back to Develop and deploy' })
     ).toBeTruthy()
-    expect(screen.getByRole('link', { name: 'Getting started' }).getAttribute('href')).toBe(
+    expect(screen.getByRole('link', { name: 'Overview' }).getAttribute('href')).toBe(
       '/guides/local-development'
     )
   })
 
-  it('picks the option-1 product whose link is the page when products share a path', () => {
+  it('links the tree home as the overview when a group in the tree lists the product page', () => {
+    navigation.pathname = '/guides/platform/performance'
+
+    renderSidebar()
+
+    expect(screen.getByRole('link', { name: 'Overview' }).getAttribute('href')).toBe(
+      '/guides/platform'
+    )
+  })
+
+  it('names the overview link getting started in the start tree, because its home page is the getting started guide', () => {
+    navigation.pathname = '/guides/getting-started/architecture'
+
+    renderSidebar()
+
+    expect(screen.getByRole('link', { name: 'Getting started' }).getAttribute('href')).toBe(
+      '/guides/getting-started'
+    )
+  })
+
+  it('picks the product whose link is the page when products share a path', () => {
     navigation.pathname = '/guides/platform/backups'
-    vi.mocked(useNavItems).mockReturnValue(option1NavItems)
 
     renderSidebar()
 
@@ -104,10 +144,9 @@ describe('DocsSidebarNav', () => {
     ['/guides/graphql/views', 'REST and GraphQL APIs, back to Products'],
     ['/guides/observability/cli-logs', 'Logs and monitoring, back to Run and manage'],
     ['/guides/observability/log-drains', 'Logs and monitoring, back to Run and manage'],
-    ['/guides/deployment/terraform/tutorial', 'Terraform, back to Develop and deploy'],
-  ])('opens the option-1 product whose tree holds %s', (pathname, backButtonName) => {
+    ['/guides/iac/terraform', 'Infrastructure as code, back to Develop and deploy'],
+  ])('opens the product whose tree holds %s', (pathname, backButtonName) => {
     navigation.pathname = pathname
-    vi.mocked(useNavItems).mockReturnValue(option1NavItems)
 
     renderSidebar()
 
@@ -115,11 +154,10 @@ describe('DocsSidebarNav', () => {
   })
 
   it.each([
-    ['/guides/platform/read-replicas', 'Database, back to Products'],
+    ['/guides/database/replication/read-replicas', 'Database, back to Products'],
     ['/guides/api/rest/generating-types', 'Local development and CLI, back to Develop and deploy'],
-  ])('opens %s in the option-1 section whose tree lists it', (pathname, backButtonName) => {
+  ])('opens %s in the section whose tree lists it', (pathname, backButtonName) => {
     navigation.pathname = pathname
-    vi.mocked(useNavItems).mockReturnValue(option1NavItems)
 
     renderSidebar()
 
@@ -128,7 +166,6 @@ describe('DocsSidebarNav', () => {
 
   it('marks only the product of the page as current when products share a path', () => {
     navigation.pathname = '/guides/platform/backups'
-    vi.mocked(useNavItems).mockReturnValue(option1NavItems)
 
     renderSidebar()
     fireEvent.click(
@@ -155,7 +192,7 @@ describe('DocsSidebarNav', () => {
 
     renderSidebar()
 
-    expect(screen.getByRole('link', { name: 'Getting started' }).getAttribute('href')).toBe(
+    expect(screen.getByRole('link', { name: 'Overview' }).getAttribute('href')).toBe(
       '/guides/resources'
     )
   })
@@ -178,10 +215,12 @@ describe('DocsSidebarNav', () => {
     expect(screen.getByRole('button', { name: 'Auth, back to Products' })).toBeTruthy()
   })
 
-  it('adds no getting started link when the tree already lists the home page', () => {
+  it('adds no overview link when the tree already lists the home page', () => {
+    navigation.pathname = '/guides/realtime'
+
     renderSidebar()
 
-    expect(screen.queryByRole('link', { name: 'Getting started' })).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Overview' })).toBeNull()
   })
 
   it('goes back one level and names the level it goes to', () => {
@@ -230,10 +269,9 @@ describe('DocsSidebarNav', () => {
     ['/reference/server/introduction', MenuId.RefServerV1, '/reference/server'],
     ['/reference/cli/supabase-login', MenuId.RefCli, '/reference/cli/introduction'],
   ])(
-    'marks the library of %s as current in the option-1 reference list',
+    'marks the library of %s as current in the reference list',
     (pathname, menuId, libraryHref) => {
       navigation.pathname = pathname
-      vi.mocked(useNavItems).mockReturnValue(option1NavItems)
 
       renderSidebar(menuId)
 
@@ -246,7 +284,6 @@ describe('DocsSidebarNav', () => {
 
   it('opens a reference with its nav in the sidebar as a level under the reference list', () => {
     navigation.pathname = '/reference/api/introduction'
-    vi.mocked(useNavItems).mockReturnValue(option1NavItems)
 
     renderSidebar(MenuId.RefApi)
 

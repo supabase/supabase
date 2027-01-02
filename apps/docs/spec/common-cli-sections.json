@@ -54,6 +54,18 @@
         "type": "cli-command"
       },
       {
+        "id": "supabase-skill",
+        "title": "Agent skill guidance",
+        "slug": "supabase-skill",
+        "type": "cli-command"
+      },
+      {
+        "id": "supabase-skill-display",
+        "title": "Print agent guidance",
+        "slug": "supabase-skill-display",
+        "type": "cli-command"
+      },
+      {
         "id": "supabase-start",
         "title": "Start local Supabase stack",
         "slug": "supabase-start",
@@ -467,6 +479,12 @@
     "type": "category",
     "title": "Projects",
     "items": [
+      {
+        "id": "supabase-issues",
+        "title": "Check project issues",
+        "slug": "supabase-issues",
+        "type": "cli-command"
+      },
       {
         "id": "supabase-projects",
         "title": "Manage projects",

@@ -8,7 +8,16 @@ import {
   type HTMLAttributes,
   type ReactNode,
 } from 'react'
-import { Button, cn, Collapsible, CollapsibleContent, CollapsibleTrigger } from 'ui'
+import {
+  Button,
+  cn,
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from 'ui'
 import { Input } from 'ui-patterns/DataInputs/Input'
 import {
   PageSection,
@@ -37,6 +46,7 @@ type BucketsPoliciesProps = {
   buckets: { bucket: Bucket; policies: Policy[] }[]
   search?: string
   debouncedSearch?: string
+  isPlaceholderData?: boolean
   setSearch: (search: string) => void
   actions: SelectBucketPolicyForAction
   pagination: {
@@ -50,13 +60,17 @@ export const BucketsPolicies = ({
   buckets,
   search,
   debouncedSearch,
+  isPlaceholderData = false,
   setSearch,
   actions,
   pagination,
 }: BucketsPoliciesProps): ReactNode => {
   const [expanded, setExpanded] = useState(true)
 
-  const showEmptyState = buckets.length === 0 && (!debouncedSearch || debouncedSearch.length === 0)
+  const showEmptyState = buckets.length === 0 && !search && !debouncedSearch && !isPlaceholderData
+  const showSearchInput = !showEmptyState
+  const showNoSearchResults = buckets.length === 0 && !!search && !isPlaceholderData
+  const showPendingResults = buckets.length === 0 && !showEmptyState && !showNoSearchResults
 
   return (
     <PageSection>
@@ -82,7 +96,7 @@ export const BucketsPolicies = ({
           <PageSectionContent className="mt-6">
             {showEmptyState && <StoragePoliciesPlaceholder />}
 
-            {buckets.length > 0 && (
+            {showSearchInput && (
               <div className="mb-4">
                 <Input
                   size="tiny"
@@ -97,28 +111,48 @@ export const BucketsPolicies = ({
                   icon={<SearchIcon />}
                   actions={
                     search ? (
-                      <Button
-                        size="tiny"
-                        variant="text"
-                        className="p-0 h-5 w-5"
-                        icon={<XIcon />}
-                        onClick={() => setSearch('')}
-                      />
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Button
+                            size="tiny"
+                            variant="text"
+                            className="p-0 h-5 w-5"
+                            icon={<XIcon />}
+                            onClick={() => setSearch('')}
+                            aria-label="Clear search"
+                            // Tooltip repeats the label; screen readers would read it twice
+                            aria-describedby={undefined}
+                          />
+                        </TooltipTrigger>
+                        <TooltipContent side="bottom">Clear search</TooltipContent>
+                      </Tooltip>
                     ) : null
                   }
                 />
               </div>
             )}
 
-            {!!search && search.length > 0 && buckets.length === 0 && (
+            {showNoSearchResults && (
               <NoSearchResults searchString={search} onResetFilter={() => setSearch('')} />
             )}
 
-            <BucketsPoliciesVirtualizedList
-              items={buckets}
-              actions={actions}
-              pagination={pagination}
-            />
+            <p className="sr-only" aria-live="polite" aria-atomic="true">
+              {showPendingResults ? 'Loading buckets...' : ''}
+            </p>
+
+            {showPendingResults && (
+              <div className="pb-4" aria-busy="true">
+                <ShimmeringLoader />
+              </div>
+            )}
+
+            {buckets.length > 0 && (
+              <BucketsPoliciesVirtualizedList
+                items={buckets}
+                actions={actions}
+                pagination={pagination}
+              />
+            )}
           </PageSectionContent>
         </CollapsibleContent>
       </Collapsible>

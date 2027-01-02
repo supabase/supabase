@@ -12,9 +12,7 @@ RUM index is based on GIN that stores additional per-entry information in a post
 - Text search with ranking by text distance operator
 - Text `SELECT`s with ordering by some non-indexed additional column e.g. by timestamp.
 
-RUM works best in scenarios when the possible keys are highly repeatable. I.e. all texts are composed of a
-limited amount of words, so per-lexeme indexing gives significant speed-up in searching texts containing word
-combinations or phrases.
+RUM works best in scenarios when the possible keys are highly repeatable. That is, all texts are composed of a limited number of words, so per-lexeme indexing gives significant speed-up in searching texts containing word combinations or phrases.
 
 Main operators for ordering are:
 
@@ -66,26 +64,31 @@ search](https://www.postgresql.org/docs/current/functions-textsearch.html)
 `rum_tsvector_ops`
 
 ```sql
-CREATE TABLE test_rum(t text, a tsvector);
+create table test_rum(t text, a tsvector);
 
-CREATE TRIGGER tsvectorupdate
-BEFORE UPDATE OR INSERT ON test_rum
-FOR EACH ROW EXECUTE PROCEDURE tsvector_update_trigger('a', 'pg_catalog.english', 't');
+create trigger tsvectorupdate
+before update or insert on test_rum
+for each row execute procedure tsvector_update_trigger('a', 'pg_catalog.english', 't');
 
-INSERT INTO test_rum(t) VALUES ('The situation is most beautiful');
-INSERT INTO test_rum(t) VALUES ('It is a beautiful');
-INSERT INTO test_rum(t) VALUES ('It looks like a beautiful place');
+insert into test_rum(t) values ('The situation is most beautiful');
+insert into test_rum(t) values ('It is a beautiful');
+insert into test_rum(t) values ('It looks like a beautiful place');
 
-CREATE INDEX rumidx ON test_rum USING rum (a rum_tsvector_ops);
+create index rumidx on test_rum using rum (a rum_tsvector_ops);
 ```
 
 And we can execute `tsvector` selects with ordering by text distance operator:
 
 ```sql
-SELECT t, a `<=>` to_tsquery('english', 'beautiful | place') AS rank
-    FROM test_rum
-    WHERE a @@ to_tsquery('english', 'beautiful | place')
-    ORDER BY a `<=>` to_tsquery('english', 'beautiful | place');
+select t, a <=> to_tsquery('english', 'beautiful | place') as rank
+    from test_rum
+    where a @@ to_tsquery('english', 'beautiful | place')
+    order by a <=> to_tsquery('english', 'beautiful | place');
+```
+
+The result:
+
+```text
                 t                |  rank
 ---------------------------------+---------
  It looks like a beautiful place | 8.22467
@@ -97,22 +100,35 @@ SELECT t, a `<=>` to_tsquery('english', 'beautiful | place') AS rank
 `rum_tsvector_addon_ops`
 
 ```sql
-CREATE TABLE tsts (id int, t tsvector, d timestamp);
-CREATE INDEX tsts_idx ON tsts USING rum (t rum_tsvector_addon_ops, d)
-    WITH (attach = 'd', to = 't');
+create table tsts (id int, t tsvector, d timestamp);
+
+insert into tsts (id, t, d) values
+  (355, to_tsvector('english', 'wr qh'), '2016-05-16 14:21:22.326724'),
+  (354, to_tsvector('english', 'wr qh'), '2016-05-16 13:21:22.326724'),
+  (371, to_tsvector('english', 'wr qh'), '2016-05-17 06:21:22.326724'),
+  (406, to_tsvector('english', 'wr qh'), '2016-05-18 17:21:22.326724'),
+  (415, to_tsvector('english', 'wr qh'), '2016-05-19 02:21:22.326724');
+
+create index tsts_idx on tsts using rum (t rum_tsvector_addon_ops, d)
+    with (attach = 'd', to = 't');
 ```
 
 Now we can execute the selects with ordering distance operator on attached column:
 
 ```sql
-SELECT id, d, d `<=>` '2016-05-16 14:21:25' FROM tsts WHERE t @@ 'wr&qh' ORDER BY d `<=>` '2016-05-16 14:21:25' LIMIT 5;
- id  |                d                |   ?column?
------+---------------------------------+---------------
- 355 | Mon May 16 14:21:22.326724 2016 |      2.673276
- 354 | Mon May 16 13:21:22.326724 2016 |   3602.673276
- 371 | Tue May 17 06:21:22.326724 2016 |  57597.326724
- 406 | Wed May 18 17:21:22.326724 2016 | 183597.326724
- 415 | Thu May 19 02:21:22.326724 2016 | 215997.326724
+select id, d, d <=> '2016-05-16 14:21:25' from tsts where t @@ 'wr&qh' order by d <=> '2016-05-16 14:21:25' limit 5;
+```
+
+The result:
+
+```text
+ id  |             d              |   ?column?
+-----+----------------------------+---------------
+ 355 | 2016-05-16 14:21:22.326724 |      2.673276
+ 354 | 2016-05-16 13:21:22.326724 |   3602.673276
+ 371 | 2016-05-17 06:21:22.326724 |  57597.326724
+ 406 | 2016-05-18 17:21:22.326724 | 183597.326724
+ 415 | 2016-05-19 02:21:22.326724 | 215997.326724
 (5 rows)
 ```
 
@@ -123,15 +139,20 @@ SELECT id, d, d `<=>` '2016-05-16 14:21:25' FROM tsts WHERE t @@ 'wr&qh' ORDER B
 This operator class stores `anyarray` elements with length of the array. It supports operators `&&`, `@>`, `<@`, `=`, `%` operators. It also supports ordering by `<=>` operator.
 
 ```sql
-CREATE TABLE test_array (i int2[]);
-INSERT INTO test_array VALUES ('{}'), ('{0}'), ('{1,2,3,4}'), ('{1,2,3}'), ('{1,2}'), ('{1}');
-CREATE INDEX idx_array ON test_array USING rum (i rum_anyarray_ops);
+create table test_array (i int2[]);
+insert into test_array values ('{}'), ('{0}'), ('{1,2,3,4}'), ('{1,2,3}'), ('{1,2}'), ('{1}');
+create index idx_array on test_array using rum (i rum_anyarray_ops);
 ```
 
 Now we can execute the query using index scan:
 
 ```sql
-SELECT * FROM test_array WHERE i && '{1}' ORDER BY i `<=>` '{1}' ASC;
+select * from test_array where i && '{1}' order by i <=> '{1}' asc;
+```
+
+The result:
+
+```text
      i
 -----------
  {1}
@@ -143,8 +164,7 @@ SELECT * FROM test_array WHERE i && '{1}' ORDER BY i `<=>` '{1}' ASC;
 
 `rum_anyarray_addon_ops`
 
-This does the same with `anyarray` index as `rum_tsvector_addon_ops` to allow ordering select results using distance.
-operator by attached column.
+This does the same with `anyarray` index as `rum_tsvector_addon_ops` to allow ordering select results using distance operator by attached column.
 
 ## Limitations
 

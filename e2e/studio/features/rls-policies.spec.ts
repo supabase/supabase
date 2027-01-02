@@ -39,7 +39,7 @@ test.describe('RLS Policies', () => {
       await expect(page.getByRole('combobox', { name: 'Schema public' })).toBeVisible()
 
       // Check search/filter input is present
-      await expect(page.getByPlaceholder('Filter tables and policies')).toBeVisible()
+      await expect(page.getByPlaceholder('Search for a table or policy')).toBeVisible()
 
       // Check the test table is visible
       await expect(page.getByText(policyTableName)).toBeVisible()
@@ -57,7 +57,7 @@ test.describe('RLS Policies', () => {
       )
       await navigateToPoliciesPage(page, ref)
 
-      const searchInput = page.getByPlaceholder('Filter tables and policies')
+      const searchInput = page.getByPlaceholder('Search for a table or policy')
 
       // Search for the test table
       await searchInput.fill(policyTableName)

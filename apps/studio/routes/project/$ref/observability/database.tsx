@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { useFlag, useParams } from 'common'
+import { useFlag } from 'common'
 import { ArrowRightIcon, ExternalLinkIcon, RefreshCwIcon } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
@@ -16,11 +16,14 @@ import {
   TableHeader,
   TableRow,
 } from 'ui'
+import { z } from 'zod'
 
 import {
   useDatabaseChartDeepLink,
   useDatabaseSelectionFromUrl,
 } from '@/components/interfaces/Observability/DatabaseReport.hooks'
+import { DatabaseReportSummary } from '@/components/interfaces/Observability/DatabaseReportSummary'
+import { DATABASE_REPORT_SUMMARY_ATTRIBUTES } from '@/components/interfaces/Observability/DatabaseReportSummary.utils'
 import { OBSERVABILITY_DOCS_HREFS } from '@/components/interfaces/Observability/Observability.constants'
 import { ReportHeader } from '@/components/interfaces/Reports/ReportHeader'
 import { ReportPadding } from '@/components/interfaces/Reports/ReportPadding'
@@ -41,6 +44,10 @@ import { getMemoryCommitmentPreviewData } from '@/components/ui/DevToolbar/Metri
 import { DocsButton } from '@/components/ui/DocsButton'
 import { ObservabilityLink } from '@/components/ui/ObservabilityLink'
 import { ShortcutTooltip } from '@/components/ui/ShortcutTooltip'
+import {
+  InfraMonitoringAttribute,
+  useInfraMonitoringAttributesQuery,
+} from '@/data/analytics/infra-monitoring-query'
 import { analyticsKeys } from '@/data/analytics/keys'
 import { useDiskAttributesQuery } from '@/data/config/disk-attributes-query'
 import { useProjectDiskResizeMutation } from '@/data/config/project-disk-resize-mutation'
@@ -48,6 +55,7 @@ import { useDatabaseSizeQuery } from '@/data/database/database-size-query'
 import { useMaxConnectionsQuery } from '@/data/database/max-connections-query'
 import { usePgbouncerConfigQuery } from '@/data/database/pgbouncer-config-query'
 import { getReportAttributesV2 } from '@/data/reports/database-charts'
+import { canRequestUndoLogSize } from '@/data/reports/database-charts.utils'
 import { useDatabaseReport } from '@/data/reports/database-report-query'
 import { useProjectAddonsQuery } from '@/data/subscriptions/project-addons-query'
 import { useCheckEntitlements } from '@/hooks/misc/useCheckEntitlements'
@@ -55,16 +63,27 @@ import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useChe
 import { useProjectDiskLimits } from '@/hooks/misc/useProjectDiskLimits'
 import { useRefreshHandler, useReportDateRange } from '@/hooks/misc/useReportDateRange'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
-import { useIsHighAvailability, useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
-import { DOCS_URL } from '@/lib/constants'
+import {
+  useIsHighAvailability,
+  useOrioleDbReleaseStage,
+  useSelectedProjectQuery,
+} from '@/hooks/misc/useSelectedProject'
+import { DOCS_URL, IS_PLATFORM } from '@/lib/constants'
 import { useFormatDateTime } from '@/lib/datetime'
 import { formatBytes } from '@/lib/helpers'
+import { searchString } from '@/lib/search-params'
 import { useDatabaseSelectorStateSnapshot } from '@/state/database-selector'
 import { useMemoryCommitmentPreview } from '@/state/metrics-preview'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 import { useShortcut } from '@/state/shortcuts/useShortcut'
 
+const databaseReportSearchSchema = z.object({
+  chart: searchString(),
+  db: searchString(),
+})
+
 export const Route = createFileRoute('/project/$ref/observability/database')({
+  validateSearch: databaseReportSearchSchema,
   component: DatabaseReport,
   staticData: {
     observabilityLayoutTitle: 'Database',
@@ -82,10 +101,12 @@ function DatabaseReport() {
 const REPORT_TITLE = 'Database'
 
 const DatabaseUsage = () => {
-  const { db, chart, ref } = useParams()
+  const { ref } = Route.useParams()
+  const { db, chart } = Route.useSearch()
   const { data: project } = useSelectedProjectQuery()
   const { data: org } = useSelectedOrganizationQuery()
   const isHighAvailability = useIsHighAvailability()
+  const orioleStage = useOrioleDbReleaseStage()
 
   const {
     selectedDateRange,
@@ -106,9 +127,25 @@ const DatabaseUsage = () => {
   const [showDatePicker, setShowDatePicker] = useState(false)
 
   const isReplicaSelected = state.selectedDatabaseId !== project?.ref
+  const showUndoLogSize =
+    IS_PLATFORM && canRequestUndoLogSize(project, orioleStage, state.selectedDatabaseId)
+  const summaryAttributes: InfraMonitoringAttribute[] = showUndoLogSize
+    ? [...DATABASE_REPORT_SUMMARY_ATTRIBUTES, 'orioledb_undo_size']
+    : DATABASE_REPORT_SUMMARY_ATTRIBUTES
 
   const report = useDatabaseReport()
   const { data, params, largeObjectsSql, isPending: isLoading, refresh } = report
+  const summaryQuery = useInfraMonitoringAttributesQuery(
+    {
+      projectRef: ref,
+      attributes: summaryAttributes,
+      startDate: selectedDateRange?.period_start.date,
+      endDate: selectedDateRange?.period_end.date,
+      interval: selectedDateRange?.interval,
+      databaseIdentifier: state.selectedDatabaseId,
+    },
+    { enabled: IS_PLATFORM }
+  )
 
   const { data: databaseSizeData } = useDatabaseSizeQuery({
     projectRef: project?.ref,
@@ -117,15 +154,15 @@ const DatabaseUsage = () => {
   const databaseSizeBytes = databaseSizeData ?? 0
   const currentDiskSize = project?.volumeSizeGb ?? 0
 
-  const { data: diskConfig } = useDiskAttributesQuery({ projectRef: project?.ref })
+  const { data: diskConfig } = useDiskAttributesQuery({ projectRef: ref })
   const { data: maxConnections } = useMaxConnectionsQuery({
     projectRef: project?.ref,
     connectionString: project?.connectionString,
   })
-  usePgbouncerConfigQuery({ projectRef: project?.ref })
+  usePgbouncerConfigQuery({ projectRef: ref })
 
   // PGBouncer connections
-  const { data: addons } = useProjectAddonsQuery({ projectRef: project?.ref })
+  const { data: addons } = useProjectAddonsQuery({ projectRef: ref })
   const computeInstance = addons?.selected_addons.find((addon) => addon.type === 'compute_instance')
   const poolingOptimizations =
     POOLING_OPTIMIZATIONS[
@@ -166,7 +203,8 @@ const DatabaseUsage = () => {
     showDiskIOBurstBalanceChart,
     showMemoryCommitmentChart,
     showMemoryCommitmentRiskZones,
-    projectDiskLimits
+    projectDiskLimits,
+    showUndoLogSize
   )
 
   const { isPending: isUpdatingDiskSize } = useProjectDiskResizeMutation({
@@ -186,6 +224,15 @@ const DatabaseUsage = () => {
       setIsRefreshing(true)
       refresh()
       const { period_start, period_end, interval } = selectedDateRange
+
+      void queryClient.invalidateQueries({
+        queryKey: analyticsKeys.infraMonitoringGroup(ref, {
+          startDate: period_start.date,
+          endDate: period_end.date,
+          interval,
+          databaseIdentifier: state.selectedDatabaseId,
+        }),
+      })
 
       REPORT_ATTRIBUTES.flatMap((chart) => chart.attributes || [])
         .filter((attr): attr is MultiAttribute => attr !== false)
@@ -286,6 +333,14 @@ const DatabaseUsage = () => {
           </div>
         }
       >
+        {IS_PLATFORM && selectedDateRange && (
+          <DatabaseReportSummary
+            data={summaryQuery.data}
+            includeUndoLogSize={showUndoLogSize}
+            isLoading={summaryQuery.isLoading}
+            isError={summaryQuery.isError}
+          />
+        )}
         <div className="grid @6xl:grid-cols-2 gap-4">
           {selectedDateRange &&
             REPORT_ATTRIBUTES.filter((chart) => !chart.hide).map((chart) => {

@@ -229,12 +229,7 @@ test.describe('Database', () => {
           await dropTable(databaseTableName)
         }
       )
-      const wait = createApiResponseWaiter(
-        page,
-        'pg-meta',
-        ref,
-        'query?key=project:default-schema:public-infinite_tables'
-      )
+      const wait = createApiResponseWaiter(page, 'pg-meta', ref, 'query?key=entity-types-public-')
       await page.goto(toUrl(`/project/${env.PROJECT_REF}/database/tables?schema=public`))
       await wait
 
@@ -257,7 +252,7 @@ test.describe('Database', () => {
         page,
         'pg-meta',
         ref,
-        'query?key=project:default-schema:auth-infinite_tables'
+        'query?key=entity-types-auth-'
       )
       await page.getByRole('option', { name: 'auth' }).click()
       await authSchemaWait
@@ -294,7 +289,7 @@ test.describe('Database', () => {
         page,
         'pg-meta',
         ref,
-        'query?key=project:default-schema:public-infinite_tables'
+        'query?key=entity-types-public-'
       )
       await page.goto(toUrl(`/project/${env.PROJECT_REF}/database/tables?schema=public`))
       // Wait for database tables to be populated
@@ -342,7 +337,11 @@ test.describe('Database', () => {
       // validate table update — the toBeVisible assertion below already waits
       // for the list to refetch, so no racy post-mutation waitForResponse here.
       await updateTableWait
-      await expect(page.getByText(databaseTableNameUpdated, { exact: true })).toBeVisible()
+      await expect(
+        page
+          .getByRole('row')
+          .filter({ has: page.getByText(databaseTableNameUpdated, { exact: true }) })
+      ).toBeVisible()
       await expect(
         page.getByText(`Successfully updated ${databaseTableNameUpdated}!`)
       ).toBeVisible()
@@ -364,7 +363,11 @@ test.describe('Database', () => {
       // validate table duplicate — the toBeVisible assertion below already
       // waits for the list to refetch, so no racy post-mutation wait here.
       await duplicateTableWait
-      await expect(page.getByText(databaseTableNameDuplicate, { exact: true })).toBeVisible()
+      await expect(
+        page
+          .getByRole('row')
+          .filter({ has: page.getByText(databaseTableNameDuplicate, { exact: true }) })
+      ).toBeVisible()
       await expect(
         page.getByText(
           `Table ${databaseTableNameUpdated} has been successfully duplicated into ${databaseTableNameDuplicate}!`
@@ -435,7 +438,7 @@ test.describe('Database', () => {
         page,
         'pg-meta',
         ref,
-        'query?key=project:default-schema:public-infinite_tables'
+        'query?key=entity-types-public-'
       )
       await page.goto(toUrl(`/project/${env.PROJECT_REF}/database/tables?schema=public`))
 
@@ -532,7 +535,7 @@ test.describe('Database', () => {
       ).toBeVisible()
 
       // test filtering columns
-      await page.getByRole('textbox', { name: 'Filter columns' }).fill('id')
+      await page.getByRole('textbox', { name: 'Search for a column' }).fill('id')
       await expect(page.getByRole('row', { name: 'id' })).toBeVisible()
       await expect(page.getByRole('row', { name: databaseColumnName })).not.toBeVisible()
     })
@@ -1103,7 +1106,7 @@ test.describe('Database Enumerated Types', () => {
 
     // update enum
     await enumRow.getByRole('button').click()
-    await page.getByRole('menuitem', { name: 'Update type' }).click()
+    await page.getByRole('menuitem', { name: 'Edit type' }).click()
     await page.getByRole('button', { name: 'Add value' }).click()
     await page.locator('input[name="values.2.updatedValue"]').fill(databaseEnumValue3Name)
     await page.getByRole('button', { name: 'Update type' }).click()
@@ -1135,7 +1138,7 @@ test.describe('Database Enumerated Types', () => {
     await expect(quotedEnumRow).toContainText(`${quotedEnumValue1Name}, ${quotedEnumValue2Name}`)
 
     await quotedEnumRow.getByRole('button').click()
-    await page.getByRole('menuitem', { name: 'Update type' }).click()
+    await page.getByRole('menuitem', { name: 'Edit type' }).click()
     await page.getByRole('textbox', { name: 'Name' }).fill(updatedQuotedEnumName)
     await page.getByRole('button', { name: 'Add value' }).click()
     await page.locator('input[name="values.2.updatedValue"]').fill(quotedEnumValue3Name)

@@ -1,4 +1,3 @@
-// eslint-disable-next-line no-restricted-exports
 export default function PageLoading() {
   return (
     <div className="rounded-lg p-8 bg-surface-200">

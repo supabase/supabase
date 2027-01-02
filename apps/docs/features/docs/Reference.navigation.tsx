@@ -60,7 +60,7 @@ export async function ReferenceNavigation({
   return (
     <ReferenceNavigationScrollHandler
       aria-label={`${name} reference`}
-      className="w-full flex flex-col pt-3 pb-5 gap-3 layout-v2:pt-0 layout-v2:pb-0 layout-v2:gap-4"
+      className="w-full flex flex-col gap-4"
     >
       {displayedNavSections ? (
         <ReferenceActiveCrumb
@@ -68,21 +68,14 @@ export async function ReferenceNavigation({
           headings={getCrumbHeadings(basePath, displayedNavSections)}
         />
       ) : null}
-      <div className="flex items-center gap-3 layout-v2:lg:hidden">
+      <div className="flex items-center gap-3 lg:hidden">
         {'icon' in menuData ? (
-          <MenuIconPicker
-            icon={menuData.icon || ''}
-            width={21}
-            height={21}
-            className="layout-v2:size-4"
-          />
+          <MenuIconPicker icon={menuData.icon || ''} width={21} height={21} className="size-4" />
         ) : null}
-        <span className="text-base text-brand-600 layout-v2:text-sm layout-v2:font-medium layout-v2:text-foreground">
-          {name}
-        </span>
+        <span className="text-sm font-medium text-foreground">{name}</span>
         <RefVersionDropdown library={libPath} currentVersion={version} />
       </div>
-      <ul className="flex flex-col gap-2 layout-v2:gap-1">
+      <ul className="flex flex-col gap-1">
         {displayedNavSections?.map((section) =>
           section.type === 'category' ? (
             <li key={section.id}>
@@ -105,26 +98,17 @@ function RefCategory({ basePath, section, realNavigation }: RefCategoryProps) {
   if (!('items' in section && section.items && section.items.length > 0)) return null
 
   return (
-    <div className="layout-v2:pt-2">
-      <hr className="w-full h-px my-3 bg-control layout-v2:hidden" />
+    <div className="pt-2">
       {'title' in section ? (
-        <div
-          className={cn(
-            'font-mono font-medium text-xs text-foreground tracking-wider uppercase py-2',
-            'layout-v2:py-1 layout-v2:font-sans layout-v2:text-sm layout-v2:text-foreground-light',
-            'layout-v2:tracking-normal layout-v2:normal-case'
-          )}
-        >
-          {section.title}
-        </div>
+        <div className="py-1 text-sm font-medium text-foreground-light">{section.title}</div>
       ) : null}
-      <ul className="space-y-2 layout-v2:space-y-0 layout-v2:docs-rail-sublist">
+      <ul className="docs-rail-sublist">
         {section.items?.map((item) => (
           <li key={item.id} className={topLvlRefNavItemStyles}>
             <RefLink
               basePath={basePath}
               section={item}
-              className="layout-v2:docs-active-bar"
+              className="docs-active-bar"
               realNavigation={realNavigation}
             />
           </li>

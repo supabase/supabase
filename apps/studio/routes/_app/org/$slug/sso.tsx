@@ -1,5 +1,4 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { useParams } from 'common'
 import {
   PageHeader,
   PageHeaderDescription,
@@ -29,7 +28,7 @@ function OrgSSO() {
 }
 
 function OrgSSOPage() {
-  const { slug } = useParams()
+  const { slug } = Route.useParams()
   const showSsoSettings = useIsFeatureEnabled('organization:show_sso_settings')
 
   if (!showSsoSettings) {

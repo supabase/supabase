@@ -139,14 +139,18 @@ export function IconLinkImage({
   size?: IconLinkSize
 }) {
   const imgClassName = sizeStyles[size].image
+  // Some official logos only ship as PNG, so a path with an extension is used as-is
+  const [base, extension] = /\.[a-z0-9]+$/i.test(path)
+    ? [path.slice(0, path.lastIndexOf('.')), path.slice(path.lastIndexOf('.'))]
+    : [path, '.svg']
 
   return (
     <>
       {hasLightIcon ? (
-        <img src={`${path}-light.svg`} alt="" className={cn(imgClassName, 'dark:hidden')} />
+        <img src={`${base}-light${extension}`} alt="" className={cn(imgClassName, 'dark:hidden')} />
       ) : null}
       <img
-        src={`${path}.svg`}
+        src={`${base}${extension}`}
         alt=""
         className={cn(imgClassName, hasLightIcon && 'hidden dark:block')}
       />

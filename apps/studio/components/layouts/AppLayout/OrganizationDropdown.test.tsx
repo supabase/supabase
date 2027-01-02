@@ -8,10 +8,10 @@ import { screen, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { OrganizationDropdown } from './OrganizationDropdown'
+import type { Organization } from '@/data/organizations/organizations-query'
 import { MANAGED_BY } from '@/lib/constants/infrastructure'
 import { parseSearch, stringifySearch } from '@/lib/router-search-params'
 import { createMockOrganization, render } from '@/tests/helpers'
-import type { Organization } from '@/types'
 
 const {
   mockUseFlag,

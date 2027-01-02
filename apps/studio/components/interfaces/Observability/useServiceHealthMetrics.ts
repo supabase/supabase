@@ -149,7 +149,7 @@ export const useServiceHealthMetrics = (
   interval: '1hr' | '1day' | '7day',
   refreshKey: number
 ) => {
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+  // oxlint-disable-next-line react/exhaustive-deps
   const { startDate, endDate } = useMemo(() => calculateDateRange(interval), [interval, refreshKey])
 
   const granularity = INTERVAL_TO_GRANULARITY[interval]

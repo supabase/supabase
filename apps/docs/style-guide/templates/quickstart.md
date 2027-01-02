@@ -39,6 +39,7 @@ The following headings vary by framework:
 - **Steps 1 and 2**: take them from a partial. See [Use the shared partials](#use-the-shared-partials).
 - **Install the Supabase client library**: name it for what the reader does, such as `Install dependencies`, and keep its ID. Leave it out when the scaffold installs the packages.
 - **Declare Supabase environment variables**: leave it out of mobile apps, which put the placeholders in the client step.
+  The Blazor WebAssembly page leaves this step out too, because the app runs in the browser. Its own note explains why.
 - **Create the Supabase client**: leave it out when the scaffold already creates the client.
 - **A step the framework needs**: add it between the others, with an ID that names what it does, such as `## 6. Configure Astro for SSR [#configure-astro-for-ssr]`.
 

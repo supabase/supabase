@@ -7,11 +7,6 @@ import { BASE_PATH } from '@/lib/constants'
 import type { StudioError } from '@/lib/errors/studio-errors'
 import type { UseCustomMutationOptions } from '@/types'
 
-export type EdgeFunctionTestResponse = {
-  title: string
-  description: string
-}
-
 export type EdgeFunctionTestVariables = {
   url: string
   method: string

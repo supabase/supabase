@@ -1,5 +1,5 @@
 import { ExternalLinkIcon } from 'lucide-react'
-import { PropsWithChildren } from 'react'
+import { PropsWithChildren, ReactNode } from 'react'
 import { Badge, Separator } from 'ui'
 import { PageContainer } from 'ui-patterns/PageContainer'
 
@@ -8,11 +8,13 @@ import { CategoryAttribute } from './Usage.constants'
 export interface SectionContent {
   section: Pick<CategoryAttribute, 'name' | 'description' | 'links'>
   includedInPlan?: boolean
+  descriptionFooter?: ReactNode
 }
 
 export const SectionContent = ({
   section,
   includedInPlan,
+  descriptionFooter,
   children,
 }: PropsWithChildren<SectionContent>) => {
   const { name, description, links } = section
@@ -35,6 +37,7 @@ export const SectionContent = ({
                         {value}
                       </p>
                     ))}
+                    {descriptionFooter}
                   </div>
                 </div>
                 {links && links.length > 0 && (

@@ -71,7 +71,7 @@ const matchesBuiltin = (optionName: string, value: ColumnTypeSelection) =>
 const matchesEnum = (option: { name: string; schema: string }, value: ColumnTypeSelection) =>
   option.name === value.format && option.schema === (value.formatSchema || 'public')
 
-const ColumnType = ({
+export const ColumnType = ({
   value,
   className,
   enumTypes = [],
@@ -334,5 +334,3 @@ const ColumnType = ({
     </div>
   )
 }
-
-export default ColumnType

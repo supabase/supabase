@@ -1,6 +1,7 @@
 import { useParams } from 'common'
 
 import { useProjectUpgradeEligibilityQuery } from '@/data/config/project-upgrade-eligibility-query'
+import { isCollationLineageCrossed } from '@/data/config/project-upgrade-eligibility.utils'
 import { useOverdueInvoicesQuery } from '@/data/invoices/invoices-overdue-query'
 import {
   getMaxReplicas,
@@ -60,9 +61,7 @@ export const useCheckEligibilityDeployReplica = () => {
 
   const upgradeEligibilityQuery = useProjectUpgradeEligibilityQuery({ projectRef })
   const upgradeEligibility = upgradeEligibilityQuery.data
-  const isCollationLineageCrossed = (upgradeEligibility?.warnings ?? []).some(
-    (warning) => warning.type === 'collation_reindex_required'
-  )
+  const hasCollationLineageCrossed = isCollationLineageCrossed(upgradeEligibility?.warnings)
 
   const queries = [overdueInvoicesQuery, replicasQuery, addonsQuery, upgradeEligibilityQuery]
   const isLoading = queries.some((query) => query.isLoading)
@@ -82,7 +81,7 @@ export const useCheckEligibilityDeployReplica = () => {
     !isLoading &&
     !isError &&
     !isReachedMaxReplicas &&
-    !isCollationLineageCrossed &&
+    !hasCollationLineageCrossed &&
     currentPgVersion !== undefined &&
     currentPgVersion >= 15 &&
     isAWSProvider &&
@@ -109,7 +108,7 @@ export const useCheckEligibilityDeployReplica = () => {
     isProWithSpendCapEnabled,
     isReachedMaxReplicas,
     isHighAvailability,
-    isCollationLineageCrossed,
+    isCollationLineageCrossed: hasCollationLineageCrossed,
     maxNumberOfReplicas,
   }
 }

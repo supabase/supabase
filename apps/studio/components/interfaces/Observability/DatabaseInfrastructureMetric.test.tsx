@@ -1,7 +1,7 @@
 import { QueryClient } from '@tanstack/react-query'
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { HttpResponse } from 'msw'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { DatabaseInfrastructureSection } from './DatabaseInfrastructureSection'
 import { ObservabilityOverview } from './ObservabilityOverview'
@@ -10,6 +10,11 @@ import { configKeys } from '@/data/config/keys'
 import { databaseKeys } from '@/data/database/keys'
 import { miscKeys } from '@/data/misc/keys'
 import { projectKeys } from '@/data/projects/keys'
+import { replicaKeys } from '@/data/read-replicas/keys'
+import {
+  createDatabaseSelectorState,
+  DatabaseSelectorStateContext,
+} from '@/state/database-selector'
 import { customRender } from '@/tests/lib/custom-render'
 import { addAPIMock, type APIErrorBody } from '@/tests/lib/msw'
 
@@ -73,7 +78,13 @@ function mockMetrics(failedAttribute?: string, includeErrors = true) {
   return requests
 }
 
-function renderMetrics({ hasMaxConnections = true, showOverview = false } = {}) {
+function renderMetrics({
+  hasMaxConnections = true,
+  showOverview = false,
+  selectedDatabaseId = 'default',
+} = {}) {
+  const selector = createDatabaseSelectorState()
+  selector.setSelectedDatabaseId(selectedDatabaseId)
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false, staleTime: Infinity } },
   })
@@ -82,6 +93,12 @@ function renderMetrics({ hasMaxConnections = true, showOverview = false } = {}) 
     status: 'ACTIVE_HEALTHY',
     connectionString: 'postgresql://localhost/postgres',
   })
+  if (selectedDatabaseId === 'replica') {
+    queryClient.setQueryData(replicaKeys.list('default'), [
+      { identifier: 'default', connection_string_read_only: 'fixture-primary' },
+      { identifier: 'replica', connection_string_read_only: 'fixture-replica' },
+    ])
+  }
   if (hasMaxConnections) {
     queryClient.setQueryData(databaseKeys.maxConnections('default'), { maxConnections: 100 })
   }
@@ -89,7 +106,9 @@ function renderMetrics({ hasMaxConnections = true, showOverview = false } = {}) 
   queryClient.setQueryData(miscKeys.enabledFeaturesOverride(), { disabled_features: [] })
   customRender(
     showOverview ? (
-      <ObservabilityOverview />
+      <DatabaseSelectorStateContext.Provider value={selector}>
+        <ObservabilityOverview />
+      </DatabaseSelectorStateContext.Provider>
     ) : (
       <DatabaseInfrastructureSection
         interval="1day"
@@ -101,6 +120,7 @@ function renderMetrics({ hasMaxConnections = true, showOverview = false } = {}) 
     ),
     { queryClient }
   )
+  return selector
 }
 
 function card(label: string) {
@@ -108,6 +128,14 @@ function card(label: string) {
 }
 
 describe('DatabaseInfrastructureSection batched metrics', () => {
+  beforeEach(() => {
+    addAPIMock({
+      method: 'post',
+      path: '/platform/pg-meta/:ref/query',
+      response: () => HttpResponse.json<never[]>([]),
+    })
+  })
+
   // Responses with an `errors` field are exercised by the isolation cases below
   it('renders all metrics from one request without an errors field', async () => {
     const requests = mockMetrics(undefined, false)
@@ -153,6 +181,54 @@ describe('DatabaseInfrastructureSection batched metrics', () => {
     expect(await card('CPU').findByText('25%')).toBeInTheDocument()
   })
 
+  it('reads primary hit rates with a replica selected and announces refreshed results', async () => {
+    mockMetrics()
+    addAPIMock({
+      method: 'get',
+      path: '/platform/projects/:ref/analytics/endpoints/service-health',
+      response: { result: [] },
+    })
+    let phase = 0
+    const connections: (string | null)[] = []
+    addAPIMock({
+      method: 'post',
+      path: '/platform/pg-meta/:ref/query',
+      response: async ({ request }) => {
+        if (
+          !(await request.text()).includes('reports-query-performance-cache-and-index-hit-rate')
+        ) {
+          return HttpResponse.json<never[]>([])
+        }
+        connections.push(request.headers.get('x-connection-encrypted'))
+        if (phase === 0) {
+          return HttpResponse.json<APIErrorBody>({ message: 'Hit rates failed' }, { status: 500 })
+        }
+        return HttpResponse.json<{ name: string; ratio: number | null }[]>([
+          { name: 'table hit rate', ratio: phase === 1 ? 0 : 0.75 },
+          { name: 'index hit rate', ratio: phase === 1 ? null : 0.9 },
+        ])
+      },
+    })
+    const selector = renderMetrics({ showOverview: true, selectedDatabaseId: 'replica' })
+    const table = screen.getByRole('status', { name: 'Table hit rate' })
+    const index = screen.getByRole('status', { name: 'Index hit rate' })
+    await waitFor(() => expect(table).toHaveTextContent('Unable to load'))
+    expect(index).toHaveTextContent('Unable to load')
+    expect(await card('CPU').findByText('25%')).toBeInTheDocument()
+    phase++
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
+    await waitFor(() => expect(table).toHaveTextContent('0.00%'))
+    expect(index).toHaveTextContent('No data')
+    phase++
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
+    await waitFor(() => expect(table).toHaveTextContent('75.00%'))
+    expect(index).toHaveTextContent('90.00%')
+    expect(new Set(connections)).toEqual(new Set(['fixture-primary']))
+    expect(selector.selectedDatabaseId).toBe('replica')
+    fireEvent.click(screen.getByRole('link', { name: /Table hit rate/ }))
+    expect(selector.selectedDatabaseId).toBe('default')
+  }, 15000)
+
   it('retries the failed connection limit when the overview Refresh button is clicked', async () => {
     mockMetrics()
     addAPIMock({
@@ -164,8 +240,18 @@ describe('DatabaseInfrastructureSection batched metrics', () => {
     addAPIMock({
       method: 'post',
       path: '/platform/pg-meta/:ref/query',
-      response: ({ request }) => {
+      response: async ({ request }) => {
         const key = new URL(request.url).searchParams.get('key')
+        if (
+          (await request.clone().text()).includes(
+            'reports-query-performance-cache-and-index-hit-rate'
+          )
+        ) {
+          return HttpResponse.json<{ name: string; ratio: string | null }[]>([
+            { name: 'table hit rate', ratio: '0' },
+            { name: 'index hit rate', ratio: null },
+          ])
+        }
         if (key !== 'max-connections') {
           return HttpResponse.json<{ slow_queries_count: number }[]>([{ slow_queries_count: 7 }])
         }
@@ -186,6 +272,9 @@ describe('DatabaseInfrastructureSection batched metrics', () => {
     expect(await card('Memory').findByText('60%')).toBeInTheDocument()
     expect(screen.getAllByText('Unable to load')).toHaveLength(1)
     expect(screen.queryByText('Connection limit query failed')).not.toBeInTheDocument()
+
+    expect(await card('Table hit rate').findByText('0.00%')).toBeInTheDocument()
+    expect(await card('Index hit rate').findByText('No data')).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
 

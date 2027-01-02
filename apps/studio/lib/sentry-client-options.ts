@@ -17,6 +17,9 @@ import { applyStudioErrorPolicy } from '@/lib/errors/sentry-event-policy'
 import { sanitizeArrayOfObjects, sanitizeUrlHashParams } from '@/lib/sanitize'
 import { studioTracesSampler } from '@/lib/sentry-traces-sampler'
 
+// Matches the strict parser for `errorCode` in the support form URL.
+const ERROR_CODE_PATTERN = /^[a-z0-9_]{1,64}$/
+
 type Integration = Parameters<typeof Sentry.addIntegration>[0]
 
 // This is a workaround to ignore hCaptcha related errors.
@@ -169,6 +172,26 @@ export function buildSentryClientOptions({
 
       MIRRORED_BREADCRUMBS.pushBack(cleanedBreadcrumb)
       return cleanedBreadcrumb
+    },
+    beforeSendMetric(metric) {
+      if (!IS_PLATFORM || !hasConsented()) return null
+
+      // Attributes can carry free text (e.g. a prefilled support subject), so scrub PII/secrets
+      // the same way as breadcrumbs.
+      if (metric.attributes) {
+        const { error_code: errorCode, ...rest } = metric.attributes
+        const [attributes] = sanitizeArrayOfObjects([rest])
+        return {
+          ...metric,
+          attributes: {
+            ...(attributes as typeof metric.attributes),
+            ...(typeof errorCode === 'string' && ERROR_CODE_PATTERN.test(errorCode)
+              ? { error_code: errorCode }
+              : {}),
+          },
+        }
+      }
+      return metric
     },
     beforeSend(rawEvent, hint) {
       const event = applyStudioErrorPolicy(rawEvent, hint.originalException)

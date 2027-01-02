@@ -7,13 +7,13 @@ import { usePageviewMetric } from './usePageviewMetric'
 import { sendFrontendMetric } from '@/lib/frontend-metrics'
 
 const mocks = vi.hoisted(() => ({
-  isEnabled: true,
+  environment: 'production' as 'production' | 'staging' | undefined,
   pathname: '/docs/guides/auth',
 }))
 
 vi.mock('@/lib/constants', () => ({
-  get IS_PREVIEW() {
-    return mocks.isEnabled
+  get METRICS_ENVIRONMENT() {
+    return mocks.environment
   },
 }))
 
@@ -26,7 +26,7 @@ vi.mock('next/navigation', () => ({
 describe('usePageviewMetric', () => {
   beforeEach(() => {
     vi.mocked(sendFrontendMetric).mockClear()
-    mocks.isEnabled = true
+    mocks.environment = 'production'
     mocks.pathname = '/docs/guides/auth'
   })
 
@@ -53,8 +53,14 @@ describe('usePageviewMetric', () => {
     expect(sendFrontendMetric).toHaveBeenCalledTimes(1)
   })
 
-  it('sends nothing when the gate is off', () => {
-    mocks.isEnabled = false
+  it('sends in staging', () => {
+    mocks.environment = 'staging'
+    renderHook(() => usePageviewMetric())
+    expect(sendFrontendMetric).toHaveBeenCalledTimes(1)
+  })
+
+  it('sends nothing when metrics are disabled', () => {
+    mocks.environment = undefined
     const { rerender } = renderHook(() => usePageviewMetric())
 
     mocks.pathname = '/docs/guides/database'

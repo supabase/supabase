@@ -1,29 +1,19 @@
 ---
 title: AI Prompts
-subtitle: Prompts for working with Supabase using AI-powered IDE tools
+subtitle: Prompts for working with Supabase using AI agents
 ---
 
-We've curated a selection of prompts to help you work with Supabase using your favorite AI-powered IDE tools, such as Cursor or GitHub Copilot.
+For ongoing help with Supabase in your AI agent, install the [Supabase plugin](/docs/guides/ai-tools/plugins) or the [Supabase agent skills](/docs/guides/ai-tools/ai-skills).
+
+For specific tasks, use the prompts on this page as you need them. Each one is also available as markdown: add `.md` to the end of its page URL.
 
 ## How to use
 
-Copy the prompt to a file in your repo.
+How you use a prompt depends on what it's for:
 
-Use the "include file" feature from your AI tool to include the prompt when chatting with your AI assistant. For example, in Cursor, add them as [project rules](https://docs.cursor.com/context/rules-for-ai#project-rules-recommended), with GitHub Copilot, use `#<filename>`, and in Zed, use `/file`.
+- **For a one-off task**, such as a post-quantum readiness checkup, paste the prompt into your agent's chat. You can also give your agent the prompt's `.md` URL and ask it to follow the steps.
+- **For guidelines you want followed every time**, such as coding conventions, save the prompt to your project's instructions file. Many agents read `AGENTS.md`, and some use their own file, such as `CLAUDE.md`.
 
 ## Prompts
 
 <AiPromptsIndex />
-
-## Use in different environments
-
-You can load these prompts into various tools. Here are common options and where to place the prompt:
-
-| Environment    | Where to put prompt                            | Installation instructions                                                                                               |
-| -------------- | ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| Cursor         | Project rules (`.cursor/rules/*.md` or `.mdx`) | [Configure project rules](https://docs.cursor.com/en/context/rules)                                                     |
-| GitHub Copilot | `.github/copilot-instructions.md`              | [Custom instructions in Copilot](https://code.visualstudio.com/docs/copilot/copilot-customization#_custom-instructions) |
-| JetBrains IDEs | `guidelines.md`                                | [Customize guidelines](https://www.jetbrains.com/help/junie/customize-guidelines.html)                                  |
-| Gemini CLI     | `GEMINI.md`                                    | [Gemini CLI codelab](https://codelabs.developers.google.com/gemini-cli-hands-on)                                        |
-| VS Code        | `.instructions.md`                             | Configure `.instructions.md`                                                                                            |
-| Devin Desktop  | `guidelines.md`                                | Configure `guidelines.md`                                                                                               |

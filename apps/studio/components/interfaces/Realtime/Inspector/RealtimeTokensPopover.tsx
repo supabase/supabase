@@ -84,7 +84,7 @@ export const RealtimeTokensPopover = ({ config, onChangeConfig }: RealtimeTokens
     }
 
     triggerUpdateTokenBearer()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
   }, [snap.role, apiKeysData])
 
   return <RoleImpersonationPopover align="start" variant="connected-on-both" />

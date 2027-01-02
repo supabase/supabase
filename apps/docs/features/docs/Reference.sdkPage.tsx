@@ -10,7 +10,7 @@ import { RefSections } from '~/features/docs/Reference.sections'
 import { ReferencePageShell } from '~/features/docs/Reference.shell'
 
 const versionAlertClassName =
-  'z-20 fixed top-[calc(var(--header-height)+1rem)] right-4 layout-v2:lg:right-[calc(var(--docs-side-column-width)+1rem)] w-84 max-w-[calc(100vw-2rem)]'
+  'z-20 fixed top-[calc(var(--header-height)+1rem)] right-4 lg:right-[calc(var(--docs-side-column-width)+1rem)] w-84 max-w-[calc(100vw-2rem)]'
 
 interface ClientSdkReferenceProps {
   sdkId: string

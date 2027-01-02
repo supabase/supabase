@@ -1,9 +1,7 @@
 import { openai } from '@ai-sdk/openai'
 import { LanguageModel } from 'ai'
 
-import { checkAwsCredentials, createRoutedBedrock } from './bedrock'
 import {
-  BedrockModel,
   getDefaultModelForProvider,
   Model,
   OpenAIModelEntry,
@@ -30,28 +28,14 @@ export type ModelError = {
 
 type ModelResponse = ModelSuccess | ModelError
 
-export type GetModelParams =
-  | {
-      provider: 'openai'
-      /**
-       * Specifies which OpenAI model to use and its reasoning effort.
-       * Create entries via `openaiModelEntry()` — reasoning effort is validated against the model
-       * at compile time. Use `DEFAULT_COMPLETION_MODEL` for simple endpoints (minimal reasoning).
-       * Callers are responsible for resolving the correct entry (including throttling/entitlement
-       * fallbacks) before calling getModel.
-       */
-      modelEntry: OpenAIModelEntry
-    }
-  | {
-      provider: 'bedrock'
-      /** Used for consistent hashing across Bedrock regions. */
-      routingKey: string
-    }
+export type GetModelParams = {
+  provider: 'openai'
+  /** Use `DEFAULT_COMPLETION_MODEL` for latency-sensitive completions. */
+  modelEntry: OpenAIModelEntry
+}
 
 /**
  * Retrieves a LanguageModel from a specific provider and model entry.
- * Callers are responsible for resolving the correct model entry (including throttling/entitlement
- * fallbacks) before calling this function.
  * Returns systemProviderOptions that callers can attach to the system message.
  */
 export async function getModel(params: GetModelParams): Promise<ModelResponse> {
@@ -63,25 +47,11 @@ export async function getModel(params: GetModelParams): Promise<ModelResponse> {
   }
 
   const models = providerRegistry.models as Record<Model, ProviderModelConfig>
-  const modelEntry = params.provider === 'openai' ? params.modelEntry : undefined
+  const { modelEntry } = params
 
   const useDefault = !modelEntry?.id || !models[modelEntry.id]
 
   const chosenModelId = useDefault ? getDefaultModelForProvider(provider) : modelEntry?.id
-
-  if (provider === 'bedrock') {
-    const hasAwsCredentials = await checkAwsCredentials()
-    const hasAwsBedrockRoleArn = !!process.env.AWS_BEDROCK_ROLE_ARN
-    if (!hasAwsBedrockRoleArn || !hasAwsCredentials) {
-      return { error: new Error('AWS Bedrock credentials not available') }
-    }
-    const bedrock = createRoutedBedrock(params.routingKey)
-    const model = await bedrock(chosenModelId as BedrockModel)
-    const systemProviderOptions = (
-      providerRegistry.models as Record<BedrockModel, ProviderModelConfig>
-    )[chosenModelId as BedrockModel]?.systemProviderOptions
-    return { modelParams: { model }, systemProviderOptions }
-  }
 
   if (provider === 'openai') {
     if (!process.env.OPENAI_API_KEY) {

@@ -8,14 +8,6 @@ const privateIPv4Ranges = [
 
 const privateIPv6Ranges = [IPv6CidrRange.fromCidr('fc00::/7')]
 
-export const isValidAddress = (address: string) => {
-  // Only validating address, should not include cidr block size
-  if (address.includes('/')) return false
-  const [isIpv4] = Validator.isValidIPv4String(address)
-  const [isIpv6] = Validator.isValidIPv6String(address)
-  return isIpv4 || isIpv6
-}
-
 export const checkIfPrivate = (type: 'IPv4' | 'IPv6' | undefined, cidr: string) => {
   try {
     if (type === undefined) return false
@@ -42,7 +34,7 @@ export const getAddressEndRange = (type: 'IPv4' | 'IPv6', address: string) => {
       const start = cidr.getFirst().octets.join('.')
       const end = cidr.getLast().octets.join('.')
       return { start, end }
-    } catch (error: any) {
+    } catch (error) {
       return undefined
     }
   } else {
@@ -51,7 +43,7 @@ export const getAddressEndRange = (type: 'IPv4' | 'IPv6', address: string) => {
       const start = cidr.getFirst().hexadecatet.toString().split(',').map(padHexadecimal).join(':')
       const end = cidr.getLast().hexadecatet.toString().split(',').map(padHexadecimal).join(':')
       return { start, end }
-    } catch (error: any) {
+    } catch (error) {
       return undefined
     }
   }
@@ -162,7 +154,7 @@ export const getRestrictionIssue = (entry: string): RestrictionIssue | undefined
 
 // The issue with each entry of a list, aligned with it. An entry that repeats an earlier one's network is an issue too:
 // the API can't store both.
-export const getRestrictionIssues = (entries: string[]) => {
+export const getRestrictionIssues = (entries: readonly string[]) => {
   const firstEntryByNetwork = new Map<string, string>()
   return entries.map((entry): RestrictionIssue | undefined => {
     const issue = getRestrictionIssue(entry)
@@ -186,7 +178,7 @@ export type ReviewedRestriction = {
 
 // The enforced entries, marking those the pending list drops, followed by the entries the pending list adds. Each
 // entry's issue comes from its position in its own list, so only the second of two identical entries is a duplicate.
-export const getRestrictionsDiff = (enforced: string[], pending: string[]) => {
+export const getRestrictionsDiff = (enforced: readonly string[], pending: readonly string[]) => {
   const enforcedKeys = new Set(enforced.map(getNetworkKey))
   const pendingKeys = new Set(pending.map(getNetworkKey))
   const enforcedIssues = getRestrictionIssues(enforced)
@@ -209,7 +201,13 @@ export type RestrictionCorrection = { entry: string; replacement?: string }
 
 // Replaces each entry that has an issue with its suggestion, and drops the entries that have none or repeat a network.
 // Valid entries are kept first, so a correction never displaces one. An IPv4-mapped entry moves to the IPv4 list.
-export const getCorrectedRestrictions = ({ ipv4, ipv6 }: { ipv4: string[]; ipv6: string[] }) => {
+export const getCorrectedRestrictions = ({
+  ipv4,
+  ipv6,
+}: {
+  ipv4: readonly string[]
+  ipv6: readonly string[]
+}) => {
   const dbAllowedCidrs: string[] = []
   const dbAllowedCidrsV6: string[] = []
   const corrections: RestrictionCorrection[] = []

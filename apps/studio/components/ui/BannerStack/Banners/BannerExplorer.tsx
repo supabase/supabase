@@ -1,10 +1,11 @@
-import { LOCAL_STORAGE_KEYS } from 'common'
+import { LOCAL_STORAGE_KEYS, safeLocalStorage } from 'common'
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect } from 'react'
 import { Badge, Button } from 'ui'
 
 import { BannerCard } from '../BannerCard'
 import { useBannerStack } from '../BannerStackProvider'
+import { isExplorerBannerExposureDue } from './BannerExplorer.utils'
 import { useFeaturePreviewModal } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
 import { useLocalStorageQuery } from '@/hooks/misc/useLocalStorage'
 import { useTrack } from '@/lib/telemetry/track'
@@ -25,6 +26,13 @@ export const BannerExplorer = () => {
     if (hasTrackedExposureThisPageLoad) return
     hasTrackedExposureThisPageLoad = true
 
+    const lastTrackedAt = safeLocalStorage.getItem(LOCAL_STORAGE_KEYS.EXPLORER_BANNER_EXPOSED_AT)
+    if (!isExplorerBannerExposureDue(lastTrackedAt)) return
+
+    safeLocalStorage.setItem(
+      LOCAL_STORAGE_KEYS.EXPLORER_BANNER_EXPOSED_AT,
+      new Date().toISOString()
+    )
     track('explorer_banner_exposed')
   }, [track])
 

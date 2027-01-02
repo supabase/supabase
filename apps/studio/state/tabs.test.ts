@@ -428,3 +428,112 @@ describe('explorer query tabs', () => {
     expect(onClose.mock.calls.map(([tab]) => tab.metadata?.queryId)).toEqual(['query-1', 'query-2'])
   })
 })
+
+describe('closing table editor tabs', () => {
+  beforeEach(() => {
+    localStorage.clear()
+  })
+
+  it.each([
+    {
+      action: 'last' as const,
+      schema: 'public',
+      expected: '/project/default/editor?schema=public',
+    },
+    { action: 'all' as const, schema: 'public', expected: '/project/default/editor?schema=public' },
+    {
+      action: 'last' as const,
+      schema: 'sales & tax',
+      expected: '/project/default/editor?schema=sales%20%26%20tax',
+    },
+    {
+      action: 'all' as const,
+      schema: 'sales & tax',
+      expected: '/project/default/editor?schema=sales%20%26%20tax',
+    },
+  ])('keeps $schema explicitly when closing $action', ({ action, schema, expected }) => {
+    const store = createTabsState('default')
+    const router = fakeRouter()
+    router.query.schema = schema
+    const id = 'r-1'
+    store.addTab({
+      id,
+      type: ENTITY_TYPE.TABLE,
+      label: 'orders',
+      metadata: { tableId: 1, schema: 'public', name: 'orders' },
+    })
+    const options = { router, editor: 'table' as const, onClearDashboardHistory: () => {} }
+    if (action === 'last') store.handleTabClose({ ...options, id })
+    else store.handleTabCloseAll(options)
+
+    expect(router.push).toHaveBeenCalledWith(expected)
+  })
+})
+
+describe('handleTabCloseAll with captured tabIds', () => {
+  beforeEach(() => {
+    localStorage.clear()
+  })
+
+  it('removes only captured tabs and keeps a newly added active tab without navigating away', () => {
+    const store = createTabsState('default')
+    const router = fakeRouter()
+    const onClearDashboardHistory = vi.fn()
+    const onClose = vi.fn()
+    store.registerTabTypeHandler('sql', { onClose })
+
+    store.addTab(sqlTab('a'))
+    const capturedTabIds = ['sql-a']
+
+    // Another tab is added while close-all confirmation for `sql-a` is still open.
+    store.addTab(sqlTab('b'))
+    expect(store.activeTab).toBe('sql-b')
+
+    store.handleTabCloseAll({
+      editor: 'sql',
+      router,
+      onClearDashboardHistory,
+      tabIds: capturedTabIds,
+    })
+
+    expect(store.openTabs).toEqual(['sql-b'])
+    expect(store.tabsMap['sql-a']).toBeUndefined()
+    expect(store.tabsMap['sql-b']).toBeDefined()
+    expect(store.activeTab).toBe('sql-b')
+    expect(onClose).toHaveBeenCalledTimes(1)
+    expect(onClose.mock.calls[0][0]).toMatchObject({ id: 'sql-a' })
+    expect(onClearDashboardHistory).not.toHaveBeenCalled()
+    expect(router.push).not.toHaveBeenCalled()
+  })
+
+  it('navigates to a remaining tab instead of editor home when the active tab is among the captured tabs', () => {
+    const store = createTabsState('default')
+    const router = fakeRouter()
+    const onClearDashboardHistory = vi.fn()
+    const onClose = vi.fn()
+    store.registerTabTypeHandler('sql', { onClose })
+
+    store.addTab(sqlTab('a'))
+    const capturedTabIds = ['sql-a']
+
+    // Tab `b` is added while confirmation is pending, but `a` remains active.
+    store.addTab(sqlTab('b'))
+    store.makeTabActive('sql-a')
+
+    store.handleTabCloseAll({
+      editor: 'sql',
+      router,
+      onClearDashboardHistory,
+      tabIds: capturedTabIds,
+    })
+
+    expect(store.openTabs).toEqual(['sql-b'])
+    expect(store.tabsMap['sql-a']).toBeUndefined()
+    expect(store.tabsMap['sql-b']).toBeDefined()
+    expect(store.activeTab).toBe('sql-b')
+    expect(onClose).toHaveBeenCalledTimes(1)
+    expect(onClose.mock.calls[0][0]).toMatchObject({ id: 'sql-a' })
+    expect(onClearDashboardHistory).not.toHaveBeenCalled()
+    expect(router.push).toHaveBeenCalledWith('/project/default/sql/b?schema=public')
+  })
+})

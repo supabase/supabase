@@ -4,6 +4,7 @@ import { VisuallyHidden } from 'radix-ui'
 import type { ReactNode } from 'react'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from 'ui'
 
+import { SEARCH_DIALOG_MORPH_CLASS } from '../dialog-morph'
 import { resolveSearchLabels } from './labels'
 import type { SearchLabels } from './types'
 
@@ -28,7 +29,8 @@ export function SearchDialog({ open, onOpenChange, children, labels }: SearchDia
             'data-closed:animate-out! data-closed:fade-out-0 data-closed:fill-mode-forwards data-closed:duration-150 data-closed:ease-enter pt-20 sm:pt-20',
         }}
         size="large"
-        className="overflow-hidden rounded-lg border-0 p-0 outline-hidden [view-transition-name:search-dialog] inset-ring inset-ring-border shadow-(--shadow-codeblock)!"
+        data-search-dialog
+        className={`overflow-hidden rounded-lg border-0 p-0 outline-hidden ${SEARCH_DIALOG_MORPH_CLASS.dialog} inset-ring inset-ring-border shadow-(--shadow-codeblock)!`}
       >
         <VisuallyHidden.VisuallyHidden>
           <DialogTitle>{dialogTitle}</DialogTitle>

@@ -12,7 +12,6 @@ export interface PlanCardProps {
   plan: PricingInformation
   price: number
   isCurrentPlan: boolean
-  liftedSide?: 'left' | 'right'
   isDowngradeOption: boolean
   isLoadingPlans: boolean
   canUpdateSubscription: boolean
@@ -29,7 +28,6 @@ export function PlanCard({
   plan,
   price,
   isCurrentPlan,
-  liftedSide,
   isDowngradeOption,
   isLoadingPlans,
   canUpdateSubscription,
@@ -42,7 +40,13 @@ export function PlanCard({
   onTrackCtaClick,
 }: PlanCardProps) {
   const ctaButton = isCurrentPlan ? (
-    <Button block size="large" disabled>
+    <Button
+      block
+      size="large"
+      variant="outline"
+      disabled
+      className="text-foreground-light opacity-100"
+    >
       Current plan
     </Button>
   ) : !canUpdateSubscription &&
@@ -93,10 +97,9 @@ export function PlanCard({
     <PlanColumn
       plan={plan}
       isCurrentPlan={isCurrentPlan}
-      liftedSide={liftedSide}
       className={cn(
         shouldHighlight &&
-          'ring-4 ring-primary-bright animate-[pulse_1.5s_ease-in-out_1] motion-reduce:animate-none shadow-md shadow-primary-bright/40'
+          'relative ring-4 ring-primary-bright animate-[pulse_1.5s_ease-in-out_1] motion-reduce:animate-none shadow-md shadow-primary-bright/40'
       )}
       price={
         isLoadingPlans ? (

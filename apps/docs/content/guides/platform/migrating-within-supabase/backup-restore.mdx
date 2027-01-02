@@ -69,6 +69,17 @@ breadcrumb: 'Migrations'
         ```bash
         supabase db dump --remote=[CONNECTION_STRING] -f data.sql --use-copy --data-only -x "storage.buckets_vectors" -x "storage.vector_indexes"
         ```
+
+        These dumps don't include [Vault](/docs/guides/database/vault) secrets. If you use Vault, export your secrets with [`psql`](/docs/guides/database/psql) before you pause or delete the old project:
+
+        ```bash
+        psql --tuples-only --no-align \
+          --dbname [CONNECTION_STRING] \
+          --command "select format('select vault.create_secret(%L, %L, %L);', decrypted_secret, name, description) from vault.decrypted_secrets order by created_at" \
+          > vault_secrets.sql
+        ```
+
+        The file holds each secret in plaintext. Keep it somewhere safe until you [restore your backup](#restore-backup-using-cli).
       </StepHikeCompact.Details>
     </StepHikeCompact.Step>
 
@@ -150,7 +161,7 @@ These steps cover a manual logical restore (`pg_dump` / `psql`) into a project y
           type="underlined"
           defaultActiveId="no-column-encryption"
         >
-          <TabPanel id="no-column-encryption" label="No Vault or column encryption">
+          <TabPanel id="no-column-encryption" label="No column encryption">
 
           Run these commands after replacing ```[CONNECTION_STRING]``` with your connection string from the previous steps:
 
@@ -166,17 +177,17 @@ These steps cover a manual logical restore (`pg_dump` / `psql`) into a project y
           ```
 
           </TabPanel>
-          <TabPanel id="column-encryption" label="Supabase Vault or column encryption">
+          <TabPanel id="column-encryption" label="pgsodium column encryption">
 
           <Admonition type="caution">
 
           Retrieve the root encryption key from the **old** project _before_ you pause or delete it. The API below only returns the key for active projects - once the old project is paused or removed, the key (and any data encrypted with it) can no longer be retrieved.
 
-          Backup files never contain the root key; they hold only encrypted data. A newly created project is initialized with its own fresh root key, so Vault secrets and encrypted columns restored from the old project cannot be decrypted until you copy the old key across. Overwriting a project's root key makes any data encrypted under a different key inaccessible.
+          Backup files never contain the root key; they hold only encrypted data. A new project starts with its own root key. Columns you encrypted with pgsodium stay unreadable until you copy the old key across. Overwriting a project's root key makes any data encrypted under a different key inaccessible.
 
           </Admonition>
 
-          If you use [Supabase Vault](/docs/guides/database/vault) or [pgsodium](/docs/guides/database/extensions/pgsodium), copy the root encryption key to your new project using your [Personal Access Token](/dashboard/account/tokens). Both rely on the same per-project root key.
+          If you encrypt columns with [pgsodium](/docs/guides/database/extensions/pgsodium), copy the root encryption key to your new project using your [Personal Access Token](/dashboard/account/tokens). Vault uses the same root key, so copy the key before the following _Recreate Vault secrets_ step. After the copy, Vault can't decrypt any secret that the new project already encrypted, and `select * from vault.decrypted_secrets` fails.
 
           You can restore the project using both the old and new project ref (the project ref is the value between "https://" and ".supabase.co" in the URL) instead of the URL.
 
@@ -193,6 +204,8 @@ These steps cover a manual logical restore (`pg_dump` / `psql`) into a project y
           ```
 
           The endpoint both returns and expects the 64-character hex root key.
+
+          Then restore the dumps with the `psql` command in the **No column encryption** tab.
           </TabPanel>
         </Tabs>
       </StepHikeCompact.Details>
@@ -200,6 +213,24 @@ These steps cover a manual logical restore (`pg_dump` / `psql`) into a project y
   </StepHikeCompact.Step>
 
   <StepHikeCompact.Step step={6}>
+      <StepHikeCompact.Details title="Recreate Vault secrets" fullWidth>
+        If you use [Supabase Vault](/docs/guides/database/vault), recreate your secrets from the `vault_secrets.sql` file that you exported with the backup:
+
+        ```bash
+        psql \
+          --variable ON_ERROR_STOP=1 \
+          --file vault_secrets.sql \
+          --dbname [CONNECTION_STRING]
+        ```
+
+        Each secret keeps its value, name, and description, but gets a new ID. Update any code that looks up a secret by its ID. Then delete `vault_secrets.sql`.
+
+        If you didn't export your secrets, create each one again with [`vault.create_secret()`](/docs/guides/database/vault#adding-secrets).
+      </StepHikeCompact.Details>
+
+  </StepHikeCompact.Step>
+
+  <StepHikeCompact.Step step={7}>
       <StepHikeCompact.Details title="Reactivate Database publications" fullWidth>
           If replication for Supabase Realtime was used in the old database, enable publication on [the **Database > Publications**](/dashboard/project/_/database/publications) section of the Dashboard on the tables necessary.
       </StepHikeCompact.Details>

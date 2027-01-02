@@ -152,14 +152,23 @@ export async function deleteWebhookEndpoint(scope: WebhookScopeParams, id: strin
   return data
 }
 
+// Each value is the operand of the matching `filter[...]` query param, e.g. `eq(failure)`.
+export type WebhookDeliveryFilterParams = NonNullable<
+  NonNullable<
+    operations['v2-organizations-slug-webhooks-endpoints-id-deliveries-get']['parameters']['query']
+  >['filter']
+>
+
 export async function listWebhookDeliveries(
   scope: WebhookScopeParams,
   endpointId: string,
   page?: { size?: number; after?: string; before?: string },
+  filter?: WebhookDeliveryFilterParams,
   signal?: AbortSignal
 ) {
   const query = {
     page: { size: page?.size?.toString(), after: page?.after, before: page?.before },
+    filter,
   }
 
   const { data, error } =

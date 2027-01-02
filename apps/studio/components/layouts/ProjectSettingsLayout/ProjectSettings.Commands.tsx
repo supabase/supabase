@@ -1,24 +1,27 @@
-import { useFlag, useParams } from 'common'
-import { parseAsBoolean, useQueryState } from 'nuqs'
+import { useFlag } from 'common'
 import type { CommandOptions, ICommand } from 'ui-patterns/CommandMenu'
 import { useRegisterCommands, useSetCommandMenuOpen } from 'ui-patterns/CommandMenu'
 import { IRouteCommand } from 'ui-patterns/CommandMenu/internal/types'
 
 import { COMMAND_MENU_SECTIONS } from '@/components/interfaces/App/CommandMenu/CommandMenu.utils'
 import { useIsPlatformWebhooksEnabled } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
+import { useOpenConnectSheet } from '@/components/interfaces/ConnectSheet/useOpenConnectSheet'
+import { useIsDiskConfigurationSupported } from '@/components/interfaces/DiskManagement/useIsDiskConfigurationSupported'
+import { useOptionalOrganizationSlug, useOptionalProjectRef } from '@/hooks/misc/routeParams'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
-import { useIsAwsCloudProvider } from '@/hooks/misc/useSelectedProject'
 import { IS_PLATFORM } from '@/lib/constants'
 
 export function useProjectSettingsGotoCommands(options?: CommandOptions) {
-  const [, setShowConnect] = useQueryState('showConnect', parseAsBoolean.withDefault(false))
+  const openConnectSheet = useOpenConnectSheet()
   const setIsOpen = useSetCommandMenuOpen()
-  let { ref, slug } = useParams()
+  const projectRef = useOptionalProjectRef()
+  const ref = projectRef || '_'
+  const isProjectRoute = !!projectRef
+  const slug = useOptionalOrganizationSlug()
   const platformWebhooksEnabled = useIsPlatformWebhooksEnabled()
   const showConfigDrift = useFlag('ConfigDrift')
-  ref ||= '_'
   const hasOrgSlug = typeof slug === 'string' && slug.length > 0 && slug !== '_'
-  const isAws = useIsAwsCloudProvider()
+  const isDiskConfigSupported = useIsDiskConfigurationSupported()
 
   const {
     logsAll,
@@ -73,7 +76,7 @@ export function useProjectSettingsGotoCommands(options?: CommandOptions) {
             } as IRouteCommand,
           ]
         : []),
-      ...(isAws
+      ...(isDiskConfigSupported
         ? [
             {
               id: 'nav-project-settings-advanced-disk',
@@ -101,6 +104,17 @@ export function useProjectSettingsGotoCommands(options?: CommandOptions) {
         route: `/project/${ref}/settings/general`,
         defaultHidden: true,
       },
+      ...(IS_PLATFORM
+        ? [
+            {
+              id: 'nav-project-settings-service-versions',
+              name: 'Service Versions',
+              keywords: ['service versions', 'upgrade project', 'Postgres'],
+              route: `/project/${ref}/settings/service-versions`,
+              defaultHidden: true,
+            } as IRouteCommand,
+          ]
+        : []),
       ...(IS_PLATFORM && showConfigDrift
         ? [
             {
@@ -219,10 +233,14 @@ export function useProjectSettingsGotoCommands(options?: CommandOptions) {
       {
         id: 'nav-project-settings-connection-string',
         name: 'Connection string',
-        action: () => {
-          setShowConnect(true)
-          setIsOpen(false)
-        },
+        ...(isProjectRoute
+          ? {
+              action: () => {
+                openConnectSheet()
+                setIsOpen(false)
+              },
+            }
+          : { route: `/project/${ref}?showConnect=true` }),
         defaultHidden: true,
       } as ICommand,
       {
@@ -270,7 +288,8 @@ export function useProjectSettingsGotoCommands(options?: CommandOptions) {
         projectSettingsCustomDomains,
         infrastructureReadReplicas,
         projectAddonsDedicatedIpv4Address,
-        isAws,
+        isDiskConfigSupported,
+        isProjectRoute,
         ref,
         slug,
       ],

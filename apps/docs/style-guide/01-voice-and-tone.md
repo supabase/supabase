@@ -151,6 +151,12 @@ A vague verb makes the reader guess at the operation. Name the operation instead
 principle extends past that list: if a verb could describe five different operations,
 it's the wrong verb.
 
+When two similar settings are in neighboring sentences, name the setting again instead
+of writing `it`.
+
+- **Recommended**: `The request timeout is separate from statement_timeout. To stop long queries, lower statement_timeout.`
+- **Not recommended**: `The request timeout is separate from statement_timeout. To stop long queries, lower it.`
+
 ### Keep coordinate ideas parallel
 
 List items and procedure steps are coordinate ideas, so give them the same grammatical
@@ -242,6 +248,8 @@ the way you do. Position also changes with screen size and breaks when content m
 
 - **Recommended**: `In the preceding diagram, the client calls the pooler.`
 - **Not recommended**: `In the diagram above, the client calls the pooler.`
+- **Recommended**: `Paste the key that you copied when you created the API key.`
+- **Not recommended**: `Paste the key that you copied in step 3.`
 
 #### Spell out an abbreviation on first use
 

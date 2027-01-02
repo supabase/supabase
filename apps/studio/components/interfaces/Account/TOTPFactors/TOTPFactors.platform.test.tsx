@@ -77,7 +77,11 @@ const renderSection = (searchParams = '', queryClient?: QueryClient) =>
         <SecurityFactors />
       </FeatureFlagContext.Provider>
     </AuthContext.Provider>,
-    { nuqs: { searchParams }, queryClient }
+    {
+      initialUrl: `/account/security${searchParams}`,
+      routeId: '/_app/account/security',
+      queryClient,
+    }
   )
 
 describe('account security MFA and recovery sections', () => {

@@ -1,5 +1,4 @@
 import { useQuery } from '@tanstack/react-query'
-import { components } from 'api-types'
 
 import { scopedAccessTokenKeys } from './keys'
 import { get, handleError } from '@/data/fetchers'
@@ -29,9 +28,6 @@ export async function getScopedAccessToken({ id }: { id: string }, signal?: Abor
 
 export type ScopedAccessTokensData = Awaited<ReturnType<typeof getScopedAccessTokens>>
 export type ScopedAccessTokensError = StudioError
-
-export type ScopedAccessToken =
-  components['schemas']['GetScopedAccessTokensResponse_Output']['tokens'][number]
 
 export type ScopedAccessTokenData = Awaited<ReturnType<typeof getScopedAccessToken>>
 

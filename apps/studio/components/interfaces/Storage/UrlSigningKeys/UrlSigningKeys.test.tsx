@@ -214,6 +214,101 @@ describe('UrlSigningKeys', () => {
     expect(bodies).toEqual([{ active: true }])
   })
 
+  test('shows when each key was created, with a placeholder when the API omits it', async () => {
+    mockKeys([{ ...ACTIVE, createdAt: '2026-01-01T00:00:00.000Z' }, STANDBY])
+    customRender(<UrlSigningKeys />)
+
+    const active = await getRow('active-key')
+    expect(active.queryByText('–')).not.toBeInTheDocument()
+    expect(active.getByText(/ago/)).toBeInTheDocument()
+
+    const standby = await getRow('standby-key')
+    expect(standby.getByText('–')).toBeInTheDocument()
+  })
+
+  test('deletes a revoked key once its ID is typed and tracks it', async () => {
+    mockKeys([ACTIVE, REVOKED])
+    const deleted: string[] = []
+    addAPIMock({
+      method: 'delete',
+      path: '/platform/storage/:ref/jwks/:kid',
+      response: ({ params }) => {
+        deleted.push(String(params.kid))
+        return new HttpResponse(null, { status: 204 })
+      },
+    })
+    customRender(<UrlSigningKeys />)
+
+    const revoked = await getRow('revoked-key')
+    await userEvent.click(revoked.getByRole('button', { name: 'More options' }))
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Delete key' }))
+
+    const dialog = await screen.findByRole('dialog')
+    const confirm = within(dialog).getByRole('button', { name: 'Delete key' })
+
+    fireEvent.click(confirm)
+    expect(await within(dialog).findByText(/Value entered does not match/i)).toBeInTheDocument()
+    expect(deleted).toEqual([])
+
+    await userEvent.type(
+      within(dialog).getByPlaceholderText('Type the key ID to confirm'),
+      'revoked-key'
+    )
+    fireEvent.click(confirm)
+
+    await waitFor(() => expect(mockTrack).toHaveBeenCalledWith('storage_url_signing_key_removed'))
+    expect(deleted).toEqual(['revoked-key'])
+  })
+
+  test('lets the delete dialog be dismissed mid-request without closing a newer dialog', async () => {
+    mockKeys([ACTIVE, REVOKED])
+    let respond: () => void = () => {}
+    let requested = false
+    addAPIMock({
+      method: 'delete',
+      path: '/platform/storage/:ref/jwks/:kid',
+      response: () =>
+        new Promise<Response>((resolve) => {
+          requested = true
+          respond = () => resolve(new HttpResponse(null, { status: 204 }))
+        }),
+    })
+    customRender(<UrlSigningKeys />)
+
+    const revoked = await getRow('revoked-key')
+    await userEvent.click(revoked.getByRole('button', { name: 'More options' }))
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Delete key' }))
+
+    const dialog = await screen.findByRole('dialog')
+    await userEvent.type(
+      within(dialog).getByPlaceholderText('Type the key ID to confirm'),
+      'revoked-key'
+    )
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Delete key' }))
+    await waitFor(() => expect(requested).toBe(true))
+
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+
+    await userEvent.click(screen.getByRole('button', { name: 'Create standby key' }))
+    expect(await screen.findByText('Create standby key', { selector: 'h2' })).toBeInTheDocument()
+
+    respond()
+    await waitFor(() => expect(mockTrack).toHaveBeenCalledWith('storage_url_signing_key_removed'))
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+  })
+
+  test('does not offer to delete standby keys', async () => {
+    mockKeys([ACTIVE, STANDBY])
+    customRender(<UrlSigningKeys />)
+
+    const standby = await getRow('standby-key')
+    await userEvent.click(standby.getByRole('button', { name: 'More options' }))
+
+    expect(await screen.findByRole('menuitem', { name: 'Revoke key' })).toBeInTheDocument()
+    expect(screen.queryByRole('menuitem', { name: 'Delete key' })).not.toBeInTheDocument()
+  })
+
   test('disables moving a revoked key to standby while a standby key exists', async () => {
     mockKeys([ACTIVE, STANDBY, REVOKED])
     customRender(<UrlSigningKeys />)

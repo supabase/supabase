@@ -93,6 +93,21 @@ export const buildSafeConnectionString = (
   return `postgresql://${params.user}:${PASSWORD_PLACEHOLDER}@${params.host}:${params.port}/${params.database}${params.search}`
 }
 
+/**
+ * A connection string in the form the Connect sheet copies. Pooler strings come
+ * from the API with their own scheme and password placeholder.
+ */
+export const toSafeConnectionString = (connectionString: string) =>
+  buildSafeConnectionString(connectionString, parseConnectionParams(connectionString))
+
+/** A database's connection strings, each in the form the Connect sheet copies */
+export const getCopyableConnectionStrings = (pooler: ConnectionStringPooler) => ({
+  direct: toSafeConnectionString(pooler.direct ?? ''),
+  sessionPooler: toSafeConnectionString(pooler.sessionShared),
+  transactionPooler: toSafeConnectionString(pooler.transactionShared),
+  dedicatedPooler: toSafeConnectionString(pooler.transactionDedicated ?? ''),
+})
+
 export const buildPsqlCommand = (params: ConnectionParams) =>
   params.search
     ? // Query params (e.g. sslmode) can't be expressed as psql flags, so fall
@@ -152,3 +167,40 @@ export const buildConnectionParameters = (params: ConnectionParams) => [
   { key: 'database', value: params.database },
   { key: 'user', value: params.user },
 ]
+
+export const buildTokenConnectionString = ({
+  connectionString,
+  role,
+  projectRef,
+  method,
+}: {
+  connectionString: string
+  role: string
+  projectRef?: string
+  method: 'direct' | 'session'
+}): string => {
+  if (!connectionString || !role || (method === 'session' && !projectRef)) return ''
+
+  let protocol: string
+  try {
+    const source = new URL(connectionString)
+    if (!['postgres:', 'postgresql:'].includes(source.protocol) || !source.hostname) return ''
+    protocol = source.protocol
+  } catch {
+    return ''
+  }
+
+  const params = parseConnectionParams(connectionString)
+  const search = new URLSearchParams(withRequiredSslmode(params.search))
+  if (!['require', 'verify-ca', 'verify-full'].includes(search.get('sslmode') ?? '')) {
+    search.set('sslmode', 'require')
+  }
+  if (method === 'session') {
+    const options = search.get('options') ?? ''
+    if (!/(?:^|\s)-c\s+jit=true(?:\s|$)/.test(options)) {
+      search.set('options', `${options} -c jit=true`.trim())
+    }
+  }
+  const user = method === 'session' ? `${role}.${projectRef}` : role
+  return `${protocol}//${encodeURIComponent(user)}:[ACCOUNT_ACCESS_TOKEN]@${params.host}:${params.port}/${params.database}?${search.toString().replaceAll('+', '%20')}`
+}

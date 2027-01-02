@@ -12,6 +12,7 @@
       "outputs": ["dist/**", ".next/**", "!.next/cache/**/*", "!.next/dev/**/*"],
     },
     "lint": {
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/packages/oxlint-config-supabase/**"],
       "outputs": [],
     },
     "clean": {

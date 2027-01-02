@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { acceptUntrustedSql, joinSqlFragments, untrustedSql } from '@supabase/pg-meta'
-import { Link, useNavigate } from '@tanstack/react-router'
+import { Link, useNavigate, useSearch } from '@tanstack/react-router'
 import { useFeatureFlags, useFlag, useParams } from 'common'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useForm, useFormState } from 'react-hook-form'
@@ -25,7 +25,7 @@ import {
   HIGH_AVAILABILITY_RELEASE_CHANNEL,
   sizes,
 } from './ProjectCreation.constants'
-import { FormSchema } from './ProjectCreation.schema'
+import { FormSchema, ORIOLE_NOT_SUPPORTED_ON_V3_MESSAGE } from './ProjectCreation.schema'
 import {
   AUTO_REGION_VALUE,
   canOverrideKubernetesCluster,
@@ -82,6 +82,7 @@ import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganizati
 import { useSelectedOrganizationCreatedAtQuery } from '@/hooks/misc/useSelectedOrganizationCreatedAt'
 import { usePHFlag } from '@/hooks/ui/useFlag'
 import { DOCS_URL, PROJECT_STATUS, PROVIDERS, useDefaultProvider } from '@/lib/constants'
+import { sendFrontendMetric } from '@/lib/frontend-metrics'
 import { getInitialMigrationSQLFromGitHubRepo } from '@/lib/integration-utils'
 import { useProfile } from '@/lib/profile'
 import { trimSafeSqlFragment } from '@/lib/sql'
@@ -120,7 +121,12 @@ export const ProjectCreationForm = ({
   const track = useTrack()
   const navigate = useNavigate()
   const { profile } = useProfile()
-  const { slug, projectName, externalId } = useParams()
+  const { slug } = useParams()
+  const projectName = useSearch({ strict: false, select: (search) => search.projectName })
+  const externalId = useSearch({
+    strict: false,
+    select: (search) => search.externalId ?? search['external-id'],
+  })
   const trackFunnelError = useTrackFunnelError()
   const defaultProviderFromHook = useDefaultProvider()
   const { infraCloudProviders: validCloudProviders } = useCustomContent(['infra:cloud_providers'])
@@ -374,6 +380,9 @@ export const ProjectCreationForm = ({
     !!currentOrg && !isFreePlan && !isUserAtFreeProjectLimit && !isVercelIntegrationFlow
   const {
     gitHubAuthorization,
+    gitHubAuthorizationError,
+    retryGitHubAuthorization,
+    isRetryingGitHubAuthorization,
     githubRepos,
     hasPartialResponseDueToSSO,
     isLoading: isLoadingRepositoryOptions,
@@ -420,18 +429,17 @@ export const ProjectCreationForm = ({
       if (surface === 'main') navigate({ to: '/project/$ref', params: { ref: res.ref } })
     },
     onError: (error) => {
+      const classification = classifyApiError('project_creation', error)
+      if (classification.errorReason === 'other') {
+        sendFrontendMetric('project_creation_submit_failed')
+      }
       if (isVercelIntegrationFlow) {
         setProjectCreationError(`Failed to create new project: ${error.message}`)
-        trackFunnelError('project_creation', classifyApiError('project_creation', error), 'form')
+        trackFunnelError('project_creation', classification, 'form')
         return
       }
       const toastId = toast.error(`Failed to create new project: ${error.message}`)
-      trackFunnelError(
-        'project_creation',
-        classifyApiError('project_creation', error),
-        'toast',
-        toastId
-      )
+      trackFunnelError('project_creation', classification, 'toast', toastId)
     },
   })
 
@@ -457,8 +465,11 @@ export const ProjectCreationForm = ({
     }
   }
 
-  const onSubmit = async (values: z.infer<typeof FormSchema>) => {
-    if (!currentOrg) return console.error('Unable to retrieve current organization')
+  const submitProject = async (values: z.infer<typeof FormSchema>) => {
+    if (!currentOrg) {
+      sendFrontendMetric('project_creation_submit_failed')
+      return console.error('Unable to retrieve current organization')
+    }
     setProjectCreationError(undefined)
 
     const {
@@ -648,6 +659,16 @@ export const ProjectCreationForm = ({
     createProject(data)
   }
 
+  const onSubmit = async (values: z.infer<typeof FormSchema>) => {
+    sendFrontendMetric('project_creation_submit')
+    try {
+      await submitProject(values)
+    } catch (error) {
+      sendFrontendMetric('project_creation_submit_failed')
+      throw error
+    }
+  }
+
   const hasTrackedFormExposed = useRef(false)
 
   useEffect(() => {
@@ -772,13 +793,18 @@ export const ProjectCreationForm = ({
   return (
     <Form {...form}>
       <form
-        onSubmit={form.handleSubmit(onSubmitWithComputeCostsConfirmation, (errors) =>
+        onSubmit={form.handleSubmit(onSubmitWithComputeCostsConfirmation, (errors) => {
+          // The OrioleDB field can sit in a collapsed section, where its inline error is not
+          // rendered, so surface this error as a toast as well.
+          if (errors.useOrioleDb?.message === ORIOLE_NOT_SUPPORTED_ON_V3_MESSAGE) {
+            toast.error(ORIOLE_NOT_SUPPORTED_ON_V3_MESSAGE)
+          }
           trackFunnelError(
             'project_creation',
             classifyValidationError('project_creation', errors),
             'form'
           )
-        )}
+        })}
       >
         <Panel
           loading={!isOrganizationsSuccess}
@@ -789,7 +815,7 @@ export const ProjectCreationForm = ({
           title={
             !isVercelIntegrationFlow && (
               <div key="panel-title">
-                <h3>Create a new project</h3>
+                <h1 className="text-base font-semibold">Create a new project</h1>
                 <p className="text-sm text-foreground-lighter text-balance">
                   Your project will have its own dedicated instance and full Postgres database. An
                   API will be set up so you can easily interact with your new database.
@@ -848,6 +874,9 @@ export const ProjectCreationForm = ({
                           disabled={isCreatingNewProject}
                           repositories={githubRepos}
                           gitHubAuthorization={gitHubAuthorization}
+                          gitHubAuthorizationError={gitHubAuthorizationError}
+                          onRetryGitHubAuthorization={retryGitHubAuthorization}
+                          isRetryingGitHubAuthorization={isRetryingGitHubAuthorization}
                           hasPartialResponseDueToSSO={hasPartialResponseDueToSSO}
                           isLoading={isLoadingRepositoryOptions}
                           refetch={refetchRepositoryOptions}

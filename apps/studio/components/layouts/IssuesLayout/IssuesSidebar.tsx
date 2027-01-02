@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { useRef } from 'react'
 import { Button } from 'ui'
 import { InnerSideBarFilters, InnerSideBarFilterSearchInput } from 'ui-patterns/InnerSideMenu'
@@ -10,14 +10,16 @@ import { filterIssues } from '@/components/interfaces/Issues/Issues.utils'
 import { useIssueFilters } from '@/components/interfaces/Issues/useIssueFilters'
 import { AlertError } from '@/components/ui/AlertError'
 import { useProjectIssues } from '@/data/issues/useProjectIssues'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { onSearchInputEscape } from '@/lib/keyboard'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 import { useShortcut } from '@/state/shortcuts/useShortcut'
 
 export const IssuesSidebar = () => {
-  const { ref, id } = useParams()
+  const ref = useProjectRef()
+  const id = useParams({ strict: false, select: (p) => p?.id })
   const searchInputRef = useRef<HTMLInputElement>(null)
-  const { filters, setFilters, activeFilterCount, clearFilters, getHref } = useIssueFilters()
+  const { filters, setFilters, activeFilterCount, clearFilters } = useIssueFilters()
   const {
     issues: allIssues,
     error,
@@ -90,7 +92,7 @@ export const IssuesSidebar = () => {
             <IssuesListItem
               key={issue.id}
               issue={issue}
-              href={getHref(`/project/${ref}/issues/${issue.id}`)}
+              projectRef={ref}
               isActive={issue.id === id}
             />
           ))}

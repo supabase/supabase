@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { doPermissionsCheck } from './useCheckPermissions'
-import type { Permission } from '@/types'
+import type { Permission } from '@/data/permissions/permissions-query'
 
 function permission(overrides: Partial<Permission>): Permission {
   return {

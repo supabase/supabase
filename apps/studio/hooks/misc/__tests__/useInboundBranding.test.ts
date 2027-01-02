@@ -8,14 +8,6 @@ import {
 } from '@/lib/external-identity-providers'
 import { customRenderHook } from '@/tests/lib/custom-render'
 
-// The global mock in vitestSetup.ts stubs `useParams` to always return `{ ref: 'default' }`, which
-// doesn't reflect the `method`/`destination` query params this hook relies on — restore the real
-// implementation here so it reads them from the TanStack test router.
-vi.mock('common', async (importOriginal) => {
-  const actual = (await importOriginal()) as object
-  return { ...actual }
-})
-
 const mockEnabledProviders = vi.hoisted(() => vi.fn<() => ExternalIdentityProviderConfig[]>())
 
 vi.mock('../useEnabledIdentityProviders', () => ({

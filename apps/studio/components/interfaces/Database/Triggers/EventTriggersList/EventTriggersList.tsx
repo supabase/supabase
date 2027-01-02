@@ -1,20 +1,10 @@
 import { useQuery } from '@tanstack/react-query'
-import { DatabaseZapIcon, PlusIcon, SearchIcon } from 'lucide-react'
-import { parseAsJson, parseAsString, useQueryState } from 'nuqs'
+import { isEqual } from 'lodash'
+import { DatabaseZapIcon, PlusIcon, SearchIcon, XIcon } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
-import {
-  Button,
-  Card,
-  InputGroup,
-  InputGroupAddon,
-  InputGroupInput,
-  Table,
-  TableBody,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from 'ui'
+import { Button, Card, Table, TableBody, TableHead, TableHeader, TableRow } from 'ui'
+import { Input } from 'ui-patterns/DataInputs/Input'
 import { EmptyStatePresentational } from 'ui-patterns/EmptyStatePresentational'
 import { GenericSkeletonLoader } from 'ui-patterns/ShimmeringLoader'
 
@@ -22,10 +12,7 @@ import { EventTriggerList } from './EventTriggerList'
 import { generateEventTriggerCreateSQL, type EventTrigger } from './EventTriggerList.utils'
 import { DEFAULT_EVENT_TRIGGER_SQL, EVENT_TRIGGER_TEMPLATES } from './EventTriggers.constants'
 import { DeleteEventTrigger } from '@/components/interfaces/Database/Triggers/DeleteEventTrigger'
-import {
-  ReportsSelectFilter,
-  selectFilterSchema,
-} from '@/components/interfaces/Reports/v2/ReportsSelectFilter'
+import { ReportsSelectFilter } from '@/components/interfaces/Reports/v2/ReportsSelectFilter'
 import { SIDEBAR_KEYS } from '@/components/layouts/ProjectLayout/LayoutSidebar/LayoutSidebarProvider'
 import { AlertError } from '@/components/ui/AlertError'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
@@ -34,7 +21,9 @@ import { NoPermission } from '@/components/ui/NoPermission'
 import { Shortcut } from '@/components/ui/Shortcut'
 import { useDatabaseEventTriggerDeleteMutation } from '@/data/database-event-triggers/database-event-trigger-delete-mutation'
 import { databaseEventTriggersQueryOptions } from '@/data/database-event-triggers/database-event-triggers-query'
+import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
+import { useUrlSearchInput } from '@/hooks/misc/useUrlSearchInput'
 import { DOCS_URL } from '@/lib/constants'
 import { getWriteGrantToastMessage, useGrant } from '@/lib/grants'
 import { onSearchInputEscape } from '@/lib/keyboard'
@@ -46,18 +35,18 @@ import { useShortcut } from '@/state/shortcuts/useShortcut'
 import { useSidebarManagerSnapshot } from '@/state/sidebar-manager-state'
 
 const DEFAULT_OWNER_FILTER = ['postgres']
+const { useQueryStates } = createQueryHooks('/project/$ref/database/triggers/event')
 
 export const EventTriggersList = () => {
   const { data: project } = useSelectedProjectQuery()
-  const [filterString, setFilterString] = useQueryState(
-    'search',
-    parseAsString.withDefault('').withOptions({ history: 'replace', clearOnDefault: true })
-  )
-  const [ownerFilter, setOwnerFilter] = useQueryState(
-    'owner',
-    parseAsJson(selectFilterSchema.parse)
-  )
-  const ownerFilterValue = ownerFilter ?? DEFAULT_OWNER_FILTER
+  const [
+    { search: filterString = '', owner: ownerFilterValue = DEFAULT_OWNER_FILTER },
+    setFilters,
+  ] = useQueryStates(['search', 'owner'])
+  const setFilterString = (value: string) => {
+    void setFilters({ search: value || undefined })
+  }
+  const [searchInput, setSearchInput] = useUrlSearchInput(filterString, setFilterString)
   const [triggerToDelete, setTriggerToDelete] = useState<EventTrigger | null>(null)
   const searchInputRef = useRef<HTMLInputElement>(null)
   const { openSidebar } = useSidebarManagerSnapshot()
@@ -179,10 +168,14 @@ export const EventTriggersList = () => {
     { label: 'Search event triggers' }
   )
 
-  useShortcut(SHORTCUT_IDS.LIST_PAGE_RESET_FILTERS, () => {
-    setFilterString('')
-    setOwnerFilter(null)
-  })
+  const hasFiltersApplied =
+    filterString.length > 0 || !isEqual(ownerFilterValue, DEFAULT_OWNER_FILTER)
+
+  const resetFilters = () => {
+    void setFilters(null)
+  }
+
+  useShortcut(SHORTCUT_IDS.LIST_PAGE_RESET_FILTERS, resetFilters)
 
   const showEmptyState = useMemo(() => {
     const hasPostgresOwnerTriggers = eventTriggers.some((trigger) => trigger.owner === 'postgres')
@@ -215,19 +208,17 @@ export const EventTriggersList = () => {
     <div className="space-y-4">
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2 flex-wrap">
         <div className="flex flex-col lg:flex-row lg:items-center gap-2 flex-wrap">
-          <InputGroup className="w-full lg:w-52">
-            <InputGroupInput
-              ref={searchInputRef}
-              size="tiny"
-              placeholder="Search for a trigger"
-              value={filterString}
-              onChange={(e) => setFilterString(e.target.value)}
-              onKeyDown={onSearchInputEscape(filterString, setFilterString)}
-            />
-            <InputGroupAddon>
-              <SearchIcon />
-            </InputGroupAddon>
-          </InputGroup>
+          <Input
+            containerClassName="w-full lg:w-52"
+            ref={searchInputRef}
+            size="tiny"
+            placeholder="Search for a trigger"
+            value={searchInput}
+            icon={<SearchIcon />}
+            onChange={(e) => setSearchInput(e.target.value)}
+            onClear={() => setSearchInput('')}
+            onKeyDown={onSearchInputEscape(searchInput, setSearchInput)}
+          />
           <ReportsSelectFilter
             label="Owner"
             options={ownerOptions.map((owner) => ({
@@ -235,9 +226,21 @@ export const EventTriggersList = () => {
               value: owner,
             }))}
             value={ownerFilterValue}
-            onChange={setOwnerFilter}
+            onChange={(values) => void setFilters({ owner: values })}
             showSearch
           />
+          {hasFiltersApplied && (
+            <ButtonTooltip
+              variant="text"
+              className="px-1"
+              icon={<XIcon />}
+              onClick={resetFilters}
+              aria-label="Reset filters"
+              // Tooltip repeats the label; screen readers would read it twice
+              aria-describedby={undefined}
+              tooltip={{ content: { side: 'bottom', text: 'Reset filters' } }}
+            />
+          )}
         </div>
         <div className="flex items-center gap-2">
           <DocsButton href={`${DOCS_URL}/guides/database/postgres/event-triggers`} />

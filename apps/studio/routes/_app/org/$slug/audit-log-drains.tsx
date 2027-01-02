@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { IS_PLATFORM, useFlag, useParams } from 'common'
+import { IS_PLATFORM, useFlag } from 'common'
 import { PageContainer } from 'ui-patterns/PageContainer'
 import {
   PageHeader,
@@ -29,7 +29,7 @@ function OrgAuditLogDrainsRoute() {
 }
 
 function OrgAuditLogDrainsPage() {
-  const { slug } = useParams()
+  const { slug } = Route.useParams()
   const showAuditLogDrains = useFlag('auditLogsLogDrain')
 
   if (!IS_PLATFORM || !showAuditLogDrains) {

@@ -27,7 +27,7 @@ const OTHER_ZONE_PREFIXES = [
 ]
 
 // Guides fetched from external repos at build time, so their files are absent from a fresh checkout
-const FEDERATED_GUIDES = ['graphql', 'deployment/terraform', 'deployment/ci']
+const FEDERATED_GUIDES = ['graphql', 'deployment/ci']
 
 // Generated at build time or fetched remotely, so they cannot be checked from a fresh checkout
 const UNVERIFIABLE_PATTERNS = [/^\/rss\.xml$/, /^\/changelog-rss\.xml$/, /^\/sitemap_www\.xml$/]

@@ -1,7 +1,6 @@
 import { safeSql } from '@supabase/pg-meta'
 import { useQuery } from '@tanstack/react-query'
-import { DatabaseIcon, PlusIcon, SearchIcon } from 'lucide-react'
-import { parseAsBoolean, parseAsJson, parseAsString, useQueryState } from 'nuqs'
+import { DatabaseIcon, PlusIcon, SearchIcon, XIcon } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import {
@@ -22,10 +21,7 @@ import { ProtectedSchemaWarning } from '../../ProtectedSchemaWarning'
 import { FunctionList } from './FunctionList'
 import { useIsInlineEditorEnabled } from '@/components/interfaces/Account/Preferences/useDashboardSettings'
 import { CreateFunction } from '@/components/interfaces/Database/Functions/CreateFunction'
-import {
-  ReportsSelectFilter,
-  selectFilterSchema,
-} from '@/components/interfaces/Reports/v2/ReportsSelectFilter'
+import { ReportsSelectFilter } from '@/components/interfaces/Reports/v2/ReportsSelectFilter'
 import { SIDEBAR_KEYS } from '@/components/layouts/ProjectLayout/LayoutSidebar/LayoutSidebarProvider'
 import { AlertError } from '@/components/ui/AlertError'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
@@ -37,11 +33,14 @@ import { useDatabaseFunctionDeleteMutation } from '@/data/database-functions/dat
 import type { SavedDatabaseFunction } from '@/data/database-functions/database-functions-query'
 import { databaseFunctionsQueryOptions } from '@/data/database-functions/database-functions-query'
 import { useSchemasQuery } from '@/data/database/schemas-query'
+import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
 import { useQuerySchemaState } from '@/hooks/misc/useSchemaQueryState'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
+import { useUrlSearchInput } from '@/hooks/misc/useUrlSearchInput'
 import { useIsProtectedSchema } from '@/hooks/useProtectedSchemas'
 import { getWriteGrantToastMessage, getWriteGrantTooltip, useGrant } from '@/lib/grants'
 import { onSearchInputEscape } from '@/lib/keyboard'
+import { EMPTY_ARR } from '@/lib/void'
 import { useAiAssistantStateSnapshot } from '@/state/ai-assistant-state'
 import { useEditorPanelStateSnapshot } from '@/state/editor-panel-state'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
@@ -57,12 +56,27 @@ begin
 end;
 $$;`
 
+const { useQueryStates } = createQueryHooks('/project/$ref/database/functions')
+
 export const FunctionsList = () => {
   const { data: project } = useSelectedProjectQuery()
   const aiSnap = useAiAssistantStateSnapshot()
   const { openSidebar } = useSidebarManagerSnapshot()
   const { selectedSchema, setSelectedSchema } = useQuerySchemaState()
   const isInlineEditorEnabled = useIsInlineEditorEnabled()
+  const [
+    {
+      search: filterString = '',
+      return_type: returnTypeFilter = EMPTY_ARR,
+      security: securityFilter = EMPTY_ARR,
+      new: isCreatingFunction,
+      edit: functionIdToEdit,
+      duplicate: functionIdToDuplicate,
+      delete: functionIdToDelete,
+    },
+    setFunctionQuery,
+  ] = useQueryStates(['search', 'return_type', 'security', 'new', 'edit', 'duplicate', 'delete'])
+  const showCreateFunctionForm = isCreatingFunction === true
   const {
     setValue: setEditorPanelValue,
     setTemplates: setEditorPanelTemplates,
@@ -70,14 +84,14 @@ export const FunctionsList = () => {
   } = useEditorPanelStateSnapshot()
 
   const createFunction = () => {
-    setSelectedFunctionIdToDuplicate(null)
     if (isInlineEditorEnabled) {
+      void setFunctionQuery({ duplicate: undefined })
       setEditorPanelInitialPrompt('Create a new database function that...')
       setEditorPanelValue(createFunctionSnippet)
       setEditorPanelTemplates([])
       openSidebar(SIDEBAR_KEYS.EDITOR_PANEL)
     } else {
-      setShowCreateFunctionForm(true)
+      void setFunctionQuery({ duplicate: undefined, new: true }, { history: 'push' })
     }
   }
 
@@ -92,35 +106,25 @@ export const FunctionsList = () => {
       setEditorPanelTemplates([])
       openSidebar(SIDEBAR_KEYS.EDITOR_PANEL)
     } else {
-      setSelectedFunctionIdToDuplicate(fn.id.toString())
+      void setFunctionQuery({ duplicate: fn.id.toString() })
     }
   }
 
   const editFunction = (fn: SavedDatabaseFunction) => {
-    setSelectedFunctionIdToDuplicate(null)
     if (isInlineEditorEnabled) {
+      void setFunctionQuery({ duplicate: undefined })
       setEditorPanelValue(fn.complete_statement)
       setEditorPanelTemplates([])
       openSidebar(SIDEBAR_KEYS.EDITOR_PANEL)
     } else {
-      setSelectedFunctionToEdit(fn.id.toString())
+      void setFunctionQuery({ duplicate: undefined, edit: fn.id.toString() })
     }
   }
 
-  const [filterString, setFilterString] = useQueryState(
-    'search',
-    parseAsString.withDefault('').withOptions({ clearOnDefault: true })
-  )
-
-  // Filters
-  const [returnTypeFilter, setReturnTypeFilter] = useQueryState(
-    'return_type',
-    parseAsJson(selectFilterSchema.parse)
-  )
-  const [securityFilter, setSecurityFilter] = useQueryState(
-    'security',
-    parseAsJson(selectFilterSchema.parse)
-  )
+  const setFilterString = (value: string) => {
+    void setFunctionQuery({ search: value || undefined })
+  }
+  const [searchInput, setSearchInput] = useUrlSearchInput(filterString, setFilterString)
 
   const [schemaSelectorOpen, setSchemaSelectorOpen] = useState(false)
   const searchInputRef = useRef<HTMLInputElement>(null)
@@ -148,11 +152,14 @@ export const FunctionsList = () => {
     { label: 'Search functions' }
   )
 
-  useShortcut(SHORTCUT_IDS.LIST_PAGE_RESET_FILTERS, () => {
-    setFilterString('')
-    setReturnTypeFilter(null)
-    setSecurityFilter(null)
-  })
+  const hasFiltersApplied =
+    filterString.length > 0 || returnTypeFilter.length > 0 || securityFilter.length > 0
+
+  const resetFilters = () => {
+    void setFunctionQuery({ search: undefined, return_type: undefined, security: undefined })
+  }
+
+  useShortcut(SHORTCUT_IDS.LIST_PAGE_RESET_FILTERS, resetFilters)
 
   // [Joshen] This is to preload the data for the Schema Selector
   useSchemasQuery({
@@ -191,21 +198,8 @@ export const FunctionsList = () => {
     ...(hasInvoker ? [{ label: 'Invoker', value: 'invoker' }] : []),
   ]
 
-  const [showCreateFunctionForm, setShowCreateFunctionForm] = useQueryState(
-    'new',
-    parseAsBoolean.withDefault(false).withOptions({ history: 'push', clearOnDefault: true })
-  )
-
-  const [functionIdToEdit, setSelectedFunctionToEdit] = useQueryState('edit', parseAsString)
   const functionToEdit = functions.find((fn) => fn.id.toString() === functionIdToEdit)
-
-  const [functionIdToDuplicate, setSelectedFunctionIdToDuplicate] = useQueryState(
-    'duplicate',
-    parseAsString
-  )
   const functionToDuplicate = functions.find((fn) => fn.id.toString() === functionIdToDuplicate)
-
-  const [functionIdToDelete, setSelectedFunctionToDelete] = useQueryState('delete', parseAsString)
   const functionToDelete = functions.find((fn) => fn.id.toString() === functionIdToDelete)
 
   const {
@@ -215,7 +209,7 @@ export const FunctionsList = () => {
   } = useDatabaseFunctionDeleteMutation({
     onSuccess: (_, variables) => {
       toast.success(`Successfully removed function ${variables.func.name}`)
-      setSelectedFunctionToDelete(null)
+      void setFunctionQuery({ delete: undefined })
     },
   })
 
@@ -237,29 +231,23 @@ export const FunctionsList = () => {
   useEffect(() => {
     if (isSuccess && !!functionIdToEdit && !functionToEdit) {
       toast('Function not found')
-      setSelectedFunctionToEdit(null)
+      void setFunctionQuery({ edit: undefined })
     }
-  }, [functionIdToEdit, functionToEdit, isSuccess, setSelectedFunctionToEdit])
+  }, [functionIdToEdit, functionToEdit, isSuccess, setFunctionQuery])
 
   useEffect(() => {
     if (isSuccess && !!functionIdToDuplicate && !functionToDuplicate) {
       toast('Function not found')
-      setSelectedFunctionIdToDuplicate(null)
+      void setFunctionQuery({ duplicate: undefined })
     }
-  }, [functionIdToDuplicate, functionToDuplicate, isSuccess, setSelectedFunctionIdToDuplicate])
+  }, [functionIdToDuplicate, functionToDuplicate, isSuccess, setFunctionQuery])
 
   useEffect(() => {
     if (isSuccess && !!functionIdToDelete && !functionToDelete && !isSuccessDelete) {
       toast('Function not found')
-      setSelectedFunctionToDelete(null)
+      void setFunctionQuery({ delete: undefined })
     }
-  }, [
-    functionIdToDelete,
-    functionToDelete,
-    isSuccess,
-    isSuccessDelete,
-    setSelectedFunctionToDelete,
-  ])
+  }, [functionIdToDelete, functionToDelete, isSuccess, isSuccessDelete, setFunctionQuery])
 
   if (readGrant.status === 'denied') return <NoPermission resourceText="view database functions" />
   if (readGrant.status === 'error') {
@@ -302,10 +290,11 @@ export const FunctionsList = () => {
               placeholder="Search for a function"
               size="tiny"
               icon={<SearchIcon />}
-              value={filterString}
-              className="w-full lg:w-52"
-              onChange={(e) => setFilterString(e.target.value)}
-              onKeyDown={onSearchInputEscape(filterString, setFilterString)}
+              value={searchInput}
+              containerClassName="w-full lg:w-52"
+              onChange={(e) => setSearchInput(e.target.value)}
+              onClear={() => setSearchInput('')}
+              onKeyDown={onSearchInputEscape(searchInput, setSearchInput)}
             />
             <ReportsSelectFilter
               label="Return Type"
@@ -313,16 +302,32 @@ export const FunctionsList = () => {
                 label: type,
                 value: type,
               }))}
-              value={returnTypeFilter ?? []}
-              onChange={setReturnTypeFilter}
+              value={returnTypeFilter}
+              onChange={(values) =>
+                void setFunctionQuery({ return_type: values.length > 0 ? values : undefined })
+              }
               showSearch
             />
             <ReportsSelectFilter
               label="Security"
               options={securityOptions}
-              value={securityFilter ?? []}
-              onChange={setSecurityFilter}
+              value={securityFilter}
+              onChange={(values) =>
+                void setFunctionQuery({ security: values.length > 0 ? values : undefined })
+              }
             />
+            {hasFiltersApplied && (
+              <ButtonTooltip
+                variant="text"
+                className="px-1"
+                icon={<XIcon />}
+                onClick={resetFilters}
+                aria-label="Reset filters"
+                // Tooltip repeats the label; screen readers would read it twice
+                aria-describedby={undefined}
+                tooltip={{ content: { side: 'bottom', text: 'Reset filters' } }}
+              />
+            )}
           </div>
 
           <div className="flex items-center gap-x-2">
@@ -389,11 +394,11 @@ export const FunctionsList = () => {
                 <FunctionList
                   filterString={filterString}
                   isLocked={isSchemaLocked}
-                  returnTypeFilter={returnTypeFilter ?? []}
-                  securityFilter={securityFilter ?? []}
+                  returnTypeFilter={returnTypeFilter}
+                  securityFilter={securityFilter}
                   duplicateFunction={duplicateFunction}
                   editFunction={editFunction}
-                  deleteFunction={(fn) => setSelectedFunctionToDelete(fn.id.toString())}
+                  deleteFunction={(fn) => void setFunctionQuery({ delete: fn.id.toString() })}
                 />
               </TableBody>
             </Table>
@@ -405,9 +410,10 @@ export const FunctionsList = () => {
         func={functionToEdit || functionToDuplicate}
         visible={showCreateFunctionForm || !!functionToEdit || !!functionToDuplicate}
         onClose={() => {
-          setShowCreateFunctionForm(false)
-          setSelectedFunctionToEdit(null)
-          setSelectedFunctionIdToDuplicate(null)
+          void setFunctionQuery(
+            { new: undefined, edit: undefined, duplicate: undefined },
+            { history: 'push' }
+          )
         }}
         isDuplicating={!!functionToDuplicate}
       />
@@ -415,7 +421,7 @@ export const FunctionsList = () => {
       <TextConfirmModal
         variant="destructive"
         visible={!!functionToDelete}
-        onCancel={() => setSelectedFunctionToDelete(null)}
+        onCancel={() => void setFunctionQuery({ delete: undefined })}
         onConfirm={onDeleteFunction}
         title="Delete this function"
         loading={isDeletingFunction}
@@ -425,9 +431,9 @@ export const FunctionsList = () => {
         text={
           <>
             <span>This will delete the function</span>{' '}
-            <span className="text-bold text-foreground">{functionToDelete?.name}</span>{' '}
+            <span className="font-bold text-foreground">{functionToDelete?.name}</span>{' '}
             <span>from the schema</span>{' '}
-            <span className="text-bold text-foreground">{functionToDelete?.schema}</span>
+            <span className="font-bold text-foreground">{functionToDelete?.schema}</span>
           </>
         }
         alert={{ title: 'You cannot recover this function once deleted.' }}

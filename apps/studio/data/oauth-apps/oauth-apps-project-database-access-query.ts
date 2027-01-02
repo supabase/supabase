@@ -7,7 +7,6 @@ import { getOAuthDatabaseTokenAccess } from './types'
 import type { StudioError } from '@/lib/errors/studio-errors'
 
 export type OAuthProjectDatabaseAccessVariables = { slug?: string; projectRef?: string }
-export type OAuthProjectDatabaseAccessError = StudioError
 
 function getNextCursor(next: string | null | undefined) {
   if (!next) return undefined
@@ -15,7 +14,7 @@ function getNextCursor(next: string | null | undefined) {
 }
 
 async function fetchAllPages<T>(
-  fetchPage: (cursor?: string) => Promise<{ data: T[]; links: { next?: string | null } }>
+  fetchPage: (cursor?: string) => Promise<{ data: readonly T[]; links: { next?: string | null } }>
 ) {
   const items: T[] = []
   let cursor: string | undefined
@@ -73,7 +72,7 @@ export const oauthProjectDatabaseAccessQueryOptions = ({
   slug,
   projectRef,
 }: OAuthProjectDatabaseAccessVariables) =>
-  queryOptions({
+  queryOptions<OAuthProjectDatabaseAccessData, StudioError>({
     queryKey: oauthAppsKeys.projectDatabaseAccess(slug, projectRef),
     queryFn: ({ signal }) => getOAuthProjectDatabaseAccess({ slug, projectRef }, signal),
     retry: false,

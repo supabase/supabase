@@ -15,6 +15,7 @@ export interface ReportAttributes {
   attributes?: (MultiAttribute | false)[]
   thresholdZones?: ThresholdZone[]
   thresholdZoneAttribute?: string
+  optionalAttribute?: string
   defaultChartStyle?: 'bar' | 'line' | 'stackedAreaLine'
   hide?: boolean
   entitlement?: string

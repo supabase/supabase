@@ -7,10 +7,15 @@ volumes/functions/**
 volumes/functions/main/**
 !volumes/functions/main/memory-pressure.ts
 !volumes/functions/main/index.ts
+!volumes/functions/main/metrics.ts
 !volumes/functions/hello/
 volumes/functions/hello/**
 !volumes/functions/hello/index.ts
 .env
+*.old
+*.bak
+*.bak.*
+*.tmp
 test.http
 docker-compose.override.yml
 .supabase-version

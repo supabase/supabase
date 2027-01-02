@@ -21,8 +21,8 @@ export function OAuthGrantAccess({
 }: {
   id: string
   title: string
-  scopes: string[]
-  projects?: { name: string; ref: string }[]
+  scopes: readonly string[]
+  projects?: readonly { name: string; ref: string }[]
   expanded?: boolean
   icon: ReactNode
 }) {
@@ -130,11 +130,12 @@ function PermissionLabel({ permission }: { permission: string }) {
   const descriptions: Record<string, string> = {
     database: 'Access database settings. Write access also allows the app to run SQL.',
     environment: 'Access project branches.',
-    [DATABASE_TOKEN_ACCESS_PERMISSION]: 'Connect directly to Postgres as the app’s database role.',
+    [DATABASE_TOKEN_ACCESS_PERMISSION]:
+      'Connect to Postgres as the app’s database role with an access token.',
   }
   const label =
     permission === DATABASE_TOKEN_ACCESS_PERMISSION
-      ? 'Direct database access'
+      ? 'Database token access'
       : formatPermissionName(permission)
   if (!descriptions[permission]) return label
   return (

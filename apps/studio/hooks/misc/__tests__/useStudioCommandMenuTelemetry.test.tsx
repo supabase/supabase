@@ -65,6 +65,13 @@ it('sends the framework route pattern as the pathname', async () => {
         action: 'command_menu_opened',
         pathname: '/project/[ref]/sql/[id]',
         groups: { project: 'abc' },
+        custom_properties: {
+          feature_area: 'SQL Editor',
+          resource_type: 'other',
+          entry_source: 'cmd_k',
+          trigger_type: 'keyboard_shortcut',
+          app: 'studio',
+        },
       },
     ])
   })

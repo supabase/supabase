@@ -18,6 +18,7 @@ enum MenuId {
   Queues = 'queues',
   Platform = 'platform',
   Deployment = 'deployment',
+  Iac = 'iac',
   Telemetry = 'telemetry',
   Resources = 'resources',
   Security = 'security',
@@ -138,6 +139,10 @@ const menus: Menu[] = [
   },
   {
     id: MenuId.LocalDevelopment,
+    type: 'guide',
+  },
+  {
+    id: MenuId.Iac,
     type: 'guide',
   },
   {

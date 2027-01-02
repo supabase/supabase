@@ -1,6 +1,6 @@
 ---
 title: 'MCP with scoped OAuth access'
-subtitle: 'Connect MCP clients using project-scoped and member-bound OAuth grants'
+subtitle: 'Connect MCP clients to OAuth apps that use member permissions or project selection'
 description: 'Learn how the Supabase MCP server enforces scoped OAuth grants, project access, read-only SQL, and step-up authorization for static OAuth apps.'
 ---
 
@@ -8,48 +8,51 @@ Learn how the Supabase Model Context Protocol (MCP) server enforces scoped OAuth
 
 ## Supported OAuth apps
 
+An OAuth app has scoped access when it turns on member permissions, project selection, or both. For how each setting works, see [Scoped access for OAuth apps](/docs/guides/integrations/build-a-supabase-oauth-integration/scoped-access).
+
 The following table lists how each OAuth client type behaves with the Supabase MCP server.
 
-| Client type                             | Behavior                                                                                                           |
-| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| Static OAuth app with scoped access on  | Enforces member permissions, project selection, or both on every MCP connection and tool call.                     |
-| Static OAuth app with scoped access off | Unchanged. An Owner or Administrator authorizes the app for the whole organization and all projects.               |
-| Dynamically registered client           | Unchanged. Clients that connect through dynamic client registration, such as Claude Code, don't use scoped grants. |
-
-For how member permissions, project selection, partial grants, and grants created before you change a setting work, see [Scoped access for OAuth apps](/docs/guides/integrations/build-a-supabase-oauth-integration/scoped-access).
+| Client type                             | Behavior                                                                                                |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| Static OAuth app with scoped access on  | Enforces member permissions, project selection, or both on every MCP connection and tool call.          |
+| Static OAuth app with scoped access off | An Owner or Administrator authorizes the app for the whole organization and all projects.               |
+| Dynamically registered client           | Clients that connect through dynamic client registration, such as Claude Code, don't use scoped grants. |
 
 ## Project access
 
-Setting `project_ref` in the MCP connection URL only limits which tools the session exposes; it doesn't restrict the OAuth token itself (see [MCP configuration options](/docs/guides/ai-tools/mcp#configuration-options)). A project-scoped OAuth grant enforces project limits at the token level regardless of how the client connects.
+You can limit which projects an MCP session reaches in two places:
 
-The following table shows how a project-scoped grant behaves with and without `project_ref` in the connection URL.
+- **The connection URL**: `project_ref` pins the session to one project. It only limits which tools the session exposes, not the OAuth token, which can still reach every project the grant covers (see [MCP configuration options](/docs/guides/ai-tools/mcp#configuration-options)).
+- **The grant**: When the person chooses **Specific projects** on the consent screen, the token itself covers only the projects they selected. The server enforces this on every tool call, however the client connects.
 
-| Connection URL                      | Mode         | Behavior with a project-scoped grant                                                                                                     |
-| ----------------------------------- | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `/mcp`                              | Account mode | Works across all projects covered by the grant and enforces the grant on each tool call. Account tools stay listed.                      |
-| `/mcp?project_ref=YOUR_PROJECT_REF` | Project mode | Scopes the session to one project covered by the grant (or a preview branch's parent project). Rejects other refs with `403` at connect. |
+The following table shows how a grant limited to specific projects behaves with and without `project_ref` in the connection URL.
 
-With a project-scoped grant, keep these behaviors in mind:
+| Connection URL                      | Mode         | Behavior when the grant covers specific projects                                                                                              |
+| ----------------------------------- | ------------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/mcp`                              | Account mode | Works across all projects covered by the grant and enforces the grant on each tool call. Account tools such as `list_projects` are available. |
+| `/mcp?project_ref=YOUR_PROJECT_REF` | Project mode | Scopes the session to one project covered by the grant (or a preview branch's parent project). Rejects other refs with `403` at connect.      |
 
-- **Discovering projects**: In account mode, call `list_projects` (requires `projects:read`) to see the projects the token can reach. With a specific-project grant, `list_organizations` returns an empty list even with `organizations:read`, and organization-level tools such as `get_organization` are denied.
-- **Projects outside the grant**: Calling a tool on a project in the same organization that isn't in the grant returns an error asking the user to re-authenticate and add that project. Calls for other projects also fail. In project mode, connecting with a `project_ref` outside the grant fails at connect time with `403 Forbidden` and no `insufficient_scope` challenge, so the client doesn't loop back to the consent screen.
+When the grant covers specific projects, keep these behaviors in mind:
+
+- **Discovering projects**: In account mode, call `list_projects` (requires `projects:read`) to see the projects the token can reach. `list_organizations` returns an empty list even with `organizations:read`, and organization-level tools such as `get_organization` are denied.
+- **Projects outside the grant**: Calling a tool on a project in the same organization that isn't in the grant returns an error asking the user to re-authenticate and add that project. Calls for other projects also fail. In project mode, connecting with a `project_ref` outside the grant fails at connect time with `403 Forbidden`. The response has no [step-up challenge](#missing-scope-and-permission-errors), so the client doesn't prompt the user to update the grant.
 - **Preview branches**: As with the Management API ([project selection](/docs/guides/integrations/build-a-supabase-oauth-integration/scoped-access#project-selection)), users grant access on the parent project rather than individual branch projects. If the parent project is in the grant, both branch tool calls and `?project_ref=YOUR_BRANCH_REF` connections succeed. If the parent project isn't in the grant, `?project_ref=YOUR_BRANCH_REF` connections fail with `403 Forbidden` and account-mode tool calls return a tool error without revealing the parent project ref.
 
 ## Read-only SQL
 
-When a project-scoped or member-bound grant includes `database:read` without `database:write`, `execute_sql` runs as a read-only Postgres user even if the connection URL doesn't set `read_only=true`.
+When a grant from an app with scoped access on includes `database:read` without `database:write`, `execute_sql` runs as a read-only Postgres user even if the connection URL doesn't set [`read_only=true`](/docs/guides/ai-tools/mcp#configuration-options).
 
 If a query tries to write data or change the schema, Postgres rejects it and the server handles the denial using the [missing-scope rules](#missing-scope-and-permission-errors) for `database:write`. If the connection URL explicitly sets `read_only=true`, the server returns the Postgres read-only error directly instead of treating it as a missing scope.
 
 <Admonition type="tip" title="Example: read-only SQL integration">
 
-Registering `projects:read` and `database:read` on a static OAuth app with **Ask for specific projects** turned on lets an MCP client call `list_projects` to find granted projects and run read-only queries with `execute_sql`. Writes are blocked because the grant omits `database:write`, and projects outside the selected grant are blocked.
+Registering `projects:read` and `database:read` on a static OAuth app with **Which projects can it reach?** set to **Let them choose** lets an MCP client call `list_projects` to find granted projects and run read-only queries with `execute_sql`. Writes are blocked because the grant omits `database:write`, and projects the person didn't select are blocked.
 
 </Admonition>
 
 ## Missing-scope and permission errors
 
-Tools that call the Management API check the OAuth scope they need before running. Ungated tools such as `search_docs` don't require a Management API scope.
+Tools that call the Management API check the OAuth scope they need before running. Tools that don't call it, such as `search_docs`, don't need a scope.
 
 Re-authenticating can grant a scope that wasn't in the original grant. When it can, the Supabase MCP server follows the [MCP step-up authorization flow](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization#scope-challenge-handling) from specification version `2026-07-28`, returning `403 Forbidden` with a `WWW-Authenticate` `insufficient_scope` challenge so the client prompts the user to update the grant. When re-authenticating can't fix the denial, the server returns a tool error in an HTTP `200` response instead so the client doesn't loop back to the consent screen.
 

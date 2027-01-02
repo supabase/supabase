@@ -194,13 +194,13 @@ export const FeedbackWidget = ({ onClose, onSwitchToIssueOptions }: FeedbackWidg
   useEffect(() => {
     if (storedFeedback) setFeedback(storedFeedback)
     if (screenshot) setScreenshot(screenshot)
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- hydrate once when localStorage is ready only
+    // oxlint-disable-next-line react/exhaustive-deps -- hydrate once when localStorage is ready only
   }, [isSuccess])
 
   // Persist debounced input to localStorage; only re-run when debounced value changes.
   useEffect(() => {
     if (debouncedFeedback.length > 0) setStoredFeedback(debouncedFeedback)
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- setStoredFeedback is stable; only sync on debounced value
+    // oxlint-disable-next-line react/exhaustive-deps -- setStoredFeedback is stable; only sync on debounced value
   }, [debouncedFeedback])
 
   return isFeedbackSent ? (
@@ -209,6 +209,7 @@ export const FeedbackWidget = ({ onClose, onSwitchToIssueOptions }: FeedbackWidg
     <>
       <div className="p-4">
         <TextArea
+          aria-label="Your idea for improving Supabase"
           placeholder="My idea for improving Supabase is..."
           rows={6}
           value={feedback}
@@ -289,6 +290,9 @@ export const FeedbackWidget = ({ onClose, onSwitchToIssueOptions }: FeedbackWidg
                   className="w-7"
                   icon={<ImageIcon size={14} />}
                   tooltip={{ content: { side: 'bottom', text: 'Attach screenshot' } }}
+                  aria-label="Attach screenshot"
+                  // Tooltip repeats the label; screen readers would read it twice
+                  aria-describedby={undefined}
                 />
               </DropdownMenuTrigger>
               <DropdownMenuContent side="bottom" align="end" className="w-fit">

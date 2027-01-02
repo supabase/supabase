@@ -3,7 +3,6 @@ import type { QueryClient } from '@tanstack/react-query'
 import { renderHook, type RenderHookOptions } from '@testing-library/react'
 import { FeatureFlagContext } from 'common'
 import { http, HttpResponse } from 'msw'
-import { NuqsTestingAdapter } from 'nuqs/adapters/testing'
 import type { ReactNode } from 'react'
 
 import type { SqlSnippetSource } from '@/components/interfaces/SQLEditor/querySource'
@@ -72,8 +71,7 @@ export function createInMemoryEditor(initialValue: string = ''): InMemoryEditor 
     revealLineInCenter: (line) => {
       revealedLine = line
     },
-    highlightErrorLine: (error, hasSelection) => {
-      const startLineNumber = hasSelection ? (selectionStartLine ?? 0) : 0
+    highlightErrorLine: (error, startLineNumber) => {
       const line = computeErrorHighlightLine(error, startLineNumber)
       if (Number.isNaN(line)) return
       highlightedLine = line
@@ -313,12 +311,9 @@ export function setupSqlEditorMocks({
   )
 }
 
-type NuqsAdapterProps = Partial<Parameters<typeof NuqsTestingAdapter>[0]>
-
 type RenderSqlEditorHookOptions<TProps> = {
   initialProps?: TProps
   queryClient?: QueryClient
-  nuqs?: NuqsAdapterProps
   profileContext?: ProfileContextType
   inMemoryEditor?: InMemoryEditor
   aiAssistantState?: ReturnType<typeof createAiAssistantState>
@@ -355,11 +350,7 @@ export function renderSqlEditorHook<TResult, TProps = undefined>(
     )
 
     return (
-      <CustomWrapper
-        queryClient={options?.queryClient}
-        nuqs={options?.nuqs}
-        profileContext={options?.profileContext}
-      >
+      <CustomWrapper queryClient={options?.queryClient} profileContext={options?.profileContext}>
         {flags ? (
           <FeatureFlagContext.Provider value={{ configcat: flags, posthog: {}, hasLoaded: true }}>
             {tree}

@@ -1,6 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
-import { useParams } from 'common'
 import { isEqual } from 'lodash'
 import { AlertCircleIcon, BookIcon, CheckIcon } from 'lucide-react'
 import { useEffect, useId, useMemo, useState } from 'react'
@@ -37,6 +36,7 @@ import {
 import { PageBreadcrumbs, PageBreadcrumbsActions } from 'ui-patterns/PageBreadcrumbs'
 import * as z from 'zod'
 
+import { getUnimportedFiles } from '@/components/interfaces/EdgeFunctions/EdgeFunctions.utils'
 import { EDGE_FUNCTION_TEMPLATES } from '@/components/interfaces/Functions/Functions.templates'
 import { SIDEBAR_KEYS } from '@/components/layouts/ProjectLayout/LayoutSidebar/LayoutSidebarProvider'
 import { DiscardChangesConfirmationDialog } from '@/components/ui-patterns/Dialogs/DiscardChangesConfirmationDialog'
@@ -48,11 +48,17 @@ import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganizati
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { usePreventNavigationOnUnsavedChanges } from '@/hooks/ui/usePreventNavigationOnUnsavedChanges'
 import { BASE_PATH } from '@/lib/constants'
+import { searchString } from '@/lib/search-params'
 import { useTrack } from '@/lib/telemetry/track'
 import { useAiAssistantStateSnapshot } from '@/state/ai-assistant-state'
 import { useSidebarManagerSnapshot } from '@/state/sidebar-manager-state'
 
+const newFunctionSearchSchema = z.object({
+  template: searchString(),
+})
+
 export const Route = createFileRoute('/project/$ref/functions/new')({
+  validateSearch: newFunctionSearchSchema,
   component: NewFunctionPage,
   staticData: {
     functionsLayoutTitle: 'New',
@@ -124,7 +130,7 @@ const INITIAL_FILES: FileData[] = [
 function NewFunctionPage() {
   const navigate = useNavigate()
   const { ref } = Route.useParams()
-  const { template } = useParams()
+  const template = Route.useSearch({ select: (s) => s.template })
   const { data: project } = useSelectedProjectQuery()
   const { data: org } = useSelectedOrganizationQuery()
   const snap = useAiAssistantStateSnapshot()
@@ -175,6 +181,9 @@ function NewFunctionPage() {
       }, 150)
     },
   })
+
+  // No entrypoint is sent on create, so deploy picks one from the files (see getFallbackEntrypointPath)
+  const unimportedFiles = getUnimportedFiles(files)
 
   const onSubmit = (values: FormValues) => {
     if (isDeploying || !ref) return
@@ -287,7 +296,7 @@ function NewFunctionPage() {
         ])
       }
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
   }, [template])
 
   const hasUnsavedChanges = useMemo(() => !isEqual(INITIAL_FILES, files), [files])
@@ -373,6 +382,7 @@ function NewFunctionPage() {
       </PageBreadcrumbs>
       <FileExplorerAndEditor
         files={files}
+        unimportedFileNames={unimportedFiles}
         onFilesChange={setFiles}
         aiEndpoint={`${BASE_PATH}/api/ai/code/complete`}
         aiMetadata={{

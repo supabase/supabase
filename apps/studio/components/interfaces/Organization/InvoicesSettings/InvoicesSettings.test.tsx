@@ -1,14 +1,14 @@
-import { screen } from '@testing-library/react'
+import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { mockIntersectionObserver } from 'jsdom-testing-mocks'
 import { toast } from 'sonner'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 
 import { InvoicesSettings } from './InvoicesSettings'
-import { getInvoice } from '@/data/invoices/invoice-query'
 import type { InvoicesData } from '@/data/invoices/invoices-query'
 import { MANAGED_BY } from '@/lib/constants/infrastructure'
 import { createMockOrganization, render } from '@/tests/helpers'
+import { addAPIMock } from '@/tests/lib/msw'
 
 type Invoice = NonNullable<InvoicesData>[number]
 
@@ -30,10 +30,6 @@ vi.mock('@/data/invoices/invoices-query', () => ({
 
 vi.mock('@/data/invoices/invoices-count-query', () => ({
   useInvoicesCountQuery: () => mockInvoicesCountQuery(),
-}))
-
-vi.mock('@/data/invoices/invoice-query', () => ({
-  getInvoice: vi.fn(),
 }))
 
 vi.mock('@/data/invoices/invoice-receipt-query', () => ({
@@ -116,7 +112,9 @@ describe('InvoicesSettings', () => {
     expect(screen.getByTestId('partner-managed-resource')).toBeInTheDocument()
   })
 
-  it('disables the download button for invoices without a PDF', () => {
+  it('keeps the download button clickable when the listed invoice has no PDF', async () => {
+    const openSpy = vi.spyOn(window, 'open').mockReturnValue(null)
+    onTestFinished(() => openSpy.mockRestore())
     mockInvoicesCountQuery.mockReturnValue({ data: 1, isError: false })
     mockInvoicesQuery.mockReturnValue({
       data: [createMockInvoiceWithoutPdf()],
@@ -124,10 +122,22 @@ describe('InvoicesSettings', () => {
       isPending: false,
       isError: false,
     })
+    addAPIMock({
+      method: 'get',
+      path: '/platform/organizations/:slug/billing/invoices/:invoice_id',
+      response: createMockInvoice({ invoice_pdf: 'https://example.com/on-demand.pdf' }),
+    })
 
     render(<InvoicesSettings />)
+    const downloadButton = screen.getByRole('button', {
+      name: 'Download invoice PDF for ABCD-0001',
+    })
+    expect(downloadButton).not.toBeAriaDisabled()
+    await userEvent.click(downloadButton)
 
-    expect(screen.getByRole('button', { name: 'Download invoice' })).toBeAriaDisabled()
+    await waitFor(() =>
+      expect(openSpy).toHaveBeenCalledWith('https://example.com/on-demand.pdf', '_blank')
+    )
   })
 
   it('shows an error when the fetched invoice has no PDF', async () => {
@@ -138,13 +148,53 @@ describe('InvoicesSettings', () => {
       isPending: false,
       isError: false,
     })
-    vi.mocked(getInvoice).mockResolvedValue(createMockInvoiceWithoutPdf())
+    addAPIMock({
+      method: 'get',
+      path: '/platform/organizations/:slug/billing/invoices/:invoice_id',
+      response: createMockInvoiceWithoutPdf(),
+    })
 
     render(<InvoicesSettings />)
-    await userEvent.click(screen.getByRole('button', { name: 'Download invoice' }))
+    await userEvent.click(
+      screen.getByRole('button', {
+        name: 'Download invoice PDF for ABCD-0001',
+      })
+    )
 
-    expect(toast.error).toHaveBeenCalledWith(
-      'Invoice PDF is not available yet. Please try again later.'
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith(
+        'Invoice PDF is not available yet. Please try again later.'
+      )
     )
   })
+
+  it.each([
+    { refunded: 0, label: 'Paid', tooltip: /has been paid successfully/ },
+    { refunded: 1050, label: 'Partial refund', tooltip: /^\$10\.50 refunded$/ },
+    { refunded: 2500, label: 'Refunded', tooltip: /^\$25\.00 refunded$/ },
+  ])(
+    'shows "$label" when $refunded of 2500 cents was refunded',
+    async ({ refunded, label, tooltip }) => {
+      mockInvoicesCountQuery.mockReturnValue({ data: 1, isError: false })
+      mockInvoicesQuery.mockReturnValue({
+        data: [
+          createMockInvoice({
+            status: 'paid',
+            amount_due: 2500,
+            total_cents: 2500,
+            subtotal: 2500,
+            amount_refunded_cents: refunded,
+          }),
+        ],
+        error: null,
+        isPending: false,
+        isError: false,
+      })
+
+      render(<InvoicesSettings />)
+      await userEvent.hover(screen.getByRole('button', { name: label }))
+
+      expect(await screen.findByRole('tooltip')).toHaveTextContent(tooltip)
+    }
+  )
 })

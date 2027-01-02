@@ -57,7 +57,7 @@ function TablePage() {
       <Link
         to="/project/$ref/editor/$id"
         params={{ ref: 'default', id: '17607' }}
-        search={{ schema: 'public', extra: 'kept' }}
+        search={{ schema: 'public', extra: 'kept' } as never}
         hash="selection"
       >
         Table B
@@ -65,7 +65,7 @@ function TablePage() {
       <Link
         to="/project/$ref/editor/$id"
         params={{ ref: 'default', id: '17489' }}
-        search={{ schema: 'public', extra: 'kept' }}
+        search={{ schema: 'public', extra: 'kept' } as never}
         hash="selection"
       >
         Table A
