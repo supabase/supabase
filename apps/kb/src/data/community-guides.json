@@ -11,5 +11,12 @@
     "url": "https://dreambase.com/blog/running-our-data-pipeline-on-supabase-compute",
     "topics": ["Platform"],
     "lastEdited": "2026-10-08"
+  },
+  {
+    "title": "A database restore is not a Supabase recovery: check files, permissions and sign-in",
+    "description": "A same-host Supabase Docker recovery drill with actual Auth, private Storage and row-access checks, including a deliberately omitted file and a complete verified restoration.",
+    "url": "https://blastvps.com/blog/supabase-backup-restore-guide",
+    "topics": ["Storage", "Auth", "Database"],
+    "lastEdited": "2027-01-02"
   }
 ]
